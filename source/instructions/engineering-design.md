@@ -65,7 +65,8 @@ requires one and no existing owner fits.
   orchestration in Python; prefer the standard library for small commands. Keep
   shell only for an existing host interface that needs it, and use the host
   language for an adapter on a native API. Existing language toolchains remain
-  authoritative for their code.
+  authoritative for their code; a helper that assembles HTML or validates
+  JavaScript-ecosystem contracts may use Node.js.
 - For distributed tools, keep dependency locks, use the available uv, and declare
   a minimum version only when a required feature establishes one. Keep exact
   development or CI pins in maintainer tooling. Set `no-build = true` in `uv.toml`.

@@ -76,6 +76,7 @@ Kotlin values, sealed outcomes, and explicit capabilities. Keep decisions pure.
   or separate RED/GREEN scripts for an ordinary uninterrupted change.
   Add a wrapper only when a stable command is absent and the wrapper has lasting regression value.
 - Use `tdd` for an executable-check contract and interrupted-work handoff.
+  When `tdd` is not installed, workflow step 6 is the acceptance contract.
   Use `negative-capability-proof` when the claim concerns forbidden construction or calls.
 
 ## Reference Routing

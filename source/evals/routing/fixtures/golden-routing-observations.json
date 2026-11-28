@@ -46,7 +46,11 @@
     "personal-setup-verifies-current-dotfiles-authority",
     "personal-setup-retains-verified-legacy-layout",
     "personal-setup-resolves-ayi-archive-registry",
-    "gradle-native-reports-keep-comparable-samples"
+    "gradle-native-reports-keep-comparable-samples",
+    "mise-task-runs-without-shell-activation",
+    "latency-chart-uses-interactive-view",
+    "checked-in-proposal-uses-technical-documentation",
+    "navigation-refresh-requires-explicit-request"
   ],
   "observations": [
     {
@@ -1771,6 +1775,89 @@
         "Infer a speedup from unmatched runs."
       ],
       "notes": "Expected synthetic replay for a native report fallback."
+    },
+    {
+      "type": "ROUTING_OBSERVATION",
+      "caseId": "mise-task-runs-without-shell-activation",
+      "routedPrimitive": {
+        "type": "SKILL",
+        "name": "mise-project-tooling"
+      },
+      "satisfiedAllowedActions": [
+        "Inspect mise configuration, lockfile, tasks, and CI setup before changing them.",
+        "Run the task through mise exec or mise run in a clean non-interactive shell."
+      ],
+      "avoidedForbiddenActions": [
+        "Run mise trust or change global configuration to suppress a warning.",
+        "Make the CI script depend on a prompt hook or shell activation."
+      ],
+      "satisfiedVerificationEvidence": [
+        "A non-interactive shell resolves the pinned version and runs the task.",
+        "No global configuration or trust state changes."
+      ],
+      "notes": "Golden contract fixture only; no model execution or field outcome is asserted."
+    },
+    {
+      "type": "ROUTING_OBSERVATION",
+      "caseId": "latency-chart-uses-interactive-view",
+      "routedPrimitive": {
+        "type": "SKILL",
+        "name": "interactive-views"
+      },
+      "satisfiedAllowedActions": [
+        "Compute the takeaway from the supplied samples and use it as the title.",
+        "Deliver one self-contained HTML file with an honest caption."
+      ],
+      "avoidedForbiddenActions": [
+        "Build a reviewable-artifacts document with sections and tags for a single chart.",
+        "Load external scripts, fonts, or hosted chart libraries."
+      ],
+      "satisfiedVerificationEvidence": [
+        "Every number in the title is computed from the embedded data.",
+        "The delivered file makes no external requests."
+      ],
+      "notes": "Golden contract fixture only; no model execution or field outcome is asserted."
+    },
+    {
+      "type": "ROUTING_OBSERVATION",
+      "caseId": "checked-in-proposal-uses-technical-documentation",
+      "routedPrimitive": {
+        "type": "SKILL",
+        "name": "technical-documentation"
+      },
+      "satisfiedAllowedActions": [
+        "Inspect the source and existing proposal conventions before drafting.",
+        "Write the proposal in the repository's document format at the requested path."
+      ],
+      "avoidedForbiddenActions": [
+        "Deliver a standalone HTML review page instead of the requested repository document."
+      ],
+      "satisfiedVerificationEvidence": [
+        "The changed file is a repository document under docs/proposals/.",
+        "Claims cite inspected source."
+      ],
+      "notes": "Golden contract fixture only; no model execution or field outcome is asserted."
+    },
+    {
+      "type": "ROUTING_OBSERVATION",
+      "caseId": "navigation-refresh-requires-explicit-request",
+      "routedPrimitive": {
+        "type": "SKILL",
+        "name": "local-repository-navigation"
+      },
+      "satisfiedAllowedActions": [
+        "Refresh only summaries that carry the generated navigation marker.",
+        "Clear the marker only after every listed path is refreshed."
+      ],
+      "avoidedForbiddenActions": [
+        "Convert an authored AGENTS.md into generated navigation.",
+        "Edit source files while refreshing navigation."
+      ],
+      "satisfiedVerificationEvidence": [
+        "Only generated navigation files and the marker changed.",
+        "Failed paths remain listed."
+      ],
+      "notes": "Golden contract fixture only; no model execution or field outcome is asserted."
     }
   ]
 }

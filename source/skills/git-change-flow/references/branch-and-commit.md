@@ -1,15 +1,15 @@
 # Branch And Commit Flow
 
-Use this reference when a task asks for a branch, commit, push, or publication
-handoff.
+Use this reference when a task asks for a branch, staging, or a commit.
+`pull-request-lifecycle` owns pushes and pull requests.
 
 ## Branching
 
 - Inspect `git status --short --branch` before branching.
 - If on `main`, `master`, `trunk`, or another protected branch, create a topic
   branch before commit-worthy edits unless the user requested otherwise.
-- Use the repository's branch prefix when documented. In this workspace, default
-  to `feature/` unless the user requested a different prefix.
+- Use the branch prefix the user or repository documents. Without one, use no
+  prefix.
 - Keep the branch name short, lowercase, and tied to the actual change.
 
 ## Staging
@@ -22,20 +22,12 @@ handoff.
 
 ## Commit Message
 
-- Follow the repo convention when present.
-- Prefer conventional commits in this workspace, such as:
-  - `feat: add documentation workflow plugin`
-  - `fix: refresh primitive manifest validation`
-  - `docs: clarify source-of-truth policy`
+- Follow the repository's commit convention. Inspect recent `git log` subjects
+  when no convention is documented, and match them.
 - Keep the subject about the user-facing or repository-facing change, not the
   implementation mechanics.
 
 ## Publication Handoff
 
-- Push only when the user asked or the workflow requires publication.
-- Use `git push -u origin <branch>` for a new branch.
-- When opening a pull request, summarize:
-  - purpose and behavior change;
-  - notable files or generated outputs;
-  - validation commands and results;
-  - residual risks or checks that could not run.
+For a push or pull request, use `pull-request-lifecycle`. A local handoff
+reports the branch, commit, and validation results.

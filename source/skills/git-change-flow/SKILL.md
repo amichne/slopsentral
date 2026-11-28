@@ -1,13 +1,13 @@
 ---
 name: "git-change-flow"
-description: "Use when local Git work needs status inspection, user-work protection, safe branching, worktree setup, repeatable project checks, diff review, staging, commits, or recovery. Use pull-request-lifecycle for a requested push, pull request, or hosted delivery."
+description: "Use when local Git work needs status inspection, user-work protection, safe branching, worktree setup, repeatable project checks, diff review, staging, commits, or recovery, or when asked to record a repository's marketplace setup. Use pull-request-lifecycle for a requested push, pull request, or hosted delivery."
 ---
 
 # Git Change Flow
 
-Use this skill for local Git process. It is intentionally host-neutral: GitHub,
-GitLab, CI, and release workflows can compose it, but the skill must still be
-useful in any Git repository.
+Use this skill for local Git process. It is independent of the Git host:
+GitHub, GitLab, CI, and release workflows can compose it, and it works in any
+Git repository. Worktrunk steps apply only when Worktrunk is installed.
 
 ## Operating Contract
 
@@ -66,7 +66,7 @@ useful in any Git repository.
 ## Reference Routing
 
 - Load [branch-and-commit.md](references/branch-and-commit.md) when the task
-  includes branching, staging, committing, pushing, or pull request handoff.
+  includes branching, staging, or committing.
 - Load [recovery.md](references/recovery.md) before resolving merge conflicts,
   undoing a local mistake, recovering lost commits, or touching stash/reflog.
 - Load [Worktrunk automation](references/worktrunk-automation.md) for worktree
