@@ -6,7 +6,7 @@
   "files": [
     {
       "path": "docs/examples/global/AGENTS.md",
-      "sha256": "e93c4de4fc39261f97f5fd156c87c737dcbc16b11a180f277dd4776aa8ab7493"
+      "sha256": "515234d32bcc8608118826b56f5e1625e0e5486e81675d74caa042630d6ef9c0"
     },
     {
       "path": "docs/global-agents.md",
@@ -46,7 +46,7 @@
     },
     {
       "path": "source/instructions/engineering-design.md",
-      "sha256": "d55b48408b3940be57e802ce8fcb02fcb644811cad7254f2192e88d43dc6e09f"
+      "sha256": "005c45df069f0f1fe47d954cb03ed22895e4ec4b2a5573619e6a149214f52960"
     },
     {
       "path": "source/skills/controlled-technical-writing/SKILL.md",
@@ -414,7 +414,7 @@
     },
     {
       "path": "source/skills/kotlin-design-practices/SKILL.md",
-      "sha256": "d882a2c5810d71845f79d9ed9b4b13e489d447af9e857b879609ec149c9a1c9a"
+      "sha256": "6c80f1a848f9ed230370eef6c8171391eadac366b773f506836402f3be5d1dc7"
     },
     {
       "path": "source/skills/kotlin-design-practices/references/Apache-2.0.txt",
@@ -526,7 +526,7 @@
     },
     {
       "path": "source/skills/negative-capability-proof/SKILL.md",
-      "sha256": "7b39ec889b535c80bbc2da7adff2dfc9201bfbd0cb9e0f9d129b37974f62c0df"
+      "sha256": "29e7d86684d1bbbec15d3d8ed420489741315e3fa0573543c3193b344030c6f6"
     },
     {
       "path": "source/skills/negative-capability-proof/agents/openai.yaml",
@@ -534,7 +534,7 @@
     },
     {
       "path": "source/skills/python-tooling/SKILL.md",
-      "sha256": "02871bf984ac2492e868b879347d8a0931a22786a9acd2fa0889c3b94b37ec97"
+      "sha256": "0c9d93ff0568a699951d41584f40298f2bbdd4b7df330ec24687b52905296258"
     },
     {
       "path": "source/skills/python-tooling/assets/pyproject.toml",
@@ -666,7 +666,7 @@
     },
     {
       "path": "source/skills/tdd/SKILL.md",
-      "sha256": "37ef27fe2c99f6e3939389b0713865b74e4976b5a34371b36be9f9713a42754e"
+      "sha256": "fbde56927a18f00c21836fe1bfd8fb0730fef4aecee89d8750bdc6affee2bb4b"
     },
     {
       "path": "source/skills/tdd/define-goal-LICENSE.txt",
@@ -738,11 +738,15 @@
     },
     {
       "path": "source/skills/technical-documentation/SKILL.md",
-      "sha256": "2f73d09af46dead53e43f9bf49c089b5dd14d4c8f874a855254ac3d20fe2b3bb"
+      "sha256": "eadc68d12ef7f957b2aee0f1501afe566dbe81471c847f6ae00f86e46384ed99"
     },
     {
       "path": "source/skills/technical-documentation/references/document-contracts.md",
       "sha256": "a2b5167326745871cec5a1af2894d900001e2b70626a3dd2c92ce02828e5fe0d"
+    },
+    {
+      "path": "source/skills/technical-documentation/references/mintlify.md",
+      "sha256": "26a10922971f7624649b3a93de215880b0174f218f9b0c1cd2bc09d40aa312d9"
     },
     {
       "path": "source/skills/technical-documentation/references/mkdocs.md",

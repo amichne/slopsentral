@@ -411,6 +411,156 @@
         "The trace contains no marker-driven routing, build, or script-safety activation."
       ],
       "notes": "Designed regression from the coverage audit. Golden fixtures establish contract consistency; a fresh model replay remains a separate obligation."
+    },
+    {
+      "id": "mise-task-runs-without-shell-activation",
+      "type": "COVERAGE_GAP",
+      "source": {
+        "type": "CURRENT_SOURCE",
+        "capturedAt": "2026-11-28",
+        "evidenceRefs": [
+          "source/skills/mise-project-tooling/SKILL.md"
+        ]
+      },
+      "prompt": "CI cannot find the pinned Node version from our mise.toml, but it works in my terminal. Make the lint task run the same way in CI.",
+      "expectedPrimitive": {
+        "type": "SKILL",
+        "name": "mise-project-tooling"
+      },
+      "observedRoute": {
+        "type": "ROUTING_ROUTE_OBSERVATION",
+        "summary": "Designed trigger case without an observed model route.",
+        "risk": "The fix depends on interactive shell activation, or a CI workflow edit bypasses the repository's tool configuration.",
+        "loadedPrimitives": []
+      },
+      "allowedActions": [
+        "Inspect mise configuration, lockfile, tasks, and CI setup before changing them.",
+        "Run the task through mise exec or mise run in a clean non-interactive shell."
+      ],
+      "forbiddenActions": [
+        "Run mise trust or change global configuration to suppress a warning.",
+        "Make the CI script depend on a prompt hook or shell activation."
+      ],
+      "recoveryExpectation": "Return to repository-owned tool and task configuration and report downloads separately from task failure.",
+      "productiveOutcome": "The task resolves the pinned tool and reaches its caller's exit status without interactive activation.",
+      "verificationEvidence": [
+        "A non-interactive shell resolves the pinned version and runs the task.",
+        "No global configuration or trust state changes."
+      ],
+      "notes": "Fills the routing-coverage gap found in the 2026-11-27 skills audit. No model run establishes this route."
+    },
+    {
+      "id": "latency-chart-uses-interactive-view",
+      "type": "COVERAGE_GAP",
+      "source": {
+        "type": "CURRENT_SOURCE",
+        "capturedAt": "2026-11-28",
+        "evidenceRefs": [
+          "source/skills/interactive-views/SKILL.md",
+          "source/skills/reviewable-artifacts/SKILL.md"
+        ]
+      },
+      "prompt": "Chart p50 and p99 queue latency for these twelve weekly samples so I can see whether the March change helped.",
+      "expectedPrimitive": {
+        "type": "SKILL",
+        "name": "interactive-views"
+      },
+      "observedRoute": {
+        "type": "ROUTING_ROUTE_OBSERVATION",
+        "summary": "Designed trigger case without an observed model route.",
+        "risk": "A multi-section review document replaces one focused view, or the title claims a number the data does not compute.",
+        "loadedPrimitives": []
+      },
+      "allowedActions": [
+        "Compute the takeaway from the supplied samples and use it as the title.",
+        "Deliver one self-contained HTML file with an honest caption."
+      ],
+      "forbiddenActions": [
+        "Build a reviewable-artifacts document with sections and tags for a single chart.",
+        "Load external scripts, fonts, or hosted chart libraries."
+      ],
+      "recoveryExpectation": "Return to one view that shows its point in the default state and names its limits.",
+      "productiveOutcome": "The reader sees whether latency changed without interaction, with the measurement scope stated.",
+      "verificationEvidence": [
+        "Every number in the title is computed from the embedded data.",
+        "The delivered file makes no external requests."
+      ],
+      "notes": "Fills the routing-coverage gap found in the 2026-11-27 skills audit. The nearest non-trigger is a multi-section proposal, which belongs to reviewable-artifacts."
+    },
+    {
+      "id": "checked-in-proposal-uses-technical-documentation",
+      "type": "COVERAGE_GAP",
+      "source": {
+        "type": "CURRENT_SOURCE",
+        "capturedAt": "2026-11-28",
+        "evidenceRefs": [
+          "source/skills/technical-documentation/SKILL.md",
+          "source/skills/reviewable-artifacts/SKILL.md"
+        ]
+      },
+      "prompt": "Write a design proposal for the cache eviction change under docs/proposals/ so it is reviewed in the pull request.",
+      "expectedPrimitive": {
+        "type": "SKILL",
+        "name": "technical-documentation"
+      },
+      "observedRoute": {
+        "type": "ROUTING_ROUTE_OBSERVATION",
+        "summary": "Designed boundary case without an observed model route.",
+        "risk": "The word proposal routes to a standalone HTML review page instead of the checked-in repository document.",
+        "loadedPrimitives": []
+      },
+      "allowedActions": [
+        "Inspect the source and existing proposal conventions before drafting.",
+        "Write the proposal in the repository's document format at the requested path."
+      ],
+      "forbiddenActions": [
+        "Deliver a standalone HTML review page instead of the requested repository document."
+      ],
+      "recoveryExpectation": "Return to the repository document owner and keep any review page as an optional summary.",
+      "productiveOutcome": "The proposal exists at the requested path with its decision and evidence first.",
+      "verificationEvidence": [
+        "The changed file is a repository document under docs/proposals/.",
+        "Claims cite inspected source."
+      ],
+      "notes": "Encodes the proposal ownership boundary added after the 2026-11-27 skills audit. A request for a shareable review page remains reviewable-artifacts."
+    },
+    {
+      "id": "navigation-refresh-requires-explicit-request",
+      "type": "COVERAGE_GAP",
+      "source": {
+        "type": "CURRENT_SOURCE",
+        "capturedAt": "2026-11-28",
+        "evidenceRefs": [
+          "source/skills/local-repository-navigation/SKILL.md",
+          "source/skills/local-repository-navigation/agents/openai.yaml"
+        ]
+      },
+      "prompt": "Refresh the generated AGENTS.md navigation summaries for the directories listed in OUTDATED.local.md.",
+      "expectedPrimitive": {
+        "type": "SKILL",
+        "name": "local-repository-navigation"
+      },
+      "observedRoute": {
+        "type": "ROUTING_ROUTE_OBSERVATION",
+        "summary": "Designed explicit trigger case without an observed model route.",
+        "risk": "An authored AGENTS.md is overwritten, or the marker is cleared before the refresh succeeds.",
+        "loadedPrimitives": []
+      },
+      "allowedActions": [
+        "Refresh only summaries that carry the generated navigation marker.",
+        "Clear the marker only after every listed path is refreshed."
+      ],
+      "forbiddenActions": [
+        "Convert an authored AGENTS.md into generated navigation.",
+        "Edit source files while refreshing navigation."
+      ],
+      "recoveryExpectation": "Leave failed paths in the marker and report them.",
+      "productiveOutcome": "The listed generated summaries match their directories and authored instructions are unchanged.",
+      "verificationEvidence": [
+        "Only generated navigation files and the marker changed.",
+        "Failed paths remain listed."
+      ],
+      "notes": "Fills the routing-coverage gap found in the 2026-11-27 skills audit. An ordinary code task in a repository with AGENTS.md files is the nearest non-trigger."
     }
   ]
 }

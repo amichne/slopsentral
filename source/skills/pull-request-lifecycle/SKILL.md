@@ -18,10 +18,8 @@ for the affected workflow and observation procedure.
 - For work in a checkout, start with the nearest repo instructions and
   `git status --short --branch`. A remote status request can resolve the PR
   directly without creating a checkout.
-- Treat unrelated dirty files as user work. Do not stage, stash, rebase, amend,
-  or overwrite them unless the user asks for that exact operation.
-- Branch before commit-worthy work when currently on `main`, `master`, `trunk`,
-  or another shared branch.
+- Apply `git-change-flow`'s user-work protection and branching rules before
+  any local Git change.
 - Derive publication authority from the requested end state or applicable repository policy. A task description, ticket, or linked deliverable alone does not authorize publication. Preserve explicit local-only scope; do not request permission again for publication already authorized.
 - Run the narrowest local validation that corresponds to the changed surface
   before pushing.
