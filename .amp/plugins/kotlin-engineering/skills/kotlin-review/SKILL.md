@@ -35,13 +35,10 @@ type and branch semantics to determine whether an issue is mechanically real.
   supporting evidence, never proof of a defect.
 - Report only findings with a reachable impact and a proportionate fix. Do not
   modify the code unless the user also asks for fixes.
-- Prefer expression-body functions. Reject `?: return`, labeled Elvis returns, and non-local returns inside scope-function lambdas.
-  Preserve behavior with explicit value branches. Keep `let` and `run` transformations distinct from `apply` construction and `also` effects.
-- Examine coroutine ownership, cancellation, child completion, Flow replay, buffering, and permitted value loss.
-  Reject detached jobs, swallowed cancellation, unowned collectors, and an event contract implemented through conflated state.
-- Use test-local subjects, inputs, collaborators, schedulers, and collectors.
-  Reject class fixtures, shared setup state, ambient services, and global dispatcher overrides in unit tests.
-  Reject mocks, spies, scripted stubs, and fake collaborators. Use real components and separate real-resource integration tests.
+- When the change reaches expression flow, scope functions, coroutines, Flow,
+  or unit-test isolation, read the Design Rules in `kotlin-design-practices`
+  and review against them. That skill owns those rules; report a violation as a
+  finding with the rule it breaks.
 
 ## Workflow
 
