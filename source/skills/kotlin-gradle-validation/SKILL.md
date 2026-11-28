@@ -1,6 +1,6 @@
 ---
 name: "kotlin-gradle-validation"
-description: "Explicit-only: use when the user names kotlin-gradle-validation for focused Kotlin or JVM Gradle diagnosis, native report parsing, coverage, or incremental-build checks. A Gradle or compiler failure alone does not select it; run repository-native Gradle commands directly."
+description: "Explicit-only: use when the user selects this skill by name for focused Kotlin or JVM Gradle diagnosis, native report parsing, coverage, or incremental-build checks. A Gradle or compiler failure alone does not select it; run repository-native Gradle commands directly."
 ---
 
 # Kotlin Gradle Validation
