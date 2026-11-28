@@ -1,13 +1,5 @@
 {
   "hooks": {
-    "SessionStart": [
-      {
-        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-execution --instruction engineering-design",
-        "matcher": "^(startup|resume|clear|compact)$",
-        "timeoutSec": 10,
-        "type": "command"
-      }
-    ],
     "Stop": [
       {
         "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/agents-md-scope.py\"",
