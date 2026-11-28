@@ -16,7 +16,7 @@ On Linux, use [Gum's installation guide](https://github.com/charmbracelet/gum#in
 Commands with an explicit host and plugin selection work without Gum.
 
 Install your coding host first.
-Codex and Copilot need their CLI commands on `PATH`.
+Codex, Copilot, and Claude Code need their CLI commands on `PATH`.
 Pi needs its command, Node.js 22.19 or later, curl, and system tar.
 
 ## Install
@@ -47,12 +47,13 @@ For selected plugins, use an explicit command instead:
 ```sh
 slopsentral install --host codex --plugin software-engineering --plugin kotlin-engineering
 slopsentral install --host copilot --plugin software-engineering
+slopsentral install --host claude --all
 slopsentral install --host amp --plugin developer-tooling
 slopsentral install --host pi
 ```
 
 [What you get](../README.md) explains the five choices.
-Codex, Copilot, and Amp also accept `--all` instead of `--plugin`.
+Codex, Copilot, Claude Code, and Amp also accept `--all` instead of `--plugin`.
 Pi installs the aggregate package and rejects `--plugin`.
 Restart Pi after installation.
 
@@ -67,7 +68,8 @@ slopsentral self update
 slopsentral self remove
 ```
 
-Replace `codex` with `copilot` or `amp` for those hosts.
+Replace `codex` with `copilot`, `claude`, or `amp` for those hosts.
+Claude Code changes an installed plugin only when a release raises its version.
 For Pi, use `slopsentral update --host pi` or `slopsentral remove --host pi`.
 Self-removal preserves installed host plugins.
 
@@ -77,7 +79,7 @@ Use the [command reference](cli-reference.md) for automation, versions, selector
 Use [Pi setup and recovery](pi-install.md) for project scope, direct bootstrap, and rollback.
 Use [checkout setup](developers/contribute.md#prepare-a-checkout) to install from source.
 
-The command uses native Codex and Copilot operations, managed Amp links, and the native Pi installer.
+The command uses native Codex, Copilot, and Claude Code operations, managed Amp links, and the native Pi installer.
 Installation does not prove that a host discovers or uses the installed instructions.
 
 ## Maintainer change contract
@@ -91,10 +93,11 @@ It downloads pinned uv only when `uv` is absent from `PATH`.
 The checkout launcher for `slopsentral audit` uses `uv.toml` and `.python-version`.
 The installed launcher runs the audit with `uv run --no-project`.
 Explicit host operations use `--host`.
-Codex, Copilot, and Amp accept `--plugin` selections or `--all` for installation and updates.
+Codex, Copilot, Claude Code, and Amp accept `--plugin` selections or `--all` for installation and updates.
 `slopsentral setup` selects a bulk action and harnesses interactively.
 Install and update without a host open the Gum selector. Guided removal asks for a host and its installed plugins.
-Use native Codex and Copilot commands for their host configuration.
+Use native Codex, Copilot, and Claude Code commands for their host configuration.
+Claude Code registrations use `harness/claude`.
 Amp uses managed links to release archives. Pi delegates to `tools/setup-pi.mts`.
 `tools/setup_assets.py` keeps the bootstrap, Python script, lock, and setup receipt.
 `source/schemas/pi/setup.schema.json` owns the receipt contract.

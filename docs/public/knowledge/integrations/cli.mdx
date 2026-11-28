@@ -19,9 +19,9 @@ Guided commands find Gum on `PATH` and ignore personal `GUM_*` options.
 `NO_COLOR` disables color. Terminal input and stderr remain necessary when stdout is redirected.
 
 Explicit operations use `--host`.
-Codex, Copilot, and Amp accept `--plugin` selections or `--all`.
+Codex, Copilot, Claude Code, and Amp accept `--plugin` selections or `--all`.
 Pi uses its aggregate package and rejects plugin selections.
-Amp and Pi accept a named stable version. Native Codex and Copilot channels reject `--version`.
+Amp and Pi accept a named stable version. Native Codex, Copilot, and Claude Code channels reject `--version`.
 
 ```sh
 slopsentral install --host codex --plugin software-engineering
@@ -49,9 +49,11 @@ The [command guide](/guides/install) gives the installation and self-management 
 
 ## Delegate host-owned state
 
-Codex and Copilot operations use their native marketplace and plugin commands.
+Codex, Copilot, and Claude Code operations use their native marketplace and plugin commands.
 A recognized marketplace keeps its configured source.
 An unknown source named `slopsentral` stops the operation.
+Claude Code recognizes only the repository's `harness/claude` branch and registers that branch when the marketplace is absent.
+Its update refreshes the marketplace and then updates each plugin, which changes installed files only when the published version differs.
 Repeated installation preserves a selected plugin's enabled state.
 Codex bulk update skips disabled plugins and reports them in `skippedDisabled`.
 An explicit update of a disabled Codex plugin stops before its reinstall can enable it.

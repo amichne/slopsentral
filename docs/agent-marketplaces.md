@@ -15,7 +15,7 @@ The [source-ownership concept](../openwiki/concepts/source-ownership.md) explain
 | Claude Code | `amichne/slopsentral`, `harness/claude` | `.claude-plugin/marketplace.json` |
 | Codex with Worktrunk | `max-sixty/worktrunk` | Upstream `.agents/plugins/marketplace.json` |
 
-The [Slopsentral command](cli-install.md) preserves recognized Codex and Copilot sources.
+The [Slopsentral command](cli-install.md) preserves recognized Codex, Copilot, and Claude Code sources.
 An unknown source named `slopsentral` stops an operation.
 Provider branches advance. A recorded commit identifies the exact provider bytes.
 Stable release archives keep their published versions.
@@ -38,7 +38,14 @@ Use the [command guide](cli-install.md) for prerequisites, updates, and removal.
 
 ## Install in Claude Code
 
-Register the published branch and select a plugin:
+Use the Slopsentral command:
+
+```sh
+slopsentral install --host claude --plugin software-engineering
+slopsentral update --host claude --all
+```
+
+Or register the published branch and select a plugin natively:
 
 ```sh
 claude plugin marketplace add 'https://github.com/amichne/slopsentral.git#harness/claude'
