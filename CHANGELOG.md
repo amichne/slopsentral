@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.22](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.21...slopsentral-v4.0.22) (2026-11-28)
+
+
+### Bug Fixes
+
+* require a conventional title for a Release-As footer ([#180](https://github.com/amichne/slopsentral/issues/180)) ([2fee004](https://github.com/amichne/slopsentral/commit/2fee004f2d2f357dd8c62f26571316587702402a))
+
 ## [4.0.21](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.20...slopsentral-v4.0.21) (2026-11-25)
 
 
