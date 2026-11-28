@@ -4,10 +4,7 @@ export const description = "Design proof-preserving boundaries and implement, ve
 
 export default async function (amp) {
   // Read required context before registering anything; a missing payload fails loading.
-  const instructions = [
-  "instructions/agent-execution.md",
-  "instructions/engineering-design.md"
-]
+  const instructions = []
     .map(path => readFileSync(new URL(path, import.meta.url), 'utf8').trim());
   const scriptedSkills = new Set();
   for (const path of [

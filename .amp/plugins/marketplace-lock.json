@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T15:42:51-05:00",
+  "generatedAt": "2026-11-28T15:54:45-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -10,27 +10,6 @@
           "sourcePath": "source/hooks/agents-md-scope.hook.json",
           "targetPath": "hooks/agents-md-scope.hooks.json",
           "type": "HOOK"
-        },
-        {
-          "name": "software-engineering-context",
-          "sha256": "sha256:0875e5c5f8a04c5d0ec496e1ef597b6eb702a51e7ed05b06040b2c9b34b3430d",
-          "sourcePath": "source/hooks/software-engineering-context.hook.json",
-          "targetPath": "hooks/software-engineering-context.hooks.json",
-          "type": "HOOK"
-        },
-        {
-          "name": "agent-execution",
-          "sha256": "sha256:e888b5b3dbd7e8009276418898b5d2eb95787554f67bc67c4519aa38b54526aa",
-          "sourcePath": "source/instructions/agent-execution.md",
-          "targetPath": "instructions/agent-execution.md",
-          "type": "INSTRUCTION"
-        },
-        {
-          "name": "engineering-design",
-          "sha256": "sha256:005c45df069f0f1fe47d954cb03ed22895e4ec4b2a5573619e6a149214f52960",
-          "sourcePath": "source/instructions/engineering-design.md",
-          "targetPath": "instructions/engineering-design.md",
-          "type": "INSTRUCTION"
         },
         {
           "name": "directory-design",
@@ -353,6 +332,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "c5039bc92faf3d6a488c3246e9754629a569ec5b",
+  "sourceSha": "2f16194cd2791b27a0ba8b4202501784b35bed77",
   "type": "HYDRATED_MARKETPLACE"
 }
