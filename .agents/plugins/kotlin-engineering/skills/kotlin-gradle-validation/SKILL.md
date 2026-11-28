@@ -1,6 +1,6 @@
 ---
 name: "kotlin-gradle-validation"
-description: "Use only when explicitly requested for focused Kotlin or JVM Gradle diagnosis, native reports, compiler failures, coverage, or incremental-build problems."
+description: "Explicit-only: use when the user selects this skill by name for focused Kotlin or JVM Gradle diagnosis, native report parsing, coverage, or incremental-build checks. A Gradle or compiler failure alone does not select it; run repository-native Gradle commands directly."
 ---
 
 # Kotlin Gradle Validation
@@ -28,7 +28,8 @@ Gradle commands remain available without this skill.
   before editing. Catalogs, plugin application, lazy task dataflow, and affected
   module edges are correctness contracts, not optional performance cleanup.
 - Keep domain modeling and API shape in `kotlin-design-practices`; keep CI
-  topology in `github-ci-operations`. Use `gradle-performance-engineering` for
+  topology in `github-ci-operations`, and report CI topology as out of scope
+  when that skill is not installed. Use `gradle-performance-engineering` for
   performance baselines, Develocity API analysis, and cache/compilation experiments;
   this skill owns correctness and native report diagnosis.
 
@@ -54,15 +55,17 @@ Gradle commands remain available without this skill.
    ./gradlew :module:test --tests 'com.example.FocusedTest'
    ```
 
-   Use `scripts/run_gradle_task.py` only when the result must survive an
+   `<skill-dir>` below is this skill's installed directory; run its scripts from
+   the target repository.
+   Use `<skill-dir>/scripts/run_gradle_task.py` only when the result must survive an
    interruption or cross-process handoff. Use `--stacktrace` only when native
    reports are insufficient.
 
 4. Read structured artifacts when diagnosis needs them.
 
-   - `scripts/parse/junit_results .` summarizes JUnit XML failures.
-   - `scripts/parse/jacoco_report .` summarizes JaCoCo XML.
-   - `scripts/parse/kotlin_build_report .` summarizes incremental compilation
+   - `<skill-dir>/scripts/parse/junit_results .` summarizes JUnit XML failures.
+   - `<skill-dir>/scripts/parse/jacoco_report .` summarizes JaCoCo XML.
+   - `<skill-dir>/scripts/parse/kotlin_build_report .` summarizes incremental compilation
      causes.
    - Gradle problem reports own configuration and deprecation details.
 

@@ -1,6 +1,6 @@
 ---
 name: "github-ci-operations"
-description: "Design, inspect, diagnose, or change GitHub Actions workflows, PR checks, dispatches, caches, artifacts, secrets, permissions, release pipelines, and CI performance. Select diagnosis, design, observation, or repair from the request; a design task need not have a failing run."
+description: "Design, inspect, diagnose, or change GitHub Actions workflows, PR checks, dispatches, caches, artifacts, secrets, permissions, release pipelines, artifact promotion, and CI performance. Select diagnosis, design, observation, or repair from the request; a design task need not have a failing run."
 ---
 
 # GitHub CI Operations
@@ -104,7 +104,8 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
 - Load [Gradle CI performance](references/gradle-ci-performance.md) for
   Gradle on GitHub Actions, Develocity correlation, cache ownership, affected-task
   selection, measured latency/runner consumption, and CI/CD handoff. Use
-  `gradle-performance-engineering` for build-internal diagnosis and experiments.
+  `gradle-performance-engineering` for build-internal diagnosis and experiments
+  when installed; otherwise report build-internal causes as unassessed.
 - Load [release-flow.md](references/release-flow.md) for GitHub releases, tags,
   generated notes, artifacts, or release automation.
 
