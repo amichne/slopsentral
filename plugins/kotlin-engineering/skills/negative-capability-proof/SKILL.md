@@ -7,6 +7,8 @@ description: "Use for a scoped Kotlin API change that must show a currently reac
 
 Prove one reduction in the Kotlin API's reachable state space. Apply
 `kotlin-design-practices` for general design and `tdd` for the executable loop.
+When `tdd` is not installed, the Baseline, RED, GREEN section below is the
+complete loop.
 Select this skill for natural-language requests that remove a reachable misuse through Kotlin types.
 Ordinary review or a Gradle failure alone does not meet that trigger.
 

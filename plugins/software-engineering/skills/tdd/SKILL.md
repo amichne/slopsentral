@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Use when proving behavior changes, validating an existing live integration, comparing runtime performance, or auditing executable proof, including empty test selections, runner failures, and RED/GREEN claims. Characterize refactors with existing checks; prose and formatting changes use their normal validators.
+description: Use when proving behavior changes, validating an existing live integration, comparing runtime performance, auditing executable proof, planning a validation goal, or delegating independent checks, including empty test selections, runner failures, and RED/GREEN claims. Characterize refactors with existing checks; prose and formatting changes use their normal validators.
 ---
 
 # Executable-Check TDD
@@ -63,7 +63,8 @@ prevents completion.
 - Read [runtime-performance.md](references/runtime-performance.md) when the
   acceptance claim concerns runtime latency, throughput, or reduced semantic work.
   Use `gradle-performance-engineering` for build performance and `intellij-platform-testing`
-  for live IDE capture; this reference qualifies comparison proof.
+  for live IDE capture when installed; otherwise apply this reference and state
+  the missing specialty. This reference qualifies comparison proof.
 
 - Read [codebase-preflight.md](references/codebase-preflight.md) when deciding
   whether a proposed implementation is needed.
