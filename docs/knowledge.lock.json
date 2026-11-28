@@ -170,7 +170,7 @@
       "tools/tests/pi-download.test.mjs": "dff627a0bcff3d1201e39753ebb6eb5a0914e33fab3f05ac887f6dd2118deab8",
       "tools/tests/pi-hooks.test.mjs": "0e2b2a01258e754d061cc566ebd2a0f107d60ea9e21fbda2bd53208e75533426",
       "tools/tests/pi-host.test.mjs": "bac65b72714de5c317560dc266f8ac5ca6a34aee470824e8b54bb9df23adb59a",
-      "tools/tests/pi-install.test.mjs": "ef5f655b3c14abdca725c626026e7274a13e10241d63d6899200fc2a7824ae3a",
+      "tools/tests/pi-install.test.mjs": "e414edc14ff60a9bff1f7eec5062d5a066c75f360d322e2afd832948bcffb0b0",
       "tools/tests/pi-plugins.test.mjs": "49b1f59e47076305d4f211b9e00ce298a3fac6f916ec0fd9b5438c8a9e1dec67",
       "tools/tests/pi-projection.test.mjs": "8a8640d7f9d32b60e0cd6edc44532fc4d11ca594bc345a5f1646844a6df230b3",
       "tools/tests/pi-runtime.test.mjs": "ed7ee826e62afae93bd2c24beaa88344483d54a94a231bd6327ceedabedea52e",
