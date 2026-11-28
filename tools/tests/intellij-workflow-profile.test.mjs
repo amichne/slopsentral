@@ -47,9 +47,6 @@ test("IntelliJ profile shares Directory Design and selects each hook once", () =
     [...skillOwners].filter(([, owners]) => owners.length > 1),
     [["directory-design", ["software-engineering", "kotlin-engineering"]]],
   );
-  assert.deepEqual([...hookOwners.keys()].sort(), [
-    "agents-md-scope",
-    "software-engineering-context",
-  ]);
+  assert.deepEqual([...hookOwners.keys()].sort(), ["agents-md-scope"]);
   assert.ok([...hookOwners.values()].every(owners => owners.length === 1));
 });

@@ -28,8 +28,6 @@ MAX_CONTEXT_BYTES = 8 * 1024
 
 
 class InstructionName(str, Enum):
-    AGENT_EXECUTION = "agent-execution"
-    ENGINEERING_DESIGN = "engineering-design"
     KOTLIN_ENGINEERING = "kotlin-engineering"
     API_CONTRACT_DESIGN = "api-contract-design"
 

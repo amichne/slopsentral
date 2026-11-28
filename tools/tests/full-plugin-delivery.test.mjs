@@ -39,8 +39,7 @@ test('the full plugins compose the expected skill catalog', () => {
     assert.deepEqual(plugin.skills.map(skill => skill.name).sort(), [...skills].sort(), name);
   }
   const engineering = read(path.join(root, 'source/plugins/software-engineering/plugin.json'));
-  assert.deepEqual(engineering.hooks.map(hook => hook.name).sort(),
-    ['agents-md-scope', 'software-engineering-context']);
+  assert.deepEqual(engineering.hooks.map(hook => hook.name).sort(), ['agents-md-scope']);
 });
 
 for (const [variable, prefix] of [['REUSE_CODEX_PROJECTION', '.agents/plugins'],

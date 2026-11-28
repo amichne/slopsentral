@@ -34,10 +34,9 @@ Pi's review prompts use the current session and model.
 
 ## Instructions and concepts
 
-`source/instructions/` owns shared policies.
-The [engineering baseline](../../source/instructions/engineering-design.md) defines invariant ownership, explicit effects, legal transitions, and evidence limits.
-Context hooks can supply these files to a host.
-The [portable instruction installer](../global-agents.md) also consumes a pinned source snapshot.
+`source/instructions/` owns the policies that standalone context hooks can supply to a host.
+No plugin composes a context hook, so no instruction text is always on.
+Skills own the engineering rules and load only when their task applies.
 
 `source/concepts/` contains reusable semantic guidance.
 For example, [Kotlin Code Correctness](../../source/concepts/kotlin-code-correctness/core.md) describes correctness rules for Kotlin code.

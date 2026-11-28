@@ -23,33 +23,34 @@ from tools.qualify_apm import (
     QualificationError,
     Trial,
     compatibility_at,
-    context_response,
-    failure_response,
     inventory,
     propose_pins,
     qualify,
+    system_message,
     upstream_refusal,
     write_new_json,
 )
 
 
-def test_zero_exit_json_failure_cannot_establish_context() -> None:
-    refused = json.dumps({"continue": False, "stopReason": "INVALID_PLUGIN_ROOT"})
-    failure_response(refused, "INVALID_PLUGIN_ROOT")
+def test_scope_outcome_requires_its_code_without_blocking() -> None:
+    skipped = json.dumps({"systemMessage": "SCOPE_SKIPPED: no repository"})
+    system_message(skipped, "SCOPE_SKIPPED")
     with pytest.raises(QualificationError):
-        context_response(refused, "expected bundled policy")
+        system_message(skipped, "INVALID_EVENT")
+    blocked = json.dumps({"continue": False, "systemMessage": "INVALID_EVENT"})
     with pytest.raises(QualificationError):
-        failure_response('{"continue": true}', "INVALID_PLUGIN_ROOT")
+        system_message(blocked, "INVALID_EVENT")
 
 
-def test_context_requires_exact_policy_and_event() -> None:
-    value = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "policy"}}
-    context_response(json.dumps(value), "policy")
+def test_scope_outcome_cannot_claim_context() -> None:
+    value = {
+        "systemMessage": "SCOPE_SKIPPED",
+        "hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "policy"},
+    }
     with pytest.raises(QualificationError):
-        context_response(json.dumps(value), "another policy")
-    value["hookSpecificOutput"]["hookEventName"] = "Stop"
+        system_message(json.dumps(value), "SCOPE_SKIPPED")
     with pytest.raises(QualificationError):
-        context_response(json.dumps(value), "policy")
+        system_message("{}", "SCOPE_SKIPPED")
 
 
 def test_inventory_includes_locks_bytes_modes_and_rejects_symlinks(tmp_path: Path) -> None:
@@ -195,7 +196,7 @@ def passing_candidate() -> dict[str, object]:
         "executable_sha256": dict.fromkeys(("apm", "codex", "uv", "python"), "a" * 64),
         "files": dict.fromkeys(PLUGINS, 1),
         "native_transport": "PASS",
-        "direct_session_start": "PASS",
+        "direct_hook": "PASS",
         "frozen": "PASS",
         "owned_cleanup": "PASS",
         "approval_and_scope_refusal": "PASS",

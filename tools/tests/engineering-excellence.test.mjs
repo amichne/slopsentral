@@ -8,28 +8,21 @@ const root = path.resolve(import.meta.dirname, '../..');
 const catalog = loadCatalog(root);
 const plugin = name => catalog.plugins.find(entry => entry.name === name);
 
-test('Software Engineering owns proof preservation and its delivered policy exactly once', () => {
-  const excellence = plugin('software-engineering');
-  assert.ok(excellence, 'Engineering Excellence must be an installable composition');
-  const closure = pluginClosure(catalog, excellence).refs;
+test('Software Engineering owns proof preservation through skills without always-on policy', () => {
+  const closure = pluginClosure(catalog, plugin('software-engineering')).refs;
   assert.ok(closure.has('SKILL/semantic-ratchet'));
-  assert.ok(closure.has('HOOK/software-engineering-context'));
-  assert.ok(closure.has('INSTRUCTION/engineering-design'));
-  const delivery = pluginClosure(catalog, plugin('software-engineering')).refs;
-  assert.ok(delivery.has('INSTRUCTION/agent-execution'));
-  assert.equal(delivery.has('SKILL/semantic-ratchet'), true);
-  assert.equal(delivery.has('INSTRUCTION/engineering-design'), true);
+  assert.deepEqual([...closure.keys()].filter(ref => ref.startsWith('INSTRUCTION/')), []);
   assert.deepEqual(auditCatalog(catalog), []);
 });
 
-test('code profiles include proof-preservation capability and one policy hook', () => {
+test('code profiles include proof-preservation capability and no context hook', () => {
   for (const name of ['local-development-default', 'kotlin-repo-default',
     'intellij-plugin-default', 'agent-authoring-default']) {
     const profile = catalog.profiles.find(entry => entry.name === name);
     assert.ok(profile.plugins.includes('software-engineering'), name);
     const closures = profile.plugins.map(name => pluginClosure(catalog, plugin(name)).refs);
     assert.ok(closures.some(refs => refs.has('SKILL/semantic-ratchet')));
-    assert.equal(closures.filter(refs => refs.has('HOOK/software-engineering-context')).length, 1);
+    assert.equal(closures.some(refs => [...refs.keys()].some(ref => /^HOOK\/.*-context$/.test(ref))), false);
   }
   assert.equal(catalog.profiles.find(entry => entry.name === 'documentation-default')
     .plugins.includes('software-engineering'), false);

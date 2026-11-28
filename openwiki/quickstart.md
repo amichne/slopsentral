@@ -16,8 +16,8 @@ sources:
     resource: repo://guidance/source-graph.md
   - id: openwiki-source-59e94a76c36256a0ceee4f2d
     resource: repo://source/hooks/pi/adapter.ts
-  - id: openwiki-source-1b7d2f4ea3c52b3ee1894e61
-    resource: repo://source/instructions/agent-execution.md
+  - id: openwiki-source-ddc531da4c1308c87352547c
+    resource: repo://source/skills/git-change-flow/SKILL.md
   - id: openwiki-source-965e21463a3abc211c0d505e
     resource: repo://tools/install-pi.sh
   - id: openwiki-source-b796202ab127e6e56e465638
@@ -30,10 +30,10 @@ sources:
     resource: repo://tools/toolchain.json
   - id: openwiki-source-8e19a201713737e2b24afa79
     resource: repo://tools/toolchain.py
-generated: { by: "codex", at: "2026-11-25T23:51:07.810Z" }
+generated: { by: "codex", at: "2026-11-28T15:35:38.911Z" }
 verified:
-  - by: openwiki/0.6.1
-    at: 2026-11-25T23:51:07.810Z
+  - by: openwiki/0.9.0
+    at: 2026-11-28T15:35:38.911Z
 ---
 
 # Slopsentral quickstart
@@ -54,7 +54,6 @@ A plugin installation grants no authority to publish, deploy, or change personal
 | Produce a provider package | [Projection](architecture/projection.md) | [Projection guide](../docs/pkl-projection.md) |
 | Understand hook delivery | [Hook lifecycle](architecture/hooks.md) | [Scoped instructions](../docs/agents-md-scope.md) |
 | Select a Codex profile | [Profiles](integrations/profiles.md) | [Profile guide](../docs/profile-lifecycle.md) |
-| Install portable instructions | [Global instructions](integrations/global-instructions.md) | [Source map](../docs/global-agents.md) |
 | Examine a release or failed publication | [Release lifecycle](operations/releases.md) | [Release guide](../docs/releases.md) |
 | Distinguish fixtures from live evidence | [Evaluations](operations/evaluations.md) | [Evaluation guide](../docs/skill-evals.md) |
 | Adopt this practice in another project | [Portable documentation](workflows/documentation.md#adopt-the-same-practice-in-another-project) | [Packaged procedure](../source/skills/code-knowledge-base/references/portable-documentation.md) |

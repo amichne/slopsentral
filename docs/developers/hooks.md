@@ -10,8 +10,9 @@ Host-specific files under `source/hooks/codex/` describe native commands.
 Python helpers own most shared effects.
 `source/hooks/pi/adapter.ts` maps them to Pi events.
 
-The [Software Engineering context hook](../../source/hooks/software-engineering-context.hook.json) depends on shared instruction files.
-The [context helper](../../source/hooks/inject-instruction-context.py) emits their content.
+No plugin composes a context hook. The standalone
+[Kotlin context hook](../../source/hooks/kotlin-engineering-context.hook.json) depends on one instruction file,
+and the [context helper](../../source/hooks/inject-instruction-context.py) emits its content.
 The host owns event delivery and context consumption.
 Helper output alone cannot prove that a model used those instructions.
 

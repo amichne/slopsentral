@@ -93,20 +93,12 @@ def inventory(root: Path) -> dict[str, tuple[str, bool]]:
     return result
 
 
-def context_response(stdout: str, expected: str) -> None:
+def system_message(stdout: str, code: str) -> None:
     response = object_at(json.loads(stdout))
-    hook = object_at(response.get("hookSpecificOutput"))
-    require(hook.get("hookEventName") == "SessionStart", "Wrong hook event")
-    require(hook.get("additionalContext") == expected, "Bundled policy was not delivered")
-    require(response.get("continue") is not False, "Hook refused delivery")
-
-
-def failure_response(stdout: str, code: str) -> None:
-    response = object_at(json.loads(stdout))
-    require(response.get("continue") is False, "Hook failure did not refuse delivery")
-    reason = response.get("stopReason")
-    require(isinstance(reason, str) and code in reason, f"Missing failure code: {code}")
-    require("hookSpecificOutput" not in response, "Failure also claimed policy delivery")
+    message = response.get("systemMessage")
+    require(isinstance(message, str) and code in message, f"Missing hook outcome: {code}")
+    require(response.get("continue") is not False, "Scope hook blocked the prompt")
+    require("hookSpecificOutput" not in response, "Scope hook claimed context it did not establish")
 
 
 ROLES = ("apm", "codex", "uv")
@@ -278,7 +270,7 @@ def propose_pins(record: Compatibility, digest: str, report: dict[str, object]) 
     )
     for key in (
         "native_transport",
-        "direct_session_start",
+        "direct_hook",
         "frozen",
         "owned_cleanup",
         "approval_and_scope_refusal",
@@ -461,50 +453,37 @@ def one_item(value: object) -> object:
 
 
 def hook_probe(trial: Trial, installed: Path) -> None:
-    declaration = read_object(installed / "hooks/software-engineering-context.hooks.json")
-    hooks = one_item(object_at(declaration["hooks"])["SessionStart"])
+    declaration = read_object(installed / "hooks/agents-md-scope.hooks.json")
+    hooks = one_item(object_at(declaration["hooks"])["UserPromptSubmit"])
     commands = one_item(object_at(hooks)["hooks"])
     command = object_at(commands)["command"]
     if not isinstance(command, str):
         message = "Missing hook command"
         raise QualificationError(message)
-    expected = "\n\n".join(
-        (installed / f"instructions/{name}.md").read_text(encoding="utf-8").strip()
-        for name in ("agent-execution", "engineering-design")
-    )
     event = json.dumps(
-        {"hook_event_name": "SessionStart", "session_id": "apm-qualification", "source": "startup"}
+        {
+            "hook_event_name": "UserPromptSubmit",
+            "session_id": "apm-qualification",
+            "prompt": "qualification",
+            "cwd": str(trial.root),
+        }
     )
     result = trial.run(
-        "hook-context",
+        "hook-prompt",
         ["/bin/sh", "-c", command],
         stdin=event,
         extra={"PLUGIN_ROOT": str(installed)},
     )
     require(result.returncode == 0, "Installed hook command failed")
-    context_response(result.stdout, expected)
-    failure = trial.run(
-        "hook-missing-root",
-        [
-            str(trial.programs.uv),
-            "run",
-            "--locked",
-            "--script",
-            str(installed / "hooks/inject-instruction-context.py"),
-            "--instruction",
-            "agent-execution",
-        ],
-        stdin=event,
-    )
-    require(failure.returncode == 0, "Failure probe did not reach the JSON hook protocol")
-    failure_response(failure.stdout, "INVALID_PLUGIN_ROOT")
+    system_message(result.stdout, "SCOPE_SKIPPED")
     malformed = trial.run(
         "hook-invalid-event",
         ["/bin/sh", "-c", command],
         stdin="{}",
         extra={"PLUGIN_ROOT": str(installed)},
     )
-    failure_response(malformed.stdout, "INVALID_EVENT")
+    require(malformed.returncode == 0, "Failure probe did not reach the JSON hook protocol")
+    system_message(malformed.stdout, "INVALID_EVENT")
 
 
 def check_catalog(source: Path) -> None:
@@ -627,7 +606,7 @@ def native_trial(
     return {
         "files": {name: len(files) for name, files in expected.items()},
         "native_transport": "PASS",
-        "direct_session_start": "PASS",
+        "direct_hook": "PASS",
         "frozen": "PASS",
         "owned_cleanup": "PASS",
     }
@@ -659,7 +638,13 @@ def loose_copilot_trial(trial: Trial, source: Path) -> None:
     trial.declare([package], approved=True)
     _ = trial.apm("install", "install", "-g", "--target", "copilot")
     path = Path(trial.environment["HOME"]) / ".copilot/hooks/software-engineering-hooks.json"
-    entry = one_item(object_at(read_object(path)["hooks"])["sessionStart"])
+    events = object_at(read_object(path)["hooks"])
+    require(bool(events), "Loose conversion produced no hook events")
+    first = next(iter(events.values()))
+    if not sequence(first) or not first:
+        message = "Loose conversion produced an empty hook event"
+        raise QualificationError(message)
+    entry = first[0]
     command = object_at(entry)["bash"]
     require(
         isinstance(command, str) and "$PLUGIN_ROOT/" in command,
@@ -669,15 +654,15 @@ def loose_copilot_trial(trial: Trial, source: Path) -> None:
         message = "Missing loose command"
         raise QualificationError(message)
     event = json.dumps(
-        {"hook_event_name": "SessionStart", "session_id": "loose-control", "source": "startup"}
+        {"hook_event_name": "UserPromptSubmit", "session_id": "loose-control", "prompt": "x"}
     )
     result = trial.run("unresolved-hook", ["/bin/sh", "-c", command], stdin=event)
     require(
-        result.returncode != 0 and "/hooks/inject-instruction-context.py" in result.stderr,
+        result.returncode != 0 and "/hooks/agents-md-scope.py" in result.stderr,
         "Expected unresolved loose hook failure was not observed",
     )
     require(
-        not list((path.parent / "scripts").rglob("inject-instruction-context.py")),
+        not list((path.parent / "scripts").rglob("agents-md-scope.py")),
         "Loose conversion unexpectedly supplied the script",
     )
     _ = trial.apm("remove", "uninstall", "-g", str(package))
@@ -685,15 +670,7 @@ def loose_copilot_trial(trial: Trial, source: Path) -> None:
 
 
 def self_test() -> None:
-    context_response(
-        json.dumps(
-            {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "policy"}}
-        ),
-        "policy",
-    )
-    failure_response(
-        json.dumps({"continue": False, "stopReason": "INVALID_PLUGIN_ROOT"}), "INVALID_PLUGIN_ROOT"
-    )
+    system_message(json.dumps({"systemMessage": "SCOPE_SKIPPED: no repository"}), "SCOPE_SKIPPED")
     with tempfile.TemporaryDirectory(prefix="apm-oracle-") as temporary:
         root = Path(temporary)
         path = root / "script.py.lock"

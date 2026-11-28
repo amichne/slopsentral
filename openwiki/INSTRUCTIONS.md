@@ -23,8 +23,8 @@ references; do not rewrite historical findings as current measurements. Link
 to those references where their operational detail helps the reader.
 
 Cover source composition, Pkl projection and provider limits, authoring and
-validation, releases and tested-byte publication, Pi installation, and portable
-global instructions. Keep the quickstart's routing links current. Explain
+validation, releases and tested-byte publication, and Pi installation. Keep the
+quickstart's routing links current. Explain
 documentation automation, its two required GitHub secrets, and the distinction
 between locally validated setup and an observed successful Actions run.
 

@@ -55,26 +55,9 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
             assert (bundle / "agents" / authored.name).read_bytes() == authored.read_bytes()
         assert list(bundle.glob("skills/*/SKILL.md"))
         assert not list(bundle.glob("agents/*.toml"))
-    bundle = marketplace / "plugins/software-engineering"
-    hooks = json.loads((bundle / "hooks/hooks.json").read_bytes())["hooks"]
-    assert set(hooks) == {"SessionStart"}
-    command = hooks["SessionStart"][0]["hooks"][0]["command"]
-    event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "fixture"}
-    result = subprocess.run(
-        ["sh", "-c", command],
-        cwd=marketplace,
-        env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(bundle)},
-        input=json.dumps(event),
-        text=True,
-        capture_output=True,
-        check=True,
-    )
-    expected = "\n\n".join(
-        (ROOT / "source/instructions" / f"{name}.md").read_text().strip()
-        for name in ("agent-execution", "engineering-design")
-    )
-    assert json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"] == expected
-    assert not (marketplace / "plugins/repository-knowledge/hooks/hooks.json").exists()
+    for name in ("software-engineering", "repository-knowledge"):
+        assert not (marketplace / "plugins" / name / "hooks/hooks.json").exists(), name
+    assert not list(marketplace.glob("plugins/*/instructions/*.md"))
 
 
 def test_native_install(marketplace: Path, tmp_path: Path) -> None:

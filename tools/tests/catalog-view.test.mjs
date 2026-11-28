@@ -34,9 +34,9 @@ test('repeated dependency edges inside one plugin are idempotent', () => {
 
 test('a dependency cycle is rejected, not silently truncated', () => {
   const modified = { ...catalog, definitions: new Map(catalog.definitions) };
-  const hook = structuredClone(modified.definitions.get('HOOK/software-engineering-context'));
+  const hook = structuredClone(modified.definitions.get('HOOK/agents-md-scope'));
   hook.dependsOn = [structuredClone(hook)];
-  modified.definitions.set('HOOK/software-engineering-context', hook);
+  modified.definitions.set('HOOK/agents-md-scope', hook);
   assert.ok(auditCatalog(modified).some(f => /dependency cycle/.test(f)));
 });
 
@@ -109,13 +109,16 @@ test('reused assets expose every composing plugin with unique source counts', ()
   const shell = report.assets.find(asset => asset.primitiveType === 'SKILL' && asset.name === 'python-tooling');
   assert.deepEqual(shell.plugins, ['developer-tooling', 'software-engineering']);
   assert.equal(shell.path, 'skills/python-tooling');
-  const shared = catalog.marketplace.instructions.find(ref => ref.name === 'engineering-design');
-  const modified = { ...catalog, plugins: catalog.plugins.map(p => p.name !== 'repository-knowledge' ? p : {
+  const shared = catalog.marketplace.instructions.find(ref => ref.name === 'kotlin-engineering');
+  const composeInto = names => ({ ...catalog, plugins: catalog.plugins.map(p => !names.includes(p.name) ? p : {
     ...p, instructions: [...p.instructions, shared],
-  }) };
-  assert.deepEqual(auditCatalog(modified), []);
-  const reused = catalogReport(modified);
-  assert.equal(reused.totals.instructionWords, report.totals.instructionWords);
+  }) });
+  const once = composeInto(['repository-knowledge']);
+  const reusedCatalog = composeInto(['repository-knowledge', 'developer-tooling']);
+  assert.deepEqual(auditCatalog(reusedCatalog), []);
+  assert.ok(catalogReport(once).totals.instructionWords > report.totals.instructionWords);
+  const reused = catalogReport(reusedCatalog);
+  assert.equal(reused.totals.instructionWords, catalogReport(once).totals.instructionWords);
   assert.ok(reused.plugins.reduce((sum, p) => sum + p.instructionWords, 0) > reused.totals.instructionWords);
   const profile = catalogReport(catalog, 'agent-authoring-default');
   assert.deepEqual(profile.assets.find(asset => asset.name === 'python-tooling').plugins,
@@ -143,13 +146,13 @@ test('report v3 validates and rejects unknown asset kinds or ambiguous compositi
 
 test('profile hook activation includes dependencies and fails closed on missing definitions', () => {
   const modified = { ...catalog, definitions: new Map(catalog.definitions) };
-  const sourceHook = catalog.marketplace.hooks.find(ref => ref.name === 'software-engineering-context');
+  const sourceHook = catalog.marketplace.hooks.find(ref => ref.name === 'agents-md-scope');
   const carrier = structuredClone(modified.definitions.get('HOOK/code-knowledge-drift'));
   carrier.dependsOn = [...carrier.dependsOn ?? [], sourceHook];
   modified.definitions.set('HOOK/code-knowledge-drift', carrier);
   const profile = { name: 'shared-hook', plugins: ['software-engineering', 'repository-knowledge'] };
-  assert.match(auditProfileComposition(modified, profile).join('\n'), /activate HOOK\/software-engineering-context multiple times/);
-  modified.definitions.delete('HOOK/software-engineering-context');
+  assert.match(auditProfileComposition(modified, profile).join('\n'), /activate HOOK\/agents-md-scope multiple times/);
+  modified.definitions.delete('HOOK/agents-md-scope');
   assert.match(auditProfileComposition(modified, profile).join('\n'), /missing canonical hook definition/);
 });
 

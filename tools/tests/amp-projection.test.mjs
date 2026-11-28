@@ -110,12 +110,4 @@ test('Amp registers complete skill packages and supplies canonical instructions 
     assert.match(interpreted.stdout, /usage:/i);
     assert.equal(fs.statSync(script).mode & 0o777, 0o644);
   }
-  const broken = path.join(directory, 'broken');
-  fs.mkdirSync(broken);
-  for (const name of ['index.js', 'package.json'])
-    fs.copyFileSync(path.join(output, 'software-engineering', name), path.join(broken, name));
-  const incomplete = await import(pathToFileURL(path.join(broken, 'index.js')));
-  await assert.rejects(incomplete.default({
-    registerSkill() { assert.fail('Missing context must reject before skills are advertised'); },
-  }), { code: 'ENOENT' });
 });

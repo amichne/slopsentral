@@ -60,9 +60,10 @@ test("semantic concepts stay deferred while hooks reference concise canonical in
     assert.equal(fs.existsSync(path.join(repoRoot, `source/hooks/codex/${hookName}.hooks.json`)), false);
   }
 
-  assert.deepEqual(instructions("software-engineering").map(({ name }) => name), [
-    "agent-execution", "engineering-design",
-  ]);
+  for (const name of ["software-engineering-context"]) {
+    assert.equal(fs.existsSync(path.join(repoRoot, `source/hooks/${name}.hook.json`)), false);
+  }
+  assert.deepEqual(instructions("software-engineering"), []);
   assert.deepEqual(instructions("kotlin-engineering"), []);
   assert.deepEqual(instructions("developer-tooling"), []);
   assert.equal(
@@ -74,7 +75,7 @@ test("semantic concepts stay deferred while hooks reference concise canonical in
   assert.ok(typeSafetyWords <= 1000, `type-safety must stay compact; found ${typeSafetyWords} words`);
 });
 
-test("non-concept instructions have one install owner and a bounded baseline", () => {
+test("no plugin installs a non-concept instruction", () => {
   const owners = new Map();
   for (const entry of fs.readdirSync(path.join(repoRoot, "source/plugins"), { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -86,14 +87,11 @@ test("non-concept instructions have one install owner and a bounded baseline", (
   assert.equal(owners.has("schema-driven-design"), false);
   assert.equal(owners.has("kotlin-code-correctness"), false);
   assert.equal(owners.has("kotlin-repository-engineering"), false);
-  assert.deepEqual(owners.get("agent-execution"), ["software-engineering"]);
-  assert.deepEqual(owners.get("engineering-design"), ["software-engineering"]);
+  assert.equal(owners.has("agent-execution"), false);
+  assert.equal(owners.has("engineering-design"), false);
   assert.equal(owners.has("kotlin-engineering"), false);
   assert.equal(owners.has("api-contract-design"), false);
-  assert.ok([...owners.values()].every(values => values.length === 1));
-  const baselineWords = instructions("software-engineering").reduce((count, ref) =>
-    count + read(`source/${ref.path}`).trim().split(/\s+/u).length, 0);
-  assert.ok(baselineWords <= 1250, `baseline instructions grew to ${baselineWords} words`);
+  assert.equal(owners.size, 0);
 });
 
 test("skill resources are skill-local and concepts stay deferred", () => {

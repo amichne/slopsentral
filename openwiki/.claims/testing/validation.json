@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:034abf83439cddb6162638c583ef74740bca04fc2b5fe5feabe432f442369feb",
+  "pageVersion": "sha256:7d9f42af990bfb36a5e71d1ed6a28e353b8eaac85aa553c07c5f291ec7cb98e1",
   "claims": [
     {
       "id": "claim_68463121d0f748239e2c063cad7c76ae",
@@ -78,7 +78,7 @@
         },
         {
           "resource": "repo://tools/tests/pi-host.test.mjs",
-          "version": "repo-file-v1:sha256:a686f242e267c46a5d7755f8f4b9d57e97c2845f549032a8e1289c8bf6bc7dea"
+          "version": "repo-file-v1:sha256:bac65b72714de5c317560dc266f8ac5ca6a34aee470824e8b54bb9df23adb59a"
         },
         {
           "resource": "repo://tools/tests/pi-runtime.test.mjs",
@@ -141,7 +141,7 @@
       "statement": "The native Pi test expects a successful read to refresh that file's scope without a repair turn. An unrelated scope stays queued.",
       "evidence": [
         {
-          "resource": "repo://tools/tests/pi-host.test.mjs#L150-L174",
+          "resource": "repo://tools/tests/pi-host.test.mjs#L151-L175",
           "version": "repo-lines-v1:sha256:800073ce061d882547c7cb940d72dcd47db84dda83d27e4863def9ec7797fdeb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZTE2OWE0ZmMwNGUwNzhlNjBjMDdiZmQ0ODVhM2FjODYwNzNiNjkyMmVlMDgxZjMzODZiMmFiOGZiOWFlMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1MTUzNDc1YzIwNzU0ODIzNmQ4OWI3ZTdhOTZlOTliNjgyNWQ1Zjc2MTc0NDRhMzNhNDI2MDZiNDhhOTk2ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhNzM0MzVlOTY2ZWYyNjYwOTU2OWM5NDBhMDhmYTNjOTQyMzgxZGY4NTQ5NjQ2NmUxZGY4NmFlNTJjZjU5ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwY2RiZmJhNTc1OWU1MmEyOGYwMDAxMDU3NjYyYWFiZjAwMmQ2ZTcxNDliYTkyZWYzNTYwYzMzOTA1NDlhNWEifQ"
         }
       ]
@@ -166,7 +166,7 @@
     }
   ],
   "verification": {
-    "by": "openwiki/0.6.1",
-    "at": "2026-11-25T23:51:07.810Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T15:35:38.911Z"
   }
 }

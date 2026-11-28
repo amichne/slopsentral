@@ -12,7 +12,6 @@
         "README.md",
         "source/ARCHITECTURE.md",
         "docs/engineering-excellence.md",
-        "docs/examples/global/AGENTS.md",
         "openwiki/concepts/evidence.md",
         "openwiki/concepts/source-ownership.md",
         "docs/developers/procedures.md"
@@ -92,16 +91,6 @@
       "pages": [
         "docs/profile-lifecycle.md",
         "openwiki/integrations/profiles.md"
-      ]
-    },
-    {
-      "id": "portable-instructions",
-      "sources": [
-        "tools/install_global_agents.py"
-      ],
-      "pages": [
-        "docs/global-agents.md",
-        "openwiki/integrations/global-instructions.md"
       ]
     },
     {
