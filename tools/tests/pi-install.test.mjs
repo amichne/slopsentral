@@ -72,7 +72,7 @@ test('Pi installs a release archive and discovers native skills without registry
   try {
     const prompt = () => session.extensionRunner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Examine installed hook readiness.' }, { cwd: directory });
     const read = () => session.extensionRunner.emitToolCall({ type: 'tool_call', toolCallId: 'missing-uv', toolName: 'read', input: {} });
-    assert.match((await prompt()).systemPromptOptions.forceSystemPrompt, /# Engineering Baseline/);
+    assert.doesNotMatch((await prompt())?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
     assert.equal(await read(), undefined);
     fs.writeFileSync(path.join(agentDir, 'slopsentral-hooks.json'), JSON.stringify({
       schemaVersion: 2, enabled: ['repository-knowledge/knowledge-overlay'],

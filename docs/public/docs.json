@@ -52,8 +52,6 @@
           "reference/profiles",
           "reference/releases",
           "reference/glossary",
-          "reference/engineering-standard",
-          "reference/global-instructions",
           "knowledge/quickstart",
           "knowledge/concepts/evidence",
           "knowledge/concepts/source-ownership",
@@ -62,7 +60,6 @@
           "knowledge/integrations/cli",
           "knowledge/integrations/installation",
           "knowledge/integrations/profiles",
-          "knowledge/integrations/global-instructions",
           "knowledge/operations/evaluations",
           "knowledge/operations/releases",
           "knowledge/workflows/documentation",
@@ -73,7 +70,6 @@
           "maintainers/documentation",
           "maintainers/evaluations",
           "maintainers/session-audit",
-          "maintainers/global-instructions",
           "maintainers/apm-qualification",
           "maintainers/portable-documentation",
           "maintainers/site",
@@ -96,6 +92,22 @@
     }
   },
   "redirects": [
+    {
+      "source": "/reference/engineering-standard",
+      "destination": "/reference/catalog"
+    },
+    {
+      "source": "/reference/global-instructions",
+      "destination": "/reference/catalog"
+    },
+    {
+      "source": "/knowledge/integrations/global-instructions",
+      "destination": "/reference/catalog"
+    },
+    {
+      "source": "/maintainers/global-instructions",
+      "destination": "/reference/catalog"
+    },
     {
       "source": "/plugins/software-engineering",
       "destination": "/reference/installation#software-engineering"

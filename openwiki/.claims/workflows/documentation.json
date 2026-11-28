@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:571b470d67b7bd7fd9b00bc685be12a02a371e9d19b3dde3c5c7061e4bc3be0d",
+  "pageVersion": "sha256:749e3b91113be61e7cde9b4a5a8435fdc6c7cb116b19162dd30875e562f10563",
   "claims": [
     {
       "id": "claim_1d161c4387234f5a91bcdd08d9a57052",
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://docs/coverage.json",
-          "version": "repo-file-v1:sha256:b8280bf14b051d6a14b09015305f3c0176475adc559a9770cb29727db0c3fd5a"
+          "version": "repo-file-v1:sha256:dce55495e09622ee5c41e540762237a8776c8a9b037a9bc9112fa6579da04d10"
         },
         {
           "resource": "repo://source/skills/code-knowledge-base/scripts/documentation.py#L230-L280",
@@ -114,11 +114,19 @@
     },
     {
       "id": "claim_ff4d827cc1564487b182ba2a9e4fb631",
-      "statement": "The shared engineering baseline connects behavior changes to maintained source-backed knowledge and distinguishes byte agreement from semantic correctness and reader comprehension.",
+      "statement": "The documentation contract connects behavior changes to maintained source-backed knowledge and distinguishes a recorded review of bytes from semantic correctness and reader comprehension.",
       "evidence": [
         {
-          "resource": "repo://source/instructions/engineering-design.md#L86-L105",
-          "version": "repo-lines-v1:sha256:0768d6ef7dc145fe36a8ba309184d9ecfed7bcca8390b97a8e7be675a3b8421e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhYTYzNjg4MWU5YjdmZDI2OTc1YzFkMmQyNDQ3YmUyMDllYjNjOGRlNzQ5NDMzNWViM2NkYWJmNWVlM2M0MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyNzZkNjFkOTRhZWNjODA0NmJhZDNlNDNlNTIzMjlmMjAxMmQ5OTBkOWMwMDYwYjBjMDg5MzAwNjBmYjM5MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5NWNhOGQ1ZjU0MTNlZGU5MmMxOWQ2NDIzZmY2ZTJjOTVmNzRjNzAxM2UxZTM4MDRhZWEwZTIyNTU4MjZmNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://docs/documentation.md#L130-L134",
+          "version": "repo-lines-v1:sha256:be906c7b3fa793173065448ac572f4ba756ffe1ef825437f1b1639d0a5f06d0b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEyZTIyODE0ZmQwYjc5NDkwY2Y0ZjIwM2Q0MTlmYjZhZjFiNzU2YTg2NTFmNGY2MWFhMDQ4ZTA2NjcyMGJiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVkNmFhNjhmNmJlNjFjMDZkMTFkYTc5NjA2Y2VkMjE4OTcyNjE1OTQxZjE1ZGE2ZTI5NzE5ZWM3OWY3Mzc2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWJkYzFkNTYyMzExYjhhOTQ5ODlhZjM2YzQ0NDE2NTMzODU5MmQzZDM2YTk1MTcwNmU5ZjVjZTk3MTY3NzQwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI3NDBmZTgxNDFkNzBjMzBkMjQyYWUwZGE5M2ExMzRiNDBiNTEwNDUzZWE2YTk2MWM4NmJjZjhkMDg4MjNhYyJ9"
+        },
+        {
+          "resource": "repo://docs/documentation.md#L166-L166",
+          "version": "repo-lines-v1:sha256:f9c6b106ca5a5707ab750feea7741730240e3a423afe54d8efc8053e328abcf2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljNmIxMDZjYTVhNTcwN2FiNzUwZmVlYTc3NDE3MzAyNDBlM2E0MjNhZmU1NGQ4ZWZjODA1M2UzMjhhYmNmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljNmIxMDZjYTVhNTcwN2FiNzUwZmVlYTc3NDE3MzAyNDBlM2E0MjNhZmU1NGQ4ZWZjODA1M2UzMjhhYmNmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2UwMmNiNmE5M2Q2ZmIwMDBlNDI1OWUxN2ZmZTBhYWY5OGM3YTcwYTM5YjQxMGY4ZTJiOWEyMGFlZGM4YjBiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTVkNWYzOWRjNTU5OTFiNzBiZjE2Y2VmNjQyZjkxMmJmNmZhMzUwNDRhYTg1M2VhMmNjMGZhM2YyYmU4MzU4NSJ9"
+        },
+        {
+          "resource": "repo://docs/documentation.md#L29-L32",
+          "version": "repo-lines-v1:sha256:fd39e2035fa4648223223933025e1aeb7dd9729411632124b8b2cacf610a3cad:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQxNDUwZTRmNzE1Y2U5YjNlYWVmNDRkMzdhYWEzNTI5NDUzNTc2MDU0ZmQwNTFjNmY5YWIyNzcxNzQzMjQyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWRiYTA4MGJlODNkNDRkOTY3MmRiMmUyNWI0YmRkNTI4OWViMjdlMzBjMzM4ZDY0ODU0Njc4OGJiY2EzNDg1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWQ4ZGY5MDNkOWIyODAxYjZlM2I3ZjgwZTc5YTZhY2IwZmU5NmY0MGQ1MzZkYTM4MmU0NWE3NjI4YjU1NzA5ZSJ9"
         }
       ]
     },
@@ -166,7 +174,7 @@
         },
         {
           "resource": "repo://docs/site.json",
-          "version": "repo-file-v1:sha256:ef34bd253d36217403996168387e27ab98a70c7a6947c05bf5a92ad88c3fad54"
+          "version": "repo-file-v1:sha256:00437f1e900d71daaf914a8cdc93027efa21894bcd997f45fb3d24cf294a0a4b"
         },
         {
           "resource": "repo://tools/public_docs.py",
@@ -184,7 +192,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:388818381d08ee4c9d23dd64b039150b7e863a24f112c7f85946ebba7c920acf"
+          "version": "repo-file-v1:sha256:7f2e267edcd14b38c3b58e907f8919a6cf762c51f430c2e6e633fbb30cf9ebc0"
         },
         {
           "resource": "repo://tools/ci.py",
@@ -216,7 +224,7 @@
     }
   ],
   "verification": {
-    "by": "openwiki/0.6.1",
-    "at": "2026-11-25T23:51:07.810Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T15:35:38.911Z"
   }
 }

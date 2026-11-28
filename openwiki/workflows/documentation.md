@@ -10,6 +10,8 @@ sources:
     resource: repo://.github/workflows/openwiki-update.yml
   - id: openwiki-source-2bf8a58918c9cbf16d14dae1
     resource: repo://docs/coverage.json
+  - id: openwiki-source-1329471e7aaf9af2c575a81b
+    resource: repo://docs/documentation.md
   - id: openwiki-source-77749248b9076e3dac86353b
     resource: repo://docs/glossary.json
   - id: openwiki-source-7165a6dbdabe3fcefb4e2a4e
@@ -18,8 +20,6 @@ sources:
     resource: repo://docs/site.json
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-  - id: openwiki-source-e14c3521bbc2e703193cadf9
-    resource: repo://source/instructions/engineering-design.md
   - id: openwiki-source-62bf20b2fca146abb9011c20
     resource: repo://source/skills/code-knowledge-base/references/knowledge-backend-handoff.md
   - id: openwiki-source-29299f56541b8236fc4f50d6
@@ -36,8 +36,8 @@ sources:
     resource: repo://tools/python_checks/test_documentation.py
 generated: { by: "codex", at: "2026-11-25T23:51:07.810Z" }
 verified:
-  - by: openwiki/0.6.1
-    at: 2026-11-25T23:51:07.810Z
+  - by: openwiki/0.9.0
+    at: 2026-11-28T15:35:38.911Z
 ---
 
 # Maintain source-backed documentation

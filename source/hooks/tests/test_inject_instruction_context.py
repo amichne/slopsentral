@@ -19,7 +19,7 @@ class InstructionContextTest(unittest.TestCase):
         self.instructions.mkdir(parents=True)
         self.environment = {**os.environ, "PLUGIN_ROOT": str(self.plugin)}
 
-    def run_hook(self, names=("agent-execution",), source="startup", raw=None, environment=None):
+    def run_hook(self, names=("kotlin-engineering",), source="startup", raw=None, environment=None):
         event = {"hook_event_name": "SessionStart", "source": source, "session_id": "session-123"}
         command = ["python3", str(SCRIPT)]
         for name in names:
@@ -40,29 +40,29 @@ class InstructionContextTest(unittest.TestCase):
         self.assertIn(code, output["stopReason"])
 
     def test_complete_bundle_is_delivered_for_each_supported_lifecycle_event(self):
-        self.write("agent-execution", "# Agent Execution\n\nComplete authorized work.\n")
-        self.write("engineering-design", "# Engineering Design\n\nRetain domain proofs.\n")
+        self.write("kotlin-engineering", "# Agent Execution\n\nComplete authorized work.\n")
+        self.write("api-contract-design", "# Engineering Design\n\nRetain domain proofs.\n")
         before = sorted(str(file.relative_to(self.root)) for file in self.root.rglob("*"))
         for source in ("startup", "resume", "clear", "compact"):
             with self.subTest(source=source):
-                output, evidence = self.run_hook(("agent-execution", "engineering-design"), source)
+                output, evidence = self.run_hook(("kotlin-engineering", "api-contract-design"), source)
                 self.assertEqual(output["hookSpecificOutput"]["hookEventName"], "SessionStart")
                 context = output["hookSpecificOutput"]["additionalContext"]
                 self.assertIn("Complete authorized work.", context)
                 self.assertIn("Retain domain proofs.", context)
-                self.assertEqual(evidence["instructions"], ["agent-execution", "engineering-design"])
+                self.assertEqual(evidence["instructions"], ["kotlin-engineering", "api-contract-design"])
                 self.assertEqual(evidence["bytes"], len(context.encode("utf-8")))
                 self.assertEqual(len(evidence["sha256"]), 64)
                 self.assertNotIn(context, json.dumps(evidence))
         self.assertEqual(before, sorted(str(file.relative_to(self.root)) for file in self.root.rglob("*")))
 
     def test_repeated_event_never_claims_previously_emitted_context_was_loaded(self):
-        self.write("agent-execution", "Preserve user authority.")
+        self.write("kotlin-engineering", "Preserve user authority.")
         self.assertEqual(self.run_hook(), self.run_hook())
 
     def test_missing_second_policy_never_delivers_partial_context(self):
-        self.write("agent-execution", "private-first-policy")
-        output, evidence = self.run_hook(("agent-execution", "engineering-design"))
+        self.write("kotlin-engineering", "private-first-policy")
+        output, evidence = self.run_hook(("kotlin-engineering", "api-contract-design"))
         self.assert_failure(output, evidence, "POLICY_UNAVAILABLE")
         self.assertNotIn("private-first-policy", json.dumps(output) + json.dumps(evidence))
 
@@ -77,7 +77,7 @@ class InstructionContextTest(unittest.TestCase):
         self.assert_failure(*self.run_hook(raw="x" * (64 * 1024 + 1)), "EVENT_TOO_LARGE")
 
     def test_selection_is_closed_and_unique(self):
-        for names in ((), ("unknown-policy",), ("../secret",), ("agent-execution", "agent-execution")):
+        for names in ((), ("unknown-policy",), ("../secret",), ("kotlin-engineering", "kotlin-engineering")):
             with self.subTest(names=names):
                 self.assert_failure(*self.run_hook(names), "INVALID_SELECTION")
 
@@ -88,20 +88,20 @@ class InstructionContextTest(unittest.TestCase):
     def test_empty_or_non_utf8_policy_is_rejected(self):
         for data in (b" \n", b"\xff"):
             with self.subTest(data=data):
-                (self.instructions / "agent-execution.md").write_bytes(data)
+                (self.instructions / "kotlin-engineering.md").write_bytes(data)
                 self.assert_failure(*self.run_hook(), "INVALID_POLICY")
 
     def test_oversized_individual_or_combined_context_is_rejected_without_truncation(self):
-        self.write("agent-execution", "x" * 8193)
+        self.write("kotlin-engineering", "x" * 8193)
         self.assert_failure(*self.run_hook(), "CONTEXT_TOO_LARGE")
-        self.write("agent-execution", "x" * 4096)
-        self.write("engineering-design", "y" * 4096)
-        self.assert_failure(*self.run_hook(("agent-execution", "engineering-design")), "CONTEXT_TOO_LARGE")
+        self.write("kotlin-engineering", "x" * 4096)
+        self.write("api-contract-design", "y" * 4096)
+        self.assert_failure(*self.run_hook(("kotlin-engineering", "api-contract-design")), "CONTEXT_TOO_LARGE")
 
     def test_policy_symlink_cannot_escape_the_installed_package(self):
         outside = self.root / "outside.md"
         outside.write_text("private-outside-content")
-        (self.instructions / "agent-execution.md").symlink_to(outside)
+        (self.instructions / "kotlin-engineering.md").symlink_to(outside)
         self.assert_failure(*self.run_hook(), "POLICY_ESCAPES_ROOT")
 
 

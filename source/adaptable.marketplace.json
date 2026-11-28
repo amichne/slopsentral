@@ -531,15 +531,6 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "instructions/engineering-design.md",
-      "name": "engineering-design"
-    },
-    {
-      "type": "INSTRUCTION",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
       "path": "instructions/kotlin-engineering.md",
       "name": "kotlin-engineering"
     },
@@ -551,15 +542,6 @@
       },
       "path": "instructions/api-contract-design.md",
       "name": "api-contract-design"
-    },
-    {
-      "type": "INSTRUCTION",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "instructions/agent-execution.md",
-      "name": "agent-execution"
     }
   ],
   "hooks": [
@@ -643,15 +625,6 @@
       },
       "path": "hooks/pkl-test-check.hook.json",
       "name": "pkl-test-check"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "hooks/software-engineering-context.hook.json",
-      "name": "software-engineering-context"
     },
     {
       "type": "HOOK",

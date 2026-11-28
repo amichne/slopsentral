@@ -5,13 +5,13 @@ description: Connect a system claim to its source owner, executable oracle, rela
 tags: [evidence, okf, claims, freshness, engineering]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-20T16:26:00.832Z
+    at: 2026-11-28T15:35:38.911Z
 sources:
-  - id: openwiki-source-e14c3521bbc2e703193cadf9
-    resource: repo://source/instructions/engineering-design.md
   - id: openwiki-source-fce7a6054d61269783034ac4
     resource: repo://source/skills/code-knowledge-base/scripts/documentation.py
-generated: { by: "codex", at: "2026-11-03T20:23:45.331Z" }
+  - id: openwiki-source-684b7bd83bef960b53adf18c
+    resource: repo://source/skills/code-knowledge-base/SKILL.md
+generated: { by: "codex", at: "2026-11-28T15:35:38.911Z" }
 ---
 
 # Evidence and knowledge freshness
@@ -22,7 +22,8 @@ A recent date does not establish that the explanation remains true.
 
 ## Keep facts and obligations distinct
 
-The [engineering baseline](../../source/instructions/engineering-design.md) starts from the consumer, invariant, owner, legal states, and decisive check.
+[Semantic Ratchet](../../source/skills/semantic-ratchet/SKILL.md) and [TDD](../../source/skills/tdd/SKILL.md) start from the consumer, invariant, owner, legal states, and decisive check.
+[Code Knowledge Base](../../source/skills/code-knowledge-base/SKILL.md) treats a maintained explanation as part of a behavior change and keeps freshness evidence separate from semantic correctness.
 Source code and authoritative contracts establish current behavior.
 A plan describes intended behavior. A historical audit describes its recorded revision and environment.
 An unresolved gap remains explicit until the named mechanism supplies evidence.

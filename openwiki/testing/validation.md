@@ -40,8 +40,8 @@ sources:
     resource: repo://tools/toolchain.json
 generated: { by: "codex", at: "2026-11-25T23:51:07.810Z" }
 verified:
-  - by: openwiki/0.6.1
-    at: 2026-11-25T23:51:07.810Z
+  - by: openwiki/0.9.0
+    at: 2026-11-28T15:35:38.911Z
 ---
 
 # Match checks to the engineering claim

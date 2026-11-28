@@ -60,7 +60,7 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
     }
     if (harness === 'codex') {
       const plugin = name => JSON.parse(files.get(prefix + '/' + name + '/.codex-plugin/plugin.json').bytes);
-      assert.deepEqual(plugin('software-engineering').hooks, ['./hooks/software-engineering-context.hooks.json']);
+      assert.equal(plugin('software-engineering').hooks, undefined);
       assert.equal(plugin('repository-knowledge').hooks, undefined);
       for (const [owner, name] of [
         ['software-engineering', 'agents-md-scope'],

@@ -10,28 +10,32 @@ sources:
     resource: repo://docs/pkl-projection.md
   - id: openwiki-source-5b532353fce7bdd07bec31d1
     resource: repo://guidance/verification.md
+  - id: openwiki-source-4c553e5836ba4304ad9bd6bc
+    resource: repo://source/plugins/software-engineering/plugin.json
   - id: openwiki-source-66c6b4ed1002f7045a480f19
     resource: repo://tools/check.py
   - id: openwiki-source-f0a86d14d800938edb2bf80a
     resource: repo://tools/promptfoo/suite.mts
   - id: openwiki-source-6706911967b481bbbe3dfbe8
     resource: repo://tools/setup.py
+  - id: openwiki-source-dd1a3297c534b293f44ca44b
+    resource: repo://tools/tests/instruction-delivery.test.mjs
   - id: openwiki-source-1c86dc4352b4d3810fb862e2
     resource: repo://tools/toolchain.json
   - id: openwiki-source-8e19a201713737e2b24afa79
     resource: repo://tools/toolchain.py
   - id: openwiki-source-fd7a7b438f5903a2a9ba6c2f
     resource: repo://uv.toml
-generated: { by: "codex", at: "2026-11-25T23:51:07.810Z" }
+generated: { by: "codex", at: "2026-11-28T15:35:38.911Z" }
 verified:
-  - by: openwiki/0.6.1
-    at: 2026-11-25T23:51:07.810Z
+  - by: openwiki/0.9.0
+    at: 2026-11-28T15:35:38.911Z
 ---
 
 # Change source with linked evidence
 
 A source change ends with the requested behavior, its decisive evidence, and current explanations of the affected system.
-The [engineering baseline](../../source/instructions/engineering-design.md) supplies the shared rules.
+No plugin injects always-on rules. [Semantic Ratchet](../../source/skills/semantic-ratchet/SKILL.md) and [TDD](../../source/skills/tdd/SKILL.md) supply the shared design and proof procedures when a task selects them.
 Specialized skills supply language and domain procedures.
 
 ## Establish the contract before design

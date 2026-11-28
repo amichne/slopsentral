@@ -27,7 +27,7 @@ const rejects = checks;
 
 test('accepts reuse of a canonical instruction across plugins', t => {
   checks(t, edit => edit('source/plugins/repository-knowledge/plugin.json', plugin => {
-    plugin.instructions.push({ type: 'INSTRUCTION', name: 'engineering-design', path: 'instructions/engineering-design.md', source: { type: 'LOCAL_SOURCE', path: './' } });
+    plugin.instructions.push({ type: 'INSTRUCTION', name: 'kotlin-engineering', path: 'instructions/kotlin-engineering.md', source: { type: 'LOCAL_SOURCE', path: './' } });
   }));
 });
 
@@ -86,7 +86,7 @@ test('checkout-local planning rejects duplicate hook activation before any host 
   const file = path.join(fixture, 'source/plugins/developer-tooling/plugin.json');
   const plugin = JSON.parse(fs.readFileSync(file, 'utf8'));
   const marketplace = JSON.parse(fs.readFileSync(path.join(fixture, 'source/adaptable.marketplace.json'), 'utf8'));
-  plugin.hooks.push(marketplace.hooks.find(ref => ref.name === 'software-engineering-context'));
+  plugin.hooks.push(marketplace.hooks.find(ref => ref.name === 'agents-md-scope'));
   fs.writeFileSync(file, JSON.stringify(plugin));
   const codexHome = path.join(fixture, 'unused-home');
   const result = spawnSync(process.execPath, [fs.realpathSync(path.join(fixture, 'tools/profile-lifecycle.mjs')),
@@ -95,7 +95,7 @@ test('checkout-local planning rejects duplicate hook activation before any host 
   assert.equal(result.status, 2, result.stdout + result.stderr);
   const output = JSON.parse(result.stdout);
   assert.equal(output.type, 'PROFILE_INVALID_REQUEST');
-  assert.match(output.message, /activate HOOK\/software-engineering-context multiple times/);
+  assert.match(output.message, /activate HOOK\/agents-md-scope multiple times/);
   assert.equal(fs.existsSync(codexHome), false);
 });
 
@@ -119,7 +119,7 @@ test('rejects competing default choices', t => {
 });
 
 test('rejects context delivery without the policy it requests', t => {
-  rejects(t, edit => edit('source/hooks/software-engineering-context.hook.json', hook => {
+  rejects(t, edit => edit('source/hooks/kotlin-engineering-context.hook.json', hook => {
     hook.dependsOn.pop();
   }), /instruction arguments must exactly match canonical instruction dependencies/);
 });

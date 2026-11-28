@@ -275,22 +275,6 @@ export function renderCatalog(catalog) {
   return lines.join('\n');
 }
 
-export const GLOBAL_INSTRUCTION_SOURCES = ['source/instructions/agent-execution.md', 'source/instructions/engineering-design.md'];
-const CATALOG_URL = 'https://raw.githubusercontent.com/amichne/slopsentral/refs/heads/main/source/CATALOG.md';
-
-/** The portable global file is a view of the shared session instructions, never a second owner. */
-export function renderGlobalInstructions(sources) {
-  const body = text => text.replace(/^# [^\n]*\n+/, '').trimEnd();
-  const [execution, design] = sources;
-  return ['# Engineering principles', '',
-    'Generated from `source/instructions` by `node tools/catalog.mjs --write`. The Software Engineering plugin delivers the same text as session context; install one of the two.', '',
-    '## Select guidance', '',
-    `Use the [task catalog](${CATALOG_URL}) to select the procedure for the intended action. Installed profiles describe available capabilities; they do not require reading every packaged procedure.`, '',
-    '## Execute the authorized outcome', '',
-    body(execution), '',
-    body(design), ''].join('\n');
-}
-
 export function renderInstallationCatalog(catalog) {
   const report = catalogReport(catalog);
   const lines = ['# Plugin installation catalog', '',
@@ -359,7 +343,6 @@ function main() {
     const outputs = [
       ['source/CATALOG.md', renderCatalog(catalog)],
       ['source/INSTALLATION.md', renderInstallationCatalog(catalog)],
-      ['docs/examples/global/AGENTS.md', renderGlobalInstructions(GLOBAL_INSTRUCTION_SOURCES.map(relative => fs.readFileSync(path.join(root, relative), 'utf8')))],
     ];
     for (const [relative, rendered] of outputs) {
       const output = path.join(root, relative);
@@ -368,7 +351,7 @@ function main() {
         throw new Error(`${relative} is stale; run node tools/catalog.mjs --write`);
       }
     }
-    if (!args.includes('--write')) console.log('OK generated task catalog, installation catalog, and global instructions');
+    if (!args.includes('--write')) console.log('OK generated task catalog and installation catalog');
   } else if (args.includes('--json') || args.includes('--profile')) console.log(JSON.stringify(catalogReport(catalog, value('--profile')), null, 2));
   else process.stdout.write(renderCatalog(catalog));
 }

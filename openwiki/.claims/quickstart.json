@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9e45d058085bd8351d0f5e563fda41c752e4a2ee340d212922197b559f5a8ed7",
+  "pageVersion": "sha256:6d07a2667feba678a14d8c7b45cdfd0df772378d028787e88cfb69e232dfe129",
   "claims": [
     {
       "id": "claim_00b3d0c940c943d0bb4ebf94bfc1c873",
-      "statement": "Plugins compose canonical primitives by reference, generated packages and installed caches remain consumers, and skill installation does not grant publication authority.",
+      "statement": "Plugins compose canonical primitives by reference, generated packages and installed caches remain consumers, and neither source inspection nor a task deliverable grants publication authority.",
       "evidence": [
         {
           "resource": "repo://AGENTS.md#L6-L16",
@@ -15,8 +15,8 @@
           "version": "repo-lines-v1:sha256:201d746ebe6e37d813b2136c18f01bb7fda81fdcb2c1f69e03a68412ca055e0c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4NWFkMWZlMGZkYmU5ZDY5NmIyNzc3M2JmOTRkNjEzM2QyM2EyMjA3YTg4Yzc0MzRjNzcyZTkzMTJmNTI0ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3NmUwNjBhZGVmNGNlYTg2OGJmOWViYzc2Nzk4OGUzMzI4ODA1NTI2OTUyNjNhNjM5YzQwZGYxNTJlNDY0MDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4NTRmYmU0NDNlNDQ3MzQ5OTJjZDJjOGRlMDZlN2YwMTQ0ZDdhNjgxN2RlN2ZhYWUxN2ExNmYyNjcwNzVhMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3ODM5YmQyNDBlMDMxYjk4ZjYzMzUyMDdlMGE5YjI5ODlkOTYxNzk3MDY1Y2FjNzNhMTU5MzhlNjk4Njk5MTIifQ"
         },
         {
-          "resource": "repo://source/instructions/agent-execution.md#L1-L13",
-          "version": "repo-lines-v1:sha256:fba95d9c4d076ebb959fcc1035b0bf623f967f63727789eeef67e665e6ae4123:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwM2UxNzg4NjBmY2Y5NjcwM2Y0OTNjYmM3OGMxNjNjNDFlZjk1NTdlMmU2Y2FmZjQ3NDA4ZTFkODY1ZmZkM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNjQ4NDM3MmU5ZDFiZDM2ODA3OGVmYThiOTVmYjI4MDUyMTQ5ZjhmODUwOTZjYjhlZGUyODhkODZjZTdhNzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkZGZlODY4YjBiNTBmMDE3MzQ2NTliNjFhYjI2OWE0NDc5ZTU5MDNkNjdiYWQ4NzEzMzc2Y2NhN2Q1MWU3NzYifQ"
+          "resource": "repo://source/skills/git-change-flow/SKILL.md#L20-L20",
+          "version": "repo-lines-v1:sha256:8ebfc3ca1c0f8d6f3f44227aaa130beb3e114544b7197abeed04494158137eb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGViZmMzY2ExYzBmOGQ2ZjNmNDQyMjdhYWExMzBiZWIzZTExNDU0NGI3MTk3YWJlZWQwNDQ5NDE1ODEzN2ViMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGViZmMzY2ExYzBmOGQ2ZjNmNDQyMjdhYWExMzBiZWIzZTExNDU0NGI3MTk3YWJlZWQwNDQ5NDE1ODEzN2ViMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTcyMGQxN2NlOTJkYzcxNGU4YzA3YTk0MTVhM2Y0ODAzMGQ2YWNkMWFjNTkwNDBiNGNjOWY1MjViODgxOTg4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGMwN2JiMDE3YWIwNjA3ZmU2YzEwZDAxOWIxZWEyOGRhMGZiNTIzM2VkMzRkMDA2ODZiNWYzY2NlNDEyZWZmYSJ9"
         }
       ]
     },
@@ -92,7 +92,7 @@
     }
   ],
   "verification": {
-    "by": "openwiki/0.6.1",
-    "at": "2026-11-25T23:51:07.810Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T15:35:38.911Z"
   }
 }

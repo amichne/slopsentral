@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1ca048a435975e0c73cd0a1bd89c96f7b42102a713ba007daaa32a47e7f9a3e6",
+  "pageVersion": "sha256:b896486e80850b96539d00f0007944fbe2035c01647a9080ca7be991ed22a042",
   "claims": [
     {
       "id": "claim_bc6d8aad02404020823dda2dc37e4a40",
@@ -81,10 +81,24 @@
           "version": "repo-file-v1:sha256:8f54d60e6848e25572c4913c04c3497cb74c2341d7b75691c3e2f745a37bb0fc"
         }
       ]
+    },
+    {
+      "id": "claim_03ab1f8130a54aaba1b89a2e8f587f84",
+      "statement": "The Software Engineering plugin composes skills and the agents-md-scope hook but no context hook, so it injects no always-on instruction text.",
+      "evidence": [
+        {
+          "resource": "repo://source/plugins/software-engineering/plugin.json",
+          "version": "repo-file-v1:sha256:7cbf7710a7dadacc0d6438827248f71e9eb14a7657f0e0fdf43d3ed9efd02dfb"
+        },
+        {
+          "resource": "repo://tools/tests/instruction-delivery.test.mjs",
+          "version": "repo-file-v1:sha256:3abd21e4fb6c8abd04fec1c63d554ef622ce914f1e5fbef9b17c19185c060c20"
+        }
+      ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.6.1",
-    "at": "2026-11-25T23:51:07.810Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T15:35:38.911Z"
   }
 }

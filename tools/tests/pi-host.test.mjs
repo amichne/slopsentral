@@ -9,7 +9,7 @@ import { prepareHookRuntime } from '../setup-pi.mts';
 import { composedSkillNames } from './fixtures/composed-skills.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
-for (const managed of [false, true]) test(`native Pi delivers instructions and enforces review (${managed ? 'private runtime' : 'external runtime'})`, {
+for (const managed of [false, true]) test(`native Pi loads adapters without shared instructions and enforces review (${managed ? 'private runtime' : 'external runtime'})`, {
   skip: !process.env.SLOPSENTRAL_PI_PACKAGE && !process.env.PKL_BIN,
 }, async t => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-native-default-')));
@@ -93,12 +93,12 @@ for (const managed of [false, true]) test(`native Pi delivers instructions and e
   const emptyBin = path.join(directory, 'empty-bin');
   fs.mkdirSync(emptyBin);
 
-  // With no settings, no hook can start a process. Shared instructions still apply.
+  // With no settings, no hook can start a process. No plugin injects shared instructions.
   const availablePath = process.env.PATH;
   process.env.PATH = emptyBin;
   try {
     const start = await prompt();
-    assert.match(start.systemPromptOptions.forceSystemPrompt, /# Engineering Baseline/);
+    assert.doesNotMatch(start?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
     assert.equal(await read('default-off'), undefined);
     fs.writeFileSync(sourceFile, 'value = 2\n');
     const quiet = await settled();
@@ -143,7 +143,8 @@ for (const managed of [false, true]) test(`native Pi delivers instructions and e
     fs.renameSync(hookScript + '.fixture-backup', hookScript);
   }
   const start = await runner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Examine the fixture.' }, { cwd });
-  assert.ok(start.systemPromptOptions.forceSystemPrompt.includes(fs.readFileSync(path.join(pkg, 'software-engineering/instructions/engineering-design.md'), 'utf8')));
+  assert.doesNotMatch(start?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
+  assert.equal(fs.existsSync(path.join(pkg, 'software-engineering/instructions')), false);
   assert.equal(await runner.emitToolCall({ type: 'tool_call', toolCallId: 'read-1', toolName: 'read', input: { path: 'example.py' } }), undefined);
   assert.equal((await settled()).continue, false);
   assert.equal(fs.existsSync(scopeState), true);
@@ -192,15 +193,5 @@ for (const managed of [false, true]) test(`native Pi delivers instructions and e
   const reviewed = await settled();
   assert.equal(reviewed.continue, false);
   assert.equal(reviewed.entries.some(e => JSON.stringify(e).includes('Unresolved')), false);
-  const instruction = path.join(pkg, 'software-engineering/instructions/engineering-design.md');
-  const original = fs.readFileSync(instruction);
-  fs.renameSync(instruction, instruction + '.fixture-backup');
-  t.after(() => { if (fs.existsSync(instruction + '.fixture-backup')) fs.renameSync(instruction + '.fixture-backup', instruction); });
-  await runner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Examine a missing instruction.' }, { cwd });
-  assert.deepEqual(await runner.emitToolCall({ type: 'tool_call', toolCallId: 'read-2', toolName: 'read', input: { path: 'example.py' } }), { block: true, reason: 'INSTRUCTION_UNAVAILABLE' });
-  fs.renameSync(instruction + '.fixture-backup', instruction);
-  assert.deepEqual(fs.readFileSync(instruction), original);
-  await runner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Examine a repaired instruction.' }, { cwd });
-  assert.equal(await runner.emitToolCall({ type: 'tool_call', toolCallId: 'read-3', toolName: 'read', input: { path: 'example.py' } }), undefined);
   t.diagnostic('Native Pi 1.3.0: all composed skills, two prompts, two adapters, real scope rejection and review, no model request.');
 });

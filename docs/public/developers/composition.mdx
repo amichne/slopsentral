@@ -14,9 +14,8 @@ Use profiles for repeatable Codex selections.
 Each `source/plugins/<name>/plugin.json` selects those references for one installable plugin.
 References name a type, canonical path, source, and identity.
 
-For example, [Software Engineering](https://github.com/amichne/slopsentral/blob/main/source/plugins/software-engineering/plugin.json) selects `skills/semantic-ratchet` and the `software-engineering-context` hook.
-The hook depends on the shared instruction files.
-The resolver carries those dependencies into the package.
+For example, [Software Engineering](https://github.com/amichne/slopsentral/blob/main/source/plugins/software-engineering/plugin.json) selects `skills/semantic-ratchet` and the `agents-md-scope` hook.
+The resolver carries each reference's dependencies into the package.
 The plugin folder does not own copies of their payloads.
 
 The [installation catalog](/reference/installation) lists current selections.

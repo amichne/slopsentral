@@ -28,10 +28,7 @@ test("kotlin default keeps shared hooks and excludes Kotlin automation", () => {
   ]);
 
   const baselineHooks = hookNames(selectedPlugins.get("software-engineering"));
-  assert.deepEqual([...baselineHooks], ["software-engineering-context", "agents-md-scope"]);
-  assert.deepEqual(readJson("source/hooks/software-engineering-context.hook.json").dependsOn.map(({ name }) => name), [
-    "agent-execution", "engineering-design",
-  ]);
+  assert.deepEqual([...baselineHooks], ["agents-md-scope"]);
 
 
   assert.ok(!hookNames(selectedPlugins.get("software-engineering")).has("github-actions-await"));
@@ -45,7 +42,6 @@ test("kotlin default keeps shared hooks and excludes Kotlin automation", () => {
     );
   }
 
-  const adapter = readJson("source/hooks/codex/software-engineering-context.hooks.json");
-  assert.deepEqual(Object.keys(adapter.hooks), ["SessionStart"]);
+  assert.equal(fs.existsSync(path.join(sourceRoot, "hooks/software-engineering-context.hook.json")), false);
   assert.equal(profile.hookPolicy.mode, "ADVISORY");
 });

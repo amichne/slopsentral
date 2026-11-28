@@ -101,15 +101,6 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/software-engineering-context.hook.json",
-      "name": "software-engineering-context"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
       "path": "hooks/agents-md-scope.hook.json",
       "name": "agents-md-scope"
     }

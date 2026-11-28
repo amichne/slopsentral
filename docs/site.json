@@ -54,8 +54,6 @@
             "reference/profiles",
             "reference/releases",
             "reference/glossary",
-            "reference/engineering-standard",
-            "reference/global-instructions",
             "knowledge/quickstart",
             "knowledge/concepts/evidence",
             "knowledge/concepts/source-ownership",
@@ -64,7 +62,6 @@
             "knowledge/integrations/cli",
             "knowledge/integrations/installation",
             "knowledge/integrations/profiles",
-            "knowledge/integrations/global-instructions",
             "knowledge/operations/evaluations",
             "knowledge/operations/releases",
             "knowledge/workflows/documentation",
@@ -75,7 +72,6 @@
             "maintainers/documentation",
             "maintainers/evaluations",
             "maintainers/session-audit",
-            "maintainers/global-instructions",
             "maintainers/apm-qualification",
             "maintainers/portable-documentation",
             "maintainers/site",
@@ -98,6 +94,22 @@
       }
     },
     "redirects": [
+      {
+        "source": "/reference/engineering-standard",
+        "destination": "/reference/catalog"
+      },
+      {
+        "source": "/reference/global-instructions",
+        "destination": "/reference/catalog"
+      },
+      {
+        "source": "/knowledge/integrations/global-instructions",
+        "destination": "/reference/catalog"
+      },
+      {
+        "source": "/maintainers/global-instructions",
+        "destination": "/reference/catalog"
+      },
       {
         "source": "/plugins/software-engineering",
         "destination": "/reference/installation#software-engineering"
@@ -219,16 +231,6 @@
       "description": "Use the provisional source-backed definitions for Slopsentral terms."
     },
     {
-      "source": "source/instructions/engineering-design.md",
-      "route": "reference/engineering-standard",
-      "description": "Preserve established facts, legal transitions, explicit effects, and decisive evidence."
-    },
-    {
-      "source": "docs/examples/global/AGENTS.md",
-      "route": "reference/global-instructions",
-      "description": "Read the self-contained portable engineering instructions."
-    },
-    {
       "source": "openwiki/quickstart.md",
       "route": "knowledge/quickstart",
       "description": "Select a procedure, install a consumer, or change source with linked executable evidence."
@@ -267,11 +269,6 @@
       "source": "openwiki/integrations/profiles.md",
       "route": "knowledge/integrations/profiles",
       "description": "Understand named Codex configuration and its managed lifecycle."
-    },
-    {
-      "source": "openwiki/integrations/global-instructions.md",
-      "route": "knowledge/integrations/global-instructions",
-      "description": "Understand portable instructions and their pinned local reference snapshot."
     },
     {
       "source": "openwiki/operations/evaluations.md",
@@ -322,11 +319,6 @@
       "source": "docs/session-audit.md",
       "route": "maintainers/session-audit",
       "description": "Start focused Pi sessions and examine Pi and Codex history."
-    },
-    {
-      "source": "docs/global-agents.md",
-      "route": "maintainers/global-instructions",
-      "description": "Install portable engineering instructions and preserve the authored source map."
     },
     {
       "source": "docs/apm-qualification.md",

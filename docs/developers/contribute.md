@@ -68,5 +68,4 @@ Keep installed copies and temporary output outside authored source.
 Release Please proposes synchronized version changes.
 Harness publication and immutable release publication remain separate operations.
 The [release runbook](../releases.md) defines their receipts and authorization.
-The [portable instruction runbook](../global-agents.md) defines source snapshots and digest refresh.
 Use [personal setup](../personal-setup.md) to find the installed owner before a configuration change.

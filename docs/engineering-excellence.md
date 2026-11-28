@@ -14,9 +14,8 @@ Add the language or platform specialty for the implementation in scope.
 Use Repository Knowledge for substantial knowledge or documentation work.
 The [installation catalog](../source/INSTALLATION.md) lists current names and composition.
 
-The [context hook](../source/hooks/software-engineering-context.hook.json) delivers the shared policies.
-The host owns discovery and trust. A projected hook does not prove native consumption.
-Task-selected skills keep their own procedures and references.
+No plugin injects always-on policy. Task-selected skills own their procedures and references,
+and the host loads a skill only when its trigger applies.
 
 ## Use The Standard
 
@@ -35,7 +34,7 @@ Make consumer contracts accept those values. Keep unchecked construction under t
 Give sequencing, cancellation, state transitions, and completion one coordinator when they belong to one operation.
 Keep domain decisions deterministic. Pass effect results through explicit adapters.
 Preserve expected failure identities and unknown failures.
-The [engineering baseline](../source/instructions/engineering-design.md) defines the shared rules.
+Semantic Ratchet, TDD, and Python Tooling define these rules in detail.
 
 ## Keep the explanation with the software
 

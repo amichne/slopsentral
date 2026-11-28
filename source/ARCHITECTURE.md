@@ -50,8 +50,7 @@ The [resource guide](../docs/workflow-resources.md) links the schemas and reject
 
 ## Guidance and runtime effects
 
-The [engineering baseline](instructions/engineering-design.md) owns shared rules for invariant decomposition, proof preservation, effects, failures, and evidence.
-Semantic Ratchet owns the design procedure. TDD owns the executable oracle and its evidence limits.
+No session-wide instruction is shipped. Semantic Ratchet owns invariant decomposition, proof preservation, effects, and failures. TDD owns the executable oracle and its evidence limits.
 Language and platform skills own their syntax and local mechanisms.
 
 Software Engineering composes its context and instruction-scope hooks.

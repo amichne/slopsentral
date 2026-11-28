@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:74fbf586d1de3f0f488d234dd8d299fa48e4d15e7bc767e435e7feb6dfaef08b",
+  "pageVersion": "sha256:4fce2a8b446a1f3ac16ed205dc9842ff1024cafa961efe314feedfff4f1ce0d1",
   "claims": [
     {
       "id": "claim_0d9e521c633f4bb3a461cb047b9b3e1b",
-      "statement": "The shared engineering baseline treats maintained source-backed knowledge as part of a behavior change, with source review, conceptual links, and freshness evidence kept distinct from semantic correctness.",
+      "statement": "The Code Knowledge Base skill maps changed sources to affected explanations during a change or drift assessment and treats a matching digest as agreement with reviewed input, not semantic correctness.",
       "evidence": [
         {
-          "resource": "repo://source/instructions/engineering-design.md#L85-L104",
-          "version": "repo-lines-v1:sha256:0768d6ef7dc145fe36a8ba309184d9ecfed7bcca8390b97a8e7be675a3b8421e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhYTYzNjg4MWU5YjdmZDI2OTc1YzFkMmQyNDQ3YmUyMDllYjNjOGRlNzQ5NDMzNWViM2NkYWJmNWVlM2M0MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyNzZkNjFkOTRhZWNjODA0NmJhZDNlNDNlNTIzMjlmMjAxMmQ5OTBkOWMwMDYwYjBjMDg5MzAwNjBmYjM5MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5NWNhOGQ1ZjU0MTNlZGU5MmMxOWQ2NDIzZmY2ZTJjOTVmNzRjNzAxM2UxZTM4MDRhZWEwZTIyNTU4MjZmNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://source/skills/code-knowledge-base/SKILL.md#L31-L35",
+          "version": "repo-lines-v1:sha256:b11b122bf13a25657e98c0ff61c6ebb379f77131a0c7b5f054b81e67a5350402:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMxNjUxMTQ5ZjI1ZTliOTU2ZjJkMDE1YmIyNjdjNTFhN2E1Y2UzZWM5YTI2MDAyZGYyNDFkZTdjMGJjNWNjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQyZGY1NzNmOWY1ZjQ2ZjllMTU5NjEzYzg0NTZjZTlhNmU5NjZlNDI5YTIwNjgxZDRhNzIxYjFjNjUxYTg5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWM5YThlYjJmYWQzMThiY2M5ZTFmYjQyY2Q5ZTRiYmUwOTMwNGUyMGQ1Mzk4OWUwOWIzNDNlNGJlMjFjZDFhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGQ5ODJjYjFlYWE1ZmJlZWE5OTQ0YTdlYWIzYTc2YTBlZjk2NGYzZTRiYzc4YzUzZTBhZjU0ZDg1OTRlNTRlNCJ9"
+        },
+        {
+          "resource": "repo://source/skills/code-knowledge-base/SKILL.md#L58-L58",
+          "version": "repo-lines-v1:sha256:acaac5bf8528d080075a390d314c10512efea03fd45c0bddab51f7f85a35dfb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNhYWM1YmY4NTI4ZDA4MDA3NWEzOTBkMzE0YzEwNTEyZWZlYTAzZmQ0NWMwYmRkYWI1MWY3Zjg1YTM1ZGZiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNhYWM1YmY4NTI4ZDA4MDA3NWEzOTBkMzE0YzEwNTEyZWZlYTAzZmQ0NWMwYmRkYWI1MWY3Zjg1YTM1ZGZiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQ2ZDkxOTFiYzljYzBhZmUzNjcxNDliZWRjYTNlMjVhNTQ4YTg0NmUwNjhhYmQ3MzFkNTZjYTY0MjVhYzdhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzI3OGNjYjY5YTg4ZTU5ODM0YWQyZmFhN2MzMGExODhhYjE2OGNlOWQ5ZGIxNmM5NTdiY2I5ODgyM2VkN2VmMyJ9"
         }
       ]
     },
@@ -43,6 +47,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-20T16:26:00.832Z"
+    "at": "2026-11-28T15:35:38.911Z"
   }
 }

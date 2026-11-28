@@ -85,7 +85,7 @@ for (const [mutation, relative, expected] of [
   ['minimum outside metadata', 'source/skills/code-knowledge-base/scripts/visualize.py', 'must declare the existing uv >=0.12.9 minimum'],
   ['unlocked direct launcher', 'source/skills/pkl-engineering/scripts/pkl_agent', 'must use uv run --locked --script'],
   ['missing adjacent lock', 'source/skills/pkl-engineering/scripts/pkl_agent', 'needs its adjacent lockfile'],
-  ['unlocked hook invoker', 'source/hooks/codex/software-engineering-context.hooks.json', 'uv hook command must use --locked'],
+  ['unlocked hook invoker', 'source/hooks/codex/kotlin-engineering-context.hooks.json', 'uv hook command must use --locked'],
 ]) {
   test(`the source gate rejects a portable consumer with ${mutation}`, t => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uv-policy-source-'));

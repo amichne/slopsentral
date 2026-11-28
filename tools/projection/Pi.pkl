@@ -120,7 +120,7 @@ function adapter(p: Schema.Plugin): Adapter = new {
   instructions = refs(p, "INSTRUCTION").map((r) -> "instructions/" + r.name + ".md")
   hooks =
     refs(p, "HOOK")
-      .filter((r) -> r.name != "software-engineering-context")
+      .filter((r) -> !r.name.endsWith("-context"))
       .flatMap((r) ->
         (r as Schema.HookReference).hook.adapter.hooks
           .toMap()
