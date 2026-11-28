@@ -11,9 +11,8 @@ Preserve the project's language and existing command contracts.
 ## Implementation Baseline
 
 Use Kotlin and the existing toolchain for Kotlin applications.
-For Python automation, use `python-tooling` and use strict
-Pyright, Ruff, and pytest. Use PEP 723 headers and adjacent locks for portable
-scripts. Commit dependency locks and set `tool.uv.no-build = true`.
+For Python commands, `python-tooling` owns packaging, locks, PEP 723 headers,
+`uv.toml`, and the Pyright, Ruff, and pytest checks.
 Parse external inputs once into constrained values.
 Keep decisions pure and file, process, network, and terminal effects in explicit adapters.
 Give public CLI commands executable names without file extensions and a

@@ -8,6 +8,7 @@ description: "Create or revise repository documents, proposals, specifications, 
 Write the smallest document supporting one reader action or decision.
 Own document structure, source coverage, and documentation sites.
 Use controlled-technical-writing for prose assessment and code-knowledge-base for source-backed OKF bundles.
+Use reviewable-artifacts for a standalone HTML review page.
 
 ## Workflow
 
@@ -52,8 +53,8 @@ Use controlled-technical-writing for prose assessment and code-knowledge-base fo
   [rendered-site-proof.md](references/rendered-site-proof.md). A build, a local
   preview, and the published site establish different facts.
 
-For Mintlify, inspect local `docs.json` and the requested deployment before a deployment change.
-A request to edit documentation does not authorize publication.
+- For `docs.json` or a Mintlify deployment, read [mintlify.md](references/mintlify.md).
+  Editing documentation does not authorize publication.
 
 ## Completion
 

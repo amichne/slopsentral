@@ -38,7 +38,8 @@ Keep pinned Platform, Gradle, Kotlin, and JDK versions unless the task changes t
 
 Use `kotlin-design-practices` for Kotlin contracts. Read `kotlin-gradle-validation`
 only when the user explicitly selects it. Use necessary Gradle commands directly otherwise.
-Use `tdd` for focused acceptance proof. Keep Git, CI, and
+Use `tdd` for focused acceptance proof. When a companion skill is not installed,
+apply step 7 as the acceptance check and name the missing skill in the report. Keep Git, CI, and
 pull-request operations with their existing workflow owners.
 
 ## Reference Routing
