@@ -1,7 +1,7 @@
 # Slopsentral command reference
 
 The `slopsentral` command installs, updates, and removes plugins for selected harnesses.
-It supports Codex CLI, GitHub Copilot CLI, Amp, and Pi.
+It supports Codex CLI, GitHub Copilot CLI, Claude Code, Amp, and Pi.
 The command uses a locked Python script through uv.
 
 ## Install the command
@@ -73,7 +73,7 @@ slopsentral update --all
 Without `--host`, these bulk commands open the harness selector and action summary.
 `install --all` reads the catalog from the stable release archive after its digest examination.
 It installs every catalog plugin. Existing native installations keep their enabled choices.
-`update --all` selects installed Slopsentral plugins for Codex and Copilot.
+`update --all` selects installed Slopsentral plugins for Codex, Copilot, and Claude Code.
 For Codex, it skips disabled plugins and lists their names in the JSON field `skippedDisabled`.
 For Amp, it selects links that the command manages.
 An empty update succeeds without host changes. Foreign plugins remain outside the selection.
@@ -97,12 +97,13 @@ A rejected plugin catalog names the release and archive. Include that detail whe
 
 Bootstrap installs the command only.
 Explicit host operations use `--host`.
-Codex, Copilot, and Amp accept `--plugin` selections or `--all`.
+Codex, Copilot, Claude Code, and Amp accept `--plugin` selections or `--all`.
 Pi uses the aggregate package and rejects plugin selections.
 
 ```sh
 slopsentral install --host codex --plugin software-engineering --plugin kotlin-engineering
 slopsentral install --host copilot --plugin software-engineering
+slopsentral install --host claude --plugin software-engineering
 slopsentral install --host amp --plugin developer-tooling
 slopsentral install --host pi
 ```
@@ -111,10 +112,12 @@ slopsentral install --host pi
 | --- | --- | --- |
 | Codex | Native marketplace and plugin commands | Existing source, or `harness/codex` for a new registration |
 | Copilot | Native marketplace and plugin commands | Existing source, or repository default for a new registration |
+| Claude Code | Native marketplace and plugin commands | `harness/claude` |
 | Amp | Managed links under the system plugin directory | Stable release archive |
 | Pi | Native setup and transaction code | Qualified stable release |
 
-Codex and Copilot need their host commands on `PATH`.
+Codex, Copilot, and Claude Code need their host commands on `PATH`.
+A Claude Code registration of `slopsentral` on a ref other than `harness/claude` stops the operation.
 Amp uses `$XDG_CONFIG_HOME/amp/plugins` or `~/.config/amp/plugins`.
 Pi needs the dependencies in the [Pi guide](pi-install.md).
 A different existing Amp directory or an unknown marketplace named `slopsentral` stops installation.
@@ -129,6 +132,7 @@ Use the same explicit scope for updates and removal:
 ```sh
 slopsentral update --host codex --plugin software-engineering
 slopsentral update --host copilot --plugin software-engineering
+slopsentral update --host claude --all
 slopsentral update --host amp --plugin developer-tooling
 slopsentral update --host pi
 slopsentral remove --host codex --plugin software-engineering
@@ -138,12 +142,14 @@ slopsentral remove --host pi
 ```
 
 Amp and Pi accept `--version X.Y.Z` for a named stable release.
-Codex and Copilot reject that option because native marketplaces own their channels.
+Codex, Copilot, and Claude Code reject that option because native marketplaces own their channels.
 These commands use personal or system scope. Project registrations stay outside their scope.
 
 Repeated installation preserves enabled choices.
 Codex rejects an update for a disabled selected plugin because its reinstall operation can enable it.
 Copilot uses its native update operation.
+Claude Code refreshes the marketplace, then updates each plugin.
+It changes a plugin only when the published version differs, so updates arrive with a release.
 A failed native operation stops the command. Earlier successful operations remain in effect.
 
 Amp compares installed bytes with the cached release before replacement or removal.

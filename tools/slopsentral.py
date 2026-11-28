@@ -70,9 +70,12 @@ class Host(StrEnum):
     COPILOT = "copilot"
     AMP = "amp"
     PI = "pi"
+    CLAUDE = "claude"
 
 
-type NativeHost = Literal[Host.CODEX, Host.COPILOT]
+type NativeHost = Literal[Host.CODEX, Host.COPILOT, Host.CLAUDE]
+NATIVE_HOSTS = frozenset({Host.CODEX, Host.COPILOT, Host.CLAUDE})
+CLAUDE_REF = "harness/claude"
 
 
 class AllPlugins(StrEnum):
@@ -597,18 +600,33 @@ def native_marketplace(host: NativeHost) -> Result[Marketplace]:
     selected = [item for item in sources if mapping(item) and item.get("name") == "slopsentral"]
     if len(selected) > 1:
         return Rejected(Reason.FOREIGN_SOURCE, "Ambiguous marketplace.")
-    if selected:
-        origin = (
-            selected[0].get("marketplaceSource") if host == "codex" else selected[0].get("source")
-        )
-        source = origin.get("source") if mapping(origin) else origin
-        if not isinstance(source, str) or source not in {
-            f"https://github.com/{REPOSITORY}.git",
-            f"https://github.com/{REPOSITORY}",
-            f"GitHub: {REPOSITORY}",
-        }:
-            return Rejected(Reason.FOREIGN_SOURCE, "Existing slopsentral marketplace differs.")
+    if selected and not own_marketplace(host, selected[0]):
+        return Rejected(Reason.FOREIGN_SOURCE, "Existing slopsentral marketplace differs.")
     return Marketplace.REGISTERED if selected else Marketplace.ABSENT
+
+
+def own_marketplace(host: NativeHost, record: Mapping[object, object]) -> bool:
+    repositories = {f"https://github.com/{REPOSITORY}.git", f"https://github.com/{REPOSITORY}"}
+    if host is Host.CLAUDE:
+        # Claude Code reads its projection from the published provider branch.
+        return (
+            record.get("source") == "git"
+            and record.get("url") in repositories
+            and record.get("ref") == CLAUDE_REF
+        )
+    origin = record.get("marketplaceSource") if host is Host.CODEX else record.get("source")
+    source = origin.get("source") if mapping(origin) else origin
+    return isinstance(source, str) and source in {*repositories, f"GitHub: {REPOSITORY}"}
+
+
+def installed_identity(host: NativeHost, item: Mapping[object, object]) -> tuple[object, object]:
+    if host is Host.CLAUDE:
+        identifier = item.get("id")
+        if not isinstance(identifier, str) or "@" not in identifier:
+            return None, None
+        name, _, marketplace = identifier.rpartition("@")
+        return name, marketplace
+    return item.get("name"), item.get("marketplaceName" if host is Host.CODEX else "marketplace")
 
 
 @dataclass(frozen=True)
@@ -626,12 +644,12 @@ def native_plugins(host: NativeHost) -> Result[dict[PluginName, InstalledPlugin]
         return Rejected(Reason.INVALID_RECORD, "Unknown plugin list format.")
     own: dict[PluginName, InstalledPlugin] = {}
     for item in rows:
-        if (
-            not mapping(item)
-            or item.get("marketplaceName" if host == "codex" else "marketplace") != "slopsentral"
-        ):
+        if not mapping(item):
             continue
-        name, enabled = item.get("name"), item.get("enabled")
+        name, marketplace = installed_identity(host, item)
+        if marketplace != "slopsentral":
+            continue
+        enabled = item.get("enabled")
         if not isinstance(name, str) or not isinstance(enabled, bool):
             return Rejected(
                 Reason.INVALID_RECORD, "Invalid installed plugin identity or enabled state."
@@ -668,44 +686,33 @@ def native_plan(
         )
     if selected is Marketplace.ABSENT and action != Action.INSTALL:
         return Rejected(Reason.NOT_INSTALLED, "Slopsentral marketplace is absent.")
+    machine = ["--json"] if host is not Host.COPILOT else []
     commands: list[list[str]] = []
     if selected is Marketplace.ABSENT:
-        commands.append(
-            [
-                host,
-                "plugin",
-                "marketplace",
-                "add",
-                REPOSITORY,
-                *(["--ref", "harness/codex", "--json"] if host == "codex" else []),
-            ]
-        )
+        source = {
+            Host.CODEX: [REPOSITORY, "--ref", "harness/codex"],
+            Host.COPILOT: [REPOSITORY],
+            Host.CLAUDE: [f"https://github.com/{REPOSITORY}.git#{CLAUDE_REF}"],
+        }[host]
+        commands.append([host, "plugin", "marketplace", "add", *source, *machine])
     if action == "update":
         commands.append(
             [
                 host,
                 "plugin",
                 "marketplace",
-                "upgrade" if host == "codex" else "update",
+                "upgrade" if host is Host.CODEX else "update",
                 "slopsentral",
-                *(["--json"] if host == "codex" else []),
+                *(["--json"] if host is Host.CODEX else []),
             ]
         )
     for plugin in plugins:
         if (action == "install" and plugin in own) or (action == "remove" and plugin not in own):
             continue
         verb = "remove" if action == "remove" else "add"
-        if host == "copilot":
+        if host is not Host.CODEX:
             verb = {"install": "install", "update": "update", "remove": "uninstall"}[action]
-        commands.append(
-            [
-                host,
-                "plugin",
-                verb,
-                f"{plugin}@slopsentral",
-                *(["--json"] if host == "codex" else []),
-            ]
-        )
+        commands.append([host, "plugin", verb, f"{plugin}@slopsentral", *machine])
     return commands
 
 
@@ -1043,7 +1050,7 @@ def choose(
 def dispatch(
     action: Action, host: Host, plugins: Selection, version: str | None
 ) -> Result[dict[str, object]]:
-    if host is Host.CODEX or host is Host.COPILOT:
+    if host is Host.CODEX or host is Host.COPILOT or host is Host.CLAUDE:
         return native(action, host, plugins)
     if host is Host.AMP:
         return amp(action, plugins, version)
@@ -1112,10 +1119,10 @@ def setup(action: Action | None = None, version: str | None = None) -> Result[di
     hosts = choose_hosts(multiple=True)
     if isinstance(hosts, Rejected):
         return hosts
-    if version is not None and any(host in {"codex", "copilot"} for host in hosts):
+    if version is not None and any(host in NATIVE_HOSTS for host in hosts):
         return Rejected(
             Reason.INVALID_RELEASE,
-            "Codex and Copilot use their native marketplace channel; omit --version.",
+            "Codex, Copilot, and Claude Code use their native marketplace channel; omit --version.",
         )
     accepted = confirm(f"{action.value.title()} all for {', '.join(hosts)}?")
     if isinstance(accepted, Rejected):
@@ -1156,8 +1163,10 @@ def host_operation(
         host = Host(selected[0])
     else:
         host = Host(args.host)
-    if host in {Host.CODEX, Host.COPILOT} and args.version is not None:
-        parser.error("Codex and Copilot use their configured native marketplace channel.")
+    if host in NATIVE_HOSTS and args.version is not None:
+        parser.error(
+            "Codex, Copilot, and Claude Code use their configured native marketplace channel."
+        )
     if action is Action.REMOVE and args.host is None:
         return guided_removal(host, args.version)
     plugins: Selection = AllPlugins.ALL if all_plugins else tuple(dict.fromkeys(args.plugin))

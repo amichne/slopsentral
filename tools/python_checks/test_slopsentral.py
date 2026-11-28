@@ -305,6 +305,15 @@ def host_fixture(home: Path, host: str, *, disabled: bool = False, fail: bool = 
             ]
         }
         if host == "codex"
+        else [
+            {
+                "name": "slopsentral",
+                "source": "git",
+                "url": "https://github.com/amichne/slopsentral.git",
+                "ref": "harness/claude",
+            }
+        ]
+        if host == "claude"
         else [{"name": "slopsentral", "source": "GitHub: amichne/slopsentral"}]
     )
     plugins: object = (
@@ -318,6 +327,11 @@ def host_fixture(home: Path, host: str, *, disabled: bool = False, fail: bool = 
             ]
         }
         if host == "codex"
+        else [
+            {"id": "software-engineering@slopsentral", "enabled": not disabled},
+            {"id": "code-simplifier@claude-plugins-official", "enabled": True},
+        ]
+        if host == "claude"
         else [
             {"name": "software-engineering", "marketplace": "slopsentral", "enabled": not disabled}
         ]
@@ -335,7 +349,7 @@ def host_fixture(home: Path, host: str, *, disabled: bool = False, fail: bool = 
     return log
 
 
-@pytest.mark.parametrize("host", ["codex", "copilot"])
+@pytest.mark.parametrize("host", ["codex", "copilot", "claude"])
 def test_native_update_scopes_commands_and_preserves_failure(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -376,7 +390,7 @@ def test_invalid_plugin_never_invokes_host(tmp_path: Path, monkeypatch: pytest.M
     assert not log.exists()
 
 
-@pytest.mark.parametrize("host", ["codex", "copilot"])
+@pytest.mark.parametrize("host", ["codex", "copilot", "claude"])
 @pytest.mark.parametrize("action", ["install", "update", "remove"])
 def test_native_success_uses_only_selected_plugin(
     tmp_path: Path,
@@ -398,7 +412,7 @@ def test_native_success_uses_only_selected_plugin(
                 "plugin",
                 "remove" if host == "codex" else "uninstall",
                 "software-engineering@slopsentral",
-                *(["--json"] if host == "codex" else []),
+                *(["--json"] if host != "copilot" else []),
             ]
         ]
     else:
@@ -406,9 +420,52 @@ def test_native_success_uses_only_selected_plugin(
             "plugin",
             "add" if host == "codex" else "update",
             "software-engineering@slopsentral",
-            *(["--json"] if host == "codex" else []),
+            *(["--json"] if host != "copilot" else []),
         ]
     assert "kotlin-engineering" not in log.read_text()
+
+
+def test_absent_claude_marketplace_registers_the_provider_branch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    log = host_fixture(tmp_path, "claude")
+    host = tmp_path / "bin/claude"
+    _ = host.write_text(host.read_text().replace("'name': 'slopsentral'", "'name': 'other'"))
+    monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
+    result = invoke(tmp_path, "install", "--host", "claude", "--plugin", "kotlin-engineering")
+    assert result.returncode == 0, result.stdout + result.stderr
+    writes = [json.loads(line) for line in log.read_text().splitlines()]
+    writes = [call for call in writes if "list" not in call]
+    assert writes == [
+        [
+            "plugin",
+            "marketplace",
+            "add",
+            "https://github.com/amichne/slopsentral.git#harness/claude",
+            "--json",
+        ],
+        ["plugin", "install", "kotlin-engineering@slopsentral", "--json"],
+    ]
+
+
+@pytest.mark.parametrize("ref", ["main", None])
+def test_claude_marketplace_on_another_ref_is_foreign(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ref: str | None
+) -> None:
+    log = host_fixture(tmp_path, "claude")
+    host = tmp_path / "bin/claude"
+    _ = host.write_text(host.read_text().replace("'harness/claude'", repr(ref)))
+    monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
+    result = invoke(tmp_path, "update", "--host", "claude", "--all")
+    assert result.returncode == 1
+    assert json.loads(result.stdout)["reason"] == "FOREIGN_SOURCE"
+    assert len(log.read_text().splitlines()) == 1
+
+
+def test_claude_rejects_a_release_version(tmp_path: Path) -> None:
+    result = invoke(tmp_path, "update", "--host", "claude", "--all", "--version", "4.0.7")
+    assert result.returncode == 2
+    assert "native marketplace channel" in result.stderr
 
 
 def test_foreign_marketplace_is_preserved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -496,7 +553,7 @@ def catalog_archive(
     return output.getvalue()
 
 
-@pytest.mark.parametrize("host", ["codex", "copilot"])
+@pytest.mark.parametrize("host", ["codex", "copilot", "claude"])
 def test_install_all_uses_release_catalog(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, host: str
 ) -> None:
@@ -511,12 +568,12 @@ def test_install_all_uses_release_catalog(
         "plugin",
         "add" if host == "codex" else "install",
         "kotlin-engineering@slopsentral",
-        *(["--json"] if host == "codex" else []),
+        *(["--json"] if host != "copilot" else []),
     ]
     assert all("software-engineering@slopsentral" not in call for call in calls)
 
 
-@pytest.mark.parametrize("host", ["codex", "copilot"])
+@pytest.mark.parametrize("host", ["codex", "copilot", "claude"])
 def test_update_all_uses_installed_inventory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, host: str
 ) -> None:

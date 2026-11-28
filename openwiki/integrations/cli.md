@@ -6,12 +6,14 @@ tags: [cli, installation, consumers, recovery]
 sources:
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
+  - id: openwiki-source-b7f76f97b7a3a7268acfacb3
+    resource: repo://tools/python_checks/test_slopsentral.py
   - id: openwiki-source-694f90ac01e419c575288a8d
     resource: repo://tools/slopsentral.py
-generated: { by: "codex", at: "2026-11-25T20:51:59.568Z" }
+generated: { by: "codex", at: "2026-11-28T21:10:54.920Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-25T20:58:20.007Z
+    at: 2026-11-28T21:10:54.920Z
 ---
 
 # Slopsentral command lifecycle
@@ -30,9 +32,9 @@ Guided commands find Gum on `PATH` and ignore personal `GUM_*` options.
 `NO_COLOR` disables color. Terminal input and stderr remain necessary when stdout is redirected.
 
 Explicit operations use `--host`.
-Codex, Copilot, and Amp accept `--plugin` selections or `--all`.
+Codex, Copilot, Claude Code, and Amp accept `--plugin` selections or `--all`.
 Pi uses its aggregate package and rejects plugin selections.
-Amp and Pi accept a named stable version. Native Codex and Copilot channels reject `--version`.
+Amp and Pi accept a named stable version. Native Codex, Copilot, and Claude Code channels reject `--version`.
 
 ```sh
 slopsentral install --host codex --plugin software-engineering
@@ -60,9 +62,11 @@ The [command guide](../../docs/cli-install.md) gives the installation and self-m
 
 ## Delegate host-owned state
 
-Codex and Copilot operations use their native marketplace and plugin commands.
+Codex, Copilot, and Claude Code operations use their native marketplace and plugin commands.
 A recognized marketplace keeps its configured source.
 An unknown source named `slopsentral` stops the operation.
+Claude Code recognizes only the repository's `harness/claude` branch and registers that branch when the marketplace is absent.
+Its update refreshes the marketplace and then updates each plugin, which changes installed files only when the published version differs.
 Repeated installation preserves a selected plugin's enabled state.
 Codex bulk update skips disabled plugins and reports them in `skippedDisabled`.
 An explicit update of a disabled Codex plugin stops before its reinstall can enable it.
