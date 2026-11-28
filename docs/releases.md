@@ -27,6 +27,8 @@ A failed main run keeps an unpublished increment pending for repair.
 Release Please counts only conventional commits that change files in the root component.
 A squash title such as `Add a skill` is not a conventional commit, so it proposes no version.
 To release those changes, merge a commit that changes a file and has a `Release-As: X.Y.Z` footer.
+That commit also needs a conventional title, such as `fix: …`.
+Release Please ignores the footer of a commit whose title it cannot parse.
 An empty commit cannot start a release because path filtering removes it.
 
 Release Please version PRs have a separate admission rule.
