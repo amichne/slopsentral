@@ -85,6 +85,10 @@ An empty update succeeds without host changes. Foreign plugins remain outside th
 Pi delegates its aggregate operation to the existing qualified installer.
 
 `--all` and `--plugin` are mutually exclusive.
+When stderr is a terminal, each native command, download, and Pi installer run shows its label while it runs.
+With Gum and terminal input, the label has a Gum spinner. Otherwise the command prints the label on a line that starts with `…`.
+Each step then prints `✓` or `✗` with its duration, and each harness prints its total time.
+Press Ctrl-C during a step to stop it. Redirected stderr receives no progress lines.
 The command stops at the first harness failure and names completed harnesses on stderr.
 Earlier successful operations remain in effect.
 
@@ -93,7 +97,10 @@ Earlier successful operations remain in effect.
 The bootstrap downloads the command assets with `gh release download`.
 The shared command uses `gh api` for release metadata and `gh release download` for assets.
 Both use curl when `gh` is absent or reports that login is required. Other `gh` failures report the error and stop.
-In a terminal, the shared command prints the request URL. Each download tool has a 65-second limit per request.
+Each download tool has a 65-second limit per request.
+Release assets are cached under `$XDG_CACHE_HOME/slopsentral/downloads` or `~/.cache/slopsentral/downloads`, named by their SHA-256 digest.
+Each run fetches fresh release metadata and reuses a cached asset only when its size and digest match that metadata.
+Entries unused for 30 days are deleted. Delete the directory to clear the cache.
 The curl fallback retries transient failures. For a curl certificate error, check your proxy settings and the trusted CA bundle in `CURL_CA_BUNDLE`.
 For GitHub API rate limits, sign in with `gh auth login` or set `GH_TOKEN` or `GITHUB_TOKEN`.
 A rejected plugin catalog names the release and archive. Include that detail when you report the error.
