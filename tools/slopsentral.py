@@ -22,15 +22,17 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import socket
 import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import zlib
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Literal, Self, TypeGuard
@@ -133,10 +135,102 @@ def parse(data: bytes) -> Result[object]:
     return result
 
 
-def process(arguments: list[str]) -> Result[bytes]:
-    stage = " ".join(arguments) if arguments[0] != "node" else "Pi setup"
-    if sys.stderr.isatty():
-        print(stage, file=sys.stderr, flush=True)
+def gum_environment() -> dict[str, str]:
+    # Personal GUM_* options would change selector and spinner behavior.
+    return {key: value for key, value in os.environ.items() if not key.startswith("GUM_")}
+
+
+def duration(seconds: float) -> str:
+    if seconds < 10:  # noqa: PLR2004
+        return f"{seconds:.1f}s"
+    minutes, rest = divmod(round(seconds), 60)
+    return f"{minutes}m{rest:02d}s" if minutes else f"{rest}s"
+
+
+# The spinner child exits when the step ends or when this process disappears.
+SPINNER_CHILD = 'while [ ! -e "$1" ] && kill -0 "$2" 2>/dev/null; do sleep 0.1; done'
+
+
+@dataclass
+class Spinner:
+    child: subprocess.Popen[bytes]
+    stop: Path
+    directory: tempfile.TemporaryDirectory[str]
+    stopping: threading.Event = field(default_factory=threading.Event)
+    watcher: threading.Thread | None = None
+
+    @staticmethod
+    def start(label: str) -> Spinner | None:
+        gum = shutil.which("gum")
+        if gum is None or not sys.stdin.isatty():
+            return None
+        directory = tempfile.TemporaryDirectory(prefix="slopsentral-progress-")
+        stop = Path(directory.name) / "stop"
+        try:
+            spin = (gum, "spin", "--title", label, "--", "sh", "-c", SPINNER_CHILD)
+            child = subprocess.Popen(
+                [*spin, "sh", str(stop), str(os.getpid())],
+                stdout=subprocess.DEVNULL,
+                env=gum_environment(),
+            )
+        except OSError:
+            directory.cleanup()
+            return None
+        spinner = Spinner(child, stop, directory)
+        spinner.watcher = threading.Thread(target=spinner.watch, daemon=True)
+        spinner.watcher.start()
+        return spinner
+
+    def watch(self) -> None:
+        # Gum reads Ctrl-C as a key; forward it so the step stops like a terminal interrupt.
+        if self.child.wait() == 130 and not self.stopping.is_set():  # noqa: PLR2004
+            os.kill(os.getpid(), signal.SIGINT)
+
+    def finish(self) -> None:
+        self.stopping.set()
+        self.stop.touch()
+        try:
+            _ = self.child.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            self.child.terminate()
+            _ = self.child.wait()
+        if self.watcher is not None:
+            self.watcher.join()
+        self.directory.cleanup()
+
+
+def step[T](label: str, work: Callable[[], Result[T]]) -> Result[T]:
+    """Show a Gum spinner, or a plain line, while work runs; then its outcome and duration."""
+    if not sys.stderr.isatty():
+        return work()
+    started = time.monotonic()
+    spinner = Spinner.start(label)
+    if spinner is None:
+        print(f"… {label}", file=sys.stderr, flush=True)
+    succeeded = False
+    try:
+        result = work()
+        succeeded = not isinstance(result, Rejected)
+    finally:
+        if spinner is not None:
+            spinner.finish()
+        mark = "✓" if succeeded else "✗"
+        elapsed = duration(time.monotonic() - started)
+        print(f"{mark} {label} ({elapsed})", file=sys.stderr, flush=True)
+    return result
+
+
+def process(arguments: list[str], label: str | None = None) -> Result[bytes]:
+    stage = label or " ".join(item for item in arguments if item != "--json")
+    diagnostics = bytearray()
+    result = step(stage, lambda: run(arguments, stage, diagnostics))
+    # Native commands own their diagnostics; stdout of this command stays JSON.
+    # They print after the spinner stops so that its redraws keep them intact.
+    _ = sys.stderr.buffer.write(diagnostics)
+    return result
+
+
+def run(arguments: list[str], stage: str, diagnostics: bytearray) -> Result[bytes]:
     try:
         result = subprocess.run(
             arguments,
@@ -151,8 +245,7 @@ def process(arguments: list[str]) -> Result[bytes]:
     except subprocess.TimeoutExpired:
         return Rejected(Reason.HOST_FAILED, f"{stage} exceeded 120 seconds.")
     if result.returncode:
-        # Native commands own their diagnostics; stdout of this command stays JSON.
-        _ = sys.stderr.buffer.write(result.stderr[:8192] + result.stdout[:8192])
+        diagnostics.extend(result.stderr[:8192] + result.stdout[:8192])
         return Rejected(Reason.HOST_FAILED, f"{stage} exited {result.returncode}.")
     return result.stdout
 
@@ -195,9 +288,15 @@ def gh_download(arguments: list[str]) -> tuple[int, bytes]:
                 child.kill()
 
 
-def fetch_release(url: str, gh_arguments: list[str]) -> Result[bytes]:
-    if sys.stderr.isatty():
-        print(f"Downloading {url}", file=sys.stderr, flush=True)
+def fetch_release(url: str, gh_arguments: list[str], label: str | None = None) -> Result[bytes]:
+    notes: list[str] = []
+    result = step(label or f"download {url}", lambda: download(url, gh_arguments, notes))
+    for note in notes:
+        print(note, file=sys.stderr, flush=True)
+    return result
+
+
+def download(url: str, gh_arguments: list[str], notes: list[str]) -> Result[bytes]:
     try:
         status, data = gh_download(gh_arguments)
     except FileNotFoundError:
@@ -213,7 +312,7 @@ def fetch_release(url: str, gh_arguments: list[str]) -> Result[bytes]:
             return data
         if status != GH_AUTH_REQUIRED:
             return Rejected(Reason.DOWNLOAD_FAILED, f"gh exited {status} for {url}. See stderr.")
-        print("GitHub CLI needs a login. Using curl for this public download.", file=sys.stderr)
+        notes.append(f"GitHub CLI needs a login. Used curl for this public download: {url}")
     return fetch(url)
 
 
@@ -286,6 +385,54 @@ def download_failure(url: str, code: int, status: bytes) -> Rejected:
     return Rejected(Reason.DOWNLOAD_FAILED, f"{url}: {detail}.")
 
 
+DIGEST = re.compile(r"sha256:([a-f0-9]{64})\Z")
+CACHE_DAYS = 30
+
+
+def cache_home() -> Path:
+    cache = os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))
+    return Path(cache) / "slopsentral/downloads"
+
+
+def cache_read(digest: str, size: int) -> bytes | None:
+    """Return verified bytes for a release digest, or None to download them."""
+    path = cache_home() / digest
+    try:
+        if not direct(path) or not path.is_file() or path.stat().st_size != size:
+            return None
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            return None
+        os.utime(path)
+    except OSError:
+        return None
+    return data
+
+
+def cache_write(digest: str, data: bytes) -> None:
+    # The cache is an optimization: a failed write or prune never fails the operation.
+    directory = cache_home()
+    try:
+        if not direct(directory):
+            return
+        atomic(directory / digest, data)
+        cutoff = time.time() - CACHE_DAYS * 86400
+        for entry in directory.iterdir():
+            if (
+                re.fullmatch(r"[a-f0-9]{64}", entry.name)
+                and entry.is_file()
+                and not entry.is_symlink()
+                and entry.stat().st_mtime < cutoff
+            ):
+                entry.unlink()
+    except OSError:
+        return
+
+
+# One command run resolves each release once, even across several harnesses.
+_RELEASES: dict[str | None, _Release] = {}
+
+
 @dataclass(frozen=True)
 class _Release:
     version: str
@@ -293,9 +440,14 @@ class _Release:
 
     @staticmethod
     def latest(version: str | None = None) -> Result[_Release]:
+        known = _RELEASES.get(version)
+        if known is not None:
+            return known
         route = f"/releases/tags/slopsentral-v{version}" if version else "/releases/latest"
         data = fetch_release(
-            API + route, ["api", "--hostname", "github.com", f"repos/{REPOSITORY}{route}"]
+            API + route,
+            ["api", "--hostname", "github.com", f"repos/{REPOSITORY}{route}"],
+            f"resolve release {version or 'latest'}",
         )
         if isinstance(data, Rejected):
             return data
@@ -316,13 +468,25 @@ class _Release:
         selected = tag.removeprefix("slopsentral-v")
         if version is not None and selected != version:
             return Rejected(Reason.INVALID_RELEASE, "Requested version differs.")
-        return _Release(selected, tuple(item for item in assets if mapping(item)))
+        release = _Release(selected, tuple(item for item in assets if mapping(item)))
+        _RELEASES[version] = release
+        return release
 
     def asset(self, name: str) -> Result[bytes]:
         matches = [item for item in self.assets if item.get("name") == name]
         url = f"{DOWNLOAD}/slopsentral-v{self.version}/{name}"
         if len(matches) != 1 or matches[0].get("browser_download_url") != url:
             return Rejected(Reason.INVALID_RELEASE, f"Missing unique release asset: {name}")
+        size, digest = matches[0].get("size"), matches[0].get("digest")
+        found = DIGEST.fullmatch(digest) if isinstance(digest, str) else None
+        if found is None or not isinstance(size, int):
+            return Rejected(Reason.CHECKSUM_MISMATCH, name)
+        # Bytes are addressed by the digest that fresh release metadata names.
+        cached = cache_read(found.group(1), size)
+        if cached is not None:
+            if sys.stderr.isatty():
+                print(f"✓ {name} (cached)", file=sys.stderr, flush=True)
+            return cached
         data = fetch_release(
             url,
             [
@@ -336,14 +500,13 @@ class _Release:
                 "--output",
                 "-",
             ],
+            f"download {name} ({max(1, round(size / 1024))} KiB)",
         )
         if isinstance(data, Rejected):
             return data
-        if (
-            matches[0].get("size") != len(data)
-            or matches[0].get("digest") != "sha256:" + hashlib.sha256(data).hexdigest()
-        ):
+        if size != len(data) or hashlib.sha256(data).hexdigest() != found.group(1):
             return Rejected(Reason.CHECKSUM_MISMATCH, name)
+        cache_write(found.group(1), data)
         return data
 
 
@@ -737,8 +900,9 @@ def native(action: Action, host: NativeHost, plugins: Selection) -> Result[dict[
     commands = native_plan(action, host, plugins, selected, own)
     if isinstance(commands, Rejected):
         return commands
-    for arguments in commands:
-        result = process(arguments)
+    for index, arguments in enumerate(commands, start=1):
+        shown = " ".join(item for item in arguments if item != "--json")
+        result = process(arguments, f"{shown} [{index}/{len(commands)}]")
         if isinstance(result, Rejected):
             return result
     return {
@@ -947,7 +1111,8 @@ def pi(action: Action, version: str | None) -> Result[dict[str, object]]:
                 "--version",
                 release.version,
                 *(["--remove"] if action == "remove" else []),
-            ]
+            ],
+            f"Pi release installer {release.version} ({action.value})",
         )
     if isinstance(result, Rejected):
         return result
@@ -999,7 +1164,7 @@ def gum(arguments: list[str]) -> Result[str]:
             stdout=subprocess.PIPE,
             text=True,
             check=False,
-            env={key: value for key, value in os.environ.items() if not key.startswith("GUM_")},
+            env=gum_environment(),
         )
     except FileNotFoundError:
         return Rejected(
@@ -1134,9 +1299,18 @@ def apply_hosts(
     action: Action, hosts: tuple[str, ...], version: str | None
 ) -> Result[dict[str, object]]:
     completed: list[dict[str, object]] = []
-    for selected_host in hosts:
-        print(f"{action.value}: {selected_host}", file=sys.stderr, flush=True)
+    for position, selected_host in enumerate(hosts, start=1):
+        print(
+            f"{action.value}: {selected_host} [{position}/{len(hosts)}]",
+            file=sys.stderr,
+            flush=True,
+        )
+        started = time.monotonic()
         result = dispatch(action, Host(selected_host), AllPlugins.ALL, version)
+        if sys.stderr.isatty():
+            outcome = "stopped" if isinstance(result, Rejected) else "done"
+            elapsed = duration(time.monotonic() - started)
+            print(f"{selected_host}: {outcome} in {elapsed}\n", file=sys.stderr, flush=True)
         if isinstance(result, Rejected):
             print(
                 f"Stopped at {selected_host}. Completed harnesses: {', '.join(hosts[: len(completed)]) or 'none'}.",

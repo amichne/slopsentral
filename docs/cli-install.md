@@ -109,5 +109,7 @@ Reject partial inventories and duplicate filenames.
 Keep upload and download lists in `.github/workflows/release-pi.yml` synchronized with that inventory.
 Preserve edited managed files, foreign paths, and disabled plugin choices.
 Keep installed copies and cached archives outside authored source.
+Report each slow step through `step()` on a terminal stderr. Keep stdout as one JSON result.
+Cache release assets only by the digest that fresh release metadata names.
 Run `uv run --locked pytest tools/python_checks/test_slopsentral.py tools/python_checks/test_setup_assets.py` after command changes.
 The [command guide](cli-install.md) describes installation from source and published assets.

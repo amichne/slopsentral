@@ -28,7 +28,12 @@ def invoke(home: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), *args],
         cwd=home,
-        env={**os.environ, "HOME": str(home), "XDG_DATA_HOME": str(home / "data")},
+        env={
+            **os.environ,
+            "HOME": str(home),
+            "XDG_DATA_HOME": str(home / "data"),
+            "XDG_CACHE_HOME": str(home / "cache"),
+        },
         capture_output=True,
         text=True,
         check=False,
@@ -787,6 +792,78 @@ def test_pi_bulk_delegates_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_release_assets_reuse_only_verified_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    remote = release_fixture(tmp_path, {"setup-pi.mts": b"// fixture installer"})
+    node = tmp_path / "bin/node"
+    _ = node.write_text(f"#!{sys.executable}\n")
+    node.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
+    assert invoke(tmp_path, "install", "--host", "pi").returncode == 0
+    (remote / "setup-pi.mts").unlink()
+    cached = invoke(tmp_path, "install", "--host", "pi")
+    assert cached.returncode == 0, cached.stdout + cached.stderr
+    [entry] = (tmp_path / "cache/slopsentral/downloads").iterdir()
+    _ = entry.write_bytes(b"// edited fixture install")
+    rejected = invoke(tmp_path, "install", "--host", "pi")
+    assert rejected.returncode == 1
+    assert json.loads(rejected.stdout)["reason"] == "DOWNLOAD_FAILED"
+
+
+def test_one_run_resolves_the_release_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _ = release_fixture(
+        tmp_path,
+        {
+            "setup-pi.mts": b"// fixture installer",
+            "slopsentral-amp.tar.gz": amp_archive(),
+            "slopsentral-codex.tar.gz": catalog_archive(("software-engineering",)),
+        },
+    )
+    node = tmp_path / "bin/node"
+    _ = node.write_text(f"#!{sys.executable}\n")
+    node.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setattr(cli, "_RELEASES", {})
+    requests: list[str] = []
+    fetch_release = cli.fetch_release
+
+    def counted(url: str, arguments: list[str], label: str | None = None) -> cli.Result[bytes]:
+        requests.append(url)
+        return fetch_release(url, arguments, label)
+
+    monkeypatch.setattr(cli, "fetch_release", counted)
+    result = cli.apply_hosts(cli.Action.INSTALL, ("amp", "pi"), None)
+    assert not isinstance(result, cli.Rejected), result
+    assert requests.count(cli.API + "/releases/latest") == 1
+
+
+def test_progress_reports_each_step_on_a_terminal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert cli.step("quiet", lambda: b"ok") == b"ok"
+    assert capsys.readouterr().err == ""
+    monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(cli.sys.stderr, "isatty", lambda: True)
+    assert cli.step("fetch fixture", lambda: b"ok") == b"ok"
+
+    def rejected() -> cli.Result[bytes]:
+        return cli.Rejected(cli.Reason.HOST_FAILED, "fixture")
+
+    assert isinstance(cli.step("fail fixture", rejected), cli.Rejected)
+    lines = capsys.readouterr().err.splitlines()
+    assert lines[0] == "… fetch fixture"
+    assert lines[1].startswith("✓ fetch fixture (")
+    assert lines[3].startswith("✗ fail fixture (")
+    assert cli.duration(3.25) == "3.2s"
+    assert cli.duration(135) == "2m15s"
+
+
 @pytest.mark.parametrize("names", [(), ("software-engineering", "software-engineering")])
 def test_bulk_rejects_empty_or_duplicate_catalog(names: tuple[str, ...]) -> None:
     result = cli.catalog_bytes(catalog_archive(names))
@@ -859,6 +936,7 @@ def test_real_selector_keyboard_and_terminal_restoration(
         "GUM_CHOOSE_TIMEOUT": "1ms",
         "PATH": str(tmp_path / "bin") + os.pathsep + os.environ["PATH"],
         "XDG_DATA_HOME": str(tmp_path / "data"),
+        "XDG_CACHE_HOME": str(tmp_path / "cache"),
     }
     terminal, slave = pty.openpty()
     termios.tcsetwinsize(terminal, (24, width))
@@ -900,6 +978,8 @@ def test_real_selector_keyboard_and_terminal_restoration(
             assert result["action"] == action
             assert [host["host"] for host in result["hosts"]] == ["codex"]
             assert "plugin" in log.read_text()
+            assert "✓ codex plugin list (".encode() in transcript
+            assert b"codex: done in " in transcript
         else:
             assert result["reason"] == "CANCELLED"
             assert not log.exists() or all(
@@ -1005,6 +1085,8 @@ def test_self_update_uses_release_bytes_and_keeps_old_command_on_rejection(
     assert result.returncode == 0, result.stdout + result.stderr
     executable = tmp_path / ".local/bin/slopsentral"
     before = executable.read_bytes()
+    # Verified cache entries would satisfy the update without the tampered download.
+    shutil.rmtree(tmp_path / "cache")
     _ = (remote / "audit_history.py").write_text("bad checksum")
     rejected = invoke(tmp_path, "self", "update")
     assert rejected.returncode == 1
