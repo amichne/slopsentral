@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.23](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.22...slopsentral-v4.0.23) (2026-11-30)
+
+
+### Features
+
+* show install progress and cache release assets ([#182](https://github.com/amichne/slopsentral/issues/182)) ([7145a59](https://github.com/amichne/slopsentral/commit/7145a59df2389b14fa79a9e62b0e01e0e44ea497))
+
 ## [4.0.22](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.21...slopsentral-v4.0.22) (2026-11-28)
 
 
