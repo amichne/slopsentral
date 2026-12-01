@@ -249,6 +249,27 @@ def test_symlinked_instructions_cannot_deliver_outside_content(workspace: Path) 
     assert "private-source-payload" not in output
 
 
+def test_linked_ancestor_instructions_refresh_their_target(workspace: Path) -> None:
+    checkout = workspace.parent / "dotfiles"
+    checkout.mkdir()
+    _ = (checkout / "AGENTS.md").write_text("Home guidance.\n")
+    (workspace.parent / "AGENTS.md").symlink_to(checkout / "AGENTS.md")
+    assert invoke(workspace, "UserPromptSubmit") == {}
+    _ = (checkout / "AGENTS.md").write_text("Revised home guidance.\n")
+    output = json.dumps(invoke(workspace, "UserPromptSubmit"))
+    assert "UNSAFE_INSTRUCTION" not in output
+    assert "Revised home guidance." in output
+
+
+def test_linked_ancestor_instructions_cannot_deliver_other_files(workspace: Path) -> None:
+    secret = workspace.parent / "private.md"
+    _ = secret.write_text("private-source-payload")
+    (workspace.parent / "AGENTS.md").symlink_to(secret)
+    output = json.dumps(invoke(workspace, "UserPromptSubmit"))
+    assert "UNSAFE_INSTRUCTION" in output
+    assert "private-source-payload" not in output
+
+
 def test_absent_start_never_reports_silent_success(workspace: Path) -> None:
     output = invoke(workspace, "Stop")
     assert "BASELINE_CREATED" in json.dumps(output)

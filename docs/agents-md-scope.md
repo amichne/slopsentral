@@ -38,7 +38,9 @@ Review summaries use at most 4 KiB, group paths by their instruction owner, and 
 The `status` command exposes the full path inventory on demand.
 A changed guide no longer triggers a blanket descendant review.
 Review only descendants affected by a changed rule, not by timestamps or other metadata.
-The hook rejects instruction symlinks and keeps source payloads outside diagnostic logs.
+The hook rejects repository instruction symlinks and keeps source payloads outside diagnostic logs.
+An ancestor or global instruction can be a link, such as a dotfiles checkout's user guidance.
+Its resolved target must be a regular `AGENTS.md` or `AGENTS.override.md` file; the hook fingerprints and delivers that target.
 Generated Slopsentral projections under `.agents/plugins` and `.github/plugin` stay with their authored owners.
 
 `Stop` blocks completion only when a maintenance review remains pending.

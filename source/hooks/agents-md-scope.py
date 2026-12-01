@@ -425,17 +425,36 @@ def snapshot(root: Path) -> Snapshot | Rejected:
             if file.exists() or file.is_symlink()
         }
     )
+    sources: dict[str, Path] = {}
     for name, file in instruction_paths.items():
-        if file.is_symlink() or (
-            not Path(name).is_absolute() and not file.resolve().is_relative_to(root)
-        ):
-            return Rejected(Code.UNSAFE_INSTRUCTION)
+        source = instruction_source(root, name, file)
+        if isinstance(source, Rejected):
+            return source
+        sources[name] = source
     return Snapshot(
         head,
         {name: fingerprint(root / name) for name in sorted(dirty) if authored(name)},
-        {name: fingerprint(file) for name, file in sorted(instruction_paths.items())},
+        {name: fingerprint(source) for name, source in sorted(sources.items())},
         checkpoint(head_history(root)),
     )
+
+
+def instruction_source(root: Path, name: str, file: Path) -> Path | Rejected:
+    """Return the file that supplies an instruction's content."""
+    if not Path(name).is_absolute():
+        if file.is_symlink() or not file.resolve().is_relative_to(root):
+            return Rejected(Code.UNSAFE_INSTRUCTION)
+        return file
+    if not file.is_symlink():
+        return file
+    # Host setup, such as a dotfiles checkout, can link global guidance to another instruction file.
+    try:
+        target = file.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return Rejected(Code.UNSAFE_INSTRUCTION)
+    if target.name not in INSTRUCTIONS or not target.is_file():
+        return Rejected(Code.UNSAFE_INSTRUCTION)
+    return target
 
 
 def string_map(value: object) -> dict[str, str] | Rejected:
@@ -644,8 +663,10 @@ def refresh_context(
         ):
             remaining.append(name)
             continue
-        if file.is_symlink():
-            return Rejected(Code.UNSAFE_INSTRUCTION)
+        source = instruction_source(root, name, file)
+        if isinstance(source, Rejected):
+            return source
+        file = source
         if file.is_file():
             with file.open("rb") as stream:
                 raw = stream.read(MAX_CONTEXT + 1)
