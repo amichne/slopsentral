@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.24](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.23...slopsentral-v4.0.24) (2026-12-01)
+
+
+### Features
+
+* shadow the native projector with exchainge ([#184](https://github.com/amichne/slopsentral/issues/184)) ([5833ae5](https://github.com/amichne/slopsentral/commit/5833ae577c335e2d2b385db905d21b63746d153c))
+
 ## [4.0.23](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.22...slopsentral-v4.0.23) (2026-11-30)
 
 
