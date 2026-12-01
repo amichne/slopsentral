@@ -67,38 +67,38 @@ The projector excludes named output and cache directories plus `.pyc` files.
 Source symlinks and non-regular files fail admission.
 A digest proves byte agreement. It does not prove host discovery or instruction use.
 
-## Exchainge migration
+## xchg migration
 
-[Exchainge](https://github.com/amichne/exchainge) is replacing this projector.
-Exchainge owns host layouts, manifests, payload copies, hook-format translation,
+[xchg](https://github.com/amichne/xchg) is replacing this projector.
+xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
-[The IR emitter](../tools/exchainge_ir.py) turns the frozen graph into an
-exchainge IR for each harness. It writes Slopsentral's policy files beside the
+[The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
+xchg IR for each harness. It writes Slopsentral's policy files beside the
 graph: hook adapters, hook metadata, `AGENTS.md`, agent TOML, and Amp
 capabilities.
 
 The native projector still publishes.
-[The shadow check](../tools/exchainge_shadow.py) projects every harness both ways
+[The shadow check](../tools/xchg_shadow.py) projects every harness both ways
 and compares the trees. JSON files are compared as values.
-[The baseline](../tools/exchainge-shadow.json) lists the accepted differences, and
+[The baseline](../tools/xchg-shadow.json) lists the accepted differences, and
 CI fails when the observed set changes in either direction:
 
-- Every harness writes `exchainge-lock.json` instead of `marketplace-lock.json`.
+- Every harness writes `xchg-lock.json` instead of `marketplace-lock.json`.
   Copilot gains a lock.
 - Pi omits the empty root `AGENTS.md` and `native-inventory.json`.
   The lock records per-file digests in place of the inventory.
 - Pi hook files hold the commands its runtime receives, without `$PLUGIN_ROOT`.
 
-The run also prints exchainge's findings: every value a host cannot hold.
-Exchainge reports the Codex `statusMessage` and `additionalContextLimit` fields
+The run also prints xchg's findings: every value a host cannot hold.
+xchg reports the Codex `statusMessage` and `additionalContextLimit` fields
 that Copilot and Pi drop. The native projector drops them without a report.
 
 ```sh
-python3 tools/toolchain.py run -- python3 tools/exchainge_shadow.py
+python3 tools/toolchain.py run -- python3 tools/xchg_shadow.py
 ```
 
-[The pin](../tools/exchainge.json) names an exchainge commit. The first run
-fetches that commit into the user cache with Git. Set `EXCHAINGE_HOME` to a local
+[The pin](../tools/xchg.json) names an xchg commit. The first run
+fetches that commit into the user cache with Git. Set `XCHG_HOME` to a local
 checkout to test an unpinned change. `--update-baseline` rewrites the baseline
 after a reviewed change.
 

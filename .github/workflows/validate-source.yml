@@ -67,8 +67,8 @@ jobs:
         run: uv run --locked tools/ci.py pkl
       - name: Project all three harnesses and execute installed adapter contracts
         run: uv run --locked tools/verify_marketplaces.py --out "$RUNNER_TEMP/qualified-projections"
-      - name: Compare exchainge projections with the native projector
-        run: uv run --locked python tools/exchainge_shadow.py
+      - name: Compare xchg projections with the native projector
+        run: uv run --locked python tools/xchg_shadow.py
       - name: Archive the verified provider bytes
         env:
           SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

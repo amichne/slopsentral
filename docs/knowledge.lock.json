@@ -10,7 +10,7 @@
       ".github/workflows/publish-harnesses.yml": "1b4b8d272bf3c791d6ed77031814045a403a0523720f5772539ab62f06e73a61",
       ".github/workflows/release-pi.yml": "deca911a3c63f466b3e8b6bc33b395bd2aa145a1cc5556185012281b50d1b1a4",
       ".github/workflows/release-please.yml": "465646ffd37fdeeee2418b3836dcc030ff2d2c59f423d2538d0dc67973f9351e",
-      ".github/workflows/validate-source.yml": "37bc9a7dd98ce925ce0b39a80378517680122a04484c440ba3fc43b64565864a",
+      ".github/workflows/validate-source.yml": "496d6c0df3fbd735f0cdea6f7952b4c4ba1d7931d023f8d2797480cc438a3a35",
       "AGENTS.md": "b35fb8989b724ce6b921f76bcab8fb09295a16ce667451b812edbf3bb8af20c0",
       "docs/developers/contribute.md": "e0b88b4cdd11e9336ddff59cb7c9cff084b2b8075079e826164a60b6c550dce4",
       "docs/worktrunk-automation.md": "e665e6d7f578d11915f3e87c5f83ac3784825a96f0dd57192f2f36aa32e7e92c",
@@ -28,10 +28,6 @@
       "tools/compile_kotlin_concepts.py": "774a3a2bcc87094033ee604bc71cb76bdcfda256f497d1e9b3222fa4e1c0bd12",
       "tools/compile_kotlin_concepts.py.lock": "493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
       "tools/create_skill_fixtures.py": "18951aed45d2ae7738cd71ff720258d90ff86c41f9c877e86137c5181e07dd13",
-      "tools/exchainge-shadow.json": "60cf9b62619593876914d6db3b2bb1ff652c8c5266026bcbcb0e68dd99cab051",
-      "tools/exchainge.json": "bb74f5008adbe30dc54a6b9df960cfc833bdc20d9485d57796c09062e8dc3995",
-      "tools/exchainge_ir.py": "46f05965f3ac60d1dffdcad15d6a5611cf607fc2699d8ff43197799fe2d66121",
-      "tools/exchainge_shadow.py": "3a4b82f42c2eb6e43e07f4498b63df8b8b6ddfd5a0918bdd32f0bf29a88cd516",
       "tools/fixtures/kotlin-concepts/non-exhaustive-sealed-when.fail.kt": "0c2bb5e182462838b2967b887e8bb91aa311fb95be7e93f13e0eed7f137b5920",
       "tools/install-pi.sh": "e74ca3e94225cc844f4b8fb1c4276cbd52355b60a96cbd2a3299299e66a9238e",
       "tools/install_agents_hook.py": "93abdaa8ef318b53bc3621f6eda6a18ecc2609751d833d3a069ce5891c8088ca",
@@ -88,7 +84,6 @@
       "tools/python_checks/test_claude_projection.py": "b1c7379451a9f47eb82d4a0e16d65d72e12dbf4acd43317b217dd1d7dda7301c",
       "tools/python_checks/test_contracts.py": "c28f9c94c4f9faf838cf80237ce57442dfe4a455116b0e2e9173d23b69d4803e",
       "tools/python_checks/test_documentation.py": "11cd35a2ec369b5d5af011880b6a630c5f35568adb6c7c77b4368751fe0e2947",
-      "tools/python_checks/test_exchainge_ir.py": "b5b37b18531c73e6273fdbcd15a28a2c2211b01b55a815d42c0f022f1fb7772f",
       "tools/python_checks/test_gradle_repository.py": "14197f5e6730adc00f6e8614c7be68f478a103302d0a7d23e4ea7ee2f6164331",
       "tools/python_checks/test_openwiki_workflow.py": "ef4d67b0a64fda483239f0027996563b3cbd59a09421acf88edc51922b1e4b23",
       "tools/python_checks/test_package_pi.py": "dc0ea7823a51072c4fbdee625e2b50cf0b7554fcb583de8789ce06b1fba5a558",
@@ -107,6 +102,7 @@
       "tools/python_checks/test_slopsentral.py": "f6b589165b7bafa91b515bca335ee66337298ba6e467538ac41cd72c0c3cd17d",
       "tools/python_checks/test_toolchain.py": "4729dbd56088512b05133e51904fcab154c747d948efd4bd8d8f9e91ec6134cc",
       "tools/python_checks/test_workflow_syntax.py": "e0870d4872eb425c7e3f5c27b964f279477f0172aeebd57f67599063aa9f4c99",
+      "tools/python_checks/test_xchg_ir.py": "026bee8615a28ed86225f521a8adef252fb4c906cd84c4f2c5baab7943768bf9",
       "tools/qualify_apm.py": "172cc2d901af95d52fe409bcfa22624972aa65c720893220150f09a6a4f1e16b",
       "tools/qualify_apm.py.lock": "493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
       "tools/release_assets.py": "e3a392408b0e9c68a5a43e263e96161487bf062d27c396312003dc00b0cf6362",
@@ -213,6 +209,10 @@
       "tools/validate-source-graph.mjs": "e17d2c5cf0d3aa1eb926fa2c3bf8c422a312f6a51c19de34249639f1c6eda08f",
       "tools/verify_marketplaces.py": "f7afa3d4df65b167d640ca018917da54412908331ac8a3e15d83fbf7ba45aada",
       "tools/verify_marketplaces.py.lock": "493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
+      "tools/xchg-shadow.json": "d499a950f08d66fd9a658430205115eef8599ea58c88c04d91b14846f511dfbc",
+      "tools/xchg.json": "8def760a29b9c80a825f8692eecb8c93b1f30f3a5ec811a4e8173c3cd7df2841",
+      "tools/xchg_ir.py": "22b20df128d99f0b733373abdc7a24e0dd5d0baa663d695757c76c113952fbc4",
+      "tools/xchg_shadow.py": "0c2edb43ff974130d32cfd14ee73353885fd14710c4053c25c097c73e1675be4",
       "uv.toml": "8f54d60e6848e25572c4913c04c3497cb74c2341d7b75691c3e2f745a37bb0fc"
     },
     "composition": {
@@ -1123,7 +1123,7 @@
       "docs/mintlify.md": "b48853c47fda954a8aff6e1220ab140470947ab93f06f3bd7aa2d89c840cb923",
       "docs/personal-setup.md": "577dcea11291932ad8489efe6e70d4b91ef728694b2e3b5efbf45f6471ff6523",
       "docs/pi-install.md": "a12c6b0a6c595c3a8aaf6df32a94979505c4f2d47cd3c53cf16d6937b6aeebd2",
-      "docs/pkl-projection.md": "ff36729cb49976c66ebb2d2076a8f0bb8024c09ac1bea2a30892f800e763a3cb",
+      "docs/pkl-projection.md": "3b871b01549436403be85eef62f5ead0614e683f203a86cbcb8fe17bb7d30e4d",
       "docs/profile-lifecycle.md": "a217005c4e2c6c7519f6012be7e8e16a040ec0468490c56174fb6dac194b3975",
       "docs/releases.md": "e0c514306c8cb866e25a9433e692b840513b7e9f6101235b85e7d5db2775128e",
       "docs/session-audit.md": "4b4b2a39f0a9d467d1de0996d2ced423d6fc9ca908f875dfd8f13bbec28c7375",
@@ -1174,12 +1174,8 @@
       "tools/profile-lifecycle.mjs": "34de77ff9692cb967d39b37bbe47d5e376ccaa7e2fcf0b46f0fc3dc76f269859"
     },
     "projection": {
-      "docs/pkl-projection.md": "ff36729cb49976c66ebb2d2076a8f0bb8024c09ac1bea2a30892f800e763a3cb",
+      "docs/pkl-projection.md": "3b871b01549436403be85eef62f5ead0614e683f203a86cbcb8fe17bb7d30e4d",
       "openwiki/architecture/projection.md": "58ef146a9d6ab50204c3be94b254bd035c6c7e49c3abf91d5dcf6e2bb07701ef",
-      "tools/exchainge-shadow.json": "60cf9b62619593876914d6db3b2bb1ff652c8c5266026bcbcb0e68dd99cab051",
-      "tools/exchainge.json": "bb74f5008adbe30dc54a6b9df960cfc833bdc20d9485d57796c09062e8dc3995",
-      "tools/exchainge_ir.py": "46f05965f3ac60d1dffdcad15d6a5611cf607fc2699d8ff43197799fe2d66121",
-      "tools/exchainge_shadow.py": "3a4b82f42c2eb6e43e07f4498b63df8b8b6ddfd5a0918bdd32f0bf29a88cd516",
       "tools/project_marketplaces.py": "83559bafbb6b10d475d42ab5ff2fb8923d26e725238c120e83ef413614b09b8b",
       "tools/projection/Amp.pkl": "8fbfe2b397db9a6c47ef5e47bfb96f932ffb7328953862f7217f30b16f7f3eea",
       "tools/projection/Decode.pkl": "63b187455e4b335ddf47886b1d9386f4696fdd09460f82940bc7a2eb4eeba781",
@@ -1190,7 +1186,11 @@
       "tools/projection/__init__.py": "bbc6f58e32bf8f9faf0fe3409186c2634f15697c845c78aeb3d9264af2eb3730",
       "tools/projection/materialize.py": "920d65e02982d3224eba55958f9e9bcef43ad61ac69151838b470a16d8115333",
       "tools/projection/publish_directory.py": "65c8e3bcc75ddad59cf6369816a9d10178deb677bddd236b2d02538ef8cd8625",
-      "tools/projection/source-graph.mjs": "f5fdb45172368668c830b32e4801e9ed5035856f2e6b6a56b5a087e04807f3f5"
+      "tools/projection/source-graph.mjs": "f5fdb45172368668c830b32e4801e9ed5035856f2e6b6a56b5a087e04807f3f5",
+      "tools/xchg-shadow.json": "d499a950f08d66fd9a658430205115eef8599ea58c88c04d91b14846f511dfbc",
+      "tools/xchg.json": "8def760a29b9c80a825f8692eecb8c93b1f30f3a5ec811a4e8173c3cd7df2841",
+      "tools/xchg_ir.py": "22b20df128d99f0b733373abdc7a24e0dd5d0baa663d695757c76c113952fbc4",
+      "tools/xchg_shadow.py": "0c2edb43ff974130d32cfd14ee73353885fd14710c4053c25c097c73e1675be4"
     },
     "public-site": {
       ".github/workflows/documentation-site.yml": "e7602c7ea202c861bd9a2b4744c08d665ab3fcbcc0dd5e684e08b0012720bf41",
@@ -1233,7 +1233,7 @@
       "docs/public/maintainers/documentation.mdx": "a6dcb28b38f3dc8218a405feff8ffd5f35850738893bb5d5364c3f0e4476dbef",
       "docs/public/maintainers/evaluations.mdx": "05e87632a7d4cb1b0e8071362c9c12499ca1c10b650f1ba83f7711a24d8f1ddf",
       "docs/public/maintainers/portable-documentation.mdx": "a88ecf2494de545c2e96933e8d7880d645c6be3645f3f3e68b14ebd8cd2a06ec",
-      "docs/public/maintainers/projection.mdx": "c09ec62b4191127d58cf4b781d39cac3e9172e9dfe7d0527a0b35abf2dedcfe9",
+      "docs/public/maintainers/projection.mdx": "5b69097a40cbe9ca8e66bff5c4459f9de57878a1873900f108b7bbeb1992796f",
       "docs/public/maintainers/session-audit.mdx": "91b73905f0bde40ea2b527a2792b3d06bf123ffd3aae13a99ea3c492a8b0db0e",
       "docs/public/maintainers/site.mdx": "82da10b4e8f51251486e167be504771cf43c6748e94875ce315575b932da4dee",
       "docs/public/reference/architecture.mdx": "1e86cc25cd088d4de837a43add278e75bc60d73c6bfab135c5792fac5763c11c",
@@ -1260,7 +1260,7 @@
       "tools/release_version.py": "73619e0acdaf435d4fc16dda148f77e0901966cfd6e50755fe5be7482aaa7a12"
     }
   },
-  "coverageSha256": "aec30937d95ea472eaacc0100eeafe9165cabf6d435b4a8b581ada1c5e1dbb02",
+  "coverageSha256": "f607841debadbf872d746a5f4112b98293c04e01d93870100746af0d58a8f531",
   "schemaVersion": 2,
   "type": "KNOWLEDGE_REVIEW"
 }

@@ -1,8 +1,8 @@
 {
   "codex": [
     {
-      "path": ".agents/plugins/exchainge-lock.json",
-      "kind": "ONLY_EXCHAINGE"
+      "path": ".agents/plugins/xchg-lock.json",
+      "kind": "ONLY_XCHG"
     },
     {
       "path": ".agents/plugins/marketplace-lock.json",
@@ -11,14 +11,14 @@
   ],
   "github-copilot": [
     {
-      "path": ".github/plugin/exchainge-lock.json",
-      "kind": "ONLY_EXCHAINGE"
+      "path": ".github/plugin/xchg-lock.json",
+      "kind": "ONLY_XCHG"
     }
   ],
   "amp": [
     {
-      "path": ".amp/plugins/exchainge-lock.json",
-      "kind": "ONLY_EXCHAINGE"
+      "path": ".amp/plugins/xchg-lock.json",
+      "kind": "ONLY_XCHG"
     },
     {
       "path": ".amp/plugins/marketplace-lock.json",
@@ -31,8 +31,8 @@
       "kind": "ONLY_NATIVE"
     },
     {
-      "path": ".pi/slopsentral/exchainge-lock.json",
-      "kind": "ONLY_EXCHAINGE"
+      "path": ".pi/slopsentral/xchg-lock.json",
+      "kind": "ONLY_XCHG"
     },
     {
       "path": ".pi/slopsentral/marketplace-lock.json",
@@ -57,8 +57,8 @@
   ],
   "claude": [
     {
-      "path": ".claude-plugin/exchainge-lock.json",
-      "kind": "ONLY_EXCHAINGE"
+      "path": ".claude-plugin/xchg-lock.json",
+      "kind": "ONLY_XCHG"
     },
     {
       "path": ".claude-plugin/marketplace-lock.json",
