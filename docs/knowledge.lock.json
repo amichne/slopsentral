@@ -209,7 +209,7 @@
       "tools/validate-source-graph.mjs": "e17d2c5cf0d3aa1eb926fa2c3bf8c422a312f6a51c19de34249639f1c6eda08f",
       "tools/verify_marketplaces.py": "f7afa3d4df65b167d640ca018917da54412908331ac8a3e15d83fbf7ba45aada",
       "tools/verify_marketplaces.py.lock": "493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-      "tools/xchg-shadow.json": "d499a950f08d66fd9a658430205115eef8599ea58c88c04d91b14846f511dfbc",
+      "tools/xchg-shadow.json": "3b456538f8b8a6b7fddc712280fa4d6789368966e2838cc5459d5f759491ede9",
       "tools/xchg.json": "8def760a29b9c80a825f8692eecb8c93b1f30f3a5ec811a4e8173c3cd7df2841",
       "tools/xchg_ir.py": "22b20df128d99f0b733373abdc7a24e0dd5d0baa663d695757c76c113952fbc4",
       "tools/xchg_shadow.py": "0c2edb43ff974130d32cfd14ee73353885fd14710c4053c25c097c73e1675be4",
@@ -1187,7 +1187,7 @@
       "tools/projection/materialize.py": "920d65e02982d3224eba55958f9e9bcef43ad61ac69151838b470a16d8115333",
       "tools/projection/publish_directory.py": "65c8e3bcc75ddad59cf6369816a9d10178deb677bddd236b2d02538ef8cd8625",
       "tools/projection/source-graph.mjs": "f5fdb45172368668c830b32e4801e9ed5035856f2e6b6a56b5a087e04807f3f5",
-      "tools/xchg-shadow.json": "d499a950f08d66fd9a658430205115eef8599ea58c88c04d91b14846f511dfbc",
+      "tools/xchg-shadow.json": "3b456538f8b8a6b7fddc712280fa4d6789368966e2838cc5459d5f759491ede9",
       "tools/xchg.json": "8def760a29b9c80a825f8692eecb8c93b1f30f3a5ec811a4e8173c3cd7df2841",
       "tools/xchg_ir.py": "22b20df128d99f0b733373abdc7a24e0dd5d0baa663d695757c76c113952fbc4",
       "tools/xchg_shadow.py": "0c2edb43ff974130d32cfd14ee73353885fd14710c4053c25c097c73e1675be4"
