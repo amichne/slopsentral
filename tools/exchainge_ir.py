@@ -1,0 +1,577 @@
+"""Translate the validated source graph into an exchainge IR and Slopsentral's policy files.
+
+Exchainge owns host layouts, manifests, payload copies, hook-format translation,
+entrypoints, and the lock. Slopsentral keeps its policy: categories, brand colors,
+default prompts, the `AGENTS.md` adapter, agent TOML, hook adapters with rooted
+commands, hook metadata, Amp capabilities, and the Pi hook runtime. Each policy
+file is written under `.exchainge/<harness>/<plugin>/` in the frozen workspace and
+reaches the plugin as a composed file.
+
+The text and rules below port `tools/projection/Project.pkl`, `Targets.pkl`,
+`Amp.pkl`, and `Pi.pkl`. The shadow comparison holds them to the native output.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import TYPE_CHECKING, TypeGuard
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+type Json = None | bool | int | float | str | list[Json] | dict[str, Json]
+type JsonObject = dict[str, Json]
+
+HOSTS = {
+    "codex": "codex",
+    "github-copilot": "copilot",
+    "amp": "amp",
+    "pi": "pi",
+    "claude": "claude",
+}
+LICENSE = "UNLICENSED"
+COMMAND_PATH = re.compile(r"\bhooks/[A-Za-z0-9_.-]+")
+INJECTOR = "uv run --locked --script hooks/inject-instruction-context.py "
+PI_ENGINES: JsonObject = {"node": ">=22.19.0"}
+PI_RUNTIME = (
+    ("source/hooks/pi/adapter.ts", "hooks/pi-adapter.ts"),
+    ("source/hooks/pi/controls.ts", "hooks/controls.ts"),
+)
+ACRONYMS = {
+    "api": "API",
+    "ci": "CI",
+    "cli": "CLI",
+    "github": "GitHub",
+    "json": "JSON",
+    "pr": "PR",
+    "prs": "PRs",
+    "tdd": "TDD",
+    "yaml": "YAML",
+}
+AMP_GUIDANCE = (
+    "Amp global plugins can lose bundled scripts' executable permissions. When a\n"
+    "skill documents a direct script command, read its shebang and invoke that\n"
+    "interpreter explicitly with the absolute script path and original arguments.\n"
+    "Preserve interpreter flags: for `#!/usr/bin/env -S uv run --locked --script`,\n"
+    "use `uv run --locked --script <script-path> ...`; for `#!/usr/bin/env python3`,\n"
+    "use `python3 <script-path> ...`. Do not chmod or edit installed plugin caches."
+)
+AMP_CAPABILITIES: JsonObject = {
+    "schemaVersion": 1,
+    "skills": "REGISTERED",
+    "instructions": "AGENT_START_CONTEXT",
+    "agents": "REFERENCE_ONLY",
+    "hooks": "REFERENCE_ONLY",
+    "mcp": "REFERENCE_ONLY",
+    "profiles": "UNSUPPORTED",
+}
+
+
+class ModelError(ValueError):
+    """The source-graph model does not have the shape this emitter reads."""
+
+
+def _record(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def _items(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def record(value: object) -> dict[str, object]:
+    if not _record(value):
+        raise ModelError(value)
+    return value
+
+
+def items(value: object) -> list[object]:
+    if not _items(value):
+        raise ModelError(value)
+    return value
+
+
+def records(value: object) -> list[dict[str, object]]:
+    return [record(item) for item in items(value)]
+
+
+def string(value: object) -> str:
+    if not isinstance(value, str):
+        raise ModelError(value)
+    return value
+
+
+def strings(value: object) -> list[str]:
+    return [string(item) for item in items(value)]
+
+
+def json_value(value: object) -> Json:
+    """Admit a JSON-shaped model value into the typed JSON alias."""
+    if value is None or isinstance(value, bool | int | float | str):
+        return value
+    if _items(value):
+        return [json_value(item) for item in value]
+    return {key: json_value(item) for key, item in record(value).items()}
+
+
+def encode(value: Json) -> bytes:
+    """Slopsentral's JSON bytes: sorted keys, two-space indent, trailing newline."""
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
+
+
+def title(value: str) -> str:
+    parts = [p for p in value.replace("_", "-").split("-") if p]
+    return " ".join(ACRONYMS.get(p.lower(), p[:1].upper() + p[1:]) for p in parts)
+
+
+def category(tags: list[str]) -> str:
+    if any(t in {"git", "github", "ci", "schemas", "audit", "governance"} for t in tags):
+        return "Engineering"
+    if any(t in {"kotlin", "testing"} for t in tags):
+        return "Coding"
+    return "Productivity"
+
+
+def color(value: str) -> str:
+    return {"Engineering": "#0F766E", "Coding": "#2563EB"}.get(value, "#7C3AED")
+
+
+def keywords(plugin: dict[str, object]) -> list[str]:
+    return sorted({string(plugin["name"]), *strings(plugin["tags"])})
+
+
+def rewritten(command: str) -> str:
+    return COMMAND_PATH.sub(lambda match: '"$PLUGIN_ROOT/' + match.group(0) + '"', command)
+
+
+def basename(path: str) -> str:
+    return path.rsplit("/", 1)[-1]
+
+
+def target(ref: dict[str, object]) -> str:
+    """Where a reference lands inside its plugin, as `referenceTarget` places it."""
+    kind, name, source = string(ref["type"]), string(ref["name"]), string(ref["sourcePath"])
+    if kind == "SKILL":
+        return "skills/" + name
+    if kind == "RESOURCE":
+        return source.removeprefix("source/")
+    if kind == "AGENT":
+        return "agents/" + basename(source)
+    if kind == "INSTRUCTION":
+        return "instructions/" + name + "." + basename(source).split(".")[-1]
+    return "hooks/" + basename(string(record(ref["hook"])["path"]))
+
+
+def refs(plugin: dict[str, object], kind: str) -> list[dict[str, object]]:
+    return [r for r in records(plugin["references"]) if r["type"] == kind]
+
+
+def automatic(plugin: dict[str, object]) -> list[dict[str, object]]:
+    hooks = [
+        r
+        for r in refs(plugin, "HOOK")
+        if record(r["hook"]).get("codexActivation", "automatic") == "automatic"
+    ]
+    return sorted(hooks, key=target)
+
+
+def adapter(ref: dict[str, object], *, root: bool = True) -> JsonObject:
+    """The hook adapter document; `root` roots each `hooks/...` command path."""
+    events: JsonObject = {}
+    hooks = record(record(record(ref["hook"])["adapter"])["hooks"])
+    for event, groups in hooks.items():
+        rendered: list[Json] = []
+        for group in records(groups):
+            out: JsonObject = {}
+            if group.get("matcher") is not None:
+                out["matcher"] = string(group["matcher"])
+            commands: list[Json] = []
+            for command in records(group["hooks"]):
+                item = {
+                    key: json_value(value) for key, value in command.items() if value is not None
+                }
+                if root:
+                    item["command"] = rewritten(string(command["command"]))
+                commands.append(item)
+            out["hooks"] = commands
+            rendered.append(out)
+        events[event] = rendered
+    return {"hooks": events}
+
+
+def frontmatter(text: str) -> dict[str, str]:
+    """Read the plain YAML scalars in an agent's frontmatter."""
+    header = text.split("\n---")[0][4:]
+    values: dict[str, str] = {}
+    for line in header.splitlines():
+        key, separator, raw = line.partition(":")
+        if not separator or key.startswith((" ", "\t")):
+            continue
+        value = raw.strip()
+        if value.startswith('"'):
+            value = string(json.loads(value))
+        elif value.startswith("'") and value.endswith("'"):
+            value = value[1:-1].replace("''", "'")
+        values[key.strip()] = value
+    return values
+
+
+def body(text: str) -> str:
+    return text[text.index("\n---") + 4 :].strip() + "\n"
+
+
+def agent_toml(ref: dict[str, object]) -> bytes:
+    text = string(ref["text"])
+    header = frontmatter(text)
+    return (
+        "name = " + json.dumps(header["name"], ensure_ascii=False) + "\n"
+        "description = " + json.dumps(header["description"], ensure_ascii=False) + "\n"
+        "developer_instructions = " + json.dumps(body(text), ensure_ascii=False) + "\n"
+    ).encode()
+
+
+def section(plugin: dict[str, object], kind: str, heading: str) -> str:
+    members = sorted(refs(plugin, kind), key=lambda r: string(r["sourcePath"]))
+    if not members:
+        return ""
+    lines = [
+        f"- `{string(r['name'])}`: `{target(r)}` (source: `{string(r['sourcePath'])}`)"
+        for r in members
+    ]
+    return "## " + heading + "\n\n" + "\n".join(lines) + "\n\n"
+
+
+def agents_index(plugin: dict[str, object]) -> bytes:
+    name = string(plugin["name"])
+    text = (
+        f"# {title(name)} Plugin Instructions\n\n"
+        "## Scope\n\n"
+        f"This generated adapter applies to the `{name}` plugin payload. Do not edit it directly; "
+        "update the provider-neutral primitives or plugin manifest, then regenerate the marketplace output.\n\n"
+        "## Runtime Boundary\n\n"
+        "The source graph keeps skills, agent profiles, instructions, concepts, and hooks as independent "
+        "primitives. This `AGENTS.md` adapts bundled agent and instruction primitives into a plain "
+        "instruction file for runtimes that do not expose those primitive kinds directly.\n\n"
+        "## Plugin Intent\n\n"
+        f"{string(plugin['description'])}\n\n"
+        "## Operating Rules\n\n"
+        "- Treat this file as an adapter, not a new source of truth.\n"
+        "- Use bundled skills for step-by-step workflows.\n"
+        "- Apply bundled instructions as normative guidance when their scope matches the task.\n"
+        "- Treat bundled agent profiles as review criteria or focused review passes.\n"
+        "- Keep hook behavior in bundled hook files and runtime adapter configs.\n"
+        "- When guidance conflicts with the target repository's nearest `AGENTS.md`, follow the "
+        "target repository unless the user explicitly chooses this plugin's rule.\n\n"
+        + section(plugin, "INSTRUCTION", "Instruction Primitives")
+        + section(plugin, "AGENT", "Agent Profile Primitives")
+        + section(plugin, "SKILL", "Skill Primitives")
+        + section(plugin, "HOOK", "Hook Primitives")
+    )
+    return (text.rstrip() + "\n").encode()
+
+
+def metadata(ref: dict[str, object]) -> bytes:
+    def primitive(raw: dict[str, object], path: str) -> JsonObject:
+        result: JsonObject = {
+            "type": json_value(raw["type"]),
+            "source": json_value(raw["source"]),
+            "path": path,
+            "name": json_value(raw["name"]),
+        }
+        depends = records(raw.get("dependsOn", []))
+        if depends:
+            result["dependsOn"] = [primitive(d, _primitive_target(d)) for d in depends]
+        return result
+
+    return encode(primitive(record(ref["hook"]), target(ref)))
+
+
+def _primitive_target(raw: dict[str, object]) -> str:
+    kind, name, path = string(raw["type"]), string(raw["name"]), string(raw["path"])
+    if kind == "SKILL":
+        return "skills/" + name
+    if kind == "RESOURCE":
+        return path
+    if kind == "AGENT":
+        return "agents/" + basename(path)
+    if kind == "INSTRUCTION":
+        return "instructions/" + name + "." + basename(path).split(".")[-1]
+    return "hooks/" + name + ".hooks.json"
+
+
+def claude_context(plugin: dict[str, object]) -> list[Json]:
+    """Only the shared instruction injector implements Claude's SessionStart protocol."""
+    groups: list[Json] = []
+    for ref in automatic(plugin):
+        hooks = record(record(record(ref["hook"])["adapter"])["hooks"])
+        for group in records(hooks.get("SessionStart", [])):
+            for command in records(group["hooks"]):
+                text = string(command["command"])
+                if not text.startswith(INJECTOR):
+                    continue
+                hook: JsonObject = {
+                    "type": "command",
+                    "command": 'PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" '
+                    + rewritten(text).replace("$PLUGIN_ROOT", "${CLAUDE_PLUGIN_ROOT}"),
+                }
+                for key in ("timeout", "statusMessage"):
+                    if command.get(key) is not None:
+                        hook[key] = json_value(command[key])
+                out: JsonObject = (
+                    {} if group.get("matcher") is None else {"matcher": string(group["matcher"])}
+                )
+                out["hooks"] = [hook]
+                groups.append(out)
+    return groups
+
+
+class Emitter:
+    """Collect one harness's IR plugins and the policy files they compose."""
+
+    def __init__(self, harness: str, model: dict[str, object]) -> None:
+        if harness not in HOSTS:
+            raise ModelError(harness)
+        self.harness = harness
+        self.model = model
+        self.generated: dict[str, bytes] = {}
+
+    def policy(self, plugin: str, path: str, data: bytes) -> JsonObject:
+        source = f".exchainge/{self.harness}/{plugin}/{path}"
+        self.generated[source] = data
+        return {"path": path, "source": source}
+
+    def ir(self) -> JsonObject:
+        owner = json_value(self.model["owner"])
+        description = string(self.model["description"])
+        market: JsonObject = {
+            "type": "EXCHAINGE_MARKETPLACE",
+            "schemaVersion": 1,
+            "origin": "codex",
+            "name": string(self.model["name"]),
+            "owner": owner,
+            "description": description,
+            "provenance": {
+                "sourceDigest": string(self.model["sourceSha"]),
+                "generatedAt": string(self.model["generatedAt"]),
+            },
+        }
+        extensions = self._market_extensions(description)
+        if extensions:
+            market["extensions"] = extensions
+        market["plugins"] = [self._plugin(p) for p in records(self.model["plugins"])]
+        return market
+
+    def _market_extensions(self, description: str) -> JsonObject:
+        name = string(self.model["name"])
+        match self.harness:
+            case "codex":
+                return {"codex": {"marketplace": {"interface": {"displayName": title(name)}}}}
+            case "claude":
+                return {"claude": {"marketplace": {"description": description}}}
+            case "pi":
+                return {"pi": {"package": {"engines": PI_ENGINES}}}
+            case _:
+                return {}
+
+    def _plugin(self, plugin: dict[str, object]) -> JsonObject:
+        name = string(plugin["name"])
+        components: list[Json] = []
+        files: list[Json] = []
+        self._references(plugin, components, files)
+        result: JsonObject = {
+            "name": name,
+            "source": {"type": "COMPOSED"},
+            "version": string(plugin["version"]),
+            "description": string(plugin["description"]),
+        }
+        if self.harness in {"codex", "claude", "github-copilot"}:
+            owner = json_value(self.model["owner"])
+            result["author"] = (
+                {"name": string(record(self.model["owner"])["name"])}
+                if self.harness == "codex"
+                else owner
+            )
+            result["license"] = LICENSE
+            result["keywords"] = list[Json](keywords(plugin))
+        result["components"] = components
+        result["files"] = files
+        extensions = self._plugin_extensions(plugin)
+        if extensions:
+            result["extensions"] = extensions
+        return result
+
+    def _references(
+        self, plugin: dict[str, object], components: list[Json], files: list[Json]
+    ) -> None:
+        name = string(plugin["name"])
+
+        def add(kind: str, component: str, path: str, source: str) -> None:
+            components.append({"kind": kind, "name": component, "path": path, "source": source})
+
+        for ref in records(plugin["references"]):
+            kind, source = string(ref["type"]), string(ref["sourcePath"])
+            match kind:
+                case "SKILL":
+                    add("SKILL", string(ref["name"]), target(ref), source)
+                case "INSTRUCTION":
+                    add("INSTRUCTION", string(ref["name"]), target(ref), source)
+                case "RESOURCE":
+                    files.append({"path": target(ref), "source": source})
+                case "AGENT":
+                    self._agent(plugin, ref, add, files)
+                case _:
+                    pass
+        self._hooks(plugin, add, files)
+        mcp = plugin.get("mcp")
+        if mcp is not None and self.harness != "github-copilot":
+            add("MCP", "mcp", ".mcp.json", string(mcp))
+        self._generated(plugin, add, files)
+        if not components:
+            raise ModelError(name)
+
+    def _agent(
+        self,
+        plugin: dict[str, object],
+        ref: dict[str, object],
+        add: Callable[[str, str, str, str], None],
+        files: list[Json],
+    ) -> None:
+        name = string(plugin["name"])
+        add("AGENT", string(ref["name"]), target(ref), string(ref["sourcePath"]))
+        if self.harness in {"codex", "github-copilot"}:
+            toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
+            files.append(self.policy(name, toml, agent_toml(ref)))
+
+    def _hooks(
+        self,
+        plugin: dict[str, object],
+        add: Callable[[str, str, str, str], None],
+        files: list[Json],
+    ) -> None:
+        name = string(plugin["name"])
+        registered = {
+            "codex": {target(r) for r in automatic(plugin)},
+            "github-copilot": {target(r) for r in refs(plugin, "HOOK")},
+            "pi": {
+                target(r)
+                for r in refs(plugin, "HOOK")
+                if not string(r["name"]).endswith("-context")
+            },
+        }.get(self.harness, set[str]())
+        for ref in sorted(refs(plugin, "HOOK"), key=target):
+            files.extend(
+                {"path": support, "source": "source/" + support}
+                for support in strings(ref.get("supportFiles", []))
+            )
+            path = target(ref)
+            data = encode(adapter(ref, root=self.harness != "pi"))
+            entry = self.policy(name, path, data)
+            if path in registered:
+                add(
+                    "HOOKS",
+                    path.removeprefix("hooks/").removesuffix(".hooks.json"),
+                    path,
+                    string(entry["source"]),
+                )
+            else:
+                files.append(entry)
+            files.append(
+                self.policy(
+                    name, "hooks/metadata/" + basename(string(ref["sourcePath"])), metadata(ref)
+                )
+            )
+        if self.harness == "pi" and (refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")):
+            files.extend({"path": path, "source": source} for source, path in PI_RUNTIME)
+
+    def _generated(
+        self,
+        plugin: dict[str, object],
+        add: Callable[[str, str, str, str], None],
+        files: list[Json],
+    ) -> None:
+        name = string(plugin["name"])
+        if self.harness in {"codex", "github-copilot"} and (
+            refs(plugin, "INSTRUCTION") or refs(plugin, "AGENT")
+        ):
+            files.append(self.policy(name, "AGENTS.md", agents_index(plugin)))
+        if self.harness == "claude":
+            context = claude_context(plugin)
+            if context:
+                entry = self.policy(
+                    name, "hooks/hooks.json", encode({"hooks": {"SessionStart": context}})
+                )
+                add("HOOKS", "hooks", "hooks/hooks.json", string(entry["source"]))
+        if self.harness == "amp":
+            files.append(self.policy(name, "capabilities.json", encode(AMP_CAPABILITIES)))
+
+    def _plugin_extensions(self, plugin: dict[str, object]) -> JsonObject:
+        owner = json_value(self.model["owner"])
+        tags = list[Json](strings(plugin["tags"]))
+        kind = category(strings(plugin["tags"]))
+        match self.harness:
+            case "codex":
+                return {
+                    "codex": {
+                        "entry": {
+                            "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+                            "category": kind,
+                        },
+                        "manifest": {"interface": self._interface(plugin)},
+                    }
+                }
+            case "claude":
+                return {"claude": {"entry": {}}}
+            case "github-copilot":
+                return {
+                    "copilot": {
+                        "entry": {
+                            "description": string(plugin["description"]),
+                            "version": string(plugin["version"]),
+                            "author": owner,
+                            "license": LICENSE,
+                            "keywords": list[Json](keywords(plugin)),
+                            "category": kind,
+                            "tags": tags,
+                            "strict": True,
+                        },
+                        "manifest": {"category": kind, "tags": tags},
+                    }
+                }
+            case "amp":
+                return {"amp": {"entrypoint": {"skillResultGuidance": AMP_GUIDANCE}}}
+            case _:
+                extension: JsonObject = {"package": {"engines": PI_ENGINES}}
+                if refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION"):
+                    extension["entrypoint"] = {"runtime": "hooks/pi-adapter.ts"}
+                return {"pi": extension}
+
+    def _interface(self, plugin: dict[str, object]) -> JsonObject:
+        name, description = string(plugin["name"]), string(plugin["description"])
+        kind = category(strings(plugin["tags"]))
+        writes = bool(refs(plugin, "SKILL")) or bool(automatic(plugin))
+        short = description if len(description) <= 72 else description[:69].rstrip() + "..."  # noqa: PLR2004
+        result: JsonObject = {
+            "displayName": title(name),
+            "shortDescription": short,
+            "longDescription": description,
+            "developerName": string(record(self.model["owner"])["name"]),
+            "category": kind,
+            "capabilities": ["Interactive", "Write"] if writes else ["Interactive"],
+        }
+        for key, value in record(plugin["interface"]).items():
+            if value is not None:
+                result[key] = json_value(value)
+        result["brandColor"] = color(kind)
+        result["defaultPrompt"] = [
+            f"Use {title(name)} for this task.",
+            f"Review this repo with {title(name)}.",
+            f"Show the {title(name)} workflow.",
+        ]
+        return result
+
+
+def emit(harness: str, model: object) -> tuple[JsonObject, dict[str, bytes]]:
+    """Return the IR for one harness and the policy files it names, keyed by workspace path."""
+    emitter = Emitter(harness, record(model))
+    return emitter.ir(), emitter.generated

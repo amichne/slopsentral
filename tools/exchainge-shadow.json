@@ -1,0 +1,68 @@
+{
+  "codex": [
+    {
+      "path": ".agents/plugins/exchainge-lock.json",
+      "kind": "ONLY_EXCHAINGE"
+    },
+    {
+      "path": ".agents/plugins/marketplace-lock.json",
+      "kind": "ONLY_NATIVE"
+    }
+  ],
+  "github-copilot": [
+    {
+      "path": ".github/plugin/exchainge-lock.json",
+      "kind": "ONLY_EXCHAINGE"
+    }
+  ],
+  "amp": [
+    {
+      "path": ".amp/plugins/exchainge-lock.json",
+      "kind": "ONLY_EXCHAINGE"
+    },
+    {
+      "path": ".amp/plugins/marketplace-lock.json",
+      "kind": "ONLY_NATIVE"
+    }
+  ],
+  "pi": [
+    {
+      "path": ".pi/slopsentral/AGENTS.md",
+      "kind": "ONLY_NATIVE"
+    },
+    {
+      "path": ".pi/slopsentral/exchainge-lock.json",
+      "kind": "ONLY_EXCHAINGE"
+    },
+    {
+      "path": ".pi/slopsentral/marketplace-lock.json",
+      "kind": "ONLY_NATIVE"
+    },
+    {
+      "path": ".pi/slopsentral/native-inventory.json",
+      "kind": "ONLY_NATIVE"
+    },
+    {
+      "path": ".pi/slopsentral/repository-knowledge/hooks/code-knowledge-drift.hooks.json",
+      "kind": "CONTENT"
+    },
+    {
+      "path": ".pi/slopsentral/repository-knowledge/hooks/knowledge-overlay.hooks.json",
+      "kind": "CONTENT"
+    },
+    {
+      "path": ".pi/slopsentral/software-engineering/hooks/agents-md-scope.hooks.json",
+      "kind": "CONTENT"
+    }
+  ],
+  "claude": [
+    {
+      "path": ".claude-plugin/exchainge-lock.json",
+      "kind": "ONLY_EXCHAINGE"
+    },
+    {
+      "path": ".claude-plugin/marketplace-lock.json",
+      "kind": "ONLY_NATIVE"
+    }
+  ]
+}
