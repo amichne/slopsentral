@@ -1,13 +1,13 @@
-"""Project every harness with exchainge and with the native projector, then compare the trees.
+"""Project every harness with xchg and with the native projector, then compare the trees.
 
-The native Pkl projector still publishes. This shadow run proves how far exchainge
+The native Pkl projector still publishes. This shadow run proves how far xchg
 reproduces it: each difference is a path and a kind. A reviewed baseline records
 the accepted differences. The run fails when the observed set differs from the
 baseline in either direction, so the migration can only move by an explicit
 baseline change.
 
-Exchainge comes from the commit pinned in `tools/exchainge.json`, fetched once into
-the user cache. `EXCHAINGE_HOME` selects a local checkout instead, for development.
+xchg comes from the commit pinned in `tools/xchg.json`, fetched once into
+the user cache. `XCHG_HOME` selects a local checkout instead, for development.
 """
 
 from __future__ import annotations
@@ -22,12 +22,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import project_marketplaces as native
-from exchainge_ir import HOSTS, emit
 from projection.materialize import TREES, File, Layout
+from xchg_ir import HOSTS, emit
 
 ROOT = Path(__file__).resolve().parent.parent
-PIN = ROOT / "tools/exchainge.json"
-BASELINE = ROOT / "tools/exchainge-shadow.json"
+PIN = ROOT / "tools/xchg.json"
+BASELINE = ROOT / "tools/xchg-shadow.json"
 EXECUTABLE = 0o111
 USAGE = "Use [--update-baseline] [--pkl-bin <path>]"
 
@@ -37,14 +37,14 @@ class ShadowError(Exception):
 
 
 def checkout() -> Path:
-    """Return an exchainge checkout at the pinned commit, fetching it on first use."""
-    supplied = os.environ.get("EXCHAINGE_HOME")
+    """Return an xchg checkout at the pinned commit, fetching it on first use."""
+    supplied = os.environ.get("XCHG_HOME")
     if supplied:
         return Path(supplied).resolve(strict=True)
     pin = json.loads(PIN.read_bytes())
     commit, repository = str(pin["commit"]), str(pin["repository"])
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
-    home = cache / "slopsentral" / "exchainge" / commit
+    home = cache / "slopsentral" / "xchg" / commit
     if (home / "launch.py").is_file():
         return home
     stage = home.with_name(commit + ".partial")
@@ -60,7 +60,7 @@ def checkout() -> Path:
         ["git", "rev-parse", "HEAD"], cwd=stage, check=True, capture_output=True, text=True
     ).stdout.strip()
     if head != commit:
-        message = "The fetched exchainge commit differs from the pin"
+        message = "The fetched xchg commit differs from the pin"
         raise ShadowError(message)
     _ = stage.rename(home)
     return home
@@ -92,7 +92,7 @@ def compare(expected: dict[str, File], actual: dict[str, File]) -> list[dict[str
         if path not in actual:
             differences.append({"path": path, "kind": "ONLY_NATIVE"})
         elif path not in expected:
-            differences.append({"path": path, "kind": "ONLY_EXCHAINGE"})
+            differences.append({"path": path, "kind": "ONLY_XCHG"})
         elif not same(path, expected[path], actual[path]):
             differences.append({"path": path, "kind": "CONTENT"})
         elif bool(expected[path].mode & EXECUTABLE) != bool(actual[path].mode & EXECUTABLE):
@@ -102,7 +102,7 @@ def compare(expected: dict[str, File], actual: dict[str, File]) -> list[dict[str
 
 @dataclass(frozen=True)
 class Run:
-    """One frozen source workspace, the exchainge checkout, and a scratch directory."""
+    """One frozen source workspace, the xchg checkout, and a scratch directory."""
 
     frozen: native.Frozen
     workspace: Path
@@ -112,7 +112,7 @@ class Run:
 
 
 def shadow(harness: str, run: Run) -> tuple[list[dict[str, str]], list[object]]:
-    """Compare one harness; return the differences and exchainge's findings."""
+    """Compare one harness; return the differences and xchg's findings."""
     frozen, workspace, home, scratch = run.frozen, run.workspace, run.home, run.scratch
     expected = native.seal(run.pkl, Layout(harness, TREES[harness]), frozen).files
     document, generated = emit(harness, frozen.model)
@@ -144,7 +144,7 @@ def shadow(harness: str, run: Run) -> tuple[list[dict[str, str]], list[object]]:
         timeout=300,
     )
     if result.returncode:
-        message = f"exchainge rejected {harness}: {result.stderr.strip()}"
+        message = f"xchg rejected {harness}: {result.stderr.strip()}"
         raise ShadowError(message)
     findings: list[object] = json.loads(result.stdout)["findings"]
     return compare(expected, tree(out)), findings

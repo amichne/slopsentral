@@ -1,10 +1,10 @@
-"""Translate the validated source graph into an exchainge IR and Slopsentral's policy files.
+"""Translate the validated source graph into an xchg IR and Slopsentral's policy files.
 
-Exchainge owns host layouts, manifests, payload copies, hook-format translation,
+xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps its policy: categories, brand colors,
 default prompts, the `AGENTS.md` adapter, agent TOML, hook adapters with rooted
 commands, hook metadata, Amp capabilities, and the Pi hook runtime. Each policy
-file is written under `.exchainge/<harness>/<plugin>/` in the frozen workspace and
+file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
 reaches the plugin as a composed file.
 
 The text and rules below port `tools/projection/Project.pkl`, `Targets.pkl`,
@@ -337,7 +337,7 @@ class Emitter:
         self.generated: dict[str, bytes] = {}
 
     def policy(self, plugin: str, path: str, data: bytes) -> JsonObject:
-        source = f".exchainge/{self.harness}/{plugin}/{path}"
+        source = f".xchg/{self.harness}/{plugin}/{path}"
         self.generated[source] = data
         return {"path": path, "source": source}
 
@@ -345,7 +345,7 @@ class Emitter:
         owner = json_value(self.model["owner"])
         description = string(self.model["description"])
         market: JsonObject = {
-            "type": "EXCHAINGE_MARKETPLACE",
+            "type": "XCHG_MARKETPLACE",
             "schemaVersion": 1,
             "origin": "codex",
             "name": string(self.model["name"]),

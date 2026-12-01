@@ -1,4 +1,4 @@
-"""The exchainge IR emitter reproduces Slopsentral's projection policy byte for byte."""
+"""The xchg IR emitter reproduces Slopsentral's projection policy byte for byte."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.exchainge_ir import (
+from tools.xchg_ir import (
     ModelError,
     agent_toml,
     agents_index,
@@ -105,7 +105,7 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: str) -> None:
         "generatedAt": "2026-11-30T00:00:00Z",
     }
     assert plugin["source"] == {"type": "COMPOSED"}
-    assert all(name.startswith(f".exchainge/{harness}/kit/") for name in generated)
+    assert all(name.startswith(f".xchg/{harness}/kit/") for name in generated)
     assert json.loads(json.dumps(document)) == document
 
 
