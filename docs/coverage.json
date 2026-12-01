@@ -45,7 +45,11 @@
       "id": "projection",
       "sources": [
         "tools/projection/",
-        "tools/project_marketplaces.py"
+        "tools/project_marketplaces.py",
+        "tools/exchainge.json",
+        "tools/exchainge-shadow.json",
+        "tools/exchainge_ir.py",
+        "tools/exchainge_shadow.py"
       ],
       "pages": [
         "docs/pkl-projection.md",
