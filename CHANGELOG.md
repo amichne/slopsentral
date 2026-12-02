@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.27](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.26...slopsentral-v4.0.27) (2026-12-02)
+
+
+### Bug Fixes
+
+* skip Codex's remote plugin catalog in native commands ([#193](https://github.com/amichne/slopsentral/issues/193)) ([1dd03fc](https://github.com/amichne/slopsentral/commit/1dd03fc12a2d87f909d2698087304960ef00d6bf))
+
 ## [4.0.26](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.25...slopsentral-v4.0.26) (2026-12-02)
 
 
