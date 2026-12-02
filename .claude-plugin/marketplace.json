@@ -1,9 +1,9 @@
 {
-  "description": "Kotlin-first engineering with proof-preserving design, focused tests, and locked uv Python automation.",
   "name": "slopsentral",
   "owner": {
     "name": "Amichne"
   },
+  "description": "Kotlin-first engineering with proof-preserving design, focused tests, and locked uv Python automation.",
   "plugins": [
     {
       "name": "software-engineering",

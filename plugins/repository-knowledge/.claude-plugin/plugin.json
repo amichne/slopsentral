@@ -1,8 +1,11 @@
 {
+  "name": "repository-knowledge",
+  "version": "4.0.24",
+  "description": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
   "author": {
     "name": "Amichne"
   },
-  "description": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
+  "license": "UNLICENSED",
   "keywords": [
     "controlled-language",
     "docs",
@@ -24,8 +27,5 @@
     "technical-writing",
     "terminology",
     "validation"
-  ],
-  "license": "UNLICENSED",
-  "name": "repository-knowledge",
-  "version": "4.0.24"
+  ]
 }

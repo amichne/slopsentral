@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}\" uv run --locked --script \"${CLAUDE_PLUGIN_ROOT}/hooks/shell-edit-guard.py\"",
+            "statusMessage": "Checking for shell file rewrites",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}\" uv run --locked --script \"${CLAUDE_PLUGIN_ROOT}/hooks/inject-instruction-context.py\" --instruction agent-conduct --user-instructions",
+            "statusMessage": "Loading agent-conduct policy",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(startup|resume|clear|compact)$"
+      }
+    ]
+  }
+}
