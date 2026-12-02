@@ -18,9 +18,12 @@ Python writes into `/tmp`, `/private/tmp`, `/var/folders`, or `$TMPDIR`.
 
 The guard follows the command the way the shell would for the cases agents use:
 variables assigned in the same command, `cd` targets (including `cd $_` after
-`mkdir`), and the working directory the host supplies. A path whose directory
-cannot be resolved is treated as a repository path. In-place stream editors
-(`sed -i`, `perl -i`) are always denied.
+`mkdir`), subshells, quoted paths, every `tee` operand, and the working directory
+the host supplies. Code run by `python -c`, `sh -c`, or an interpreter reading a
+heredoc is checked against the shell state at that point. Quoted strings and
+heredoc bodies are otherwise data. A path whose directory cannot be resolved is
+treated as a repository path. An in-place stream edit (`sed -i`, `perl -i`) run
+as a command is always denied.
 """
 
 from __future__ import annotations
@@ -91,87 +94,85 @@ def temporary(path: str | None, tmpdir: str) -> bool:
     return any(path == root or path.startswith(root + "/") for root in roots if root)
 
 
-def without_heredocs(command: str) -> str:
+HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
+QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
+PLACEHOLDER = re.compile("\x01(\\d+)\x02")  # a quoted string
+BODY = re.compile("\x03(\\d+)\x04")  # a heredoc body
+PATH_LIKE = re.compile(r"[\w./${}~@+:=-]+")
+
+
+@dataclass
+class Syntax:
+    """A command with heredoc bodies and quoted strings replaced by indexed tokens.
+
+    Tokens keep data out of the event scan: `echo "a > b"` is not a redirect and
+    `rg 'sed -i' docs` is not an in-place edit. A quoted single path-like word stays
+    inline. Every other token can still be read back where the shell consumes it:
+    as a redirect or `tee` target, or as the code an interpreter runs.
+    """
+
+    text: str
+    literals: list[str]
+    bodies: list[str]
+
+    def word(self, raw: str) -> str:
+        return PLACEHOLDER.sub(lambda m: self.literals[int(m.group(1))], raw)
+
+    def code(self, arguments: str) -> str:
+        """The code an interpreter runs from its arguments: `-c` strings and stdin heredocs."""
+        parts = [self.literals[int(i)] for i in re.findall(r"-\w*c\s+\x01(\d+)\x02", arguments)]
+        if "<<" in arguments:
+            parts.extend(self.bodies[int(i)] for i in BODY.findall(arguments))
+        return "\n".join(parts)
+
+
+def lex(command: str) -> Syntax:
     lines, i = command.split("\n"), 0
     out: list[str] = []
+    bodies: list[str] = []
     while i < len(lines):
         line = lines[i]
-        out.append(line)
         i += 1
-        marker = re.search(r"<<-?\s*['\"]?(\w+)['\"]?", line)
+        marker = HEREDOC.search(line)
         if marker:
+            body: list[str] = []
             while i < len(lines) and lines[i].strip() != marker.group(1):
+                body.append(lines[i])
                 i += 1
             i += 1
-    return "\n".join(out)
-
-
-def inline_python(command: str) -> str:
-    """Python source the command runs now: `python - <<EOF` bodies and `python -c` strings.
-
-    A heredoc saved to a file is not run by this command, so its writes are not checked here.
-    """
-    lines, i = command.split("\n"), 0
-    code: list[str] = []
-    while i < len(lines):
-        line = lines[i]
-        i += 1
-        marker = re.search(r"<<-?\s*['\"]?(\w+)['\"]?", line)
-        if not marker:
-            continue
-        body: list[str] = []
-        while i < len(lines) and lines[i].strip() != marker.group(1):
-            body.append(lines[i])
-            i += 1
-        i += 1
-        if re.search(r"\bpython3?\b[^<]*<<", line):
-            code.extend(body)
-    code.extend(
-        m.group(2)
-        for m in re.finditer(
-            r"\bpython3?\b(?:\s+-\w+)*\s+-c\s+(['\"])(.*?)(?<!\\)\1", command, re.DOTALL
-        )
-    )
-    return "\n".join(code)
-
-
-PLACEHOLDER = re.compile("\x01(\\d+)\x02")
-
-
-def shell_syntax(command: str) -> tuple[str, list[str]]:
-    """Drop heredoc bodies and replace quoted strings with indexed placeholders.
-
-    A quoted single path-like word stays inline. Any other quoted string becomes a
-    placeholder, so its contents create no events (`echo "a > b"` is not a redirect)
-    while a quoted target such as `> "src/my file.txt"` can still be resolved.
-    """
+            line = line[: marker.start()] + f"<<\x03{len(bodies)}\x04" + line[marker.end() :]
+            bodies.append("\n".join(body))
+        out.append(line)
     literals: list[str] = []
 
-    def keep(match: re.Match[str]) -> str:
+    def token(match: re.Match[str]) -> str:
         quoted = match.group(0)
         inner = quoted[1:-1]
-        if re.fullmatch(r"[\w./${}~@+:=-]+", inner):
+        if PATH_LIKE.fullmatch(inner):
             return inner
         literals.append(inner.replace('\\"', '"') if quoted.startswith('"') else inner)
         return f"\x01{len(literals) - 1}\x02"
 
-    text = re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", keep, without_heredocs(command))
-    return text, literals
+    return Syntax(QUOTED.sub(token, "\n".join(out)), literals, bodies)
 
 
+COMMAND = r"(?:^|(?<=[\s;&|(]))"
+WORD = r"[^\s;&|)<>]+"
 EVENTS = re.compile(
-    r"(?P<assign>(?:^|(?<=[\s;&|(]))(?:export\s+)?(?P<name>[A-Za-z_]\w*)="
+    rf"(?P<inplace>{COMMAND}(?P<tool>sed|perl)\s+(?:-[a-zA-Z]*\s+)*(?:-[a-zA-Z]*i|--in-place))"
+    rf"|(?P<assign>{COMMAND}(?:export\s+)?(?P<name>[A-Za-z_]\w*)="
     r"(?P<value>(?:\$\([^)]*\)|[^\s;&|)<>])*))"
-    r"|(?P<cd>(?:^|(?<=[\s;&|(]))cd(?:\s+(?P<dir>[^\s;&|)<>]+))?(?=\s|$|[;&|)]))"
-    r"|(?P<mkdir>(?:^|(?<=[\s;&|(]))mkdir(?:\s+-\w+)*(?P<made>(?:\s+[^\s;&|)<>-][^\s;&|)<>]*)+))"
-    r"|(?P<redirect>(?<![<>=-])(?:\d|&)?>{1,2}\|?\s*(?P<written>[^\s;&|)<>]+))"
-    r"|(?P<tee>(?:^|(?<=[\s|]))tee(?:\s+-a)?\s+(?P<teed>[^\s;&|)<>]+))"
-    r"|(?P<python>(?:^|(?<=[\s;&|(]))python3?\b)"
+    rf"|(?P<cd>{COMMAND}cd(?:\s+(?P<dir>{WORD}))?(?=\s|$|[;&|)]))"
+    rf"|(?P<mkdir>{COMMAND}mkdir(?:\s+-\w+)*(?P<made>(?:\s+[^\s;&|)<>-][^\s;&|)<>]*)+))"
+    rf"|(?P<redirect>(?<![<>=-])(?:\d|&)?>{{1,2}}\|?\s*(?P<written>{WORD}))"
+    rf"|(?P<tee>(?:^|(?<=[\s|]))tee(?P<teed>(?:\s+{WORD})+))"
+    rf"|(?P<interpreter>{COMMAND}(?P<language>python3?|bash|zsh|sh)\b)"
     # Subshells and command substitutions keep their cd and assignments to themselves.
-    r"|(?P<open>\$\(|(?:^|(?<=[\s;&|(]))\()"
+    rf"|(?P<open>\$\(|{COMMAND}\()"
     r"|(?P<close>\))",
     re.MULTILINE,
 )
+ARGUMENTS = re.compile(r"[^;&|\n)]*")
 PATH_WRITE = re.compile(
     r"Path\(\s*(['\"])([^'\"]+)\1\s*\)[^\n]*?\.write_(?:text|bytes)\("
     r"|open\(\s*(['\"])([^'\"]+)\3\s*,\s*['\"][wax]"
@@ -179,33 +180,17 @@ PATH_WRITE = re.compile(
 OBJECT_WRITE = re.compile(r"\b\w+\.write_(?:text|bytes)\(")
 
 
-def in_place_edit(command: str) -> str | None:
-    for tool in ("sed", "perl"):
-        if re.search(rf"(^|[\s;&|(]){tool}\s+(-[a-zA-Z]*\s+)*-[a-zA-Z]*i", command):
-            return f"{tool} -i"
-    return None
-
-
-@dataclass
-class ShellScan:
-    """The first non-temporary shell write, and the cwd of the first Python invocation."""
-
-    found: str | None = None
-    python_seen: bool = False
-    python_cwd: str | None = None
-
-
 @dataclass
 class Scopes:
-    """Quoted literals and the saved shell state of each open subshell."""
+    """The saved shell state of each open subshell or command substitution."""
 
-    literals: list[str]
+    syntax: Syntax
     saved: list[tuple[str | None, dict[str, str]]] = field(
         default_factory=list[tuple[str | None, dict[str, str]]]
     )
 
     def word(self, raw: str) -> str:
-        return PLACEHOLDER.sub(lambda m: self.literals[int(m.group(1))], raw)
+        return self.syntax.word(raw)
 
     def apply(self, event: re.Match[str], shell: Shell) -> bool:
         """Apply a state-changing event to `shell`; return False for any other event."""
@@ -226,27 +211,48 @@ class Scopes:
         return True
 
 
-def scan_shell(command: str, shell: Shell) -> ShellScan:
-    scan = ShellScan()
-    text, literals = shell_syntax(command)
-    scopes = Scopes(literals)
-    for event in EVENTS.finditer(text):
+def written(verb: str, target: str, shell: Shell) -> str | None:
+    """Describe a write to `target` outside temporary directories, or return None."""
+    path = shell.absolute(target)
+    if temporary(path, shell.tmpdir):
+        return None
+    return f"{verb} {target}" + (f" ({path})" if path and path != target else "")
+
+
+def interpreted(event: re.Match[str], syntax: Syntax, shell: Shell) -> str | None:
+    """Check the code an interpreter runs here, against the shell state at this point."""
+    arguments = ARGUMENTS.match(syntax.text, event.end())
+    code = syntax.code(arguments.group(0) if arguments else "")
+    if not code:
+        return None
+    if event.group("language").startswith("python"):
+        return python_write(code, shell)
+    return scan(code, Shell(shell.cwd, shell.home, shell.tmpdir, dict(shell.variables)))
+
+
+def scan(command: str, shell: Shell) -> str | None:
+    """Return a description of the first non-temporary write, or None."""
+    syntax = lex(command)
+    scopes = Scopes(syntax)
+    for event in EVENTS.finditer(syntax.text):
         if scopes.apply(event, shell):
             continue
-        if event.group("python"):
-            if not scan.python_seen:
-                scan.python_seen, scan.python_cwd = True, shell.cwd
+        if event.group("inplace"):
+            return f"{event.group('tool')} -i"
+        if event.group("interpreter"):
+            found = interpreted(event, syntax, shell)
+        elif event.group("tee"):
+            operands = [w for w in event.group("teed").split() if not w.startswith("-")]
+            found = next(
+                (f for w in operands if (f := written("tee", syntax.word(w), shell))), None
+            )
+        elif event.group("written").startswith(("&", "(")):
+            continue
         else:
-            raw = event.group("written") or event.group("teed")
-            if raw.startswith(("&", "(")):
-                continue
-            target = scopes.word(raw)
-            path = shell.absolute(target)
-            if not temporary(path, shell.tmpdir):
-                verb = "tee" if event.group("tee") else "redirect to"
-                scan.found = f"{verb} {target}" + (f" ({path})" if path and path != target else "")
-                return scan
-    return scan
+            found = written("redirect to", syntax.word(event.group("written")), shell)
+        if found:
+            return found
+    return None
 
 
 def python_write(code: str, resolver: Shell) -> str | None:
@@ -266,13 +272,7 @@ def python_write(code: str, resolver: Shell) -> str | None:
 
 def violation(command: str, cwd: str | None, home: str, tmpdir: str) -> str | None:
     """Return a description of the first non-temporary write, or None."""
-    edit = in_place_edit(command)
-    if edit:
-        return edit
-    scan = scan_shell(command, Shell(cwd, home, tmpdir))
-    if scan.found:
-        return scan.found
-    return python_write(inline_python(command), Shell(scan.python_cwd, home, tmpdir))
+    return scan(command, Shell(cwd, home, tmpdir))
 
 
 def command_of(event: dict[str, object]) -> str | None:

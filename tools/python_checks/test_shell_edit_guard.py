@@ -56,6 +56,11 @@ ALLOWED = {
     "quoted-temp-target-with-space": 'printf x > "/tmp/my file.txt"',
     "cd-quoted-temp-dir": 'cd "/tmp/my dir" && echo x > f.txt',
     "subshell-temp-write": "(cd /tmp && printf x > probe)",
+    "search-for-sed-text": "rg 'use sed -i' docs",
+    "heredoc-mentions-sed": "cat <<'EOF'\nRun sed -i to patch.\nEOF",
+    "commit-message-mentions-sed": 'git commit -m "explain sed -i usage"',
+    "tee-all-temporary": "printf x | tee -a /tmp/a /tmp/b",
+    "python-redirect-to-temp": "python3 gen.py > /tmp/out.txt",
 }
 
 DENIED = {
@@ -76,6 +81,16 @@ DENIED = {
     "tee-quoted-target": 'make profile | tee "profile out.txt"',
     "subshell-cd-does-not-leak": "(cd /tmp && printf x > probe); printf x > src/main.py",
     "command-substitution-cd-does-not-leak": "echo $(cd /tmp; pwd) > out.txt",
+    # Second review round: every tee operand, per-invocation Python cwd, nested shells.
+    "tee-second-operand": "printf x | tee /tmp/log src/main.py",
+    "second-python-in-repo": (
+        "cd /tmp && python3 -c \"print('ok')\"; "
+        f"cd {REPO} && python3 -c \"open('src/main.py', 'w').write('x')\""
+    ),
+    "bash-c-in-place": "bash -c \"sed -i 's/a/b/' src/x.kt\"",
+    "bash-heredoc-redirect": "bash <<'EOF'\necho x > src/x.kt\nEOF",
+    "python-redirect-to-repo": "python3 gen.py > src/generated.py",
+    "sed-long-in-place": "sed --in-place 's/a/b/' src/x.kt",
     "python-object-write": (
         f"cd {REPO}/ci && python3 - <<'EOF'\nfrom pathlib import Path\n"
         "p = Path('ship.py')\ns = p.read_text()\np.write_text(s)\nEOF"
