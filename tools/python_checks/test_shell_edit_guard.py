@@ -61,6 +61,11 @@ ALLOWED = {
     "commit-message-mentions-sed": 'git commit -m "explain sed -i usage"',
     "tee-all-temporary": "printf x | tee -a /tmp/a /tmp/b",
     "python-redirect-to-temp": "python3 gen.py > /tmp/out.txt",
+    "search-for-tee": "rg tee source",
+    "search-for-cd-then-temp-write": "grep -rn cd docs; printf x > /tmp/probe",
+    "if-cd-temp": "if cd /tmp; then printf x > probe; fi",
+    "quoted-substitution-cd-is-scoped": 'printf "%s" "$(cd /tmp)"; printf x > /tmp/probe',
+    "quoted-substitution-temp-write": 'printf "%s" "$(printf x > /tmp/probe)"',
 }
 
 DENIED = {
@@ -91,6 +96,15 @@ DENIED = {
     "bash-heredoc-redirect": "bash <<'EOF'\necho x > src/x.kt\nEOF",
     "python-redirect-to-repo": "python3 gen.py > src/generated.py",
     "sed-long-in-place": "sed --in-place 's/a/b/' src/x.kt",
+    # Third review round: command positions and substitutions inside double quotes.
+    "cd-as-printf-argument": "printf '%s\\n' cd /tmp; printf x > src/main.py",
+    "assignment-as-echo-argument": "echo OUT=/tmp; printf x > $OUT/y",
+    "quoted-substitution-write": 'printf "%s" "$(printf x > src/main.py)"',
+    "quoted-backtick-write": 'echo "`printf x > src/main.py`"',
+    "backtick-write": "echo `printf x > src/main.py`",
+    "sudo-in-place": "sudo sed -i 's/a/b/' src/x.kt",
+    "xargs-in-place": "git ls-files | xargs -0 sed -i 's/a/b/'",
+    "assignment-prefixed-tee": "printf x | LC_ALL=C tee src/x.kt",
     "python-object-write": (
         f"cd {REPO}/ci && python3 - <<'EOF'\nfrom pathlib import Path\n"
         "p = Path('ship.py')\ns = p.read_text()\np.write_text(s)\nEOF"

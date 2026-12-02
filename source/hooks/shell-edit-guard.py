@@ -20,8 +20,9 @@ The guard follows the command the way the shell would for the cases agents use:
 variables assigned in the same command, `cd` targets (including `cd $_` after
 `mkdir`), subshells, quoted paths, every `tee` operand, and the working directory
 the host supplies. Code run by `python -c`, `sh -c`, or an interpreter reading a
-heredoc is checked against the shell state at that point. Quoted strings and
-heredoc bodies are otherwise data. A path whose directory cannot be resolved is
+heredoc is checked against the shell state at that point. Command names count
+only where a command starts, and substitutions run in their own scope, including
+inside double quotes. Quoted strings and heredoc bodies are otherwise data. A path whose directory cannot be resolved is
 treated as a repository path. An in-place stream edit (`sed -i`, `perl -i`) run
 as a command is always denied.
 """
@@ -151,11 +152,60 @@ def lex(command: str) -> Syntax:
         if PATH_LIKE.fullmatch(inner):
             return inner
         literals.append(inner.replace('\\"', '"') if quoted.startswith('"') else inner)
-        return f"\x01{len(literals) - 1}\x02"
+        placeholder = f"\x01{len(literals) - 1}\x02"
+        if not quoted.startswith('"'):
+            return placeholder
+        # A double-quoted string still runs its substitutions: scan each one in its own scope.
+        return placeholder + "".join(f" $({QUOTED.sub(token, c)}) " for c in substitutions(inner))
 
-    return Syntax(QUOTED.sub(token, "\n".join(out)), literals, bodies)
+    text = QUOTED.sub(token, "\n".join(out))
+    return Syntax(re.sub(r"`([^`]*)`", r"$(\1)", text), literals, bodies)
 
 
+def substitutions(text: str) -> list[str]:
+    """The commands in each `$(...)` and backtick substitution of double-quoted text."""
+    found: list[str] = []
+    i = 0
+    while i < len(text):
+        if text.startswith("$(", i) and not text.startswith("$((", i):
+            depth, j = 1, i + 2
+            while j < len(text) and depth:
+                depth += {"(": 1, ")": -1}.get(text[j], 0)
+                j += 1
+            found.append(text[i + 2 : j - 1])
+            i = j
+        elif text[i] == "`" and (end := text.find("`", i + 1)) > i:
+            found.append(text[i + 1 : end])
+            i = end + 1
+        else:
+            i += 2 if text[i] == "\\" else 1
+    return found
+
+
+# A command starts at the beginning of a line, after a separator or an opening
+# `(`, `$(` or `{`, and again after each leading assignment or prefix word.
+SEPARATOR = re.compile(r"(?:^|[;|\n(]|(?<![<>])&|(?<![$\w]){|\$\()[ \t]*", re.MULTILINE)
+PREFIX = re.compile(
+    r"(?:(?:export\s+)?[A-Za-z_]\w*=(?:\$\([^)]*\)|[^\s;&|)<>])*"
+    r"|(?:then|do|else|elif|if|while|until|!)"
+    r"|(?:time|command|exec|env|sudo|nohup|xargs)(?:\s+-\S+)*)[ \t]+"
+)
+
+
+def command_starts(text: str) -> set[int]:
+    starts: set[int] = set()
+    for separator in SEPARATOR.finditer(text):
+        position = separator.end()
+        while position not in starts:
+            starts.add(position)
+            prefix = PREFIX.match(text, position)
+            if prefix:
+                position = prefix.end()
+    return starts
+
+
+# Events named here count only where a command starts: `rg tee src` runs rg, not tee.
+COMMAND_EVENTS = ("inplace", "assign", "cd", "mkdir", "tee", "interpreter")
 COMMAND = r"(?:^|(?<=[\s;&|(]))"
 WORD = r"[^\s;&|)<>]+"
 EVENTS = re.compile(
@@ -165,7 +215,7 @@ EVENTS = re.compile(
     rf"|(?P<cd>{COMMAND}cd(?:\s+(?P<dir>{WORD}))?(?=\s|$|[;&|)]))"
     rf"|(?P<mkdir>{COMMAND}mkdir(?:\s+-\w+)*(?P<made>(?:\s+[^\s;&|)<>-][^\s;&|)<>]*)+))"
     rf"|(?P<redirect>(?<![<>=-])(?:\d|&)?>{{1,2}}\|?\s*(?P<written>{WORD}))"
-    rf"|(?P<tee>(?:^|(?<=[\s|]))tee(?P<teed>(?:\s+{WORD})+))"
+    rf"|(?P<tee>{COMMAND}tee(?P<teed>(?:\s+{WORD})+))"
     rf"|(?P<interpreter>{COMMAND}(?P<language>python3?|bash|zsh|sh)\b)"
     # Subshells and command substitutions keep their cd and assignments to themselves.
     rf"|(?P<open>\$\(|{COMMAND}\()"
@@ -234,7 +284,14 @@ def scan(command: str, shell: Shell) -> str | None:
     """Return a description of the first non-temporary write, or None."""
     syntax = lex(command)
     scopes = Scopes(syntax)
-    for event in EVENTS.finditer(syntax.text):
+    starts = command_starts(syntax.text)
+    position = 0
+    while event := EVENTS.search(syntax.text, position):
+        position = event.end()
+        if event.start() not in starts and any(event.group(k) for k in COMMAND_EVENTS):
+            # An argument, not a command: rescan its words for redirects and substitutions.
+            position = event.start() + 1
+            continue
         if scopes.apply(event, shell):
             continue
         if event.group("inplace"):
