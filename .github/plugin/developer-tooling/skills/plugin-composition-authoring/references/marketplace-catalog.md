@@ -11,7 +11,7 @@ node tools/validate-source-graph.mjs
 python3 tools/project_marketplaces.py --source . --harness codex --out /tmp/slopsentral-codex
 python3 tools/project_marketplaces.py --source . --harness github-copilot --out /tmp/slopsentral-github-copilot
 python3 tools/project_marketplaces.py --source . --harness amp --out /tmp/slopsentral-amp
-python3 tools/project_marketplaces.py --source . --harness claude --out /tmp/slopsentral-claude
+python3 tools/xchg_project.py --source . --harness claude --out /tmp/slopsentral-claude
 python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/slopsentral-pi
 ```
 

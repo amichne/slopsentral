@@ -1,0 +1,20 @@
+{
+  "dependsOn": [
+    {
+      "name": "agent-conduct",
+      "path": "instructions/agent-conduct.md",
+      "source": {
+        "path": "./",
+        "type": "LOCAL_SOURCE"
+      },
+      "type": "INSTRUCTION"
+    }
+  ],
+  "name": "agent-conduct-context",
+  "path": "hooks/agent-conduct-context.hooks.json",
+  "source": {
+    "path": "./",
+    "type": "LOCAL_SOURCE"
+  },
+  "type": "HOOK"
+}

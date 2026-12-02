@@ -1,0 +1,9 @@
+{
+  "name": "shell-edit-guard",
+  "path": "hooks/shell-edit-guard.hooks.json",
+  "source": {
+    "path": "./",
+    "type": "LOCAL_SOURCE"
+  },
+  "type": "HOOK"
+}
