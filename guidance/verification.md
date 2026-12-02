@@ -14,17 +14,19 @@ evals, or catalogs:
 ```bash
 node tools/validate-source-graph.mjs
 node tools/catalog.mjs --check
-python3 tools/project_marketplaces.py --source . --harness codex --out /tmp/slopsentral-codex
-python3 tools/project_marketplaces.py --source . --harness github-copilot --out /tmp/slopsentral-github-copilot
-python3 tools/project_marketplaces.py --source . --harness amp --out /tmp/slopsentral-amp
-python3 tools/xchg_project.py --source . --harness claude --out /tmp/slopsentral-claude
-python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/slopsentral-pi
+out="$(mktemp -d)"
+python3 tools/project_marketplaces.py --source . --harness codex --out "$out/codex"
+python3 tools/project_marketplaces.py --source . --harness github-copilot --out "$out/github-copilot"
+python3 tools/project_marketplaces.py --source . --harness amp --out "$out/amp"
+python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
+python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
 git diff --check
 ```
 
 Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl
 through `PKL_BIN`; projection itself never downloads a runtime or replaces an
-existing tree. Use fresh output directories.
+existing tree. Each output path must not exist yet, so set a new `out` for every
+run.
 
 ## Python
 

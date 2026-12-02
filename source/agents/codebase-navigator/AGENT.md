@@ -2,9 +2,9 @@
 name: codebase-navigator
 description: >
   Generate and maintain AGENTS.md navigation summaries for AI-readable codebase maps.
-  Use when bootstrapping a repo for AI navigation, refreshing stale summaries after changes,
-  generating a summary for a specific directory, or installing the post-commit staleness hook.
-  Invoked automatically when OUTDATED.local.md is present at the repo root.
+  Use only when explicitly asked to bootstrap a repo for AI navigation, refresh stale summaries,
+  generate a summary for a specific directory, or install the post-commit staleness hook.
+  An OUTDATED.local.md marker alone does not invoke this agent.
 model: sonnet
 ---
 

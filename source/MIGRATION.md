@@ -1,8 +1,9 @@
 # Kotlin-focused consolidation
 
-The uv foundation at `774716ce2cdee28133d463ae865f4c67bef68fb4` ships 11 plugins and 61 skills.
-The new catalog ships five plugins and 28 skills.
+The uv foundation at `774716ce2cdee28133d463ae865f4c67bef68fb4` shipped 11 plugins and 61 skills.
+The consolidated catalog shipped five plugins and 28 skills.
 The reductions equal 55% of plugins and 54% of marketplace skills after rounding.
+Later releases added skills; the [installation catalog](INSTALLATION.md) lists the current composition.
 
 ## Plugin replacements
 

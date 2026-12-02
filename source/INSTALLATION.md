@@ -74,6 +74,8 @@ Outside this plugin: Automatic knowledge generation during ordinary code tasks o
 
 ## Advanced repository policy
 
+No plugin has the `advanced` role.
+
 ## Profiles
 
 - [`agent-authoring-default`](profiles/agent-authoring-default.json): software-engineering + developer-tooling. 199 instruction words.
@@ -108,7 +110,7 @@ Profiles may share skills, agents, and instructions. Select each hook through on
 
 Advanced alternatives outside the plugin chooser. They require explicit standalone setup; normal plugin selection does not depend on installing individual skills.
 
-.
+Every marketplace skill is composed by a plugin.
 
 ## Evidence
 

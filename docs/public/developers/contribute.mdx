@@ -44,7 +44,7 @@ Host-managed worktrees keep their host lifecycle.
 | Prose | `python3 tools/toolchain.py run -- slopsentral-prose changed` |
 | Documentation | `python3 tools/toolchain.py run -- slopsentral-docs check` and `python3 tools/toolchain.py run -- uv run --locked tools/ci.py docs` |
 
-[Repository instructions](https://github.com/amichne/slopsentral/blob/main/AGENTS.md) define the exact surface-specific commands.
+[Verification](https://github.com/amichne/slopsentral/blob/main/guidance/verification.md) defines the exact surface-specific commands; [repository instructions](https://github.com/amichne/slopsentral/blob/main/AGENTS.md) route to it and to each owner's focused checks.
 `npm run verify` combines repository gates for integration.
 A skipped gate supplies no passing evidence.
 

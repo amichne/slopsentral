@@ -55,10 +55,11 @@ The [resource guide](/guides/workflows) links the schemas and rejection cases.
 
 ## Guidance and runtime effects
 
-No session-wide instruction is shipped. Semantic Ratchet owns invariant decomposition, proof preservation, effects, and failures. TDD owns the executable oracle and its evidence limits.
+Software Engineering ships one session-wide instruction, [agent conduct](https://github.com/amichne/slopsentral/blob/main/source/instructions/agent-conduct.md), through its context hook.
+Engineering procedure stays in skills: Semantic Ratchet owns invariant decomposition, proof preservation, effects, and failures. TDD owns the executable oracle and its evidence limits.
 Language and platform skills own their syntax and local mechanisms.
 
-Software Engineering composes its context and instruction-scope hooks.
+Software Engineering composes its context, shell edit guard, and instruction-scope hooks.
 Repository Knowledge composes its knowledge hooks.
 Kotlin Engineering selects no hooks. Its four hook primitives remain available for explicit custom composition.
 Developer Tooling and IntelliJ Plugin Development add no automatic hooks.
@@ -112,5 +113,6 @@ Code Knowledge Base owns the distributed documentation runtime, schema, adoption
 Slopsentral's `bin/slopsentral-docs` uses that exact runtime.
 `docs/coverage.json` selects this project's roots, OpenWiki backend, and fingerprint exceptions.
 Another project can select its own roots and plain OKF without native OpenWiki state.
-Fresh projections for all four providers exercise the runtime in independent projects.
+Fresh Codex, GitHub Copilot, Amp, and Pi projections exercise the runtime in independent projects.
+The Claude Code projection depends on a fetched xchg checkout and is not exercised by this test.
 These assertions establish package bytes and portable behavior, without model or native host consumption evidence.

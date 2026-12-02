@@ -46,9 +46,8 @@ context:
 - Avoid speculation. If the concept does not decide a case, say which narrower
   evidence or local rule should decide it.
 
-This mirrors the useful parts of the local `openai-docs` skill: identify the
-source of truth, fetch only the relevant section, keep guidance narrow, and call
-out conflicts instead of guessing.
+This lets an agent identify the source of truth, fetch only the relevant
+section, keep guidance narrow, and call out conflicts instead of guessing.
 
 ## Concept Contract
 

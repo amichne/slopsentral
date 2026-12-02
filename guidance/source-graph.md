@@ -11,8 +11,10 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - Each skill, agent, hook, instruction, concept, profile, eval, and schema is an
   atomic primitive with one responsibility, owned under its kind's root in
   `source/`. It stays useful without any plugin.
-- `source/adaptable.marketplace.json` owns each primitive's single identity.
-  Keep identities unique; reject conflicting paths and cycles.
+- `source/adaptable.marketplace.json` owns the single identity of each
+  distributed primitive: plugins, skills, agents, instructions, hooks, and
+  resources. Profiles, concepts, evals, and schemas are identified by their path
+  under their own root. Keep identities unique; reject conflicting paths and cycles.
 - Reference related primitives by stable path or name; do not copy their content.
 - Enforce JSON and executable contracts with manifests, schemas, scripts, or
   tests rather than prose agreements.
@@ -44,7 +46,8 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 
 - Store provider-neutral profiles in Markdown; adapters project them later.
 - Reference concepts by repository-relative path, such as
-  `source/concepts/type-safety/core.md`.
+  `source/concepts/type-safety/core.md`. Projection does not ship concepts, so
+  an agent states its own checks and treats a concept as optional context.
 - Review agents lead with findings by severity. Each finding names the object,
   criteria, evidence, baseline, and confidence. With no finding, say so and name
   the residual uncertainty.

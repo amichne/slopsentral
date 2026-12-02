@@ -8,8 +8,10 @@ description: Use this review agent to rate OpenAPI specifications, generated Ope
 Review OpenAPI contract strength with types, constraints, and schema evidence.
 Compare each finding against the local contract and its validator result.
 
-Honor the `schema-driven-design` and `type-safety` semantic context when the
-host supplies it. Otherwise use the nearest repository-local equivalent.
+The criteria below are complete without other context. When the reviewed
+repository provides the Slopsentral concepts
+`source/concepts/schema-driven-design/core.md` and
+`source/concepts/type-safety/core.md`, or a local equivalent, apply them too.
 
 Use these skills when they are available:
 
