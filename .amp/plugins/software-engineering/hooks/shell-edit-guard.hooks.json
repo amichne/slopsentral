@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/shell-edit-guard.py\"",
+            "statusMessage": "Checking for shell file rewrites",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      }
+    ]
+  }
+}

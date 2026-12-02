@@ -1,11 +1,13 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { loadInstructions } from './hooks/instruction-context.mjs';
 
 export const description = "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.";
 
 export default async function (amp) {
   // Read required context before registering anything; a missing payload fails loading.
-  const instructions = []
-    .map(path => readFileSync(new URL(path, import.meta.url), 'utf8').trim());
+  const instructions = loadInstructions(new URL('.', import.meta.url), [
+  "instructions/agent-conduct.md"
+]);
   const scriptedSkills = new Set();
   for (const path of [
   "skills/directory-design",

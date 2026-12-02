@@ -1,15 +1,36 @@
 {
-  "generatedAt": "2026-12-01T01:50:39-05:00",
+  "generatedAt": "2026-12-02T15:23:27-05:00",
   "plugins": [
     {
       "name": "software-engineering",
       "references": [
+        {
+          "name": "agent-conduct-context",
+          "sha256": "sha256:ade99b1c645992c02c3ef7be229a7d64d375892605ff098d9c4abbfd337aa026",
+          "sourcePath": "source/hooks/agent-conduct-context.hook.json",
+          "targetPath": "hooks/agent-conduct-context.hooks.json",
+          "type": "HOOK"
+        },
         {
           "name": "agents-md-scope",
           "sha256": "sha256:a5e80f5546e662224c18b61f108f148cfddca73cb7c272142df181e54e3f02b2",
           "sourcePath": "source/hooks/agents-md-scope.hook.json",
           "targetPath": "hooks/agents-md-scope.hooks.json",
           "type": "HOOK"
+        },
+        {
+          "name": "shell-edit-guard",
+          "sha256": "sha256:df423288a510bfba93b485b046062c8a040e4af51643da3400803ad56717a89f",
+          "sourcePath": "source/hooks/shell-edit-guard.hook.json",
+          "targetPath": "hooks/shell-edit-guard.hooks.json",
+          "type": "HOOK"
+        },
+        {
+          "name": "agent-conduct",
+          "sha256": "sha256:8b2d6845bcdfa94321de2259517a5674020666a540d3ee306675a18c9f4781f6",
+          "sourcePath": "source/instructions/agent-conduct.md",
+          "targetPath": "instructions/agent-conduct.md",
+          "type": "INSTRUCTION"
         },
         {
           "name": "directory-design",
@@ -300,7 +321,7 @@
         },
         {
           "name": "plugin-composition-authoring",
-          "sha256": "sha256:6f239c888f38656e06600c39c3d088defc6dc81a04d7fe3078702531856e80f6",
+          "sha256": "sha256:4fcc44c3829ce8bb7acf235ae387d2657e0eedfadedeb54540f3133cf1dc015d",
           "sourcePath": "source/skills/plugin-composition-authoring",
           "targetPath": "skills/plugin-composition-authoring",
           "type": "SKILL"
@@ -332,6 +353,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "3f518bb20d7f26732fca74d1d0ee30afc362dccf",
+  "sourceSha": "555ba40996d50327cdcf3db92267fec30947e3f4",
   "type": "HYDRATED_MARKETPLACE"
 }
