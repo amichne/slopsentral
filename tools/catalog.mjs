@@ -287,7 +287,9 @@ export function renderInstallationCatalog(catalog) {
     'Profiles provide repeatable setup selections. See [migration](MIGRATION.md) before replacing older installations.', ''];
   for (const [role, heading] of [['default', 'Start here'], ['specialty', 'Specialties'], ['advanced', 'Advanced repository policy']]) {
     lines.push(`## ${heading}`, '');
-    for (const plugin of report.plugins.filter(p => catalog.plugins.find(source => source.name === p.name).metadata.role === role)) {
+    const members = report.plugins.filter(p => catalog.plugins.find(source => source.name === p.name).metadata.role === role);
+    if (!members.length) lines.push(`No plugin has the \`${role}\` role.`, '');
+    for (const plugin of members) {
       const manifest = catalog.plugins.find(source => source.name === plugin.name);
       lines.push(`### ${plugin.name}`, '', plugin.description, '', manifest.metadata.dailyDriver, '', `Outside this plugin: ${plugin.notFor}`, '');
       for (const field of fields) {
@@ -314,7 +316,9 @@ export function renderInstallationCatalog(catalog) {
   }
   lines.push('', '## Standalone skills', '',
     'Advanced alternatives outside the plugin chooser. They require explicit standalone setup; normal plugin selection does not depend on installing individual skills.', '',
-    report.standaloneSkills.map(name => `[\`${name}\`](skills/${name}/SKILL.md)`).join(', ') + '.', '',
+    report.standaloneSkills.length
+      ? report.standaloneSkills.map(name => `[\`${name}\`](skills/${name}/SKILL.md)`).join(', ') + '.'
+      : 'Every marketplace skill is composed by a plugin.', '',
     '## Evidence', '',
     'Counts describe source instruction text, not actual prompt loading or token use.',
     'The graph gate checks canonical identity, dependencies, profile hook activation, and projection inputs.',

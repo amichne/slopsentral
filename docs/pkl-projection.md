@@ -41,11 +41,12 @@ Fetch the pinned evaluator and pass its path to the projector.
 npm ci --ignore-scripts
 python3 tools/toolchain.py fetch pkl
 export PKL_BIN="$(python3 tools/toolchain.py path pkl)"
-python3 tools/project_marketplaces.py --source . --harness codex --out /tmp/codex-new
-python3 tools/project_marketplaces.py --source . --harness github-copilot --out /tmp/copilot-new
-python3 tools/project_marketplaces.py --source . --harness amp --out /tmp/amp-new
-python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/pi-new
-python3 tools/xchg_project.py --source . --harness claude --out /tmp/claude-new
+out="$(mktemp -d)"
+python3 tools/project_marketplaces.py --source . --harness codex --out "$out/codex"
+python3 tools/project_marketplaces.py --source . --harness github-copilot --out "$out/github-copilot"
+python3 tools/project_marketplaces.py --source . --harness amp --out "$out/amp"
+python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
+python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
 ```
 
 xchg projects Claude Code; the other harnesses still use the Pkl projector.

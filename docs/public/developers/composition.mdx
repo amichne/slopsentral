@@ -47,15 +47,16 @@ After a composition edit, run:
 
 ```sh
 node tools/validate-source-graph.mjs
-python3 tools/project_marketplaces.py --source . --harness codex --out /tmp/slopsentral-codex
-python3 tools/project_marketplaces.py --source . --harness github-copilot --out /tmp/slopsentral-github-copilot
-python3 tools/project_marketplaces.py --source . --harness amp --out /tmp/slopsentral-amp
-python3 tools/xchg_project.py --source . --harness claude --out /tmp/slopsentral-claude
-python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/slopsentral-pi
+out="$(mktemp -d)"
+python3 tools/project_marketplaces.py --source . --harness codex --out "$out/codex"
+python3 tools/project_marketplaces.py --source . --harness github-copilot --out "$out/github-copilot"
+python3 tools/project_marketplaces.py --source . --harness amp --out "$out/amp"
+python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
+python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
 git diff --check
 ```
 
-Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl, and use fresh destinations.
+Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl. Set a new `out` for every run.
 The [projection runbook](/maintainers/projection) includes runtime setup and Pi packaging.
 These gates establish composition and package content.
 Native discovery and model behavior need separate host evidence.

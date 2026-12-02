@@ -86,6 +86,13 @@ test('installation detail has its own view and legacy task-catalog anchors still
   assert.match(installation, /\]\(CATALOG\.md\)/);
 });
 
+test('installation sections without entries state that they are empty', () => {
+  const installation = views.renderInstallationCatalog(fixture());
+  assert.match(installation, /## Advanced repository policy\n\nNo plugin has the `advanced` role\.\n/);
+  assert.match(installation, /## Standalone skills\n\n[^\n]+\n\nEvery marketplace skill is composed by a plugin\.\n/);
+  assert.doesNotMatch(installation, /^\.$/m);
+});
+
 function sourceFixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-views-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));

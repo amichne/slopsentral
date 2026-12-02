@@ -2,7 +2,7 @@
   "type": "WORKFLOW_PROFILE",
   "schemaVersion": 2,
   "name": "agent-authoring-default",
-  "description": "Agent resource authoring with scoped engineering guidance. Source checks remain explicit commands.",
+  "description": "Agent resource authoring with scoped engineering guidance. Selects the same plugins as developer-tooling-default; kept as a named entry point. Source checks remain explicit commands.",
   "marketplaces": [
     {
       "type": "WORKFLOW_MARKETPLACE",
@@ -30,8 +30,8 @@
     "type": "WORKFLOW_VALIDATION",
     "commands": [
       "node tools/validate-source-graph.mjs",
-      "python3 tools/project_marketplaces.py --source . --harness codex --out /tmp/slopsentral-codex",
-      "python3 tools/project_marketplaces.py --source . --harness github-copilot --out /tmp/slopsentral-github-copilot"
+      "python3 tools/project_marketplaces.py --source . --harness codex --out \"$(mktemp -d)/codex\"",
+      "python3 tools/project_marketplaces.py --source . --harness github-copilot --out \"$(mktemp -d)/github-copilot\""
     ]
   }
 }

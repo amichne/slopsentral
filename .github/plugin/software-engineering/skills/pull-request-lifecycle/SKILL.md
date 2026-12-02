@@ -109,6 +109,17 @@ for the affected workflow and observation procedure.
    the pending names and URLs. For external or inaccessible checks, state the
    exact signal that could not be verified.
 
+8. Merge when authorized.
+   Merge only when the user or applicable repository policy names merging;
+   commit, push, and PR authority do not imply it. Confirm the current head SHA,
+   terminal passing required checks, and required approvals. Use the
+   repository's merge path: when trunk requires a merge queue, enqueue the PR
+   with `gh pr merge <pr-number> --match-head-commit <head-sha>`, which
+   joins the queue; otherwise pass the repository's allowed method, such as
+   `--squash`. Report the PR as merged only after `gh pr view <pr-number> --json
+   state,mergeCommit` shows `MERGED`; queue admission alone is not a merge.
+   For a stack, follow [remote stacks](references/remote-stacks.md).
+
 ## Stacked pull requests
 
 Use the `github/gh-stack` extension for a chain of dependent PRs. Check
@@ -160,7 +171,7 @@ Report:
 
 ## Completion Criteria
 
-- The requested branch, commit, push, PR, or ready-for-review state exists.
+- The requested branch, commit, push, PR, ready-for-review, or merged state exists.
 - User-owned unrelated work remains untouched.
 - Local validation for changed source was run or the missing tool/environment is named.
 - When check status or readiness is part of the result, remote checks were read
