@@ -79,7 +79,12 @@ jobs:
         id: projection
         run: |
           projection_path="$RUNNER_TEMP/projected-${{ matrix.harness }}"
-          python3 tools/project_marketplaces.py --source . --harness '${{ matrix.harness }}' --out "$projection_path"
+          if [ '${{ matrix.harness }}' = claude ]; then
+            # xchg owns the Claude Code projection; the others still use the Pkl projector.
+            python3 tools/xchg_project.py --source . --harness claude --out "$projection_path"
+          else
+            python3 tools/project_marketplaces.py --source . --harness '${{ matrix.harness }}' --out "$projection_path"
+          fi
           echo "projection-path=$projection_path" >> "$GITHUB_OUTPUT"
 
       - name: Verify Amp adapter and installed schema commands before publication

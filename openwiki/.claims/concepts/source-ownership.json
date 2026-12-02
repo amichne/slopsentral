@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a92a01f9285dc7da7f28ec73e61b781fa5d23a26a634ed36eeb7dc5504b818e5",
+  "pageVersion": "sha256:2ecd05ca2cd89752d6b173cd740288a37b5497681be165c40158fd48a09b7e02",
   "claims": [
     {
       "id": "claim_d1bc8d787e7348afa9f084f58f304d0e",
@@ -56,15 +56,15 @@
     },
     {
       "id": "claim_85ef4cd52c244debaaa16845d2dde878",
-      "statement": "Provider output and installed caches remain consumers, while Pkl mappings and canonical source own projection behavior.",
+      "statement": "Provider output and installed caches remain consumers; canonical source and the Pkl and xchg projectors own projection behavior.",
       "evidence": [
         {
-          "resource": "repo://docs/pkl-projection.md#L3-L16",
-          "version": "repo-lines-v1:sha256:bd90624d9419097a335622bf2966a3d5d51d8924515e5e6cc64b57a00412bfb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YzA0NGVmN2QyZjE2ZWY4YTc3MDNhOTU1ZmRjMzhkYmYzZDJlNzJkNDg0NTBiODc5YmI0ZjA3ZTI5YjJiY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5YmM4NDJiOWJlYzQ0YWJiN2ViNjVhYzVlNjcyNTA4M2FlNGIwOWFlZDAxZWQ5NWY4MDM3MDI5Y2MyYjMyZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxNTc4ZjhmNzZkYmVmYWQ4Mzk4YWY3ZmFmMmYyMzI1ZTk2YjQ3MTNiODdkZjA0ZWJiOWQ2Mzg5MDA5MWU4ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkMWU4OTk5NmEyYTFiZGY0ODhiN2VkNGY1ZmM5MDI5MzBlOWVjNTdkZjc2NTU5NjEzMTg4OWUzMThjNTA1YWIifQ"
+          "resource": "repo://tools/projection/Project.pkl",
+          "version": "repo-file-v1:sha256:fe94380140b3fde40ce988716042130e145100d36b9bfe0afbcc5e5597d87190"
         },
         {
-          "resource": "repo://tools/projection/Project.pkl",
-          "version": "repo-file-v1:sha256:85e09ed2049a5c875d8e7cd6890c0701d9d641b47d8035be1a8c7498e62c0002"
+          "resource": "repo://tools/xchg_project.py",
+          "version": "repo-file-v1:sha256:4e73afe4ee6efb4b9b6de9a2f67729c258c487ec855b4358e6621c90a1ba761c"
         }
       ]
     },
@@ -74,7 +74,7 @@
       "evidence": [
         {
           "resource": "repo://docs/coverage.json",
-          "version": "repo-file-v1:sha256:dce55495e09622ee5c41e540762237a8776c8a9b037a9bc9112fa6579da04d10"
+          "version": "repo-file-v1:sha256:f607841debadbf872d746a5f4112b98293c04e01d93870100746af0d58a8f531"
         },
         {
           "resource": "repo://tools/tests/documentation-portability.test.mjs#L90-L113",
@@ -99,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T15:35:38.911Z"
+    "at": "2026-12-02T19:13:22.521Z"
   }
 }

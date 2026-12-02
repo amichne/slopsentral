@@ -57,7 +57,7 @@ for (const script of ['validate-source-graph.mjs', 'run-routing-evals.mjs']) {
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     for (const entry of ['source', 'tools', 'docs', '.github']) {
       fs.cpSync(path.join(repo, entry), path.join(root, entry), { recursive: true,
-        filter: item => !item.split(path.sep).includes('__pycache__') });
+        filter: item => !item.split(path.sep).some(part => ['__pycache__', 'node_modules'].includes(part)) });
     }
     const file = path.join(root, 'source/evals/routing/pkl-engineering-workflows.json');
     const corpus = read(file);
@@ -98,7 +98,7 @@ for (const script of ['validate-source-graph.mjs', 'run-routing-evals.mjs']) {
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     for (const entry of ['source', 'tools', 'docs', '.github']) {
       fs.cpSync(path.join(repo, entry), path.join(root, entry), { recursive: true,
-        filter: item => !item.split(path.sep).includes('__pycache__') });
+        filter: item => !item.split(path.sep).some(part => ['__pycache__', 'node_modules'].includes(part)) });
     }
     const file = path.join(root, 'source/evals/routing/pkl-engineering-workflows.json');
     const corpus = read(file);

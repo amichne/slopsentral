@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { getAgentDir, type ExtensionAPI, type ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { readHookSettings, registerHookControls, type Adapter, type Hook, type HookEvent, type HookSettings } from './controls.ts';
+// Shared with Amp; the same rules as the SessionStart injector used by Claude Code and Codex.
+import { loadInstructionContext } from './instruction-context.mjs';
 export type { Adapter, Hook } from './controls.ts';
 export type Result =
   | { readonly type: 'accepted'; readonly context: string }
@@ -132,7 +134,9 @@ export function register(pi: ExtensionAPI, root: string, adapter: Adapter): void
     if (admission.type === 'accepted') sessionState = { type: 'ready', context: admission.context, revision };
     const context = admission.type === 'accepted' ? [admission.context] : [];
     try {
-      context.push(...adapter.instructions.map(file => fs.readFileSync(path.join(root, file), 'utf8')));
+      const loaded = loadInstructionContext(root, [...adapter.instructions]);
+      context.push(...loaded.blocks);
+      if (loaded.warning) context.push(`Slopsentral ${adapter.plugin}: ${loaded.warning}`);
     } catch {
       admission = { type: 'failed', reason: 'INSTRUCTION_UNAVAILABLE' };
     }

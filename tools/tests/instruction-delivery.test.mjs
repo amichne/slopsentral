@@ -8,12 +8,21 @@ import { loadCatalog, pluginClosure } from '../catalog.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const catalog = loadCatalog(root);
-test('no plugin injects always-on instruction context', () => {
+// Agent conduct is the only always-on instruction; engineering rules stay in skills.
+test('only Software Engineering injects always-on instruction context, and only agent conduct', () => {
   for (const plugin of catalog.plugins) {
     const closure = pluginClosure(catalog, plugin).refs;
-    assert.deepEqual([...closure.keys()].filter(ref => ref.startsWith('INSTRUCTION/')), [], plugin.name);
-    assert.equal(plugin.hooks.some(ref => ref.name.endsWith('-context')), false, plugin.name);
+    const always = plugin.name === 'software-engineering';
+    assert.deepEqual([...closure.keys()].filter(ref => ref.startsWith('INSTRUCTION/')),
+      always ? ['INSTRUCTION/agent-conduct'] : [], plugin.name);
+    assert.deepEqual(plugin.hooks.filter(ref => ref.name.endsWith('-context')).map(ref => ref.name),
+      always ? ['agent-conduct-context'] : [], plugin.name);
   }
+});
+
+test('agent conduct stays within the shared context budget', () => {
+  const bytes = fs.statSync(path.join(root, 'source/instructions/agent-conduct.md')).size;
+  assert.ok(bytes <= 4096, `agent conduct must stay compact; found ${bytes} bytes`);
 });
 
 // Uncomposed context hooks remain usable as explicit standalone primitives.

@@ -14,8 +14,8 @@ sources:
     resource: repo://tools/promptfoo/suite.mts
 generated: { by: "codex", at: "2026-11-17T03:42:03.917Z" }
 verified:
-  - by: openwiki/0.6.1
-    at: 2026-11-25T23:51:07.810Z
+  - by: openwiki/0.9.0
+    at: 2026-12-02T19:13:22.521Z
 ---
 
 # Skill and plugin evaluation evidence

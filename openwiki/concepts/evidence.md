@@ -5,7 +5,7 @@ description: Connect a system claim to its source owner, executable oracle, rela
 tags: [evidence, okf, claims, freshness, engineering]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T15:35:38.911Z
+    at: 2026-12-02T19:13:22.521Z
 sources:
   - id: openwiki-source-fce7a6054d61269783034ac4
     resource: repo://source/skills/code-knowledge-base/scripts/documentation.py

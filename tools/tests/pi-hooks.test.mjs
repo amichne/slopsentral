@@ -22,7 +22,7 @@ async function fixture(t, { instructions = [], enabled = ['drift/drift', 'scope/
   const extensions = ['scope', 'drift'].map(plugin => {
     const root = path.join(directory, plugin);
     fs.mkdirSync(path.join(root, 'hooks'), { recursive: true });
-    for (const file of ['adapter.ts', 'controls.ts']) fs.copyFileSync(path.resolve('source/hooks/pi', file), path.join(root, 'hooks', file));
+    for (const file of ['adapter.ts', 'controls.ts', 'instruction-context.mjs']) fs.copyFileSync(path.resolve('source/hooks/pi', file), path.join(root, 'hooks', file));
     fs.writeFileSync(path.join(root, 'hooks/fixture.mjs'), `
       import fs from 'node:fs';
       let input = ''; for await (const chunk of process.stdin) input += chunk;

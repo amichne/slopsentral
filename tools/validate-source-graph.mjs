@@ -314,7 +314,11 @@ function validateInstructionContext(metadata) {
         const match = typeof handler?.command === 'string'
           && handler.command.match(/^uv run (?:--locked )?--script hooks\/inject-instruction-context\.py(?:\s+(.*))?$/u);
         if (!match) continue;
-        const args = match[1]?.split(/\s+/u) ?? [];
+        const words = match[1]?.split(/\s+/u) ?? [];
+        // One optional flag appends the user's private instruction file; the rest name policies.
+        const userFlags = words.filter(word => word === '--user-instructions').length;
+        if (userFlags > 1) fail(`${metadata.name}: --user-instructions may appear once`);
+        const args = words.filter(word => word !== '--user-instructions');
         const selected = args.filter((_, index) => index % 2 === 1);
         const declarations = (metadata.dependsOn ?? []).filter(ref => ref.type === 'INSTRUCTION');
         const names = declarations.map(ref => ref.name);
@@ -582,6 +586,9 @@ for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.
   if (!hook?.name) continue;
   if (Object.hasOwn(hook, "codexActivation") && !["automatic", "opt-in"].includes(hook.codexActivation)) {
     fail(`${relativePath}: codexActivation must be automatic or opt-in`);
+  }
+  if (Object.hasOwn(hook, "claudeActivation") && !["automatic", "opt-in"].includes(hook.claudeActivation)) {
+    fail(`${relativePath}: claudeActivation must be automatic or opt-in`);
   }
   if (!(marketplace.hooks ?? []).some(ref => ref.name === hook.name && ref.path === path.relative(sourceRoot, hookPath))) {
     fail(`${relativePath}: hook ${hook.name} must have a canonical marketplace reference`);

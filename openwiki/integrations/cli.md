@@ -13,7 +13,7 @@ sources:
 generated: { by: "codex", at: "2026-11-28T21:10:54.920Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T21:10:54.920Z
+    at: 2026-12-02T19:13:22.521Z
 ---
 
 # Slopsentral command lifecycle

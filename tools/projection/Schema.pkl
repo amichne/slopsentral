@@ -1,6 +1,7 @@
 module slopsentral.projection.Schema
 
-typealias Harness = "codex" | "github-copilot" | "amp" | "pi" | "claude"
+// Claude Code is projected by xchg (tools/xchg_project.py), not this projector.
+typealias Harness = "codex" | "github-copilot" | "amp" | "pi"
 typealias Kind = "SKILL" | "AGENT" | "INSTRUCTION" | "HOOK" | "RESOURCE"
 typealias RelativePath =
   String(!isEmpty && !startsWith("/") && !contains("\\") && !split("/").contains(".."))
@@ -107,6 +108,8 @@ class ResourcePrimitive extends Primitive {
 class HookDefinition extends Primitive {
   type: "HOOK" = "HOOK"
   codexActivation: "automatic" | "opt-in" = "automatic"
+  // Claude Code is projected by xchg; tools/xchg_ir.py reads this field.
+  claudeActivation: "automatic" | "opt-in" = "opt-in"
   adapter: HookAdapter
 }
 

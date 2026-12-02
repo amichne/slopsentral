@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8ee08262ba7cd8e41a2843d4109a414ba3e9fa96fefdaa09d6018ef2235d240c",
+  "pageVersion": "sha256:2cd240ecbf5068240992f1b012dd5c491578ec4cf77115a684f00725926ea959",
   "claims": [
     {
       "id": "claim_c2ca89c216ca435081601804a99ce408",
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/publish-harnesses.yml",
-          "version": "repo-file-v1:sha256:1b4b8d272bf3c791d6ed77031814045a403a0523720f5772539ab62f06e73a61"
+          "version": "repo-file-v1:sha256:352756d80e509a892fb3cbf22b81e7469618443c3ae0e017bb217919917e08bb"
         },
         {
           "resource": "repo://tools/publish.py#L28-L34",
@@ -80,7 +80,7 @@
     }
   ],
   "verification": {
-    "by": "openwiki/0.6.1",
-    "at": "2026-11-25T23:51:07.810Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-02T19:13:22.521Z"
   }
 }

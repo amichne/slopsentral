@@ -50,8 +50,10 @@ python3 tools/project_marketplaces.py --source . --harness codex --out /tmp/code
 python3 tools/project_marketplaces.py --source . --harness github-copilot --out /tmp/copilot-new
 python3 tools/project_marketplaces.py --source . --harness amp --out /tmp/amp-new
 python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/pi-new
-python3 tools/project_marketplaces.py --source . --harness claude --out /tmp/claude-new
+python3 tools/xchg_project.py --source . --harness claude --out /tmp/claude-new
 ```
+
+xchg projects Claude Code; the other harnesses still use the Pkl projector.
 
 Use fresh output paths outside the checkout with existing parent directories.
 The output contains the provider tree beneath that path.
@@ -82,8 +84,9 @@ xchg IR for each harness. It writes Slopsentral's policy files beside the
 graph: hook adapters, hook metadata, `AGENTS.md`, agent TOML, and Amp
 capabilities.
 
-The native projector still publishes.
-[The shadow check](https://github.com/amichne/slopsentral/blob/main/tools/xchg_shadow.py) projects every harness both ways
+xchg publishes Claude Code through [the project command](https://github.com/amichne/slopsentral/blob/main/tools/xchg_project.py).
+The native projector still publishes Codex, Copilot, Amp, and Pi.
+[The shadow check](https://github.com/amichne/slopsentral/blob/main/tools/xchg_shadow.py) projects each of those harnesses both ways
 and compares the trees. JSON files are compared as values.
 [The baseline](https://github.com/amichne/slopsentral/blob/main/tools/xchg-shadow.json) lists the accepted differences, and
 CI fails when the observed set changes in either direction:
@@ -109,7 +112,7 @@ after a reviewed change.
 
 ## Compatibility and supported scope
 
-Supported targets are `codex`, `github-copilot`, `amp`, `pi`, and `claude`.
+The Pkl projector supports `codex`, `github-copilot`, `amp`, and `pi`; xchg supports `claude`.
 Only local marketplace assets are supported.
 Remote resolution and provider overrides stop projection until their typed implementation exists.
 A new shape needs accepted and rejected cases before distribution.
@@ -129,8 +132,9 @@ Local projection grants no publication authority.
 
 The marketplace manifest is `.claude-plugin/marketplace.json`. Each entry points to a bundle under `plugins/`.
 Claude discovers each bundle’s skills and Markdown agents through its native directory layout.
-The software engineering plugin registers a `SessionStart` hook that delivers its bundled instructions.
-The projector activates only automatic session hooks that use the shared instruction injector. Other adapters remain reference files.
+A hook declaration with `claudeActivation: "automatic"` is registered in the bundle's `hooks/hooks.json`.
+Software Engineering registers two: the agent conduct context hook at `SessionStart` and the shell edit guard at `PreToolUse`.
+Other adapters remain reference files.
 
 To test a local projection, run `claude plugin validate /tmp/claude-new --strict`.
 Validate each bundle under `/tmp/claude-new/plugins` with the same command.

@@ -8,21 +8,24 @@ const root = path.resolve(import.meta.dirname, '../..');
 const catalog = loadCatalog(root);
 const plugin = name => catalog.plugins.find(entry => entry.name === name);
 
-test('Software Engineering owns proof preservation through skills without always-on policy', () => {
+test('Software Engineering owns proof preservation through skills, not always-on policy', () => {
   const closure = pluginClosure(catalog, plugin('software-engineering')).refs;
   assert.ok(closure.has('SKILL/semantic-ratchet'));
-  assert.deepEqual([...closure.keys()].filter(ref => ref.startsWith('INSTRUCTION/')), []);
+  // Agent conduct is the only always-on instruction; it carries no engineering rules.
+  assert.deepEqual([...closure.keys()].filter(ref => ref.startsWith('INSTRUCTION/')),
+    ['INSTRUCTION/agent-conduct']);
   assert.deepEqual(auditCatalog(catalog), []);
 });
 
-test('code profiles include proof-preservation capability and no context hook', () => {
+test('code profiles include proof-preservation capability and only the agent conduct context hook', () => {
   for (const name of ['local-development-default', 'kotlin-repo-default',
     'intellij-plugin-default', 'agent-authoring-default']) {
     const profile = catalog.profiles.find(entry => entry.name === name);
     assert.ok(profile.plugins.includes('software-engineering'), name);
     const closures = profile.plugins.map(name => pluginClosure(catalog, plugin(name)).refs);
     assert.ok(closures.some(refs => refs.has('SKILL/semantic-ratchet')));
-    assert.equal(closures.some(refs => [...refs.keys()].some(ref => /^HOOK\/.*-context$/.test(ref))), false);
+    const contexts = new Set(closures.flatMap(refs => [...refs.keys()].filter(ref => /^HOOK\/.*-context$/.test(ref))));
+    assert.deepEqual([...contexts], ['HOOK/agent-conduct-context'], name);
   }
   assert.equal(catalog.profiles.find(entry => entry.name === 'documentation-default')
     .plugins.includes('software-engineering'), false);

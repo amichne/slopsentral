@@ -10,12 +10,22 @@ sources:
     resource: repo://docs/pkl-projection.md
   - id: openwiki-source-5b532353fce7bdd07bec31d1
     resource: repo://guidance/verification.md
+  - id: openwiki-source-82088c70fa8259976addfd03
+    resource: repo://source/hooks/agent-conduct-context.hook.json
+  - id: openwiki-source-31b5d1692470f79c4874cd45
+    resource: repo://source/hooks/codex/agent-conduct-context.hooks.json
+  - id: openwiki-source-59e94a76c36256a0ceee4f2d
+    resource: repo://source/hooks/pi/adapter.ts
   - id: openwiki-source-4c553e5836ba4304ad9bd6bc
     resource: repo://source/plugins/software-engineering/plugin.json
   - id: openwiki-source-66c6b4ed1002f7045a480f19
     resource: repo://tools/check.py
+  - id: openwiki-source-fc855c6faec3d10981287a01
+    resource: repo://tools/projection/Amp.pkl
   - id: openwiki-source-f0a86d14d800938edb2bf80a
     resource: repo://tools/promptfoo/suite.mts
+  - id: openwiki-source-2bf2588f252c89ade6684f49
+    resource: repo://tools/python_checks/test_instruction_context_conformance.py
   - id: openwiki-source-6706911967b481bbbe3dfbe8
     resource: repo://tools/setup.py
   - id: openwiki-source-dd1a3297c534b293f44ca44b
@@ -26,16 +36,16 @@ sources:
     resource: repo://tools/toolchain.py
   - id: openwiki-source-fd7a7b438f5903a2a9ba6c2f
     resource: repo://uv.toml
-generated: { by: "codex", at: "2026-11-28T15:35:38.911Z" }
+generated: { by: "codex", at: "2026-12-02T19:03:46.085Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T15:35:38.911Z
+    at: 2026-12-02T19:13:22.521Z
 ---
 
 # Change source with linked evidence
 
 A source change ends with the requested behavior, its decisive evidence, and current explanations of the affected system.
-No plugin injects always-on rules. [Semantic Ratchet](../../source/skills/semantic-ratchet/SKILL.md) and [TDD](../../source/skills/tdd/SKILL.md) supply the shared design and proof procedures when a task selects them.
+Software Engineering composes the agent-conduct-context hook to deliver [agent conduct](../../source/instructions/agent-conduct.md) always on across harnesses. Claude Code and Codex use the SessionStart injector; Pi and Amp load the same context in process. A [conformance test](../../tools/python_checks/test_instruction_context_conformance.py) requires identical context and warnings. Engineering rules remain in skills. [Semantic Ratchet](../../source/skills/semantic-ratchet/SKILL.md) and [TDD](../../source/skills/tdd/SKILL.md) supply the shared design and proof procedures when a task selects them.
 Specialized skills supply language and domain procedures.
 
 ## Establish the contract before design
@@ -74,7 +84,7 @@ Keep local output and installed consumer caches outside authored edits.
 
 Edit primitives under `source/` and maintenance effects under `tools/`.
 Plugins reference primitives instead of copying their payloads.
-Pkl owns projected shapes. Regenerate provider trees from source instead of editing them.
+Pkl owns projected shapes for Codex, Copilot, Amp, and Pi; xchg projects Claude Code. Regenerate provider trees from source instead of editing them.
 Use [ownership](../concepts/source-ownership.md) and [projection](../architecture/projection.md) to find the responsible owner.
 
 Keep domain decisions pure and effects explicit.

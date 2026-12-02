@@ -32,11 +32,15 @@ HOSTS = {
 }
 LICENSE = "UNLICENSED"
 COMMAND_PATH = re.compile(r"\bhooks/[A-Za-z0-9_.-]+")
-INJECTOR = "uv run --locked --script hooks/inject-instruction-context.py "
 PI_ENGINES: JsonObject = {"node": ">=22.19.0"}
+PI_EVENTS = {"SessionStart", "UserPromptSubmit", "Stop"}
+# Pi and Amp load instructions in process through this module; it applies the same
+# rules as hooks/inject-instruction-context.py.
+INSTRUCTION_LOADER = ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs")
 PI_RUNTIME = (
     ("source/hooks/pi/adapter.ts", "hooks/pi-adapter.ts"),
     ("source/hooks/pi/controls.ts", "hooks/controls.ts"),
+    INSTRUCTION_LOADER,
 )
 ACRONYMS = {
     "api": "API",
@@ -300,30 +304,57 @@ def _primitive_target(raw: dict[str, object]) -> str:
     return "hooks/" + name + ".hooks.json"
 
 
-def claude_context(plugin: dict[str, object]) -> list[Json]:
-    """Only the shared instruction injector implements Claude's SessionStart protocol."""
-    groups: list[Json] = []
-    for ref in automatic(plugin):
+def user_instructions(plugin: dict[str, object]) -> bool:
+    """Whether a context hook appends the user's file; in-process hosts read context.json."""
+    for ref in refs(plugin, "HOOK"):
+        for groups in record(record(record(ref["hook"])["adapter"])["hooks"]).values():
+            for group in records(groups):
+                for command in records(group["hooks"]):
+                    if " --user-instructions" in string(command["command"]):
+                        return True
+    return False
+
+
+def claude_active(plugin: dict[str, object]) -> list[dict[str, object]]:
+    """Hooks a Claude Code installation runs: those declaring `claudeActivation: automatic`."""
+    hooks = [
+        r
+        for r in refs(plugin, "HOOK")
+        if record(r["hook"]).get("claudeActivation", "opt-in") == "automatic"
+    ]
+    return sorted(hooks, key=target)
+
+
+def claude_hooks(plugin: dict[str, object]) -> JsonObject:
+    """Claude's `hooks/hooks.json` events for the active hooks, commands rooted in the plugin.
+
+    Claude accepts each command's `timeout` and `statusMessage`; Codex-only fields such as
+    `additionalContextLimit` stay in the reference adapter beside the hook.
+    """
+    events: dict[str, list[Json]] = {}
+    for ref in claude_active(plugin):
         hooks = record(record(record(ref["hook"])["adapter"])["hooks"])
-        for group in records(hooks.get("SessionStart", [])):
-            for command in records(group["hooks"]):
-                text = string(command["command"])
-                if not text.startswith(INJECTOR):
-                    continue
-                hook: JsonObject = {
-                    "type": "command",
-                    "command": 'PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" '
-                    + rewritten(text).replace("$PLUGIN_ROOT", "${CLAUDE_PLUGIN_ROOT}"),
-                }
-                for key in ("timeout", "statusMessage"):
-                    if command.get(key) is not None:
-                        hook[key] = json_value(command[key])
+        for event, groups in hooks.items():
+            for group in records(groups):
+                commands: list[Json] = []
+                for command in records(group["hooks"]):
+                    hook: JsonObject = {
+                        "type": "command",
+                        "command": 'PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" '
+                        + rewritten(string(command["command"])).replace(
+                            "$PLUGIN_ROOT", "${CLAUDE_PLUGIN_ROOT}"
+                        ),
+                    }
+                    for key in ("timeout", "statusMessage"):
+                        if command.get(key) is not None:
+                            hook[key] = json_value(command[key])
+                    commands.append(hook)
                 out: JsonObject = (
                     {} if group.get("matcher") is None else {"matcher": string(group["matcher"])}
                 )
-                out["hooks"] = [hook]
-                groups.append(out)
-    return groups
+                out["hooks"] = commands
+                events.setdefault(event, []).append(out)
+    return {event: list[Json](events[event]) for event in sorted(events)}
 
 
 class Emitter:
@@ -457,6 +488,8 @@ class Emitter:
                 target(r)
                 for r in refs(plugin, "HOOK")
                 if not string(r["name"]).endswith("-context")
+                # Pi receives no tool-call events; such a hook stays a reference file.
+                and set(record(record(record(r["hook"])["adapter"])["hooks"])) <= PI_EVENTS
             },
         }.get(self.harness, set[str]())
         for ref in sorted(refs(plugin, "HOOK"), key=target):
@@ -496,14 +529,19 @@ class Emitter:
         ):
             files.append(self.policy(name, "AGENTS.md", agents_index(plugin)))
         if self.harness == "claude":
-            context = claude_context(plugin)
-            if context:
-                entry = self.policy(
-                    name, "hooks/hooks.json", encode({"hooks": {"SessionStart": context}})
-                )
+            events = claude_hooks(plugin)
+            if events:
+                entry = self.policy(name, "hooks/hooks.json", encode({"hooks": events}))
                 add("HOOKS", "hooks", "hooks/hooks.json", string(entry["source"]))
         if self.harness == "amp":
             files.append(self.policy(name, "capabilities.json", encode(AMP_CAPABILITIES)))
+            if refs(plugin, "INSTRUCTION"):
+                source, path = INSTRUCTION_LOADER
+                files.append({"path": path, "source": source})
+        if self.harness in {"pi", "amp"} and user_instructions(plugin):
+            files.append(
+                self.policy(name, "instructions/context.json", encode({"userInstructions": True}))
+            )
 
     def _plugin_extensions(self, plugin: dict[str, object]) -> JsonObject:
         owner = json_value(self.model["owner"])
@@ -539,7 +577,10 @@ class Emitter:
                     }
                 }
             case "amp":
-                return {"amp": {"entrypoint": {"skillResultGuidance": AMP_GUIDANCE}}}
+                entrypoint: JsonObject = {"skillResultGuidance": AMP_GUIDANCE}
+                if refs(plugin, "INSTRUCTION"):
+                    entrypoint["instructionLoader"] = INSTRUCTION_LOADER[1]
+                return {"amp": {"entrypoint": entrypoint}}
             case _:
                 extension: JsonObject = {"package": {"engines": PI_ENGINES}}
                 if refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION"):

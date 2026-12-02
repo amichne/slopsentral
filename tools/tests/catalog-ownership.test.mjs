@@ -6,12 +6,14 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '../..');
+// Installed dependencies, such as the ~1 GB docs/tooling/node_modules, are not source inputs.
+const sourceInput = source => !source.split(path.sep).includes('node_modules');
 function checks(t, mutate, expected) {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-contract-'));
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
   fs.cpSync(path.join(root, 'source'), path.join(fixture, 'source'), { recursive: true });
   for (const entry of ['tools', 'docs', '.github'])
-    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true });
+    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true, filter: sourceInput });
   const edit = (relative, transform) => {
     const file = path.join(fixture, relative);
     const value = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -81,7 +83,7 @@ test('checkout-local planning rejects duplicate hook activation before any host 
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
   fs.cpSync(path.join(root, 'source'), path.join(fixture, 'source'), { recursive: true });
   for (const entry of ['tools', 'docs', '.github'])
-    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true });
+    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true, filter: sourceInput });
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(fixture, 'node_modules'));
   const file = path.join(fixture, 'source/plugins/developer-tooling/plugin.json');
   const plugin = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -136,7 +138,7 @@ test('field observations preserve a missing route without inventing success', t 
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
   fs.cpSync(path.join(root, 'source'), path.join(fixture, 'source'), { recursive: true });
   for (const entry of ['tools', 'docs', '.github'])
-    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true });
+    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true, filter: sourceInput });
   const file = path.join(fixture, 'source/evals/routing/field-observations.json');
   const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
   payload.observations[0].route = { type: 'NO_PRIMITIVE_ROUTE' };

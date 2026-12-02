@@ -22,7 +22,7 @@ sources:
 generated: { by: "codex", at: "2026-11-04T15:10:06.076Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-25T20:41:04.632Z
+    at: 2026-12-02T19:13:22.521Z
 ---
 
 # Consumer installation and recovery

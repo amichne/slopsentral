@@ -1,0 +1,15 @@
+{
+  "type": "HOOK",
+  "source": {"type": "LOCAL_SOURCE", "path": "./"},
+  "path": "hooks/codex/agent-conduct-context.hooks.json",
+  "name": "agent-conduct-context",
+  "claudeActivation": "automatic",
+  "dependsOn": [
+    {
+      "type": "INSTRUCTION",
+      "source": {"type": "LOCAL_SOURCE", "path": "./"},
+      "path": "instructions/agent-conduct.md",
+      "name": "agent-conduct"
+    }
+  ]
+}
