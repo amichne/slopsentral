@@ -66,6 +66,11 @@ ALLOWED = {
     "if-cd-temp": "if cd /tmp; then printf x > probe; fi",
     "quoted-substitution-cd-is-scoped": 'printf "%s" "$(cd /tmp)"; printf x > /tmp/probe',
     "quoted-substitution-temp-write": 'printf "%s" "$(printf x > /tmp/probe)"',
+    "comment-mentions-redirect": "printf ok # example > probe.txt",
+    "comment-line-mentions-in-place": "# sed -i would be wrong here\ngit status",
+    "quoted-heredoc-substitution-is-data": "cat <<'EOF'\n$(printf x > probe.txt)\nEOF",
+    "here-string-is-not-heredoc": 'grep -c x <<< "$v"\nprintf x > /tmp/probe',
+    "assignment-substitution-temp": "out=$(printf x > /tmp/probe) && echo $out",
 }
 
 DENIED = {
@@ -105,6 +110,11 @@ DENIED = {
     "sudo-in-place": "sudo sed -i 's/a/b/' src/x.kt",
     "xargs-in-place": "git ls-files | xargs -0 sed -i 's/a/b/'",
     "assignment-prefixed-tee": "printf x | LC_ALL=C tee src/x.kt",
+    # Fourth review round: assignment substitutions, expanding heredocs, comments.
+    "assignment-substitution-write": "result=$(printf changed > probe.txt)",
+    "unquoted-heredoc-substitution": "cat <<EOF\n$(printf changed > probe.txt)\nEOF",
+    "redirect-before-comment": "printf x > src/x.kt # done",
+    "here-string-then-repo-write": 'grep -c x <<< "$v"\nprintf x > src/x.kt',
     "python-object-write": (
         f"cd {REPO}/ci && python3 - <<'EOF'\nfrom pathlib import Path\n"
         "p = Path('ship.py')\ns = p.read_text()\np.write_text(s)\nEOF"

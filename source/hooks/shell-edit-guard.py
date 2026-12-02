@@ -58,6 +58,10 @@ class Shell:
     tmpdir: str
     variables: dict[str, str] = field(default_factory=dict[str, str])
 
+    def fork(self) -> Shell:
+        """A copy for a subshell, whose changes do not reach this shell."""
+        return Shell(self.cwd, self.home, self.tmpdir, dict(self.variables))
+
     def expand(self, word: str) -> str:
         """Expand `~` and variables; an unknown variable becomes UNRESOLVED and stops expansion."""
         word = word.strip("'\"")
@@ -95,7 +99,8 @@ def temporary(path: str | None, tmpdir: str) -> bool:
     return any(path == root or path.startswith(root + "/") for root in roots if root)
 
 
-HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
+HEREDOC = re.compile(r"(?<!<)<<-?\s*(?P<quote>['\"\\]?)(\w+)['\"]?")  # not a <<< here-string
+COMMENT = re.compile(r"(?:^|(?<=[\s;&|(]))#[^\n]*", re.MULTILINE)  # after quotes are tokens
 QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
 PLACEHOLDER = re.compile("\x01(\\d+)\x02")  # a quoted string
 BODY = re.compile("\x03(\\d+)\x04")  # a heredoc body
@@ -137,12 +142,17 @@ def lex(command: str) -> Syntax:
         marker = HEREDOC.search(line)
         if marker:
             body: list[str] = []
-            while i < len(lines) and lines[i].strip() != marker.group(1):
+            while i < len(lines) and lines[i].strip() != marker.group(2):
                 body.append(lines[i])
                 i += 1
             i += 1
-            line = line[: marker.start()] + f"<<\x03{len(bodies)}\x04" + line[marker.end() :]
-            bodies.append("\n".join(body))
+            text = "\n".join(body)
+            # An unquoted delimiter expands the body, so its substitutions run.
+            runs = (
+                "" if marker.group("quote") else "".join(f" $({c}) " for c in substitutions(text))
+            )
+            line = line[: marker.start()] + f"<<\x03{len(bodies)}\x04{runs}" + line[marker.end() :]
+            bodies.append(text)
         out.append(line)
     literals: list[str] = []
 
@@ -158,7 +168,7 @@ def lex(command: str) -> Syntax:
         # A double-quoted string still runs its substitutions: scan each one in its own scope.
         return placeholder + "".join(f" $({QUOTED.sub(token, c)}) " for c in substitutions(inner))
 
-    text = QUOTED.sub(token, "\n".join(out))
+    text = COMMENT.sub("", QUOTED.sub(token, "\n".join(out)))
     return Syntax(re.sub(r"`([^`]*)`", r"$(\1)", text), literals, bodies)
 
 
@@ -277,7 +287,21 @@ def interpreted(event: re.Match[str], syntax: Syntax, shell: Shell) -> str | Non
         return None
     if event.group("language").startswith("python"):
         return python_write(code, shell)
-    return scan(code, Shell(shell.cwd, shell.home, shell.tmpdir, dict(shell.variables)))
+    return scan(code, shell.fork())
+
+
+def write_event(event: re.Match[str], syntax: Syntax, shell: Shell) -> str | None:
+    """Check an event that may write a file: an in-place edit, interpreter, tee, or redirect."""
+    if event.group("inplace"):
+        return f"{event.group('tool')} -i"
+    if event.group("interpreter"):
+        return interpreted(event, syntax, shell)
+    if event.group("tee"):
+        operands = [w for w in event.group("teed").split() if not w.startswith("-")]
+        return next((f for w in operands if (f := written("tee", syntax.word(w), shell))), None)
+    if event.group("written").startswith(("&", "(")):
+        return None
+    return written("redirect to", syntax.word(event.group("written")), shell)
 
 
 def scan(command: str, shell: Shell) -> str | None:
@@ -292,22 +316,13 @@ def scan(command: str, shell: Shell) -> str | None:
             # An argument, not a command: rescan its words for redirects and substitutions.
             position = event.start() + 1
             continue
-        if scopes.apply(event, shell):
-            continue
-        if event.group("inplace"):
-            return f"{event.group('tool')} -i"
-        if event.group("interpreter"):
-            found = interpreted(event, syntax, shell)
-        elif event.group("tee"):
-            operands = [w for w in event.group("teed").split() if not w.startswith("-")]
-            found = next(
-                (f for w in operands if (f := written("tee", syntax.word(w), shell))), None
-            )
-        elif event.group("written").startswith(("&", "(")):
-            continue
-        else:
-            found = written("redirect to", syntax.word(event.group("written")), shell)
-        if found:
+        if event.group("assign"):
+            # `x=$(cmd)` runs cmd in its own scope before x is set.
+            value = syntax.word(event.group("value"))
+            for code in substitutions(value):
+                if found := scan(code, shell.fork()):
+                    return found
+        if not scopes.apply(event, shell) and (found := write_event(event, syntax, shell)):
             return found
     return None
 
