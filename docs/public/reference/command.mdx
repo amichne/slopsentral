@@ -129,6 +129,9 @@ slopsentral install --host pi
 | Pi | Native setup and transaction code | Qualified stable release |
 
 Codex, Copilot, and Claude Code need their host commands on `PATH`.
+Each Codex command runs with `--disable remote_plugin`, and its progress label omits that option.
+Without it, `codex plugin list` first downloads Codex's remote plugin catalog when that cache expires, and can exceed the 120-second command limit.
+The Slopsentral marketplace is a Git source, so the option leaves it in place.
 A Claude Code registration of `slopsentral` on a ref other than `harness/claude` stops the operation.
 Amp uses `$XDG_CONFIG_HOME/amp/plugins` or `~/.config/amp/plugins`.
 Pi needs the dependencies in the [Pi guide](/guides/pi).
