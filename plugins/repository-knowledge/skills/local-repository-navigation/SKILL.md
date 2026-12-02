@@ -25,9 +25,8 @@ where to read next. These maps are routing aids, not source-of-truth docs.
   invariant rules. Generated maps add navigation, never replace either authority.
 
 This skill bundles no generator or hook. The steps below are a manual procedure.
-When the `codebase-navigator` agent is installed, its scripts automate summary
-generation and staleness markers; otherwise no hook appends markers, so detect
-staleness with step 4.
+No Slopsentral plugin installs a navigation hook, so unless the repository has
+its own, detect staleness with step 4.
 
 ## Workflow
 
