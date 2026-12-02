@@ -230,6 +230,19 @@ def process(arguments: list[str], label: str | None = None) -> Result[bytes]:
     return result
 
 
+# Codex downloads its remote plugin catalog, over 100 MB, when that cache expires; `plugin list`
+# then outlasts the command bound. The slopsentral marketplace is a Git source, so Codex skips it.
+CODEX_OPTIONS = ("--disable", "remote_plugin")
+
+
+def native_process(arguments: list[str], label: str | None = None) -> Result[bytes]:
+    """Run one native host command; its label names the command without host options."""
+    host, *rest = arguments
+    options = CODEX_OPTIONS if host == Host.CODEX else ()
+    stage = label or " ".join(item for item in arguments if item != "--json")
+    return process([host, *options, *rest], stage)
+
+
 def run(arguments: list[str], stage: str, diagnostics: bytearray) -> Result[bytes]:
     try:
         result = subprocess.run(
@@ -753,7 +766,7 @@ def locked_command(
 
 
 def native_marketplace(host: NativeHost) -> Result[Marketplace]:
-    catalog = process([host, "plugin", "marketplace", "list", "--json"])
+    catalog = native_process([host, "plugin", "marketplace", "list", "--json"])
     if isinstance(catalog, Rejected):
         return catalog
     value = parse(catalog)
@@ -798,7 +811,7 @@ class InstalledPlugin:
 
 
 def native_plugins(host: NativeHost) -> Result[dict[PluginName, InstalledPlugin]]:
-    installed = process([host, "plugin", "list", "--json"])
+    installed = native_process([host, "plugin", "list", "--json"])
     if isinstance(installed, Rejected):
         return installed
     value = parse(installed)
@@ -902,7 +915,7 @@ def native(action: Action, host: NativeHost, plugins: Selection) -> Result[dict[
         return commands
     for index, arguments in enumerate(commands, start=1):
         shown = " ".join(item for item in arguments if item != "--json")
-        result = process(arguments, f"{shown} [{index}/{len(commands)}]")
+        result = native_process(arguments, f"{shown} [{index}/{len(commands)}]")
         if isinstance(result, Rejected):
             return result
     return {

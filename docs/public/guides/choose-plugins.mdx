@@ -81,8 +81,10 @@ If the upstream marketplace is absent, add it:
 ```sh
 codex plugin marketplace add max-sixty/worktrunk
 codex plugin add worktrunk@worktrunk --json
-codex plugin list --json
+codex --disable remote_plugin plugin list --json
 ```
+
+Without `--disable remote_plugin`, the list command downloads Codex's remote plugin catalog when that cache expires, which can take minutes.
 
 Keep a matching existing source. Install the `wt` executable separately.
 Use [Worktrunk automation](/maintainers/contribute) for project commands and their limits.

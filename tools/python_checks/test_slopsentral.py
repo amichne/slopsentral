@@ -341,9 +341,15 @@ def host_fixture(home: Path, host: str, *, disabled: bool = False, fail: bool = 
             {"name": "software-engineering", "marketplace": "slopsentral", "enabled": not disabled}
         ]
     )
+    # Real Codex fetches its remote plugin catalog unless told not to; that fetch can outlast the
+    # command bound. The fake refuses such a call and logs the arguments after the host options.
+    options = ["--disable", "remote_plugin"] if host == "codex" else []
     _ = executable.write_text(
         f"#!{sys.executable}\nimport json,sys\n"
         "assert sys.stdin.read() == ''\n"
+        f"options = {options!r}\n"
+        "if sys.argv[1:1 + len(options)] != options: sys.exit('remote plugin catalog fetch')\n"
+        "sys.argv[1:1 + len(options)] = []\n"
         f"with open({str(log)!r}, 'a') as log: log.write(json.dumps(sys.argv[1:]) + '\\n')\n"
         f"marketplaces = {marketplaces!r}\nplugins = {plugins!r}\n"
         "if sys.argv[1:4] == ['plugin','marketplace','list']: print(json.dumps(marketplaces))\n"
