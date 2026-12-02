@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.26](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.25...slopsentral-v4.0.26) (2026-12-02)
+
+
+### Bug Fixes
+
+* resolve guidance contradictions, stale facts, and gaps ([#191](https://github.com/amichne/slopsentral/issues/191)) ([67450cb](https://github.com/amichne/slopsentral/commit/67450cb16ca51abbfc6b8ac98bb13d3e260a1528))
+
 ## [4.0.25](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.24...slopsentral-v4.0.25) (2026-12-02)
 
 
