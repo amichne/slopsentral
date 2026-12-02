@@ -71,6 +71,8 @@ ALLOWED = {
     "quoted-heredoc-substitution-is-data": "cat <<'EOF'\n$(printf x > probe.txt)\nEOF",
     "here-string-is-not-heredoc": 'grep -c x <<< "$v"\nprintf x > /tmp/probe',
     "assignment-substitution-temp": "out=$(printf x > /tmp/probe) && echo $out",
+    "single-quoted-temp-target": "printf x > '/tmp/probe'",
+    "double-quoted-variable-target": 'S=/tmp/probe; printf x > "$S"',
 }
 
 DENIED = {
@@ -115,6 +117,11 @@ DENIED = {
     "unquoted-heredoc-substitution": "cat <<EOF\n$(printf changed > probe.txt)\nEOF",
     "redirect-before-comment": "printf x > src/x.kt # done",
     "here-string-then-repo-write": 'grep -c x <<< "$v"\nprintf x > src/x.kt',
+    # Issue #189: single quotes stop expansion, so these name literal repository paths.
+    "single-quoted-variable-target": "S=/tmp/probe; printf x > '$S'",
+    "single-quoted-tilde-target": "printf x > '~/notes.md'",
+    "single-quoted-spaced-variable-target": "S=/tmp; printf x > '$S/a b'",
+    "single-quoted-variable-assignment": "D='$TMPDIR'; printf x > $D/f",
     "python-object-write": (
         f"cd {REPO}/ci && python3 - <<'EOF'\nfrom pathlib import Path\n"
         "p = Path('ship.py')\ns = p.read_text()\np.write_text(s)\nEOF"

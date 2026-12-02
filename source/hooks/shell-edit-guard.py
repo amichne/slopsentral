@@ -105,6 +105,9 @@ QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
 PLACEHOLDER = re.compile("\x01(\\d+)\x02")  # a quoted string
 BODY = re.compile("\x03(\\d+)\x04")  # a heredoc body
 PATH_LIKE = re.compile(r"[\w./${}~@+:=-]+")
+# Single quotes stop expansion: these stand-ins keep `'$S'` and `'~/x'` literal paths.
+VERBATIM = str.maketrans({"$": "\x05", "~": "\x06", "`": "\x07"})
+SHOWN = str.maketrans({"\x05": "$", "\x06": "~", "\x07": "`"})
 
 
 @dataclass
@@ -120,9 +123,17 @@ class Syntax:
     text: str
     literals: list[str]
     bodies: list[str]
+    verbatim: set[int]  # literals that were single-quoted
 
     def word(self, raw: str) -> str:
-        return PLACEHOLDER.sub(lambda m: self.literals[int(m.group(1))], raw)
+        """A word as the shell reads it; single-quoted parts are not expanded."""
+
+        def literal(match: re.Match[str]) -> str:
+            index = int(match.group(1))
+            text = self.literals[index]
+            return text.translate(VERBATIM) if index in self.verbatim else text
+
+        return PLACEHOLDER.sub(literal, raw)
 
     def code(self, arguments: str) -> str:
         """The code an interpreter runs from its arguments: `-c` strings and stdin heredocs."""
@@ -155,21 +166,24 @@ def lex(command: str) -> Syntax:
             bodies.append(text)
         out.append(line)
     literals: list[str] = []
+    verbatim: set[int] = set()
 
     def token(match: re.Match[str]) -> str:
         quoted = match.group(0)
         inner = quoted[1:-1]
+        single = quoted.startswith("'")
         if PATH_LIKE.fullmatch(inner):
-            return inner
-        literals.append(inner.replace('\\"', '"') if quoted.startswith('"') else inner)
+            return inner.translate(VERBATIM) if single else inner
+        literals.append(inner if single else inner.replace('\\"', '"'))
         placeholder = f"\x01{len(literals) - 1}\x02"
-        if not quoted.startswith('"'):
+        if single:
+            verbatim.add(len(literals) - 1)
             return placeholder
         # A double-quoted string still runs its substitutions: scan each one in its own scope.
         return placeholder + "".join(f" $({QUOTED.sub(token, c)}) " for c in substitutions(inner))
 
     text = COMMENT.sub("", QUOTED.sub(token, "\n".join(out)))
-    return Syntax(re.sub(r"`([^`]*)`", r"$(\1)", text), literals, bodies)
+    return Syntax(re.sub(r"`([^`]*)`", r"$(\1)", text), literals, bodies, verbatim)
 
 
 def substitutions(text: str) -> list[str]:
@@ -276,7 +290,8 @@ def written(verb: str, target: str, shell: Shell) -> str | None:
     path = shell.absolute(target)
     if temporary(path, shell.tmpdir):
         return None
-    return f"{verb} {target}" + (f" ({path})" if path and path != target else "")
+    found = f"{verb} {target}" + (f" ({path})" if path and path != target else "")
+    return found.translate(SHOWN)
 
 
 def interpreted(event: re.Match[str], syntax: Syntax, shell: Shell) -> str | None:
