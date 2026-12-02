@@ -1,5 +1,21 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/shell-edit-guard.py\"",
+        "matcher": "Bash",
+        "timeoutSec": 10,
+        "type": "command"
+      }
+    ],
+    "SessionStart": [
+      {
+        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --user-instructions",
+        "matcher": "^(startup|resume|clear|compact)$",
+        "timeoutSec": 10,
+        "type": "command"
+      }
+    ],
     "Stop": [
       {
         "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/agents-md-scope.py\"",
