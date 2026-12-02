@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.25](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.24...slopsentral-v4.0.25) (2026-12-02)
+
+
+### Bug Fixes
+
+* keep single-quoted shell edit targets literal ([2d62310](https://github.com/amichne/slopsentral/commit/2d62310390a5b3e586977411c2f01e3d5b49cd76)), closes [#189](https://github.com/amichne/slopsentral/issues/189)
+
 ## [4.0.24](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.23...slopsentral-v4.0.24) (2026-12-01)
 
 
