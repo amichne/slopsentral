@@ -30,6 +30,12 @@ function run(t, name, prepare = () => {}, options = {}) {
   // This oracle measures the configured hook, independently of personal startup files.
   delete env.BASH_ENV;
   delete env.ENV;
+  // uv warns on stderr about the deprecated UV_NATIVE_TLS. Carry the setting under
+  // its current name so stderr holds only the hook receipt.
+  if ('UV_NATIVE_TLS' in env) {
+    env.UV_SYSTEM_CERTS ??= env.UV_NATIVE_TLS;
+    delete env.UV_NATIVE_TLS;
+  }
   const result = spawnSync('bash', ['--noprofile', '--norc', '-c', command], {
     cwd, env,
     input: JSON.stringify({ hook_event_name: 'Stop', stop_hook_active: false, session_id: 'contract', cwd }),

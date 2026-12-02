@@ -81,10 +81,17 @@ test('configured SessionStart adapter loads sibling guidance in source and proje
   const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
   const command = process.env.KNOWLEDGE_MARKETPLACE_ROOT ? adapter.hooks[0].command
     : adapter.hooks[0].command.replace(/\bhooks\/[\w.-]+/g, value => quote(path.join(root, value)));
+  const env = { ...process.env, BASH_ENV: '', ENV: '', SLOPSENTRAL_KNOWLEDGE_MANIFEST: manifest, PLUGIN_ROOT: root };
+  // uv warns on stderr about the deprecated UV_NATIVE_TLS. Carry the setting under
+  // its current name so stderr holds only the hook receipt.
+  if ('UV_NATIVE_TLS' in env) {
+    env.UV_SYSTEM_CERTS ??= env.UV_NATIVE_TLS;
+    delete env.UV_NATIVE_TLS;
+  }
   for (const lifecycle of ['startup', 'resume', 'clear', 'compact']) {
     const result = spawnSync('bash', ['--noprofile', '--norc', '-c', command], {
       cwd: target, input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'contract', source: lifecycle, cwd: target }),
-      env: { ...process.env, BASH_ENV: '', ENV: '', SLOPSENTRAL_KNOWLEDGE_MANIFEST: manifest, PLUGIN_ROOT: root }, encoding: 'utf8',
+      env, encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
     assert.match(JSON.parse(result.stdout).hookSpecificOutput.additionalContext, /Keep citations tied to source/);
