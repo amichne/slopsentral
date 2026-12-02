@@ -135,14 +135,28 @@ def inline_python(command: str) -> str:
     return "\n".join(code)
 
 
-def shell_syntax(command: str) -> str:
-    """Drop heredoc bodies; collapse quoted strings unless they hold a single path-like word."""
+PLACEHOLDER = re.compile("\x01(\\d+)\x02")
+
+
+def shell_syntax(command: str) -> tuple[str, list[str]]:
+    """Drop heredoc bodies and replace quoted strings with indexed placeholders.
+
+    A quoted single path-like word stays inline. Any other quoted string becomes a
+    placeholder, so its contents create no events (`echo "a > b"` is not a redirect)
+    while a quoted target such as `> "src/my file.txt"` can still be resolved.
+    """
+    literals: list[str] = []
 
     def keep(match: re.Match[str]) -> str:
-        inner = match.group(0)[1:-1]
-        return inner if re.fullmatch(r"[\w./${}~@+:=-]+", inner) else "Q"
+        quoted = match.group(0)
+        inner = quoted[1:-1]
+        if re.fullmatch(r"[\w./${}~@+:=-]+", inner):
+            return inner
+        literals.append(inner.replace('\\"', '"') if quoted.startswith('"') else inner)
+        return f"\x01{len(literals) - 1}\x02"
 
-    return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", keep, without_heredocs(command))
+    text = re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", keep, without_heredocs(command))
+    return text, literals
 
 
 EVENTS = re.compile(
@@ -152,7 +166,10 @@ EVENTS = re.compile(
     r"|(?P<mkdir>(?:^|(?<=[\s;&|(]))mkdir(?:\s+-\w+)*(?P<made>(?:\s+[^\s;&|)<>-][^\s;&|)<>]*)+))"
     r"|(?P<redirect>(?<![<>=-])(?:\d|&)?>{1,2}\|?\s*(?P<written>[^\s;&|)<>]+))"
     r"|(?P<tee>(?:^|(?<=[\s|]))tee(?:\s+-a)?\s+(?P<teed>[^\s;&|)<>]+))"
-    r"|(?P<python>(?:^|(?<=[\s;&|(]))python3?\b)",
+    r"|(?P<python>(?:^|(?<=[\s;&|(]))python3?\b)"
+    # Subshells and command substitutions keep their cd and assignments to themselves.
+    r"|(?P<open>\$\(|(?:^|(?<=[\s;&|(]))\()"
+    r"|(?P<close>\))",
     re.MULTILINE,
 )
 PATH_WRITE = re.compile(
@@ -178,23 +195,52 @@ class ShellScan:
     python_cwd: str | None = None
 
 
-def scan_shell(command: str, shell: Shell) -> ShellScan:
-    scan = ShellScan()
-    for event in EVENTS.finditer(shell_syntax(command)):
-        if event.group("assign"):
-            shell.variables[event.group("name")] = shell.expand(event.group("value"))
+@dataclass
+class Scopes:
+    """Quoted literals and the saved shell state of each open subshell."""
+
+    literals: list[str]
+    saved: list[tuple[str | None, dict[str, str]]] = field(
+        default_factory=list[tuple[str | None, dict[str, str]]]
+    )
+
+    def word(self, raw: str) -> str:
+        return PLACEHOLDER.sub(lambda m: self.literals[int(m.group(1))], raw)
+
+    def apply(self, event: re.Match[str], shell: Shell) -> bool:
+        """Apply a state-changing event to `shell`; return False for any other event."""
+        if event.group("open"):
+            self.saved.append((shell.cwd, dict(shell.variables)))
+        elif event.group("close"):
+            if self.saved:
+                shell.cwd, shell.variables = self.saved.pop()
+        elif event.group("assign"):
+            shell.variables[event.group("name")] = shell.expand(self.word(event.group("value")))
         elif event.group("cd"):
             target = event.group("dir")
-            shell.cwd = shell.home if target is None else shell.absolute(target)
+            shell.cwd = shell.home if target is None else shell.absolute(self.word(target))
         elif event.group("mkdir"):
-            shell.variables["_"] = shell.expand(event.group("made").split()[-1])
-        elif event.group("python"):
+            shell.variables["_"] = shell.expand(self.word(event.group("made").split()[-1]))
+        else:
+            return False
+        return True
+
+
+def scan_shell(command: str, shell: Shell) -> ShellScan:
+    scan = ShellScan()
+    text, literals = shell_syntax(command)
+    scopes = Scopes(literals)
+    for event in EVENTS.finditer(text):
+        if scopes.apply(event, shell):
+            continue
+        if event.group("python"):
             if not scan.python_seen:
                 scan.python_seen, scan.python_cwd = True, shell.cwd
         else:
-            target = event.group("written") or event.group("teed")
-            if target.startswith(("&", "(")) or target == "Q":
+            raw = event.group("written") or event.group("teed")
+            if raw.startswith(("&", "(")):
                 continue
+            target = scopes.word(raw)
             path = shell.absolute(target)
             if not temporary(path, shell.tmpdir):
                 verb = "tee" if event.group("tee") else "redirect to"

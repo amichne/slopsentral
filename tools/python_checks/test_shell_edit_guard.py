@@ -52,6 +52,10 @@ ALLOWED = {
     "python-in-temp-cwd": f"cd {SCRATCH} && python3 - <<'EOF'\nopen('probe.py', 'w').write('x')\nEOF",
     "read-only": "grep -n hooks ~/.claude/settings.json | head",
     "quoted-arrow": "jq '.items[] | select(.n > 2)' data.json",
+    "quoted-text-arrow": 'echo "a > b"',
+    "quoted-temp-target-with-space": 'printf x > "/tmp/my file.txt"',
+    "cd-quoted-temp-dir": 'cd "/tmp/my dir" && echo x > f.txt',
+    "subshell-temp-write": "(cd /tmp && printf x > probe)",
 }
 
 DENIED = {
@@ -66,6 +70,12 @@ DENIED = {
     "unknown-variable": "echo x > $OUT/file.txt",
     "pwd-in-repo": "cat > $PWD/.issue.md <<EOF\nx\nEOF",
     "python-path-write": "python3 - <<'EOF'\nfrom pathlib import Path\nPath('ship.py').write_text('x')\nEOF",
+    # Review findings on PR #188: a quoted target and a subshell cd must not hide a write.
+    "quoted-target-with-space": 'printf x > "src/my file.txt"',
+    "single-quoted-target": "printf x > 'src/my file.txt'",
+    "tee-quoted-target": 'make profile | tee "profile out.txt"',
+    "subshell-cd-does-not-leak": "(cd /tmp && printf x > probe); printf x > src/main.py",
+    "command-substitution-cd-does-not-leak": "echo $(cd /tmp; pwd) > out.txt",
     "python-object-write": (
         f"cd {REPO}/ci && python3 - <<'EOF'\nfrom pathlib import Path\n"
         "p = Path('ship.py')\ns = p.read_text()\np.write_text(s)\nEOF"
@@ -102,6 +112,15 @@ def test_reason_names_the_resolved_path() -> None:
     decision = decide("cd sub && echo x > f.txt")
     assert decision is not None
     assert "/work/repo/sub/f.txt" in json.dumps(decision)
+
+
+def test_quoted_and_subshell_targets_resolve_to_the_real_path() -> None:
+    quoted = decide('printf x > "src/my file.txt"')
+    assert quoted is not None
+    assert "/work/repo/src/my file.txt" in json.dumps(quoted)
+    leaked = decide("(cd /tmp && printf x > probe); printf x > src/main.py")
+    assert leaked is not None
+    assert "/work/repo/src/main.py" in json.dumps(leaked)
 
 
 def test_ignores_other_tools() -> None:
