@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "555ba40996d50327cdcf3db92267fec30947e3f4",
-    "generatedAt": "2026-12-02T15:23:27-05:00"
+    "sourceDigest": "533bfbae52f0f6df75a5cf8c7d424c303e8c26ea",
+    "generatedAt": "2026-12-02T15:39:36-05:00"
   },
   "plugins": [
     {
@@ -24,7 +24,7 @@
         "hooks/metadata/agents-md-scope.hook.json": "sha256:3c05d589a4f22a51512f428acf6fa90679f8557ee584012498ca8bde2b5b935e",
         "hooks/metadata/shell-edit-guard.hook.json": "sha256:0da6d669c18ae59b2083b7626fa961c8fb70c2ffccec56d97975281ad2a000a0",
         "hooks/shell-edit-guard.hooks.json": "sha256:df423288a510bfba93b485b046062c8a040e4af51643da3400803ad56717a89f",
-        "hooks/shell-edit-guard.py": "sha256:ed47cc21c61d0f41517096ece41e5e7fd1c346e1bf1fd1e46b90870fbd24c5d6",
+        "hooks/shell-edit-guard.py": "sha256:f57044f5482412f930ed92528c3b29b0643cec89af4f4342448ee86c8d767d46",
         "hooks/shell-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "instructions/agent-conduct.md": "sha256:8b2d6845bcdfa94321de2259517a5674020666a540d3ee306675a18c9f4781f6",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
