@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -18,13 +19,11 @@ def marketplace(tmp_path_factory: pytest.TempPathFactory) -> Path:
     supplied = os.environ.get("SLOPSENTRAL_CLAUDE_PROJECTION")
     if supplied:
         return Path(supplied)
-    if not os.environ.get("PKL_BIN"):
-        pytest.skip("requires pinned Pkl or a projected marketplace")
     out = tmp_path_factory.mktemp("claude projection") / "marketplace"
     _ = subprocess.run(
         [
             "python3",
-            "tools/project_marketplaces.py",
+            "tools/xchg_project.py",
             "--source",
             ".",
             "--harness",
@@ -55,9 +54,62 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
             assert (bundle / "agents" / authored.name).read_bytes() == authored.read_bytes()
         assert list(bundle.glob("skills/*/SKILL.md"))
         assert not list(bundle.glob("agents/*.toml"))
-    for name in ("software-engineering", "repository-knowledge"):
-        assert not (marketplace / "plugins" / name / "hooks/hooks.json").exists(), name
-    assert not list(marketplace.glob("plugins/*/instructions/*.md"))
+    registered = {
+        p.parent.parent.name: json.loads(p.read_bytes())["hooks"]
+        for p in marketplace.glob("plugins/*/hooks/hooks.json")
+    }
+    assert sorted(registered) == ["software-engineering"]
+    events = registered["software-engineering"]
+    assert sorted(events) == ["PreToolUse", "SessionStart"]
+    bundle = marketplace / "plugins/software-engineering"
+    for groups in events.values():
+        for command in (c["command"] for g in groups for c in g["hooks"]):
+            assert command.startswith(
+                'PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" uv run --locked --script'
+            )
+            script = command.split('"${CLAUDE_PLUGIN_ROOT}/', 1)[1].split('"', 1)[0]
+            assert (bundle / script).is_file(), script
+            assert (bundle / (script + ".lock")).is_file(), script
+    assert [p.name for p in bundle.glob("instructions/*.md")] == ["agent-conduct.md"]
+    assert not list(marketplace.glob("plugins/*/instructions/context.json"))
+
+
+def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) -> None:
+    bundle = marketplace / "plugins/software-engineering"
+    if shutil.which("uv") is None:
+        pytest.skip("uv unavailable")
+    env = {
+        **os.environ,
+        "CLAUDE_PLUGIN_ROOT": str(bundle),
+        "HOME": str(tmp_path),
+        "SLOPSENTRAL_USER_INSTRUCTIONS": str(tmp_path / "absent.md"),
+    }
+    events = json.loads((bundle / "hooks/hooks.json").read_bytes())["hooks"]
+
+    def run(event: str, payload: dict[str, object]) -> dict[str, object]:
+        command = events[event][0]["hooks"][0]["command"]
+        result = subprocess.run(
+            ["sh", "-c", command],
+            input=json.dumps(payload),
+            capture_output=True,
+            text=True,
+            env=env,
+            check=True,
+        )
+        return json.loads(result.stdout) if result.stdout.strip() else {}
+
+    start = run(
+        "SessionStart", {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
+    )
+    context = cast("dict[str, object]", start["hookSpecificOutput"])
+    assert str(context["additionalContext"]).startswith("# Agent Conduct")
+    denied = run("PreToolUse", {"tool_name": "Bash", "tool_input": {"command": "sed -i s/a/b/ x"}})
+    assert "deny" in json.dumps(denied)
+    allowed = run(
+        "PreToolUse",
+        {"tool_name": "Bash", "tool_input": {"command": "echo x > /tmp/out"}, "cwd": str(tmp_path)},
+    )
+    assert allowed == {}
 
 
 def test_native_install(marketplace: Path, tmp_path: Path) -> None:

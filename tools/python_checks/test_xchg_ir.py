@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -107,6 +108,87 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: str) -> None:
     assert plugin["source"] == {"type": "COMPOSED"}
     assert all(name.startswith(f".xchg/{harness}/kit/") for name in generated)
     assert json.loads(json.dumps(document)) == document
+
+
+def _hook(name: str, event: str, command: str, **activation: str) -> dict[str, object]:
+    group: dict[str, object] = {"hooks": [{"type": "command", "command": command, "timeout": 10}]}
+    if event == "PreToolUse":
+        group["matcher"] = "Bash"
+    return {
+        "type": "HOOK",
+        "name": name,
+        "sourcePath": f"source/hooks/{name}.hook.json",
+        "hook": {
+            "type": "HOOK",
+            "name": name,
+            "source": {"type": "LOCAL_SOURCE", "path": "./"},
+            "path": f"hooks/codex/{name}.hooks.json",
+            "adapter": {"hooks": {event: [group]}},
+            **activation,
+        },
+    }
+
+
+def _context_model() -> dict[str, object]:
+    model = _model()
+    plugin = _first_plugin(model)
+    plugin["references"] = [
+        {"type": "SKILL", "name": "s", "sourcePath": "source/skills/s"},
+        {"type": "INSTRUCTION", "name": "conduct", "sourcePath": "source/instructions/conduct.md"},
+        _hook(
+            "conduct-context",
+            "SessionStart",
+            "uv run --locked --script hooks/inject-instruction-context.py "
+            "--instruction conduct --user-instructions",
+            claudeActivation="automatic",
+        ),
+        _hook(
+            "guard",
+            "PreToolUse",
+            "uv run --locked --script hooks/guard.py",
+            claudeActivation="automatic",
+            codexActivation="opt-in",
+        ),
+        _hook("scope", "Stop", "uv run --locked --script hooks/scope.py"),
+    ]
+    return model
+
+
+def test_claude_registers_only_hooks_that_declare_claude_activation() -> None:
+    _, generated = emit("claude", _context_model())
+    hooks = json.loads(generated[".xchg/claude/kit/hooks/hooks.json"])["hooks"]
+    assert sorted(hooks) == ["PreToolUse", "SessionStart"]
+    guard = hooks["PreToolUse"][0]
+    assert guard["matcher"] == "Bash"
+    assert guard["hooks"][0]["command"] == (
+        'PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" uv run --locked --script '
+        '"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py"'
+    )
+    assert "--user-instructions" in hooks["SessionStart"][0]["hooks"][0]["command"]
+
+
+def _first_plugin(document: object) -> dict[str, Any]:
+    return cast("dict[str, Any]", cast("dict[str, Any]", document)["plugins"][0])
+
+
+def test_in_process_hosts_load_instructions_through_the_shared_loader() -> None:
+    for harness in ("pi", "amp"):
+        document, generated = emit(harness, _context_model())
+        files = {f["path"]: f["source"] for f in _first_plugin(document)["files"]}
+        assert files["hooks/instruction-context.mjs"] == "source/hooks/pi/instruction-context.mjs"
+        assert json.loads(generated[f".xchg/{harness}/kit/instructions/context.json"]) == {
+            "userInstructions": True
+        }
+    amp, _ = emit("amp", _context_model())
+    entry = _first_plugin(amp)["extensions"]["amp"]["entrypoint"]
+    assert entry["instructionLoader"] == "hooks/instruction-context.mjs"
+
+
+def test_pi_skips_hooks_for_events_it_never_receives() -> None:
+    document, _ = emit("pi", _context_model())
+    components = _first_plugin(document)["components"]
+    registered = {c["name"] for c in components if c["kind"] == "HOOKS"}
+    assert registered == {"scope"}
 
 
 def test_an_unknown_harness_is_rejected() -> None:

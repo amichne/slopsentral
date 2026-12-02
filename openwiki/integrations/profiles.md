@@ -4,8 +4,8 @@ title: Explicit Codex profile transactions
 description: Follow read-only planning, guarded overlay writes, hook review, and conflict-aware rollback without implicit repository activation.
 tags: [profiles, codex, transactions, recovery]
 verified:
-  - by: openwiki/0.6.1
-    at: 2026-11-03T17:57:45.987Z
+  - by: openwiki/0.9.0
+    at: 2026-12-02T19:13:22.521Z
 sources:
   - id: openwiki-source-147465a296dca3f0beade8db
     resource: repo://tools/profile-lifecycle.mjs

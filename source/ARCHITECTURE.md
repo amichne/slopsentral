@@ -38,7 +38,7 @@ The [Python materializer](../tools/projection/materialize.py) copies resources a
 The [directory publisher](../tools/projection/publish_directory.py) rejects an existing destination. It never replaces that destination.
 
 Codex and Copilot output appears on their harness branches and in the corresponding trees on `main`.
-Amp publishes to `harness/amp`. Claude Code publishes its native marketplace to `harness/claude`.
+Amp publishes to `harness/amp`. Claude Code publishes its native marketplace to `harness/claude`; xchg projects it.
 Pi projection produces native packages for the catalog plugins.
 See the [projection guide](../docs/pkl-projection.md) for commands and provider limits.
 

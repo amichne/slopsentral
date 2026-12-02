@@ -6,8 +6,6 @@ tags: [ownership, composition, marketplace, resources]
 sources:
   - id: openwiki-source-2bf8a58918c9cbf16d14dae1
     resource: repo://docs/coverage.json
-  - id: openwiki-source-2a773b8dcd244b49fcf7a60f
-    resource: repo://docs/pkl-projection.md
   - id: openwiki-source-7b9274b65c9eaeeaedaee564
     resource: repo://guidance/source-graph.md
   - id: openwiki-source-817f5a68830289f58734f532
@@ -24,10 +22,12 @@ sources:
     resource: repo://tools/tests/documentation-portability.test.mjs
   - id: openwiki-source-189732a09916d203a41803e6
     resource: repo://tools/validate-source-graph.mjs
-generated: { by: "codex", at: "2026-11-25T23:51:07.810Z" }
+  - id: openwiki-source-8d35bc2efdbac049f0da8a23
+    resource: repo://tools/xchg_project.py
+generated: { by: "codex", at: "2026-12-02T19:13:22.521Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T15:35:38.911Z
+    at: 2026-12-02T19:13:22.521Z
 ---
 
 # Source ownership and plugin composition
@@ -48,7 +48,7 @@ A profile can share skills and instructions across plugins. Its dependency closu
 That packaging rule does not prove one invocation in a live host.
 
 The [projector](../architecture/projection.md) consumes the accepted graph and freezes its authored bytes.
-Pkl owns provider shapes. Generated trees and installed caches remain consumers.
+Pkl defines provider shapes for Codex, Copilot, Amp, and Pi; xchg projects Claude Code. Generated trees and installed caches remain consumers.
 A repair belongs in the primitive or projector that owns the behavior, followed by regeneration.
 
 ## Select the procedure owner

@@ -159,7 +159,8 @@ def inspect_claude_root(top: Path) -> Output | Failure:
         if not bundles or any(not (p / ".claude-plugin/plugin.json").is_file() for p in bundles):
             return Failure(FailureCode.PROJECTION, "missing Claude plugin manifest")
     else:
-        manifests = {top / "marketplace.json", top / "marketplace-lock.json"}
+        # xchg projects Claude Code and writes its own lock.
+        manifests = {top / "marketplace.json", top / "xchg-lock.json"}
         if set(top.iterdir()) != manifests or not all(p.is_file() for p in manifests):
             return Failure(FailureCode.PROJECTION, "incomplete Claude marketplace")
     return Output(top.name)

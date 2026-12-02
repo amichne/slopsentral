@@ -98,6 +98,67 @@ class InstructionContextTest(unittest.TestCase):
         self.write("api-contract-design", "y" * 4096)
         self.assert_failure(*self.run_hook(("kotlin-engineering", "api-contract-design")), "CONTEXT_TOO_LARGE")
 
+    def run_user_hook(self, user_file=None, environment=None):
+        self.write("agent-conduct", "# Agent Conduct\n\nLead with the result.\n")
+        env = {**self.environment, "HOME": str(self.root / "home")}
+        env.pop("XDG_CONFIG_HOME", None)
+        env.pop("SLOPSENTRAL_USER_INSTRUCTIONS", None)
+        if user_file is not None:
+            env["SLOPSENTRAL_USER_INSTRUCTIONS"] = str(user_file)
+        env.update(environment or {})
+        event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
+        result = subprocess.run(
+            ["python3", str(SCRIPT), "--instruction", "agent-conduct", "--user-instructions"],
+            input=json.dumps(event), text=True, capture_output=True, env=env, cwd=self.root, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout), json.loads(result.stderr)
+
+    def test_user_instructions_follow_the_bundled_policy(self):
+        user = self.root / "personal.md"
+        user.write_text("Merge personal pull requests once checks pass.\n", encoding="utf-8")
+        output, evidence = self.run_user_hook(user)
+        context = output["hookSpecificOutput"]["additionalContext"]
+        self.assertLess(context.index("Lead with the result."), context.index("## User instructions"))
+        self.assertTrue(context.endswith("Merge personal pull requests once checks pass."))
+        self.assertEqual(evidence["userInstructions"], str(user))
+        self.assertNotIn("systemMessage", output)
+
+    def test_user_instructions_default_to_the_xdg_location(self):
+        config = self.root / "config"
+        (config / "slopsentral").mkdir(parents=True)
+        (config / "slopsentral" / "instructions.md").write_text("From XDG.", encoding="utf-8")
+        output, _ = self.run_user_hook(environment={"XDG_CONFIG_HOME": str(config)})
+        self.assertIn("From XDG.", output["hookSpecificOutput"]["additionalContext"])
+        (self.root / "home" / ".config" / "slopsentral").mkdir(parents=True)
+        (self.root / "home" / ".config" / "slopsentral" / "instructions.md").write_text("From HOME.")
+        output, _ = self.run_user_hook()
+        self.assertIn("From HOME.", output["hookSpecificOutput"]["additionalContext"])
+
+    def test_missing_user_instructions_deliver_the_bundled_policy_alone(self):
+        output, evidence = self.run_user_hook(self.root / "absent.md")
+        self.assertNotIn("## User instructions", output["hookSpecificOutput"]["additionalContext"])
+        self.assertIsNone(evidence["userInstructions"])
+        self.assertNotIn("systemMessage", output)
+
+    def test_unreadable_user_instructions_warn_without_stopping_the_session(self):
+        user = self.root / "big.md"
+        user.write_bytes(b"x" * (8 * 1024 + 1))
+        output, evidence = self.run_user_hook(user)
+        self.assertNotIn("continue", output)
+        self.assertIn("Lead with the result.", output["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("were not delivered", output["systemMessage"])
+        self.assertIsNone(evidence["userInstructions"])
+
+    def test_user_flag_is_accepted_once(self):
+        event = json.dumps({"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"})
+        result = subprocess.run(
+            ["python3", str(SCRIPT), "--instruction", "agent-conduct",
+             "--user-instructions", "--user-instructions"],
+            input=event, text=True, capture_output=True, env=self.environment, check=False,
+        )
+        self.assert_failure(json.loads(result.stdout), json.loads(result.stderr), "INVALID_SELECTION")
+
     def test_policy_symlink_cannot_escape_the_installed_package(self):
         outside = self.root / "outside.md"
         outside.write_text("private-outside-content")

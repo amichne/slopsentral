@@ -9,7 +9,7 @@ import { prepareHookRuntime } from '../setup-pi.mts';
 import { composedSkillNames } from './fixtures/composed-skills.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
-for (const managed of [false, true]) test(`native Pi loads adapters without shared instructions and enforces review (${managed ? 'private runtime' : 'external runtime'})`, {
+for (const managed of [false, true]) test(`native Pi loads adapters with agent conduct and enforces review (${managed ? 'private runtime' : 'external runtime'})`, {
   skip: !process.env.SLOPSENTRAL_PI_PACKAGE && !process.env.PKL_BIN,
 }, async t => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-native-default-')));
@@ -17,6 +17,14 @@ for (const managed of [false, true]) test(`native Pi loads adapters without shar
   const previousHome = process.env.HOME;
   process.env.HOME = directory;
   t.after(() => { if (previousHome === undefined) delete process.env.HOME; else process.env.HOME = previousHome; });
+  // The user's private instructions come from HOME alone in this fixture.
+  for (const name of ['XDG_CONFIG_HOME', 'SLOPSENTRAL_USER_INSTRUCTIONS']) {
+    const previous = process.env[name];
+    delete process.env[name];
+    t.after(() => { if (previous !== undefined) process.env[name] = previous; });
+  }
+  fs.mkdirSync(path.join(directory, '.config/slopsentral'), { recursive: true });
+  fs.writeFileSync(path.join(directory, '.config/slopsentral/instructions.md'), 'Fixture personal rule.\n');
   let pkg = process.env.SLOPSENTRAL_PI_PACKAGE;
   if (!pkg) {
     const out = path.join(directory, 'projection');
@@ -93,12 +101,16 @@ for (const managed of [false, true]) test(`native Pi loads adapters without shar
   const emptyBin = path.join(directory, 'empty-bin');
   fs.mkdirSync(emptyBin);
 
-  // With no settings, no hook can start a process. No plugin injects shared instructions.
+  // With no settings, no hook can start a process. Agent conduct and the user's
+  // instructions load in process, as Claude Code and Codex receive them at SessionStart.
   const availablePath = process.env.PATH;
   process.env.PATH = emptyBin;
   try {
     const start = await prompt();
-    assert.doesNotMatch(start?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
+    const system = start?.systemPromptOptions?.forceSystemPrompt ?? '';
+    assert.match(system, /# Agent Conduct\n/);
+    assert.match(system, /## User instructions\n\nFixture personal rule\./);
+    assert.doesNotMatch(system, /# Engineering Baseline/);
     assert.equal(await read('default-off'), undefined);
     fs.writeFileSync(sourceFile, 'value = 2\n');
     const quiet = await settled();
@@ -144,7 +156,8 @@ for (const managed of [false, true]) test(`native Pi loads adapters without shar
   }
   const start = await runner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Examine the fixture.' }, { cwd });
   assert.doesNotMatch(start?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
-  assert.equal(fs.existsSync(path.join(pkg, 'software-engineering/instructions')), false);
+  assert.deepEqual(fs.readdirSync(path.join(pkg, 'software-engineering/instructions')).sort(),
+    ['agent-conduct.md', 'context.json']);
   assert.equal(await runner.emitToolCall({ type: 'tool_call', toolCallId: 'read-1', toolName: 'read', input: { path: 'example.py' } }), undefined);
   assert.equal((await settled()).continue, false);
   assert.equal(fs.existsSync(scopeState), true);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:58ef146a9d6ab50204c3be94b254bd035c6c7e49c3abf91d5dcf6e2bb07701ef",
+  "pageVersion": "sha256:e7307f4d1dffa158dba15c00bbaa473edf00ada69e1d920017190c8e26f96f3f",
   "claims": [
     {
       "id": "claim_29bc0266d6ec4bc4913a121262b7a782",
@@ -59,12 +59,8 @@
       "statement": "Amp registers skills and delivers instructions through agent.start, while agents, hooks and MCP remain reference-only and profiles unsupported.",
       "evidence": [
         {
-          "resource": "repo://tools/projection/Amp.pkl#L15-L23",
-          "version": "repo-lines-v1:sha256:ff71dd1495b105db1b05f8355f964728cd78c084b8df0c64ac665f320b1fb067:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRmYTU2OWU1YjU5ZDY1OGZkNjVlYmQyNmJmZmNiOWMzNmFjMjJiZDI1MzkwMmFmNjA4ZGIwNmM0ZjY0MmIzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNmZTQ2MDdmZGI0NzJiZTIyODhkNTg5ZGVhMzZjYjE1NTQ2MjIxNDU1NTg1MGIxNzUwMjc4OTc2ODJhYjMzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzQ5YTNkMDAwNTIyNmE2MjZjOWI0YTljMDExODg4MTllMDc0ZDQxNTYxYzUxMDRjNGIwMDRmNmMzZGZjODI3OSJ9"
-        },
-        {
-          "resource": "repo://tools/projection/Amp.pkl#L55-L68",
-          "version": "repo-lines-v1:sha256:238361aaa80f4c7f3fd0d55dbdc1d3949d50ded2187dd88edeab71921ee4cb70:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiY2YwYTU0YjM5ZGJiMDFmYTc5ZWY2NDljNjdiZjA5NzQwOTE3MThjZDQxNzQ1NGViYWQ3Njg2OTFlN2U1MzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmZTM0NTA0MTgyODMxNTE1ZmQ0OTdkNTQxZTEzY2I0MGJmNTE2YzU4MzRlMjI5NjdkZTQ2YTBkM2QxMWQ4MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkN2Y2ZDlmYWNmOWMzMDc2ZGRjMGQ3ZDU5NzgxYTMyNGIyZGVkZTU2M2EyOWFhMmJjZjA3YjBjZWU0YTI4MTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkOTBhNTJkYmIyMTRkNDI0NzkwNzg3YzliMDQ0MTBkNjA1NzNjN2I5N2YxNWI2MDUzNTY5YjBjZGRhYWExYmQifQ"
+          "resource": "repo://tools/projection/Amp.pkl#L40-L95",
+          "version": "repo-lines-v1:sha256:6b67490a90e3d4d781f1a2392b450e1f79b4110d51a249778b754eeb83dcad93:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNDE3MzMwOGYzZjhkMDg2YTkxOGNkODI1ZmJiMzBmYzI2NmJlYTY4ZDEzOTM0NDM3NzA2NDEyN2FlODk0YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2FmMTEwMWM5N2I3YzJmNTI1NDA3ODJlNjM0Y2M0NDQwZjBlOTcwMzQxZTUyZjk3NTIzMTFkNzhiN2Q3ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyZGZmZGYyMDI3NzM4ZTYyNDZiZjk5ZmI3YzdkMGNlNDVmNjI3Y2NmYjAzZWRjMDk0ZDYxOTkzN2MyNzcwOWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4M2Q2NWU4YThmMWM2NjkyNzQxYjZlMmU5Y2ViYjY3YTYzYzJiZGNmNDFmYWFiMTUwNzFiMDI4MTMwODBhODUifQ"
         }
       ]
     },
@@ -94,15 +90,15 @@
     },
     {
       "id": "claim_dd372b58e7da4b53a0148cffb437fd1e",
-      "statement": "Amp appends interpreter guidance to a successful skill load for packaged skills with scripts. Packaged skill bytes stay canonical, and turn-start context carries the plugin's canonical instructions.",
+      "statement": "Amp appends interpreter guidance to a successful skill load for packaged skills with scripts. Packaged skill bytes stay canonical, and turn-start context carries the plugin's canonical instructions read through the bundled instruction loader.",
       "evidence": [
         {
-          "resource": "repo://tools/projection/Amp.pkl#L55-L75",
-          "version": "repo-lines-v1:sha256:53c5f9b3fd530b12e30372c5a8eb6ea5c5a5da7fd34d39e12416d33b1b4f1eea:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiY2YwYTU0YjM5ZGJiMDFmYTc5ZWY2NDljNjdiZjA5NzQwOTE3MThjZDQxNzQ1NGViYWQ3Njg2OTFlN2U1MzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2FmMTEwMWM5N2I3YzJmNTI1NDA3ODJlNjM0Y2M0NDQwZjBlOTcwMzQxZTUyZjk3NTIzMTFkNzhiN2Q3ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkN2Y2ZDlmYWNmOWMzMDc2ZGRjMGQ3ZDU5NzgxYTMyNGIyZGVkZTU2M2EyOWFhMmJjZjA3YjBjZWU0YTI4MTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4M2Q2NWU4YThmMWM2NjkyNzQxYjZlMmU5Y2ViYjY3YTYzYzJiZGNmNDFmYWFiMTUwNzFiMDI4MTMwODBhODUifQ"
+          "resource": "repo://source/hooks/pi/instruction-context.mjs#L90-L105",
+          "version": "repo-lines-v1:sha256:b4e10f1890c900a6d56cb84a12814effc8a71cb74c37a9fa80381c93e8363235:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwNWVhNGM0YzNmOTFlNjg4ZWZkMWYxNWRjMjQ0ZjVmMmM1ODY2NzNjNzMyYTIwNzk4NTQzMTg3ODA1MGY4ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzMjc1NmJjYWNiYjAyZjUwOTVjODFlOGQwOTdlNmU5MWVlYTkxNmJjZjhiMzZiZjE5M2NmOWUyYjkzMGY2OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://tools/tests/pkl-projection.test.mjs#L49-L60",
-          "version": "repo-lines-v1:sha256:fbce7e8b83a59b8f1f0c5205fb5bdd214b765fcf32ed3950be668b44aa51c672:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyMGI5MjMzY2U3MjNkYmEwNzFlOTM5OTliYjk0YzJlZGU3MTQ5YmI1ZWU2MDg2ZWIzMzY1NDcwYTE2YjU5ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyZTg4MmVkZTUzMmIzNzgzOWVkZTFlZTI3YWI0NmFhZTk4NmU1ZjcxODQ5ZDVjNTJhY2JkMmQwYzkyNmIwOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1MmM4OGIwMjdkZjNlNDUwY2UzMDc0NzU2YjE2N2Q2NDhkNjU2MTU1ZjY3OWYyYzhiMWNmMmI3OGI5NGZjMDEifQ"
+          "resource": "repo://tools/projection/Amp.pkl#L40-L95",
+          "version": "repo-lines-v1:sha256:6b67490a90e3d4d781f1a2392b450e1f79b4110d51a249778b754eeb83dcad93:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNDE3MzMwOGYzZjhkMDg2YTkxOGNkODI1ZmJiMzBmYzI2NmJlYTY4ZDEzOTM0NDM3NzA2NDEyN2FlODk0YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2FmMTEwMWM5N2I3YzJmNTI1NDA3ODJlNjM0Y2M0NDQwZjBlOTcwMzQxZTUyZjk3NTIzMTFkNzhiN2Q3ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyZGZmZGYyMDI3NzM4ZTYyNDZiZjk5ZmI3YzdkMGNlNDVmNjI3Y2NmYjAzZWRjMDk0ZDYxOTkzN2MyNzcwOWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4M2Q2NWU4YThmMWM2NjkyNzQxYjZlMmU5Y2ViYjY3YTYzYzJiZGNmNDFmYWFiMTUwNzFiMDI4MTMwODBhODUifQ"
         }
       ]
     },
@@ -126,29 +122,35 @@
     },
     {
       "id": "claim_0aa84e9beb9149de82f1b47f85aa2e7d",
-      "statement": "Pkl defines the native Claude Code marketplace and plugin manifests. Python materializes the generated files and frozen assets. The software engineering plugin registers a SessionStart hook for its bundled instructions.",
+      "statement": "xchg projects the Claude Code marketplace and plugin bundles through tools/xchg_project.py, and each hook declared with claudeActivation automatic is registered in the bundle's hooks/hooks.json with commands rooted at CLAUDE_PLUGIN_ROOT.",
       "evidence": [
         {
-          "resource": "repo://docs/pkl-projection.md#L89-L98",
-          "version": "repo-lines-v1:sha256:ce19bc1e254cb4ce77806035d05f4eef0f4850d64d2d02fd84298f07b2ddaa3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwZmQxM2QxNTM3N2IwNjQwYTNhMDhkNjI2ODc2NTBjNzU0NGYzM2I4YmYzNmY1ZWYxODg3NTQ5OGRjNTYzOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhZTY5NThlNzY5MmE1NjE1NDljMmRlMGU2MzU5NmY0OTc0OWU5ZDVhZWEwMDc0M2ExZDNkMGQwZDMyNTM3ZjkifQ"
+          "resource": "repo://tools/xchg_ir.py#L318-L345",
+          "version": "repo-lines-v1:sha256:a4f20af7009c82b665e2fd6f0863a516e342ae838dec6afa52e286d5f5df3428:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NmRjZDg3YjYyZWUzNzI3OTBlNmM3NjRkMzE4NWU1ODViZjM5NDI1NzdlZDViMmE0ZDEyMzM4MTY3ZmFlNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNWM4YWM1NGZiM2ZhOTQwYjIyMzQwYmRiNzFiYjQ2ODA1NmMxNzAzN2RkNTY3ODFjNmI5ZmNhZThlODgwYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYjIxYmY4OTVmYWUyZDczOTIwZDkzMTc4Y2ZkNTg0MWNkZjhmOTUyNDUxNmM4YTU2NTg0MzZhNGFjNDhmM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2MmI4ZDVlOTBiMGJmOGJjYmZkZjg2OThkNDA5ZmM3NGE4ODYzMmVjYjg4NTBmYzMwZmRjZjQ1MDZlMTk5MTcifQ"
         },
         {
-          "resource": "repo://tools/projection/Project.pkl#L395-L401",
-          "version": "repo-lines-v1:sha256:d4407e891170dc84025bf1c0cc283f5bb28920a88aec4c93ec4ce433e2c24c4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjg2N2NhNmMwZTY0YjM4M2M4NWExMDQ0MTRhMGVlYzYwZmFjMmM5ODNjOWFhNjdlYzlmMDBkZjdiMTRmY2EyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQyNWIzYmZlNTVhNGJlZTQzNjgzNGNjNjJjMjkzOTIxNmM2MTJjM2ZkM2U1MWY5MWQ1MWMyMWVhNmMzYzk3YyJ9"
+          "resource": "repo://tools/xchg_project.py#L29-L120",
+          "version": "repo-lines-v1:sha256:f6d30e632df1456b872b68a866a5bf6b5b8bf6b8f16066bd2b612fb300934fbb:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5OTlmZjIxY2JjMWY3ODhhZTM4MTAxNzIyMjJmMjJjMGE5YWI0ZjQ0MmI4NGE1NWQ1M2Q0ZDg4Mjc4NmM5ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNjM0MDk4ZTM1ODNjMzQ5YjllYmQ2OGIxMzY3Yzg0MDA3ZWI4OTIwN2JmYWZhYzYwZjAxMmQ2N2I3MGU4ZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4ZDE2OGIyZTk5YjEzZDM4ZmM5ZGZmYjA0Nzc5MzRhODYzZDNkODRmMDI0NjQ0N2VjY2I4YmVmZWQ3Yjc0NWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiMzMyOGNjNGRhMDQ1ZjdmNDhiMzZjN2ZhMjhlYTU4OTM3OTI5N2ZhMmJkOTcxNTg3ZjdiMDgxZTZiYTI4MjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bdab9a30675340bd8146f781851d6e24",
+      "statement": "Pi and Amp load instructions through hooks/instruction-context.mjs, which applies the same size, encoding, and user-file rules as hooks/inject-instruction-context.py, and a conformance test requires identical context and warnings from both.",
+      "evidence": [
+        {
+          "resource": "repo://source/hooks/pi/instruction-context.mjs",
+          "version": "repo-file-v1:sha256:2ae5704602c58e92100f75f59bc50a6a4759f3cf0b16ff27a28e818c2bbd48ae"
         },
         {
-          "resource": "repo://tools/projection/Project.pkl#L479-L490",
-          "version": "repo-lines-v1:sha256:b393b86e43c9c31984bd752173ab402c95c722cd041c66070ed66ac18aace52c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwZTllNmEyNTVjMzZiNjU0MzY5Yzc3MDQ2ODZhMjNiMmYyMzBmNDRmYmYzMDFhZTc2MDYyNjNlNzBiOTU2ZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMDU2MDRlN2EyNWUyYWRmZDQ1MTZiY2UyODg1NzFlMTlkNjQzYTMxMTJjYjlkNzI5NGFhNzJkNjk4YjE5NWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYmE5OTQ0YzQ5NWI5OWZlZjg4MGM2Y2Y0Nzc4MDg0ZGQxMGIxZjVmNjM3YjRiYmU3NWI3NTZlYzE4YjU0OWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4Y2VhM2YxYWNmYTA3MWJlMzcwMDYwMzEyNzEzZDBjYjcxYjQzZjU4ZjJlMWI2M2Q5M2Y0Nzk4ZGU5NWQ3ZDYifQ"
-        },
-        {
-          "resource": "repo://tools/projection/materialize.py#L177-L195",
-          "version": "repo-lines-v1:sha256:d40482a84a3c7642b6a41a3385eadadb378effc64195dbd91e28f5ec762c51a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlN2RhOTQ3ODFjODFkOWU1YzNlM2FmNjNhN2ZkOTc0NDk4MmMyN2VmYzhiNjA2MGU0ODk4MGZkZmMxYTEyNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YjU4MGUyZDk2Zjg0MGRkZjUwNzhmOTE1NTMxNzRiMzY1ZThjYzc3NGZhMGY4NzM2NDQzZTNkNTlhMzMwZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1NDM0YjRjNjhjZDAzZmUwNDI0OThkYTczNjViYTgyMWM1N2UzMTRiMzVhZDQ5ZTQzNmYwNTYzOGU3YmZlNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhMzgwMmVkMTgzNDBiMWZkMDQ1MWEyNDlkMzVlNWU4YTlhMTBjODUxNmMyODk3YWU5Yzk4YTFiMGUwMGFjYzQifQ"
+          "resource": "repo://tools/python_checks/test_instruction_context_conformance.py",
+          "version": "repo-file-v1:sha256:44a60ae5715beedfd58567fd31279e11f295e96d51b3ff09db14e7adfa4e5341"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.6.1",
-    "at": "2026-11-25T23:51:07.810Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-02T19:13:22.521Z"
   }
 }

@@ -14,15 +14,13 @@ local selectedHarness: Schema.Harness = read("prop:harness")
 local outputRoot =
   if (selectedHarness == "codex")
     ".agents/plugins"
-  else if (selectedHarness == "claude")
-    "plugins"
   else if (selectedHarness == "amp")
     ".amp/plugins"
   else if (selectedHarness == "pi")
     ".pi/slopsentral"
   else
     ".github/plugin"
-local catalogRoot = if (selectedHarness == "claude") ".claude-plugin" else outputRoot
+local catalogRoot = outputRoot
 local commandPath = Regex("\\bhooks/[A-Za-z0-9_.-]+")
 local acronyms =
   Map(
@@ -93,6 +91,19 @@ function agents(p: Schema.Plugin): List<Schema.AgentReference> =
     .filter((r) -> r is Schema.AgentReference)
     .map((r) -> r as Schema.AgentReference)
 function pluginKeywords(p: Schema.Plugin): List<String> = (List(p.name) + p.tags).distinct.sort()
+// Pi and Amp load instructions in process through this module; it applies the same
+// rules as hooks/inject-instruction-context.py.
+local instructionLoader: Schema.Copy = new {
+  source = "source/hooks/pi/instruction-context.mjs"
+  target = "hooks/instruction-context.mjs"
+}
+// A plugin whose context hook appends the user's file declares it to in-process hosts.
+function userInstructions(p: Schema.Plugin): Boolean =
+  hooks(p).any((r) ->
+    r.hook.adapter.hooks.toMap().values.any((groups) ->
+      groups.toList().any((g) -> g.hooks.toList().any((c) -> c.command.contains(" --user-instructions")))
+    )
+  )
 function rewritten(command: String): String =
   command.replaceAllMapped(commandPath, (match) -> "\"$PLUGIN_ROOT/" + match.value + "\"")
 
@@ -180,39 +191,6 @@ function codex(p: Schema.Plugin): Targets.CodexPlugin = new {
         "Show the " + title(p.name) + " workflow.",
       )
   }
-}
-
-// Only the shared instruction injector implements Claude's SessionStart protocol.
-function claudeContext(p: Schema.Plugin): List<Schema.HookGroup> =
-  automaticCodexHooks(p)
-    .flatMap((r) -> r.hook.adapter.hooks.getOrNull("SessionStart")?.toList() ?? List())
-    .flatMap((group) ->
-      group.hooks
-        .toList()
-        .filter((c) ->
-          c.command.startsWith("uv run --locked --script hooks/inject-instruction-context.py ")
-        )
-        .map((c) -> new Schema.HookGroup {
-          matcher = group.matcher
-          hooks {
-            new Schema.Command {
-              type = "command"
-              command =
-                "PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}\" "
-                  + rewritten(c.command).replaceAll("$PLUGIN_ROOT", "${CLAUDE_PLUGIN_ROOT}")
-              timeout = c.timeout
-              statusMessage = c.statusMessage
-            }
-          }
-        })
-    )
-
-function claude(p: Schema.Plugin): Targets.ClaudePlugin = new {
-  name = p.name
-  version = p.version
-  description = p.description
-  author = input.owner
-  keywords = pluginKeywords(p)
 }
 
 function copilot(p: Schema.Plugin): Targets.CopilotPlugin = new {
@@ -357,7 +335,10 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
               target = "hooks/pi-adapter.ts"
             },
             new Schema.Copy { source = "source/hooks/pi/controls.ts"; target = "hooks/controls.ts" },
+            instructionLoader,
           )
+        else if (selectedHarness == "amp" && !refs(p, "INSTRUCTION").isEmpty)
+          List(instructionLoader)
         else
           List()
       )
@@ -373,6 +354,9 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
   files =
     (
       new Listing<Schema.TextFile> {
+        when ((selectedHarness == "pi" || selectedHarness == "amp") && userInstructions(p)) {
+          jsonFile("instructions/context.json", Map("userInstructions", true))
+        }
         when (selectedHarness == "pi") {
           jsonFile("package.json", Pi.pluginManifest(p))
           when (!hooks(p).isEmpty || !refs(p, "INSTRUCTION").isEmpty) {
@@ -392,12 +376,6 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
           textFile("index.js", Amp.entrypoint(p))
           jsonFile("package.json", Map("type", "module", "version", p.version))
           jsonFile("capabilities.json", new Amp.Capabilities {})
-        }
-        when (selectedHarness == "claude") {
-          jsonFile(".claude-plugin/plugin.json", claude(p))
-          when (!claudeContext(p).isEmpty) {
-            jsonFile("hooks/hooks.json", Map("hooks", Map("SessionStart", claudeContext(p))))
-          }
         }
         when (selectedHarness == "codex") {
           jsonFile(".codex-plugin/plugin.json", codex(p))
@@ -460,7 +438,6 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
 local plans = input.plugins.toList().map((p) -> pluginPlan(p))
 local marketplace: Targets.CodexMarketplace
   | Targets.CopilotMarketplace
-  | Targets.ClaudeMarketplace
   | Amp.Catalog
   | Pi.Catalog =
   if (selectedHarness == "codex")
@@ -474,19 +451,6 @@ local marketplace: Targets.CodexMarketplace
             name = p.name
             source = new { path = "./" + outputRoot + "/" + p.name }
             category = pluginCategory(p.tags)
-          })
-    }
-  else if (selectedHarness == "claude")
-    new Targets.ClaudeMarketplace {
-      description = input.description
-      name = input.name
-      owner = input.owner
-      plugins =
-        input.plugins
-          .toList()
-          .map((p) -> new Targets.ClaudeEntry {
-            name = p.name
-            source = "./" + outputRoot + "/" + p.name
           })
     }
   else if (selectedHarness == "pi")

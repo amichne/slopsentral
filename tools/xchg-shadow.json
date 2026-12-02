@@ -47,21 +47,19 @@
       "kind": "CONTENT"
     },
     {
+      "path": ".pi/slopsentral/software-engineering/hooks/agent-conduct-context.hooks.json",
+      "kind": "CONTENT"
+    },
+    {
       "path": ".pi/slopsentral/software-engineering/hooks/agents-md-scope.hooks.json",
       "kind": "CONTENT"
     },
     {
-      "path": ".pi/slopsentral/xchg-lock.json",
-      "kind": "ONLY_XCHG"
-    }
-  ],
-  "claude": [
-    {
-      "path": ".claude-plugin/marketplace-lock.json",
-      "kind": "ONLY_NATIVE"
+      "path": ".pi/slopsentral/software-engineering/hooks/shell-edit-guard.hooks.json",
+      "kind": "CONTENT"
     },
     {
-      "path": ".claude-plugin/xchg-lock.json",
+      "path": ".pi/slopsentral/xchg-lock.json",
       "kind": "ONLY_XCHG"
     }
   ]

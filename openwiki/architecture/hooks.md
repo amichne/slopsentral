@@ -11,7 +11,7 @@ tags:
   - lifecycle
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-17T03:50:31.285Z
+    at: 2026-12-02T19:13:22.521Z
 sources:
   - id: openwiki-source-fdb0ae7333144f405ddb6914
     resource: repo://source/hooks/agents-md-scope.py
@@ -21,13 +21,17 @@ sources:
     resource: repo://source/hooks/pi/adapter.ts
   - id: openwiki-source-f0043ad3faf0db0ee3e62248
     resource: repo://source/hooks/pi/controls.ts
+  - id: openwiki-source-cc3e27167b6e23da08758e12
+    resource: repo://source/hooks/shell-edit-guard.hook.json
+  - id: openwiki-source-4c553e5836ba4304ad9bd6bc
+    resource: repo://source/plugins/software-engineering/plugin.json
   - id: openwiki-source-d13b0baee21f61f7d567fec9
     resource: repo://tools/python_checks/test_agents_scope_hook.py
   - id: openwiki-source-36f60eb53c76242699a18af1
     resource: repo://tools/tests/pi-host.test.mjs
   - id: openwiki-source-59bfb60d11af1188e2f7c0c3
     resource: repo://tools/tests/pi-runtime.test.mjs
-generated: { by: "codex", at: "2026-11-09T13:20:54.909Z" }
+generated: { by: "codex", at: "2026-12-02T19:13:22.521Z" }
 ---
 
 # Hook delivery and instruction review
@@ -37,7 +41,8 @@ A plugin composition selects that hook. The host owns trust, discovery, and even
 
 ## Select one owner
 
-Software Engineering composes its engineering context and instruction-scope hooks.
+Software Engineering composes the agent-conduct context, shell-edit guard, and instruction-scope hooks.
+Agent conduct is delivered as context; the shell-edit guard has opt-in Codex and automatic Claude activation.
 Repository Knowledge composes registered knowledge context and advisory drift hooks.
 Kotlin Engineering selects no automatic hooks.
 The retained Kotlin hook primitives need explicit custom composition.

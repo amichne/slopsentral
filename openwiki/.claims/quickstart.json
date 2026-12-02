@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6d07a2667feba678a14d8c7b45cdfd0df772378d028787e88cfb69e232dfe129",
+  "pageVersion": "sha256:9614d2baa8970a5c54244a31d21eeb7aae56507b87357e9362770bf15499b327",
   "claims": [
     {
       "id": "claim_00b3d0c940c943d0bb4ebf94bfc1c873",
@@ -59,11 +59,11 @@
       "statement": "The Pi bootstrap provisions its private hook interpreter before configuration activation, so managed hooks need no system Python or uv; direct native package installation bypasses that provisioning.",
       "evidence": [
         {
-          "resource": "repo://source/hooks/pi/adapter.ts#L16-L41",
+          "resource": "repo://source/hooks/pi/adapter.ts#L18-L43",
           "version": "repo-lines-v1:sha256:c7a28d472cd37c28b42f6128e6d67bc5e22636731dc0571186be95b955d1f700:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYWE4MDYwYWM3YmM3OTdmZWU4NDE4YmYwNzE1ZjU3OWIxNDMyMjk5MWI2YjFmNGZjNDNlN2Y5NTdhMzQwYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwNzAwY2ZjNzZkNjUzYTI1MGE0ZjY0ZmU1MmFiMTU2MzJjOGVlOWQ1ZWJiOWU0MzVjYjA2NWE4ZWMyMGM5NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZGE3MzQzNzRiOWY3ODUwMzcyMjFhODk2NmUwMjQ0MTdhOGM3ZWFlZTQ1NGU4NGMxNjUzNDExZjI1YzZlZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViMzM1MTFiOWNjNDRhOTBlOTZlNDIzMzg5OWU0MjJjM2Q1MjY4NzY4Yjg1ZmVmODNhZmZkZDIwODI0OGQ3OGMifQ"
         },
         {
-          "resource": "repo://source/hooks/pi/adapter.ts#L60-L76",
+          "resource": "repo://source/hooks/pi/adapter.ts#L62-L78",
           "version": "repo-lines-v1:sha256:676b64cb712e7e79231bee9c176d572c12629c0b31aa3fd8ab8465ebc450e46e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMThiYjg3ZjdjNjU1NzBkZmZmNDM1Y2FlZmNjZTZhZDkzMmJkNDRkYmYyODY5MTA0ZTFjMjI3OTYwNTBhYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0N2E3NDFhYTNiNzZjZjg3Y2ZlNTVhNjA4OTY1ZjJkNGY1ZjkwNjRhOGI2MTMzNGYzZDcxNmVjNDY0NzM2MzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiOWMwOWNhMGU0NDU3OGJiNTllYjg1NzBhY2UxOWFkOTYwYzQ5NGM5MzZiNjYyYzg2ZmE1M2IxNDVlMmZkNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0MzhjOGU3NmY1N2RjYWI3YTI5Y2M5MGY0YmUzYTNkNjM5MTE4MjhlZDk5MzMzY2I4MTBkOTA1MTlkMjFiMGIifQ"
         },
         {
@@ -93,6 +93,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T15:35:38.911Z"
+    "at": "2026-12-02T19:13:22.521Z"
   }
 }

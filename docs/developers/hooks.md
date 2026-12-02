@@ -10,13 +10,30 @@ Host-specific files under `source/hooks/codex/` describe native commands.
 Python helpers own most shared effects.
 `source/hooks/pi/adapter.ts` maps them to Pi events.
 
-No plugin composes a context hook. The standalone
-[Kotlin context hook](../../source/hooks/kotlin-engineering-context.hook.json) depends on one instruction file,
-and the [context helper](../../source/hooks/inject-instruction-context.py) emits its content.
+Software Engineering composes the
+[agent conduct context hook](../../source/hooks/agent-conduct-context.hook.json).
+It delivers [agent conduct](../../source/instructions/agent-conduct.md) on every harness,
+then appends the user's private instructions under `## User instructions`.
+That file is `$SLOPSENTRAL_USER_INSTRUCTIONS`, otherwise
+`$XDG_CONFIG_HOME/slopsentral/instructions.md`, otherwise
+`~/.config/slopsentral/instructions.md`. A missing file adds nothing.
+A file larger than 8 KiB, or not UTF-8, is skipped with a visible warning.
+
+Claude Code and Codex run the [context helper](../../source/hooks/inject-instruction-context.py) at `SessionStart`.
+Pi and Amp load the same text in process through
+[the shared loader](../../source/hooks/pi/instruction-context.mjs). A projected
+`instructions/context.json` tells the loader that the plugin includes the user file.
+[The conformance test](../../tools/python_checks/test_instruction_context_conformance.py)
+requires both paths to produce identical context and warnings.
 The host owns event delivery and context consumption.
 Helper output alone cannot prove that a model used those instructions.
 
-Software Engineering selects context and instruction-scope hooks.
+The [shell edit guard](../../source/hooks/shell-edit-guard.py) denies shell
+commands that rewrite files: `sed -i`, `perl -i`, and redirects, `tee`, or inline
+Python writes outside temporary directories. It runs automatically in Claude Code
+and needs an explicit opt-in for Codex.
+
+Software Engineering selects context, shell edit, and instruction-scope hooks.
 Repository Knowledge selects knowledge hooks.
 The other plugins select no automatic hooks.
 A standalone hook declaration does not imply automatic installation.
@@ -35,12 +52,13 @@ The [projection runbook](../pkl-projection.md) defines other provider limits.
 ## Turn optional hooks on or off in Codex
 
 The Codex plugin registers the Software Engineering context hook.
-The scope, knowledge drift, and knowledge overlay hooks need an explicit opt-in.
+The scope, knowledge drift, knowledge overlay, and shell edit guard hooks need an explicit opt-in.
 Each source declaration sets `codexActivation` to `opt-in`. The plugin includes those files for manual setup.
 
 To turn on scope review, use the [scope installer](../agents-md-scope.md#install-on-this-computer).
 To turn on a knowledge hook, copy its event group into your user or project `hooks.json`.
 Use the [drift definition](../../source/hooks/codex/code-knowledge-drift.hooks.json) or [overlay definition](../../source/hooks/codex/knowledge-overlay.hooks.json).
+The [shell edit guard definition](../../source/hooks/codex/shell-edit-guard.hooks.json) works the same way.
 Find the script under `source/hooks/` in a Slopsentral checkout.
 Replace its relative path in the command with a quoted absolute path.
 Keep the existing command options and other entries in `hooks.json`.

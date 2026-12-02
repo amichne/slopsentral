@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8f75e48a994d30e1ec4da185401feb0e6b1aa0ea82a66fea399852ae273bdfa7",
+  "pageVersion": "sha256:b45f52011553e9e5d0fb8c97779700d3c4f6d03a702d12b99d29866fc73c168a",
   "claims": [
     {
       "id": "claim_468cefd833044a5fb8a8fba715593e3a",
@@ -31,12 +31,8 @@
       "statement": "Amp registers skills and turn-start instructions but does not execute referenced hooks, agents, or MCP configuration or support workflow profiles.",
       "evidence": [
         {
-          "resource": "repo://tools/projection/Amp.pkl#L15-L23",
-          "version": "repo-lines-v1:sha256:ff71dd1495b105db1b05f8355f964728cd78c084b8df0c64ac665f320b1fb067:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRmYTU2OWU1YjU5ZDY1OGZkNjVlYmQyNmJmZmNiOWMzNmFjMjJiZDI1MzkwMmFmNjA4ZGIwNmM0ZjY0MmIzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNmZTQ2MDdmZGI0NzJiZTIyODhkNTg5ZGVhMzZjYjE1NTQ2MjIxNDU1NTg1MGIxNzUwMjc4OTc2ODJhYjMzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzQ5YTNkMDAwNTIyNmE2MjZjOWI0YTljMDExODg4MTllMDc0ZDQxNTYxYzUxMDRjNGIwMDRmNmMzZGZjODI3OSJ9"
-        },
-        {
-          "resource": "repo://tools/projection/Amp.pkl#L55-L68",
-          "version": "repo-lines-v1:sha256:238361aaa80f4c7f3fd0d55dbdc1d3949d50ded2187dd88edeab71921ee4cb70:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiY2YwYTU0YjM5ZGJiMDFmYTc5ZWY2NDljNjdiZjA5NzQwOTE3MThjZDQxNzQ1NGViYWQ3Njg2OTFlN2U1MzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmZTM0NTA0MTgyODMxNTE1ZmQ0OTdkNTQxZTEzY2I0MGJmNTE2YzU4MzRlMjI5NjdkZTQ2YTBkM2QxMWQ4MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkN2Y2ZDlmYWNmOWMzMDc2ZGRjMGQ3ZDU5NzgxYTMyNGIyZGVkZTU2M2EyOWFhMmJjZjA3YjBjZWU0YTI4MTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkOTBhNTJkYmIyMTRkNDI0NzkwNzg3YzliMDQ0MTBkNjA1NzNjN2I5N2YxNWI2MDUzNTY5YjBjZGRhYWExYmQifQ"
+          "resource": "repo://tools/projection/Amp.pkl",
+          "version": "repo-file-v1:sha256:63df3037cfe28b7f16228cebf6b6a29c9523496b023eb4dd30a5b7ead8262bf3"
         }
       ]
     },
@@ -45,7 +41,7 @@
       "statement": "The Pi bootstrap needs no system Python or uv: after release qualification it provisions pinned private CPython with a checksum-verified temporary uv tool, removes that setup tool, and activates configuration only after runtime preparation succeeds; managed hooks invoke the private interpreter directly.",
       "evidence": [
         {
-          "resource": "repo://source/hooks/pi/adapter.ts#L60-L88",
+          "resource": "repo://source/hooks/pi/adapter.ts#L62-L90",
           "version": "repo-lines-v1:sha256:145309ff8edc9fc14b49cf31b77f618a6efc1ddb7d0395bdc5f35a1d22360ad8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMThiYjg3ZjdjNjU1NzBkZmZmNDM1Y2FlZmNjZTZhZDkzMmJkNDRkYmYyODY5MTA0ZTFjMjI3OTYwNTBhYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiYjkwNTAwZDQ4ODkzOTBlMDI0YzE1MjBmNDE5YWFlNDdjNWNkMWJiZDg4MTBkOGFhOGYyMmRmMDEwMWE0NDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiOWMwOWNhMGU0NDU3OGJiNTllYjg1NzBhY2UxOWFkOTYwYzQ5NGM5MzZiNjYyYzg2ZmE1M2IxNDVlMmZkNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExODkyZDk2YzMzZTUxMzUwYjJhYmZjNzAxODYyY2ViOGI0ZjA2YjUxMTQwYjVmMTdkYjUzOTYxOTRhZmI1YzEifQ"
         },
         {
@@ -73,11 +69,11 @@
       "statement": "The Slopsentral command manages Amp as guarded links to release bundles and preserves foreign directories or changed installed bytes.",
       "evidence": [
         {
-          "resource": "repo://tools/slopsentral.py#L667-L701",
+          "resource": "repo://tools/slopsentral.py#L956-L990",
           "version": "repo-lines-v1:sha256:5a46bcfb010e6d81c31e677dd915dd1dc38b220dd8e45902202447e8a4de22f5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTYwMGE3M2QyZTAyZjM1MmI5MGZlZjFkOGQ2MzgxMWJhNGE4ZWUwYzFiZWFhN2FlNDY1OGYzNmFhMmUxOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlNTViNGQ3ZjliZjIyZjQzMzQ5YmE3MWNkYTMwMTk2YTQ4YjRlNTczMjM3MmM3YTBkOTdlYmQ0ZjZmNzQ3NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0OWFlNGE1NjNjNGNiMmMzOWNjNjg3NzkwMzM0N2RhZGFmMmMxODM3YTI1NGFjZDMyZjIwYTFiNmExZTcxNzQifQ"
         },
         {
-          "resource": "repo://tools/slopsentral.py#L731-L801",
+          "resource": "repo://tools/slopsentral.py#L1020-L1090",
           "version": "repo-lines-v1:sha256:d55c4ac67a228f14b4c0b89a3fe262bb6d74500efc396a78999e45a2515836e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjI2MTJjYmQ0MzVkZmIxMTk3ZGZlOGYwYmM4Mzk2ZDEzMGU1OGU0MjIzNDI2MTE3NGFhYjI3MzMyM2E4ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyOWVmNTE1MmM0YzYxNWMxOGZiNTZlYTI4MTg0OWI0YWU2MDk3YzMxOTk3YWNjYjFkNTAyYzFhNTgwNjI4NWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxYmIwZmJiMGQyNGRhZTBkZTRlOTAyM2YzODFhZjkyNTg5M2E0YjZhMmNhMTFmYjRlN2ExOWE4NjFiMDU2YTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NjhjNTVlYmU5OWEyY2RmMjU3ZTVkYzA2MDlmMWY3ODBiZDQzM2JjODQxOTE1MzZiMDFjMWNkZWRhZGZjMjUifQ"
         }
       ]
@@ -87,7 +83,7 @@
       "statement": "Personal and project Pi installations share a runtime under the user’s private home; setup rejects runtime storage inside the project, and the adapter does not use project-provided runtime receipts.",
       "evidence": [
         {
-          "resource": "repo://source/hooks/pi/adapter.ts#L16-L42",
+          "resource": "repo://source/hooks/pi/adapter.ts#L18-L44",
           "version": "repo-lines-v1:sha256:72ae1edd6d81803af63aaa0603ebf90dabdef98172accab0e348b2d14067a2b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYWE4MDYwYWM3YmM3OTdmZWU4NDE4YmYwNzE1ZjU3OWIxNDMyMjk5MWI2YjFmNGZjNDNlN2Y5NTdhMzQwYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1OTQzYjVkMmE0NjEyY2QyYzg4MWIzZmYwMTBhNTBkNWQ2MDNkNjRhMWQ4MWIxNDU1MzQ4MTI0OWZjYWM4ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZGE3MzQzNzRiOWY3ODUwMzcyMjFhODk2NmUwMjQ0MTdhOGM3ZWFlZTQ1NGU4NGMxNjUzNDExZjI1YzZlZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwNDVjZWNlZTU2OTcyZmQ2MWMyMWUyMjQ3MzdkNDI3NjMyYjYyMzI0MDNiNWFhMjAwMTQzNWMwYTg2NjYzYTQifQ"
         },
         {
@@ -99,6 +95,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-25T20:41:04.632Z"
+    "at": "2026-12-02T19:13:22.521Z"
   }
 }

@@ -50,7 +50,7 @@ def test_claude_publication_requires_catalog_and_plugins(tmp_path: Path) -> None
     catalog = tmp_path / ".claude-plugin"
     catalog.mkdir()
     _ = (catalog / "marketplace.json").write_text("{}")
-    _ = (catalog / "marketplace-lock.json").write_text("{}")
+    _ = (catalog / "xchg-lock.json").write_text("{}")
     plugin = tmp_path / "plugins/example/.claude-plugin"
     plugin.mkdir(parents=True)
     parsed = parse(["harness", str(tmp_path), "harness/claude", "main", "a" * 40])

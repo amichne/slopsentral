@@ -39,8 +39,9 @@ Pi's review prompts use the current session and model.
 
 ## Instructions and concepts
 
-`source/instructions/` owns the policies that standalone context hooks can supply to a host.
-No plugin composes a context hook, so no instruction text is always on.
+`source/instructions/` owns the policies that context hooks supply to a host.
+Software Engineering keeps [agent conduct](https://github.com/amichne/slopsentral/blob/main/source/instructions/agent-conduct.md) always on;
+the other instructions load only through standalone hooks.
 Skills own the engineering rules and load only when their task applies.
 
 `source/concepts/` contains reusable semantic guidance.

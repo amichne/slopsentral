@@ -542,6 +542,15 @@
       },
       "path": "instructions/api-contract-design.md",
       "name": "api-contract-design"
+    },
+    {
+      "type": "INSTRUCTION",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "instructions/agent-conduct.md",
+      "name": "agent-conduct"
     }
   ],
   "hooks": [
@@ -643,6 +652,24 @@
       },
       "path": "hooks/api-contracts-context.hook.json",
       "name": "api-contracts-context"
+    },
+    {
+      "type": "HOOK",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "hooks/agent-conduct-context.hook.json",
+      "name": "agent-conduct-context"
+    },
+    {
+      "type": "HOOK",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "hooks/shell-edit-guard.hook.json",
+      "name": "shell-edit-guard"
     },
     {
       "type": "HOOK",

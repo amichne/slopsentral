@@ -1,0 +1,124 @@
+"""Shell edit guard: deny in-place rewrites of repository files, allow temporary writes.
+
+Each case reproduces a command shape observed in agent sessions. The allowed cases
+were all denied by the guard's predecessor, which could not follow variables, `cd`,
+or the host's working directory.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import subprocess
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+HOOK = Path(__file__).resolve().parents[2] / "source/hooks/shell-edit-guard.py"
+_loader = SourceFileLoader("shell_edit_guard", str(HOOK))
+_spec = importlib.util.spec_from_loader(_loader.name, _loader)
+assert _spec is not None
+guard = importlib.util.module_from_spec(_spec)
+sys.modules[_loader.name] = guard
+_loader.exec_module(guard)
+
+REPO = "/work/repo"
+HOME = "/home/agent"
+SCRATCH = "/private/tmp/agent/scratchpad"
+
+ALLOWED = {
+    "variable-scratch": f"S={SCRATCH}; mkdir -p $S; gh api runs/1/logs > $S/run.log",
+    "braced-variable": f"S={SCRATCH}; jq . in.json > ${{S}}/out.json",
+    "quoted-variable": f"S=\"{SCRATCH}\"; cat > $S/note.md <<'EOF'\nbody\nEOF",
+    "loop-variable-under-scratch": f"S={SCRATCH}; for n in 1 2; do gh pr view $n > $S/$n.json; done",
+    "mktemp-variable": "d=$(mktemp -d); git show HEAD:install.sh > $d/install.sh",
+    "mktemp-with-template": "R=$(mktemp -d /tmp/repro.XXXX); cat > $R/settings.gradle.kts <<E\nx\nE",
+    "cd-into-scratch-relative": f"cd {SCRATCH} && cat > notes.md <<'EOF'\nx\nEOF",
+    "cd-dollar-underscore": f"mkdir -p {SCRATCH}/issues && cd $_ && cat > 1.md <<'EOF'\nx\nEOF",
+    "cd-variable": f"W={SCRATCH}/ws; mkdir -p $W && cd $W\ncat > settings.gradle.kts <<'EOF'\nx\nEOF",
+    "nested-variables": f"S={SCRATCH}; D=$S/drift; cd $D/dev; printf 'a' > app.txt",
+    "tmpdir": "jq . a.json > $TMPDIR/a.json",
+    "dev-null": "make check > /dev/null 2>&1",
+    "stderr-dup": "make check 2>&1 | tail -5",
+    "absolute-temp": "git diff > /tmp/change.patch",
+    "pwd-in-temp-cwd": "printf x > $PWD/out.txt",
+    "saved-python-script": (
+        "cat > /tmp/edit.py <<'E'\nfrom pathlib import Path\np = Path('x'); p.write_text('y')\nE\n"
+        "python3 /tmp/edit.py /tmp/wt/file.yml"
+    ),
+    "python-in-temp-cwd": f"cd {SCRATCH} && python3 - <<'EOF'\nopen('probe.py', 'w').write('x')\nEOF",
+    "read-only": "grep -n hooks ~/.claude/settings.json | head",
+    "quoted-arrow": "jq '.items[] | select(.n > 2)' data.json",
+}
+
+DENIED = {
+    "sed-in-place": "sed -i '' 's/a/b/' src/Main.kt",
+    "perl-in-place": "perl -pi -e 's/a/b/' README.md",
+    "relative-redirect": "cat > settings.gradle.kts <<'EOF'\nx\nEOF",
+    "repository-path": "cat > protocol/src/Record.kt <<'EOF'\nx\nEOF",
+    "append-home-file": f"cd {HOME}/.claude/memory && printf '%s\\n' '- x' >> MEMORY.md",
+    "absolute-home": f"echo x > {HOME}/notes.md",
+    "cd-back-to-repo": f"cd {SCRATCH} && ls; cd {REPO} && echo x > go.mod",
+    "tee-relative": "make profile | tee profile.txt",
+    "unknown-variable": "echo x > $OUT/file.txt",
+    "pwd-in-repo": "cat > $PWD/.issue.md <<EOF\nx\nEOF",
+    "python-path-write": "python3 - <<'EOF'\nfrom pathlib import Path\nPath('ship.py').write_text('x')\nEOF",
+    "python-object-write": (
+        f"cd {REPO}/ci && python3 - <<'EOF'\nfrom pathlib import Path\n"
+        "p = Path('ship.py')\ns = p.read_text()\np.write_text(s)\nEOF"
+    ),
+}
+
+
+def decide(command: str, cwd: str = REPO, tool: str = "Bash") -> dict[str, object] | None:
+    event = {"tool_name": tool, "tool_input": {"command": command}, "cwd": cwd}
+    return guard.decide(event, {"HOME": HOME, "TMPDIR": "/var/folders/xy/T/"})
+
+
+@pytest.mark.parametrize("case", sorted(ALLOWED))
+def test_allows_temporary_and_read_only_commands(case: str) -> None:
+    cwd = "/tmp/run" if case == "pwd-in-temp-cwd" else REPO  # noqa: S108 - a path to classify
+    assert decide(ALLOWED[case], cwd) is None
+
+
+@pytest.mark.parametrize("case", sorted(DENIED))
+def test_denies_repository_rewrites(case: str) -> None:
+    decision = decide(DENIED[case])
+    assert decision is not None
+    output = cast("dict[str, object]", decision["hookSpecificOutput"])
+    assert output["permissionDecision"] == "deny"
+    assert "Edit or Write" in str(output["permissionDecisionReason"])
+
+
+def test_relative_redirect_follows_the_host_working_directory() -> None:
+    assert decide("echo x > out.txt", cwd=SCRATCH) is None
+    assert decide("echo x > out.txt", cwd=REPO) is not None
+
+
+def test_reason_names_the_resolved_path() -> None:
+    decision = decide("cd sub && echo x > f.txt")
+    assert decision is not None
+    assert "/work/repo/sub/f.txt" in json.dumps(decision)
+
+
+def test_ignores_other_tools() -> None:
+    assert decide("sed -i s/a/b/ x", tool="Edit") is None
+
+
+def test_script_reads_the_event_from_stdin() -> None:
+    event = {"tool_name": "Bash", "tool_input": {"command": "sed -i s/a/b/ x"}, "cwd": REPO}
+    result = subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps(event),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    quiet = subprocess.run(
+        [sys.executable, str(HOOK)], input="not json", capture_output=True, text=True, check=True
+    )
+    assert quiet.stdout == ""

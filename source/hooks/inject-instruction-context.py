@@ -10,10 +10,16 @@
 # url = "https://pypi.org/simple"
 # default = true
 # ///
-"""Read canonical bundled policy; emit Codex SessionStart context without writes."""
+"""Read canonical bundled policy; emit SessionStart context without writes.
+
+With `--user-instructions`, append the user's private instruction file when it exists:
+`$SLOPSENTRAL_USER_INSTRUCTIONS`, else `$XDG_CONFIG_HOME/slopsentral/instructions.md`
+(default `~/.config/slopsentral/instructions.md`). The file stays outside any package.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 import hashlib
@@ -27,9 +33,14 @@ MAX_EVENT_BYTES = 64 * 1024
 MAX_CONTEXT_BYTES = 8 * 1024
 
 
+MAX_USER_BYTES = 8 * 1024
+USER_HEADING = "## User instructions"
+
+
 class InstructionName(str, Enum):
     KOTLIN_ENGINEERING = "kotlin-engineering"
     API_CONTRACT_DESIGN = "api-contract-design"
+    AGENT_CONDUCT = "agent-conduct"
 
 
 class SessionSource(str, Enum):
@@ -58,6 +69,7 @@ class Failure:
 @dataclass(frozen=True)
 class Selection:
     names: tuple[InstructionName, ...]
+    user: bool = False
 
 
 @dataclass(frozen=True)
@@ -75,9 +87,20 @@ class Policy:
 class Context:
     text: str
     policies: tuple[Policy, ...]
+    user: Path | None = None
+    warning: str | None = None
 
 
 def select(arguments: list[str]) -> Selection | Failure:
+    user = "--user-instructions" in arguments
+    if arguments.count("--user-instructions") > 1:
+        return Failure(FailureCode.INVALID_SELECTION)
+    arguments = [a for a in arguments if a != "--user-instructions"]
+    selection = select_names(arguments)
+    return Selection(selection.names, user) if isinstance(selection, Selection) else selection
+
+
+def select_names(arguments: list[str]) -> Selection | Failure:
     if not arguments or len(arguments) % 2:
         return Failure(FailureCode.INVALID_SELECTION)
     names = []
@@ -149,7 +172,50 @@ def deliver(selection: Selection) -> Context | Failure:
         if isinstance(policy, Failure):
             return policy
         policies.append(policy)
-    return compose(tuple(policies))
+    context = compose(tuple(policies))
+    if isinstance(context, Failure) or not selection.user:
+        return context
+    return with_user_instructions(context, user_instructions_path(os.environ))
+
+
+def user_instructions_path(environ: Mapping[str, str]) -> Path | None:
+    """The private user file: $SLOPSENTRAL_USER_INSTRUCTIONS, else the XDG config location."""
+    explicit = environ.get("SLOPSENTRAL_USER_INSTRUCTIONS")
+    if explicit:
+        return Path(explicit) if Path(explicit).is_absolute() else None
+    config = environ.get("XDG_CONFIG_HOME") or (
+        str(Path(environ["HOME"]) / ".config") if environ.get("HOME") else None
+    )
+    if not config or not Path(config).is_absolute():
+        return None
+    return Path(config) / "slopsentral" / "instructions.md"
+
+
+def with_user_instructions(context: Context, path: Path | None) -> Context:
+    """Append the optional private user file. A missing file adds nothing; a bad one warns."""
+    if path is None or not path.exists():
+        return context
+    reason = None
+    text = ""
+    try:
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_USER_BYTES + 1)
+        if len(raw) > MAX_USER_BYTES:
+            reason = f"larger than {MAX_USER_BYTES} bytes"
+        else:
+            text = raw.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        reason = "not UTF-8 text"
+    except OSError:
+        reason = "unreadable"
+    if reason is not None:
+        # instruction-context.mjs reports the same text for Pi and Amp.
+        warning = f"User instructions at {path} were not delivered: {reason}"
+        return Context(context.text, context.policies, None, warning)
+    if not text:
+        return context
+    combined = f"{context.text}\n\n{USER_HEADING}\n\n{text}"
+    return Context(combined, context.policies, path)
 
 
 def emit(result: Context | Failure) -> None:
@@ -159,9 +225,12 @@ def emit(result: Context | Failure) -> None:
         evidence = {"type": "INSTRUCTION_CONTEXT_FAILED", "code": result.code.value}
     else:
         output = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": result.text}}
+        if result.warning:
+            output["systemMessage"] = result.warning
         evidence = {
             "type": "INSTRUCTION_CONTEXT_EMITTED",
             "instructions": [policy.name.value for policy in result.policies],
+            "userInstructions": None if result.user is None else str(result.user),
             "bytes": len(result.text.encode("utf-8")),
             "sha256": hashlib.sha256(result.text.encode("utf-8")).hexdigest(),
         }
