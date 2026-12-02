@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T21:01:04Z",
+  "generatedAt": "2026-12-02T16:53:20-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -69,7 +69,7 @@
         },
         {
           "name": "pull-request-lifecycle",
-          "sha256": "sha256:9c6891bf8a91077ee91c078d891bc565a5ad12c83b655c888def1f6d437d4fca",
+          "sha256": "sha256:66869f0b2e5f518236c8fa8d3b0651fe6bf9b6f83b4f7400117f9663b580efba",
           "sourcePath": "source/skills/pull-request-lifecycle",
           "targetPath": "skills/pull-request-lifecycle",
           "type": "SKILL"
@@ -209,7 +209,7 @@
         },
         {
           "name": "controlled-technical-writing",
-          "sha256": "sha256:a560ec914c125b77e5609709dc5f7a44bbf5bd68744fea3786711c3a4358dc38",
+          "sha256": "sha256:3ae457d0f8f2088d87d450240b32837eeab22a73322f938f7da4b65418e926b7",
           "sourcePath": "source/skills/controlled-technical-writing",
           "targetPath": "skills/controlled-technical-writing",
           "type": "SKILL"
@@ -223,7 +223,7 @@
         },
         {
           "name": "local-repository-navigation",
-          "sha256": "sha256:7408f7bfb7c820debb185bd6f4c6e11d91012f932adfae7dc34e1f593697e501",
+          "sha256": "sha256:2d62ddeaee9cf299d8daa4ac57ede8abccd54a09756f832eee53261106e07f1e",
           "sourcePath": "source/skills/local-repository-navigation",
           "targetPath": "skills/local-repository-navigation",
           "type": "SKILL"
@@ -251,14 +251,14 @@
       "references": [
         {
           "name": "openapi-contract-rater",
-          "sha256": "sha256:0eeaf76c9091474bcbefb7f330735d14eaa8673adcecdfc61ac929dc31880a13",
+          "sha256": "sha256:d3e2c3f8b9f7554e6ff6b9339c2f305b0cf84eb1d28911c2d9be9bb6c38a8d6f",
           "sourcePath": "source/agents/openapi/openapi-contract-rater.agent.md",
           "targetPath": "agents/openapi-contract-rater.agent.md",
           "type": "AGENT"
         },
         {
           "name": "schema-type-enforcer",
-          "sha256": "sha256:86a69e13d5fbcfec672402e135111a081bd5c39d88a7d474f612f2e7f190178e",
+          "sha256": "sha256:974ddd3536854ee6722896bd16fc04138a6d90b02d52f8e8b09a770628f7a28c",
           "sourcePath": "source/agents/schema-type-enforcer.agent.md",
           "targetPath": "agents/schema-type-enforcer.agent.md",
           "type": "AGENT"
@@ -321,7 +321,7 @@
         },
         {
           "name": "plugin-composition-authoring",
-          "sha256": "sha256:4fcc44c3829ce8bb7acf235ae387d2657e0eedfadedeb54540f3133cf1dc015d",
+          "sha256": "sha256:39c68fcbd96cba5341d073071d6bbe445c87853cd71633dd3aea0f58ce139dbd",
           "sourcePath": "source/skills/plugin-composition-authoring",
           "targetPath": "skills/plugin-composition-authoring",
           "type": "SKILL"
@@ -353,6 +353,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "0cba1b597795d10ea29a4c74f79fe1e553b6718e",
+  "sourceSha": "797c2d9e16dc662dc58e78b87dbec6314f4dbec7",
   "type": "HYDRATED_MARKETPLACE"
 }
