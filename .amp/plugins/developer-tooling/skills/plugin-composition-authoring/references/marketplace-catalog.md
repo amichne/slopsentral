@@ -8,14 +8,15 @@ after source validation passes:
 
 ```sh
 node tools/validate-source-graph.mjs
-python3 tools/project_marketplaces.py --source . --harness codex --out /tmp/slopsentral-codex
-python3 tools/project_marketplaces.py --source . --harness github-copilot --out /tmp/slopsentral-github-copilot
-python3 tools/project_marketplaces.py --source . --harness amp --out /tmp/slopsentral-amp
-python3 tools/xchg_project.py --source . --harness claude --out /tmp/slopsentral-claude
-python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/slopsentral-pi
+out="$(mktemp -d)"
+python3 tools/project_marketplaces.py --source . --harness codex --out "$out/codex"
+python3 tools/project_marketplaces.py --source . --harness github-copilot --out "$out/github-copilot"
+python3 tools/project_marketplaces.py --source . --harness amp --out "$out/amp"
+python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
+python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
 ```
 
-Use fresh output directories. Amp registers skills and turn-start instructions;
+Each output path must not exist yet; set a new `out` for every run. Amp registers skills and turn-start instructions;
 its other primitive kinds remain reference material. Projection is not host
 activation or proof that a model selects a skill.
 
