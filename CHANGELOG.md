@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.28](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.27...slopsentral-v4.0.28) (2026-12-03)
+
+
+### Features
+
+* forbid binding work to one device in agent conduct ([#195](https://github.com/amichne/slopsentral/issues/195)) ([62d6232](https://github.com/amichne/slopsentral/commit/62d62329bc976357a4db213783e0e76fa937aaf6))
+
 ## [4.0.27](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.26...slopsentral-v4.0.27) (2026-12-02)
 
 
