@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.29](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.28...slopsentral-v4.0.29) (2026-12-03)
+
+
+### Features
+
+* deliver type-driven design principles in every session ([#197](https://github.com/amichne/slopsentral/issues/197)) ([f85f115](https://github.com/amichne/slopsentral/commit/f85f115e88883b938ab6349c410b108b8bc22c6f))
+
 ## [4.0.28](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.27...slopsentral-v4.0.28) (2026-12-03)
 
 
