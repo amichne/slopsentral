@@ -24,6 +24,7 @@ Design proof-preserving boundaries and implement, verify, and deliver software w
 ## Instruction Primitives
 
 - `agent-conduct`: `instructions/agent-conduct.md` (source: `source/instructions/agent-conduct.md`)
+- `type-driven-design`: `instructions/type-driven-design.md` (source: `source/instructions/type-driven-design.md`)
 
 ## Skill Primitives
 

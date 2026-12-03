@@ -41,6 +41,7 @@ class InstructionName(str, Enum):
     KOTLIN_ENGINEERING = "kotlin-engineering"
     API_CONTRACT_DESIGN = "api-contract-design"
     AGENT_CONDUCT = "agent-conduct"
+    TYPE_DRIVEN_DESIGN = "type-driven-design"
 
 
 class SessionSource(str, Enum):
