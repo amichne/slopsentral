@@ -26,7 +26,9 @@ Keep shell only where the parent shell owns state or a host needs a launcher.
    and assertions. Extend a suitable command; add one only when no current
    interface meets the requested contract.
 2. Name the primary task, input contract, effects, finite failures, and protected invariant.
-3. Design the smallest supported composable operation.
+3. Group steps that always run together before the next decision. Return the
+   facts the caller needs in one operation. Keep independent reads composable
+   and stop before a judgment or a separately authorized write.
 4. Define stdout, stderr, exit codes, and empty results before implementation;
    pagination and output schemas when exposed.
 5. Make external writes explicit, scoped, and reviewable through available draft

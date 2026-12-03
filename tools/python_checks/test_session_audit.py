@@ -429,3 +429,114 @@ def test_claude_rejects_combined_conversations(tmp_path: Path) -> None:
     assert rejected.returncode != 0
     assert "multiple Claude session IDs" in rejected.stderr
     assert rejected.stdout == ""
+
+
+def test_sample_limits_each_source_and_keeps_bodies_private(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "private logs & exports"
+    for key in ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "PI_CODING_AGENT_DIR"):
+        monkeypatch.setenv(key, str(root / key))
+    claude = root / "CLAUDE_CONFIG_DIR/projects/repo"
+    pi = root / "PI_CODING_AGENT_DIR/sessions"
+    claude.mkdir(parents=True)
+    pi.mkdir(parents=True)
+    first = "01234567-1234-4000-8000-0123456789ab"
+    second = "01234567-1234-4000-8000-0123456789ac"
+    old = pi / f"{first}.jsonl"
+    _ = write_log(old, {"type": "ignored"})
+    os.utime(old, (1, 1))
+    _ = write_log(
+        pi / f"{second}.jsonl",
+        {"type": "session", "version": 1, "id": second},
+        {"type": "message", "message": {"role": "user", "content": "private question"}},
+    )
+    _ = write_log(
+        claude / f"{first}.jsonl",
+        {
+            "type": "assistant",
+            "sessionId": first,
+            "message": {
+                "role": "assistant",
+                "content": [
+                    {"type": "tool_use", "name": "Read", "id": "a", "input": {"path": "private"}},
+                    {"type": "tool_use", "name": "Read", "id": "b", "input": {"path": "private"}},
+                    {"type": "tool_use", "name": "Read", "id": "c", "input": {"path": "other"}},
+                ],
+            },
+        },
+        {
+            "type": "user",
+            "sessionId": first,
+            "message": {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "a",
+                        "is_error": True,
+                        "content": "private",
+                    },
+                    {"type": "tool_result", "tool_use_id": "b", "content": "private"},
+                ],
+            },
+        },
+    )
+    sample = invoke("sample", "--per-source", "1")
+    assert sample.returncode == 0, sample.stderr
+    assert "private" not in sample.stdout
+    report = json.loads(sample.stdout)
+    assert report["success"] is True
+    assert report["sources"]["codex"] == []
+    assert [row["sessionId"] for row in report["sources"]["pi"]] == [second]
+    assert report["sources"]["pi"][0]["userMessages"] == 1
+    assert report["sources"]["claude"] == [
+        {
+            "sessionId": first,
+            "userMessages": 0,
+            "incompleteLine": None,
+            "calls": 3,
+            "ok": 0,
+            "error": 1,
+            "unknown": 1,
+            "missing": 1,
+            "repeatedCalls": 1,
+        }
+    ]
+
+    partial = invoke("sample", "--source", "pi", "--per-source", "2")
+    assert partial.returncode == 1
+    assert "private" not in partial.stdout
+    failure = json.loads(partial.stdout)
+    assert failure["success"] is False
+    assert failure["error"]["message"]
+    assert list(failure["sources"]) == ["pi"]
+    assert failure["sources"]["pi"][0]["sessionId"] == second
+    assert failure["sources"]["pi"][1]["sessionId"] == first
+    assert failure["sources"]["pi"][1]["readError"]
+    assert invoke("sample", "--per-source", "0").returncode == 2
+
+
+def test_sample_uses_newest_copy_and_rejects_a_different_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path))
+    archive = tmp_path / "archived_sessions"
+    current = tmp_path / "sessions"
+    archive.mkdir()
+    current.mkdir()
+    first = "01234567-1234-4000-8000-0123456789ab"
+    second = "01234567-1234-4000-8000-0123456789ac"
+    header: dict[str, object] = {"type": "session_meta", "payload": {"id": first}}
+    older = archive / f"rollout-{first}.jsonl"
+    _ = write_log(older, {"type": "ignored"})
+    os.utime(older, (1, 1))
+    _ = write_log(current / f"rollout-{first}.jsonl", header)
+    _ = write_log(current / f"rollout-{second}.jsonl", header)
+    sample = invoke("sample", "--source", "codex")
+    assert sample.returncode == 1
+    rows = json.loads(sample.stdout)["sources"]["codex"]
+    assert len(rows) == 2
+    by_id = {row["sessionId"]: row for row in rows}
+    assert by_id[first]["calls"] == 0
+    assert by_id[second] == {"sessionId": second, "readError": "identity_mismatch"}

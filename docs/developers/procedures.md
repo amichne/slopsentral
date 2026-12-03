@@ -16,10 +16,22 @@ A skill must remain useful without plugin text or automatic context hooks.
 [Skill Primitive Authoring](../../source/skills/skill-primitive-authoring/SKILL.md) owns the authoring procedure.
 [Model Instruction Design](../../source/skills/model-instruction-design/SKILL.md) defines behavior contracts for prompts, agent guidance, task briefs, and tool descriptions.
 Model Instruction Design keeps existing authority, distinguishes evidence from hypotheses, and ties claims to the interface that the assessment exercises.
-Its [provenance](../../source/skills/model-instruction-design/references/provenance.md) records the Amp source and local design choices.
+Its [provenance](../../source/skills/model-instruction-design/references/provenance.md) records the Amp and Erk sources and local design choices.
 [Promptfoo Eval Construction](../../source/skills/promptfoo-eval-construction/SKILL.md) turns review examples into scored cases.
 Developer Tooling distributes these three skills.
 The [source graph guidance](../../guidance/source-graph.md#skills) defines local conventions.
+
+### Choose between prose and a script
+
+Find the first step where two informed people could reasonably choose different actions.
+Give the agent the evidence, authority, and tradeoffs for that decision.
+Use a tested command for the mechanical work that supplies the evidence.
+If an existing read returns the facts directly, call it once.
+
+For example, [session sampling](../session-audit.md#sample-conversations-for-a-decision-case)
+selects recent files, matches tool results to calls, and counts repeats.
+The agent reads the surrounding turns to decide whether a retry served a purpose.
+An operation that also deleted repeated sessions would cross a separate permission boundary.
 
 ## Agents
 

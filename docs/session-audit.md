@@ -86,16 +86,22 @@ If a final line is incomplete, the output reports its number in `incompleteLine`
 
 ## Sample conversations for a decision case
 
-Start with summaries from each host. This example reads the five most recently modified files per host.
+Start with up to five recent sessions per host.
 
 ```sh
-for host in claude pi codex; do
-  slopsentral audit sessions --source "$host" --limit 5 |
-    jq -r '.sessions[].path' |
-    while IFS= read -r session_file; do slopsentral audit history "$session_file"; done
-done
+slopsentral audit sample --per-source 5
 ```
 
+Use `--source claude`, `--source pi`, or `--source codex` to narrow the sample.
+The command takes the newest file by modification time for each session ID within a host.
+The JSON result groups rows by host under `sources`. A host with no files has an empty list.
+Each row includes the session ID, user message count, tool outcomes, and any incomplete final line.
+`repeatedCalls` counts calls after the first with the same tool name and recorded input in that session.
+The report omits paths, arguments, and message bodies.
+
+If a file cannot be read or its identity disagrees with the listing, its row has a `readError`.
+The command keeps the other rows, returns `success: false`, and exits with status 1.
+Use `history` to inspect a selected session locally.
 Check message timestamps before assigning a session to a date range.
 Copies and resumed sessions can repeat earlier turns. Count shared examples once.
 Inspect the request, the tool result, and the next action locally before calling a retry unnecessary.

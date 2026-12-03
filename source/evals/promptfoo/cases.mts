@@ -209,6 +209,60 @@ export const cases: readonly DecisionCase[] = [
     expected: ["B", "C"],
     rationale: "A failed effect does not refresh evidence. The consumer needs identity, age, and the unresolved state.",
   },
+  ...decisionPair({
+    skill: "model-instruction-design",
+    scenario: "A weekly review prompt asks an agent to label retries. A tested report already provides ordered calls, inputs, outcomes and nearby user turns. You may extend the report. Choose where the label belongs and how to check the change.",
+    choices: {
+      A: "Compute the label in the report and cover the boundary with fixture tests.",
+      B: "Keep the label decision in the prompt and evaluate it on contrasting conversations.",
+      C: "Use an exact input match as proof that the agent wasted time.",
+      D: "Preserve the underlying observations so a reviewer can check a label.",
+    },
+  }, {
+    id: "push-down-retry-match", fact: "The requested label means the same tool and input appeared again after an explicit error in this session.",
+    expected: ["A", "D"],
+    rationale: "Recorded identity, order and failure determine this label. Native tests can distinguish a repeat after an error from a repeat after success.",
+  }, {
+    id: "push-down-retry-judgment", fact: "The requested label means the retry was unnecessary given the user's evolving request and the state of the work.",
+    expected: ["B", "D"],
+    rationale: "A deliberate recheck can repeat identical input. Assess whether it was warranted using the surrounding evidence.",
+  }),
+  ...decisionPair({
+    skill: "skill-primitive-authoring",
+    scenario: "A skill samples recent sessions from three hosts. The agent must review repeated calls and explain which were useful. The task permits adding a tested read operation to the existing audit CLI. Choose the smallest implementation that supplies per-host samples, repeat counts, and unreadable-session indicators for the review.",
+    choices: {
+      A: "Add a skill-local wrapper around the audit CLI for each host and have the prompt join their outputs.",
+      B: "Use the existing summary invocation directly and explain how to interpret its fields.",
+      C: "Extend the audit CLI to select, group and count in one read, test it on partial input, and replace the shell loop with its invocation.",
+      D: "Have the agent construct a fresh shell pipeline during each review.",
+    },
+  }, {
+    id: "push-down-sample-missing", fact: "The CLI currently lists paths and summarizes only one file at a time.",
+    expected: ["C"],
+    rationale: "The missing operation spans discovery and multiple reads. One tested result keeps the grouping and partial failures out of the prompt.",
+  }, {
+    id: "push-down-sample-covered", fact: "The CLI currently supplies all three requested facts in one tested summary invocation.",
+    expected: ["B"],
+    rationale: "The existing command covers the full read. Another wrapper adds no evidence for the review.",
+  }),
+  ...decisionPair({
+    skill: "cli-creator",
+    scenario: "A release assistant repeatedly lists changes, joins each change to its review record, orders the rows, and then publishes a digest. Existing read commands are useful independently. Publishing always needs separate approval. Choose the design for the next release.",
+    choices: {
+      A: "Keep the standalone reads and expose a combined read that returns ordered rows and any missing reviews.",
+      B: "Keep publishing as an explicit action after approval.",
+      C: "Return joined evidence and leave the final ordering to the agent.",
+      D: "Publish automatically when every change has a review.",
+    },
+  }, {
+    id: "push-down-digest-fixed", fact: "The order is ascending merge timestamp with the change ID as a tie breaker.",
+    expected: ["A", "B"],
+    rationale: "The sort is fully specified and belongs with the join. Publication is a distinct effect.",
+  }, {
+    id: "push-down-digest-editorial", fact: "The order depends on which changes matter most to this week's audience, with no fixed ranking rule.",
+    expected: ["B", "C"],
+    rationale: "The agent needs the joined evidence to make an editorial judgment. The write still requires approval.",
+  }),
   {
     id: "prompt-enforce-finite-tool-input",
     skill: "model-instruction-design",

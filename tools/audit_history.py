@@ -581,16 +581,13 @@ def name_tools(events: Iterable[Event]) -> Iterator[Event]:
             yield event
 
 
-def summary(history: History, events: tuple[Event, ...]) -> Record:
+def tool_counts(events: tuple[Event, ...]) -> dict[str, Counter[str]]:
     tools: dict[str, Counter[str]] = defaultdict(Counter)
     results = {
         identifier: event.facts.get("outcome")
         for event in events
         if event.kind == "tool_result" and (identifier := string(event.facts.get("callId")))
     }
-    total: Counter[str] = Counter()
-    scope = None
-    cost = None
     for event in events:
         if event.kind == "tool_call":
             name = string(event.facts.get("tool")) or "(unnamed)"
@@ -598,6 +595,39 @@ def summary(history: History, events: tuple[Event, ...]) -> Record:
             state = results.get(identifier, "missing") if identifier else "missing"
             tools[name]["calls"] += 1
             tools[name][string(state) or "unknown"] += 1
+    return tools
+
+
+def sample_counts(history: History) -> Record:
+    totals: Counter[str] = Counter()
+    for counts in tool_counts(history.events).values():
+        totals.update(counts)
+    messages = 0
+    repeated = 0
+    seen: set[tuple[str, str]] = set()
+    for event in history.events:
+        if event.kind == "message" and event.facts.get("role") == "user":
+            messages += 1
+        if event.kind == "tool_call" and event.details:
+            name = string(event.facts.get("tool"))
+            if name:
+                key = (name, json.dumps(event.details, sort_keys=True))
+                repeated += int(key in seen)
+                seen.add(key)
+    return {
+        "userMessages": messages,
+        "incompleteLine": history.incomplete_line,
+        "repeatedCalls": repeated,
+        **{key: totals[key] for key in ("calls", "ok", "error", "unknown", "missing")},
+    }
+
+
+def summary(history: History, events: tuple[Event, ...]) -> Record:
+    tools = tool_counts(events)
+    total: Counter[str] = Counter()
+    scope = None
+    cost = None
+    for event in events:
         if event.kind == "usage":
             scope = event.facts.get("scope")
             tokens = {
