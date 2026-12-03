@@ -339,3 +339,93 @@ def test_codex_exec_nested_process_results(
     assert report.returncode == 0, report.stderr
     assert json.loads(report.stdout)["tools"]["exec"][expected] == 1
     assert "child says" not in report.stdout
+
+
+def test_claude_discovery_and_history(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    home = tmp_path / "Claude & logs"
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home))
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "pi"))
+    project = home / "projects" / "repo"
+    session = "01234567-1234-4000-8000-0123456789ab"
+    nested = project / session / "subagents"
+    nested.mkdir(parents=True)
+    _ = write_log(nested / f"agent-{session}.jsonl", {"type": "ignored"})
+
+    def entry(role: str, content: object, **flags: object) -> dict[str, object]:
+        return {
+            "type": role,
+            "sessionId": session,
+            "message": {"role": role, "content": content},
+            **flags,
+        }
+
+    path = write_log(
+        project / f"{session}.jsonl",
+        {"type": "last-prompt", "lastPrompt": "private mirror"},
+        entry("user", "private request"),
+        entry("user", "system reminder", promptSource="system"),
+        entry("user", "private summary", isCompactSummary=True),
+        entry("user", "private injection", isMeta=True),
+        entry("assistant", "nested response", isSidechain=True),
+        entry(
+            "assistant",
+            [
+                {"type": "thinking", "thinking": "private reasoning"},
+                {"type": "text", "text": "checking"},
+                {"type": "tool_use", "id": "a", "name": "Read", "input": {"path": "private"}},
+                {"type": "tool_use", "id": "b", "name": "Read"},
+                {"type": "tool_use", "id": "c", "name": "Read"},
+                {"type": "tool_use", "id": "d", "name": "Read"},
+            ],
+        ),
+        entry(
+            "user",
+            [
+                {"type": "tool_result", "tool_use_id": "b", "is_error": True, "content": "failed"},
+                {
+                    "type": "tool_result",
+                    "tool_use_id": "a",
+                    "is_error": False,
+                    "content": [
+                        {"type": "text", "text": "private result"},
+                        {"type": "image", "data": "binary"},
+                    ],
+                },
+                {"type": "tool_result", "tool_use_id": "c", "content": "looks successful"},
+            ],
+        ),
+    )
+    listed = invoke("sessions", "--source", "claude")
+    assert listed.returncode == 0, listed.stderr
+    assert [row["path"] for row in json.loads(listed.stdout)["sessions"]] == [path]
+    report = invoke("history", session)
+    assert report.returncode == 0, report.stderr
+    assert "private" not in report.stdout
+    data = json.loads(report.stdout)
+    assert (data["source"], data["sessionId"]) == ("claude", session)
+    assert data["tools"] == {"Read": {"calls": 4, "ok": 1, "error": 1, "unknown": 1, "missing": 1}}
+    messages = invoke("history", path, "--view", "messages", "--details")
+    assert [e["text"] for e in json.loads(messages.stdout)["events"]] == [
+        "private request",
+        "checking",
+    ]
+    tools = invoke("history", path, "--view", "tools", "--details")
+    events = json.loads(tools.stdout)["events"]
+    assert events[0]["arguments"] == {"path": "private"}
+    assert (events[5]["tool"], events[5]["text"]) == ("Read", "private result")
+    assert "binary" not in tools.stdout
+    assert "private reasoning" not in tools.stdout
+    assert "--leaf applies to Pi sessions" in invoke("history", path, "--leaf", "a").stderr
+
+
+def test_claude_rejects_combined_conversations(tmp_path: Path) -> None:
+    messages: list[dict[str, object]] = [
+        {"type": "user", "sessionId": session, "message": {"role": "user", "content": "hi"}}
+        for session in ("one", "two")
+    ]
+    path = write_log(tmp_path / "combined.jsonl", *messages)
+    rejected = invoke("history", path)
+    assert rejected.returncode != 0
+    assert "multiple Claude session IDs" in rejected.stderr
+    assert rejected.stdout == ""

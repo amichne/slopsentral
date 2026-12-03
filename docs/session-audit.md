@@ -1,6 +1,6 @@
-# Audit Pi and Codex sessions
+# Audit Pi, Claude Code, and Codex sessions
 
-Use `slopsentral audit` to start a focused Pi session and examine local Pi or Codex history.
+Use `slopsentral audit` to start a focused Pi session or examine local Pi, Claude Code, and Codex history.
 Use the [Promptfoo suites](skill-evals.md) for scored decisions and execution cases.
 
 ## Start a Pi session
@@ -54,6 +54,7 @@ The files can contain private prompts and tool output.
 
 ```sh
 slopsentral audit sessions --source codex --limit 5
+slopsentral audit sessions --source claude --limit 5
 slopsentral audit sessions --source pi --limit 5
 slopsentral audit history "$run" --view context
 slopsentral audit history "$run" --view tools --details |
@@ -65,6 +66,13 @@ The command reads local Codex archives with `zstd` when the files use Zstandard 
 Use `--leaf` with a Pi entry ID to examine a branch.
 Pi defaults to the branch that ends at the last persisted entry.
 
+For Claude Code, the command lists top-level session files under `~/.claude/projects`.
+Set `CLAUDE_CONFIG_DIR` to select another configuration directory.
+The reader follows file order and skips records marked `isSidechain`, metadata prompts, and system reminders.
+It records compaction as a context event and matches tool results to calls by ID.
+A result without an explicit `is_error` flag has an unknown outcome.
+The reader rejects files that mix conversation IDs. It omits Claude token totals.
+
 The summary reports event counts, tool outcomes, and token usage.
 It covers calls recorded in the transcript.
 Codex process receipts contribute their explicit exit status.
@@ -75,6 +83,23 @@ Use `--details` to include selected bodies. Reasoning and binary blocks stay in 
 Use `--after-line` with the returned `nextAfterLine` for the next page.
 A page can exceed its limit when one source line produces several events.
 If a final line is incomplete, the output reports its number in `incompleteLine`.
+
+## Sample conversations for a decision case
+
+Start with summaries from each host. This example reads the five most recently modified files per host.
+
+```sh
+for host in claude pi codex; do
+  slopsentral audit sessions --source "$host" --limit 5 |
+    jq -r '.sessions[].path' |
+    while IFS= read -r session_file; do slopsentral audit history "$session_file"; done
+done
+```
+
+Check message timestamps before assigning a session to a date range.
+Copies and resumed sessions can repeat earlier turns. Count shared examples once.
+Inspect the request, the tool result, and the next action locally before calling a retry unnecessary.
+Keep raw messages and paths private. Write a synthetic [decision case](skill-evals.md#add-a-decision-regression) that changes the decisive fact.
 
 ## Examine history from Pi
 

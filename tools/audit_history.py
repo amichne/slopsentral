@@ -1,4 +1,4 @@
-"""Read native Pi and Codex session evidence."""
+"""Read native Pi, Claude Code, and Codex session evidence."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ type Kind = Literal["message", "tool_call", "tool_result", "usage", "context", "
 class Source(StrEnum):
     PI = "pi"
     CODEX = "codex"
+    CLAUDE = "claude"
 
 
 class HistoryError(ValueError):
@@ -139,20 +140,77 @@ def load_history(path: Path, leaf: str | None = None) -> History:
                     tuple(pi_events(pi_branch(rows[1:], header.get("version", 1), leaf))),
                     incomplete_line,
                 )
-            case "session_meta" if leaf is None:
+            case _ if leaf is not None:
+                msg = "--leaf applies to Pi sessions"
+                raise HistoryError(msg)
+            case "session_meta":
                 return History(
                     Source.CODEX,
                     identity(obj(header.get("payload"))),
                     tuple(codex_events(rows[1:])),
                     incomplete_line,
                 )
-            case "session_meta":
-                msg = "--leaf applies to Pi sessions"
-                raise HistoryError(msg)
             case _:
-                pass
+                return claude_history(rows, incomplete_line)
     msg = "unsupported session header"
     raise HistoryError(msg)
+
+
+def claude_history(rows: list[Row], incomplete_line: int | None) -> History:
+    # Claude can prepend metadata and mirror the last prompt before the first message.
+    session = None
+    events: list[Event] = []
+    for line, entry in rows:
+        role = entry.get("type")
+        message = obj(entry.get("message"))
+        if (
+            role not in ("user", "assistant")
+            or message.get("role") != role
+            or entry.get("isSidechain")
+        ):
+            continue
+        identifier = string(entry.get("sessionId"))
+        if not identifier:
+            msg = f"missing Claude session ID at line {line}"
+            raise HistoryError(msg)
+        if session is not None and identifier != session:
+            msg = "multiple Claude session IDs in one file"
+            raise HistoryError(msg)
+        session = identifier
+        facts = select(entry, timestamp="timestamp", entryId="uuid")
+        if entry.get("isCompactSummary"):
+            events.append(Event(line, "context", {**facts, "change": "compaction"}))
+        elif not entry.get("isMeta") and entry.get("promptSource") != "system":
+            events.extend(claude_message_events(line, facts, role, message.get("content")))
+    if session is None:
+        msg = "unsupported session header"
+        raise HistoryError(msg)
+    return History(Source.CLAUDE, session, tuple(events), incomplete_line)
+
+
+def claude_message_events(line: int, facts: Record, role: str, content: Json) -> Iterator[Event]:
+    if text := texts(content):
+        yield message_event(line, facts, role, text)
+    for item in items(content):
+        block = obj(item)
+        if role == "assistant" and block.get("type") == "tool_use":
+            yield Event(
+                line,
+                "tool_call",
+                {**facts, **select(block, tool="name", callId="id")},
+                select(block, arguments="input"),
+            )
+        if role == "user" and block.get("type") == "tool_result":
+            yield Event(
+                line,
+                "tool_result",
+                {
+                    **facts,
+                    **select(block, callId="tool_use_id"),
+                    "outcome": outcome(block.get("is_error"), error_flag=True),
+                },
+                {"text": "\n".join(texts(block.get("content")))},
+            )
 
 
 def identity(header: Record) -> str:

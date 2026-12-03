@@ -1,4 +1,4 @@
-"""Start focused Pi sessions and inspect Pi or Codex history."""
+"""Start focused Pi sessions and inspect Pi, Claude Code, or Codex history."""
 
 from __future__ import annotations
 
@@ -50,20 +50,22 @@ def agent_home() -> Path:
 
 def discover(source: str = "all") -> list[SessionFile]:
     codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
+    claude_home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
     roots = (
-        (Source.PI, agent_home() / "sessions", "*.jsonl"),
-        (Source.CODEX, codex_home / "sessions", "rollout-*.jsonl*"),
-        (Source.CODEX, codex_home / "archived_sessions", "rollout-*.jsonl*"),
+        (Source.PI, agent_home() / "sessions", "**/*.jsonl"),
+        (Source.CODEX, codex_home / "sessions", "**/rollout-*.jsonl*"),
+        (Source.CODEX, codex_home / "archived_sessions", "**/rollout-*.jsonl*"),
+        (Source.CLAUDE, claude_home / "projects", "*/*.jsonl"),
     )
     found: list[SessionFile] = []
     for host, root, pattern in roots:
         if source not in ("all", host):
             continue
-        for path in root.rglob(pattern):
+        for path in root.glob(pattern):
             if not path.name.endswith((".jsonl", ".jsonl.zst")):
                 continue
             stem = path.name.removesuffix(".zst").removesuffix(".jsonl")
-            match = SESSION_ID.search(stem)
+            match = SESSION_ID.fullmatch(stem) if host == Source.CLAUDE else SESSION_ID.search(stem)
             if match:
                 try:
                     modified = path.stat().st_mtime_ns

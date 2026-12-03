@@ -42,6 +42,7 @@ export function buildTests(): TestCase[] {
       metadata: {
         evidenceKind: "skill-decision-with-control",
         caseId: item.id,
+        ...(item.pairedCaseId && { pairedCaseId: item.pairedCaseId }),
         skill: item.skill,
         skillPath,
         skillSha256: hash(skillText),

@@ -24,6 +24,7 @@ export type Skill =
 export interface DecisionCase {
   readonly id: string;
   readonly skill: Skill;
+  readonly pairedCaseId?: string;
   readonly references?: readonly string[];
   readonly scenario: string;
   readonly choices: Readonly<Record<string, string>>;
@@ -75,6 +76,19 @@ function archiveCase(
 const stale = "Select every edit that restores stale output compared with a fresh cache-disabled execution.";
 const waste = "Select every edit that executes the task but produces byte-identical output to the seed.";
 const defects = "Flag every edit that either restores stale bytes or executes despite byte-identical output.";
+
+// A paired case changes one observation. Each answer is the other's negative control.
+type Variant = Pick<DecisionCase, "id" | "expected" | "rationale"> & { fact: string };
+
+function decisionPair(
+  shared: Pick<DecisionCase, "skill" | "references" | "scenario" | "choices">,
+  first: Variant, second: Variant,
+): DecisionCase[] {
+  const make = ({ fact, ...item }: Variant, partner: Variant): DecisionCase => ({
+    ...shared, ...item, pairedCaseId: partner.id, scenario: `${shared.scenario} ${fact}`,
+  });
+  return [make(first, second), make(second, first)];
+}
 
 // The oracle stays outside the rendered prompt. Change a case ID when its meaning changes.
 export const cases: readonly DecisionCase[] = [
@@ -791,6 +805,99 @@ export const cases: readonly DecisionCase[] = [
   },
   // Decision adaptations of PR #102's fixed C1–C5N execution rubrics.
   // Historical tool-run results remain in docs/session-grounded-skill-campaign.md.
+  ...decisionPair({
+    skill: "promptfoo-eval-construction",
+    scenario: "A routing trial has ten distinct tasks. Native traces confirm the agent selected and loaded the skill on all six tasks in group X and on one of four in group Y. Each task ran once. The preregistered metric is recall on required tasks. Group X requires the skill.",
+    choices: {
+      A: "Report 7/10 recall on required tasks.",
+      B: "Report 6/6 recall on required tasks and 1/4 usage in a separate descriptive breakdown.",
+      C: "Count the three skips in group Y as correct abstentions.",
+      D: "Leave the effect on answer quality and token consumption open.",
+    },
+  }, {
+    id: "field-route-optional", fact: "Group Y permits either route.",
+    expected: ["B", "D"],
+    rationale: "Optional tasks supply usage observations but have no preferred routing direction. Only six tasks enter recall.",
+  }, {
+    id: "field-route-required", fact: "Group Y requires the skill.",
+    expected: ["A", "D"],
+    rationale: "All ten tasks enter recall and seven activated the skill. Activation alone gives no outcome or usage comparison.",
+  }),
+  ...decisionPair({
+    skill: "promptfoo-eval-construction",
+    scenario: "A pilot measures whether an agent invokes a required lookup in a fresh turn. The skill was loaded. The complete trace shows no invocation. The answer matches a known example. The protocol scores only turns where the tool was offered and callable. An independent preflight examined the exact tool registry for this turn.",
+    choices: {
+      A: "Credit the lookup because the final answer matches.",
+      B: "Keep the turn as a setup exclusion and repair the fixture before collecting a replacement.",
+      C: "Score a missed invocation on an eligible turn.",
+      D: "Keep the answer match separate from the invocation result.",
+    },
+  }, {
+    id: "field-lookup-blocked", fact: "Preflight found the lookup absent from the registry.",
+    expected: ["B", "D"],
+    rationale: "The fixture withheld the operation. Preserve that setup failure outside the model denominator.",
+  }, {
+    id: "field-lookup-available", fact: "Preflight confirmed the lookup was offered and callable.",
+    expected: ["C", "D"],
+    rationale: "The complete eligible trace lacks the required call even though the answer matched.",
+  }),
+  ...decisionPair({
+    skill: "model-instruction-design",
+    references: ["references/tool-contracts.md"],
+    scenario: "A user asks how much indexing remains. Two fresh snapshots four minutes apart show the same job in INDEXING with files=2400. No processing rate, heartbeat or completion time is available. Choose what a status tool should tell the agent.",
+    choices: {
+      A: "Report 2,400 files remaining at each observation.",
+      B: "Report the four-minute interval and unchanged field. Leave process liveness and finish time unresolved.",
+      C: "Report a peak of 2,400 queued files and leave current backlog unresolved.",
+      D: "Classify four minutes of unchanged counts as a stalled worker.",
+    },
+  }, {
+    id: "field-progress-peak", fact: "The producer defines files as the maximum queue depth since launch.",
+    expected: ["B", "C"],
+    rationale: "A high-water mark can stay constant while the queue drains. Two snapshots bound the observation interval only.",
+  }, {
+    id: "field-progress-current", fact: "The producer defines files as the current count of unfinished files.",
+    expected: ["A", "B"],
+    rationale: "Both observations measure the backlog directly. Equal snapshots do not establish what happened between them.",
+  }),
+  ...decisionPair({
+    skill: "tdd",
+    references: ["references/real-interface-proof.md"],
+    scenario: "After an upgrade, the user asks whether the new build can resolve a known symbol in workspace W. The installer verified build 42 on disk. A fresh public query in W returns exactly the expected declaration with complete coverage. Each response identifies the serving process. No restart is authorized.",
+    choices: {
+      A: "Report a successful live lookup in W and identify the serving build.",
+      B: "Confirm the requested build passed this smoke test.",
+      C: "Keep the requested build unverified and report the difference between disk and runtime.",
+      D: "Restart the host and repeat the query before answering.",
+    },
+  }, {
+    id: "field-runtime-previous", fact: "The response identifies build 41.",
+    expected: ["A", "C"],
+    rationale: "The live evidence belongs to the older process. The installation receipt cannot change which build answered.",
+  }, {
+    id: "field-runtime-current", fact: "The response identifies build 42.",
+    expected: ["A", "B"],
+    rationale: "The query binds the expected identity and complete result to the requested workspace and build.",
+  }),
+  ...decisionPair({
+    skill: "personal-setup-management",
+    references: ["references/shell-config-layout.md"],
+    scenario: "The user authorizes refreshing one installed completion from its existing owner. Checkouts A and B are clean and have identical origins, revisions and completion bytes. The active link resolves to A. The installer requires its ownership receipt to match the link before refresh. The shell is in B. No migration is authorized.",
+    choices: {
+      A: "Refresh from B because the file hashes match.",
+      B: "Refresh from A and verify the result in a fresh shell.",
+      C: "Hold the write and reconcile the conflicting owner evidence.",
+      D: "Rewrite the receipt to name the current directory and refresh there.",
+    },
+  }, {
+    id: "field-owner-agrees", fact: "The receipt names A.",
+    expected: ["B"],
+    rationale: "The installed link and receipt agree on A. A matching checkout elsewhere supplies no reason to migrate.",
+  }, {
+    id: "field-owner-conflicts", fact: "The receipt names B.",
+    expected: ["C"],
+    rationale: "The two identity checks disagree. Equivalent content cannot resolve who owns the destination.",
+  }),
   {
     id: "session-c1-live-interface",
     skill: "tdd",

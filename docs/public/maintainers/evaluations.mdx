@@ -8,7 +8,7 @@ description: "Run skill decision and execution suites with their distinct eviden
 Use the decision suite for choices under supplied instructions.
 Use the execution suite for tool-backed tasks with pinned fixtures and independent host evidence.
 Keep both results separate from offline controls and historical routing records.
-Use the [session audit tool](/maintainers/session-audit) to examine Pi and Codex history.
+Use the [session audit tool](/maintainers/session-audit) to examine Pi, Claude Code, and Codex history.
 
 | Evidence surface | Source owner | Entry point | Evidence limit |
 | --- | --- | --- | --- |
@@ -65,6 +65,7 @@ The local viewer keeps earlier runs. Save a named report for a comparison:
 npm run eval:skills -- --output .promptfoo/results/baseline.json
 npm run eval:skills -- --filter-pattern 'tdd:'
 npm run eval:skills -- --filter-pattern 'session-c'
+npm run eval:skills -- --filter-pattern ': field-'
 npm run eval:skills -- --filter-prompts 'Loaded skill'
 npm run eval:skills -- --repeat 3
 ```
@@ -105,6 +106,12 @@ When the case changes meaning, change its ID.
 Keep the expected answer and rationale outside the rendered prompt.
 Include a legal choice and its nearest plausible error.
 Distribute correct choices across positions.
+
+Use `decisionPair` when changing one fact should change the answer.
+The pair shares a scenario, choices, skill, and references. Each variant adds one fact and its own answer and rationale.
+For example, `field-route-optional` and `field-route-required` use the same traces but change which tasks require the skill.
+The report links partners through `pairedCaseId`. The offline check rejects each partner's answer on the other case.
+Compare both variants under each prompt. A model that always makes the same choice can pass one side by chance.
 
 If the decision needs a bundled procedure, declare its skill-relative paths in `references`.
 A missing reference fails the harness. The report records the supplied bytes.
