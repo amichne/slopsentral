@@ -18,6 +18,12 @@ those owners for a missing decision instead of starting another evaluation runne
 
 Keep deterministic parser and detector behavior in their native tests. If the model must interpret a detector result, give it that result in a decision case.
 
+For execution, use the runner's setup check before spending a model turn.
+In Slopsentral, run `npm run eval:preflight -- <plugin>/<scenario>` with the
+reviewed fixture registry. Preserve blocked cases as setup findings. A ready
+fixture permits an authorized run. Only its trace can show tool selection,
+and only the independent verifier can establish the requested effect.
+
 ## Capture review examples
 
 1. List each example the reviewer used to judge where a rule applies, what it catches, or when to skip it.

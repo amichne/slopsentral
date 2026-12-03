@@ -91,11 +91,10 @@ for the affected workflow and observation procedure.
 
    When checks are pending and the local observer is available, run `uv run --locked --script
    "<path-to-github-ci-operations-skill>/scripts/ci_wait_for_actions" --repo .
-   arm --pr <pr-number> --head-sha <published-head-sha> --required --until terminal --timeout auto
-   --json`, then invoke the same script with `--repo . await --json`.
-   Zero checks stay pending. A changed head returns an error.
-   After a timeout, use `resume --timeout auto --json` before `await --json`.
-   Renewal keeps the original target and head SHA.
+   watch --pr <pr-number> --head-sha <published-head-sha> --required --json`.
+   Zero checks stay pending. A changed head returns an error. Repeat the same
+   command after timeout only if continued waiting is in scope. On `occupied`,
+   preserve the other request and use structured reads at meaningful transitions.
    For failing Actions runs, read the logs with `gh run view <run-id> --log-failed`.
    An unavailable local observer does not block the PR handoff. Separate
    product or test failures, generated drift, dependency setup, permissions,
@@ -149,12 +148,12 @@ does not prove the current PR is ready.
 
 When asked to babysit until green:
 
-1. Arm a transition-only observation and invoke one bounded `await --json`.
+1. Use `watch` with `--until status-change` for one bounded observation.
    Emit one update only when the remote check or run state changes.
 2. Treat `failure`, `cancelled`, `timed_out`, and required `action_required` as
    stop conditions that need diagnosis.
 3. Treat `pending`, `queued`, and `in_progress` as wait states only while the
-   run is still moving. Re-arm after processing a pending transition.
+   run is still moving. Watch again after processing a pending transition.
 4. Stop and report if the same blocking condition recurs after three repair
    attempts or if a required secret, permission, or environment approval is not
    available locally.

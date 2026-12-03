@@ -10,6 +10,7 @@ Use the [session audit tool](session-audit.md) to examine Pi, Claude Code, and C
 | Decision cases | `source/evals/promptfoo/cases.mts` | `npm run eval:skills` | Supplied instructions and choices, without tools or automatic routing |
 | Writing revisions | `source/evals/promptfoo/revisions.mts` | `npm run eval:revisions` | Supplied writing skill against a no-skill control, graded by fixed lexical checks |
 | Offline controls | `tools/promptfoo/smoke.ts` and unit tests | `npm run check:evals` | Synthetic answers exercise the grader and pipeline |
+| Execution setup | `tools/promptfoo/execution-runtime.mts` | `npm run eval:preflight` | Fixture and native setup without a task turn or score |
 | Plugin execution | `source/evals/promptfoo/execution/` | `npm run eval:execution` | Ready fixtures, real turns, and independent effects evidence |
 | Routing contracts | `source/evals/routing/` | `node tools/run-routing-evals.mjs --require-all-fixtures` | Golden consistency and separately recorded historical evidence |
 | Guidance routing | `source/evals/routing-bench/` | `tools/routing_bench.py` | Native routing from root guidance to the owner and its checks, without task execution |
@@ -194,11 +195,36 @@ Task context must not contain the expected answers.
 Unknown and duplicate case IDs fail fixture admission.
 
 An optional pinned `prepare` script provisions dependencies or seeds unrelated work before the initial status snapshot.
-It receives a JSON request-file path with `fixture`, `workspace`, and `artifacts`.
+It receives a JSON request-file path with `host`, `fixture`, `workspace`, and `artifacts`.
 A nonzero result blocks inference. The harness infers no dependency setup from a rubric.
 
+### Check setup without a model turn
+
+Review the registry and preparation code first. Preflight runs that code and
+installs into disposable state. It shares the execution setup path. Run it
+for all registered cases or supply exact case IDs after `--`.
+
 ```sh
-SLOPSENTRAL_EXECUTION_FIXTURES=/absolute/path/to/ignored-fixtures.json npm run eval:execution
+export SLOPSENTRAL_EXECUTION_FIXTURES=/absolute/path/to/ignored-fixtures.json
+npm run --silent eval:preflight -- software-engineering/smallest-heap-proof
+```
+
+The JSON report gives each selected case a status, reason and evidence directory
+when available. Missing or empty registries, unknown selections and failed setup
+return exit 2. Keep `BLOCKED_SETUP` separate from model failures.
+Inspect `preflight.json` and the named stage before retrying.
+
+For Codex, the runner verifies a single enabled plugin at the projected version.
+For a skill case it also compares the installed `SKILL.md` digest and checks the
+entry and cache root in a fresh `codex debug prompt-input` from the fixture.
+The runner retains the entry and hashes in `discovery.json`. It attaches the
+operator's Codex login only for execution. Amp uses its authenticated
+`skill info` command. A `READY` result covers these setup checks only.
+Model access, tool selection and task effects still need a real turn.
+Execution repeats setup in a fresh workspace and never consumes an old pass.
+
+```sh
+npm run eval:execution -- --filter-pattern 'smallest-heap-proof$'
 npm run promptfoo -- view
 ```
 
@@ -216,10 +242,16 @@ evidence. Use a new output directory outside the checkout.
 ```sh
 python3 tools/create_skill_fixtures.py /tmp/slopsentral-skill-fixtures
 export SLOPSENTRAL_EXECUTION_FIXTURES=/tmp/slopsentral-skill-fixtures/fixtures.json
+npm run --silent eval:preflight
 cases='(smallest-heap-proof|ci-failed-producer-fanout|installed-harness-proof-replacement|gradle-native-report-fallback)$'
 npm run eval:execution -- --filter-pattern "$cases" --output .promptfoo/results/codex.json
 SLOPSENTRAL_EXECUTION_HOST=amp npm run eval:execution -- --filter-pattern "$cases" --output .promptfoo/results/amp.json
 ```
+
+The four generated fixtures pin a preparation script that checks the advertised
+commands against the allowlist and the fixture's command table. It reads the
+table without running the benchmark actions. Regenerate older fixtures in a
+new directory to include this check.
 
 For Amp, set `AMP_API_KEY` or set `SLOPSENTRAL_AMP_AUTH_STATE` to the local Amp
 authentication directory. Use `AMP_BIN` to select a specific Amp executable.

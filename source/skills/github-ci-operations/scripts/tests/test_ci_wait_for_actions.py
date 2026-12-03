@@ -556,6 +556,66 @@ class CiActionsCliTests(unittest.TestCase):
         self.start_epoch = datetime(2026, 7, 10, 12, tzinfo=timezone.utc).timestamp()
         self.clock = ManualClock(self.start_epoch)
 
+    def test_watch_binds_pr_and_stops_on_first_terminal_snapshot(self) -> None:
+        failed = [PR_HEAD_RESULT, observer.CommandResult(1, PR_FAILED_JSON, ""), PR_HEAD_RESULT]
+        pending = [PR_HEAD_RESULT, observer.CommandResult(8, PR_PENDING_JSON, ""), PR_HEAD_RESULT]
+        for responses in (failed, pending + failed):
+            runner = RecordingRunner(responses)
+            result = cli.execute(
+                ["watch", "--pr", "80", "--head-sha", "a" * 40, "--required"],
+                runner=runner,
+                store=self.store,
+                now_epoch=self.clock.time,
+                sleeper=self.clock.sleep,
+            )
+            self.assertEqual((result.exit_code, result.payload["outcome"]), (1, "failure"))
+            self.assertFalse(runner.responses)
+            self.assertIsNone(self.store.load_active())
+
+    def test_watch_preserves_other_requests_without_remote_reads(self) -> None:
+        baseline = observer.parse_run_view(RUN_IN_PROGRESS_JSON, "123")
+        request = active_request(baseline, expires_at="2026-07-10T12:00:00Z")
+        self.store.arm(request)
+        for run, head, predicate in (
+            ("456", "a", "status-change"),
+            ("123", "b", "status-change"),
+            ("123", "a", "terminal"),
+        ):
+            result = cli.execute(
+                ["watch", "--run-id", run, "--head-sha", head * 40, "--until", predicate],
+                runner=RecordingRunner([]),
+                store=self.store,
+                now_epoch=self.clock.time,
+            )
+            self.assertEqual((result.exit_code, result.payload["state"]), (2, "occupied"))
+            self.assertEqual(self.store.load_active(), request)
+
+    def test_watch_keeps_live_deadline_and_renews_expired_wait_once(self) -> None:
+        baseline = observer.parse_run_view(RUN_IN_PROGRESS_JSON, "123")
+        request = active_request(baseline, expires_at="2026-07-10T12:00:10Z")
+        self.store.arm(request)
+        for elapsed in (10, 40):
+            result = cli.execute(
+                [
+                    "watch",
+                    "--run-id",
+                    "123",
+                    "--head-sha",
+                    "a" * 40,
+                    "--until",
+                    "status-change",
+                    "--timeout",
+                    "30",
+                ],
+                runner=RecordingRunner([observer.CommandResult(0, RUN_IN_PROGRESS_JSON, "")] * 6),
+                store=self.store,
+                now_epoch=self.clock.time,
+                sleeper=self.clock.sleep,
+            )
+            self.assertEqual(result.exit_code, 124)
+            self.assertEqual(self.clock.time(), self.start_epoch + elapsed)
+            self.assertEqual(self.store.load_active().baseline, request.baseline)
+
     def test_arm_records_baseline_and_resolved_timeout(self) -> None:
         runner = RecordingRunner([observer.CommandResult(0, RUN_IN_PROGRESS_JSON, "")])
 

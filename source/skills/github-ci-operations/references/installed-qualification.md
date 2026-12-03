@@ -12,6 +12,12 @@ client session, discover the real schema, and invoke a known semantic operation.
 Package contents, an enabled entry, a listening process, and unit tests each
 prove a narrower boundary than a successful fresh-client invocation.
 
+Use the owner's qualification command to compare the expected revision with
+the installed bytes and fresh client discovery in one pass. For Slopsentral
+Codex skill fixtures, `npm run eval:preflight -- <plugin>/<scenario>` checks
+the enabled version, skill file and visible entry in an isolated workspace.
+This leaves selection and semantic behavior open for the execution test.
+
 Within authorized disposable state, exercise interrupted setup, stale
 registration, restart, and rollback through existing lifecycle commands. Verify
 that recovery restores discovery and the same semantic operation. Preserve

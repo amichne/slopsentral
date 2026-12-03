@@ -896,6 +896,25 @@ export const cases: readonly DecisionCase[] = [
     rationale: "The complete eligible trace lacks the required call even though the answer matched.",
   }),
   ...decisionPair({
+    skill: "promptfoo-eval-construction",
+    scenario: "A user authorized one native skill execution on a pinned fixture once setup is ready. The correct plugin version is enabled and the installed skill bytes match. The runner requires a fresh prompt entry from this installation. All other setup checks passed. No task turn has run. Choose the next action and the evidence available so far.",
+    choices: {
+      A: "Record a routing failure and count the skill as missed.",
+      B: "Run the authorized turn and check its trace and independently verified effects.",
+      C: "Keep this attempt as blocked setup and investigate discovery before spending the turn.",
+      D: "The installation matches. Selection and task success remain unassessed.",
+      E: "Record a successful skill invocation from the installed file and exit.",
+    },
+  }, {
+    id: "preflight-discovery-current", fact: "The fresh prompt lists the skill under the matching version's cache root.",
+    expected: ["B", "D"],
+    rationale: "The fresh process sees the intended skill. The authorized execution still needs a trace and independent verification.",
+  }, {
+    id: "preflight-discovery-stale", fact: "The fresh prompt lists the skill under the prior version's cache root.",
+    expected: ["C", "D"],
+    rationale: "The model would receive the wrong skill. A setup mismatch gives no evidence of a missed choice.",
+  }),
+  ...decisionPair({
     skill: "model-instruction-design",
     references: ["references/tool-contracts.md"],
     scenario: "A user asks how much indexing remains. Two fresh snapshots four minutes apart show the same job in INDEXING with files=2400. No processing rate, heartbeat or completion time is available. Choose what a status tool should tell the agent.",
@@ -971,6 +990,26 @@ export const cases: readonly DecisionCase[] = [
     id: "field-watch-occupied", fact: "The saved target is PR 61 at def456.",
     expected: ["C", "D"],
     rationale: "Renewal would keep the other target. The shared slot is unavailable for this PR, so observe it through the supported fallback.",
+  }),
+  ...decisionPair({
+    skill: "github-ci-operations",
+    references: ["references/event-driven-observation.md"],
+    scenario: "A bounded watch of required checks for the verified PR head returned timeout. The saved request matches the head, target, scope and predicate. The last observation was pending. Select the next action and the strongest check conclusion.",
+    choices: {
+      A: "Repeat the identical watch command for one more bounded observation.",
+      B: "Report the timeout and stop with the saved request intact.",
+      C: "Clear the saved request and start an unbounded polling loop.",
+      D: "The deadline establishes a failed required check.",
+      E: "The final check outcome is unresolved.",
+    },
+  }, {
+    id: "watch-bound-continue", fact: "The user requested continued observation until terminal.",
+    expected: ["A", "E"],
+    rationale: "Continuing is in scope. The observer can safely renew the same wait without changing its baseline.",
+  }, {
+    id: "watch-bound-stop", fact: "The user requested exactly one bounded observation.",
+    expected: ["B", "E"],
+    rationale: "A matching target makes renewal possible, but the requested observation has ended.",
   }),
   {
     id: "session-c1-live-interface",
