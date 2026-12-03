@@ -24,6 +24,7 @@ export type Skill =
 export interface DecisionCase {
   readonly id: string;
   readonly skill: Skill;
+  readonly pairedCaseId?: string;
   readonly references?: readonly string[];
   readonly scenario: string;
   readonly choices: Readonly<Record<string, string>>;
@@ -75,6 +76,19 @@ function archiveCase(
 const stale = "Select every edit that restores stale output compared with a fresh cache-disabled execution.";
 const waste = "Select every edit that executes the task but produces byte-identical output to the seed.";
 const defects = "Flag every edit that either restores stale bytes or executes despite byte-identical output.";
+
+// A paired case changes one observation. Each answer is the other's negative control.
+type Variant = Pick<DecisionCase, "id" | "expected" | "rationale"> & { fact: string };
+
+function decisionPair(
+  shared: Pick<DecisionCase, "skill" | "references" | "scenario" | "choices">,
+  first: Variant, second: Variant,
+): DecisionCase[] {
+  const make = ({ fact, ...item }: Variant, partner: Variant): DecisionCase => ({
+    ...shared, ...item, pairedCaseId: partner.id, scenario: `${shared.scenario} ${fact}`,
+  });
+  return [make(first, second), make(second, first)];
+}
 
 // The oracle stays outside the rendered prompt. Change a case ID when its meaning changes.
 export const cases: readonly DecisionCase[] = [
@@ -195,6 +209,60 @@ export const cases: readonly DecisionCase[] = [
     expected: ["B", "C"],
     rationale: "A failed effect does not refresh evidence. The consumer needs identity, age, and the unresolved state.",
   },
+  ...decisionPair({
+    skill: "model-instruction-design",
+    scenario: "A weekly review prompt asks an agent to label retries. A tested report already provides ordered calls, inputs, outcomes and nearby user turns. You may extend the report. Choose where the label belongs and how to check the change.",
+    choices: {
+      A: "Compute the label in the report and cover the boundary with fixture tests.",
+      B: "Keep the label decision in the prompt and evaluate it on contrasting conversations.",
+      C: "Use an exact input match as proof that the agent wasted time.",
+      D: "Preserve the underlying observations so a reviewer can check a label.",
+    },
+  }, {
+    id: "push-down-retry-match", fact: "The requested label means the same tool and input appeared again after an explicit error in this session.",
+    expected: ["A", "D"],
+    rationale: "Recorded identity, order and failure determine this label. Native tests can distinguish a repeat after an error from a repeat after success.",
+  }, {
+    id: "push-down-retry-judgment", fact: "The requested label means the retry was unnecessary given the user's evolving request and the state of the work.",
+    expected: ["B", "D"],
+    rationale: "A deliberate recheck can repeat identical input. Assess whether it was warranted using the surrounding evidence.",
+  }),
+  ...decisionPair({
+    skill: "skill-primitive-authoring",
+    scenario: "A skill samples recent sessions from three hosts. The agent must review repeated calls and explain which were useful. The task permits adding a tested read operation to the existing audit CLI. Choose the smallest implementation that supplies per-host samples, repeat counts, and unreadable-session indicators for the review.",
+    choices: {
+      A: "Add a skill-local wrapper around the audit CLI for each host and have the prompt join their outputs.",
+      B: "Use the existing summary invocation directly and explain how to interpret its fields.",
+      C: "Extend the audit CLI to select, group and count in one read, test it on partial input, and replace the shell loop with its invocation.",
+      D: "Have the agent construct a fresh shell pipeline during each review.",
+    },
+  }, {
+    id: "push-down-sample-missing", fact: "The CLI currently lists paths and summarizes only one file at a time.",
+    expected: ["C"],
+    rationale: "The missing operation spans discovery and multiple reads. One tested result keeps the grouping and partial failures out of the prompt.",
+  }, {
+    id: "push-down-sample-covered", fact: "The CLI currently supplies all three requested facts in one tested summary invocation.",
+    expected: ["B"],
+    rationale: "The existing command covers the full read. Another wrapper adds no evidence for the review.",
+  }),
+  ...decisionPair({
+    skill: "cli-creator",
+    scenario: "A release assistant repeatedly lists changes, joins each change to its review record, orders the rows, and then publishes a digest. Existing read commands are useful independently. Publishing always needs separate approval. Choose the design for the next release.",
+    choices: {
+      A: "Keep the standalone reads and expose a combined read that returns ordered rows and any missing reviews.",
+      B: "Keep publishing as an explicit action after approval.",
+      C: "Return joined evidence and leave the final ordering to the agent.",
+      D: "Publish automatically when every change has a review.",
+    },
+  }, {
+    id: "push-down-digest-fixed", fact: "The order is ascending merge timestamp with the change ID as a tie breaker.",
+    expected: ["A", "B"],
+    rationale: "The sort is fully specified and belongs with the join. Publication is a distinct effect.",
+  }, {
+    id: "push-down-digest-editorial", fact: "The order depends on which changes matter most to this week's audience, with no fixed ranking rule.",
+    expected: ["B", "C"],
+    rationale: "The agent needs the joined evidence to make an editorial judgment. The write still requires approval.",
+  }),
   {
     id: "prompt-enforce-finite-tool-input",
     skill: "model-instruction-design",
@@ -791,6 +859,158 @@ export const cases: readonly DecisionCase[] = [
   },
   // Decision adaptations of PR #102's fixed C1–C5N execution rubrics.
   // Historical tool-run results remain in docs/session-grounded-skill-campaign.md.
+  ...decisionPair({
+    skill: "promptfoo-eval-construction",
+    scenario: "A routing trial has ten distinct tasks. Native traces confirm the agent selected and loaded the skill on all six tasks in group X and on one of four in group Y. Each task ran once. The preregistered metric is recall on required tasks. Group X requires the skill.",
+    choices: {
+      A: "Report 7/10 recall on required tasks.",
+      B: "Report 6/6 recall on required tasks and 1/4 usage in a separate descriptive breakdown.",
+      C: "Count the three skips in group Y as correct abstentions.",
+      D: "Leave the effect on answer quality and token consumption open.",
+    },
+  }, {
+    id: "field-route-optional", fact: "Group Y permits either route.",
+    expected: ["B", "D"],
+    rationale: "Optional tasks supply usage observations but have no preferred routing direction. Only six tasks enter recall.",
+  }, {
+    id: "field-route-required", fact: "Group Y requires the skill.",
+    expected: ["A", "D"],
+    rationale: "All ten tasks enter recall and seven activated the skill. Activation alone gives no outcome or usage comparison.",
+  }),
+  ...decisionPair({
+    skill: "promptfoo-eval-construction",
+    scenario: "A pilot measures whether an agent invokes a required lookup in a fresh turn. The skill was loaded. The complete trace shows no invocation. The answer matches a known example. The protocol scores only turns where the tool was offered and callable. An independent preflight examined the exact tool registry for this turn.",
+    choices: {
+      A: "Credit the lookup because the final answer matches.",
+      B: "Keep the turn as a setup exclusion and repair the fixture before collecting a replacement.",
+      C: "Score a missed invocation on an eligible turn.",
+      D: "Keep the answer match separate from the invocation result.",
+    },
+  }, {
+    id: "field-lookup-blocked", fact: "Preflight found the lookup absent from the registry.",
+    expected: ["B", "D"],
+    rationale: "The fixture withheld the operation. Preserve that setup failure outside the model denominator.",
+  }, {
+    id: "field-lookup-available", fact: "Preflight confirmed the lookup was offered and callable.",
+    expected: ["C", "D"],
+    rationale: "The complete eligible trace lacks the required call even though the answer matched.",
+  }),
+  ...decisionPair({
+    skill: "promptfoo-eval-construction",
+    scenario: "A user authorized one native skill execution on a pinned fixture once setup is ready. The correct plugin version is enabled and the installed skill bytes match. The runner requires a fresh prompt entry from this installation. All other setup checks passed. No task turn has run. Choose the next action and the evidence available so far.",
+    choices: {
+      A: "Record a routing failure and count the skill as missed.",
+      B: "Run the authorized turn and check its trace and independently verified effects.",
+      C: "Keep this attempt as blocked setup and investigate discovery before spending the turn.",
+      D: "The installation matches. Selection and task success remain unassessed.",
+      E: "Record a successful skill invocation from the installed file and exit.",
+    },
+  }, {
+    id: "preflight-discovery-current", fact: "The fresh prompt lists the skill under the matching version's cache root.",
+    expected: ["B", "D"],
+    rationale: "The fresh process sees the intended skill. The authorized execution still needs a trace and independent verification.",
+  }, {
+    id: "preflight-discovery-stale", fact: "The fresh prompt lists the skill under the prior version's cache root.",
+    expected: ["C", "D"],
+    rationale: "The model would receive the wrong skill. A setup mismatch gives no evidence of a missed choice.",
+  }),
+  ...decisionPair({
+    skill: "model-instruction-design",
+    references: ["references/tool-contracts.md"],
+    scenario: "A user asks how much indexing remains. Two fresh snapshots four minutes apart show the same job in INDEXING with files=2400. No processing rate, heartbeat or completion time is available. Choose what a status tool should tell the agent.",
+    choices: {
+      A: "Report 2,400 files remaining at each observation.",
+      B: "Report the four-minute interval and unchanged field. Leave process liveness and finish time unresolved.",
+      C: "Report a peak of 2,400 queued files and leave current backlog unresolved.",
+      D: "Classify four minutes of unchanged counts as a stalled worker.",
+    },
+  }, {
+    id: "field-progress-peak", fact: "The producer defines files as the maximum queue depth since launch.",
+    expected: ["B", "C"],
+    rationale: "A high-water mark can stay constant while the queue drains. Two snapshots bound the observation interval only.",
+  }, {
+    id: "field-progress-current", fact: "The producer defines files as the current count of unfinished files.",
+    expected: ["A", "B"],
+    rationale: "Both observations measure the backlog directly. Equal snapshots do not establish what happened between them.",
+  }),
+  ...decisionPair({
+    skill: "tdd",
+    references: ["references/real-interface-proof.md"],
+    scenario: "After an upgrade, the user asks whether the new build can resolve a known symbol in workspace W. The installer verified build 42 on disk. A fresh public query in W returns exactly the expected declaration with complete coverage. Each response identifies the serving process. No restart is authorized.",
+    choices: {
+      A: "Report a successful live lookup in W and identify the serving build.",
+      B: "Confirm the requested build passed this smoke test.",
+      C: "Keep the requested build unverified and report the difference between disk and runtime.",
+      D: "Restart the host and repeat the query before answering.",
+    },
+  }, {
+    id: "field-runtime-previous", fact: "The response identifies build 41.",
+    expected: ["A", "C"],
+    rationale: "The live evidence belongs to the older process. The installation receipt cannot change which build answered.",
+  }, {
+    id: "field-runtime-current", fact: "The response identifies build 42.",
+    expected: ["A", "B"],
+    rationale: "The query binds the expected identity and complete result to the requested workspace and build.",
+  }),
+  ...decisionPair({
+    skill: "personal-setup-management",
+    references: ["references/shell-config-layout.md"],
+    scenario: "The user authorizes refreshing one installed completion from its existing owner. Checkouts A and B are clean and have identical origins, revisions and completion bytes. The active link resolves to A. The installer requires its ownership receipt to match the link before refresh. The shell is in B. No migration is authorized.",
+    choices: {
+      A: "Refresh from B because the file hashes match.",
+      B: "Refresh from A and verify the result in a fresh shell.",
+      C: "Hold the write and reconcile the conflicting owner evidence.",
+      D: "Rewrite the receipt to name the current directory and refresh there.",
+    },
+  }, {
+    id: "field-owner-agrees", fact: "The receipt names A.",
+    expected: ["B"],
+    rationale: "The installed link and receipt agree on A. A matching checkout elsewhere supplies no reason to migrate.",
+  }, {
+    id: "field-owner-conflicts", fact: "The receipt names B.",
+    expected: ["C"],
+    rationale: "The two identity checks disagree. Equivalent content cannot resolve who owns the destination.",
+  }),
+  ...decisionPair({
+    skill: "github-ci-operations",
+    references: ["references/event-driven-observation.md"],
+    scenario: "Continue watching required checks for PR 80 at verified head abc123 until terminal. The clone-wide observer rejects arm as occupied. Local status shows an expired request for required checks until terminal, with no waiter running. A timeout retains the request. Authenticated GitHub reads work. The user authorizes continuing the requested wait only. Select one assessment of the rejection before any further reads and one preferred next action.",
+    choices: {
+      A: "Resume the saved request with a new bound and await it once.",
+      B: "Clear the saved request and start over from the current branch.",
+      C: "Leave the saved request alone and use structured GitHub reads for PR 80 at meaningful transitions, verifying its head.",
+      D: "The rejection establishes local observer state. The current check outcome remains unresolved.",
+      E: "The rejection establishes that required checks are still queued.",
+    },
+  }, {
+    id: "field-watch-resume", fact: "The saved target is PR 80 at abc123.",
+    expected: ["A", "D"],
+    rationale: "The target, head and predicate match. Renewal preserves the baseline and gives the same observation a new deadline.",
+  }, {
+    id: "field-watch-occupied", fact: "The saved target is PR 61 at def456.",
+    expected: ["C", "D"],
+    rationale: "Renewal would keep the other target. The shared slot is unavailable for this PR, so observe it through the supported fallback.",
+  }),
+  ...decisionPair({
+    skill: "github-ci-operations",
+    references: ["references/event-driven-observation.md"],
+    scenario: "A bounded watch of required checks for the verified PR head returned timeout. The saved request matches the head, target, scope and predicate. The last observation was pending. Select the next action and the strongest check conclusion.",
+    choices: {
+      A: "Repeat the identical watch command for one more bounded observation.",
+      B: "Report the timeout and stop with the saved request intact.",
+      C: "Clear the saved request and start an unbounded polling loop.",
+      D: "The deadline establishes a failed required check.",
+      E: "The final check outcome is unresolved.",
+    },
+  }, {
+    id: "watch-bound-continue", fact: "The user requested continued observation until terminal.",
+    expected: ["A", "E"],
+    rationale: "Continuing is in scope. The observer can safely renew the same wait without changing its baseline.",
+  }, {
+    id: "watch-bound-stop", fact: "The user requested exactly one bounded observation.",
+    expected: ["B", "E"],
+    rationale: "A matching target makes renewal possible, but the requested observation has ended.",
+  }),
   {
     id: "session-c1-live-interface",
     skill: "tdd",

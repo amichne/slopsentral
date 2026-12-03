@@ -6,7 +6,9 @@ a live stack is not a mandatory addition to every code change.
 
 1. Name the interface the user actually reaches, the version it runs, the
    representative input, and the expected observation. Reuse existing probes.
-   Keep the request's read-only and environment boundaries intact.
+   Prefer a single owner-provided check that compares the intended artifact,
+   installed bytes and identity reported by a fresh client. Keep the request's
+   read-only and environment boundaries intact.
 2. Separate readiness from behavior. Inspect available connections and tools
    before declaring the runtime unavailable. When a status command disagrees
    with an existing connection, try one bounded, authorized read through the

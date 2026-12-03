@@ -8,6 +8,7 @@ import { Codex } from "@openai/codex-sdk";
 import type { ApiProvider, GradingResult, TokenUsage, UnifiedConfig } from "promptfoo";
 import { digest, gradeExecution, loadExecutionCases, loadFixtures, repository, validateVerification } from "./execution.mts";
 import type { ExecutionCase, Fixture } from "./execution.mts";
+import { checkInstallation, checkSkillDiscovery } from "./qualification.mts";
 
 const execute = promisify(execFile);
 const cli = join(repository, "node_modules/@openai/codex/bin/codex.js");
@@ -47,7 +48,10 @@ export async function retainEvidence(directory: string, references: string[]): P
   return hashes;
 }
 
-async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: Fixture, signal: AbortSignal): Promise<{ output: string; grade: GradingResult; artifacts: string; tokenUsage?: TokenUsage; sessionId?: string }> {
+type ExecutionResult = { output: string; grade: GradingResult; artifacts: string; tokenUsage?: TokenUsage; sessionId?: string };
+type SetupResult = { caseId: string; status: "READY" | "BLOCKED_SETUP"; reason: string; artifacts?: string };
+
+async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: Fixture, signal: AbortSignal, mode: "preflight" | "execute"): Promise<ExecutionResult | SetupResult> {
   const parent = join(repository, ".promptfoo/execution");
   await mkdir(parent, { recursive: true });
   const artifacts = await mkdtemp(join(parent, "run-"));
@@ -62,17 +66,12 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
     const home = join(temporary, "home");
     const codexHome = join(home, ".codex");
     const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: home, CODEX_HOME: codexHome, XDG_CONFIG_HOME: join(home, ".config"), TMPDIR: join(temporary, "tmp") };
-    for (const key of ["OPENAI_API_KEY", "CODEX_API_KEY", "PKL_BIN", "UV_BIN", "VALE_BIN"]) {
+    for (const key of ["PKL_BIN", "UV_BIN", "VALE_BIN"]) {
       const value = process.env[key];
       if (value !== undefined) env[key] = value;
     }
     await mkdir(codexHome, { recursive: true });
     await mkdir(env.TMPDIR ?? temporary, { recursive: true });
-    if (host === "codex") {
-      const auth = join(process.env.CODEX_HOME ?? join(homedir(), ".codex"), "auth.json");
-      try { await symlink(await realpath(auth), join(codexHome, "auth.json")); }
-      catch (error) { if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error; }
-    }
 
     // Private Git metadata: agent staging cannot touch the operator's index or refs.
     const clone = join(temporary, "repository");
@@ -88,7 +87,7 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
       const bytes = await readFile(fixture.prepare.file);
       if (digest(bytes) !== fixture.prepare.sha256) throw new Error("Fixture preparation digest mismatch");
       await writeFile(join(artifacts, "prepare-source.txt"), bytes);
-      await save("prepare-request.json", { fixture, workspace, artifacts });
+      await save("prepare-request.json", { host, fixture, workspace, artifacts });
       const result = await command(process.execPath, [fixture.prepare.file, join(artifacts, "prepare-request.json")], workspace, env, signal);
       await save("prepare-process.json", result);
       if (result.code !== 0) throw new Error("Fixture preparation failed; inspect prepare-process.json");
@@ -107,12 +106,34 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
     const amp = process.env.AMP_BIN ?? "amp";
     const ampSettings = join(temporary, "amp.json");
     const ampFlags = ["--settings-file", ampSettings, "--no-ide", "--no-notifications"];
+    const features = { plugins: true, apps: false, skip_host_skill_discovery: true };
+    let qualification = "Amp skill info completed";
     if (host === "codex") {
       for (const args of [
         ["plugin", "marketplace", "add", marketplace, "--json"],
         ["plugin", "add", `${item.benchmark.targetName}@slopsentral`, "--json"],
         ["plugin", "list", "--json"],
       ]) provision.push(await required(process.execPath, [cli, ...args], home, env, signal));
+      await save("provisioning.json", provision);
+      stage = "installation";
+      const plugin = item.benchmark.targetName;
+      const projected = join(marketplace, ".agents/plugins", plugin);
+      const manifest = JSON.parse(await readFile(join(projected, ".codex-plugin/plugin.json"), "utf8"));
+      if (manifest.name !== plugin || typeof manifest.version !== "string") throw new Error("Invalid projected plugin identity");
+      checkInstallation(JSON.parse(provision.at(-1)!.stdout), plugin, manifest.version);
+      qualification = `Installed ${plugin}@${manifest.version}, skill discovery outside this case`;
+      if (item.scenario.expectedPrimitive.type === "SKILL") {
+        const skill = item.scenario.expectedPrimitive.name;
+        const root = await realpath(join(codexHome, "plugins/cache/slopsentral", plugin, manifest.version, "skills"));
+        const skillSha256 = digest(await readFile(join(projected, "skills", skill, "SKILL.md")));
+        if (digest(await readFile(join(root, skill, "SKILL.md"))) !== skillSha256) throw new Error("Installed skill differs from projection");
+        stage = "discovery";
+        const flags = Object.entries(features).flatMap(([key, on]) => [on ? "--enable" : "--disable", key]);
+        const prompt = await required(process.execPath, [cli, "debug", "prompt-input", ...flags], workspace, env, signal);
+        const entry = checkSkillDiscovery(JSON.parse(prompt.stdout), plugin, skill, root);
+        await save("discovery.json", { plugin, version: manifest.version, root, entry, skillSha256, promptSha256: digest(prompt.stdout) });
+        qualification = `Installed ${plugin}@${manifest.version}, matched ${skill} bytes and fresh prompt entry`;
+      }
     } else {
       if (!fixture.ampCommands) throw new Error("Amp requires explicit fixture commands");
       if (item.scenario.expectedPrimitive.type !== "SKILL") throw new Error("Amp fixture must select a skill");
@@ -156,8 +177,22 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
       await save("amp-settings.json", settings);
       provision.push(await required(amp, ["--version"], workspace, env, signal));
       provision.push(await required(amp, [...ampFlags, "skill", "info", skill, "--json"], workspace, env, signal));
+      await save("provisioning.json", provision);
     }
-    await save("provisioning.json", provision);
+    if (mode === "preflight") {
+      const result: SetupResult = { caseId: item.id, status: "READY", reason: qualification, artifacts: relative(repository, artifacts) };
+      await save("preflight.json", { host, ...result });
+      return result;
+    }
+    if (host === "codex") {
+      for (const key of ["OPENAI_API_KEY", "CODEX_API_KEY"]) {
+        const value = process.env[key];
+        if (value !== undefined) env[key] = value;
+      }
+      const auth = join(process.env.CODEX_HOME ?? join(homedir(), ".codex"), "auth.json");
+      try { await symlink(await realpath(auth), join(codexHome, "auth.json")); }
+      catch (error) { if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error; }
+    }
 
     const task = [item.scenario.userInput, "<fixture-context>", fixture.context, "</fixture-context>"].join("\n\n");
     const threadOptions = {
@@ -166,7 +201,7 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
       networkAccessEnabled: false, webSearchMode: "disabled", skipGitRepoCheck: false,
     } as const;
     const harnessSources = await retainEvidence(join(repository, "tools/promptfoo"), [
-      "execution.mts", "execution-runtime.mts", ...(host === "amp" ? ["fixtures/amp-tool.mjs"] : []),
+      "execution.mts", "execution-runtime.mts", "qualification.mts", ...(host === "amp" ? ["fixtures/amp-tool.mjs"] : []),
     ]);
     await save("request.json", { schemaVersion: 1, host, case: item, fixture, workspace, artifacts, task, taskSha256: digest(task), ...(host === "codex" ? { threadOptions, sdkVersion: "0.156.1" } : { model: `openai/${item.benchmark.runner.model}` }), verifierSha256: fixture.verifier.sha256, harnessSources });
     stage = "execution";
@@ -193,7 +228,7 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
         failed = result.code !== 0;
       } else {
         const thread = new Codex({ env, config: {
-          features: { plugins: true, apps: false, skip_host_skill_discovery: true },
+          features,
           sandbox_workspace_write: { exclude_tmpdir_env_var: true, exclude_slash_tmp: true },
         } }).startThread(threadOptions);
         const { events } = await thread.runStreamed(task, { signal });
@@ -247,11 +282,49 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
     return { output, grade, artifacts, ...(tokenUsage ? { tokenUsage } : {}), ...(sessionId ? { sessionId } : {}) };
   } catch (error) {
     const reason = `${stage === "execution" || stage === "verification" ? "EXECUTION_ERROR" : "BLOCKED_SETUP"}: ${stage}: ${error instanceof Error ? error.message.slice(0, 3000) : "unknown adapter failure"}`;
+    if (mode === "preflight") {
+      const result: SetupResult = { caseId: item.id, status: "BLOCKED_SETUP", reason, artifacts: relative(repository, artifacts) };
+      await save("preflight.json", { host, ...result });
+      return result;
+    }
     const grade = { pass: false, score: 0, reason };
     await save("receipt.json", { schemaVersion: 1, caseId: item.id, grade });
     return { output: reason, grade, artifacts };
   } finally {
     await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+export async function preflight(path: string | undefined, host: string, ids: string[]): Promise<SetupResult[]> {
+  if (host !== "codex" && host !== "amp") throw new Error(`Unsupported execution host: ${host}`);
+  const cases = await loadExecutionCases();
+  const fixtures = await loadFixtures(path, cases);
+  const selected = new Set(ids.length ? ids : fixtures.map(fixture => fixture.caseId));
+  if (!selected.size) throw new Error("Supply a nonempty SLOPSENTRAL_EXECUTION_FIXTURES registry");
+  const results: SetupResult[] = [];
+  for (const caseId of selected) {
+    const item = cases.find(item => item.id === caseId);
+    const fixture = fixtures.find(fixture => fixture.caseId === caseId);
+    if (!item || !fixture) {
+      results.push({ caseId, status: "BLOCKED_SETUP", reason: item ? "Missing fixture" : "Unknown case" });
+      continue;
+    }
+    const result = await runExecution(host, item, fixture, AbortSignal.timeout(timeoutMs), "preflight");
+    if (!("status" in result)) throw new Error("Unexpected execution during preflight");
+    results.push(result);
+  }
+  return results;
+}
+
+if (import.meta.main) {
+  const host = process.env.SLOPSENTRAL_EXECUTION_HOST ?? "codex";
+  try {
+    const results = await preflight(process.env.SLOPSENTRAL_EXECUTION_FIXTURES, host, process.argv.slice(2));
+    console.log(JSON.stringify({ host, results }, null, 2));
+    if (results.some(result => result.status !== "READY")) process.exitCode = 2;
+  } catch (error) {
+    console.log(JSON.stringify({ host, status: "BLOCKED_SETUP", reason: String(error) }));
+    process.exitCode = 2;
   }
 }
 
@@ -279,13 +352,14 @@ export async function createExecutionConfig(fixturePath: string | undefined, hos
         return { output: grade.reason, metadata: { evidenceKind: "blocked-execution", caseId: item.id, executionRunId } };
       }
       const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(options?.abortSignal ? [options.abortSignal] : [])]);
-      const result = await runExecution(host, item, fixture, signal);
+      const result = await runExecution(host, item, fixture, signal, "execute");
+      if (!("grade" in result)) throw new Error("Missing execution result");
       grades.set(executionRunId, result.grade);
       return {
         output: result.output,
         ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}),
         ...(result.sessionId ? { sessionId: result.sessionId } : {}),
-        metadata: { evidenceKind: "plugin-execution", host, caseId: item.id, executionRunId, artifacts: relative(repository, result.artifacts), grade: result.grade },
+        metadata: { evidenceKind: result.grade.reason.startsWith("BLOCKED_SETUP:") ? "blocked-execution" : "plugin-execution", host, caseId: item.id, executionRunId, artifacts: relative(repository, result.artifacts), grade: result.grade },
       };
     },
   };

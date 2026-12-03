@@ -35,6 +35,24 @@ test("each authored oracle accepts its legal answer and rejects every nearest wr
   }
 });
 
+test("paired cases change the decision while holding guidance and choices fixed", () => {
+  const tests = buildTests();
+  const pairs = cases.filter((item) => item.pairedCaseId);
+  assert.ok(pairs.length > 0);
+  for (const item of pairs) {
+    const partner = cases.find(({ id }) => id === item.pairedCaseId);
+    assert.equal(partner?.pairedCaseId, item.id);
+    assert.equal(partner.skill, item.skill);
+    assert.deepEqual(partner.references, item.references);
+    assert.deepEqual(partner.choices, item.choices);
+    assert.notEqual(partner.scenario, item.scenario);
+    assert.equal(gradeDecision(item, { selected: partner.expected, reason: explanation }).pass, false, item.id);
+    const row = tests.find(({ metadata }) => metadata.caseId === item.id);
+    assert.equal(row.metadata.pairedCaseId, partner.id);
+    assert.ok(!row.vars.task.includes(partner.id) && !row.vars.controlTask.includes(partner.id));
+  }
+});
+
 test("live configuration renders source skills, hides the oracle, and carries content identities", () => {
   const tests = buildTests();
   const coreConfig = createConfig({ codexHome: "/isolated/codex", workspace: "/isolated/workspace" });

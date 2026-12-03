@@ -8,11 +8,17 @@ const decisionTests: TestCase[] = cases.flatMap((item) => {
   const reason = "Synthetic control for the decision oracle. This is not a model response.";
   const extraChoice = Object.keys(item.choices).find((choice) => !item.expected.includes(choice));
   if (extraChoice === undefined) throw new Error(`${item.id} needs a plausible wrong choice`);
-  return [
+  const controls = [
     { label: "expected choices", selected: item.expected, pass: true },
     { label: "missing choice", selected: item.expected.slice(1), pass: false },
     { label: "extra choice", selected: [...item.expected, extraChoice], pass: false },
-  ].map(({ label, selected, pass }) => ({
+  ];
+  if (item.pairedCaseId) {
+    const partner = cases.find(({ id }) => id === item.pairedCaseId);
+    if (partner?.pairedCaseId !== item.id) throw new Error(`Invalid pair for ${item.id}`);
+    controls.push({ label: `answer for ${partner.id}`, selected: partner.expected, pass: false });
+  }
+  return controls.map(({ label, selected, pass }) => ({
     description: `${item.id}: ${label}`,
     vars: { answer: JSON.stringify({ selected, reason }) },
     assert: [{ type: "javascript", value: (output: string) => gradeDecision(item, output).pass === pass }],

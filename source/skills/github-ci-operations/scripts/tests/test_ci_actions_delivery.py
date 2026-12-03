@@ -209,7 +209,10 @@ def test_run_target_binds_head(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("changed_head", [False, True])
-def test_actual_cli_across_processes(tmp_path: Path, changed_head: bool) -> None:
+@pytest.mark.parametrize("wait", [("await",), ("watch", "--pr", "42", "--head-sha", HEAD)])
+def test_actual_cli_across_processes(
+    tmp_path: Path, changed_head: bool, wait: tuple[str, ...]
+) -> None:
     import os
     import subprocess
     import sys
@@ -260,11 +263,15 @@ def test_actual_cli_across_processes(tmp_path: Path, changed_head: bool) -> None
     local = invoke("status")
     assert local.returncode == 0
     assert json.loads(local.stdout)["state"] == "armed"
+    occupied = invoke("watch", "--pr", "42", "--head-sha", HEAD, "--required")
+    assert occupied.returncode == 2
+    assert json.loads(occupied.stderr)["state"] == "occupied"
+    assert invoke("status").stdout == local.stdout
     assert len(log.read_text().splitlines()) == 3
     fixture.write_text(
         json.dumps({"head": OTHER_HEAD if changed_head else HEAD, "checks": json.loads(CHECKS)})
     )
-    result = invoke("await")
+    result = invoke(*wait)
     assert result.returncode == (2 if changed_head else 0), result.stderr
     payload = json.loads(result.stderr if changed_head else result.stdout)
     assert payload["outcome"] == ("error" if changed_head else "success")

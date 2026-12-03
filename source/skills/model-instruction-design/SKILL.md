@@ -31,6 +31,17 @@ Ask only when a missing fact changes the result, scope, or authority.
 
 ## Select the owner
 
+Before writing steps, ask where the next decision needs judgment.
+Keep intent, authority, tradeoffs, and interpretation in the prompt.
+If the same inputs and rules determine the result, look for a tested command
+or script. Reuse a direct read when it already returns the needed facts.
+
+For repeated parsing, validation, joins, or shell pipelines, move the work up
+to the next judgment into one operation. Define inputs, effects, and a compact
+structured result first. Preserve identity, gaps, and failures. Test success,
+empty input, and the nearest failure through the command before replacing
+the recipe with its invocation and the decision that follows.
+
 - Put a machine-enforceable invariant in its type, schema, parser, or runtime owner when implementation is authorized.
 - Keep a mode-wide policy in the instruction surface that governs that mode.
 - Keep repository rules in the narrowest owning `AGENTS.md` scope.

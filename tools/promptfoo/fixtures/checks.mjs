@@ -50,5 +50,9 @@ const checks = {
 };
 
 const name = process.argv[2];
+if (name === '--list') {
+  console.log(JSON.stringify(Object.keys(checks)));
+  process.exit(0);
+}
 if (!Object.hasOwn(checks, name)) throw new Error('unknown fixture command');
 checks[name]();

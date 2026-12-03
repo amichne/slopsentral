@@ -39,3 +39,12 @@ It preserves the actual schema's optional and required fields instead of changin
 No upstream files, examples, templates, or scripts are distributed with this skill.
 The upstream files remain review inputs outside the canonical source tree.
 These changes describe the adaptation. They do not establish measured model improvement.
+
+## CLI push-down
+
+The distinction between judgment and mechanical work draws on `cli-push-down`
+from the [Erk 0.9.8 source distribution](https://pypi.org/project/erk/0.9.8/#files).
+The reviewed file was `.claude/skills/cli-push-down/SKILL.md` with SHA-256
+`826078448cd95fb17a00ba9de0dfa0a60ed74ab008a1314b9186214ce920882d`.
+The local rule preserves existing command contracts and stops at the next
+decision about meaning or permission. Measure token use separately from prompt length.

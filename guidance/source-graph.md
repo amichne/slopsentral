@@ -18,6 +18,8 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - Reference related primitives by stable path or name; do not copy their content.
 - Enforce JSON and executable contracts with manifests, schemas, scripts, or
   tests rather than prose agreements.
+- When writing agent instructions, apply the [owner decision](../source/skills/model-instruction-design/SKILL.md#select-the-owner).
+  Keep judgment in prose and move repeated mechanical steps into a tested operation.
 - For an existing procedure, inspect its canonical owner and current consumers,
   then refine it. Create a primitive only when the graph has no suitable owner.
 - Keep upstream and system skills outside local ownership. Preserve provenance,

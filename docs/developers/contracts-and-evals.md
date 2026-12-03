@@ -28,6 +28,7 @@ The [evaluation guide](../skill-evals.md) defines commands and report locations.
 | --- | --- |
 | Offline controls | Fixture and adapter contracts, without model calls |
 | Decision suite | Fresh choices from supplied skill text and routed references, without automatic routing or tool execution |
+| Execution preflight | Fixture setup and host discovery before a model turn, with no task score |
 | Execution suite | Task results in pinned repositories with independent host evidence for each checklist item |
 | Historical assessments | Results for their recorded revisions and conditions |
 
@@ -38,6 +39,8 @@ Record the supplied reference hashes.
 The execution definitions under `source/evals/promptfoo/execution/` need an explicit ignored fixture registry.
 Each fixture binds the scenario, repository, full commit SHA, context, and independent verifier identity.
 Missing fixtures produce nonpassing `BLOCKED_SETUP` without a model call.
+Use [execution preflight](../skill-evals.md#check-setup-without-a-model-turn) to isolate setup failures.
+The execution runner repeats the same checks before inference.
 The model does not grade its own result.
 
 ## Commands

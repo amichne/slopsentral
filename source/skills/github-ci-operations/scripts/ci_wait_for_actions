@@ -44,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--repo", default=".", help="Path inside the target Git repository.")
     subcommands = parser.add_subparsers(dest="command", required=True)
 
-    arm = subcommands.add_parser("arm", help="Record a baseline and arm one observation.")
+    arm = argparse.ArgumentParser(add_help=False)
     target = arm.add_mutually_exclusive_group(required=True)
     target.add_argument("--run-id", help="GitHub Actions run database ID.")
     target.add_argument(
@@ -62,10 +62,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Seconds from 30 through 3300, or auto for duration-informed selection.",
     )
     arm.add_argument("--required", action="store_true", help="Observe required PR checks only.")
-    arm.add_argument(
-        "--head-sha", help="Reject a run or PR whose head differs from this full SHA."
-    )
     arm.add_argument("--json", action="store_true")
+    for name, help_text in (
+        ("arm", "Record a baseline and arm one observation."),
+        ("watch", "Start or continue one matching observation and wait once."),
+    ):
+        command = subcommands.add_parser(name, parents=[arm], help=help_text)
+        command.add_argument(
+            "--head-sha", required=name == "watch", help="Expected full run or PR head SHA."
+        )
 
     await_parser = subcommands.add_parser("await", help="Wait for the armed observation event.")
     await_parser.add_argument("--json", action="store_true")
@@ -106,8 +111,31 @@ def execute(
         args = parser.parse_args(list(argv))
         repo_root = store.repo_root if store is not None else find_repo_root(Path(args.repo))
         state = store or observer.StateStore(repo_root)
-        if args.command in {"arm", "await", "resume"}:
+        if args.command in {"arm", "await", "resume", "watch"}:
             with state.exclusive():
+                if args.command == "watch":
+                    active = state.load_active()
+                    if active is None:
+                        result = arm_observation(args, repo_root, state, runner, now_epoch)
+                        if result.payload.get("state") != "armed":
+                            return result
+                    elif (
+                        active.target != target_from_args(args)
+                        or active.predicate.value != args.until
+                    ):
+                        return CommandResult(
+                            2,
+                            {
+                                "state": "occupied",
+                                "outcome": "error",
+                                "error": "saved observation has a different target or predicate",
+                                "target": observer.active_request_to_json(active)["target"],
+                                "predicate": active.predicate.value,
+                            },
+                        )
+                    elif observer.parse_utc(active.expires_at).timestamp() <= now_epoch():
+                        resume_observation(args.timeout, repo_root, state, now_epoch)
+                    return await_observation(repo_root, state, runner, now_epoch, sleeper)
                 if args.command == "arm":
                     if state.load_active() is not None:
                         raise observer.ObserverError("an observation is already active; use status")

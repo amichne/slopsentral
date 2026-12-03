@@ -24,9 +24,11 @@ consumer, with applicable provenance and distribution authority.
 
 Keep `SKILL.md` as a focused router.
 Place concrete variants and examples in references.
-When deterministic work has a real consumer, reuse an existing script or add
-the missing operation. Use `python-tooling` for its packaging, locks, and
-checks. Keep decisions pure and effect adapters explicit.
+Keep the trigger, scope, and judgment in prose. For each mechanical sequence,
+reuse a tested command or script that returns the facts for the next decision.
+Extend it when the agent would otherwise parse or join intermediate results.
+Keep a simple invocation when it already suffices. Use `cli-creator` for
+command contracts and `python-tooling` for Python packaging and checks.
 
 ## Workflow
 

@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { digest, gradeExecution, loadExecutionCases, loadFixtures } from "../promptfoo/execution.mts";
-import { createExecutionConfig, retainEvidence } from "../promptfoo/execution-runtime.mts";
+import { createExecutionConfig, preflight, retainEvidence } from "../promptfoo/execution-runtime.mts";
+import { checkInstallation, checkSkillDiscovery } from "../promptfoo/qualification.mts";
 
 const cases = await loadExecutionCases();
 const item = cases.find((item) => item.id === "software-engineering/zero-selected-tests-is-not-green");
@@ -30,6 +31,88 @@ test("execution catalog retains every authored requirement and safety setting", 
     assert.equal(item.benchmark.runner.sandbox, "workspace-write");
     assert.equal(item.benchmark.runner.approvalPolicy, "never");
   }
+});
+
+test("qualification requires a unique enabled install and fresh discovery from the expected root", () => {
+  const plugin = { name: "software-engineering", marketplaceName: "slopsentral", installed: true, enabled: true, version: "4.0.29" };
+  const check = installed => checkInstallation({ installed }, plugin.name, plugin.version);
+  assert.doesNotThrow(() => check([plugin]));
+  for (const rows of [undefined, [], [plugin, plugin], ...[
+    { installed: false }, { enabled: false }, { marketplaceName: "other" }, { version: "4.0.28" },
+  ].map(change => [{ ...plugin, ...change }])]) assert.throws(() => check(rows));
+  const root = "/cache/4.0.29/skills";
+  const entry = "- software-engineering:tdd: Test (file: r1/tdd/SKILL.md)";
+  const probe = (path, line = entry, role = "developer") => checkSkillDiscovery([
+    { type: "message", role, content: [{ type: "input_text", text:
+      "<skills_instructions>\n- `r1` = `" + path + "`\n### Available skills\n" + line + "\n</skills_instructions>" }] },
+  ], plugin.name, "tdd", root);
+  assert.doesNotThrow(() => probe(root));
+  assert.throws(() => probe("/cache/4.0.28/skills"));
+  assert.throws(() => probe(root, entry, "user"));
+  assert.throws(() => probe(root, entry.replace("r1/", "r2/")));
+  assert.throws(() => probe(root, entry.replace(":tdd:", ":tdd-extra:")));
+  assert.throws(() => probe(root, ""));
+});
+
+test("preflight rejects missing inputs and blocks a mismatched verifier before inference", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "preflight-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, "fixtures.json");
+  await assert.rejects(preflight(undefined, "codex", []), /fixture/i);
+  await writeFile(path, "[]");
+  await assert.rejects(preflight(path, "codex", []), /fixture/i);
+  const fixture = {
+    caseId: item.id, repository: directory, revision: "a".repeat(40), context: "",
+    verifier: { file: import.meta.filename, sha256: digest("wrong") },
+  };
+  await writeFile(path, JSON.stringify([fixture]));
+  const [blocked] = await preflight(path, "codex", [item.id]);
+  t.after(() => rm(blocked.artifacts, { recursive: true, force: true }));
+  assert.equal(blocked.status, "BLOCKED_SETUP");
+  assert.match(blocked.reason, /verifier digest mismatch/u);
+  assert.equal("grade" in blocked, false);
+  const { providers } = await createExecutionConfig(path);
+  const result = await providers[0].callApi("", { vars: { caseId: item.id } });
+  t.after(() => rm(result.metadata.artifacts, { recursive: true, force: true }));
+  assert.equal(result.metadata.evidenceKind, "blocked-execution");
+  assert.match(result.output, /^BLOCKED_SETUP:/u);
+});
+
+test("the generated setup probe rejects unavailable commands without running task actions", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "fixture-probe-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const root = join(directory, "generated");
+  execFileSync("python3", ["tools/create_skill_fixtures.py", root]);
+  const fixtures = await loadFixtures(join(root, "fixtures.json"), cases);
+  assert.equal(fixtures.length, 4);
+  const request = join(directory, "request.json");
+  for (const fixture of fixtures) {
+    assert.equal(digest(await readFile(fixture.prepare.file)), fixture.prepare.sha256);
+    await writeFile(request, JSON.stringify({ fixture }));
+    const output = execFileSync(process.execPath, [fixture.prepare.file, request], { cwd: fixture.repository, encoding: "utf8" });
+    assert.deepEqual(JSON.parse(output), { available: fixture.ampCommands });
+  }
+  const first = fixtures[0];
+  const absent = "node ./checks.mjs unavailable";
+  for (const fixture of [
+    { ...first, ampCommands: first.ampCommands.slice(1) },
+    { ...first, ampCommands: first.ampCommands.slice(1), context: first.context.replace(first.ampCommands[0] + "\n", "") },
+    { ...first, ampCommands: [absent], context: "Available literal shell commands:\n" + absent },
+    { ...first, prepare: { ...first.prepare, sha256: digest("stale") } },
+  ]) {
+    const registry = join(directory, "broken.json");
+    await writeFile(registry, JSON.stringify([fixture]));
+    const [result] = await preflight(registry, "codex", []);
+    t.after(() => rm(result.artifacts, { recursive: true, force: true }));
+    assert.equal(result.status, "BLOCKED_SETUP");
+    assert.match(result.reason, /preparation/u);
+    await assert.rejects(readFile(join(result.artifacts, "events.jsonl")), { code: "ENOENT" });
+  }
+  await writeFile(request, JSON.stringify({ fixture: first }));
+  await writeFile(join(first.repository, "checks.mjs"), "console.log('[]');");
+  assert.throws(() => execFileSync(process.execPath, [first.prepare.file, request], {
+    cwd: first.repository, stdio: "pipe",
+  }), /Missing command/u);
 });
 
 test("missing fixtures cannot pass through the real promptfoo pipeline", async () => {

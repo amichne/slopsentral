@@ -318,7 +318,7 @@
     {
       "source": "docs/session-audit.md",
       "route": "maintainers/session-audit",
-      "description": "Start focused Pi sessions and examine Pi and Codex history."
+      "description": "Start focused Pi sessions and examine Pi, Claude Code, and Codex history."
     },
     {
       "source": "docs/apm-qualification.md",

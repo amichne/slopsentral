@@ -29,11 +29,10 @@ gh pr view <pr-number> --json url,headRefOid,baseRefName
 gh pr checks <pr-number> --json bucket,link,name,state,workflow
 gh run view <run-id> --json conclusion,headSha,jobs,status,url,workflowName
 gh run view <run-id> --log-failed
-uv run --locked --script "<path-to-skill>/scripts/ci_wait_for_actions" --repo . arm \
-  --pr <pr-number> --required --until status-change --timeout auto --json
-uv run --locked --script "<path-to-skill>/scripts/ci_wait_for_actions" --repo . arm \
-  --run-id <run-id> --until terminal --timeout auto --json
-uv run --locked --script "<path-to-skill>/scripts/ci_wait_for_actions" --repo . await --json
+uv run --locked --script "<path-to-skill>/scripts/ci_wait_for_actions" --repo . watch \
+  --pr <pr-number> --head-sha <published-head-sha> --required --until status-change --json
+uv run --locked --script "<path-to-skill>/scripts/ci_wait_for_actions" --repo . watch \
+  --run-id <run-id> --head-sha <published-head-sha> --json
 ```
 
 Treat `gh` JSON and typed observer results as the live
@@ -43,11 +42,11 @@ typed parser instead of scraping human display text.
 ## Quiet Waiting
 
 Use `scripts/ci_wait_for_actions` when an Actions run or PR check suite is
-still pending. Arm one target, then invoke `await --json` once. The model
+still pending. Choose one target and predicate. The model
 receives only a meaningful transition, terminal state, timeout, or error.
 
 Never implement listening as repeated model-driven status calls. When a
-`status-change` event remains pending, process it and arm a fresh baseline.
+`status-change` event remains pending, process it before watching again.
 
 ## Triage Order
 

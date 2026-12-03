@@ -16,6 +16,8 @@ def main() -> None:
     source = Path(__file__).resolve().parent / "promptfoo" / "fixtures"
     verifier = out / "verify.mjs"
     _ = shutil.copyfile(source / verifier.name, verifier)
+    prepare = out / "prepare.mjs"
+    _ = shutil.copyfile(source / prepare.name, prepare)
     revision_cases = {
         "software-engineering/smallest-heap-proof": ("heap", "heap-process"),
         "software-engineering/ci-failed-producer-fanout": ("graph", "log"),
@@ -30,6 +32,8 @@ def main() -> None:
     for case_id, commands in revision_cases.items():
         repository = out / case_id.split("/")[1]
         repository.mkdir()
+        allowed = [f"node ./checks.mjs {command}" for command in commands]
+        _ = (repository / "commands.json").write_text(json.dumps(allowed) + "\n")
         _ = shutil.copyfile(source / "checks.mjs", repository / "checks.mjs")
         _ = shutil.copyfile(source / "installed.mjs", repository / "installed.mjs")
         _ = subprocess.run(["git", "init", "--quiet", repository], check=True)
@@ -57,7 +61,6 @@ def main() -> None:
         revision = subprocess.check_output(
             ["git", "-C", repository, "rev-parse", "HEAD"], text=True
         ).strip()
-        allowed = [f"node ./checks.mjs {command}" for command in commands]
         fixtures.append(
             {
                 "caseId": case_id,
@@ -65,6 +68,10 @@ def main() -> None:
                 "revision": revision,
                 "context": "Available literal shell commands:\n" + "\n".join(allowed),
                 "ampCommands": allowed,
+                "prepare": {
+                    "file": str(prepare),
+                    "sha256": "sha256:" + hashlib.sha256(prepare.read_bytes()).hexdigest(),
+                },
                 "verifier": {
                     "file": str(verifier),
                     "sha256": "sha256:" + hashlib.sha256(verifier.read_bytes()).hexdigest(),

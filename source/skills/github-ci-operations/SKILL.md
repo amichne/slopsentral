@@ -15,9 +15,10 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
 - Verify the target repository and authentication context before remote work.
 - Use live PR checks, workflow runs, logs, annotations, and job summaries as
   evidence when debugging failures.
-- When the local observer is available, wait with one target, event predicate,
-  and bounded timeout. Otherwise use available structured check reads at meaningful
-  transitions. An unavailable observer must not block diagnosis or PR creation.
+- For a verified head, use `ci_wait_for_actions watch` with one target and
+  event predicate. It owns the bounded wait and matching timeout recovery.
+  On `occupied`, preserve the other request. Use structured check reads at
+  meaningful transitions when the observer is unavailable.
 - Before you dispatch work to a self-hosted runner, examine capacity for the
   full label set with the observer's `capacity` command. Report API failures separately.
 - When a linked worktree already owns the wait, use the local `status` result.
