@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "4eac2f3e466e19a9655de652e0badf5c83b922da",
-    "generatedAt": "2026-12-02T23:20:35Z"
+    "sourceDigest": "563cd96b2255db0094a6a8369d70ab51dde258d5",
+    "generatedAt": "2026-12-02T20:44:02-05:00"
   },
   "plugins": [
     {
@@ -26,7 +26,7 @@
         "hooks/shell-edit-guard.hooks.json": "sha256:df423288a510bfba93b485b046062c8a040e4af51643da3400803ad56717a89f",
         "hooks/shell-edit-guard.py": "sha256:f57044f5482412f930ed92528c3b29b0643cec89af4f4342448ee86c8d767d46",
         "hooks/shell-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "instructions/agent-conduct.md": "sha256:8b2d6845bcdfa94321de2259517a5674020666a540d3ee306675a18c9f4781f6",
+        "instructions/agent-conduct.md": "sha256:2ddc5e3cad4f5940ccbba66e1caae4add0b853846487644dca1b1a326bfa66f6",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/git-change-flow/SKILL.md": "sha256:9e93836e093c99cd3140948abfe6ec61c924e469fb526f78782026d952ff784f",
         "skills/git-change-flow/references/branch-and-commit.md": "sha256:2874fe93e27b86045960e4e6f9ea423a1f54eaafa0c83c95c7a2d12e79e9d0a4",
