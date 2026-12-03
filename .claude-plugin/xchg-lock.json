@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "cee4193c6880f966797c23cac0308e0505d1c3d6",
-    "generatedAt": "2026-12-03T02:03:08Z"
+    "sourceDigest": "b39f7f68839b3e15b0b3117a3d8f7971eba96758",
+    "generatedAt": "2026-12-03T00:11:59-05:00"
   },
   "plugins": [
     {
@@ -13,20 +13,21 @@
       "path": "plugins/software-engineering",
       "files": {
         ".claude-plugin/plugin.json": "sha256:5ea14abb9428296b9b93d185eda71a72a14fa790863c84392ad0a58486f449ed",
-        "hooks/agent-conduct-context.hooks.json": "sha256:ade99b1c645992c02c3ef7be229a7d64d375892605ff098d9c4abbfd337aa026",
+        "hooks/agent-conduct-context.hooks.json": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
         "hooks/agents-md-scope.hooks.json": "sha256:a5e80f5546e662224c18b61f108f148cfddca73cb7c272142df181e54e3f02b2",
         "hooks/agents-md-scope.py": "sha256:62cfe6f5c1672b8033e03d30742bd31f488f7483f78ca78e0cbb579a5d2bd985",
         "hooks/agents-md-scope.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/hooks.json": "sha256:b31191c646edac657ec9a8e2a1e6bef49cd3db406b56688cac69124cd2f6975e",
-        "hooks/inject-instruction-context.py": "sha256:19cf19f17ea6d2ce856d282c4844495df3a707f5543c64848b5b964b1cd0e09c",
+        "hooks/hooks.json": "sha256:df08b6aa9a7f5e3cae7bc432f65928b07ec8c29ca5382a82cc754f0d0e7ed543",
+        "hooks/inject-instruction-context.py": "sha256:adeae88e4b618475d7be945aee9128fd82dbe595eb9af8dff9486f0f10102d95",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/metadata/agent-conduct-context.hook.json": "sha256:ec55c7ed1dfee7f8622fd280e2b8d7132dcfcdfed9dce44781db5ea48bc23ab0",
+        "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/agents-md-scope.hook.json": "sha256:3c05d589a4f22a51512f428acf6fa90679f8557ee584012498ca8bde2b5b935e",
         "hooks/metadata/shell-edit-guard.hook.json": "sha256:0da6d669c18ae59b2083b7626fa961c8fb70c2ffccec56d97975281ad2a000a0",
         "hooks/shell-edit-guard.hooks.json": "sha256:df423288a510bfba93b485b046062c8a040e4af51643da3400803ad56717a89f",
         "hooks/shell-edit-guard.py": "sha256:f57044f5482412f930ed92528c3b29b0643cec89af4f4342448ee86c8d767d46",
         "hooks/shell-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "instructions/agent-conduct.md": "sha256:2ddc5e3cad4f5940ccbba66e1caae4add0b853846487644dca1b1a326bfa66f6",
+        "instructions/type-driven-design.md": "sha256:e64975f73361657de5e6c8af63f2042f14387ce37b0a97c40d67dc8c91db7bac",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/git-change-flow/SKILL.md": "sha256:9e93836e093c99cd3140948abfe6ec61c924e469fb526f78782026d952ff784f",
         "skills/git-change-flow/references/branch-and-commit.md": "sha256:2874fe93e27b86045960e4e6f9ea423a1f54eaafa0c83c95c7a2d12e79e9d0a4",
@@ -172,6 +173,7 @@
         "hooks/shell-edit-guard.py": "source/hooks/shell-edit-guard.py",
         "hooks/shell-edit-guard.py.lock": "source/hooks/shell-edit-guard.py.lock",
         "instructions/agent-conduct.md": "source/instructions/agent-conduct.md",
+        "instructions/type-driven-design.md": "source/instructions/type-driven-design.md",
         "skills/directory-design": "source/skills/directory-design",
         "skills/git-change-flow": "source/skills/git-change-flow",
         "skills/github-ci-operations": "source/skills/github-ci-operations",

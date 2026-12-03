@@ -17,7 +17,7 @@
       {
         "hooks": [
           {
-            "command": "PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}\" uv run --locked --script \"${CLAUDE_PLUGIN_ROOT}/hooks/inject-instruction-context.py\" --instruction agent-conduct --user-instructions",
+            "command": "PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}\" uv run --locked --script \"${CLAUDE_PLUGIN_ROOT}/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
             "statusMessage": "Loading agent-conduct policy",
             "timeout": 10,
             "type": "command"
