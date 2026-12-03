@@ -6,7 +6,8 @@ export const description = "Design proof-preserving boundaries and implement, ve
 export default async function (amp) {
   // Read required context before registering anything; a missing payload fails loading.
   const instructions = loadInstructions(new URL('.', import.meta.url), [
-  "instructions/agent-conduct.md"
+  "instructions/agent-conduct.md",
+  "instructions/type-driven-design.md"
 ]);
   const scriptedSkills = new Set();
   for (const path of [

@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-03T02:03:08Z",
+  "generatedAt": "2026-12-03T00:11:59-05:00",
   "plugins": [
     {
       "name": "software-engineering",
       "references": [
         {
           "name": "agent-conduct-context",
-          "sha256": "sha256:ade99b1c645992c02c3ef7be229a7d64d375892605ff098d9c4abbfd337aa026",
+          "sha256": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
           "sourcePath": "source/hooks/agent-conduct-context.hook.json",
           "targetPath": "hooks/agent-conduct-context.hooks.json",
           "type": "HOOK"
@@ -30,6 +30,13 @@
           "sha256": "sha256:2ddc5e3cad4f5940ccbba66e1caae4add0b853846487644dca1b1a326bfa66f6",
           "sourcePath": "source/instructions/agent-conduct.md",
           "targetPath": "instructions/agent-conduct.md",
+          "type": "INSTRUCTION"
+        },
+        {
+          "name": "type-driven-design",
+          "sha256": "sha256:e64975f73361657de5e6c8af63f2042f14387ce37b0a97c40d67dc8c91db7bac",
+          "sourcePath": "source/instructions/type-driven-design.md",
+          "targetPath": "instructions/type-driven-design.md",
           "type": "INSTRUCTION"
         },
         {
@@ -353,6 +360,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "cee4193c6880f966797c23cac0308e0505d1c3d6",
+  "sourceSha": "b39f7f68839b3e15b0b3117a3d8f7971eba96758",
   "type": "HYDRATED_MARKETPLACE"
 }
