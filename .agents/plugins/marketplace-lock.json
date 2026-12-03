@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T23:20:35Z",
+  "generatedAt": "2026-12-02T20:44:02-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -27,7 +27,7 @@
         },
         {
           "name": "agent-conduct",
-          "sha256": "sha256:8b2d6845bcdfa94321de2259517a5674020666a540d3ee306675a18c9f4781f6",
+          "sha256": "sha256:2ddc5e3cad4f5940ccbba66e1caae4add0b853846487644dca1b1a326bfa66f6",
           "sourcePath": "source/instructions/agent-conduct.md",
           "targetPath": "instructions/agent-conduct.md",
           "type": "INSTRUCTION"
@@ -353,6 +353,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "4eac2f3e466e19a9655de652e0badf5c83b922da",
+  "sourceSha": "563cd96b2255db0094a6a8369d70ab51dde258d5",
   "type": "HYDRATED_MARKETPLACE"
 }
