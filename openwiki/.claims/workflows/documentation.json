@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b021b8c539fa342d3467e06d0e3a7d8915152ff34c1bf3ac8e4d8b1f2e7999f2",
+  "pageVersion": "sha256:8a26d9ca8df9be6f030acea53cfdd9aeeedc2e64345e4e8ca7d57326f9cd5dbb",
   "claims": [
     {
       "id": "claim_1d161c4387234f5a91bcdd08d9a57052",
@@ -117,11 +117,11 @@
       "statement": "The documentation contract connects behavior changes to maintained source-backed knowledge and distinguishes a recorded review of bytes from semantic correctness and reader comprehension.",
       "evidence": [
         {
-          "resource": "repo://docs/documentation.md#L130-L134",
+          "resource": "repo://docs/documentation.md#L131-L135",
           "version": "repo-lines-v1:sha256:be906c7b3fa793173065448ac572f4ba756ffe1ef825437f1b1639d0a5f06d0b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEyZTIyODE0ZmQwYjc5NDkwY2Y0ZjIwM2Q0MTlmYjZhZjFiNzU2YTg2NTFmNGY2MWFhMDQ4ZTA2NjcyMGJiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVkNmFhNjhmNmJlNjFjMDZkMTFkYTc5NjA2Y2VkMjE4OTcyNjE1OTQxZjE1ZGE2ZTI5NzE5ZWM3OWY3Mzc2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWJkYzFkNTYyMzExYjhhOTQ5ODlhZjM2YzQ0NDE2NTMzODU5MmQzZDM2YTk1MTcwNmU5ZjVjZTk3MTY3NzQwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI3NDBmZTgxNDFkNzBjMzBkMjQyYWUwZGE5M2ExMzRiNDBiNTEwNDUzZWE2YTk2MWM4NmJjZjhkMDg4MjNhYyJ9"
         },
         {
-          "resource": "repo://docs/documentation.md#L166-L166",
+          "resource": "repo://docs/documentation.md#L167-L167",
           "version": "repo-lines-v1:sha256:f9c6b106ca5a5707ab750feea7741730240e3a423afe54d8efc8053e328abcf2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljNmIxMDZjYTVhNTcwN2FiNzUwZmVlYTc3NDE3MzAyNDBlM2E0MjNhZmU1NGQ4ZWZjODA1M2UzMjhhYmNmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljNmIxMDZjYTVhNTcwN2FiNzUwZmVlYTc3NDE3MzAyNDBlM2E0MjNhZmU1NGQ4ZWZjODA1M2UzMjhhYmNmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2UwMmNiNmE5M2Q2ZmIwMDBlNDI1OWUxN2ZmZTBhYWY5OGM3YTcwYTM5YjQxMGY4ZTJiOWEyMGFlZGM4YjBiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTVkNWYzOWRjNTU5OTFiNzBiZjE2Y2VmNjQyZjkxMmJmNmZhMzUwNDRhYTg1M2VhMmNjMGZhM2YyYmU4MzU4NSJ9"
         },
         {
@@ -192,7 +192,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:e4d5f7e6cf20ccc5afc52151686a343ae760339398416aa7e719475364029f11"
+          "version": "repo-file-v1:sha256:1ff0e4d5784ace814fdd5c9ab4ab9dd8ca40a8716ebd3e35997adef5603ee9d6"
         },
         {
           "resource": "repo://tools/ci.py",
@@ -225,6 +225,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T19:13:22.521Z"
+    "at": "2026-12-03T05:01:34.523Z"
   }
 }
