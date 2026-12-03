@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5b0215c768ddf5768fff48b973d67b3a89d94e40147490a2e00d0b0c47cca2cb",
+  "pageVersion": "sha256:ed35da49156ed522c9c6e52243b7e28083658e393b69817d42510c35f6680cb8",
   "claims": [
     {
       "id": "claim_bc6d8aad02404020823dda2dc37e4a40",
@@ -18,11 +18,11 @@
       "evidence": [
         {
           "resource": "repo://docs/pkl-projection.md",
-          "version": "repo-file-v1:sha256:826b98e0a66be7bf42d7ca1d2b7dc99e0d862fed45eb3e598bef1d6891126f3b"
+          "version": "repo-file-v1:sha256:90b05984457e25f51996a9d9f31d0712ecb7094f9001fed055156af125d2d2fd"
         },
         {
           "resource": "repo://guidance/verification.md",
-          "version": "repo-file-v1:sha256:c3e17ce6bc435af8591ef2c9066948a2b42555857deed201851345f7f26e25de"
+          "version": "repo-file-v1:sha256:f6b29e7a969b3a84ee52d63c7746a9331ea763a7ed0d8c5cd2a33bb5c33c5612"
         }
       ]
     },
@@ -84,29 +84,29 @@
     },
     {
       "id": "claim_03ab1f8130a54aaba1b89a2e8f587f84",
-      "statement": "Software Engineering composes agent-conduct-context to deliver agent conduct as always-on instruction context across harnesses; engineering rules remain in skills.",
+      "statement": "Software Engineering composes agent-conduct-context to deliver agent conduct and type-driven design principles as always-on instruction context; procedures remain in skills.",
       "evidence": [
         {
           "resource": "repo://source/hooks/agent-conduct-context.hook.json",
-          "version": "repo-file-v1:sha256:bd824e1469a829a97260859b2ebc18aab5ce3afd3b4f99102599eaa82b3f04c7"
+          "version": "repo-file-v1:sha256:fe6a188be01db888aebeb46e8c75b7be588a6b8ce358f538d60e34c0b54c58fd"
+        },
+        {
+          "resource": "repo://source/instructions/type-driven-design.md",
+          "version": "repo-file-v1:sha256:e64975f73361657de5e6c8af63f2042f14387ce37b0a97c40d67dc8c91db7bac"
         },
         {
           "resource": "repo://source/plugins/software-engineering/plugin.json",
-          "version": "repo-file-v1:sha256:8505aa2a99026895d2fd082f52ea197c97ee9eb79e5a6de8b9b5030f966d6c65"
-        },
-        {
-          "resource": "repo://tools/tests/instruction-delivery.test.mjs",
-          "version": "repo-file-v1:sha256:b133312826dd73153d1b5cdd1357e12bc41212ee55008988de56b13e9c997447"
+          "version": "repo-file-v1:sha256:824654e907ea8891ce6c51092343e7f380b8d4dd8b56f13e03bd5402859564f2"
         }
       ]
     },
     {
       "id": "claim_250ccc2704a6421195c9ec63ea4fee39",
-      "statement": "Claude Code and Codex deliver instruction context through the SessionStart injector; Pi and Amp load it in process, and a conformance test requires identical context and warnings.",
+      "statement": "Claude Code and Codex deliver instruction context through the SessionStart injector; Pi and Amp load it in process, and a conformance test compares agent-conduct context and warnings.",
       "evidence": [
         {
           "resource": "repo://source/hooks/codex/agent-conduct-context.hooks.json",
-          "version": "repo-file-v1:sha256:4aab757d52d857190122900b6cdc149ea14fcced2ce9beab1448443357d8a97c"
+          "version": "repo-file-v1:sha256:0fd219db046fbfa7db55b39e6595ae00bbb1353ab3ab37c215ef520297319b91"
         },
         {
           "resource": "repo://source/hooks/pi/adapter.ts",
@@ -125,6 +125,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T19:13:22.521Z"
+    "at": "2026-12-03T04:57:23.065Z"
   }
 }

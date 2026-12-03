@@ -41,7 +41,7 @@ sources:
 generated: { by: "codex", at: "2026-11-25T23:51:07.810Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T19:13:22.521Z
+    at: 2026-12-03T05:01:34.523Z
 ---
 
 # Match checks to the engineering claim

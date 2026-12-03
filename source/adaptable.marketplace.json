@@ -551,6 +551,15 @@
       },
       "path": "instructions/agent-conduct.md",
       "name": "agent-conduct"
+    },
+    {
+      "type": "INSTRUCTION",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "instructions/type-driven-design.md",
+      "name": "type-driven-design"
     }
   ],
   "hooks": [

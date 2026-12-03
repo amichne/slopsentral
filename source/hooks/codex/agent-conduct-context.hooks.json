@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --script hooks/inject-instruction-context.py --instruction agent-conduct --user-instructions",
+            "command": "uv run --locked --script hooks/inject-instruction-context.py --instruction agent-conduct --instruction type-driven-design --user-instructions",
             "timeout": 10,
             "additionalContextLimit": 8192,
             "statusMessage": "Loading agent-conduct policy"

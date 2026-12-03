@@ -157,7 +157,7 @@ for (const managed of [false, true]) test(`native Pi loads adapters with agent c
   const start = await runner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Examine the fixture.' }, { cwd });
   assert.doesNotMatch(start?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
   assert.deepEqual(fs.readdirSync(path.join(pkg, 'software-engineering/instructions')).sort(),
-    ['agent-conduct.md', 'context.json']);
+    ['agent-conduct.md', 'context.json', 'type-driven-design.md']);
   assert.equal(await runner.emitToolCall({ type: 'tool_call', toolCallId: 'read-1', toolName: 'read', input: { path: 'example.py' } }), undefined);
   assert.equal((await settled()).continue, false);
   assert.equal(fs.existsSync(scopeState), true);

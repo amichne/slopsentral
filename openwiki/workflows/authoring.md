@@ -16,6 +16,8 @@ sources:
     resource: repo://source/hooks/codex/agent-conduct-context.hooks.json
   - id: openwiki-source-59e94a76c36256a0ceee4f2d
     resource: repo://source/hooks/pi/adapter.ts
+  - id: openwiki-source-0bdbcce86e347c64acee0bd2
+    resource: repo://source/instructions/type-driven-design.md
   - id: openwiki-source-4c553e5836ba4304ad9bd6bc
     resource: repo://source/plugins/software-engineering/plugin.json
   - id: openwiki-source-66c6b4ed1002f7045a480f19
@@ -28,24 +30,22 @@ sources:
     resource: repo://tools/python_checks/test_instruction_context_conformance.py
   - id: openwiki-source-6706911967b481bbbe3dfbe8
     resource: repo://tools/setup.py
-  - id: openwiki-source-dd1a3297c534b293f44ca44b
-    resource: repo://tools/tests/instruction-delivery.test.mjs
   - id: openwiki-source-1c86dc4352b4d3810fb862e2
     resource: repo://tools/toolchain.json
   - id: openwiki-source-8e19a201713737e2b24afa79
     resource: repo://tools/toolchain.py
   - id: openwiki-source-fd7a7b438f5903a2a9ba6c2f
     resource: repo://uv.toml
-generated: { by: "codex", at: "2026-12-02T19:03:46.085Z" }
+generated: { by: "codex", at: "2026-12-03T04:57:23.065Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T19:13:22.521Z
+    at: 2026-12-03T04:57:23.065Z
 ---
 
 # Change source with linked evidence
 
 A source change ends with the requested behavior, its decisive evidence, and current explanations of the affected system.
-Software Engineering composes the agent-conduct-context hook to deliver [agent conduct](../../source/instructions/agent-conduct.md) always on across harnesses. Claude Code and Codex use the SessionStart injector; Pi and Amp load the same context in process. A [conformance test](../../tools/python_checks/test_instruction_context_conformance.py) requires identical context and warnings. Engineering rules remain in skills. [Semantic Ratchet](../../source/skills/semantic-ratchet/SKILL.md) and [TDD](../../source/skills/tdd/SKILL.md) supply the shared design and proof procedures when a task selects them.
+Software Engineering composes the agent-conduct-context hook to deliver [agent conduct](../../source/instructions/agent-conduct.md) and [type-driven design principles](../../source/instructions/type-driven-design.md) always on across harnesses. Claude Code and Codex use the SessionStart injector; Pi and Amp load the same context in process. A [conformance test](../../tools/python_checks/test_instruction_context_conformance.py) compares context and warnings for agent conduct. Procedures remain in skills. [Semantic Ratchet](../../source/skills/semantic-ratchet/SKILL.md) and [TDD](../../source/skills/tdd/SKILL.md) supply the shared design and proof procedures when a task selects them.
 Specialized skills supply language and domain procedures.
 
 ## Establish the contract before design

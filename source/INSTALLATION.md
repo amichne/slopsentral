@@ -24,7 +24,7 @@ Outside this plugin: Language and platform syntax beyond the shared baseline; ad
 
 **Hooks:** [`agent-conduct-context`](hooks/agent-conduct-context.hook.json), [`agents-md-scope`](hooks/agents-md-scope.hook.json), [`shell-edit-guard`](hooks/shell-edit-guard.hook.json).
 
-**Instructions:** [`agent-conduct`](instructions/agent-conduct.md).
+**Instructions:** [`agent-conduct`](instructions/agent-conduct.md), [`type-driven-design`](instructions/type-driven-design.md).
 
 ## Specialties
 
@@ -78,23 +78,23 @@ No plugin has the `advanced` role.
 
 ## Profiles
 
-- [`agent-authoring-default`](profiles/agent-authoring-default.json): software-engineering + developer-tooling. 358 instruction words.
+- [`agent-authoring-default`](profiles/agent-authoring-default.json): software-engineering + developer-tooling. 859 instruction words.
 
-- [`developer-tooling-default`](profiles/developer-tooling-default.json): software-engineering + developer-tooling. 358 instruction words.
+- [`developer-tooling-default`](profiles/developer-tooling-default.json): software-engineering + developer-tooling. 859 instruction words.
 
 - [`documentation-default`](profiles/documentation-default.json): repository-knowledge. 0 instruction words.
 
-- [`intellij-plugin-default`](profiles/intellij-plugin-default.json): software-engineering + kotlin-engineering + intellij-plugin-development. 358 instruction words.
+- [`intellij-plugin-default`](profiles/intellij-plugin-default.json): software-engineering + kotlin-engineering + intellij-plugin-development. 859 instruction words.
 
-- [`kotlin-repo-default`](profiles/kotlin-repo-default.json): software-engineering + kotlin-engineering. 358 instruction words.
+- [`kotlin-repo-default`](profiles/kotlin-repo-default.json): software-engineering + kotlin-engineering. 859 instruction words.
 
-- [`local-development-default`](profiles/local-development-default.json): software-engineering. 358 instruction words.
+- [`local-development-default`](profiles/local-development-default.json): software-engineering. 859 instruction words.
 
 - [`personal-configuration-default`](profiles/personal-configuration-default.json): developer-tooling. 0 instruction words.
 
-- [`pkl-checked-repository`](profiles/pkl-checked-repository.json): software-engineering + developer-tooling. 358 instruction words.
+- [`pkl-checked-repository`](profiles/pkl-checked-repository.json): software-engineering + developer-tooling. 859 instruction words.
 
-- [`pkl-workflow-default`](profiles/pkl-workflow-default.json): software-engineering + developer-tooling. 358 instruction words.
+- [`pkl-workflow-default`](profiles/pkl-workflow-default.json): software-engineering + developer-tooling. 859 instruction words.
 
 ## Reused assets
 
