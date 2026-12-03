@@ -70,7 +70,10 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
             script = command.split('"${CLAUDE_PLUGIN_ROOT}/', 1)[1].split('"', 1)[0]
             assert (bundle / script).is_file(), script
             assert (bundle / (script + ".lock")).is_file(), script
-    assert [p.name for p in bundle.glob("instructions/*.md")] == ["agent-conduct.md"]
+    assert sorted(p.name for p in bundle.glob("instructions/*.md")) == [
+        "agent-conduct.md",
+        "type-driven-design.md",
+    ]
     assert not list(marketplace.glob("plugins/*/instructions/context.json"))
 
 

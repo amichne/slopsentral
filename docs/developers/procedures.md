@@ -35,9 +35,11 @@ Pi's review prompts use the current session and model.
 ## Instructions and concepts
 
 `source/instructions/` owns the policies that context hooks supply to a host.
-Software Engineering keeps [agent conduct](../../source/instructions/agent-conduct.md) always on;
+Software Engineering keeps [agent conduct](../../source/instructions/agent-conduct.md)
+and [type-driven design](../../source/instructions/type-driven-design.md) always on;
 the other instructions load only through standalone hooks.
-Skills own the engineering rules and load only when their task applies.
+Type-driven design states the design principles; skills own the procedures that
+apply them and load only when their task applies.
 
 `source/concepts/` contains reusable semantic guidance.
 For example, [Kotlin Code Correctness](../../source/concepts/kotlin-code-correctness/core.md) describes correctness rules for Kotlin code.

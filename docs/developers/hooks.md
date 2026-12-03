@@ -12,7 +12,8 @@ Python helpers own most shared effects.
 
 Software Engineering composes the
 [agent conduct context hook](../../source/hooks/agent-conduct-context.hook.json).
-It delivers [agent conduct](../../source/instructions/agent-conduct.md) on every harness,
+It delivers [agent conduct](../../source/instructions/agent-conduct.md) and
+[type-driven design](../../source/instructions/type-driven-design.md) on every harness,
 then appends the user's private instructions under `## User instructions`.
 That file is `$SLOPSENTRAL_USER_INSTRUCTIONS`, otherwise
 `$XDG_CONFIG_HOME/slopsentral/instructions.md`, otherwise

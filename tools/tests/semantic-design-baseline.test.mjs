@@ -64,8 +64,8 @@ test("semantic concepts stay deferred while hooks reference concise canonical in
     assert.equal(fs.existsSync(path.join(repoRoot, `source/hooks/${name}.hook.json`)), false);
   }
   assert.deepEqual(
-    instructions("software-engineering").map(({ name }) => name),
-    ["agent-conduct"],
+    instructions("software-engineering").map(({ name }) => name).sort(),
+    ["agent-conduct", "type-driven-design"],
   );
   assert.deepEqual(instructions("kotlin-engineering"), []);
   assert.deepEqual(instructions("developer-tooling"), []);
@@ -78,7 +78,7 @@ test("semantic concepts stay deferred while hooks reference concise canonical in
   assert.ok(typeSafetyWords <= 1000, `type-safety must stay compact; found ${typeSafetyWords} words`);
 });
 
-test("only agent conduct is installed as a non-concept instruction", () => {
+test("only agent conduct and type-driven design are installed as non-concept instructions", () => {
   const owners = new Map();
   for (const entry of fs.readdirSync(path.join(repoRoot, "source/plugins"), { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -94,7 +94,10 @@ test("only agent conduct is installed as a non-concept instruction", () => {
   assert.equal(owners.has("engineering-design"), false);
   assert.equal(owners.has("kotlin-engineering"), false);
   assert.equal(owners.has("api-contract-design"), false);
-  assert.deepEqual([...owners], [["agent-conduct", ["software-engineering"]]]);
+  assert.deepEqual([...owners].sort(), [
+    ["agent-conduct", ["software-engineering"]],
+    ["type-driven-design", ["software-engineering"]],
+  ]);
 });
 
 test("skill resources are skill-local and concepts stay deferred", () => {

@@ -8,12 +8,12 @@ const root = path.resolve(import.meta.dirname, '../..');
 const catalog = loadCatalog(root);
 const plugin = name => catalog.plugins.find(entry => entry.name === name);
 
-test('Software Engineering owns proof preservation through skills, not always-on policy', () => {
+test('Software Engineering owns proof-preservation procedure through skills, not always-on policy', () => {
   const closure = pluginClosure(catalog, plugin('software-engineering')).refs;
   assert.ok(closure.has('SKILL/semantic-ratchet'));
-  // Agent conduct is the only always-on instruction; it carries no engineering rules.
-  assert.deepEqual([...closure.keys()].filter(ref => ref.startsWith('INSTRUCTION/')),
-    ['INSTRUCTION/agent-conduct']);
+  // Always-on instructions carry conduct and design principles; procedures stay in skills.
+  assert.deepEqual([...closure.keys()].filter(ref => ref.startsWith('INSTRUCTION/')).sort(),
+    ['INSTRUCTION/agent-conduct', 'INSTRUCTION/type-driven-design']);
   assert.deepEqual(auditCatalog(catalog), []);
 });
 

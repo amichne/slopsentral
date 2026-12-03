@@ -50,7 +50,7 @@ The [resource guide](../docs/workflow-resources.md) links the schemas and reject
 
 ## Guidance and runtime effects
 
-Software Engineering ships one session-wide instruction, [agent conduct](instructions/agent-conduct.md), through its context hook.
+Software Engineering ships two session-wide instructions through its context hook: [agent conduct](instructions/agent-conduct.md) and [type-driven design](instructions/type-driven-design.md), which states the design principles every code change follows.
 Engineering procedure stays in skills: Semantic Ratchet owns invariant decomposition, proof preservation, effects, and failures. TDD owns the executable oracle and its evidence limits.
 Language and platform skills own their syntax and local mechanisms.
 
