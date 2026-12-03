@@ -1,6 +1,6 @@
 {
   "name": "intellij-plugin-development",
-  "version": "4.0.27",
+  "version": "4.0.28",
   "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
   "author": {
     "name": "Amichne"
