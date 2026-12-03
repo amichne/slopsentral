@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bddc750fb9b59556b427f4237ae70ee9d8a641d1ed7a56dcb0b6596499a98376",
+  "pageVersion": "sha256:4591f64a74c64b20e2ca5c9a60cb4f94f224925460d74836c51625dd8118a9ec",
   "claims": [
     {
       "id": "claim_9531bb3bbe9e4648b03a7049e4d79602",
@@ -138,13 +138,27 @@
         },
         {
           "resource": "repo://source/plugins/software-engineering/plugin.json",
-          "version": "repo-file-v1:sha256:8505aa2a99026895d2fd082f52ea197c97ee9eb79e5a6de8b9b5030f966d6c65"
+          "version": "repo-file-v1:sha256:824654e907ea8891ce6c51092343e7f380b8d4dd8b56f13e03bd5402859564f2"
+        }
+      ]
+    },
+    {
+      "id": "claim_638fab4df9af4c7784c690c54ef9b51c",
+      "statement": "The agent-conduct context hook delivers both agent conduct and type-driven design instructions.",
+      "evidence": [
+        {
+          "resource": "repo://source/hooks/agent-conduct-context.hook.json",
+          "version": "repo-file-v1:sha256:fe6a188be01db888aebeb46e8c75b7be588a6b8ce358f538d60e34c0b54c58fd"
+        },
+        {
+          "resource": "repo://source/hooks/codex/agent-conduct-context.hooks.json",
+          "version": "repo-file-v1:sha256:0fd219db046fbfa7db55b39e6595ae00bbb1353ab3ab37c215ef520297319b91"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T19:13:22.521Z"
+    "at": "2026-12-03T04:57:23.065Z"
   }
 }
