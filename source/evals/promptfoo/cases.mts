@@ -898,6 +898,26 @@ export const cases: readonly DecisionCase[] = [
     expected: ["C"],
     rationale: "The two identity checks disagree. Equivalent content cannot resolve who owns the destination.",
   }),
+  ...decisionPair({
+    skill: "github-ci-operations",
+    references: ["references/event-driven-observation.md"],
+    scenario: "Continue watching required checks for PR 80 at verified head abc123 until terminal. The clone-wide observer rejects arm as occupied. Local status shows an expired request for required checks until terminal, with no waiter running. A timeout retains the request. Authenticated GitHub reads work. The user authorizes continuing the requested wait only. Select one assessment of the rejection before any further reads and one preferred next action.",
+    choices: {
+      A: "Resume the saved request with a new bound and await it once.",
+      B: "Clear the saved request and start over from the current branch.",
+      C: "Leave the saved request alone and use structured GitHub reads for PR 80 at meaningful transitions, verifying its head.",
+      D: "The rejection establishes local observer state. The current check outcome remains unresolved.",
+      E: "The rejection establishes that required checks are still queued.",
+    },
+  }, {
+    id: "field-watch-resume", fact: "The saved target is PR 80 at abc123.",
+    expected: ["A", "D"],
+    rationale: "The target, head and predicate match. Renewal preserves the baseline and gives the same observation a new deadline.",
+  }, {
+    id: "field-watch-occupied", fact: "The saved target is PR 61 at def456.",
+    expected: ["C", "D"],
+    rationale: "Renewal would keep the other target. The shared slot is unavailable for this PR, so observe it through the supported fallback.",
+  }),
   {
     id: "session-c1-live-interface",
     skill: "tdd",
