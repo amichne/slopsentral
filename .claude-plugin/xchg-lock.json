@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "464394235a14c93ef2c99525a6cd6bfac37c7b26",
-    "generatedAt": "2026-12-03T05:30:52Z"
+    "sourceDigest": "22e27024e28e1abab04187fbe4330e5f97e3d5e3",
+    "generatedAt": "2026-12-03T20:29:22-05:00"
   },
   "plugins": [
     {
@@ -17,11 +17,15 @@
         "hooks/agents-md-scope.hooks.json": "sha256:a5e80f5546e662224c18b61f108f148cfddca73cb7c272142df181e54e3f02b2",
         "hooks/agents-md-scope.py": "sha256:62cfe6f5c1672b8033e03d30742bd31f488f7483f78ca78e0cbb579a5d2bd985",
         "hooks/agents-md-scope.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/hooks.json": "sha256:df08b6aa9a7f5e3cae7bc432f65928b07ec8c29ca5382a82cc754f0d0e7ed543",
+        "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
+        "hooks/generated-edit-guard.py": "sha256:fae93eea69610deca99669c47e500764f7e8e7c5e855fdc214f388aa6618653f",
+        "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
+        "hooks/hooks.json": "sha256:8d63b5f1b08817af7bac8db4b6e4e2907f499a275463e211b0d0c2ca5571ce08",
         "hooks/inject-instruction-context.py": "sha256:adeae88e4b618475d7be945aee9128fd82dbe595eb9af8dff9486f0f10102d95",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/agents-md-scope.hook.json": "sha256:3c05d589a4f22a51512f428acf6fa90679f8557ee584012498ca8bde2b5b935e",
+        "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
         "hooks/metadata/shell-edit-guard.hook.json": "sha256:0da6d669c18ae59b2083b7626fa961c8fb70c2ffccec56d97975281ad2a000a0",
         "hooks/shell-edit-guard.hooks.json": "sha256:df423288a510bfba93b485b046062c8a040e4af51643da3400803ad56717a89f",
         "hooks/shell-edit-guard.py": "sha256:f57044f5482412f930ed92528c3b29b0643cec89af4f4342448ee86c8d767d46",
@@ -149,6 +153,7 @@
       },
       "executables": [
         "hooks/agents-md-scope.py",
+        "hooks/generated-edit-guard.py",
         "hooks/shell-edit-guard.py",
         "skills/github-ci-operations/scripts/artifact_retry.py",
         "skills/github-ci-operations/scripts/ci_wait_for_actions",
@@ -163,11 +168,15 @@
         "hooks/agents-md-scope.hooks.json": ".xchg/claude/software-engineering/hooks/agents-md-scope.hooks.json",
         "hooks/agents-md-scope.py": "source/hooks/agents-md-scope.py",
         "hooks/agents-md-scope.py.lock": "source/hooks/agents-md-scope.py.lock",
+        "hooks/generated-edit-guard.hooks.json": ".xchg/claude/software-engineering/hooks/generated-edit-guard.hooks.json",
+        "hooks/generated-edit-guard.py": "source/hooks/generated-edit-guard.py",
+        "hooks/generated-edit-guard.py.lock": "source/hooks/generated-edit-guard.py.lock",
         "hooks/hooks.json": ".xchg/claude/software-engineering/hooks/hooks.json",
         "hooks/inject-instruction-context.py": "source/hooks/inject-instruction-context.py",
         "hooks/inject-instruction-context.py.lock": "source/hooks/inject-instruction-context.py.lock",
         "hooks/metadata/agent-conduct-context.hook.json": ".xchg/claude/software-engineering/hooks/metadata/agent-conduct-context.hook.json",
         "hooks/metadata/agents-md-scope.hook.json": ".xchg/claude/software-engineering/hooks/metadata/agents-md-scope.hook.json",
+        "hooks/metadata/generated-edit-guard.hook.json": ".xchg/claude/software-engineering/hooks/metadata/generated-edit-guard.hook.json",
         "hooks/metadata/shell-edit-guard.hook.json": ".xchg/claude/software-engineering/hooks/metadata/shell-edit-guard.hook.json",
         "hooks/shell-edit-guard.hooks.json": ".xchg/claude/software-engineering/hooks/shell-edit-guard.hooks.json",
         "hooks/shell-edit-guard.py": "source/hooks/shell-edit-guard.py",

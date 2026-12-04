@@ -4,6 +4,17 @@
       {
         "hooks": [
           {
+            "command": "PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}\" uv run --locked --script \"${CLAUDE_PLUGIN_ROOT}/hooks/generated-edit-guard.py\"",
+            "statusMessage": "Checking for edits to generated files",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch"
+      },
+      {
+        "hooks": [
+          {
             "command": "PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}\" uv run --locked --script \"${CLAUDE_PLUGIN_ROOT}/hooks/shell-edit-guard.py\"",
             "statusMessage": "Checking for shell file rewrites",
             "timeout": 10,
