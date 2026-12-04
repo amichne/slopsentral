@@ -121,8 +121,11 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
         {"tool_name": "Bash", "tool_input": {"command": "echo x > /tmp/out"}, "cwd": str(tmp_path)},
     )
     assert allowed == {}
+    _ = subprocess.run(("git", "init", "-q", str(tmp_path)), check=True)
+    _ = (tmp_path / ".gitattributes").write_text(
+        "/install.sh linguist-generated generator=installer\n"
+    )
     output = tmp_path / "install.sh"
-    _ = output.write_text("#!/bin/sh\n# Generated from packaging/bootstrap.sh.in.\n")
     edit: dict[str, object] = {
         "tool_name": "Edit",
         "tool_input": {"file_path": str(output)},

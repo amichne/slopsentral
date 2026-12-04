@@ -35,11 +35,13 @@ Python writes outside temporary directories. It runs automatically in Claude Cod
 and needs an explicit opt-in for Codex.
 
 The [generated edit guard](../../source/hooks/generated-edit-guard.py) denies a
-file edit to a generated output. A generated file has a comment near its top,
-such as `# Generated from packaging/bootstrap.sh.in.`. The denial quotes that
-comment, which names the source to edit and regenerate. A template that names
-itself as the source stays editable. The guard runs automatically in Claude Code
-and needs an explicit opt-in for Codex.
+file edit to a generated output. Git attributes are its only signal: a file is
+generated when `git check-attr` reports `linguist-generated` as set or `true`.
+The denial names the `generator` attribute when the repository sets one, such as
+`/install.sh linguist-generated generator=installer`. The guard never reads file
+contents. A path outside any Git repository stays editable. Inside a repository,
+an attribute that the guard cannot read denies the edit. The guard runs
+automatically in Claude Code and needs an explicit opt-in for Codex.
 
 Software Engineering selects context, shell edit, generated edit, and instruction-scope hooks.
 Repository Knowledge selects knowledge hooks.
