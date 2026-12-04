@@ -2,6 +2,12 @@
   "hooks": {
     "PreToolUse": [
       {
+        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch",
+        "timeoutSec": 10,
+        "type": "command"
+      },
+      {
         "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/shell-edit-guard.py\"",
         "matcher": "Bash",
         "timeoutSec": 10,
