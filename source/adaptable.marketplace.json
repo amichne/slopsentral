@@ -686,6 +686,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "hooks/generated-edit-guard.hook.json",
+      "name": "generated-edit-guard"
+    },
+    {
+      "type": "HOOK",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "hooks/knowledge-overlay.hook.json",
       "name": "knowledge-overlay"
     },

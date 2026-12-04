@@ -1,0 +1,126 @@
+"""Generated edit guard: Git attributes alone decide whether an edit target is generated.
+
+Each case builds a real Git repository, because the facts under test are what `git check-attr`
+reports. File contents never matter: a comment that claims a file is generated changes nothing.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import subprocess
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+HOOK = Path(__file__).resolve().parents[2] / "source/hooks/generated-edit-guard.py"
+_loader = SourceFileLoader("generated_edit_guard", str(HOOK))
+_spec = importlib.util.spec_from_loader(_loader.name, _loader)
+assert _spec is not None
+guard = importlib.util.module_from_spec(_spec)
+sys.modules[_loader.name] = guard
+_loader.exec_module(guard)
+
+ATTRIBUTES = """\
+/install.sh linguist-generated generator=installer
+/docs/snippets/** linguist-generated=true generator=okf-pages
+/vendor.js linguist-generated
+/off.txt linguist-generated=false generator=installer
+/odd.txt linguist-generated=maybe
+"""
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    root = tmp_path / "repo"
+    root.mkdir()
+    _ = subprocess.run(("git", "init", "-q", str(root)), check=True)
+    _ = (root / ".gitattributes").write_text(ATTRIBUTES)
+    return root
+
+
+def event(tool: str, cwd: Path, **arguments: str) -> dict[str, object]:
+    return {"tool_name": tool, "cwd": str(cwd), "tool_input": dict(arguments)}
+
+
+def reason(decision: dict[str, object] | None) -> str:
+    assert decision is not None
+    output = cast("dict[str, str]", decision["hookSpecificOutput"])
+    assert output["permissionDecision"] == "deny"
+    return output["permissionDecisionReason"]
+
+
+def test_an_attributed_file_is_denied_and_its_generator_named(repo: Path) -> None:
+    denied = reason(guard.decide(event("Edit", repo, file_path=str(repo / "install.sh"))))
+    assert "linguist-generated generator=installer" in denied
+    nested = reason(guard.decide(event("Write", repo, file_path="docs/snippets/a/page.mdx")))
+    assert "generator=okf-pages" in nested
+
+
+def test_a_mark_without_a_generator_is_still_denied(repo: Path) -> None:
+    denied = reason(guard.decide(event("Edit", repo, file_path=str(repo / "vendor.js"))))
+    assert "attributes mark it linguist-generated." in denied
+
+
+def test_attributes_decide_even_for_a_file_that_does_not_exist_yet(repo: Path) -> None:
+    assert not (repo / "docs/snippets/new.mdx").exists()
+    assert guard.decide(event("Write", repo, file_path="docs/snippets/new.mdx")) is not None
+
+
+def test_contents_never_matter(repo: Path) -> None:
+    claimed = repo / "notes.md"
+    _ = claimed.write_text("# Generated from somewhere.\n// @generated\n")
+    assert guard.decide(event("Edit", repo, file_path=str(claimed))) is None
+
+
+@pytest.mark.parametrize("name", ["off.txt", "README.md"])
+def test_an_unmarked_or_turned_off_file_is_allowed(repo: Path, name: str) -> None:
+    assert guard.decide(event("Edit", repo, file_path=str(repo / name))) is None
+
+
+def test_a_mark_value_git_does_not_define_fails_closed(repo: Path) -> None:
+    denied = reason(guard.decide(event("Edit", repo, file_path=str(repo / "odd.txt"))))
+    assert "linguist-generated=maybe" in denied
+
+
+def test_a_path_outside_any_repository_is_allowed(tmp_path: Path) -> None:
+    loose = tmp_path / "loose" / "install.sh"
+    loose.parent.mkdir()
+    assert guard.decide(event("Write", tmp_path, file_path=str(loose))) is None
+
+
+def test_relative_paths_need_the_hosts_working_directory() -> None:
+    assert guard.decide({"tool_name": "Edit", "tool_input": {"file_path": "install.sh"}}) is None
+
+
+def test_every_edit_tool_shape_is_checked(repo: Path) -> None:
+    patch = "*** Begin Patch\n*** Update File: install.sh\n@@\n-a\n+b\n*** End Patch\n"
+    for decision in (
+        guard.decide(event("MultiEdit", repo, file_path="install.sh")),
+        guard.decide(event("NotebookEdit", repo, notebook_path="install.sh")),
+        guard.decide(event("apply_patch", repo, input=patch)),
+        guard.decide(event("apply_patch", repo, command=patch)),
+    ):
+        assert "generator=installer" in reason(decision)
+    assert guard.decide(event("Read", repo, file_path="install.sh")) is None
+
+
+def test_an_unreadable_attribute_fails_closed(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PATH", "")
+    denied = reason(guard.decide(event("Edit", repo, file_path="README.md")))
+    assert denied.startswith("Cannot tell whether")
+
+
+def test_the_hook_process_speaks_the_host_protocol(repo: Path) -> None:
+    payload = json.dumps(event("Edit", repo, file_path="install.sh"))
+    denied = subprocess.run(
+        (sys.executable, str(HOOK)), input=payload, capture_output=True, text=True, check=True
+    )
+    assert json.loads(denied.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    allowed = subprocess.run(
+        (sys.executable, str(HOOK)), input="not json", capture_output=True, text=True, check=True
+    )
+    assert allowed.stdout == ""
