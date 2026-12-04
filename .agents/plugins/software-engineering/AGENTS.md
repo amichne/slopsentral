@@ -41,6 +41,4 @@ Design proof-preserving boundaries and implement, verify, and deliver software w
 ## Hook Primitives
 
 - `agent-conduct-context`: `hooks/agent-conduct-context.hooks.json` (source: `source/hooks/agent-conduct-context.hook.json`)
-- `agents-md-scope`: `hooks/agents-md-scope.hooks.json` (source: `source/hooks/agents-md-scope.hook.json`)
 - `generated-edit-guard`: `hooks/generated-edit-guard.hooks.json` (source: `source/hooks/generated-edit-guard.hook.json`)
-- `shell-edit-guard`: `hooks/shell-edit-guard.hooks.json` (source: `source/hooks/shell-edit-guard.hook.json`)
