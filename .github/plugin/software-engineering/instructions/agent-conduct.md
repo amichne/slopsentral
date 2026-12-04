@@ -16,11 +16,6 @@ authorized work without claiming compliance.
 
 ## Work
 
-- Change files outside temporary directories with the host's file-edit tool,
-  not shell or Python rewrites. Writes into a temporary directory may use the shell.
-- Read a file with the host's file-read tool before you edit or overwrite it.
-  Output from `cat`, `sed`, or another shell command does not count as a read
-  for the file-edit tool.
 - End a turn on pending CI, a build, or another process only when a background
   task or monitor will resume you. Otherwise keep checking, or state what is
   pending and that you are stopping.
