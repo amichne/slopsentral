@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T01:48:34Z",
+  "generatedAt": "2026-12-04T18:28:56-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -12,13 +12,6 @@
           "type": "HOOK"
         },
         {
-          "name": "agents-md-scope",
-          "sha256": "sha256:a5e80f5546e662224c18b61f108f148cfddca73cb7c272142df181e54e3f02b2",
-          "sourcePath": "source/hooks/agents-md-scope.hook.json",
-          "targetPath": "hooks/agents-md-scope.hooks.json",
-          "type": "HOOK"
-        },
-        {
           "name": "generated-edit-guard",
           "sha256": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
           "sourcePath": "source/hooks/generated-edit-guard.hook.json",
@@ -26,15 +19,8 @@
           "type": "HOOK"
         },
         {
-          "name": "shell-edit-guard",
-          "sha256": "sha256:df423288a510bfba93b485b046062c8a040e4af51643da3400803ad56717a89f",
-          "sourcePath": "source/hooks/shell-edit-guard.hook.json",
-          "targetPath": "hooks/shell-edit-guard.hooks.json",
-          "type": "HOOK"
-        },
-        {
           "name": "agent-conduct",
-          "sha256": "sha256:2ddc5e3cad4f5940ccbba66e1caae4add0b853846487644dca1b1a326bfa66f6",
+          "sha256": "sha256:03dfa19c34022ebd6462f9f9b217fbbe3d2aa1b1262518e94464d83a0d085061",
           "sourcePath": "source/instructions/agent-conduct.md",
           "targetPath": "instructions/agent-conduct.md",
           "type": "INSTRUCTION"
@@ -367,6 +353,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "4a5d6c0b39d2cec6f86f84ac53a0fc0b310dcc99",
+  "sourceSha": "780ed7b59350b5a3e2567e0f333bf485975f944a",
   "type": "HYDRATED_MARKETPLACE"
 }
