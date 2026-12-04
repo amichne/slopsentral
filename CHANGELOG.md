@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.31](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.30...slopsentral-v4.0.31) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **hooks:** remove the shell edit guard and the AGENTS.md scope hook
+
+### Features
+
+* **hooks:** remove the shell edit guard and the AGENTS.md scope hook ([aec664b](https://github.com/amichne/slopsentral/commit/aec664bde3c6d8397801ba696d1a7b5980cab096))
+
 ## [4.0.30](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.29...slopsentral-v4.0.30) (2026-12-04)
 
 
