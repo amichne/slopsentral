@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "4a5d6c0b39d2cec6f86f84ac53a0fc0b310dcc99",
-    "generatedAt": "2026-12-04T01:48:34Z"
+    "sourceDigest": "780ed7b59350b5a3e2567e0f333bf485975f944a",
+    "generatedAt": "2026-12-04T18:28:56-05:00"
   },
   "plugins": [
     {
@@ -14,23 +14,15 @@
       "files": {
         ".claude-plugin/plugin.json": "sha256:41e5426375e112e9a10b38dab84143ad9097a4c99f2acc761626d72d1dd98cb1",
         "hooks/agent-conduct-context.hooks.json": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
-        "hooks/agents-md-scope.hooks.json": "sha256:a5e80f5546e662224c18b61f108f148cfddca73cb7c272142df181e54e3f02b2",
-        "hooks/agents-md-scope.py": "sha256:62cfe6f5c1672b8033e03d30742bd31f488f7483f78ca78e0cbb579a5d2bd985",
-        "hooks/agents-md-scope.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
         "hooks/generated-edit-guard.py": "sha256:fae93eea69610deca99669c47e500764f7e8e7c5e855fdc214f388aa6618653f",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/hooks.json": "sha256:8d63b5f1b08817af7bac8db4b6e4e2907f499a275463e211b0d0c2ca5571ce08",
+        "hooks/hooks.json": "sha256:bc0c305e3a5cda16430c87d7818f673e75156cea7f8c7a793184a0c3a5dd6038",
         "hooks/inject-instruction-context.py": "sha256:adeae88e4b618475d7be945aee9128fd82dbe595eb9af8dff9486f0f10102d95",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
-        "hooks/metadata/agents-md-scope.hook.json": "sha256:3c05d589a4f22a51512f428acf6fa90679f8557ee584012498ca8bde2b5b935e",
         "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
-        "hooks/metadata/shell-edit-guard.hook.json": "sha256:0da6d669c18ae59b2083b7626fa961c8fb70c2ffccec56d97975281ad2a000a0",
-        "hooks/shell-edit-guard.hooks.json": "sha256:df423288a510bfba93b485b046062c8a040e4af51643da3400803ad56717a89f",
-        "hooks/shell-edit-guard.py": "sha256:f57044f5482412f930ed92528c3b29b0643cec89af4f4342448ee86c8d767d46",
-        "hooks/shell-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "instructions/agent-conduct.md": "sha256:2ddc5e3cad4f5940ccbba66e1caae4add0b853846487644dca1b1a326bfa66f6",
+        "instructions/agent-conduct.md": "sha256:03dfa19c34022ebd6462f9f9b217fbbe3d2aa1b1262518e94464d83a0d085061",
         "instructions/type-driven-design.md": "sha256:e64975f73361657de5e6c8af63f2042f14387ce37b0a97c40d67dc8c91db7bac",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/git-change-flow/SKILL.md": "sha256:9e93836e093c99cd3140948abfe6ec61c924e469fb526f78782026d952ff784f",
@@ -152,9 +144,7 @@
         "skills/tdd/references/tracer-bullets.md": "sha256:63ead6a549adeb001d69ce674f0141e660e6fe24aeaaf3446ff26dc6fdd1c8c3"
       },
       "executables": [
-        "hooks/agents-md-scope.py",
         "hooks/generated-edit-guard.py",
-        "hooks/shell-edit-guard.py",
         "skills/github-ci-operations/scripts/artifact_retry.py",
         "skills/github-ci-operations/scripts/ci_wait_for_actions",
         "skills/issue-tracker-operations/scripts/issue_backend",
@@ -165,9 +155,6 @@
       ],
       "sources": {
         "hooks/agent-conduct-context.hooks.json": ".xchg/claude/software-engineering/hooks/agent-conduct-context.hooks.json",
-        "hooks/agents-md-scope.hooks.json": ".xchg/claude/software-engineering/hooks/agents-md-scope.hooks.json",
-        "hooks/agents-md-scope.py": "source/hooks/agents-md-scope.py",
-        "hooks/agents-md-scope.py.lock": "source/hooks/agents-md-scope.py.lock",
         "hooks/generated-edit-guard.hooks.json": ".xchg/claude/software-engineering/hooks/generated-edit-guard.hooks.json",
         "hooks/generated-edit-guard.py": "source/hooks/generated-edit-guard.py",
         "hooks/generated-edit-guard.py.lock": "source/hooks/generated-edit-guard.py.lock",
@@ -175,12 +162,7 @@
         "hooks/inject-instruction-context.py": "source/hooks/inject-instruction-context.py",
         "hooks/inject-instruction-context.py.lock": "source/hooks/inject-instruction-context.py.lock",
         "hooks/metadata/agent-conduct-context.hook.json": ".xchg/claude/software-engineering/hooks/metadata/agent-conduct-context.hook.json",
-        "hooks/metadata/agents-md-scope.hook.json": ".xchg/claude/software-engineering/hooks/metadata/agents-md-scope.hook.json",
         "hooks/metadata/generated-edit-guard.hook.json": ".xchg/claude/software-engineering/hooks/metadata/generated-edit-guard.hook.json",
-        "hooks/metadata/shell-edit-guard.hook.json": ".xchg/claude/software-engineering/hooks/metadata/shell-edit-guard.hook.json",
-        "hooks/shell-edit-guard.hooks.json": ".xchg/claude/software-engineering/hooks/shell-edit-guard.hooks.json",
-        "hooks/shell-edit-guard.py": "source/hooks/shell-edit-guard.py",
-        "hooks/shell-edit-guard.py.lock": "source/hooks/shell-edit-guard.py.lock",
         "instructions/agent-conduct.md": "source/instructions/agent-conduct.md",
         "instructions/type-driven-design.md": "source/instructions/type-driven-design.md",
         "skills/directory-design": "source/skills/directory-design",
