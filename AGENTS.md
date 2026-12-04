@@ -29,7 +29,6 @@ moves to another row.
 | Decision cases, graders, routing fixtures, or execution scenarios | [Evaluations](docs/skill-evals.md) |
 | Explanations, coverage, glossary, or knowledge freshness | [Documentation](docs/documentation.md) |
 | Website projection or an authorized deployment | [Site](docs/mintlify.md) |
-| Native instruction scope or maintenance hooks | [Scoped instructions](docs/agents-md-scope.md) |
 | Portable concepts under `source/concepts` | [Concept instructions](source/concepts/AGENTS.md) |
 
 To apply one of this repository's procedures to the work itself, such as TDD or

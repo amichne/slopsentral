@@ -24,8 +24,6 @@ sources:
     resource: repo://tools/public_docs.py
   - id: openwiki-source-b796202ab127e6e56e465638
     resource: repo://tools/python_checks/gates.py
-  - id: openwiki-source-d13b0baee21f61f7d567fec9
-    resource: repo://tools/python_checks/test_agents_scope_hook.py
   - id: openwiki-source-00110e15b75d856174b63939
     resource: repo://tools/python_checks/test_documentation.py
   - id: openwiki-source-31a7d0ec7a75d874de2e1ef5
@@ -38,10 +36,10 @@ sources:
     resource: repo://tools/tests/pi-runtime.test.mjs
   - id: openwiki-source-1c86dc4352b4d3810fb862e2
     resource: repo://tools/toolchain.json
-generated: { by: "codex", at: "2026-11-25T23:51:07.810Z" }
+generated: { by: "codex", at: "2026-12-04T23:16:57.263Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T05:01:34.523Z
+    at: 2026-12-04T23:16:57.263Z
 ---
 
 # Match checks to the engineering claim
@@ -100,12 +98,10 @@ The [adoption procedure](../../source/skills/code-knowledge-base/references/port
 
 ## Exercise Pi without ambient runtimes
 
-The [native host test](../../tools/tests/pi-host.test.mjs) provisions a private interpreter and runs prompt admission, tool calls, settlement rejection, and review recovery with only Git on `PATH`.
-Recovery executes the hook's emitted status command, then the review command returned by that process.
-The test supplies a successful Pi `read` result and expects a refresh for that file's scope.
-It also expects the unrelated scope to stay queued and the refresh to leave the turn complete.
-The [scope test](../../tools/python_checks/test_agents_scope_hook.py) also exercises this sequence with literal paths containing spaces and shell punctuation.
-Its external-runtime case still verifies missing uv and missing-script failures.
+The [native host test](../../tools/tests/pi-host.test.mjs) provisions a private interpreter, enables `repository-knowledge/code-knowledge-drift`, and runs it at settlement with only Git on `PATH`.
+Its external-runtime case verifies that a missing uv rejects with `HOOK_EXIT_127`.
+Removing the bundled script rejects with `HOOK_SCRIPT_UNAVAILABLE` under the private runtime and `HOOK_EXIT_2` otherwise.
+After the script returns, the hook's advisory drift report reaches the session without blocking it.
 The [runtime boundary tests](../../tools/tests/pi-runtime.test.mjs) reject an unverified archive, a foreign executable path, a symlink receipt, and a project-controlled runtime receipt.
 The [archive test](../../tools/tests/pi-install.test.mjs) installs through Pi with a command allowlist and no inherited credentials.
 

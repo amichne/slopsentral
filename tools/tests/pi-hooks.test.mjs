@@ -242,7 +242,7 @@ test('the schema and runtime ingress reject nonbinary, duplicate, and malformed 
   const schema = JSON.parse(fs.readFileSync(new URL('../../source/schemas/pi/hooks.schema.json', import.meta.url)));
   const validate = new Ajv2020({ strict: true }).compile(schema);
   for (const [value, enabled] of [
-    [schema.examples[0], ['software-engineering/agents-md-scope']],
+    [schema.examples[0], ['repository-knowledge/code-knowledge-drift']],
     [{ schemaVersion: 2, enabled: ['unloaded-plugin/unloaded-hook'] }, ['unloaded-plugin/unloaded-hook']],
     [{ schemaVersion: 1, disabled: [] }, []],
     [{ schemaVersion: 1, disabled: ['unloaded-plugin/unloaded-hook'] }, []],

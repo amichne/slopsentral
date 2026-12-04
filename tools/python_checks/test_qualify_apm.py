@@ -19,38 +19,64 @@ from tools.qualify_apm import (
     DEFAULT_COMPATIBILITY,
     PLUGINS,
     Compatibility,
+    EditAllowed,
+    EditDenied,
     Programs,
     QualificationError,
     Trial,
     compatibility_at,
+    edit_decision,
     inventory,
     propose_pins,
     qualify,
-    system_message,
     upstream_refusal,
     write_new_json,
 )
 
 
-def test_scope_outcome_requires_its_code_without_blocking() -> None:
-    skipped = json.dumps({"systemMessage": "SCOPE_SKIPPED: no repository"})
-    system_message(skipped, "SCOPE_SKIPPED")
-    with pytest.raises(QualificationError):
-        system_message(skipped, "INVALID_EVENT")
-    blocked = json.dumps({"continue": False, "systemMessage": "INVALID_EVENT"})
-    with pytest.raises(QualificationError):
-        system_message(blocked, "INVALID_EVENT")
-
-
-def test_scope_outcome_cannot_claim_context() -> None:
-    value = {
-        "systemMessage": "SCOPE_SKIPPED",
-        "hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "policy"},
+def test_edit_guard_silence_allows_and_a_reasoned_denial_denies() -> None:
+    assert edit_decision("") == EditAllowed()
+    denied = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": "generated.txt is generated",
+        }
     }
+    assert edit_decision(json.dumps(denied)) == EditDenied("generated.txt is generated")
+
+
+@pytest.mark.parametrize(
+    "stdout",
+    [
+        "not json",
+        "{}",
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "UserPromptSubmit",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": "x",
+                }
+            }
+        ),
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "allow",
+                    "permissionDecisionReason": "x",
+                }
+            }
+        ),
+        json.dumps(
+            {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny"}}
+        ),
+    ],
+)
+def test_edit_guard_output_other_than_silence_or_a_reasoned_denial_fails(stdout: str) -> None:
     with pytest.raises(QualificationError):
-        system_message(json.dumps(value), "SCOPE_SKIPPED")
-    with pytest.raises(QualificationError):
-        system_message("{}", "SCOPE_SKIPPED")
+        _ = edit_decision(stdout)
 
 
 def test_inventory_includes_locks_bytes_modes_and_rejects_symlinks(tmp_path: Path) -> None:

@@ -114,13 +114,8 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
     )
     context = cast("dict[str, object]", start["hookSpecificOutput"])
     assert str(context["additionalContext"]).startswith("# Agent Conduct")
-    denied = run("PreToolUse", {"tool_name": "Bash", "tool_input": {"command": "sed -i s/a/b/ x"}})
-    assert "deny" in json.dumps(denied)
-    allowed = run(
-        "PreToolUse",
-        {"tool_name": "Bash", "tool_input": {"command": "echo x > /tmp/out"}, "cwd": str(tmp_path)},
-    )
-    assert allowed == {}
+    # Shell commands run unguarded: no PreToolUse group matches Bash.
+    assert not [g for g in events["PreToolUse"] if "Bash" in str(g.get("matcher", "")).split("|")]
     _ = subprocess.run(("git", "init", "-q", str(tmp_path)), check=True)
     _ = (tmp_path / ".gitattributes").write_text(
         "/install.sh linguist-generated generator=installer\n"

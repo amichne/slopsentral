@@ -1,8 +1,0 @@
-{
-  "type": "HOOK",
-  "source": {"type": "LOCAL_SOURCE", "path": "./"},
-  "path": "hooks/codex/shell-edit-guard.hooks.json",
-  "name": "shell-edit-guard",
-  "codexActivation": "opt-in",
-  "claudeActivation": "automatic"
-}

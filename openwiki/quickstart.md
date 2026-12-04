@@ -30,10 +30,10 @@ sources:
     resource: repo://tools/toolchain.json
   - id: openwiki-source-8e19a201713737e2b24afa79
     resource: repo://tools/toolchain.py
-generated: { by: "codex", at: "2026-11-28T15:35:38.911Z" }
+generated: { by: "codex", at: "2026-12-04T23:16:57.263Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T19:13:22.521Z
+    at: 2026-12-04T23:16:57.263Z
 ---
 
 # Slopsentral quickstart
@@ -52,7 +52,7 @@ A plugin installation grants no authority to publish, deploy, or change personal
 | Install or recover Pi | [Consumer installation](integrations/installation.md) | [Pi guide](../docs/pi-install.md) |
 | Prepare a source change | [Authoring](workflows/authoring.md) | [Documentation practice](../docs/documentation.md) |
 | Produce a provider package | [Projection](architecture/projection.md) | [Projection guide](../docs/pkl-projection.md) |
-| Understand hook delivery | [Hook lifecycle](architecture/hooks.md) | [Scoped instructions](../docs/agents-md-scope.md) |
+| Understand hook delivery | [Hook lifecycle](architecture/hooks.md) | [Hook guide](../docs/developers/hooks.md) |
 | Select a Codex profile | [Profiles](integrations/profiles.md) | [Profile guide](../docs/profile-lifecycle.md) |
 | Examine a release or failed publication | [Release lifecycle](operations/releases.md) | [Release guide](../docs/releases.md) |
 | Distinguish fixtures from live evidence | [Evaluations](operations/evaluations.md) | [Evaluation guide](../docs/skill-evals.md) |

@@ -88,7 +88,7 @@ test('checkout-local planning rejects duplicate hook activation before any host 
   const file = path.join(fixture, 'source/plugins/developer-tooling/plugin.json');
   const plugin = JSON.parse(fs.readFileSync(file, 'utf8'));
   const marketplace = JSON.parse(fs.readFileSync(path.join(fixture, 'source/adaptable.marketplace.json'), 'utf8'));
-  plugin.hooks.push(marketplace.hooks.find(ref => ref.name === 'agents-md-scope'));
+  plugin.hooks.push(marketplace.hooks.find(ref => ref.name === 'generated-edit-guard'));
   fs.writeFileSync(file, JSON.stringify(plugin));
   const codexHome = path.join(fixture, 'unused-home');
   const result = spawnSync(process.execPath, [fs.realpathSync(path.join(fixture, 'tools/profile-lifecycle.mjs')),
@@ -97,7 +97,7 @@ test('checkout-local planning rejects duplicate hook activation before any host 
   assert.equal(result.status, 2, result.stdout + result.stderr);
   const output = JSON.parse(result.stdout);
   assert.equal(output.type, 'PROFILE_INVALID_REQUEST');
-  assert.match(output.message, /activate HOOK\/agents-md-scope multiple times/);
+  assert.match(output.message, /activate HOOK\/generated-edit-guard multiple times/);
   assert.equal(fs.existsSync(codexHome), false);
 });
 

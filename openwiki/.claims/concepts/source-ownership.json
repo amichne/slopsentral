@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2ecd05ca2cd89752d6b173cd740288a37b5497681be165c40158fd48a09b7e02",
+  "pageVersion": "sha256:96f0a43a58c130a3f1f612a473759c9454e2aff7f357f8259fc6c4afa4f33be8",
   "claims": [
     {
       "id": "claim_d1bc8d787e7348afa9f084f58f304d0e",
       "statement": "Plugins compose canonical primitives by reference without taking ownership of their payloads.",
       "evidence": [
         {
-          "resource": "repo://guidance/source-graph.md#L64-L78",
+          "resource": "repo://guidance/source-graph.md#L67-L81",
           "version": "repo-lines-v1:sha256:47dbe3ac8525317603d849196bd3a5bf7d402593453ed87470af183fd12cd39b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4NWFkMWZlMGZkYmU5ZDY5NmIyNzc3M2JmOTRkNjEzM2QyM2EyMjA3YTg4Yzc0MzRjNzcyZTkzMTJmNTI0ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1OTc5MDE2NzVmZmY0MmUzMDkxY2YzYjI2M2FhNjg5ZWYwZDk2YmQyYTJhYmE2MTA5ZDZiYTdjNTZlNjg3MzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4NTRmYmU0NDNlNDQ3MzQ5OTJjZDJjOGRlMDZlN2YwMTQ0ZDdhNjgxN2RlN2ZhYWUxN2ExNmYyNjcwNzVhMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4MWRjNjYwMWM3ZDZmYTUzNjBhMzRjMTk2NjcwZjQ1NWQwNGVjYzg3YTZhMGJkMDU3ZjU1NzFmNDI3NmQ5MGUifQ"
         }
       ]
@@ -35,7 +35,7 @@
       "statement": "A RESOURCE names one regular executable or data file, excludes skill entry points and aliases, and may depend only on resources.",
       "evidence": [
         {
-          "resource": "repo://guidance/source-graph.md#L80-L86",
+          "resource": "repo://guidance/source-graph.md#L83-L89",
           "version": "repo-lines-v1:sha256:020d9779049059298f7a41315c05105210785f7e57214d2b6304381356e76ea2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdkMTA4OGJkZDE5ZThkNGJmZGE0NTk2MWIwYTM4MWQzNWQzNjBkZTg3N2FmYjNmYjQ2YWExNzRhOTBjMDU2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RjOGRkMTgzYWNjMmZkY2ZkYzU0NzAyNTczMWI2MGRlZjQ4NWQ0NTMzODYyYzRhNWM3OTZiNGU3MTc2NzcxNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzU3MTI5MjlmZjgzMTc0Y2E0NGEyNTk1ZmNiYzliM2Q4MjU5NjY0YzYxYThmYzM1MjUzMjJiZjNiODRkZmY4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOThjZjZlOTMyNWUwMTM0NGNiMzMxNWM0YWFmNTBlYzQ4OTkwNWVlYjU1NTRhMjI3MzZkYWVhYzc2OTlhZmE1ZCJ9"
         }
       ]
@@ -74,7 +74,7 @@
       "evidence": [
         {
           "resource": "repo://docs/coverage.json",
-          "version": "repo-file-v1:sha256:f607841debadbf872d746a5f4112b98293c04e01d93870100746af0d58a8f531"
+          "version": "repo-file-v1:sha256:9be45ab0224406e7ff651c5dd601bd628b7e3657cb6b2bf253386c30ffc9698c"
         },
         {
           "resource": "repo://tools/tests/documentation-portability.test.mjs#L90-L113",
@@ -99,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T19:13:22.521Z"
+    "at": "2026-12-04T23:16:57.263Z"
   }
 }

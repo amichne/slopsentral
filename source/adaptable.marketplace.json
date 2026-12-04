@@ -677,15 +677,6 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/shell-edit-guard.hook.json",
-      "name": "shell-edit-guard"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
       "path": "hooks/generated-edit-guard.hook.json",
       "name": "generated-edit-guard"
     },
@@ -697,15 +688,6 @@
       },
       "path": "hooks/knowledge-overlay.hook.json",
       "name": "knowledge-overlay"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "hooks/agents-md-scope.hook.json",
-      "name": "agents-md-scope"
     }
   ],
   "metadata": {

@@ -39,7 +39,7 @@ sources:
 generated: { by: "codex", at: "2026-12-03T04:57:23.065Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T04:57:23.065Z
+    at: 2026-12-04T23:16:57.263Z
 ---
 
 # Change source with linked evidence

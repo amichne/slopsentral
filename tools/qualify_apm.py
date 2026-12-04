@@ -93,12 +93,36 @@ def inventory(root: Path) -> dict[str, tuple[str, bool]]:
     return result
 
 
-def system_message(stdout: str, code: str) -> None:
-    response = object_at(json.loads(stdout))
-    message = response.get("systemMessage")
-    require(isinstance(message, str) and code in message, f"Missing hook outcome: {code}")
-    require(response.get("continue") is not False, "Scope hook blocked the prompt")
-    require("hookSpecificOutput" not in response, "Scope hook claimed context it did not establish")
+@dataclass(frozen=True, slots=True)
+class EditAllowed:
+    """The edit guard printed nothing, so the host proceeds with the edit."""
+
+
+@dataclass(frozen=True, slots=True)
+class EditDenied:
+    reason: str
+
+
+EditDecision = EditAllowed | EditDenied
+
+
+def edit_decision(stdout: str) -> EditDecision:
+    """Parse the generated-edit guard's PreToolUse output; anything but silence or a reasoned denial fails."""
+    if not stdout.strip():
+        return EditAllowed()
+    try:
+        response = object_at(json.loads(stdout))
+    except json.JSONDecodeError as error:
+        message = f"Edit guard printed non-JSON output: {error}"
+        raise QualificationError(message) from error
+    specific = object_at(response.get("hookSpecificOutput"))
+    require(specific.get("hookEventName") == "PreToolUse", "Edit guard answered another event")
+    require(specific.get("permissionDecision") == "deny", "Edit guard printed a non-denial")
+    reason = specific.get("permissionDecisionReason")
+    if not isinstance(reason, str) or not reason:
+        message = "Edit guard denied without a reason"
+        raise QualificationError(message)
+    return EditDenied(reason)
 
 
 ROLES = ("apm", "codex", "uv")
@@ -453,37 +477,52 @@ def one_item(value: object) -> object:
 
 
 def hook_probe(trial: Trial, installed: Path) -> None:
-    declaration = read_object(installed / "hooks/agents-md-scope.hooks.json")
-    hooks = one_item(object_at(declaration["hooks"])["UserPromptSubmit"])
+    """Run the installed generated-edit guard: deny a generated file, allow an authored one."""
+    declaration = read_object(installed / "hooks/generated-edit-guard.hooks.json")
+    hooks = one_item(object_at(declaration["hooks"])["PreToolUse"])
     commands = one_item(object_at(hooks)["hooks"])
     command = object_at(commands)["command"]
     if not isinstance(command, str):
         message = "Missing hook command"
         raise QualificationError(message)
-    event = json.dumps(
-        {
-            "hook_event_name": "UserPromptSubmit",
-            "session_id": "apm-qualification",
-            "prompt": "qualification",
-            "cwd": str(trial.root),
-        }
+    repository = trial.root / "hook-repository"
+    created = trial.run("hook-repository", ["git", "init", "-q", str(repository)])
+    require(created.returncode == 0, "Could not create the hook probe repository")
+    _ = (repository / ".gitattributes").write_text(
+        "generated.txt linguist-generated generator=probe\n", encoding="utf-8"
     )
-    result = trial.run(
-        "hook-prompt",
-        ["/bin/sh", "-c", command],
-        stdin=event,
-        extra={"PLUGIN_ROOT": str(installed)},
-    )
-    require(result.returncode == 0, "Installed hook command failed")
-    system_message(result.stdout, "SCOPE_SKIPPED")
-    malformed = trial.run(
-        "hook-invalid-event",
-        ["/bin/sh", "-c", command],
-        stdin="{}",
-        extra={"PLUGIN_ROOT": str(installed)},
-    )
-    require(malformed.returncode == 0, "Failure probe did not reach the JSON hook protocol")
-    system_message(malformed.stdout, "INVALID_EVENT")
+
+    def decide(label: str, stdin: str) -> EditDecision:
+        result = trial.run(
+            label, ["/bin/sh", "-c", command], stdin=stdin, extra={"PLUGIN_ROOT": str(installed)}
+        )
+        require(result.returncode == 0, f"Installed hook command failed: {label}")
+        return edit_decision(result.stdout)
+
+    def write(name: str) -> str:
+        return json.dumps(
+            {
+                "hook_event_name": "PreToolUse",
+                "session_id": "apm-qualification",
+                "cwd": str(repository),
+                "tool_name": "Write",
+                "tool_input": {"file_path": str(repository / name), "content": "x"},
+            }
+        )
+
+    match decide("hook-generated", write("generated.txt")):
+        case EditDenied(reason):
+            require("generator=probe" in reason, "Edit guard denial omitted the generator")
+        case EditAllowed():
+            message = "Edit guard allowed a generated file"
+            raise QualificationError(message)
+    for label, stdin in (("hook-authored", write("authored.txt")), ("hook-invalid-event", "{}")):
+        match decide(label, stdin):
+            case EditAllowed():
+                pass
+            case EditDenied(reason):
+                message = f"Edit guard denied {label}: {reason}"
+                raise QualificationError(message)
 
 
 def check_catalog(source: Path) -> None:
@@ -653,16 +692,18 @@ def loose_copilot_trial(trial: Trial, source: Path) -> None:
     if not isinstance(command, str):
         message = "Missing loose command"
         raise QualificationError(message)
-    event = json.dumps(
-        {"hook_event_name": "UserPromptSubmit", "session_id": "loose-control", "prompt": "x"}
-    )
+    script = re.search(r"/(hooks/[\w.-]+\.py)\b", command)
+    if script is None:
+        message = "Loose command names no hook script; reassess compatibility"
+        raise QualificationError(message)
+    event = json.dumps({"hook_event_name": "SessionStart", "session_id": "loose-control"})
     result = trial.run("unresolved-hook", ["/bin/sh", "-c", command], stdin=event)
     require(
-        result.returncode != 0 and "/hooks/agents-md-scope.py" in result.stderr,
+        result.returncode != 0 and f"/{script.group(1)}" in result.stderr,
         "Expected unresolved loose hook failure was not observed",
     )
     require(
-        not list((path.parent / "scripts").rglob("agents-md-scope.py")),
+        not list((path.parent / "scripts").rglob(Path(script.group(1)).name)),
         "Loose conversion unexpectedly supplied the script",
     )
     _ = trial.apm("remove", "uninstall", "-g", str(package))
@@ -670,7 +711,7 @@ def loose_copilot_trial(trial: Trial, source: Path) -> None:
 
 
 def self_test() -> None:
-    system_message(json.dumps({"systemMessage": "SCOPE_SKIPPED: no repository"}), "SCOPE_SKIPPED")
+    require(edit_decision("") == EditAllowed(), "Silence is not an allowed edit")
     with tempfile.TemporaryDirectory(prefix="apm-oracle-") as temporary:
         root = Path(temporary)
         path = root / "script.py.lock"

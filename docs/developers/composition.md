@@ -9,7 +9,7 @@ Use profiles for repeatable Codex selections.
 Each `source/plugins/<name>/plugin.json` selects those references for one installable plugin.
 References name a type, canonical path, source, and identity.
 
-For example, [Software Engineering](../../source/plugins/software-engineering/plugin.json) selects `skills/semantic-ratchet` and the `agents-md-scope` hook.
+For example, [Software Engineering](../../source/plugins/software-engineering/plugin.json) selects `skills/semantic-ratchet` and the `generated-edit-guard` hook.
 The resolver carries each reference's dependencies into the package.
 The plugin folder does not own copies of their payloads.
 

@@ -37,7 +37,7 @@ sources:
 generated: { by: "codex", at: "2026-11-25T23:51:07.810Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T05:01:34.523Z
+    at: 2026-12-04T23:16:57.263Z
 ---
 
 # Maintain source-backed documentation

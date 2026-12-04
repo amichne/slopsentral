@@ -3,7 +3,7 @@
 APM 0.35.0 can preserve complete Slopsentral Codex bundles at user scope with Codex CLI 0.163.0 on macOS arm64.
 The qualification covers local package acquisition, disabled native registration, direct hook execution, admission refusals, frozen reinstall, and owned removal.
 Automatic hook delivery, model behavior, remote acquisition, and other platforms remain untested.
-The 2026-11-04 result predates the removal of the Software Engineering context hook. The current probe targets the `agents-md-scope` prompt hook and has not run yet.
+The 2026-11-04 result predates the removal of the Software Engineering context hook. The current probe targets the `generated-edit-guard` file-edit hook and has not run yet.
 
 Use the existing [host installer](cli-install.md) for normal Slopsentral installation.
 This guide records a separate APM qualification boundary.
@@ -101,8 +101,8 @@ The native qualification:
 1. Installs every catalog plugin from local published packages into a credential-free home, with explicit hook approval.
 2. Compares every installed file and executable bit against the source, and rejects duplicate loose skill deployment.
 3. Checks that every registration is disabled and a foreign registration remains intact.
-4. Runs the installed Software Engineering `agents-md-scope` prompt command outside a repository and requires its `SCOPE_SKIPPED` outcome.
-5. Checks the named `INVALID_EVENT` outcome for malformed input. A zero process exit alone establishes no outcome.
+4. Runs the installed Software Engineering `generated-edit-guard` command in a fixture repository. It requires a reasoned denial that names the generator for a file that Git attributes mark as generated, and no output for an authored file.
+5. Requires no output for an event without an edit. Any output other than silence or a reasoned denial fails, so a zero process exit alone establishes no outcome.
 6. Repeats a frozen installation and checks preservation of explicit activation and unrelated settings.
 7. Checks that removal refuses an activated entry and retains its APM declaration and native configuration.
 8. Retires the fixture's activation, removes owned packages, and checks preservation of foreign plugins and unrelated settings.

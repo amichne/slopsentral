@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8a26d9ca8df9be6f030acea53cfdd9aeeedc2e64345e4e8ca7d57326f9cd5dbb",
+  "pageVersion": "sha256:53b515c33ebe1a3c206497840a4623d72820ad71ce28ac7ca5097306ac38b5e5",
   "claims": [
     {
       "id": "claim_1d161c4387234f5a91bcdd08d9a57052",
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://docs/coverage.json",
-          "version": "repo-file-v1:sha256:f607841debadbf872d746a5f4112b98293c04e01d93870100746af0d58a8f531"
+          "version": "repo-file-v1:sha256:9be45ab0224406e7ff651c5dd601bd628b7e3657cb6b2bf253386c30ffc9698c"
         },
         {
           "resource": "repo://source/skills/code-knowledge-base/scripts/documentation.py#L230-L280",
@@ -174,7 +174,7 @@
         },
         {
           "resource": "repo://docs/site.json",
-          "version": "repo-file-v1:sha256:00437f1e900d71daaf914a8cdc93027efa21894bcd997f45fb3d24cf294a0a4b"
+          "version": "repo-file-v1:sha256:426222e5fe548487665f76f851cf0096b561f103df16bee01f710df358b73a33"
         },
         {
           "resource": "repo://tools/public_docs.py",
@@ -192,7 +192,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:1ff0e4d5784ace814fdd5c9ab4ab9dd8ca40a8716ebd3e35997adef5603ee9d6"
+          "version": "repo-file-v1:sha256:e8186691228913c0e230fa58b8c37130e6fd053adc0a010e486e23f69ef0fc96"
         },
         {
           "resource": "repo://tools/ci.py",
@@ -225,6 +225,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T05:01:34.523Z"
+    "at": "2026-12-04T23:16:57.263Z"
   }
 }

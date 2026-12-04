@@ -1,21 +1,7 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4591f64a74c64b20e2ca5c9a60cb4f94f224925460d74836c51625dd8118a9ec",
+  "pageVersion": "sha256:caf5404eabb9ecc00e6dd82be9c7efdc50c2abadcc1affa144ca0519773bdd9b",
   "claims": [
-    {
-      "id": "claim_9531bb3bbe9e4648b03a7049e4d79602",
-      "statement": "The instruction-scope adapter runs on UserPromptSubmit and Stop, while the initial baseline does not create a retrospective review obligation for preexisting changes.",
-      "evidence": [
-        {
-          "resource": "repo://source/hooks/agents-md-scope.py#L722-L748",
-          "version": "repo-lines-v1:sha256:f2d35ce4f8ac48061ff93d562e3ba92921338c52ba8230b5d11fe5b86c9a0ced:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYTYwNmY5OGYwNDNkZDYxYzEwYjE1YWEzNDk0NjJmZjFiMmIwOWJhOWI1MjEzYWMxNGMwZTE4N2QzYjA5Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZGRmNWM5NDBhNjI4OTA1M2NkZGJhZDM0ZTZjY2RkMDM4YmY5ZmI1ZTFiZjRhY2YwOGU1NzY0NDVmNGU3YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyOTU0MWRmNDllYTYwYWU5Y2ExNWQ5YmZmMTZmMTM5ZThlMDU5NmM2YjM5M2Y4NmRlNGYxM2E4MzdmZjA0OTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4NGNjY2FiZTQ1ZGYwZmRjODdlNzM4OWEyNDhlODBlYzFlNzU4ZmQxYzUwZTUzMTFkNTFmODA1YzY0YzNkYmMifQ"
-        },
-        {
-          "resource": "repo://source/hooks/codex/agents-md-scope.hooks.json#L3-L29",
-          "version": "repo-lines-v1:sha256:25b716075155db4b6689b3616b17dbd8ffc0f930de7172c4366ae5292125bd6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3NWQ1NjE2YjAyNDIxOTI2NGUxNTU0M2FjYjNhMDE2MjY3M2E1OTNmOTFmZjk1MTgyOTI4ODcwMWQzYzFjNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhYTc2OTA5NDhlZjU0NGZhNWE3ZWQwMWE0ZTFlM2Q0MTE0OGJmMzk3ZGIyODczY2EzZDM0Mzk4ODAzZWQ4MTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
-    },
     {
       "id": "claim_b5737b38af89466b8794ff43818a6624",
       "statement": "Pi blocks tool calls after failed request admission and permits one automatic repair turn after a blocked Stop result.",
@@ -73,72 +59,30 @@
       ]
     },
     {
-      "id": "claim_cb2055cb34eb49169076e7d11b2fc85e",
-      "statement": "Scope-hook status and review commands retain the private interpreter and instruction scope across the recovery sequence; the private-runtime marker selects only the running interpreter, while other installations retain uv.",
-      "evidence": [
-        {
-          "resource": "repo://source/hooks/agents-md-scope.py#L692-L719",
-          "version": "repo-lines-v1:sha256:38a9d35000443485a87b927b157d859eeb86d35502eb01746fd3071ba6d5433c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0NzkxMzdkZjljNDE5Nzk2NTQzNmQzNmJjMzE3ODgwNmVmZjU5MzFlNDM5YzRkZTAwZmU4N2E1MGY4NjE2ZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YWM5YTQzNmI5NmQ3YzQ0MTE2OGFhMjA0OTA2YWNmZjVhMDlmYmMzZDRhYWNlNzNkZjI1Y2NjODM1M2ZkOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1NzMyMmM4NmU1MTIzNTI0ZGI3NWZhNDlkNTAzMTIzYjQ0NGRiMWFlYmQyZGE1MWNhNjgzMTcwMjQwYmY4M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZTRiYjFhOTdhOWIwOGVjYTJhNjU1NjYwZDVjZDg5MTYzZTg5NGNjMmViMTU4Mjg2ODNiZGVlODAwNDUwM2MifQ"
-        },
-        {
-          "resource": "repo://tools/tests/pi-host.test.mjs#L189-L208",
-          "version": "repo-lines-v1:sha256:9756cfff38c8f6af37f0024c7c99470d18d52754252a0532384f4cfa3b6255d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwMzVjMjdjYWJkOWE5MTVlYzA0ODQzMGY5NzJjMmNjN2Q1OTZhOGFkZmViOWJhYzliYmZiMTcwOGQ5YzNlZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyNDI5ZDcwYmQzMGJiYzI3ZjVjYzZkNjlmMWQwNDJiNmQ4ZWE2N2Q3ZDBhNWRkYTI5YjZjZjdlNjExOTg3NDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5ZmRkYmRiOGM1ZTI3ZDlmM2ViNzEyMDE0NDc2YTc0NmZiNTc4YTZmYTg2MDgxMThkMDY1MWVkYzU5MGQ3MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2NjNiZjhkY2Y0MzQyOWE1NTdiYTRkNjVjMmJiNzk3YTczNjEzZWUzZjdiMGUxNzdmMDEyNDA0YjU2ZWE4OTYifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_62d857c0b8434372bbff309ce82b40ce",
-      "statement": "The hook delivers changed instructions for the working directory, pending review paths, and host-supplied paths. Other repository instructions stay queued.",
-      "evidence": [
-        {
-          "resource": "repo://source/hooks/agents-md-scope.py#L628-L668",
-          "version": "repo-lines-v1:sha256:ad62430a59e2533603136afea677d7789a35b3249e8f4c86a8a3bab87a6d87b6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzMmQ3ZWQ2NjJkODE1NGQ4Mjk3NGViYTNmOGNiY2I4NzFmOWRlZDM3ODljN2JkZWE5ZTlmMWFhNDQ4NWI4OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmI3YTEzOGFhZTlhNGQyNDNmMzJkNzVjMGYzZGJmZjY2MTA1MmUyNzQ1YzIyYjRlYWIwMTE0MmRkY2U3ODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxMWQ3YjQ3ODQ0NjA2YTI0OGYzOWE1Y2EwNzg4YTIzOTcyNmJhMzQ1ZTJlMWE1ZTUxYTBhYjllNWZmYjMyNDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkZGNiNWQ1YWZlNTIyZmNiMjQ1ZmI5ZTNlYTA5NTg3N2IyYjBlMjc0M2IzNjFjMTcyMzQwMjhiZGMwODg0NTcifQ"
-        },
-        {
-          "resource": "repo://tools/python_checks/test_agents_scope_hook.py#L588-L608",
-          "version": "repo-lines-v1:sha256:00f9c4084e3393a4500a09b3b6d27e3665a93c85680d5351c4828d092c8b7781:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlMjdiMGVkZTRlMzVlYzNjMjkwNmZiYTFhODc2N2QzMzA0Y2U2YzhiZTFmNTY4N2I1OWM4MjI4MjVkYmVjZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjNzA4NWNjMDY3OWFkNDg4ODI5N2Y1MGU1Yjc5ZTg5NTM5NDBmZjE2Y2I3NzMxMDQ0YjdmOTE1MDAzZGI4NTYifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_7923dda9a16d4b16ad1b7355671178e4",
-      "statement": "Clean instruction changes from a proven remote refresh do not create a review obligation. Local instruction edits and changes from uncertain HEAD transitions keep their review obligations.",
-      "evidence": [
-        {
-          "resource": "repo://source/hooks/agents-md-scope.py#L542-L586",
-          "version": "repo-lines-v1:sha256:03966da754ba3f15358a6c1586b202b48468da69caf0e1aece695ac20ebdbee5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZWY5YzlmNzhkMmY3YWVhZDdkOTAzYTg0MTFkNjc3YTMzNWMxZGI5OGUzOGZlNTIzM2M0ZjljNzRjNmVlNTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxODNkYTgwYTEwYTRjNTI0NDM4NWUzM2Y4NzVmM2UzNTQ1Njk4YWEyYWZhN2U4Y2ZkZDgyNDBiOGNkNmU2ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjMTJmYTcxNWJjMmE4NGFmMDFhYmE3ZWFkOGExZmM4NTNmY2Q2MmU2M2E0MWI3MGM4OTYwYTVlOTY4NTg2ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzZTVhNWQxOTk2NDZjNTI1ZGVhYzAwZTkxOGNjMzJmMWI0ZGZmNGZjYjY5ODhmOTU0ZTgwN2UyZjA4ZDEwNGUifQ"
-        },
-        {
-          "resource": "repo://tools/python_checks/test_agents_scope_hook.py#L610-L642",
-          "version": "repo-lines-v1:sha256:d2e78ade6c695e0cc61df2c2eed5dfd5303a6ea09a5dbb01b0f34407c3aabdd7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMWFjYWY5NzY4OGY5YWJkMzI4ZDA0ZTYzYmUyYmM5NGY1NWY1MGRjZjIxMGUxNWYyNjViM2MyNjQ0MjU3OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlYTdlZTg2MjMyYWE3ODhjYjU5ZDBhYjUwYTc4OGE4OWQ3NDg3ZTdhNmZiNGFiMDQ5YTRmZDUyMmM0MjhiNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhYWE2NTk0YjRhYzMyOWY2NmM2ZjI3MWQyMzM0NjkyNDE4MDhkNTcwZTVjOTRiMWIyZTYwMjY5NjI2N2I0MzYifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_5166c285bc0d485eb729733837c89898",
-      "statement": "Pi collects paths from successful read, edit, and write calls and sends them to the hook as scope evidence. The Git snapshot detects file changes from shell tools.",
+      "statement": "Pi collects paths from successful read, edit, and write calls for the current user request and passes them to hooks as scope_paths.",
       "evidence": [
         {
-          "resource": "repo://source/hooks/pi/adapter.ts#L110-L118",
-          "version": "repo-lines-v1:sha256:08bb040d6bbeb4d1e26832fcdfb2fbf8f05d451102fffb35988079229fbbee44:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjEwNGIxZDg4ZTQ3ODY4OGIzMTEyMmQyMDJmYzQ5NzgxOTg5NjE0YWZlNjcwZjg3NDgyODUyYWNiNzljZmQ0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZkMDUzNGYyMjIxNWJkYTVmZDZjMTkxMjczMzI3Y2QxMDQ4OWQ0Y2RjMDE5N2UwMGFmOGQ4MWQyZmVlMTc2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDg5MDAyMzA2NTFkNGVjYzIxYzUyZjU2ZDMyNzM2YzA5M2QzODViNGY3OWU4MmU4MjY4ZDdmNDRmYjA3MTA4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTdjN2ZmZTZlMDYzMzRkMTE0MGM2YTVlYjQ5MTZlYThlZTQ5YjViNWNlNDQwMzRlODUzODM2OWMyYTRmYmY5ZCJ9"
+          "resource": "repo://source/hooks/pi/adapter.ts#L100-L100",
+          "version": "repo-lines-v1:sha256:5f2485f23c330f33ab54e436be434e2cda1aaa7577ace549fc31c405429fc299:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWYyNDg1ZjIzYzMzMGYzM2FiNTRlNDM2YmU0MzRlMmNkYTFhYWE3NTc3YWNlNTQ5ZmMzMWM0MDU0MjlmYzI5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWYyNDg1ZjIzYzMzMGYzM2FiNTRlNDM2YmU0MzRlMmNkYTFhYWE3NTc3YWNlNTQ5ZmMzMWM0MDU0MjlmYzI5OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODFlNmMwZGRhYjcyYWMwNTMxNDk1YmFjNGM0YmMzMWYzNTZiZTA0YjkyZjgyMTVjZmE5OTViMjFlZmY3ZTI1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmQwZjJkM2EzYWFkYTI3NTg2NDU3OGQwYTQzOTE1NjM4ZDU0M2ZlY2EyYzk0ODU4ZGI5NDEyMTFlODZjZWYyYiJ9"
         },
         {
-          "resource": "repo://source/hooks/pi/adapter.ts#L155-L166",
-          "version": "repo-lines-v1:sha256:a8e11c56b00c6c54763f6ebd874f908902b0fdaf82da1902d863af5da71535da:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlOWJhZGExM2I3NDI2MzkwN2QzZjlkZDI1N2Y3NmQxMDVmZmU3YzQ2M2E5MmFmMjVlNjBjZTQwZTA0ZTA1NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwYjk1N2Q5NmYxNGUwNTk3YjhlMTYxMzg5MWY0Y2YyOTFlMmM5Mzg4Y2FlZDU2OWYyM2U2YmI3NTkzY2RhODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5MTY1YjRmZDRlNDJhNTY1MjE2ZmViMjcwZjVlMzA1N2U2YmYxOGFjNDAyZGUxYWRhOTI1MDI4MmE3NjM5NDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlMWUxMDkzOGNmYmIyNTJjMTkzM2UxMjU2OWQwMjRmNTNkNjIyODAxYTU0YTllMmY1NzljZmQ2YzdmOGEyMzMifQ"
+          "resource": "repo://source/hooks/pi/adapter.ts#L155-L163",
+          "version": "repo-lines-v1:sha256:06aa09de3b29b1076536a8b813bd20c2ee56486ed18d380cf8d4be3245b8e40f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGU5YmFkYTEzYjc0MjYzOTA3ZDNmOWRkMjU3Zjc2ZDEwNWZmZTdjNDYzYTkyYWYyNWU2MGNlNDBlMDRlMDU0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2EzZTQ2Zjk0Mjc2YjZmNmY0ZWQxZjAyYWY3OGJlZjZhMmVlMWM0MzlkZDU1ODRiOTczOTQ4MzEzMjE0ZDJiNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTkxNjViNGZkNGU0MmE1NjUyMTZmZWIyNzBmNWUzMDU3ZTZiZjE4YWM0MDJkZTFhZGE5MjUwMjgyYTc2Mzk0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjQ1ZTU3NTg3ZWYyNzM1ODJkOTYxNGYzYTg2ZjJjYTkyYmMzMjRlYjExMWYzNDczYzNhMmFjMzNlNmNlMTQ5YSJ9"
         }
       ]
     },
     {
       "id": "claim_8f0655f0f0844af687abae70fe2eeea3",
-      "statement": "Software Engineering composes the agent-conduct context, shell-edit guard, and instruction-scope hooks; the shell-edit guard is opt-in on Codex and automatic on Claude.",
+      "statement": "Software Engineering composes the agent-conduct context hook and the generated edit guard; the generated edit guard is automatic on Claude and opt-in on Codex.",
       "evidence": [
         {
-          "resource": "repo://source/hooks/shell-edit-guard.hook.json",
-          "version": "repo-file-v1:sha256:d78d27cc328a561f2df41f30a6d3812ec30639ad383567a4550ea99863279355"
+          "resource": "repo://source/hooks/generated-edit-guard.hook.json",
+          "version": "repo-file-v1:sha256:013e689188211f798b1bcce47ecbdb3a016776bff68740764f6d2400b65aa8ac"
         },
         {
           "resource": "repo://source/plugins/software-engineering/plugin.json",
-          "version": "repo-file-v1:sha256:824654e907ea8891ce6c51092343e7f380b8d4dd8b56f13e03bd5402859564f2"
+          "version": "repo-file-v1:sha256:9c231890ddb711e27abe3a9cb41bcea46e3b0f76b41146ac0bf5682948ae4911"
         }
       ]
     },
@@ -159,6 +103,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T04:57:23.065Z"
+    "at": "2026-12-04T23:16:57.263Z"
   }
 }

@@ -44,7 +44,6 @@
             "guides/choose-plugins",
             "guides/engineering-baseline",
             "guides/workflows",
-            "guides/scoped-instructions",
             "guides/personal-setup",
             "guides/controlled-writing",
             "reference/architecture",
@@ -179,11 +178,6 @@
       "source": "docs/workflow-resources.md",
       "route": "guides/workflows",
       "description": "Compose canonical skill and resource references without a second implementation."
-    },
-    {
-      "source": "docs/agents-md-scope.md",
-      "route": "guides/scoped-instructions",
-      "description": "Review instruction scopes after source changes and record the supported decision."
     },
     {
       "source": "docs/personal-setup.md",

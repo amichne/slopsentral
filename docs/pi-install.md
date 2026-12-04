@@ -75,7 +75,6 @@ Each row lists the events and commands for that hook. Turn on only the hooks you
 
 | Hook | When on |
 | --- | --- |
-| `software-engineering/agents-md-scope` | Scans Git paths and fingerprints instruction files before a request and at the end of a completed turn. A pending review can add a message and start one repair turn. |
 | `repository-knowledge/code-knowledge-drift` | Examines drift in registered repository knowledge at the end of a completed turn. The report can appear after the answer. |
 | `repository-knowledge/knowledge-overlay` | Adds context from registered repository knowledge to the session. |
 

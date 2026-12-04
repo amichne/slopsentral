@@ -62,7 +62,6 @@
         "source/hooks/"
       ],
       "pages": [
-        "docs/agents-md-scope.md",
         "openwiki/architecture/hooks.md",
         "docs/developers/hooks.md"
       ]

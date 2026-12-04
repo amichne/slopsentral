@@ -27,7 +27,7 @@ sources:
 generated: { by: "codex", at: "2026-12-02T19:13:22.521Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T19:13:22.521Z
+    at: 2026-12-04T23:16:57.263Z
 ---
 
 # Source ownership and plugin composition

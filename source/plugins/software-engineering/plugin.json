@@ -101,26 +101,8 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/agents-md-scope.hook.json",
-      "name": "agents-md-scope"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
       "path": "hooks/agent-conduct-context.hook.json",
       "name": "agent-conduct-context"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "hooks/shell-edit-guard.hook.json",
-      "name": "shell-edit-guard"
     },
     {
       "type": "HOOK",

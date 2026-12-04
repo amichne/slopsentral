@@ -34,9 +34,9 @@ test('repeated dependency edges inside one plugin are idempotent', () => {
 
 test('a dependency cycle is rejected, not silently truncated', () => {
   const modified = { ...catalog, definitions: new Map(catalog.definitions) };
-  const hook = structuredClone(modified.definitions.get('HOOK/agents-md-scope'));
+  const hook = structuredClone(modified.definitions.get('HOOK/generated-edit-guard'));
   hook.dependsOn = [structuredClone(hook)];
-  modified.definitions.set('HOOK/agents-md-scope', hook);
+  modified.definitions.set('HOOK/generated-edit-guard', hook);
   assert.ok(auditCatalog(modified).some(f => /dependency cycle/.test(f)));
 });
 
@@ -146,13 +146,13 @@ test('report v3 validates and rejects unknown asset kinds or ambiguous compositi
 
 test('profile hook activation includes dependencies and fails closed on missing definitions', () => {
   const modified = { ...catalog, definitions: new Map(catalog.definitions) };
-  const sourceHook = catalog.marketplace.hooks.find(ref => ref.name === 'agents-md-scope');
+  const sourceHook = catalog.marketplace.hooks.find(ref => ref.name === 'generated-edit-guard');
   const carrier = structuredClone(modified.definitions.get('HOOK/code-knowledge-drift'));
   carrier.dependsOn = [...carrier.dependsOn ?? [], sourceHook];
   modified.definitions.set('HOOK/code-knowledge-drift', carrier);
   const profile = { name: 'shared-hook', plugins: ['software-engineering', 'repository-knowledge'] };
-  assert.match(auditProfileComposition(modified, profile).join('\n'), /activate HOOK\/agents-md-scope multiple times/);
-  modified.definitions.delete('HOOK/agents-md-scope');
+  assert.match(auditProfileComposition(modified, profile).join('\n'), /activate HOOK\/generated-edit-guard multiple times/);
+  modified.definitions.delete('HOOK/generated-edit-guard');
   assert.match(auditProfileComposition(modified, profile).join('\n'), /missing canonical hook definition/);
 });
 
