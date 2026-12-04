@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T05:30:52Z",
+  "generatedAt": "2026-12-03T20:29:22-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -16,6 +16,13 @@
           "sha256": "sha256:a5e80f5546e662224c18b61f108f148cfddca73cb7c272142df181e54e3f02b2",
           "sourcePath": "source/hooks/agents-md-scope.hook.json",
           "targetPath": "hooks/agents-md-scope.hooks.json",
+          "type": "HOOK"
+        },
+        {
+          "name": "generated-edit-guard",
+          "sha256": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
+          "sourcePath": "source/hooks/generated-edit-guard.hook.json",
+          "targetPath": "hooks/generated-edit-guard.hooks.json",
           "type": "HOOK"
         },
         {
@@ -360,6 +367,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "464394235a14c93ef2c99525a6cd6bfac37c7b26",
+  "sourceSha": "22e27024e28e1abab04187fbe4330e5f97e3d5e3",
   "type": "HYDRATED_MARKETPLACE"
 }

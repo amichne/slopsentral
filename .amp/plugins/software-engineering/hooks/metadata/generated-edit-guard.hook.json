@@ -1,0 +1,9 @@
+{
+  "name": "generated-edit-guard",
+  "path": "hooks/generated-edit-guard.hooks.json",
+  "source": {
+    "path": "./",
+    "type": "LOCAL_SOURCE"
+  },
+  "type": "HOOK"
+}
