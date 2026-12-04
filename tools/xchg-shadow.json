@@ -55,6 +55,10 @@
       "kind": "CONTENT"
     },
     {
+      "path": ".pi/slopsentral/software-engineering/hooks/generated-edit-guard.hooks.json",
+      "kind": "CONTENT"
+    },
+    {
       "path": ".pi/slopsentral/software-engineering/hooks/shell-edit-guard.hooks.json",
       "kind": "CONTENT"
     },
