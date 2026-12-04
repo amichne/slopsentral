@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.30](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.29...slopsentral-v4.0.30) (2026-12-04)
+
+
+### Features
+
+* **hooks:** deny edits to files Git attributes mark as generated ([#200](https://github.com/amichne/slopsentral/issues/200)) ([0369e25](https://github.com/amichne/slopsentral/commit/0369e253be059d32abfce85168885891935e3e6f))
+
 ## [4.0.29](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.28...slopsentral-v4.0.29) (2026-12-03)
 
 
