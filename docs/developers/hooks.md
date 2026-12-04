@@ -34,7 +34,14 @@ commands that rewrite files: `sed -i`, `perl -i`, and redirects, `tee`, or inlin
 Python writes outside temporary directories. It runs automatically in Claude Code
 and needs an explicit opt-in for Codex.
 
-Software Engineering selects context, shell edit, and instruction-scope hooks.
+The [generated edit guard](../../source/hooks/generated-edit-guard.py) denies a
+file edit to a generated output. A generated file has a comment near its top,
+such as `# Generated from packaging/bootstrap.sh.in.`. The denial quotes that
+comment, which names the source to edit and regenerate. A template that names
+itself as the source stays editable. The guard runs automatically in Claude Code
+and needs an explicit opt-in for Codex.
+
+Software Engineering selects context, shell edit, generated edit, and instruction-scope hooks.
 Repository Knowledge selects knowledge hooks.
 The other plugins select no automatic hooks.
 A standalone hook declaration does not imply automatic installation.
@@ -53,13 +60,13 @@ The [projection runbook](../pkl-projection.md) defines other provider limits.
 ## Turn optional hooks on or off in Codex
 
 The Codex plugin registers the Software Engineering context hook.
-The scope, knowledge drift, knowledge overlay, and shell edit guard hooks need an explicit opt-in.
+The scope, knowledge drift, knowledge overlay, shell edit guard, and generated edit guard hooks need an explicit opt-in.
 Each source declaration sets `codexActivation` to `opt-in`. The plugin includes those files for manual setup.
 
 To turn on scope review, use the [scope installer](../agents-md-scope.md#install-on-this-computer).
 To turn on a knowledge hook, copy its event group into your user or project `hooks.json`.
 Use the [drift definition](../../source/hooks/codex/code-knowledge-drift.hooks.json) or [overlay definition](../../source/hooks/codex/knowledge-overlay.hooks.json).
-The [shell edit guard definition](../../source/hooks/codex/shell-edit-guard.hooks.json) works the same way.
+The [shell edit guard definition](../../source/hooks/codex/shell-edit-guard.hooks.json) and the [generated edit guard definition](../../source/hooks/codex/generated-edit-guard.hooks.json) work the same way.
 Find the script under `source/hooks/` in a Slopsentral checkout.
 Replace its relative path in the command with a quoted absolute path.
 Keep the existing command options and other entries in `hooks.json`.

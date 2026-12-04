@@ -22,7 +22,7 @@ Outside this plugin: Language and platform syntax beyond the shared baseline; ad
 
 **Skills:** [`directory-design`](skills/directory-design/SKILL.md), [`git-change-flow`](skills/git-change-flow/SKILL.md), [`github-ci-operations`](skills/github-ci-operations/SKILL.md), [`issue-tracker-operations`](skills/issue-tracker-operations/SKILL.md), [`mise-project-tooling`](skills/mise-project-tooling/SKILL.md), [`pull-request-lifecycle`](skills/pull-request-lifecycle/SKILL.md), [`python-tooling`](skills/python-tooling/SKILL.md), [`semantic-ratchet`](skills/semantic-ratchet/SKILL.md), [`tdd`](skills/tdd/SKILL.md).
 
-**Hooks:** [`agent-conduct-context`](hooks/agent-conduct-context.hook.json), [`agents-md-scope`](hooks/agents-md-scope.hook.json), [`shell-edit-guard`](hooks/shell-edit-guard.hook.json).
+**Hooks:** [`agent-conduct-context`](hooks/agent-conduct-context.hook.json), [`agents-md-scope`](hooks/agents-md-scope.hook.json), [`generated-edit-guard`](hooks/generated-edit-guard.hook.json), [`shell-edit-guard`](hooks/shell-edit-guard.hook.json).
 
 **Instructions:** [`agent-conduct`](instructions/agent-conduct.md), [`type-driven-design`](instructions/type-driven-design.md).
 

@@ -22,7 +22,8 @@ test("software engineering keeps explicit CI observation without automatic CI ho
     "pull-request-lifecycle"]) {
     assert.ok(names(engineering, "skills").includes(skill));
   }
-  assert.deepEqual(names(engineering, "hooks"), ["agents-md-scope", "agent-conduct-context", "shell-edit-guard"]);
+  assert.deepEqual(names(engineering, "hooks"),
+    ["agents-md-scope", "agent-conduct-context", "shell-edit-guard", "generated-edit-guard"]);
   assert.equal(
     fs.existsSync(path.join(repoRoot, "source/skills/github-ci-operations/scripts/ci_wait_for_actions")),
     true,

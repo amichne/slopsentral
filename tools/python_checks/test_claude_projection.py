@@ -90,7 +90,15 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
     events = json.loads((bundle / "hooks/hooks.json").read_bytes())["hooks"]
 
     def run(event: str, payload: dict[str, object]) -> dict[str, object]:
-        command = events[event][0]["hooks"][0]["command"]
+        # The host runs the group whose matcher names the tool; groups have no meaningful order.
+        tool = payload.get("tool_name")
+        groups = (
+            [g for g in events[event] if str(tool) in str(g.get("matcher", "")).split("|")]
+            if tool is not None
+            else events[event][:1]
+        )
+        assert len(groups) == 1, groups
+        command = groups[0]["hooks"][0]["command"]
         result = subprocess.run(
             ["sh", "-c", command],
             input=json.dumps(payload),
@@ -113,6 +121,14 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
         {"tool_name": "Bash", "tool_input": {"command": "echo x > /tmp/out"}, "cwd": str(tmp_path)},
     )
     assert allowed == {}
+    output = tmp_path / "install.sh"
+    _ = output.write_text("#!/bin/sh\n# Generated from packaging/bootstrap.sh.in.\n")
+    edit: dict[str, object] = {
+        "tool_name": "Edit",
+        "tool_input": {"file_path": str(output)},
+        "cwd": str(tmp_path),
+    }
+    assert "deny" in json.dumps(run("PreToolUse", edit))
 
 
 def test_native_install(marketplace: Path, tmp_path: Path) -> None:
