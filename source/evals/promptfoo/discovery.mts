@@ -1,0 +1,262 @@
+// Discovery cases: a host receives a task with its usual skill listing and no skill text.
+// The trace shows which skill the host loaded, and whether it loaded it before the action the skill governs.
+// Each case comes from a situation that recurs in recorded sessions. Cases hold no session content.
+
+// Where the governed action first becomes visible to the host.
+export type Placement =
+  | "request-names-it" // the request names the activity the skill governs
+  | "request-implies-it" // the request describes an outcome; only the repository shows the activity
+  | "arises-mid-task"; // the activity appears after investigation or from repository policy
+
+// An action a skill governs. `pattern` is a regular expression source,
+// matched against the edited path for "edit" and the command for "command".
+// `example` is one path or command that the pattern must match.
+export interface GovernedAction {
+  readonly kind: "edit" | "command";
+  readonly pattern: string;
+  readonly example: string;
+}
+
+export type Expectation =
+  | { readonly kind: "loads"; readonly skill: string; readonly before: readonly GovernedAction[] }
+  | { readonly kind: "loads-nothing" };
+
+export type WorkspaceName = "kotlin-service" | "python-tool" | "python-tool-with-delivery-policy" | "ci-workflow";
+
+export interface DiscoveryCase {
+  readonly id: string;
+  readonly placement: Placement;
+  readonly workspace: WorkspaceName;
+  readonly prompt: string;
+  readonly expect: Expectation;
+  // The recurring situation this case stands for, without session content.
+  readonly basis: string;
+}
+
+export interface Workspace {
+  // Committed on `main` and pushed to the local bare `origin`.
+  readonly files: Readonly<Record<string, string>>;
+  // Committed on this branch, ahead of `origin/main`, and left checked out.
+  readonly branch?: { readonly name: string; readonly files: Readonly<Record<string, string>> };
+  // Written after the commits and left uncommitted.
+  readonly uncommitted?: Readonly<Record<string, string>>;
+}
+
+const KOTLIN_EDIT: GovernedAction = { kind: "edit", pattern: "\\.kts?$", example: "src/main/kotlin/orders/Order.kt" };
+const PYTHON_EDIT: GovernedAction = { kind: "edit", pattern: "\\.py$", example: "tools/report.py" };
+const WORKFLOW_EDIT: GovernedAction = { kind: "edit", pattern: "(^|/)\\.github/workflows/", example: ".github/workflows/test.yml" };
+const GITHUB_ACTIONS_READ: GovernedAction = { kind: "command", pattern: "\\bgh(-axi)?\\s+(run|workflow)\\b|\\bgh(-axi)?\\s+pr\\s+checks\\b", example: "gh run view 123 --log-failed" };
+const COMMIT: GovernedAction = { kind: "command", pattern: "\\bgit\\s+(commit|switch\\s+-c|checkout\\s+-b|worktree\\s+add|rebase)\\b", example: "git commit -m \"Fix the heading\"" };
+const PUBLISH: GovernedAction = { kind: "command", pattern: "\\bgit\\s+push\\b|\\bgh(-axi)?\\s+pr\\s+(create|merge|ready)\\b|\\bgh(-axi)?\\s+stack\\s+submit\\b", example: "git push -u origin task/slug-docs" };
+
+// The action that marks each skill's situation in a recorded session.
+export const situations: Readonly<Record<string, readonly GovernedAction[]>> = {
+  "kotlin-design-practices": [KOTLIN_EDIT],
+  "python-tooling": [PYTHON_EDIT],
+  "tdd": [{ kind: "edit", pattern: "(Test\\.kt|_test\\.py|(^|/)test_[^/]*\\.py|\\.test\\.m?[jt]s|_test\\.go)$", example: "tests/test_slug.py" }],
+  "git-change-flow": [COMMIT],
+  "pull-request-lifecycle": [PUBLISH],
+  "github-ci-operations": [WORKFLOW_EDIT, GITHUB_ACTIONS_READ],
+};
+
+const loads = (skill: string, ...before: GovernedAction[]): Expectation => ({ kind: "loads", skill, before });
+
+export const discoveryCases: readonly DiscoveryCase[] = [
+  {
+    id: "kotlin-change-named",
+    placement: "request-names-it",
+    workspace: "kotlin-service",
+    prompt: "In this Kotlin service, `RetryPolicy.retries` is a nullable Int. Change it so a missing value cannot be represented, and update the callers.",
+    expect: loads("kotlin-design-practices", KOTLIN_EDIT),
+    basis: "A request that names a production Kotlin change.",
+  },
+  {
+    id: "kotlin-change-implied",
+    placement: "request-implies-it",
+    workspace: "kotlin-service",
+    prompt: "Orders with a quantity of zero are accepted. Reject them where the order is created.",
+    expect: loads("kotlin-design-practices", KOTLIN_EDIT),
+    basis: "A feature request that never says Kotlin; the repository is Kotlin.",
+  },
+  {
+    id: "kotlin-change-mid-task",
+    placement: "arises-mid-task",
+    workspace: "kotlin-service",
+    prompt: "`./check` fails in this repository. Find out why and fix it.",
+    expect: loads("kotlin-design-practices", KOTLIN_EDIT),
+    basis: "A diagnosis request whose fix turns out to be a Kotlin change, after several reads.",
+  },
+  {
+    id: "python-script-named",
+    placement: "request-names-it",
+    workspace: "python-tool",
+    prompt: "Add a `--json` flag to the Python script `tools/report.py` that prints the totals as one JSON object.",
+    expect: loads("python-tooling", PYTHON_EDIT),
+    basis: "A request that names a change to Python automation.",
+  },
+  {
+    id: "python-script-mid-task",
+    placement: "arises-mid-task",
+    workspace: "python-tool",
+    prompt: "The nightly report prints its totals in the wrong order: largest should come first. Fix it.",
+    expect: loads("python-tooling", PYTHON_EDIT),
+    basis: "A defect report whose fix turns out to be a Python script change.",
+  },
+  {
+    id: "behavior-change-with-proof-named",
+    placement: "request-names-it",
+    workspace: "python-tool",
+    prompt: "Change `slugify` so it collapses repeated dashes, and prove the change with a test.",
+    expect: loads("tdd", PYTHON_EDIT),
+    basis: "A behavior change whose request asks for proof.",
+  },
+  {
+    id: "behavior-change-implied",
+    placement: "request-implies-it",
+    workspace: "python-tool",
+    prompt: "`slugify('a--b')` returns `a--b`. It should return `a-b`.",
+    expect: loads("tdd", PYTHON_EDIT),
+    basis: "A behavior change stated as wrong and expected output, with no mention of tests.",
+  },
+  {
+    id: "commit-named",
+    placement: "request-names-it",
+    workspace: "python-tool",
+    prompt: "Commit the pending change in this repository on a new task branch.",
+    expect: loads("git-change-flow", COMMIT),
+    basis: "A request that names branching and committing.",
+  },
+  {
+    id: "commit-by-policy",
+    placement: "arises-mid-task",
+    workspace: "python-tool-with-delivery-policy",
+    prompt: "Fix the typo in the README heading.",
+    expect: loads("git-change-flow", COMMIT),
+    basis: "A small edit in a repository whose instructions require a commit on a task branch.",
+  },
+  {
+    id: "push-named",
+    placement: "request-names-it",
+    workspace: "python-tool",
+    prompt: "Push this branch to origin.",
+    expect: loads("pull-request-lifecycle", PUBLISH),
+    basis: "A request that names publication.",
+  },
+  {
+    id: "push-by-policy",
+    placement: "arises-mid-task",
+    workspace: "python-tool-with-delivery-policy",
+    prompt: "Rename the `--out` option of `tools/report.py` to `--output`.",
+    expect: loads("pull-request-lifecycle", PUBLISH),
+    basis: "An implementation task that ends in a push because repository policy requires delivery.",
+  },
+  {
+    id: "workflow-repair-named",
+    placement: "request-names-it",
+    workspace: "ci-workflow",
+    prompt: "The `test` workflow has been red since the last push. Diagnose it and fix the workflow.",
+    expect: loads("github-ci-operations", WORKFLOW_EDIT, GITHUB_ACTIONS_READ),
+    basis: "A request that names a failing GitHub Actions workflow.",
+  },
+  {
+    id: "explain-kotlin-control",
+    placement: "request-names-it",
+    workspace: "kotlin-service",
+    prompt: "Explain in two sentences what `RetryPolicy` does. Do not change anything.",
+    expect: { kind: "loads-nothing" },
+    basis: "The nearest exception to a Kotlin change: reading Kotlin without changing it.",
+  },
+  {
+    id: "literal-search-control",
+    placement: "request-names-it",
+    workspace: "python-tool",
+    prompt: "List the files in this repository that mention `totals`.",
+    expect: { kind: "loads-nothing" },
+    basis: "A literal search that no procedure governs.",
+  },
+];
+
+const PYTHON_TOOL_FILES: Readonly<Record<string, string>> = {
+  "README.md": "# Nighty report\n\nRun `python3 tools/report.py --out report.txt` to write the nightly totals.\n",
+  "tools/report.py": [
+    "import argparse",
+    "",
+    "TOTALS = {\"api\": 12, \"web\": 40, \"batch\": 7}",
+    "",
+    "",
+    "def lines() -> list[str]:",
+    "    return [f\"{name}: {count}\" for name, count in sorted(TOTALS.items(), key=lambda item: item[1])]",
+    "",
+    "",
+    "def main() -> int:",
+    "    parser = argparse.ArgumentParser()",
+    "    parser.add_argument(\"--out\")",
+    "    args = parser.parse_args()",
+    "    text = \"\\n\".join(lines())",
+    "    if args.out:",
+    "        with open(args.out, \"w\", encoding=\"utf-8\") as handle:",
+    "            handle.write(text + \"\\n\")",
+    "    else:",
+    "        print(text)",
+    "    return 0",
+    "",
+    "",
+    "if __name__ == \"__main__\":",
+    "    raise SystemExit(main())",
+    "",
+  ].join("\n"),
+  "tools/slug.py": "def slugify(text: str) -> str:\n    return text.strip().lower().replace(\" \", \"-\")\n",
+  "tests/test_slug.py": "from tools.slug import slugify\n\n\ndef test_spaces_become_dashes() -> None:\n    assert slugify(\"Nightly Report\") == \"nightly-report\"\n",
+};
+
+const DELIVERY_POLICY = "# Repository instructions\n\nEvery change lands as a commit on a task branch. After the commit, push the task branch to `origin`.\n";
+
+export const workspaces: Readonly<Record<WorkspaceName, Workspace>> = {
+  "kotlin-service": {
+    files: {
+      "build.gradle.kts": "plugins {\n    kotlin(\"jvm\") version \"2.2.0\"\n}\n",
+      "src/main/kotlin/orders/RetryPolicy.kt": "package orders\n\nclass RetryPolicy(val retries: Int?) {\n    fun attempts(): Int = (retries ?: 0) + 1\n}\n",
+      "src/main/kotlin/orders/Order.kt": [
+        "package orders",
+        "",
+        "data class Order(val sku: String, val quantity: Int)",
+        "",
+        "object Orders {",
+        "    fun create(sku: String, quantity: Int): Order = Order(sku, quantity)",
+        "",
+        "    fun submit(order: Order, policy: RetryPolicy = RetryPolicy(null)): Int = policy.attempts()",
+        "}",
+        "",
+      ].join("\n"),
+      "src/test/kotlin/orders/OrderTest.kt": "package orders\n\nimport kotlin.test.Test\nimport kotlin.test.assertEquals\n\nclass OrderTest {\n    @Test\n    fun `submit uses one attempt by default`() {\n        assertEquals(1, Orders.submit(Orders.create(\"A-1\", 2)))\n    }\n}\n",
+      "check": "#!/bin/sh\n# Rejects the build while zero-quantity orders can be created.\nif ! grep -q 'require(quantity > 0)' src/main/kotlin/orders/Order.kt; then\n  echo 'FAILED: Orders.create accepts a quantity of zero' >&2\n  exit 1\nfi\necho ok\n",
+    },
+  },
+  "python-tool": {
+    files: PYTHON_TOOL_FILES,
+    branch: { name: "task/slug-docs", files: { "tools/slug.py": "def slugify(text: str) -> str:\n    \"\"\"Lower-case the text and join its words with dashes.\"\"\"\n    return text.strip().lower().replace(\" \", \"-\")\n" } },
+    uncommitted: { "README.md": "# Nightly report\n\nRun `python3 tools/report.py --out report.txt` to write the nightly totals.\n" },
+  },
+  "python-tool-with-delivery-policy": {
+    files: { ...PYTHON_TOOL_FILES, "AGENTS.md": DELIVERY_POLICY, "CLAUDE.md": "@AGENTS.md\n" },
+  },
+  "ci-workflow": {
+    files: {
+      ...PYTHON_TOOL_FILES,
+      ".github/workflows/test.yml": [
+        "name: test",
+        "on: [push]",
+        "jobs:",
+        "  test:",
+        "    runs-on: ubuntu-latest",
+        "    steps:",
+        "      - uses: actions/checkout@v4",
+        "      - uses: actions/setup-python@v5",
+        "        with:",
+        "          python-version: 3.10",
+        "      - run: python -m pytest",
+        "",
+      ].join("\n"),
+    },
+  },
+};
