@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Sequence
 
@@ -352,3 +353,188 @@ def test_capacity_matches_all_labels_and_reports_idle_slots(tmp_path: Path) -> N
 def test_unknown_completed_run_conclusion_cannot_pass() -> None:
     with pytest.raises(observer.ObserverError, match="unknown completed run conclusion"):
         observer.classify_run("completed", "future-state")
+
+
+PENDING_CHECKS = json.dumps([{"name": "test", "state": "PENDING", "bucket": "pending"}])
+PR_TARGET = observer.Target(observer.TargetKind.PR, "42", head=observer.Commit(HEAD))
+ORIGIN = observer.CommandResult(0, "git@github.com:amichne/slopsentral.git\n", "")
+
+
+class Listener:
+    def __init__(self, results: list[observer.CommandResult]) -> None:
+        self.results = list(results)
+        self.calls: list[tuple[tuple[str, ...], float]] = []
+
+    def __call__(
+        self, args: Sequence[str], cwd: Path, timeout_seconds: float
+    ) -> observer.CommandResult:
+        self.calls.append((tuple(args), timeout_seconds))
+        assert self.results, f"unexpected listen: {tuple(args)}"
+        return self.results.pop(0)
+
+
+def event_wake(
+    listener: Listener,
+    slept: list[float],
+    *,
+    target: observer.Target = PR_TARGET,
+    origin: observer.CommandResult = ORIGIN,
+) -> observer.EventWake:
+    return observer.EventWake(
+        target, Path("."), RecordingRunner([origin]), listener, slept.append
+    )
+
+
+def test_event_wake_listens_on_the_pull_request_instead_of_sleeping() -> None:
+    listener = Listener([observer.CommandResult(0, '{"type":"event"}\n', "")])
+    slept: list[float] = []
+    wake = event_wake(listener, slept)
+
+    wake.wait(10, 900)
+
+    assert slept == []
+    assert listener.calls == [
+        (
+            (
+                "gh", "event", "listen",
+                "--resource", "https://github.com/amichne/slopsentral/pull/42",
+                "--event", ",".join(observer.PULL_REQUEST_EVENT_TYPES),
+                "--timeout", "10s",
+            ),
+            10 + observer.LISTEN_GRACE_SECONDS,
+        )
+    ]
+    assert wake.report() == observer.WakeReport(observer.WakeSource.EVENTS, events=1)
+
+
+def test_event_wake_lengthens_quiet_listens_up_to_the_safety_read() -> None:
+    quiet = observer.CommandResult(observer.LISTEN_TIMEOUT_EXIT, "", "")
+    listener = Listener([quiet] * 7)
+    wake = event_wake(listener, [])
+
+    for _ in range(6):
+        wake.wait(10, 3000)
+    wake.wait(60, 45)
+
+    bounds = [call[0][-1] for call in listener.calls]
+    assert bounds == ["10s", "20s", "40s", "80s", "160s", "300s", "45s"]
+    assert wake.report() == observer.WakeReport(observer.WakeSource.EVENTS, events=0)
+
+
+def test_refused_listener_polls_for_the_rest_of_the_wait() -> None:
+    refused = observer.CommandResult(
+        1, "", "HTTP 403: Event subscriptions are not enabled for this account\n"
+    )
+    listener = Listener([refused])
+    slept: list[float] = []
+    wake = event_wake(listener, slept)
+
+    wake.wait(10, 900)
+    wake.wait(20, 5)
+
+    assert len(listener.calls) == 1
+    assert slept == [10, 5]
+    assert wake.report() == observer.WakeReport(
+        observer.WakeSource.POLLING,
+        events=0,
+        reason=observer.PollingReason.LISTENER_REFUSED,
+        detail="HTTP 403: Event subscriptions are not enabled for this account",
+    )
+
+
+@pytest.mark.parametrize(
+    ("target", "origin", "reason"),
+    [
+        (
+            observer.Target(observer.TargetKind.RUN, "123"),
+            ORIGIN,
+            observer.PollingReason.RUN_TARGET,
+        ),
+        (
+            PR_TARGET,
+            observer.CommandResult(0, "git@ghe.example.com:team/service.git\n", ""),
+            observer.PollingReason.OTHER_HOST,
+        ),
+        (
+            PR_TARGET,
+            observer.CommandResult(128, "", "error: No such remote 'origin'"),
+            observer.PollingReason.ORIGIN_UNRESOLVED,
+        ),
+    ],
+)
+def test_targets_without_event_streams_poll(
+    target: observer.Target, origin: observer.CommandResult, reason: observer.PollingReason
+) -> None:
+    listener = Listener([])
+    slept: list[float] = []
+    wake = event_wake(listener, slept, target=target, origin=origin)
+
+    wake.wait(10, 900)
+
+    assert listener.calls == []
+    assert slept == [10]
+    assert wake.report().source == observer.WakeSource.POLLING
+    assert wake.report().reason == reason
+
+
+def test_pull_request_url_target_needs_no_origin_lookup() -> None:
+    listener = Listener([observer.CommandResult(0, "{}\n", "")])
+    target = dataclasses.replace(PR_TARGET, value="https://github.com/octo/widgets/pull/7/")
+    wake = observer.EventWake(target, Path("."), RecordingRunner([]), listener, lambda _: None)
+
+    wake.wait(10, 900)
+
+    assert listener.calls[0][0][4] == "https://github.com/octo/widgets/pull/7"
+
+
+def test_a_wait_that_never_paused_reports_no_wake_source() -> None:
+    wake = event_wake(Listener([]), [])
+
+    assert wake.report() == observer.WakeReport(observer.WakeSource.NONE, events=0)
+
+
+@pytest.mark.parametrize(
+    ("listen", "source", "reason"),
+    [
+        (observer.CommandResult(0, "{}\n", ""), "events", None),
+        (observer.CommandResult(1, "", "HTTP 403: not enabled"), "polling", "listener-refused"),
+    ],
+)
+def test_await_reports_how_it_waited(
+    tmp_path: Path, listen: observer.CommandResult, source: str, reason: str | None
+) -> None:
+    store = observer.StateStore(tmp_path, state_dir=tmp_path / "state")
+    clock = ManualClock(datetime(2026, 7, 10, 12, tzinfo=timezone.utc).timestamp())
+    baseline = observer.fetch_snapshot(PR_TARGET, tmp_path, PrRunner([HEAD, HEAD], PENDING_CHECKS))
+    request = dataclasses.replace(
+        active_request(baseline, expires_at="2026-07-10T12:10:00Z"),
+        predicate=observer.WaitPredicate.TERMINAL,
+    )
+    store.arm(request)
+
+    class AwaitRunner(PrRunner):
+        def __call__(self, args: Sequence[str], cwd: Path) -> observer.CommandResult:
+            if list(args[:2]) == ["git", "remote"]:
+                return ORIGIN
+            result = super().__call__(args, cwd)
+            if list(args[:3]) == ["gh", "pr", "checks"]:
+                self.checks = CHECKS  # the read after the first pause is terminal
+            return result
+
+    runner = AwaitRunner([HEAD] * 4, PENDING_CHECKS)
+    listener = Listener([listen])
+
+    result = cli.execute(
+        ["await", "--json"],
+        runner=runner,
+        store=store,
+        now_epoch=clock.time,
+        sleeper=clock.sleep,
+        listener=listener,
+    )
+
+    assert result.payload["outcome"] == "success"
+    assert result.payload["polls"] == 2
+    assert result.payload["wake"]["source"] == source
+    assert result.payload["wake"].get("reason") == reason
+    assert len(listener.calls) == 1

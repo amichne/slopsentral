@@ -64,6 +64,58 @@ An idle response includes the last result when one exists.
 The observer retries at most two transient GitHub read failures. A third
 consecutive error wakes the model instead of waiting indefinitely.
 
+## Pull request events
+
+For a pull request on github.com, `await` listens for GitHub pull request events
+between reads instead of sleeping on a timer. It runs `gh event listen` for check
+suite completion and head changes. This needs GitHub CLI 2.105.0 or later and an
+account enabled for the [Event Streams preview](https://docs.github.com/integrations/how-tos/using-github-event-streams).
+
+An event says that something changed, not what changed. Each event only causes
+another read. The predicate and the bound head still decide the result.
+
+- With no event, the observer still reads at least every 300 seconds. A stream
+  does not replay events, and commit statuses send none.
+- The result's `wake` field records how the wait paused. `events` means it
+  listened. `polling` means it slept on a timer. `none` means the first read
+  already satisfied the predicate.
+- `polling` carries a `reason`: `run-target`, `other-host`,
+  `origin-unresolved`, or `listener-refused`. A refused listener also carries
+  the first line of the CLI error in `detail`.
+- A refused listener is not a failure. The account may lack the preview, or the
+  CLI may be older. The wait continues on its timer.
+
+The observer does not track reviews, merges, or merge conflicts. To wait for one
+of those, run one bounded listener and then read the pull request:
+
+```sh
+gh event listen --resource https://github.com/OWNER/REPO/pull/<pr-number> \
+  --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1 \
+  --timeout 30m
+```
+
+Exit status 8 means the bound passed without an event. Events from before the
+listener attached are not delivered, so read the current state after it starts.
+
+## Observe a stacked pull request
+
+Each layer of a stack is its own pull request with its own head and checks.
+GitHub runs workflows and evaluates required checks for every layer as if it
+targeted the stack's trunk. A layer can merge only when every layer below it
+also meets those requirements.
+
+- List the layers with `gh stack view --json`. Record each layer's pull request
+  number and head SHA.
+- A clone holds one armed observation. Observe one layer at a time, from the
+  bottom up. A layer that is already terminal returns at once.
+- A stack rebase and push moves every head above the changed layer. An armed
+  observation then ends with a head-changed error. Arm it again with the new
+  head. Check results from the earlier head do not carry over.
+- Report each layer's result separately. Passing checks on the top layer do not
+  cover the layers below it.
+
+Use `pull-request-lifecycle` to create, rebase, publish, or land the stack.
+
 ## Timeout Selection
 
 Prefer `--timeout auto` and inspect the arm result before yielding. Selection
