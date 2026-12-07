@@ -369,8 +369,10 @@ function legacyFiles(scope: Scope): Snapshot[] {
     direct(root);
     if (!fs.existsSync(root)) continue;
     for (const name of fs.readdirSync(root, { recursive: true })) {
-      const file = path.join(root, text(name)); direct(file);
+      const file = path.join(root, text(name)); direct(path.dirname(file));
       const info = fs.lstatSync(file);
+      // A link belongs to its owner, such as a dotfiles checkout: this scan neither follows nor removes it.
+      if (info.isSymbolicLink() && /slopsentral/i.test(path.basename(file))) reject('AMBIGUOUS_LEGACY_EXTENSION', 'Unrecognized Slopsentral extension; move it out of native discovery before setup: ' + file);
       if (!info.isFile()) continue;
       const bytes = fs.readFileSync(file);
       if (legacyHashes.has(hash(bytes))) result.push({ path: file, before: encode(bytes), after: null, mode: info.mode & 0o777 });
