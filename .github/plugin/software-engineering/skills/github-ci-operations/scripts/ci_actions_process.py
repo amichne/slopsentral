@@ -14,6 +14,7 @@ from ci_actions_types import (
     CommandRunner,
     GH_PREFIX,
     ObserverError,
+    Origin,
     Snapshot,
     Target,
     TargetKind,
@@ -97,20 +98,24 @@ def pr_number(value: str) -> str:
     raise ObserverError("PR target must be a positive PR number or GitHub PR URL")
 
 
-def resolve_repository_slug(repo_root: Path, runner: CommandRunner = run_command) -> str:
+def resolve_origin(repo_root: Path, runner: CommandRunner = run_command) -> Origin:
     result = runner(["git", "remote", "get-url", "origin"], repo_root)
     require_success(result, "git remote get-url origin")
     remote = result.stdout.strip().removesuffix(".git")
     patterns = (
-        r"^git@[^:]+:(?P<slug>[^/]+/[^/]+)$",
-        r"^ssh://git@[^/]+/(?P<slug>[^/]+/[^/]+)$",
-        r"^https?://[^/]+/(?P<slug>[^/]+/[^/]+)$",
+        r"^git@(?P<host>[^:]+):(?P<slug>[^/]+/[^/]+)$",
+        r"^ssh://git@(?P<host>[^/]+)/(?P<slug>[^/]+/[^/]+)$",
+        r"^https?://(?P<host>[^/]+)/(?P<slug>[^/]+/[^/]+)$",
     )
     for pattern in patterns:
         match = re.fullmatch(pattern, remote)
         if match:
-            return match.group("slug")
+            return Origin(match.group("host").lower(), match.group("slug"))
     raise ObserverError("unable to resolve GitHub repository from origin remote")
+
+
+def resolve_repository_slug(repo_root: Path, runner: CommandRunner = run_command) -> str:
+    return resolve_origin(repo_root, runner).slug
 
 
 def runner_capacity(

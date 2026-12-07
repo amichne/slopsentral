@@ -96,6 +96,8 @@ for the affected workflow and observation procedure.
    Zero checks stay pending. A changed head returns an error.
    After a timeout, use `resume --timeout auto --json` before `await --json`.
    Renewal keeps the original target and head SHA.
+   On github.com the observer listens for pull request events when the account
+   has them and polls otherwise. Do not write your own loop over `gh` reads.
    For failing Actions runs, read the logs with `gh run view <run-id> --log-failed`.
    An unavailable local observer does not block the PR handoff. Separate
    product or test failures, generated drift, dependency setup, permissions,
@@ -137,7 +139,10 @@ should land together, follow [remote stacks](references/remote-stacks.md).
   It pushes the branches, creates draft PRs by default, and can retarget
   existing PRs. For a branch-only push, push just the named branch with Git.
 - Confirm each published PR's base and head with `gh pr view`. Check each
-  head separately when reporting CI for the stack.
+  head separately when reporting CI for the stack. GitHub evaluates every
+  layer's required checks against the stack's trunk, and a layer merges only
+  when the layers below it also pass. Observe the layers one at a time from the
+  bottom up, and arm each observation again after a stack rebase moves its head.
 
 ## Check Green Loop
 
