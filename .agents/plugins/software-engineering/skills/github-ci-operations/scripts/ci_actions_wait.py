@@ -26,7 +26,10 @@ def await_event(
     max_interval_seconds: int = 60,
     on_change: Callable[[Snapshot], None] | None = None,
     latest_observation: Snapshot | None = None,
+    wait: Callable[[float, float], None] | None = None,
 ) -> WaitResult:
+    # `wait` receives the current interval and the time left before expiry.
+    pause = wait or (lambda interval, remaining: sleeper(min(interval, remaining)))
     started_epoch = now_epoch()
     expires_epoch = parse_utc(request.expires_at).timestamp()
     current_interval = interval_seconds
@@ -54,7 +57,7 @@ def await_event(
                     started_epoch,
                     now_epoch(),
                 )
-            sleeper(min(current_interval, remaining))
+            pause(current_interval, remaining)
             current_interval = next_interval(current_interval, max_interval_seconds)
             continue
         polls += 1
@@ -79,7 +82,7 @@ def await_event(
                 started_epoch,
                 now_epoch(),
             )
-        sleeper(min(current_interval, remaining))
+        pause(current_interval, remaining)
         current_interval = next_interval(current_interval, max_interval_seconds)
 
 
