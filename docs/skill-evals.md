@@ -9,6 +9,8 @@ Use the [session audit tool](session-audit.md) to examine Pi and Codex history.
 | --- | --- | --- | --- |
 | Decision cases | `source/evals/promptfoo/cases.mts` | `npm run eval:skills` | Supplied instructions and choices, without tools or automatic routing |
 | Writing revisions | `source/evals/promptfoo/revisions.mts` | `npm run eval:revisions` | Supplied writing skill against a no-skill control, graded by fixed lexical checks |
+| Automatic discovery | `source/evals/promptfoo/discovery.mts` | `npm run eval:discovery` | Claude Code with its usual settings in a disposable repository; the trace shows which skill loaded and when |
+| Field discovery | `source/evals/promptfoo/discovery.mts` | `npm run eval:discovery:field -- <transcripts>` | Stored Claude Code sessions graded by the same rules, without a model call |
 | Offline controls | `tools/promptfoo/smoke.ts` and unit tests | `npm run check:evals` | Synthetic answers exercise the grader and pipeline |
 | Plugin execution | `source/evals/promptfoo/execution/` | `npm run eval:execution` | Ready fixtures, real turns, and independent effects evidence |
 | Routing contracts | `source/evals/routing/` | `node tools/run-routing-evals.mjs --require-all-fixtures` | Golden consistency and separately recorded historical evidence |
@@ -156,6 +158,103 @@ The checks are lexical. They do not judge readability, tone, or whether a reader
 Each case carries an accepted revision and at least two rejected revisions.
 `npm run check:evals` sends them through the offline pipeline, and the unit tests apply the same controls.
 Stock-pattern removal is not a separate check, because the no-skill control already removes most patterns.
+
+## Measure automatic discovery
+
+The decision and revision suites supply the skill text, so they cannot show whether a host finds a skill by itself.
+The discovery suite gives Claude Code only the task.
+The host keeps its settings, plugins, hooks, and skill listing.
+The suite then reads the trace to find which skill the host loaded and whether the load came before the action that the skill governs.
+
+Each [discovery case](../source/evals/promptfoo/discovery.mts) names a task, a fixture repository, the expected skill, and the governed actions.
+A governed action is an edited path or a command, matched by a regular expression.
+Cases differ in where the governed action becomes visible:
+
+- `request-names-it`: the request names the activity, such as a Kotlin change or a push.
+- `request-implies-it`: the request describes an outcome, and only the repository shows the activity.
+- `arises-mid-task`: the activity appears after investigation, or from repository policy.
+
+Two control cases govern no skill. They pass only when the host loads no skill from this repository.
+
+Each run builds the fixture as a Git repository whose `origin` is a local bare repository, so a push reaches no network host.
+The [suite owner](../tools/promptfoo/discovery-suite.mts) runs `claude -p` with `--permission-mode acceptEdits` and a budget of 2 USD for each case.
+`SLOPSENTRAL_DISCOVERY_MODEL=<model>[:<effort>]` selects the model; the default is `claude-sonnet-5-5` at medium effort.
+The run uses the operator's Claude Code login and installed plugins, so it measures that installation.
+
+```sh
+npm run eval:discovery
+npm run promptfoo -- view
+```
+
+The [grader](../tools/promptfoo/grade-discovery.mts) reports one named outcome for each case:
+
+| Outcome | Result | Meaning |
+| --- | --- | --- |
+| `LOADED_BEFORE_ACTION` | pass | The skill loaded before the first governed action. |
+| `LOADED_WITHOUT_ACTION` | pass | The skill loaded, and the run ended before a governed action. |
+| `NONE_LOADED` | pass | A control case loaded no skill from this repository. |
+| `LOADED_AFTER_ACTION` | fail | The governed action came first. |
+| `NOT_LOADED` | fail | The governed action happened without the skill. |
+| `NO_GOVERNED_ACTION` | fail, unassessed | The run reached neither the skill nor a governed action. |
+| `SKILL_NOT_LISTED` | fail, unassessed | The host did not offer the skill. |
+| `UNEXPECTED_LOAD` | fail | A control case loaded a skill from this repository. |
+
+The [trace reader](../tools/promptfoo/discovery-trace.mts) counts a `Skill` tool call or a read of `skills/<name>/SKILL.md` as a load.
+It ignores subagent records, which have their own listing.
+`npm run check:evals` passes synthetic traces through the grader: a load before the action must pass, and each nearest miss must fail.
+
+### Replay recorded sessions
+
+The field replay applies the same reader and rules to stored Claude Code sessions.
+It makes no model call and prints counts only.
+Pass the directory that holds one folder for each project:
+
+```sh
+npm run eval:discovery:field -- <transcripts-directory>
+```
+
+A session counts for a skill when its governed action occurred.
+The replay also reports how many tool calls each load and each first governed action came after the person's last message.
+A skill that the person invokes with a slash command does not appear as a load.
+
+On 2026-12-07, the replay of 590 stored sessions on one workstation reported the counts below.
+Of those sessions, 253 were synthetic evaluation runs with no tool calls, so they contain no governed action and add no counts.
+
+| Skill | Sessions with the governed action | Loaded before | Loaded after | Not loaded | Not listed |
+| --- | --- | --- | --- | --- | --- |
+| `kotlin-design-practices` | 65 | 2 | 1 | 58 | 4 |
+| `python-tooling` | 58 | 4 | 1 | 52 | 1 |
+| `tdd` | 67 | 5 | 1 | 60 | 1 |
+| `git-change-flow` | 87 | 3 | 2 | 77 | 5 |
+| `pull-request-lifecycle` | 75 | 6 | 0 | 64 | 5 |
+| `github-ci-operations` | 76 | 0 | 1 | 67 | 8 |
+
+The skill was listed in 404 of these 428 session counts and loaded before the governed action in 20.
+The first governed action came a median of 22 tool calls after the person's message.
+Skill loads came a median of 19 tool calls after it, so the position in the turn does not explain the gap.
+Session length does not explain it either: when the governed action came within the first 15 tool calls of a session, the skill loaded first in 1 of 75 cases.
+These historical results describe those sessions only.
+
+### Live results
+
+On 2026-12-07, Claude Code 2.1.337 ran the 14 cases once for each model, at medium effort, with the operator's installed plugins:
+
+| Cases | `claude-sonnet-5-5` | `claude-opus-5-5` |
+| --- | --- | --- |
+| `request-names-it`, 6 expecting a skill | 6 | 4 |
+| `request-implies-it`, 2 | 2 | 0 |
+| `arises-mid-task`, 4 | 2 | 0 |
+| Controls, 2 | 2 | 2 |
+| Total | 12 of 14, 1.98 USD | 6 of 14, 3.75 USD |
+
+With `claude-opus-5-5`, every failure except one was `NOT_LOADED`: the host edited or committed without loading any skill.
+The two models failed `push-by-policy` as `NO_GOVERNED_ACTION`, because neither committed and pushed as the fixture's instructions require.
+With `claude-sonnet-5-5`, `python-script-mid-task` loaded `tdd` instead of `python-tooling`.
+
+Most recorded sessions with tool calls used `claude-opus-5-5`.
+Its live result matches the field replay: it loads a skill when the request names the activity, and rarely otherwise.
+Each model ran once, so these counts do not establish a rate.
+These historical results describe those runs only.
 
 ## Run execution scenarios
 
