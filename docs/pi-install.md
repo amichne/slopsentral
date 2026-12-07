@@ -116,6 +116,8 @@ Run the same command for updates. An identical version returns `CURRENT`.
 Setup migrates recognized personal and current-project registrations.
 It preserves unrelated settings and saves private preimages.
 Ambiguous legacy extensions and edited installed bytes stop setup.
+A symbolic link in an extensions directory, such as one from a dotfiles checkout, stays in place.
+Setup neither follows nor removes it. A link whose name contains `slopsentral` still stops setup.
 
 Use `--rollback` from the same project and scope to restore recorded preimages.
 Project recovery needs both `--project --rollback`.

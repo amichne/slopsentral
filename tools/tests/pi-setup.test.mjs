@@ -255,6 +255,24 @@ test('symlink ancestors and ambiguous autoload copies stop before activation', a
   assert.equal(fs.existsSync(extension), true);
 });
 
+test('a symlinked personal extension is left alone; a symlinked Slopsentral name stays ambiguous', async t => {
+  const options = workspace(t), admitted = await qualify(producer(bundle(options.directory)).client);
+  const personal = path.join(options.directory, 'dotfiles/ask-questions.ts');
+  fs.mkdirSync(path.dirname(personal)); fs.writeFileSync(personal, 'export default function() { /* personal extension */ }');
+  const extensions = path.join(options.agentDir, 'extensions'), link = path.join(extensions, 'ask-questions.ts');
+  fs.mkdirSync(extensions); fs.symlinkSync(personal, link);
+
+  assert.equal((await install(admitted, options)).status, 'INSTALLED');
+  assert.equal(fs.lstatSync(link).isSymbolicLink(), true);
+  assert.equal(fs.readlinkSync(link), personal);
+  assert.equal(fs.readFileSync(personal, 'utf8'), 'export default function() { /* personal extension */ }');
+
+  const ambiguous = path.join(extensions, 'slopsentral.ts');
+  fs.symlinkSync(personal, ambiguous);
+  await assert.rejects(install(admitted, options), /AMBIGUOUS_LEGACY_EXTENSION/);
+  assert.equal(fs.lstatSync(ambiguous).isSymbolicLink(), true);
+});
+
 test('an interrupted transaction requires recovery and an attributable dead lock is reclaimed', async t => {
   const options = { ...workspace(t), project: true };
   const result = await install(await qualify(producer(bundle(options.directory, '0.1.123', 'Scoped instructions.')).client), options);
