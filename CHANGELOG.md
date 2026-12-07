@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.0.32](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.31...slopsentral-v4.0.32) (2026-12-07)
+
+
+### Features
+
+* wake the CI observer on pull request events and measure skill discovery ([#203](https://github.com/amichne/slopsentral/issues/203)) ([5e11961](https://github.com/amichne/slopsentral/commit/5e119614a068d618e403e13c16edae43ea916f4b))
+
+
+### Bug Fixes
+
+* **pi:** leave symlinked personal extensions in place during setup ([#204](https://github.com/amichne/slopsentral/issues/204)) ([9cb63fd](https://github.com/amichne/slopsentral/commit/9cb63fd4162f95bc1afda24dd75972c37c59164a))
+
 ## [4.0.31](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.30...slopsentral-v4.0.31) (2026-12-04)
 
 
