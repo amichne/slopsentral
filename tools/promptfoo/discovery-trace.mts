@@ -71,6 +71,12 @@ function isRequest(content: unknown): boolean {
   return kinds.includes("text") && !kinds.includes("tool_result");
 }
 
+// Text that the host adds, such as a loaded skill's body, is not a person's message.
+// Stored transcripts mark it `isMeta` or `sourceToolUseID`; stream-json marks it `isSynthetic`.
+function isInjected(record: JsonRecord): boolean {
+  return record.isMeta === true || record.isSynthetic === true || typeof record.sourceToolUseID === "string";
+}
+
 function listedSkills(record: JsonRecord): string[] | undefined {
   if (record.type === "system" && record.subtype === "init" && Array.isArray(record.skills)) {
     return record.skills.filter((skill) => typeof skill === "string");
@@ -99,8 +105,9 @@ export function parseTrace(stream: string): Trace {
       unreadableLines += 1;
       continue;
     }
-    // A sidechain record belongs to a subagent, which has its own listing and turn.
-    if (!isRecord(record) || record.isSidechain === true) continue;
+    // A subagent's records have their own listing and turn: `isSidechain` in stored transcripts,
+    // a non-null `parent_tool_use_id` in stream-json.
+    if (!isRecord(record) || record.isSidechain === true || (record.parent_tool_use_id ?? null) !== null) continue;
     const skills = listedSkills(record);
     if (skills !== undefined) {
       recorded = true;
@@ -108,7 +115,7 @@ export function parseTrace(stream: string): Trace {
     }
     const message = isRecord(record.message) ? record.message : {};
     if (record.type === "assistant") events.push(...assistantEvents(message.content));
-    if (record.type === "user" && record.isMeta !== true && isRequest(message.content)) events.push({ kind: "request" });
+    if (record.type === "user" && !isInjected(record) && isRequest(message.content)) events.push({ kind: "request" });
   }
   return { listing: recorded ? { kind: "listed", skills: [...listed].sort() } : { kind: "unrecorded" }, events, unreadableLines };
 }

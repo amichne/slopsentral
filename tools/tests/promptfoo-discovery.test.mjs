@@ -44,6 +44,8 @@ test("the trace reader recovers listings, loads, edits, commands, and requests f
     toolUse("Skill", { skill: "software-engineering:tdd" }),
     toolUse("Edit", { file_path: "/work/tests/test_slug.py" }),
     toolUse("Bash", { command: "git commit -m x" }),
+    line({ type: "user", isSynthetic: true, parent_tool_use_id: null, message: { content: [{ type: "text", text: "skill body" }] } }),
+    line({ type: "assistant", parent_tool_use_id: "toolu_task", message: { content: [{ type: "tool_use", name: "Bash", input: { command: "git push" } }] } }),
     toolUse("Glob", { pattern: "**/*.py" }),
     "{not json",
   ].join("\n");
@@ -63,6 +65,7 @@ test("the trace reader recovers listings, loads, edits, commands, and requests f
     line({ type: "attachment", attachment: { type: "skill_listing", content: "- kotlin-engineering:kotlin-design-practices: Use for: Kotlin\n- dataviz: Charts" } }),
     line({ type: "user", message: { content: "Fix the retry policy" } }),
     line({ type: "user", isMeta: true, message: { content: "<system note>" } }),
+    line({ type: "user", sourceToolUseID: "toolu_skill", message: { content: [{ type: "text", text: "skill body" }] } }),
     line({ type: "user", message: { content: [{ type: "tool_result", content: "ok" }] } }),
     toolUse("Read", { file_path: "/cache/kotlin-engineering/4.0.31/skills/kotlin-design-practices/SKILL.md" }),
     toolUse("Bash", { command: "cat plugins/x/skills/tdd/SKILL.md" }),
