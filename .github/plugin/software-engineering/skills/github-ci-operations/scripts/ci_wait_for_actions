@@ -100,6 +100,7 @@ def execute(
     store: observer.StateStore | None = None,
     now_epoch: Callable[[], float] = time.time,
     sleeper: Callable[[float], None] = time.sleep,
+    listener: observer.Listener = observer.run_listener,
 ) -> CommandResult:
     parser = build_parser()
     try:
@@ -113,7 +114,9 @@ def execute(
                         raise observer.ObserverError("an observation is already active; use status")
                     return arm_observation(args, repo_root, state, runner, now_epoch)
                 if args.command == "await":
-                    return await_observation(repo_root, state, runner, now_epoch, sleeper)
+                    return await_observation(
+                        repo_root, state, runner, now_epoch, sleeper, listener
+                    )
                 return resume_observation(args.timeout, repo_root, state, now_epoch)
         if args.command == "capacity":
             capacity = observer.runner_capacity(args.label, repo_root, runner)
@@ -195,19 +198,22 @@ def await_observation(
     runner: observer.CommandRunner,
     now_epoch: Callable[[], float],
     sleeper: Callable[[float], None],
+    listener: observer.Listener,
 ) -> CommandResult:
     request = store.load_active()
     if request is None:
         raise observer.ObserverError("no GitHub Actions observation is armed")
+    wake = observer.EventWake(request.target, repo_root, runner, listener, sleeper)
     try:
         result = observer.await_event(
             request,
             fetch=lambda target: observer.fetch_snapshot(target, repo_root, runner),
             now_epoch=now_epoch,
-            sleeper=sleeper,
+            wait=wake.wait,
             on_change=store.write_progress,
             latest_observation=store.latest(request),
         )
+        result = dataclasses.replace(result, wake=wake.report())
         if result.outcome == observer.Outcome.FAILURE:
             result = dataclasses.replace(
                 result,
@@ -234,6 +240,7 @@ def await_observation(
             timeout=request.timeout,
             failure_logs=[],
             error=str(exc),
+            wake=wake.report(),
         )
         store.write_last_observation(result)
         store.clear_active()

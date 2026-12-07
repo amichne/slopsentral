@@ -16,6 +16,7 @@ from ci_actions_types import (
     TimeoutRecommendation,
     WaitPredicate,
     WaitResult,
+    WakeReport,
 )
 
 
@@ -111,9 +112,19 @@ def wait_result_to_json(result: WaitResult) -> dict[str, Any]:
         "finishedAt": result.finished_at,
         "timeout": dataclasses.asdict(result.timeout),
         "failureLogs": result.failure_logs,
+        "wake": wake_report_to_json(result.wake),
     }
     if result.error:
         payload["error"] = result.error
+    return payload
+
+
+def wake_report_to_json(report: WakeReport) -> dict[str, Any]:
+    payload: dict[str, Any] = {"source": report.source.value, "events": report.events}
+    if report.reason is not None:
+        payload["reason"] = report.reason.value
+    if report.detail:
+        payload["detail"] = report.detail
     return payload
 
 

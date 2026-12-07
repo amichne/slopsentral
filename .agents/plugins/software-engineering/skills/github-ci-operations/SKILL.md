@@ -22,6 +22,11 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
   full label set with the observer's `capacity` command. Report API failures separately.
 - When a linked worktree already owns the wait, use the local `status` result.
   Report the required PR checks and native qualification jobs as separate facts.
+- Wait through the observer, not a hand-written loop over `gh` reads. On
+  github.com it listens for pull request events when the account has them and
+  polls otherwise; its result names which one happened.
+- A stacked pull request has one head and one check set per layer. Observe and
+  report each layer separately, from the bottom up.
 - Prefer `--timeout auto`; inspect its duration-informed choice and override it
   deliberately when needed.
 - Treat non-GitHub providers as external checks unless the repo has local
@@ -93,7 +98,8 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
   checks, failing runs, log extraction, or rerun decisions.
 - Load [event-driven-observation.md](references/event-driven-observation.md)
   when waiting, selecting an event predicate, choosing a timeout, inspecting
-  evidence, or sharing duration knowledge.
+  evidence, or sharing duration knowledge. It also covers pull request events
+  and observing the layers of a stacked pull request.
 - Load [actions-workflows.md](references/actions-workflows.md) when creating or
   editing `.github/workflows/*.yml`.
 - Load [workflow-graph-optimization.md](references/workflow-graph-optimization.md)

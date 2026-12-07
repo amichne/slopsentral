@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T16:44:48-05:00",
+  "generatedAt": "2026-12-07T16:51:53-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -48,7 +48,7 @@
         },
         {
           "name": "github-ci-operations",
-          "sha256": "sha256:848d33b70ba7b59fe536321bf17edee25ed6f6ad9233ae37d8544fd24b42333a",
+          "sha256": "sha256:a3ef9395805c7b19b918292a3103095b32110ec754ed2ffadcc82fd5e21b19df",
           "sourcePath": "source/skills/github-ci-operations",
           "targetPath": "skills/github-ci-operations",
           "type": "SKILL"
@@ -69,7 +69,7 @@
         },
         {
           "name": "pull-request-lifecycle",
-          "sha256": "sha256:66869f0b2e5f518236c8fa8d3b0651fe6bf9b6f83b4f7400117f9663b580efba",
+          "sha256": "sha256:3d78e4634303b251606b8f110a985f8d02ddb21b5bca7b881b76bb848804335d",
           "sourcePath": "source/skills/pull-request-lifecycle",
           "targetPath": "skills/pull-request-lifecycle",
           "type": "SKILL"
@@ -353,6 +353,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "d44967a2836d3aa43262e854df41aec632ddd026",
+  "sourceSha": "eaf48d901e57eb09b2eeeee6dbd5f95e3f4f6f37",
   "type": "HYDRATED_MARKETPLACE"
 }
