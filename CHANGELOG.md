@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.34](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.33...slopsentral-v4.0.34) (2026-12-08)
+
+
+### Features
+
+* **hooks:** run the work loop by default in Codex, Copilot, and Pi ([#208](https://github.com/amichne/slopsentral/issues/208)) ([eeabda0](https://github.com/amichne/slopsentral/commit/eeabda039146714f333c1359157b3930a90c0ad6))
+
 ## [4.0.33](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.32...slopsentral-v4.0.33) (2026-12-08)
 
 
