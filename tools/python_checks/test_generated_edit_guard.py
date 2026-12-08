@@ -123,4 +123,4 @@ def test_the_hook_process_speaks_the_host_protocol(repo: Path) -> None:
     allowed = subprocess.run(
         (sys.executable, str(HOOK)), input="not json", capture_output=True, text=True, check=True
     )
-    assert allowed.stdout == "{}"
+    assert allowed.stdout == ""

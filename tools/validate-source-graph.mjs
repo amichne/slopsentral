@@ -590,9 +590,6 @@ for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.
   if (Object.hasOwn(hook, "claudeActivation") && !["automatic", "opt-in"].includes(hook.claudeActivation)) {
     fail(`${relativePath}: claudeActivation must be automatic or opt-in`);
   }
-  if (Object.hasOwn(hook, "piActivation") && !["automatic", "opt-in"].includes(hook.piActivation)) {
-    fail(`${relativePath}: piActivation must be automatic or opt-in`);
-  }
   if (!(marketplace.hooks ?? []).some(ref => ref.name === hook.name && ref.path === path.relative(sourceRoot, hookPath))) {
     fail(`${relativePath}: hook ${hook.name} must have a canonical marketplace reference`);
   }
@@ -622,6 +619,9 @@ for (const profilePath of listFiles("source/profiles", (file) => file.endsWith("
   }
 }
 
+for (const requirementsPath of listFiles("source/hooks", (file) => file.endsWith(".requirements.json"))) {
+  validateHookRequirements(relativeToRepo(requirementsPath));
+}
 if (fs.existsSync(path.join(repoRoot, ".codex/hooks.json"))) {
   const codexHooks = readJson(".codex/hooks.json");
   if (codexHooks) validateCodexHookAdapterShape("repo-local", ".codex/hooks.json", codexHooks);
@@ -680,6 +680,50 @@ function buildPrimitiveIndex() {
   }
 
   return index;
+}
+
+function validateHookRequirements(relativePath) {
+  const payload = readJson(relativePath);
+  if (!payload) return;
+  if (payload.type !== "HOOK_SKILL_REQUIREMENTS") {
+    fail(`${relativePath}: requirements file must use type HOOK_SKILL_REQUIREMENTS`);
+  }
+  if (payload.schemaVersion !== 1) {
+    fail(`${relativePath}: schemaVersion must be 1`);
+  }
+  if (!["ADVISORY", "BLOCKING"].includes(payload.mode)) {
+    fail(`${relativePath}: mode must be ADVISORY or BLOCKING`);
+  }
+  if (!payload.$schema) {
+    fail(`${relativePath}: missing $schema`);
+  } else {
+    const schemaPath = path.normalize(path.join(path.dirname(path.join(repoRoot, relativePath)), payload.$schema));
+    if (!schemaPath.startsWith(repoRoot) || !fs.existsSync(schemaPath)) {
+      fail(`${relativePath}: $schema points at missing ${payload.$schema}`);
+    }
+  }
+  if (!Array.isArray(payload.skills)) {
+    fail(`${relativePath}: skills must be an array`);
+    return;
+  }
+  for (const [index, skill] of payload.skills.entries()) {
+    const owner = `${relativePath}: skills[${index}]`;
+    if (skill.type !== "REQUIRED_SKILL") fail(`${owner}: type must be REQUIRED_SKILL`);
+    if (typeof skill.id !== "string" || !skill.id) fail(`${owner}: id is required`);
+    if (typeof skill.skillPath !== "string" || !skill.skillPath) fail(`${owner}: skillPath is required`);
+    if (typeof skill.requireRead !== "boolean") fail(`${owner}: requireRead must be boolean`);
+    if (typeof skill.notes !== "string" || !skill.notes.trim()) fail(`${owner}: notes is required`);
+    if (skill.skillPath) {
+      const skillFile = `source/${skill.skillPath}`;
+      const fields = parseFrontmatter(skillFile);
+      if (fields.name !== skill.id) {
+        fail(`${owner}: skillPath ${skill.skillPath} has frontmatter name ${fields.name ?? "<missing>"}`);
+      }
+      if (!catalogSkillNames.has(skill.id)) {
+        fail(`${owner}: required skill ${skill.id} must be marketplace-visible`);
+      }
+    }
+  }
 }
 
 function validateRoutingCaseSet(relativePath, primitiveIndex) {

@@ -99,9 +99,8 @@ for (const managed of [false, true]) test(`native Pi loads adapters with agent c
   const emptyBin = path.join(directory, 'empty-bin');
   fs.mkdirSync(emptyBin);
 
-  // With no settings, only hooks declared automatic run, and their failure blocks no tool.
-  // Agent conduct and the user's instructions load in process, as Claude Code and Codex
-  // receive them at SessionStart.
+  // With no settings, no hook can start a process. Agent conduct and the user's
+  // instructions load in process, as Claude Code and Codex receive them at SessionStart.
   const availablePath = process.env.PATH;
   process.env.PATH = emptyBin;
   try {

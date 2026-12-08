@@ -103,15 +103,12 @@ function catalog(input: Schema.Input): Catalog = new {
   plugins = checked(input).map((p) -> new Link { name = p.name; path = p.name })
 }
 
-typealias Event = "SessionStart" | "UserPromptSubmit" | "Stop" | "PreToolUse"
+typealias Event = "SessionStart" | "UserPromptSubmit" | "Stop"
 class Hook {
   name: Schema.Identity
   event: Event
   command: String(!isEmpty)
   timeout: Int(isPositive)
-  activation: "automatic" | "opt-in"
-  // A PreToolUse matcher, tested against the Claude Code name of each Pi tool.
-  matcher: String?
 }
 class Adapter {
   plugin: Schema.Identity
@@ -124,10 +121,10 @@ function adapter(p: Schema.Plugin): Adapter = new {
   hooks =
     refs(p, "HOOK")
       .filter((r) -> !r.name.endsWith("-context"))
-      // A hook with any other event stays a reference file.
+      // Pi receives no tool-call events; a hook with any other event stays a reference file.
       .filter((r) ->
         (r as Schema.HookReference).hook.adapter.hooks.keys.every((e) ->
-          List("SessionStart", "UserPromptSubmit", "Stop", "PreToolUse").contains(e)
+          List("SessionStart", "UserPromptSubmit", "Stop").contains(e)
         )
       )
       .flatMap((r) ->
@@ -146,17 +143,13 @@ function adapter(p: Schema.Plugin): Adapter = new {
                     event = entry.key
                     command =
                       if (
-                        entry.key != "PreToolUse"
-                          && group.matcher != null
-                          && group.matcher != "^(startup|resume|clear|compact)$"
+                        group.matcher != null && group.matcher != "^(startup|resume|clear|compact)$"
                           || c.matcher != null
                       )
                         throw("Unsupported Pi hook matcher")
                       else
                         c.command
                     timeout = c.timeout ?? 30
-                    activation = (r as Schema.HookReference).hook.piActivation
-                    matcher = if (entry.key == "PreToolUse") group.matcher else null
                   })
               )
           )

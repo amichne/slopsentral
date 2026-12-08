@@ -112,15 +112,6 @@
       },
       "path": "hooks/generated-edit-guard.hook.json",
       "name": "generated-edit-guard"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "hooks/work-loop.hook.json",
-      "name": "work-loop"
     }
   ],
   "metadata": {

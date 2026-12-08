@@ -61,7 +61,7 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
     if (harness === 'codex') {
       const plugin = name => JSON.parse(files.get(prefix + '/' + name + '/.codex-plugin/plugin.json').bytes);
       // Codex activates only automatic hooks; the opt-in guard ships as a reference file.
-      assert.deepEqual(plugin('software-engineering').hooks, ['./hooks/agent-conduct-context.hooks.json', './hooks/work-loop.hooks.json']);
+      assert.deepEqual(plugin('software-engineering').hooks, ['./hooks/agent-conduct-context.hooks.json']);
       assert.equal(plugin('repository-knowledge').hooks, undefined);
       assert.ok(files.has(prefix + '/software-engineering/instructions/agent-conduct.md'));
       for (const [owner, name] of [

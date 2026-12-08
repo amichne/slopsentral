@@ -38,16 +38,7 @@ contents. A path outside any Git repository stays editable. Inside a repository,
 an attribute that the guard cannot read denies the edit. The guard runs
 automatically in Claude Code and needs an explicit opt-in for Codex.
 
-The [work loop](../../source/hooks/work-loop.py) keeps the agent in the Orient,
-Shape, Change, and Prove loop of the agent conduct policy. It infers the phase
-from tool calls and adds a card for each phase it enters. It denies the first
-governed action of a session whose skill is not loaded, once per skill. It runs
-by default in Claude Code, Codex, GitHub Copilot CLI, and Pi. Each host names
-tools and arguments differently; the hook parses all of them. Copilot reads the
-decision at the top level of the output, and the others read
-`hookSpecificOutput`.
-
-Software Engineering selects the context, generated edit, and work loop hooks.
+Software Engineering selects the context and generated edit hooks.
 Repository Knowledge selects knowledge hooks.
 The other plugins select no automatic hooks.
 A standalone hook declaration does not imply automatic installation.
@@ -55,7 +46,7 @@ A standalone hook declaration does not imply automatic installation.
 ## Native adapters
 
 Pi maps canonical hooks to `before_agent_start`, `tool_call`, and `agent_before_settle`.
-In Pi, a hook starts as its `piActivation` declares; only the work loop starts on. Use `/hooks` to change them.
+Slopsentral hooks start off in Pi. Use `/hooks` to select them.
 Its adapter preserves earlier extension messages and continuation requests.
 Amp supplies turn-start instructions, while its hooks remain reference-only.
 
@@ -64,7 +55,7 @@ The [projection runbook](../pkl-projection.md) defines other provider limits.
 
 ## Turn optional hooks on or off in Codex
 
-The Codex plugin registers the Software Engineering context hook and the work loop.
+The Codex plugin registers the Software Engineering context hook.
 The knowledge drift, knowledge overlay, and generated edit guard hooks need an explicit opt-in.
 Each source declaration sets `codexActivation` to `opt-in`. The plugin includes those files for manual setup.
 

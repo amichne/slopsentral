@@ -569,8 +569,8 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/work-loop.hook.json",
-      "name": "work-loop"
+      "path": "hooks/required-skill-read.hook.json",
+      "name": "required-skill-read"
     },
     {
       "type": "HOOK",

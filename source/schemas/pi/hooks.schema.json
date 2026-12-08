@@ -20,17 +20,6 @@
         "schemaVersion": {"const": 2},
         "enabled": {"$ref": "#/$defs/hookIds"}
       }
-    },
-    {
-      "type": "object",
-      "description": "Each recorded choice. A hook in neither list keeps its declared activation; a hook in both lists is invalid.",
-      "additionalProperties": false,
-      "required": ["schemaVersion", "enabled", "disabled"],
-      "properties": {
-        "schemaVersion": {"const": 3},
-        "enabled": {"$ref": "#/$defs/hookIds"},
-        "disabled": {"$ref": "#/$defs/hookIds"}
-      }
     }
   ],
   "$defs": {
@@ -40,5 +29,5 @@
       "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"}
     }
   },
-  "examples": [{"schemaVersion": 3, "enabled": ["repository-knowledge/code-knowledge-drift"], "disabled": []}]
+  "examples": [{"schemaVersion": 2, "enabled": ["repository-knowledge/code-knowledge-drift"]}]
 }

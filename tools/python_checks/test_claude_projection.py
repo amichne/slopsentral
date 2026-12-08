@@ -60,7 +60,7 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
     }
     assert sorted(registered) == ["software-engineering"]
     events = registered["software-engineering"]
-    assert sorted(events) == ["PreToolUse", "SessionStart", "UserPromptSubmit"]
+    assert sorted(events) == ["PreToolUse", "SessionStart"]
     bundle = marketplace / "plugins/software-engineering"
     for groups in events.values():
         for command in (c["command"] for g in groups for c in g["hooks"]):
@@ -89,18 +89,16 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
     }
     events = json.loads((bundle / "hooks/hooks.json").read_bytes())["hooks"]
 
-    def run(event: str, script: str, payload: dict[str, object]) -> dict[str, object]:
-        # The host runs every group whose matcher names the tool; groups have no meaningful order.
+    def run(event: str, payload: dict[str, object]) -> dict[str, object]:
+        # The host runs the group whose matcher names the tool; groups have no meaningful order.
         tool = payload.get("tool_name")
-        commands = [
-            c["command"]
-            for g in events[event]
-            if tool is None or str(tool) in str(g.get("matcher", "")).split("|")
-            for c in g["hooks"]
-            if f"/hooks/{script}" in c["command"]
-        ]
-        assert len(commands) == 1, commands
-        command = commands[0]
+        groups = (
+            [g for g in events[event] if str(tool) in str(g.get("matcher", "")).split("|")]
+            if tool is not None
+            else events[event][:1]
+        )
+        assert len(groups) == 1, groups
+        command = groups[0]["hooks"][0]["command"]
         result = subprocess.run(
             ["sh", "-c", command],
             input=json.dumps(payload),
@@ -111,17 +109,13 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
         )
         return json.loads(result.stdout) if result.stdout.strip() else {}
 
-    session: dict[str, object] = {
-        "hook_event_name": "SessionStart",
-        "source": "startup",
-        "session_id": "s",
-    }
-    start = run("SessionStart", "inject-instruction-context.py", session)
+    start = run(
+        "SessionStart", {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
+    )
     context = cast("dict[str, object]", start["hookSpecificOutput"])
     assert str(context["additionalContext"]).startswith("# Agent Conduct")
-    # The edit guard leaves shell commands alone; only the work loop watches Bash.
-    bash = [g for g in events["PreToolUse"] if "Bash" in str(g.get("matcher", "")).split("|")]
-    assert ["work-loop.py" in json.dumps(g) for g in bash] == [True]
+    # Shell commands run unguarded: no PreToolUse group matches Bash.
+    assert not [g for g in events["PreToolUse"] if "Bash" in str(g.get("matcher", "")).split("|")]
     _ = subprocess.run(("git", "init", "-q", str(tmp_path)), check=True)
     _ = (tmp_path / ".gitattributes").write_text(
         "/install.sh linguist-generated generator=installer\n"
@@ -132,22 +126,7 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
         "tool_input": {"file_path": str(output)},
         "cwd": str(tmp_path),
     }
-    assert "deny" in json.dumps(run("PreToolUse", "generated-edit-guard.py", edit))
-    env["CLAUDE_PLUGIN_DATA"] = str(tmp_path / "data")
-    commit: dict[str, object] = {
-        "hook_event_name": "PreToolUse",
-        "session_id": "s",
-        "tool_name": "Bash",
-        "tool_input": {"command": "git commit -m change"},
-        "cwd": str(tmp_path),
-    }
-    gated = cast("dict[str, str]", run("PreToolUse", "work-loop.py", commit)["hookSpecificOutput"])
-    assert gated["permissionDecision"] == "deny"
-    assert "`git-change-flow`" in gated["permissionDecisionReason"]
-    entered = cast(
-        "dict[str, str]", run("PreToolUse", "work-loop.py", commit)["hookSpecificOutput"]
-    )
-    assert "Now Deliver" in entered["additionalContext"]
+    assert "deny" in json.dumps(run("PreToolUse", edit))
 
 
 def test_native_install(marketplace: Path, tmp_path: Path) -> None:

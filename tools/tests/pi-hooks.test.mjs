@@ -33,7 +33,7 @@ async function fixture(t, { instructions = [], enabled = ['drift/drift', 'scope/
     const file = path.join(root, 'native.ts');
     const adapter = pathToFileURL(path.join(root, 'hooks/adapter.ts')).href;
     const hooks = (plugin === 'scope' ? ['SessionStart', 'UserPromptSubmit', 'Stop'] : ['Stop']).map(event =>
-      ({ name: plugin, event, command: 'node hooks/fixture.mjs', timeout: 2, activation: 'opt-in' }));
+      ({ name: plugin, event, command: 'node hooks/fixture.mjs', timeout: 2 }));
     fs.writeFileSync(file, `import { register } from ${JSON.stringify(adapter)}; export default pi => register(pi, ${JSON.stringify(root)}, ${JSON.stringify({ plugin, instructions: plugin === 'scope' ? instructions : [], hooks })});`);
     return file;
   });
@@ -83,7 +83,7 @@ test('Pi sends keyboard input to the menu component', async t => {
     assert.equal(typeof component.handleInput, 'function');
     component.handleInput('\r');
   });
-  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile)), { schemaVersion: 3, enabled: ['drift/drift'], disabled: [] });
+  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile)), { schemaVersion: 2, enabled: ['drift/drift'] });
   assert.match(JSON.stringify((await settle()).entries), /drift:Stop/);
   await menu((_list, component) => { component.handleInput('\r'); });
   assert.deepEqual((await settle()).entries, []);
@@ -115,7 +115,7 @@ test('native menu shows events and scripts, saves binary choices, and prevents d
     // The other plugin keeps its own choice, while all events of scope share one switch.
     assert.match(list.render(150).join('\n'), /drift\/drift.*on/);
   }), []);
-  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile)), { schemaVersion: 3, enabled: ['drift/drift'], disabled: ['scope/scope'] });
+  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile)), { schemaVersion: 2, enabled: ['drift/drift'] });
   assert.equal(fs.statSync(settingsFile).mode & 0o777, 0o600);
   assert.doesNotMatch((await start()).systemPromptOptions.forceSystemPrompt, /scope:SessionStart/);
   await settle();
@@ -241,121 +241,22 @@ test('native scope evidence includes successful file tools, not shell guesses or
 test('the schema and runtime ingress reject nonbinary, duplicate, and malformed choices', () => {
   const schema = JSON.parse(fs.readFileSync(new URL('../../source/schemas/pi/hooks.schema.json', import.meta.url)));
   const validate = new Ajv2020({ strict: true }).compile(schema);
-  for (const [value, enabled, disabled] of [
-    [schema.examples[0], ['repository-knowledge/code-knowledge-drift'], []],
-    [{ schemaVersion: 3, enabled: [], disabled: ['scope/scope'] }, [], ['scope/scope']],
-    [{ schemaVersion: 2, enabled: ['unloaded-plugin/unloaded-hook'] }, ['unloaded-plugin/unloaded-hook'], []],
-    [{ schemaVersion: 1, disabled: [] }, [], []],
-    [{ schemaVersion: 1, disabled: ['unloaded-plugin/unloaded-hook'] }, [], []],
+  for (const [value, enabled] of [
+    [schema.examples[0], ['repository-knowledge/code-knowledge-drift']],
+    [{ schemaVersion: 2, enabled: ['unloaded-plugin/unloaded-hook'] }, ['unloaded-plugin/unloaded-hook']],
+    [{ schemaVersion: 1, disabled: [] }, []],
+    [{ schemaVersion: 1, disabled: ['unloaded-plugin/unloaded-hook'] }, []],
   ]) {
     assert.equal(validate(value), true);
-    assert.deepEqual(parseHookSettings(value), { type: 'ready', enabled: new Set(enabled), disabled: new Set(disabled) });
+    assert.deepEqual(parseHookSettings(value), { type: 'ready', enabled: new Set(enabled) });
   }
-  // One hook cannot hold both choices; the runtime ingress names what the schema cannot.
-  assert.deepEqual(parseHookSettings({ schemaVersion: 3, enabled: ['scope/scope'], disabled: ['scope/scope'] }),
-    { type: 'failed', reason: 'HOOK_SETTINGS_INVALID' });
   for (const value of [null, [], {}, { schemaVersion: 2, disabled: [] },
     { schemaVersion: 1, disabled: ['scope/scope', 'scope/scope'] },
     { schemaVersion: 2, enabled: ['scope/scope', 'scope/scope'] },
     { schemaVersion: 2, enabled: [], disabled: [] }, { schemaVersion: 2, enabled: ['../scope'] },
     { schemaVersion: 1, disabled: ['../scope'] }, { schemaVersion: 1, disabled: [true] },
-    { schemaVersion: 1, disabled: [], enabled: 'sometimes' }, { schemaVersion: 1, disabled: 'scope/scope' },
-    { schemaVersion: 3, enabled: [] }, { schemaVersion: 3, enabled: [], disabled: ['../scope'] }, { schemaVersion: 4, enabled: [], disabled: [] }]) {
+    { schemaVersion: 1, disabled: [], enabled: 'sometimes' }, { schemaVersion: 1, disabled: 'scope/scope' }]) {
     assert.equal(validate(value), false, JSON.stringify(value));
     assert.deepEqual(parseHookSettings(value), { type: 'failed', reason: 'HOOK_SETTINGS_INVALID' });
   }
-});
-
-async function toolFixture(t, { activation = 'automatic', settings, matcher = 'Edit|Write|Bash', output, failure = false } = {}) {
-  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-hooks-tool-')));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const agentDir = path.join(directory, 'agent');
-  fs.mkdirSync(agentDir);
-  if (settings) fs.writeFileSync(path.join(agentDir, 'slopsentral-hooks.json'), JSON.stringify(settings));
-  const previous = process.env.PI_CODING_AGENT_DIR;
-  process.env.PI_CODING_AGENT_DIR = agentDir;
-  t.after(() => { if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR; else process.env.PI_CODING_AGENT_DIR = previous; });
-  const root = path.join(directory, 'loop');
-  fs.mkdirSync(path.join(root, 'hooks'), { recursive: true });
-  for (const file of ['adapter.ts', 'controls.ts', 'instruction-context.mjs']) fs.copyFileSync(path.resolve('source/hooks/pi', file), path.join(root, 'hooks', file));
-  // The fixture records each event, then denies an edit of a Kotlin file and adds context to anything else.
-  fs.writeFileSync(path.join(root, 'hooks/fixture.mjs'), `
-    import fs from 'node:fs';
-    let text = ''; for await (const chunk of process.stdin) text += chunk;
-    const event = JSON.parse(text);
-    if (${failure}) process.exit(9);
-    fs.appendFileSync(${JSON.stringify(path.join(directory, 'calls'))}, JSON.stringify({ ...event, data: process.env.PLUGIN_DATA }) + '\\n');
-    if (event.hook_event_name !== 'PreToolUse') { console.log('{}'); process.exit(0); }
-    console.log(${output ? JSON.stringify(JSON.stringify(output)) : "JSON.stringify(String(event.tool_input.path).endsWith('.kt') ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'load kotlin-design-practices' } } : { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: 'Work loop. Now Change' } })"});
-  `);
-  const hooks = [
-    { name: 'loop', event: 'UserPromptSubmit', command: 'node hooks/fixture.mjs', timeout: 2, activation },
-    { name: 'loop', event: 'PreToolUse', command: 'node hooks/fixture.mjs', timeout: 2, activation, matcher },
-  ];
-  const file = path.join(root, 'native.ts');
-  fs.writeFileSync(file, `import { register } from ${JSON.stringify(pathToFileURL(path.join(root, 'hooks/adapter.ts')).href)}; export default pi => register(pi, ${JSON.stringify(root)}, ${JSON.stringify({ plugin: 'loop', instructions: [], hooks })});`);
-  const settingsManager = SettingsManager.inMemory();
-  const resourceLoader = new DefaultResourceLoader({ cwd: directory, agentDir, settingsManager, noSkills: true, additionalExtensionPaths: [file] });
-  await resourceLoader.reload();
-  assert.deepEqual(resourceLoader.getExtensions().errors, []);
-  const modelRuntime = await ModelRuntime.create({ authPath: path.join(agentDir, 'auth.json'), modelsPath: null,
-    modelsStorePath: path.join(agentDir, 'models-cache.json'), allowModelNetwork: false, refreshOnCreate: false });
-  const { session } = await createAgentSession({ cwd: directory, agentDir, settingsManager, resourceLoader, modelRuntime,
-    sessionManager: SessionManager.inMemory(directory) });
-  t.after(() => session.dispose());
-  await session.bindExtensions({ mode: 'print', onError: error => assert.fail(JSON.stringify(error)) });
-  const runner = session.extensionRunner;
-  await runner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Change the order.' }, { cwd: directory });
-  const call = (toolCallId, toolName, input) => runner.emitToolCall({ type: 'tool_call', toolCallId, toolName, input });
-  const result = (toolCallId, toolName, input) => runner.emitToolResult({ type: 'tool_result', toolCallId, toolName, input,
-    content: [{ type: 'text', text: 'done' }], isError: false, details: undefined });
-  const calls = () => fs.existsSync(path.join(directory, 'calls'))
-    ? fs.readFileSync(path.join(directory, 'calls'), 'utf8').trim().split('\n').map(line => JSON.parse(line)) : [];
-  return { agentDir, call, result, calls };
-}
-
-test('an automatic PreToolUse hook runs without a recorded choice and receives the Claude Code tool name', async t => {
-  const { agentDir, call, result, calls } = await toolFixture(t);
-  assert.deepEqual(await call('kt', 'edit', { path: 'src/Order.kt' }), { block: true, reason: 'Slopsentral loop: load kotlin-design-practices' });
-  assert.equal(await call('md', 'write', { path: 'README.md', content: '' }), undefined);
-  // The context follows the tool's own result, which Pi cannot extend before the tool runs.
-  assert.deepEqual((await result('md', 'write', { path: 'README.md' })).content,
-    [{ type: 'text', text: 'done' }, { type: 'text', text: 'Work loop. Now Change' }]);
-  assert.equal(await result('md', 'write', { path: 'README.md' }), undefined);
-  const tools = calls().filter(event => event.hook_event_name === 'PreToolUse');
-  assert.deepEqual(tools.map(event => [event.tool_name, event.tool_input.path]), [['Edit', 'src/Order.kt'], ['Write', 'README.md']]);
-  assert.ok(tools.every(event => event.data === path.join(agentDir, 'slopsentral-hook-data', 'loop')));
-});
-
-test('a PreToolUse matcher selects tools by their Claude Code names', async t => {
-  const { call, calls } = await toolFixture(t, { matcher: 'Bash' });
-  assert.equal(await call('read', 'read', { path: 'a.kt' }), undefined);
-  assert.equal(await call('edit', 'edit', { path: 'a.kt' }), undefined);
-  assert.deepEqual(calls().filter(event => event.hook_event_name === 'PreToolUse'), []);
-});
-
-test('a recorded opt-out stops an automatic hook, and an opt-in hook waits for a choice', async t => {
-  for (const [options, expected] of [
-    [{ settings: { schemaVersion: 3, enabled: [], disabled: ['loop/loop'] } }, []],
-    [{ activation: 'opt-in' }, []],
-    [{ activation: 'opt-in', settings: { schemaVersion: 3, enabled: ['loop/loop'], disabled: [] } }, ['UserPromptSubmit', 'PreToolUse']],
-  ]) {
-    const { call, calls } = await toolFixture(t, options);
-    await call('md', 'write', { path: 'README.md' });
-    assert.deepEqual(calls().map(event => event.hook_event_name), expected, JSON.stringify(options));
-  }
-});
-
-test('a default hook that cannot run reports its failure, while a hook the user turned on fails closed', async t => {
-  for (const [settings, expected] of [[undefined, undefined],
-    [{ schemaVersion: 3, enabled: ['loop/loop'], disabled: [] }, { block: true, reason: 'HOOK_EXIT_9: loop. Examine uv and the hook dependencies.' }]]) {
-    const { call } = await toolFixture(t, { settings, failure: true });
-    assert.deepEqual(await call('md', 'write', { path: 'README.md' }), expected, JSON.stringify(settings));
-  }
-});
-
-test('a failed PreToolUse hook reports after the result without stopping the tool', async t => {
-  const { call, result } = await toolFixture(t, { output: { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'x' } } });
-  assert.equal(await call('md', 'write', { path: 'README.md' }), undefined);
-  assert.match(JSON.stringify(await result('md', 'write', { path: 'README.md' })), /Slopsentral loop: HOOK_INVALID_DECISION/);
 });

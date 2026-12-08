@@ -64,7 +64,7 @@ They do not start separate agents.
 
 ## Turn hooks on or off
 
-The work loop starts on in Pi. Every other Slopsentral hook starts off, including after an upgrade from an older settings format.
+Slopsentral hooks start off in Pi, including after an upgrade from the old settings format.
 Pi still loads native project instructions and the package's shared instructions, skills, and review prompts.
 
 1. Enter `/hooks` in interactive Pi.
@@ -77,19 +77,11 @@ Each row lists the events and commands for that hook. Turn on only the hooks you
 | --- | --- |
 | `repository-knowledge/code-knowledge-drift` | Examines drift in registered repository knowledge at the end of a completed turn. The report can appear after the answer. |
 | `repository-knowledge/knowledge-overlay` | Adds context from registered repository knowledge to the session. |
-| `software-engineering/generated-edit-guard` | Blocks an edit to a file that Git attributes mark as generated. |
-| `software-engineering/work-loop` | On by default. Tracks the Orient, Shape, Change, and Prove phase from tool calls. It blocks the first governed action of a session whose skill is not loaded, once per skill, and adds a phase card after a tool's result. |
-
-A tool hook runs at `tool_call` for each tool its matcher names. Its matcher uses Claude Code tool names: `bash` is `Bash`, and `edit` is `Edit`.
-A denial blocks the tool. Context follows that tool's result, because Pi adds no context before a tool runs.
-A tool hook that fails does not block the tool. Its reason follows the result.
 
 Choices apply at the next request or turn end. An admitted turn keeps its current result.
 Choices persist across Pi sessions in `slopsentral-hooks.json` in Pi's global instruction directory.
-Format 3 records each choice. A hook without a recorded choice keeps its default.
-Formats 1 and 2 recorded opt-outs and opt-ins only. Use `/hooks` to turn on a hook after an upgrade.
-The menu saves format 3 on the first change.
-Hook state, such as the work loop's phase, lives under `slopsentral-hook-data` in the same directory.
+The old format stored opt-outs only. Use `/hooks` to turn on a hook after an upgrade.
+The menu saves the new format on the first change.
 Invalid choices stop hook effects. The menu reports the file path for repair.
 
 ## Hook runtime
@@ -111,8 +103,7 @@ Direct native package installation bypasses the bootstrap and retains the extern
 The private runtime supports the current hooks, whose declared dependency lists are empty.
 A future hook with third-party dependencies requires an explicit runtime update and otherwise reports `HOOK_RUNTIME_UNSUPPORTED_DEPENDENCIES`.
 Missing or changed runtime files produce explicit failures.
-A failure of a context hook that you turned on blocks tool calls until a later request succeeds.
-A hook that runs by default, such as the work loop, reports its failure in context and blocks nothing.
+A context-hook failure blocks tool calls until a later request succeeds.
 Processes obey time limits, output limits, and cancellation.
 
 ## Scope, updates, and recovery
