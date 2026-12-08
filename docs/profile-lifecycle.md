@@ -52,7 +52,6 @@ It preserves a host-appended `[hooks.state]` section byte-for-byte.
 
 Software Engineering supplies concise context, shell edit guard, and instruction-scope hooks.
 Kotlin Engineering selects no hooks. Its standalone hooks need explicit custom composition.
-The shipped profiles do not select `required-skill-read`.
 Hook inventory does not prove host trust, event delivery, or instruction adherence.
 
 ## Profile Contract

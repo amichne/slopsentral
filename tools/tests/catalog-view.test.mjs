@@ -46,9 +46,6 @@ test('Astra defaults do not require unrelated skill reads', () => {
     assert.ok(!profile.plugins.includes('skill-read-policy'));
     assert.equal(profile.hookPolicy.mode, 'ADVISORY');
   }
-  const config = JSON.parse(fs.readFileSync(path.join(root, 'source/hooks/required-skill-read.requirements.json'), 'utf8'));
-  assert.equal(config.mode, 'ADVISORY');
-  assert.deepEqual(config.skills, []);
 });
 
 test('new standalone skills have bounded procedures and portable local references', () => {

@@ -34,7 +34,7 @@ No replacement or review target passed the evidence review.
 A configured action that an agent application starts when a named lifecycle event and its filter match.
 
 Scope: Slopsentral declares event handlers. A declaration does not prove that an installed host delivers the event.
-Example: The `required-skill-read` handler inspects a configured event.
+Example: The `generated-edit-guard` handler inspects each file edit before it runs.
 Distinction: An event identifies an occurrence. The handler contains the action in response.
 Justification: The cited domain source uses this established name for this concept.
 
