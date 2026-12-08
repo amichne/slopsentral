@@ -305,49 +305,6 @@
         "JSON Schema and OpenAPI examples or constraints are validated.",
         "The developer-tooling plugin owns the workflow when persisted API boundaries are in scope."
       ]
-    },
-    {
-      "id": "hook-skill-requirements-need-schema-coverage",
-      "type": "SCHEMA_FRICTION",
-      "source": {
-        "type": "LOCAL_VALIDATION",
-        "capturedAt": "2026-06-20",
-        "evidenceRefs": [
-          "source/hooks/required-skill-read.requirements.json",
-          "source/schemas/hooks/skill-requirements.schema.json",
-          "tools/validate-source-graph.mjs"
-        ]
-      },
-      "prompt": "Add a hook requirement file that tells the required-skill-read hook which skills must be read.",
-      "expectedPrimitive": {
-        "type": "HOOK",
-        "name": "required-skill-read"
-      },
-      "observedRoute": {
-        "type": "ROUTING_ROUTE_OBSERVATION",
-        "summary": "Hook requirement data can be persisted as ad hoc JSON without a schema or reference checks.",
-        "risk": "A hook silently points at a missing skill, stale schema, or non-marketplace-visible required primitive.",
-        "loadedPrimitives": [
-          "required-skill-read"
-        ]
-      },
-      "allowedActions": [
-        "Use a schema-backed requirements file with explicit type and schemaVersion fields.",
-        "Validate required skills against canonical source frontmatter.",
-        "Fail source validation when the requirement references missing or hidden skills."
-      ],
-      "forbiddenActions": [
-        "Persist hook requirements without a schema pointer.",
-        "Reference a required skill that is absent from source or hidden from marketplace exposure.",
-        "Treat hook adapter JSON as proof that its requirement payload is valid."
-      ],
-      "recoveryExpectation": "The source validator should block schema drift, missing required skills, and hook adapter command drift.",
-      "notes": "This case keeps hook data contracts aligned with the repo's schema-first rule.",
-      "productiveOutcome": "Hook requirements remain machine-checkable and cannot silently point at missing or hidden skills.",
-      "verificationEvidence": [
-        "Requirement files include schema metadata and validate through source graph checks.",
-        "Referenced required skills exist in canonical source and are marketplace-visible."
-      ]
     }
   ]
 }

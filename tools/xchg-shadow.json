@@ -55,6 +55,10 @@
       "kind": "CONTENT"
     },
     {
+      "path": ".pi/slopsentral/software-engineering/hooks/work-loop.hooks.json",
+      "kind": "CONTENT"
+    },
+    {
       "path": ".pi/slopsentral/xchg-lock.json",
       "kind": "ONLY_XCHG"
     }

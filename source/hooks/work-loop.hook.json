@@ -1,0 +1,16 @@
+{
+  "type": "HOOK",
+  "source": {"type": "LOCAL_SOURCE", "path": "./"},
+  "path": "hooks/codex/work-loop.hooks.json",
+  "name": "work-loop",
+  "codexActivation": "opt-in",
+  "claudeActivation": "automatic",
+  "dependsOn": [
+    {
+      "type": "INSTRUCTION",
+      "source": {"type": "LOCAL_SOURCE", "path": "./"},
+      "path": "instructions/agent-conduct.md",
+      "name": "agent-conduct"
+    }
+  ]
+}
