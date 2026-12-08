@@ -39,7 +39,7 @@ test("every authored hook has a canonical marketplace identity", () => {
 test("policy hooks remain canonical without automatic selection by shipped plugins", () => {
   assert.equal(owners.has("source-graph-valid"), false);
   assert.deepEqual(readJson("source/hooks/source-graph-valid.hook.json").dependsOn ?? [], []);
-  for (const name of ["required-skill-read", "pkl-evaluate-check", "pkl-format-check", "pkl-test-check"]) {
+  for (const name of ["pkl-evaluate-check", "pkl-format-check", "pkl-test-check"]) {
     assert.equal(owners.has(name), false, `${name} must stay explicitly unselected`);
   }
 });
