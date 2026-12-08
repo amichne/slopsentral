@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.35](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.34...slopsentral-v4.0.35) (2026-12-08)
+
+
+### Reverts
+
+* **hooks:** drop the work loop for plugin-oriented session context ([#210](https://github.com/amichne/slopsentral/issues/210)) ([413789c](https://github.com/amichne/slopsentral/commit/413789cfd3015d816ab9bd7def59e30ea1babc8f))
+
 ## [4.0.34](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.33...slopsentral-v4.0.34) (2026-12-08)
 
 
