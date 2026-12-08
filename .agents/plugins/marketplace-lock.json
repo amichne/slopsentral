@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T01:56:50Z",
+  "generatedAt": "2026-12-08T15:16:11-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -19,15 +19,8 @@
           "type": "HOOK"
         },
         {
-          "name": "work-loop",
-          "sha256": "sha256:58b8383049df3bc420439c2775068606b2a6763c241052734801b706ebbde62b",
-          "sourcePath": "source/hooks/work-loop.hook.json",
-          "targetPath": "hooks/work-loop.hooks.json",
-          "type": "HOOK"
-        },
-        {
           "name": "agent-conduct",
-          "sha256": "sha256:3ba50050ee52d5e33fef64e4eebe5b88b8d300d5c0bdeb8826b9857801033a24",
+          "sha256": "sha256:47f749208bb269fd1f2f39252d1778e34a75903859bf53ed0d07e21ef5daaa2c",
           "sourcePath": "source/instructions/agent-conduct.md",
           "targetPath": "instructions/agent-conduct.md",
           "type": "INSTRUCTION"
@@ -360,6 +353,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "e2fdb323f0d76aff2cd47570ec0202ed62f09347",
+  "sourceSha": "afb5a70406319190009a11c9b6bb996e367a343a",
   "type": "HYDRATED_MARKETPLACE"
 }
