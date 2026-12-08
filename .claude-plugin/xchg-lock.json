@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "c69002b56d63831182334aa6a25f6885c0a00e72",
-    "generatedAt": "2026-12-08T01:15:53Z"
+    "sourceDigest": "bf5653f6979b4afbf31909788da83801eef23d8d",
+    "generatedAt": "2026-12-07T20:40:04-05:00"
   },
   "plugins": [
     {
@@ -15,16 +15,16 @@
         ".claude-plugin/plugin.json": "sha256:9891459dbac32fecc2d112d09d6613e88acf99d97ec4b3d2abb8b8a9ca5692b1",
         "hooks/agent-conduct-context.hooks.json": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
-        "hooks/generated-edit-guard.py": "sha256:fae93eea69610deca99669c47e500764f7e8e7c5e855fdc214f388aa6618653f",
+        "hooks/generated-edit-guard.py": "sha256:e3336c05f2cc2401d9e02d5ec7f98622782340f96df7412fa2972db04f823504",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/hooks.json": "sha256:e6bd07e2746ad19df400df627a01ccf7dbc402c3aeecd104d874a4c361d37cb1",
+        "hooks/hooks.json": "sha256:31f8db1d662769aaa34f0727433f7ba1d3d2afd2af6ee48ce1b05e29cb075af0",
         "hooks/inject-instruction-context.py": "sha256:adeae88e4b618475d7be945aee9128fd82dbe595eb9af8dff9486f0f10102d95",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
         "hooks/metadata/work-loop.hook.json": "sha256:5e9cfccb45d454a89520af502db7bc36848c1bd7860c66a1a3b87fca689e3e23",
-        "hooks/work-loop.hooks.json": "sha256:709cb192dbfc6cdd69c6aa9194bcd19b641c80cd75651c9e6ea10b020c3830ee",
-        "hooks/work-loop.py": "sha256:5cd15fd4be900ec3e91fdfb10b2c0d6ce20689be2214c63f7e483f4ca88138e3",
+        "hooks/work-loop.hooks.json": "sha256:58b8383049df3bc420439c2775068606b2a6763c241052734801b706ebbde62b",
+        "hooks/work-loop.py": "sha256:cb028873c794d13418914e3090369ab0d684e02a5e99179062917e319994a16e",
         "hooks/work-loop.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "instructions/agent-conduct.md": "sha256:3ba50050ee52d5e33fef64e4eebe5b88b8d300d5c0bdeb8826b9857801033a24",
         "instructions/type-driven-design.md": "sha256:e64975f73361657de5e6c8af63f2042f14387ce37b0a97c40d67dc8c91db7bac",
