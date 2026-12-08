@@ -3,8 +3,9 @@
   "source": {"type": "LOCAL_SOURCE", "path": "./"},
   "path": "hooks/codex/work-loop.hooks.json",
   "name": "work-loop",
-  "codexActivation": "opt-in",
+  "codexActivation": "automatic",
   "claudeActivation": "automatic",
+  "piActivation": "automatic",
   "dependsOn": [
     {
       "type": "INSTRUCTION",

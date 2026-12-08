@@ -29,6 +29,10 @@ reconsiders which skill governs its next action. On `PreToolUse` it classifies t
 loaded skills, because their text left the context. State lives in the host's plugin data
 directory, one file per session. Without that directory the hook makes no decision and reports
 `MISSING_ENV` on stderr; a malformed event or state file never blocks a tool call.
+
+Claude Code, Codex, and the Pi adapter share the `hookSpecificOutput` protocol. GitHub Copilot CLI
+reads the decision fields at the top level; its `COPILOT_PLUGIN_DATA` variable selects that shape.
+Each host names tools differently and passes its own argument keys, so ingress parses both.
 """
 
 from __future__ import annotations
@@ -43,10 +47,13 @@ from pathlib import Path, PurePosixPath
 from typing import cast
 
 STATE_VERSION = 1
+COPILOT_DATA_ENV = "COPILOT_PLUGIN_DATA"
 DATA_ENV = ("CLAUDE_PLUGIN_DATA", "PLUGIN_DATA")
 SESSION_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 SKILL_FILE = re.compile(r"(?:^|[\s/\"'=])skills/(?P<name>[A-Za-z0-9_.-]+)/SKILL\.md")
-EDIT_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit"})
+PATH_KEYS = ("file_path", "notebook_path", "path")
+PATCH_KEYS = ("patch", "input", "command")
+PATCHED = re.compile(r"^\*\*\* (?:Update|Add|Delete) File: (?P<path>.+?)\s*$", re.MULTILINE)
 
 # The command patterns match the governed actions of the discovery suite (source/evals/promptfoo/discovery.mts).
 PUBLISH = re.compile(
@@ -80,6 +87,45 @@ class HookEvent(StrEnum):
 def hook_event(value: object) -> HookEvent | None:
     """The closed event set this hook handles; any other value is None."""
     return next((event for event in HookEvent if event.value == value), None)
+
+
+class Host(StrEnum):
+    """The output protocol of the host that ran the hook."""
+
+    HOOK_SPECIFIC = "HOOK_SPECIFIC"
+    COPILOT = "COPILOT"
+
+
+class Tool(StrEnum):
+    """The tool families the loop observes."""
+
+    SKILL = "SKILL"
+    READ = "READ"
+    EDIT = "EDIT"
+    SHELL = "SHELL"
+
+
+def tool_family(name: str) -> Tool | None:
+    """Claude Code, Codex, Copilot (`skill` keeps its runtime name), and Pi tool names."""
+    if name in {"Skill", "skill"}:
+        return Tool.SKILL
+    if name in {"Read", "read", "view"}:
+        return Tool.READ
+    if name in {
+        "Edit",
+        "Write",
+        "MultiEdit",
+        "NotebookEdit",
+        "apply_patch",
+        "edit",
+        "write",
+        "create",
+        "str_replace_editor",
+    }:
+        return Tool.EDIT
+    if name in {"Bash", "bash"}:
+        return Tool.SHELL
+    return None
 
 
 class SourceKind(StrEnum):
@@ -212,7 +258,9 @@ class SkillLoad:
 
 @dataclass(frozen=True, slots=True)
 class Edit:
-    path: PurePosixPath | None
+    """The edited paths inside the working directory; empty when a command hides its target."""
+
+    paths: tuple[PurePosixPath, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -271,10 +319,10 @@ def skill_name(value: str) -> Skill:
 def governing(action: Action) -> tuple[Skill, ...]:
     """The skills that govern an action. An empty tuple means no skill governs it."""
     match action:
-        case SkillLoad() | Observe() | Edit(None):
+        case SkillLoad() | Observe():
             return ()
-        case Edit(PurePosixPath() as path):
-            return kind_skills(source_kind(path))
+        case Edit(paths):
+            return tuple(dict.fromkeys(s for path in paths for s in kind_skills(source_kind(path))))
         case Check():
             return (Skill("tdd"),)
         case Commit():
@@ -289,8 +337,10 @@ def advance(position: Position, action: Action) -> Position:
     match action:
         case SkillLoad() | Observe() | CiRead():
             return position
-        case Edit(PurePosixPath() as path) if (
-            position is Position.ORIENT and source_kind(path) is SourceKind.TEST
+        case Edit(paths) if (
+            position is Position.ORIENT
+            and bool(paths)
+            and all(source_kind(path) is SourceKind.TEST for path in paths)
         ):
             # Writing the check is Orient's own output.
             return Position.ORIENT
@@ -360,43 +410,71 @@ def shell_edit(command: str, root: Path | None) -> Action:
         for match in pattern.finditer(command):
             path = under(root, match.group("path"))
             if path is not None:
-                return Edit(path)
+                return Edit((path,))
     if IN_PLACE.search(command):
-        return Edit(None)
+        return Edit(())
     return Observe()
+
+
+def named_paths(arguments: dict[str, object]) -> list[str]:
+    """Target paths from path arguments and from `apply_patch` text (Codex and Copilot)."""
+    named = [value for key in PATH_KEYS if isinstance(value := arguments.get(key), str)]
+    for key in PATCH_KEYS:
+        value = arguments.get(key)
+        if isinstance(value, str):
+            named.extend(match.group("path") for match in PATCHED.finditer(value))
+    return named
+
+
+def shell_action(command: str, root: Path | None) -> Action:
+    found = SKILL_FILE.search(command)
+    if found:
+        return SkillLoad(Skill(found.group("name")))
+    if PUBLISH.search(command):
+        return Publish()
+    if COMMIT.search(command):
+        return Commit()
+    if CI_READ.search(command):
+        return CiRead()
+    if CHECK.search(command):
+        return Check()
+    return shell_edit(command, root)
 
 
 def classify(tool: str, arguments: dict[str, object], root: Path | None) -> Action:
-    if tool == "Skill":
-        name = arguments.get("skill")
-        return SkillLoad(skill_name(name)) if isinstance(name, str) and name else Observe()
-    if tool == "Read":
-        target = arguments.get("file_path")
-        found = SKILL_FILE.search(target) if isinstance(target, str) else None
-        return SkillLoad(Skill(found.group("name"))) if found else Observe()
-    if tool in EDIT_TOOLS:
-        target = arguments.get("file_path", arguments.get("notebook_path"))
-        if not isinstance(target, str):
+    match tool_family(tool):
+        case None:
             return Observe()
-        path = under(root, target)
-        return Observe() if path is None else Edit(path)
-    if tool == "Bash":
-        command = arguments.get("command")
-        if not isinstance(command, str):
-            return Observe()
-        found = SKILL_FILE.search(command)
-        if found:
-            return SkillLoad(Skill(found.group("name")))
-        if PUBLISH.search(command):
-            return Publish()
-        if COMMIT.search(command):
-            return Commit()
-        if CI_READ.search(command):
-            return CiRead()
-        if CHECK.search(command):
-            return Check()
-        return shell_edit(command, root)
-    return Observe()
+        case Tool.SKILL:
+            name = arguments.get("skill", arguments.get("name"))
+            return SkillLoad(skill_name(name)) if isinstance(name, str) and name else Observe()
+        case Tool.READ:
+            found = next(
+                (hit for target in named_paths(arguments) if (hit := SKILL_FILE.search(target))),
+                None,
+            )
+            return SkillLoad(Skill(found.group("name"))) if found else Observe()
+        case Tool.EDIT:
+            paths = tuple(
+                dict.fromkeys(
+                    path
+                    for name in named_paths(arguments)
+                    if (path := under(root, name)) is not None
+                )
+            )
+            return Edit(paths) if paths else Observe()
+        case Tool.SHELL:
+            command = arguments.get("command")
+            return shell_action(command, root) if isinstance(command, str) else Observe()
+
+
+def tool_arguments(raw: object) -> dict[str, object] | None:
+    """Tool input as an object. Copilot passes freeform `apply_patch` text as a bare string."""
+    if isinstance(raw, dict):
+        return cast("dict[str, object]", raw)
+    if isinstance(raw, str):
+        return {"input": raw}
+    return None
 
 
 def parse_state(raw: object) -> State:
@@ -446,15 +524,21 @@ def write_state(path: Path, state: State) -> None:
     _ = temporary.replace(path)
 
 
-def state_path(environ: dict[str, str], session: str) -> Path | None:
+def host_data(environ: dict[str, str]) -> tuple[Host, Path] | None:
+    """The host protocol and its plugin data directory. Copilot's own variable takes precedence."""
+    copilot = environ.get(COPILOT_DATA_ENV)
+    if copilot and Path(copilot).is_absolute():
+        return Host.COPILOT, Path(copilot)
     for name in DATA_ENV:
         value = environ.get(name)
         if value and Path(value).is_absolute():
-            return Path(value) / "work-loop" / f"{session}.json"
+            return Host.HOOK_SPECIFIC, Path(value)
     return None
 
 
-def respond(event: dict[str, object], state: State) -> tuple[dict[str, object] | None, State]:
+def respond(
+    host: Host, event: dict[str, object], state: State
+) -> tuple[dict[str, object] | None, State]:
     match hook_event(event.get("hook_event_name")):
         case None:
             return None, state
@@ -467,60 +551,79 @@ def respond(event: dict[str, object], state: State) -> tuple[dict[str, object] |
             return None, State(Position.ORIENT, state.loaded, state.reminded)
         case HookEvent.PRE_TOOL_USE:
             tool = event.get("tool_name")
-            raw = event.get("tool_input")
-            if not isinstance(tool, str) or not isinstance(raw, dict):
+            arguments = tool_arguments(event.get("tool_input"))
+            if not isinstance(tool, str) or arguments is None:
                 return None, state
             cwd = event.get("cwd")
             root = Path(cwd) if isinstance(cwd, str) and Path(cwd).is_absolute() else None
-            decision, after = decide(state, classify(tool, cast("dict[str, object]", raw), root))
-            return host_output(decision), after
+            decision, after = decide(state, classify(tool, arguments, root))
+            return host_output(host, decision), after
 
 
-def host_output(decision: Decision) -> dict[str, object] | None:
+def host_output(host: Host, decision: Decision) -> dict[str, object] | None:
     match decision:
         case Allow(None):
             return None
         case Allow(context):
-            return {
-                "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": context}
-            }
+            match host:
+                case Host.HOOK_SPECIFIC:
+                    return {
+                        "hookSpecificOutput": {
+                            "hookEventName": "PreToolUse",
+                            "additionalContext": context,
+                        }
+                    }
+                case Host.COPILOT:
+                    return {"additionalContext": context}
         case Deny(reason):
-            return {
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "permissionDecision": "deny",
-                    "permissionDecisionReason": reason,
-                }
-            }
+            match host:
+                case Host.HOOK_SPECIFIC:
+                    return {
+                        "hookSpecificOutput": {
+                            "hookEventName": "PreToolUse",
+                            "permissionDecision": "deny",
+                            "permissionDecisionReason": reason,
+                        }
+                    }
+                case Host.COPILOT:
+                    return {"permissionDecision": "deny", "permissionDecisionReason": reason}
 
 
-def main() -> int:
+def run(text: str, environ: dict[str, str]) -> dict[str, object] | None:
+    """The host output for one hook input. Every failure here allows the call and makes no decision."""
     try:
-        event = json.loads(sys.stdin.read() or "{}")
+        event = json.loads(text or "{}")
     except json.JSONDecodeError:
-        return 0
+        return None
     if not isinstance(event, dict):
-        return 0
+        return None
     record = cast("dict[str, object]", event)
     session = record.get("session_id")
     # A subagent has its own context and skill listing; the loop follows the main agent.
     if not isinstance(session, str) or not SESSION_ID.match(session) or record.get("agent_id"):
-        return 0
-    path = state_path(dict(os.environ), session)
-    if path is None:
+        return None
+    found = host_data(environ)
+    if found is None:
         print(
-            "work-loop: MISSING_ENV: set CLAUDE_PLUGIN_DATA or PLUGIN_DATA to a directory for loop state",
+            "work-loop: MISSING_ENV: set COPILOT_PLUGIN_DATA, CLAUDE_PLUGIN_DATA, or PLUGIN_DATA "
+            "to a directory for loop state",
             file=sys.stderr,
         )
-        return 0
-    output, after = respond(record, read_state(path))
+        return None
+    host, data = found
+    path = data / "work-loop" / f"{session}.json"
+    output, after = respond(host, record, read_state(path))
     try:
         write_state(path, after)
     except OSError as error:
         print(f"work-loop: STATE_UNWRITABLE: {path}: {error}", file=sys.stderr)
-        return 0
-    if output is not None:
-        json.dump(output, sys.stdout)
+        return None
+    return output
+
+
+def main() -> int:
+    # Every host reads `{}` as no decision; the Pi adapter rejects empty output.
+    json.dump(run(sys.stdin.read(), dict(os.environ)) or {}, sys.stdout)
     return 0
 
 

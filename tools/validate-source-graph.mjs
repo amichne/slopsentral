@@ -590,6 +590,9 @@ for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.
   if (Object.hasOwn(hook, "claudeActivation") && !["automatic", "opt-in"].includes(hook.claudeActivation)) {
     fail(`${relativePath}: claudeActivation must be automatic or opt-in`);
   }
+  if (Object.hasOwn(hook, "piActivation") && !["automatic", "opt-in"].includes(hook.piActivation)) {
+    fail(`${relativePath}: piActivation must be automatic or opt-in`);
+  }
   if (!(marketplace.hooks ?? []).some(ref => ref.name === hook.name && ref.path === path.relative(sourceRoot, hookPath))) {
     fail(`${relativePath}: hook ${hook.name} must have a canonical marketplace reference`);
   }
