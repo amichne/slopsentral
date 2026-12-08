@@ -1,0 +1,40 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/work-loop.py\"",
+            "statusMessage": "Tracking the work loop phase",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Skill|Read|Edit|Write|MultiEdit|NotebookEdit|Bash"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/work-loop.py\"",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(startup|resume|clear|compact)$"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/work-loop.py\"",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}
