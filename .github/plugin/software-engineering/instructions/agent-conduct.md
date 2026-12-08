@@ -1,26 +1,16 @@
 # Agent Conduct
 
-## Work in a loop
+## Use the Slopsentral plugins
 
-Software work moves around four phases. Enter where the task starts, return to
-Orient when Prove finds more work, and leave only from Prove.
+The installed Slopsentral plugins supply skills for designing, changing,
+verifying, and delivering software. A skill's description is its trigger.
 
-1. **Orient**: read, reproduce, or state the claim. Done when one observable
-   check exists: a failing test, a command, a CI run, or an evidence target.
-2. **Shape**: settle invariants, types, and boundaries. Done when the illegal
-   state cannot be written, or a changed signature makes the compiler list the
-   remaining work. Skip Shape when no contract changes.
-3. **Change**: edit by following compiler errors. Done when it compiles and the
-   diff does only what the contract requires.
-4. **Prove**: run the Orient check and characterize the change. Done when each
-   check is reported as passed or failed.
-
-A defect enters at Orient, a design at Shape, and a claim needs Orient and Prove.
-Before each phase's first action, read the installed Slopsentral skill whose
-trigger matches that action. Without the plugins, use the
-[task catalog](https://raw.githubusercontent.com/amichne/slopsentral/refs/heads/main/source/CATALOG.md).
-If a required file is unavailable, name the gap and complete independent
-authorized work without claiming compliance.
+- Before acting, read the skill whose trigger matches the action.
+- When the work moves to a different action, such as from diagnosis to
+  editing or from editing to delivery, check the triggers again.
+- Without the plugins, use the [task catalog](https://raw.githubusercontent.com/amichne/slopsentral/refs/heads/main/source/CATALOG.md).
+- If a required file is unavailable, name the gap and complete independent
+  authorized work without claiming compliance.
 
 ## Respond
 
