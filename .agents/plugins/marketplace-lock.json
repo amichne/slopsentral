@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T01:15:53Z",
+  "generatedAt": "2026-12-07T20:40:04-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -20,7 +20,7 @@
         },
         {
           "name": "work-loop",
-          "sha256": "sha256:709cb192dbfc6cdd69c6aa9194bcd19b641c80cd75651c9e6ea10b020c3830ee",
+          "sha256": "sha256:58b8383049df3bc420439c2775068606b2a6763c241052734801b706ebbde62b",
           "sourcePath": "source/hooks/work-loop.hook.json",
           "targetPath": "hooks/work-loop.hooks.json",
           "type": "HOOK"
@@ -360,6 +360,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "c69002b56d63831182334aa6a25f6885c0a00e72",
+  "sourceSha": "bf5653f6979b4afbf31909788da83801eef23d8d",
   "type": "HYDRATED_MARKETPLACE"
 }
