@@ -181,17 +181,16 @@ def decide(event: dict[str, object]) -> dict[str, object] | None:
     return None
 
 
-def respond(text: str) -> dict[str, object] | None:
-    try:
-        event = json.loads(text or "{}")
-    except json.JSONDecodeError:
-        return None
-    return decide(cast("dict[str, object]", event)) if isinstance(event, dict) else None
-
-
 def main() -> int:
-    # Every host reads `{}` as no decision; the Pi adapter rejects empty output.
-    json.dump(respond(sys.stdin.read()) or {}, sys.stdout)
+    try:
+        event = json.loads(sys.stdin.read() or "{}")
+    except json.JSONDecodeError:
+        return 0
+    if not isinstance(event, dict):
+        return 0
+    decision = decide(cast("dict[str, object]", event))
+    if decision is not None:
+        json.dump(decision, sys.stdout)
     return 0
 
 
