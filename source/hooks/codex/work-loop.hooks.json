@@ -25,7 +25,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Skill|Read|Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Skill|skill|Read|Edit|Write|MultiEdit|NotebookEdit|apply_patch|Bash",
         "hooks": [
           {
             "type": "command",

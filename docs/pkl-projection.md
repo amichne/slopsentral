@@ -92,6 +92,7 @@ CI fails when the observed set changes in either direction:
 - Pi omits the empty root `AGENTS.md` and `native-inventory.json`.
   The lock records per-file digests in place of the inventory.
 - Pi hook files hold the commands its runtime receives, without `$PLUGIN_ROOT`.
+- Pi `native.ts` entrypoints carry each hook's `piActivation` and `PreToolUse` matcher.
 
 The run also prints xchg's findings: every value a host cannot hold.
 xchg reports the Codex `statusMessage` and `additionalContextLimit` fields

@@ -47,6 +47,10 @@
       "kind": "CONTENT"
     },
     {
+      "path": ".pi/slopsentral/repository-knowledge/native.ts",
+      "kind": "CONTENT"
+    },
+    {
       "path": ".pi/slopsentral/software-engineering/hooks/agent-conduct-context.hooks.json",
       "kind": "CONTENT"
     },
@@ -56,6 +60,10 @@
     },
     {
       "path": ".pi/slopsentral/software-engineering/hooks/work-loop.hooks.json",
+      "kind": "CONTENT"
+    },
+    {
+      "path": ".pi/slopsentral/software-engineering/native.ts",
       "kind": "CONTENT"
     },
     {
