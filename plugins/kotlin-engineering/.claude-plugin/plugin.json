@@ -1,6 +1,6 @@
 {
   "name": "kotlin-engineering",
-  "version": "4.0.32",
+  "version": "4.0.33",
   "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
   "author": {
     "name": "Amichne"
