@@ -6,12 +6,31 @@
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch",
         "timeoutSec": 10,
         "type": "command"
+      },
+      {
+        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/work-loop.py\"",
+        "matcher": "Skill|Read|Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "timeoutSec": 10,
+        "type": "command"
       }
     ],
     "SessionStart": [
       {
         "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
         "matcher": "^(startup|resume|clear|compact)$",
+        "timeoutSec": 10,
+        "type": "command"
+      },
+      {
+        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/work-loop.py\"",
+        "matcher": "^(startup|resume|clear|compact)$",
+        "timeoutSec": 10,
+        "type": "command"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/work-loop.py\"",
         "timeoutSec": 10,
         "type": "command"
       }
