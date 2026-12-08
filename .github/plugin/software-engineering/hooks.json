@@ -9,7 +9,7 @@
       },
       {
         "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/work-loop.py\"",
-        "matcher": "Skill|Read|Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Skill|skill|Read|Edit|Write|MultiEdit|NotebookEdit|apply_patch|Bash",
         "timeoutSec": 10,
         "type": "command"
       }
