@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.33](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.32...slopsentral-v4.0.33) (2026-12-08)
+
+
+### Features
+
+* **hooks:** keep agents in the Orient, Shape, Change, Prove work loop ([#206](https://github.com/amichne/slopsentral/issues/206)) ([7f10de6](https://github.com/amichne/slopsentral/commit/7f10de643227d3e75b7a8130db3efbfa0fea9fb6))
+
 ## [4.0.32](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.31...slopsentral-v4.0.32) (2026-12-07)
 
 
