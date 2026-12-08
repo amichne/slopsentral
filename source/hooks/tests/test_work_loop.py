@@ -51,7 +51,7 @@ def test_classification_follows_the_governed_actions() -> None:
     )
     assert act("Write", file_path="tools/report.py") == loop.Edit(PurePosixPath("tools/report.py"))
     assert act("Bash", command="git push -u origin task") == loop.Publish()
-    assert act("Bash", command="gh-axi pr create --fill") == loop.Publish()
+    assert act("Bash", command="gh pr create --fill") == loop.Publish()
     assert act("Bash", command='git commit -m "fix"') == loop.Commit()
     assert act("Bash", command="gh run view 12 --log-failed") == loop.CiRead()
     assert act("Bash", command="./gradlew check") == loop.Check()

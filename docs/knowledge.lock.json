@@ -929,7 +929,7 @@
       "source/hooks/tests/test_knowledge_overlay.py": "9ed06ce17b9f3676958491332938a86b83713f69a5819054ab3e311fcdd74a19",
       "source/hooks/tests/test_kotlin_horizontalization_check.py": "c3bb89f81690aa7fb798461a1920bee1293a12d3d1cd2771027d4b87692d1339",
       "source/hooks/tests/test_pkl_check.py": "f16d77850d70315f8f68f67b492186422f65f5ada8532ac9102582f02c5bbbeb",
-      "source/hooks/tests/test_work_loop.py": "ce1f6b7ca2406a0b8816e179395678ec0f9fd72b1136965b36ee683b04c97721",
+      "source/hooks/tests/test_work_loop.py": "f4830b2be06554d8ba32dc47a36c1066a5c85a6f2a41e274f88f6f1f8bd36f2d",
       "source/hooks/work-loop.hook.json": "f91d6b108a2213843ca2120c87b05ddfdaa57eff7a9e70872e2ab80e3af6d20d",
       "source/hooks/work-loop.py": "5cd15fd4be900ec3e91fdfb10b2c0d6ce20689be2214c63f7e483f4ca88138e3",
       "source/hooks/work-loop.py.lock": "493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d"
