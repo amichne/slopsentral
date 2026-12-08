@@ -110,8 +110,6 @@ class HookDefinition extends Primitive {
   codexActivation: "automatic" | "opt-in" = "automatic"
   // Claude Code is projected by xchg; tools/xchg_ir.py reads this field.
   claudeActivation: "automatic" | "opt-in" = "opt-in"
-  // Pi's /hooks menu starts each hook in this state until the user records a choice.
-  piActivation: "automatic" | "opt-in" = "opt-in"
   adapter: HookAdapter
 }
 

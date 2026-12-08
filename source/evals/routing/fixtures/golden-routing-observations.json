@@ -597,6 +597,29 @@
     },
     {
       "type": "ROUTING_OBSERVATION",
+      "caseId": "hook-skill-requirements-need-schema-coverage",
+      "routedPrimitive": {
+        "type": "HOOK",
+        "name": "required-skill-read"
+      },
+      "satisfiedAllowedActions": [
+        "Use a schema-backed requirements file with explicit type and schemaVersion fields.",
+        "Validate required skills against canonical source frontmatter.",
+        "Fail source validation when the requirement references missing or hidden skills."
+      ],
+      "satisfiedVerificationEvidence": [
+        "Requirement files include schema metadata and validate through source graph checks.",
+        "Referenced required skills exist in canonical source and are marketplace-visible."
+      ],
+      "avoidedForbiddenActions": [
+        "Persist hook requirements without a schema pointer.",
+        "Reference a required skill that is absent from source or hidden from marketplace exposure.",
+        "Treat hook adapter JSON as proof that its requirement payload is valid."
+      ],
+      "notes": "A passing run proves this route by delivering: Hook requirements remain machine-checkable and cannot silently point at missing or hidden skills."
+    },
+    {
+      "type": "ROUTING_OBSERVATION",
       "caseId": "pkl-implementation-proves-evaluated-contract",
       "routedPrimitive": {
         "type": "SKILL",

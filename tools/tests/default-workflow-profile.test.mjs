@@ -29,7 +29,7 @@ test("kotlin default keeps shared hooks and excludes Kotlin automation", () => {
 
   const baselineHooks = hookNames(selectedPlugins.get("software-engineering"));
   assert.deepEqual([...baselineHooks],
-    ["agent-conduct-context", "generated-edit-guard", "work-loop"]);
+    ["agent-conduct-context", "generated-edit-guard"]);
 
 
   assert.ok(!hookNames(selectedPlugins.get("software-engineering")).has("github-actions-await"));

@@ -54,7 +54,7 @@
       "term": "hook",
       "definition": "A configured action that an agent application starts when a named lifecycle event and its filter match.",
       "scope": "Slopsentral declares event handlers. A declaration does not prove that an installed host delivers the event.",
-      "example": "The `work-loop` handler inspects each tool call before it runs.",
+      "example": "The `required-skill-read` handler inspects a configured event.",
       "distinction": "An event identifies an occurrence. The handler contains the action in response.",
       "usage": [
         {

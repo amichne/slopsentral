@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { getAgentDir, type ExtensionAPI, type ExtensionContext } from '@earendil-works/pi-coding-agent';
-import { active, readHookSettings, registerHookControls, type Adapter, type Hook, type HookEvent, type HookSettings } from './controls.ts';
+import { readHookSettings, registerHookControls, type Adapter, type Hook, type HookEvent, type HookSettings } from './controls.ts';
 // Shared with Amp; the same rules as the SessionStart injector used by Claude Code and Codex.
 import { loadInstructionContext } from './instruction-context.mjs';
 export type { Adapter, Hook } from './controls.ts';
@@ -12,24 +12,6 @@ export type Result =
   | { readonly type: 'accepted'; readonly context: string }
   | { readonly type: 'blocked'; readonly reason: string }
   | { readonly type: 'failed'; readonly reason: string };
-// A tool call as canonical hooks see it: the Claude Code tool name and Pi's own arguments.
-export interface ToolCall {
-  readonly name: string;
-  readonly input: Record<string, unknown>;
-}
-type PiTool = 'bash' | 'powershell' | 'read' | 'edit' | 'write' | 'grep' | 'find' | 'ls';
-const claudeNames: Record<PiTool, string> = {
-  bash: 'Bash', powershell: 'PowerShell', read: 'Read', edit: 'Edit', write: 'Write', grep: 'Grep', find: 'Glob', ls: 'LS',
-};
-const builtin = (name: string): name is PiTool => Object.hasOwn(claudeNames, name);
-// A custom tool has no Claude Code name and keeps its own.
-export const toolName = (name: string): string => builtin(name) ? claudeNames[name] : name;
-export const matches = (hook: Hook, tool: string): boolean => {
-  if (hook.matcher === undefined || hook.matcher === '' || hook.matcher === '*') return true;
-  try { return new RegExp('^(?:' + hook.matcher + ')$').test(tool); } catch { return false; }
-};
-const hostData = ['PLUGIN_DATA', 'CLAUDE_PLUGIN_DATA', 'COPILOT_PLUGIN_DATA'];
-const inherited = (): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(process.env).filter(([name]) => !hostData.includes(name)));
 const limit = 1024 * 1024;
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -68,13 +50,6 @@ export function decode(text: string): Result {
       : { type: 'failed', reason: 'HOOK_INVALID_DECISION' };
   }
   const output = value.hookSpecificOutput;
-  if (object(output) && output.permissionDecision !== undefined) {
-    return Object.keys(output).every(k => ['hookEventName', 'permissionDecision', 'permissionDecisionReason'].includes(k))
-      && output.hookEventName === 'PreToolUse' && output.permissionDecision === 'deny'
-      && typeof output.permissionDecisionReason === 'string' && output.permissionDecisionReason.trim()
-      ? { type: 'blocked', reason: output.permissionDecisionReason }
-      : { type: 'failed', reason: 'HOOK_INVALID_DECISION' };
-  }
   if (output !== undefined && (!object(output) || typeof output.additionalContext !== 'string'))
     return { type: 'failed', reason: 'HOOK_INVALID_CONTEXT' };
   if (value.systemMessage !== undefined && typeof value.systemMessage !== 'string')
@@ -84,9 +59,7 @@ export function decode(text: string): Result {
 
 // The host adapter supplies the legacy wire shape to the canonical hook implementation.
 // Neither tool arguments nor model text enter the shell command.
-// `data` is the plugin's state directory; `tool` is present for PreToolUse.
-export function runHook(hook: Hook, root: string, cwd: string, session: string, signal?: AbortSignal, scopePaths: readonly string[] = [],
-  call: { readonly data?: string; readonly tool?: ToolCall | undefined } = {}): Promise<Result> {
+export function runHook(hook: Hook, root: string, cwd: string, session: string, signal?: AbortSignal, scopePaths: readonly string[] = []): Promise<Result> {
   return new Promise(resolve => {
     if (signal?.aborted) { resolve({ type: 'failed', reason: 'HOOK_CANCELLED' }); return; }
     const runtime = privatePython(root);
@@ -102,10 +75,7 @@ export function runHook(hook: Hook, root: string, cwd: string, session: string, 
     const selected = runtime.type === 'ready' ? hook.command.replace(/^uv run --locked --script /, '"$SLOPSENTRAL_PYTHON" -I -B ') : hook.command;
     const command = selected.replace(/\bhooks\/[A-Za-z0-9_.-]+/g, file => '"$PLUGIN_ROOT/' + file + '"');
     const child = spawn('/bin/sh', ['-c', 'exec ' + command], {
-      cwd, env: { ...inherited(), PLUGIN_ROOT: root, SLOPSENTRAL_SCOPE_HOME: getAgentDir(),
-        // Codex exports the same pair; another host's directory must not leak in from a parent shell.
-        ...(call.data ? { PLUGIN_DATA: call.data, CLAUDE_PLUGIN_DATA: call.data } : {}),
-        ...(runtime.type === 'ready' ? { SLOPSENTRAL_PYTHON: runtime.executable } : {}) }, detached: true, stdio: ['pipe', 'pipe', 'pipe'],
+      cwd, env: { ...process.env, PLUGIN_ROOT: root, SLOPSENTRAL_SCOPE_HOME: getAgentDir(), ...(runtime.type === 'ready' ? { SLOPSENTRAL_PYTHON: runtime.executable } : {}) }, detached: true, stdio: ['pipe', 'pipe', 'pipe'],
     });
     let stdout = '', bytes = 0, failure: string | undefined;
     const stop = (reason: string) => {
@@ -127,8 +97,7 @@ export function runHook(hook: Hook, root: string, cwd: string, session: string, 
         ? { type: 'failed', reason: `HOOK_EXIT_${code ?? 'SIGNAL'}: ${hook.name}. Examine uv and the hook dependencies.` }
         : decode(stdout));
     });
-    child.stdin.end(JSON.stringify({ hook_event_name: hook.event, cwd, session_id: session, source: 'startup', stop_hook_active: false, scope_paths: scopePaths,
-      ...(call.tool ? { tool_name: call.tool.name, tool_input: call.tool.input } : {}) }));
+    child.stdin.end(JSON.stringify({ hook_event_name: hook.event, cwd, session_id: session, source: 'startup', stop_hook_active: false, scope_paths: scopePaths }));
   });
 }
 
@@ -137,22 +106,12 @@ export function register(pi: ExtensionAPI, root: string, adapter: Adapter): void
   let admission: Result = { type: 'accepted', context: '' };
   let repairState: 'available' | 'used' = 'available';
   const scopePaths = new Set<string>();
-  // PreToolUse context waits for its tool's result, because a Pi tool_call cannot add context.
-  const pending = new Map<string, string>();
-  const data = path.join(getAgentDir(), 'slopsentral-hook-data', adapter.plugin);
   registerHookControls(pi, root, adapter, () => { sessionState = { type: 'cold' }; });
-  const run = async (event: HookEvent, ctx: ExtensionContext, settings: HookSettings, tool?: ToolCall): Promise<Result> => {
+  const run = async (event: HookEvent, ctx: ExtensionContext, settings: HookSettings): Promise<Result> => {
     if (settings.type === 'failed') return settings;
     const context: string[] = [];
-    for (const hook of adapter.hooks.filter(h => h.event === event && active(settings, adapter.plugin + '/' + h.name, h.activation)
-      && (tool === undefined || matches(h, tool.name)))) {
-      const result = await runHook(hook, root, ctx.cwd, ctx.sessionManager.getSessionId(), ctx.signal, [...scopePaths].sort(), { data, tool });
-      // A hook the user turned on fails closed. A hook running on its declared default reports
-      // its failure instead, so an unavailable runtime cannot stop a session nobody configured.
-      if (result.type === 'failed' && !settings.enabled.has(adapter.plugin + '/' + hook.name)) {
-        context.push(`Slopsentral ${adapter.plugin}: ${result.reason}`);
-        continue;
-      }
+    for (const hook of adapter.hooks.filter(h => h.event === event && settings.enabled.has(adapter.plugin + '/' + h.name))) {
+      const result = await runHook(hook, root, ctx.cwd, ctx.sessionManager.getSessionId(), ctx.signal, [...scopePaths].sort());
       if (result.type !== 'accepted') return result;
       if (result.context) context.push(result.context);
     }
@@ -168,7 +127,7 @@ export function register(pi: ExtensionAPI, root: string, adapter: Adapter): void
     if (event.messageType === 'user') scopePaths.clear();
     repairState = 'available';
     const settings = readHookSettings();
-    const revision = settings.type === 'ready' ? JSON.stringify([[...settings.enabled].sort(), [...settings.disabled].sort()]) : '';
+    const revision = settings.type === 'ready' ? JSON.stringify([...settings.enabled].sort()) : '';
     admission = settings.type === 'failed' ? settings : sessionState.type === 'ready' && sessionState.revision === revision
       ? { type: 'accepted', context: sessionState.context }
       : await run('SessionStart', ctx, settings);
@@ -188,22 +147,12 @@ export function register(pi: ExtensionAPI, root: string, adapter: Adapter): void
     if (admission.type !== 'accepted') context.push(`Slopsentral ${adapter.plugin}: ${admission.reason}`);
     return { systemPrompt: event.systemPrompt + '\n\n' + context.filter(Boolean).join('\n\n') };
   });
-  pi.on('tool_call', async (event, ctx) => {
+  pi.on('tool_call', () => {
     const settings = readHookSettings();
     if (settings.type === 'failed') return { block: true, reason: settings.reason };
-    if (admission.type !== 'accepted') return { block: true, reason: admission.reason };
-    const result = await run('PreToolUse', ctx, settings, { name: toolName(event.toolName), input: event.input });
-    switch (result.type) {
-      case 'blocked': return { block: true, reason: `Slopsentral ${adapter.plugin}: ${result.reason}` };
-      // An advisory hook that fails does not stop the tool; its reason follows the result.
-      case 'failed': pending.set(event.toolCallId, `Slopsentral ${adapter.plugin}: ${result.reason}`); return undefined;
-      case 'accepted': if (result.context) pending.set(event.toolCallId, result.context); return undefined;
-    }
+    return admission.type !== 'accepted' ? { block: true, reason: admission.reason } : undefined;
   });
   pi.on('tool_result', (event, ctx) => {
-    const context = pending.get(event.toolCallId);
-    pending.delete(event.toolCallId);
-    const content = context === undefined ? undefined : [...event.content, { type: 'text' as const, text: context }];
     // Scope evidence only: no subprocess per tool and no parsing shell commands.
     // Failed writes are still detected by the canonical Git snapshot at settlement.
     if (!event.isError && ['read', 'edit', 'write'].includes(event.toolName)
@@ -211,7 +160,6 @@ export function register(pi: ExtensionAPI, root: string, adapter: Adapter): void
       const file = event.input.path.startsWith('~/') ? path.join(os.homedir(), event.input.path.slice(2)) : event.input.path;
       scopePaths.add(path.resolve(ctx.cwd, file));
     }
-    return content === undefined ? undefined : { content };
   });
   pi.on('agent_before_settle', async (event, ctx) => {
     if (event.outcome !== 'completed') return;

@@ -40,7 +40,7 @@ test('rejects duplicate identities in the standalone marketplace', t => {
 });
 
 test('accepts cross-plugin reuse through a hook dependency', t => {
-  checks(t, edit => edit('source/hooks/source-graph-valid.hook.json', hook => {
+  checks(t, edit => edit('source/hooks/required-skill-read.hook.json', hook => {
     hook.dependsOn = [{ type: 'SKILL', name: 'manage-json-schemas', path: 'skills/manage-json-schemas', source: { type: 'LOCAL_SOURCE', path: './' } }];
   }));
 });
