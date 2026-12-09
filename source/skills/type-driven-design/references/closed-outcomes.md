@@ -11,10 +11,16 @@ path, conflict key, retryability, or source cause. Reserve exceptions, panics,
 and traps for defects, violated internal assertions, resource exhaustion, or an
 established platform contract.
 
-When an external system has an open universe, translate known values into the
-closed local model and preserve one explicit unexpected-external case for
-diagnostics. Do not add a catch-all branch to an otherwise closed internal
-family.
+Derive accepted external tags from the local cases. Return a named failure for
+an unknown tag at ingress. Convert platform nulls to named outcomes there too.
+Map every closed case explicitly. Avoid catch-all branches and partial lookups.
+
+For example, a booking lookup can return `Found(Booking)`, `Missing`,
+`Denied(AccessFailure)`, or `TimedOut(Timeout)`. Only `Found` supplies a
+booking. A display operation can map it to a summary while preserving the
+other three cases. If the caller has its own failure family, give each inner
+failure a distinct outer case that retains the inner value. Render a message
+only at the output edge.
 
 Reject free-form tags, tag-plus-optional-field records, message parsing,
 universal exception handling, and nullable values with several undocumented

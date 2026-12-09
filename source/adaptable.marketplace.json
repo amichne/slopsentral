@@ -230,6 +230,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/type-driven-design",
+      "name": "type-driven-design"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/semantic-ratchet",
       "name": "semantic-ratchet"
     },

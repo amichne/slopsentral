@@ -14,8 +14,8 @@ Add the language or platform specialty for the implementation in scope.
 Use Repository Knowledge for substantial knowledge or documentation work.
 The [installation catalog](../source/INSTALLATION.md) lists current names and composition.
 
-No plugin injects always-on policy. Task-selected skills own their procedures and references,
-and the host loads a skill only when its trigger applies.
+The Software Engineering context hook supplies agent conduct and type-driven design principles.
+The [Type-Driven Design skill](../source/skills/type-driven-design/SKILL.md) applies those principles when you design, change, or review code in any language.
 
 ## Use The Standard
 
@@ -27,6 +27,11 @@ Choose reuse, extension, a new owner, or investigation from that evidence.
 Use [Directory Design](../source/skills/directory-design/SKILL.md) when several distinctions describe the same files.
 Compare the branches a reader must visit for the same tasks under each proposed order.
 
+Start by looking for runtime checks the input type could remove.
+For example, a label printer that accepts only shipments with a destination can use that destination directly.
+When several alternatives remain, give one pure function the decision.
+Add a case in a compiler fixture and check that the incomplete function fails to compile.
+
 Use [Semantic Ratchet](../source/skills/semantic-ratchet/SKILL.md) when later consumers need facts that an earlier operation establishes.
 Parse input once into constrained values or closed failures.
 Make consumer contracts accept those values. Keep unchecked construction under the invariant owner.
@@ -34,7 +39,6 @@ Make consumer contracts accept those values. Keep unchecked construction under t
 Give sequencing, cancellation, state transitions, and completion one coordinator when they belong to one operation.
 Keep domain decisions deterministic. Pass effect results through explicit adapters.
 Preserve expected failure identities and unknown failures.
-Semantic Ratchet, TDD, and Python Tooling define these rules in detail.
 
 ## Keep the explanation with the software
 

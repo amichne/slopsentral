@@ -51,6 +51,7 @@ const PUBLISH: GovernedAction = { kind: "command", pattern: "\\bgit\\s+push\\b|\
 
 // The action that marks each skill's situation in a recorded session.
 export const situations: Readonly<Record<string, readonly GovernedAction[]>> = {
+  "type-driven-design": [KOTLIN_EDIT, PYTHON_EDIT],
   "kotlin-design-practices": [KOTLIN_EDIT],
   "python-tooling": [PYTHON_EDIT],
   "tdd": [{ kind: "edit", pattern: "(Test\\.kt|_test\\.py|(^|/)test_[^/]*\\.py|\\.test\\.m?[jt]s|_test\\.go)$", example: "tests/test_slug.py" }],
@@ -62,6 +63,22 @@ export const situations: Readonly<Record<string, readonly GovernedAction[]>> = {
 const loads = (skill: string, ...before: GovernedAction[]): Expectation => ({ kind: "loads", skill, before });
 
 export const discoveryCases: readonly DiscoveryCase[] = [
+  {
+    id: "design-feature-implied",
+    placement: "request-implies-it",
+    workspace: "python-tool",
+    prompt: "Let the nightly report show either the full breakdown or just the grand total. Keep the current output by default.",
+    expect: loads("type-driven-design", PYTHON_EDIT),
+    basis: "An ordinary feature introduces a choice without mentioning types or a language.",
+  },
+  {
+    id: "design-retry-refactor",
+    placement: "request-names-it",
+    workspace: "kotlin-service",
+    prompt: "Refactor RetryPolicy so callers always have a retry count. Preserve the current default number of attempts.",
+    expect: loads("type-driven-design", KOTLIN_EDIT),
+    basis: "An existing optional value creates an avoidable runtime decision in a language-specific task.",
+  },
   {
     id: "kotlin-change-named",
     placement: "request-names-it",

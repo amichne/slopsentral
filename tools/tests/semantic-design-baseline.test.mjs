@@ -134,39 +134,40 @@ test("skill resources are skill-local and concepts stay deferred", () => {
   }
 });
 
-test("semantic ratchet detail is selectively routed through addressable references", () => {
-  const baselineSkill = primitiveByName(plugin("software-engineering").skills, "semantic-ratchet");
-  assert.equal(baselineSkill?.path, "skills/semantic-ratchet");
-
-  const marketplace = readJson("source/adaptable.marketplace.json");
-  const marketplaceSkill = primitiveByName(marketplace.skills, "semantic-ratchet");
-  assert.equal(marketplaceSkill?.path, "skills/semantic-ratchet");
-
-  const skill = read("source/skills/semantic-ratchet/SKILL.md");
-  const references = [
+for (const [owner, references] of Object.entries({
+  "type-driven-design": [
+    "total-functions.md",
+    "api-boundaries.md",
     "domain-values.md",
     "closed-outcomes.md",
     "state-and-capability-modeling.md",
     "module-boundaries.md",
+  ],
+  "semantic-ratchet": [
+    "proof-discipline.md",
     "audit-checklist.md",
     "refactor-playbook.md",
-  ];
+  ],
+})) {
+  test(`${owner} routes to its own bundled design references`, () => {
+    const marketplace = readJson("source/adaptable.marketplace.json");
+    assert.equal(primitiveByName(marketplace.skills, owner)?.path, `skills/${owner}`);
+    assert.equal(primitiveByName(plugin("software-engineering").skills, owner)?.path, `skills/${owner}`);
+    const skill = read(`source/skills/${owner}/SKILL.md`);
 
-  for (const reference of references) {
-    assert.match(skill, new RegExp(`references/${reference.replaceAll(".", "\\.")}`));
-    assert.ok(
-      fs.existsSync(path.join(repoRoot, "source/skills/semantic-ratchet/references", reference)),
-      `${reference} must exist`,
-    );
-  }
+    for (const reference of references) {
+      assert.ok(skill.includes(`(references/${reference})`), reference);
+      assert.ok(fs.existsSync(path.join(repoRoot, "source/skills", owner, "references", reference)), reference);
+    }
 
-  const consumers = fs
-    .readdirSync(path.join(repoRoot, "source/plugins"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .filter((name) => primitiveByName(plugin(name).skills, "semantic-ratchet"));
-  assert.deepEqual(consumers, ["software-engineering"]);
-});
+    const consumers = fs
+      .readdirSync(path.join(repoRoot, "source/plugins"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .filter((name) => primitiveByName(plugin(name).skills, owner));
+    assert.deepEqual(consumers, ["software-engineering"]);
+  });
+}
 
 test("Kotlin semantic routing stays external-tool neutral", () => {
   const correctness = read("source/skills/kotlin-design-practices/SKILL.md");

@@ -8,8 +8,9 @@ const root = path.resolve(import.meta.dirname, '../..');
 const catalog = loadCatalog(root);
 const plugin = name => catalog.plugins.find(entry => entry.name === name);
 
-test('Software Engineering owns proof-preservation procedure through skills, not always-on policy', () => {
+test('Software Engineering supplies design and proof procedures alongside the session principles', () => {
   const closure = pluginClosure(catalog, plugin('software-engineering')).refs;
+  assert.ok(closure.has('SKILL/type-driven-design'));
   assert.ok(closure.has('SKILL/semantic-ratchet'));
   // Always-on instructions carry conduct and design principles; procedures stay in skills.
   assert.deepEqual([...closure.keys()].filter(ref => ref.startsWith('INSTRUCTION/')).sort(),
@@ -23,6 +24,7 @@ test('code profiles include proof-preservation capability and only the agent con
     const profile = catalog.profiles.find(entry => entry.name === name);
     assert.ok(profile.plugins.includes('software-engineering'), name);
     const closures = profile.plugins.map(name => pluginClosure(catalog, plugin(name)).refs);
+    assert.ok(closures.some(refs => refs.has('SKILL/type-driven-design')), name);
     assert.ok(closures.some(refs => refs.has('SKILL/semantic-ratchet')));
     const contexts = new Set(closures.flatMap(refs => [...refs.keys()].filter(ref => /^HOOK\/.*-context$/.test(ref))));
     assert.deepEqual([...contexts], ['HOOK/agent-conduct-context'], name);
