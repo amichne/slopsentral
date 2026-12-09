@@ -112,6 +112,7 @@
     {
       "id": "evaluations",
       "sources": [
+        "promptfooconfig.ts",
         "source/evals/",
         "tools/promptfoo/",
         "bin/slopsentral",
