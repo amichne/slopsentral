@@ -12,41 +12,21 @@ The compiler retains established obligations across edits, callers, and sessions
 Reasoning then concerns the unmet requirement, rather than reconstructing a fact
 from a previous guard, naming convention, comment, or remembered call order.
 
-## Choose A Representation That Carries The Proof
+## Check the proof at the consumer
 
-Prefer constructive representations. A non-empty collection can store a required
-head and a tail. A finite domain can be an enum. A closed family can give each
-case exactly its legal data. A transition can accept only the source-state type.
-Adding a case must expose incomplete consumers through exhaustive handling.
+Use `type-driven-design` to choose the shape of a value or operation.
+Then trace the successful result through each call. Ask whether two
+values can share the same type while only one satisfies the consumer's
+precondition. Try constructing the other value through the public API.
 
-An opaque type with a parser is useful when the language cannot express the
-invariant structurally. Its guarantee depends on construction and mutation being
-controlled. A type alias adds no barrier; a wrapper with an unchecked constructor
-only changes the name; exposing a raw value to application consumers discards
-the proof they need. Put operations with the invariant owner so callers can use
-the stronger representation directly.
+For a non-empty collection, inspect whether the first element is available
+directly. For a permission, check which resource and action it covers. For
+a protocol transition, try supplying the wrong source state. Inspect any
+copy, mutable alias, or round trip through storage that could break the
+invariant after construction.
 
-Preserve every consequential non-local fact. Tiny function-local observations
-that never leave their reasoning context need no invented domain vocabulary.
-This allowance does not permit primitive domain contracts or repeated checks
-across application layers.
-
-## Contract Before Implementation
-
-Define the legal states, source and destination of each transition, required
-facts, and closed expected outcomes before choosing operations. Required facts
-belong in their owning case. Do not encode a family as a tag plus optional fields
-or encode a failure through a nullable result, Boolean, arbitrary text, or exception.
-
-Untrusted transport primitives enter an explicit parser or schema boundary.
-Success materializes the required knowledge. Failure identifies a supported
-condition and the data necessary to handle it. Unknown external behavior has
-an explicit boundary outcome and cannot manufacture a success value.
-
-Pure application decisions operate on the stronger model. I/O, mutation, clocks,
-and process execution remain explicit capabilities. Serialize to primitives at
-the adapter that owns the transport; preserve the domain contract on both sides
-of that adapter.
+Keep a fact local when no later operation depends on it. When it crosses
+a boundary, make that consumer require the value that carries the fact.
 
 ## Proof Has A Scope
 
