@@ -1,5 +1,8 @@
 # Type-Driven Design
 
+When available, use the `type-driven-design` skill before designing, writing,
+or reviewing code. Add language-specific skills for the implementation.
+
 Apply these rules to all code you write or review, in any language. When code
 you change already violates one, bring the changed path into compliance and
 name the violations that remain outside it.
@@ -25,6 +28,9 @@ name the violations that remain outside it.
 
 ## Verify at the edges
 
+- Eliminate avoidable runtime checks through construction and stronger inputs.
+  For a decision over a closed type, use one compiler-checked exhaustive
+  function. A test for one variant can silently admit a future case.
 - Do runtime verification only at boundaries, with one consistent parse pattern
   per kind of input. Interior code receives parsed values and never validates
   them again.

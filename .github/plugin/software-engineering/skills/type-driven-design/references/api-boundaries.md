@@ -28,15 +28,13 @@ ordering, lifetime, cancellation, and escape behavior when those affect the
 contract. Test that a rejected precondition never calls the effect. A function
 type alone does not establish purity; language enforcement varies.
 
-For each documented exception from an external API, identify the invariant that
-could not be established. Translate that exception at the narrow adapter into
-a closed outcome. Separate absence, denied access, timeout, malformed input,
-and stale evidence when callers can act differently. Do not broadly catch bugs,
-interruptions, or cancellation. Unknown outcomes fail closed. Never recover by
-manufacturing a stronger value or reporting a skipped check as successful proof.
+Isolate each operation that can throw in a boundary function. Catch only the
+specific expected exceptions from that operation. Translate each into an owned
+failure with its evidence. Let defects, interruption, and cancellation propagate.
+Never manufacture a stronger value when an operation fails.
 
-This process synthesizes the repository's Kotlin API Surface Design ownership,
-domain-value, and higher-order practices. Kotlin retains its value-class, sealed
-hierarchy and interop details. Python Tooling supplies strict
-union checking and runtime boundary checks without claiming compiler-enforced
-private constructors or purity.
+For example, let `reserve(AvailableRoom, GuestId)` produce a reservation or
+a conflict. Pass the successful reservation to the storage adapter with a
+success-only operation such as `flatMap`. A conflict skips storage. A write
+failure remains distinguishable from a conflict. Verify both paths and the
+order of effects.

@@ -37,6 +37,7 @@ Design proof-preserving boundaries and implement, verify, and deliver software w
 - `python-tooling`: `skills/python-tooling` (source: `source/skills/python-tooling`)
 - `semantic-ratchet`: `skills/semantic-ratchet` (source: `source/skills/semantic-ratchet`)
 - `tdd`: `skills/tdd` (source: `source/skills/tdd`)
+- `type-driven-design`: `skills/type-driven-design` (source: `source/skills/type-driven-design`)
 
 ## Hook Primitives
 
