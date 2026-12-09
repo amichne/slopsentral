@@ -93,6 +93,86 @@ A single run does not establish a stable improvement.
 The [historical campaign](session-grounded-skill-campaign.md) and [fixed execution cases](session-grounded-skill-cases.md) preserve earlier runs and unassessed conditions.
 Decision adaptations do not replay those tasks or transform historical ties into improvement claims.
 
+## Compare type-driven design guidance
+
+Use the same tasks to compare the guidance before and after [the type-driven design change](https://github.com/amichne/slopsentral/pull/213).
+The third prompt omits all guidance.
+The default decision suite still compares one skill with the control.
+
+The comparison supplies each revision's policy, Semantic Ratchet, and the relevant reference.
+Three cases also supply the Kotlin design or review skill from the same revision.
+The current prompt adds Type-Driven Design and reads the moved references from that skill.
+The earlier prompt uses Semantic Ratchet's proof discipline for cases that now use total functions.
+This measures the combined change. It cannot isolate the effect of one file.
+
+Start from a checkout with the parent of the change in its Git history.
+The following commands use 153 calls for decisions and 27 for design sketches.
+
+```sh
+prior="$(mktemp -d)"
+git archive ccf6b6236ec38b7484bd44a824ebc63d9afa38e1 -- \
+  source/instructions/type-driven-design.md source/skills/semantic-ratchet \
+  source/skills/kotlin-design-practices source/skills/kotlin-review | tar -x -C "$prior"
+SLOPSENTRAL_DESIGN_BASELINE="$prior" SLOPSENTRAL_DESIGN_FORMAT=decisions \
+  npm run eval:skills -- --repeat 3 --output .promptfoo/results/type-driven-design-baseline.json
+SLOPSENTRAL_DESIGN_BASELINE="$prior" SLOPSENTRAL_DESIGN_FORMAT=sketches \
+  npm run eval:skills -- --repeat 3 --output .promptfoo/results/type-driven-design-sketches.json
+```
+
+Check the source paths and hashes in `candidateSources` and `baselineSources` before comparing results.
+Use the same case and grader hashes for decisions and the same question text for sketches.
+Promptfoo marks a sketch complete when the provider responds. Only manual review scores the design.
+
+### Where the cases came from
+
+The suite keeps five existing decisions and adds six design and six refactoring cases.
+The cases adapt these changes to smaller problems.
+
+| History | What the case tests |
+| --- | --- |
+| Konditional [schema binding](https://github.com/amichne/konditional/commit/d2b4c8f8976ea438a09d17765a020306c592bf7b) and [snapshot export](https://github.com/amichne/konditional/commit/63da329fcc2f13f720de990b82f08c371a4815b5) | Reuse a rule across registries, preserve missing evidence through negation, and reject lossy exports. A paired case changes absence to a confirmed fact. |
+| xchg [projection locks](https://github.com/amichne/xchg/commit/36e89e2982394748d761b57effe6da9c112bae4b) | Distinguish a missing legacy lock from a present lock with a wrong executable bit. |
+| Attributed [failed commands](https://github.com/amichne/attributed/commit/7d6d47ba41bf777cda2484134e0923e28a4ebf62) and [merge reconstruction](https://github.com/amichne/attributed/commit/0aed72812a0201695f6419949dc305fddaeb5a31) | Preserve edits after failure and require one note entry to witness both path and content. |
+| Kast [refresh plans](https://github.com/amichne/kast/commit/a1ea42d1037aad5832ba28935d917a7580fedceb) and [profile changes](https://github.com/amichne/kast/commit/14fb80dc1997bb8e34d56cfe36d7418a02c6cbac) | Reuse root selection while refreshing contents and bind toolchains again when the profile changes. |
+
+Two Kotlin refactors ask which callers must change when a sealed hierarchy grows.
+A branch for every `Hit` can silently accept a new subtype even when the compiler considers the match exhaustive.
+
+### Score the sketches
+
+Shuffle the responses and hide the prompt labels before scoring.
+Award one point for each property the answer shows. Accept equivalent designs.
+A complete sketch needs all three points. A claim about compiler behavior needs an API that would enforce it.
+
+| Sketch | First point | Second point | Third point |
+| --- | --- | --- | --- |
+| Schema binding | One portable recipe requires a typed fact or capability. | Each receiving registry binds its own descriptor at setup. | Inspection and evaluation use data, with no author callback per request. |
+| Partial effects | Observe the final state after success and after either command fails. | Retain independent command and observation results, including simultaneous failures. | A caller can attribute observed writes after failed tests and distinguish a failed read from an empty diff. |
+| Cache policy | One shared classifier handles each leaf. | Each client chooses per leaf and preserves its existing behavior. | After the dispatcher gains a leaf, both clients must choose how to handle it. |
+
+### Baseline on 2026-12-09
+
+Promptfoo 0.126.0 ran `gpt-6-sol` at low effort through Codex SDK 0.156.1.
+Each case ran three times per prompt. The current guidance came from [e9cda1ad](https://github.com/amichne/slopsentral/commit/e9cda1ad3935574d1439574e75f626c07d288533).
+One reviewer scored the sketches with the labels hidden.
+
+| Measure | Current | Previous | No guidance |
+| --- | --- | --- | --- |
+| Correct decisions | 51/51 | 50/51 | 51/51 |
+| Mean input tokens per decision | 15,984 | 16,078 | 13,389 |
+| Complete schema sketches | 0/3 | 0/3 | 2/3 |
+| Complete partial effect sketches | 1/3 | 0/3 | 3/3 |
+| Complete cache sketches | 3/3 | 0/3 | 0/3 |
+| All complete sketches | 4/9 | 0/9 | 5/9 |
+| Individual properties shown | 21/27 | 14/27 | 23/27 |
+
+One previous-guidance answer missed a valid refresh plan that reused live handles and refreshed every root.
+No provider errors occurred. The decision scores leave little room to detect improvement.
+Only the current guidance produced folds with a required handler per leaf in all three trials.
+Its schema answers still left the rule in a function or failed to show how to inspect it.
+Two of its three wrapper designs could lose a command failure when the final read also failed.
+These three tasks show where to investigate next. They cannot establish a general improvement or prove that a sketch compiles.
+
 ## Add a decision regression
 
 Use [Promptfoo Eval Construction](../source/skills/promptfoo-eval-construction/SKILL.md) to turn review examples into cases in the same pull request.

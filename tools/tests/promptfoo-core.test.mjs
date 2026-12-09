@@ -64,6 +64,80 @@ test("live configuration renders source skills, hides the oracle, and carries co
   }
 });
 
+test("the design comparison changes only the supplied guidance and keeps the same oracle", () => {
+  const runtime = { codexHome: "/isolated/codex", workspace: "/isolated/workspace" };
+  const paired = createConfig(runtime);
+  const comparison = createConfig(runtime, {
+    kind: "design-comparison",
+    readBaseline: (path) => {
+      assert.ok(!path.includes("skills/type-driven-design/"), path);
+      return `previous guidance from ${path}`;
+    },
+  });
+  assert.deepEqual(comparison.prompts.map(p => p.raw), ["{{task}}", "{{baselineTask}}", "{{controlTask}}"]);
+  assert.deepEqual(comparison.providers, paired.providers);
+  const design = cases.filter(item => item.skill === "type-driven-design");
+  assert.ok(design.length > 0);
+  assert.deepEqual(comparison.tests.map(row => row.metadata.caseId), design.map(item => item.id));
+  for (const [index, row] of comparison.tests.entries()) {
+    const item = design[index];
+    const { task, baselineTask, controlTask } = row.vars;
+    assert.ok(task.includes("name: type-driven-design"));
+    assert.ok(task.includes("name: semantic-ratchet"));
+    assert.ok(!task.includes("previous guidance from"));
+    assert.ok(baselineTask.includes("previous guidance from source/instructions/type-driven-design.md"));
+    assert.ok(baselineTask.includes("previous guidance from source/skills/semantic-ratchet/SKILL.md"));
+    for (const [key, sources] of [["task", row.metadata.candidateSources], ["baselineTask", row.metadata.baselineSources]]) {
+      for (const { path, sha256 } of sources) {
+        const text = key === "task" ? readFileSync(new URL(`../../${path}`, import.meta.url), "utf8") : `previous guidance from ${path}`;
+        assert.ok(row.vars[key].includes(text));
+        assert.equal(sha256, `sha256:${createHash("sha256").update(text).digest("hex")}`);
+      }
+      if (item.designContext) assert.ok(sources.some(file => file.path === `source/skills/${item.designContext}/SKILL.md`));
+    }
+    if (item.references?.includes("references/total-functions.md")) {
+      assert.ok(baselineTask.includes("previous guidance from source/skills/semantic-ratchet/references/proof-discipline.md"));
+    }
+    assert.equal(controlTask, renderTask(item, "No skill instructions are supplied. Use your usual engineering judgment."));
+    for (const prompt of [task, baselineTask, controlTask]) {
+      assert.equal(prompt.split("<case>")[1], controlTask.split("<case>")[1]);
+      assert.ok(!prompt.includes(item.rationale));
+    }
+    for (const key of ["task", "baselineTask", "controlTask"]) {
+      assert.equal(row.metadata[`${key}Sha256`], `sha256:${createHash("sha256").update(row.vars[key]).digest("hex")}`);
+    }
+    const grade = row.assert[0].value;
+    assert.equal(grade(JSON.stringify({ selected: item.expected, reason: explanation })).pass, true);
+    assert.equal(grade(JSON.stringify({ selected: item.expected.slice(1), reason: explanation })).pass, false);
+  }
+});
+
+test("open designs reuse each comparison's guidance without choices or automatic grades", () => {
+  const runtime = { codexHome: "/isolated/codex", workspace: "/isolated/workspace" };
+  const readBaseline = path => `previous guidance from ${path}`;
+  const decisions = createConfig(runtime, { kind: "design-comparison", readBaseline });
+  const sketches = createConfig(runtime, { kind: "design-sketches", readBaseline });
+  assert.deepEqual(sketches.prompts, decisions.prompts);
+  assert.deepEqual(sketches.providers, decisions.providers);
+  assert.deepEqual(sketches.tests.map(row => row.metadata.caseId), [
+    "design-schema-binding", "design-partial-effects", "refactor-fold-evolution",
+  ]);
+  for (const row of sketches.tests) {
+    const decision = decisions.tests.find(d => d.metadata.caseId === row.metadata.caseId);
+    assert.equal(row.metadata.evidenceKind, "manual-design-sketch");
+    assert.equal(row.assert, undefined);
+    const question = row.vars.controlTask.split("</skill>")[1];
+    assert.ok(question.length > 100);
+    for (const [key, prompt] of Object.entries(row.vars)) {
+      assert.ok(!prompt.includes("<case>"));
+      assert.equal(prompt.split("</skill>")[1], question);
+      const guidance = task => task.split("<skill>")[1].split("</skill>")[0];
+      assert.equal(guidance(prompt), guidance(decision.vars[key]));
+      assert.equal(row.metadata.digests[key], `sha256:${createHash("sha256").update(prompt).digest("hex")}`);
+    }
+  }
+});
+
 test("runtime reuses only the login and removes its temporary files", () => {
   const source = mkdtempSync(join(tmpdir(), "promptfoo-auth-control-"));
   const authPath = join(source, "auth.json");

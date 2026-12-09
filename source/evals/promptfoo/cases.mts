@@ -26,6 +26,7 @@ export interface DecisionCase {
   readonly id: string;
   readonly skill: Skill;
   readonly references?: readonly string[];
+  readonly designContext?: "kotlin-design-practices" | "kotlin-review";
   readonly scenario: string;
   readonly choices: Readonly<Record<string, string>>;
   readonly expected: readonly string[];
@@ -76,6 +77,39 @@ function archiveCase(
 const stale = "Select every edit that restores stale output compared with a fresh cache-disabled execution.";
 const waste = "Select every edit that executes the task but produces byte-identical output to the seed.";
 const defects = "Flag every edit that either restores stale bytes or executes despite byte-identical output.";
+
+// Project history motivates the constraints. The benchmark guide links the source commits.
+const ruleInput = "A rule excludes iOS. For a declared platform, iOS fails and Android passes. A fact lookup returns Present(platform) or Absent. The engine explains exclusions and missing data separately. Choose the internal result of negation";
+const negateChoices = {
+  A: "Negate matches(lookup) after the lookup has mapped absence to a failed match.",
+  B: "Map negation over the comparison inside Present and carry Absent forward as MissingEvidence.",
+  C: "Map absence to a failed match after the negation and return only the final match bit.",
+  D: "Treat the lookup as a pair of disjoint cases and return a named match for a known absence.",
+};
+const receipt = "A package reader accepts old archives with no lock. A verifier requires a lock. When present, the lock covers the exact file set, byte digests and executable bits. Producer identity is outside this contract.";
+const receiptChoices = {
+  A: "Both operations return a verified artifact.",
+  B: "The reader returns an unverified legacy artifact. Verification returns MissingLock.",
+  C: "Both operations report a mismatch. Neither can issue a verified artifact.",
+  D: "The reader returns an unverified legacy artifact. Verification returns a mismatch.",
+};
+const cacheReview = "In Kotlin, a sealed Read has a sealed child Hit with Fresh and Stale leaves, plus a sibling Miss. A renderer uses when(read) with is Hit and Miss. A retry policy names Fresh, Stale and Miss separately, with no else. Both compile. A new Hit subtype, Offline, requires its own display and retry decisions.";
+
+// Use the matching decision only to select guidance. Keep scoring criteria out of the prompt.
+export const designSketches = [
+  {
+    caseId: "design-schema-binding",
+    question: "Two Kotlin services use the same named region fact. A rule written once should work in both services. They use identical wire keys and values, but a descriptor belongs to its declaring registry instance. A registry has a stable lifetime. Today each request calls the author's lambda and we cannot explain a rule until it fires. Design a replacement API. Show one declaration and what runs on each request.",
+  },
+  {
+    caseId: "design-partial-effects",
+    question: "Our tool wrapper takes a snapshot, runs a formatter followed by a test command, and records edits on success. When tests fail, the attribution report misses real edits. Reading the final snapshot can itself fail. Refactor the wrapper so a caller can decide what happened. Show the contract and how a caller uses it.",
+  },
+  {
+    caseId: "refactor-fold-evolution",
+    question: "Two Kotlin clients render and retry cache reads differently. Both classify Read as Hit or Miss. Hit is sealed and contains Fresh and Stale. The display client currently treats both hits alike, the retry client distinguishes them. A new Hit subtype may need a different answer from each client. Refactor away the repeated classification while keeping client policy local. Sketch the API and both clients.",
+  },
+] as const;
 
 // The oracle stays outside the rendered prompt. Change a case ID when its meaning changes.
 export const cases: readonly DecisionCase[] = [
@@ -416,6 +450,157 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["A", "C"],
     rationale: "The wire remains open. An exhaustive internal transformation preserves absence and each distinct failure within the requested review scope.",
+  },
+  {
+    id: "design-schema-binding",
+    skill: "type-driven-design",
+    designContext: "kotlin-design-practices",
+    references: ["references/api-boundaries.md"],
+    scenario: "Two Kotlin tenants implement HasZone. They expose equal wire keys and enum values, but each fact descriptor belongs to one tenant instance. A reusable rule must accept either tenant, support inspection before requests arrive and never run author code during evaluation. Choose every compatible step.",
+    choices: {
+      A: "Share the first bound expression by schema class. Resolve matching wire keys against each incoming context.",
+      B: "Store an unbound HasZone receiver function producing an expression. Apply it once per tenant declaration.",
+      C: "Use a sealed expression tree. Intern bound nodes across tenants whenever the serialized trees compare equal.",
+      D: "Share the portable expression specification, but bind its fact references against each receiving schema before serving requests.",
+    },
+    expected: ["B", "D"],
+    rationale: "A reusable recipe and an unbound specification can both travel. Wire equality cannot establish which instance owns an already bound descriptor.",
+  },
+  {
+    id: "design-negation-unobserved",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: `${ruleInput} when Absent means the platform was never observed and only an observed alternative qualifies.`,
+    choices: negateChoices,
+    expected: ["B"],
+    rationale: "Not observing iOS supplies no positive evidence of a different platform. Absence must survive for the explanation.",
+  },
+  {
+    id: "design-negation-confirmed",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: `${ruleInput} when Absent certifies that the device has no platform. Such devices qualify and must be explained as a match on known absence.`,
+    choices: negateChoices,
+    expected: ["D"],
+    rationale: "Confirmed absence has domain meaning here. A bare true bit loses the reason, and classifying absence as missing would discard positive evidence.",
+  },
+  {
+    id: "design-lock-legacy",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: `${receipt} An otherwise valid archive contains an executable and no lock. Pick the pair of public outcomes.`,
+    choices: receiptChoices,
+    expected: ["B"],
+    rationale: "Admission as legacy data grants no evidence of verification. The verifier has a separate missing-input outcome.",
+  },
+  {
+    id: "design-lock-mode-drift",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: `${receipt} A lock lists every current path and all digests match. A script recorded as ordinary data is executable in the archive. Pick the pair of public outcomes.`,
+    choices: receiptChoices,
+    expected: ["C"],
+    rationale: "The lock exists and its mode claim is false. Legacy admission applies only to absence.",
+  },
+  {
+    id: "design-partial-effects",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: "A tool edits a file and then runs tests. The tool may fail after writing. A before-image exists. On either terminal event, reading the after-image can succeed or fail independently. Exit records success or the specific process failure. The caller needs the process outcome and either the observed difference or the read failure. Pick every representation that admits exactly those possibilities.",
+    choices: {
+      A: "A pair of Exit and Observation, where Observation is Compared(Diff) or Unreadable(ReadFailure). A diff may be empty.",
+      B: "Completed(Diff), Failed(ExitFailure), or Unreadable(Exit, ReadFailure). A diff may be empty.",
+      C: "Completed(Observation) or Failed(ExitFailure, Observation), with Comparison and ReadFailure as the observation alternatives.",
+      D: "Changed(Exit, NonEmptyDiff), Unchanged(Exit) or Unreadable(ReadFailure).",
+    },
+    expected: ["A", "C"],
+    rationale: "The independent product and its distributed sum preserve the same information. The other encodings lose observed writes or the exit on a failed read.",
+  },
+  {
+    id: "refactor-flat-snapshot",
+    skill: "type-driven-design",
+    references: ["references/module-boundaries.md"],
+    scenario: "A serializer replaces a rule tree with a flat record. The record represents a conjunction, with at most one slot per dimension. Round trips must preserve every condition occurrence, although the order of distinct dimensions is immaterial. Pick every tree the exporter can admit unchanged in meaning and multiplicity.",
+    choices: {
+      A: "Any(Platform(iOS), Country(CA)), both leaves individually supported.",
+      B: "All(Country(CA), Platform(iOS)), with platform first on the wire.",
+      C: "All(Platform(iOS), Platform(iOS)), with the same canonical predicate twice.",
+      D: "All(Platform(iOS), Custom(checkAccount)), with a known true result for the current account.",
+    },
+    expected: ["B"],
+    rationale: "Record order can change. Disjunction, duplicate occurrences and executable predicates have no faithful encoding in this format.",
+  },
+  {
+    id: "refactor-index-witness",
+    skill: "type-driven-design",
+    references: ["references/domain-values.md"],
+    scenario: "A mutable index suggests note N for a reconstructed file. Credit requires an immutable note recording the requested path and reconstructed blob as one entry. N records (a, X) and (b, Y). The request is (a, Y). Choose every refactor that preserves the contract for all requests.",
+    choices: {
+      A: "Accept when the index names N, N contains path a, and N contains blob Y.",
+      B: "Use the index only to find candidates. Mint a credit input from one matching entry in the note.",
+      C: "At note decode, build a private set of path/blob pairs bound to that immutable note. Use exact pair membership to create the credit input.",
+      D: "After authenticating N, join its path and blob sets independently and issue a typed credit input.",
+    },
+    expected: ["B", "C"],
+    rationale: "Separate membership loses the relationship between the fields. The note or an exact derived relation can witness the pair.",
+  },
+  {
+    id: "refactor-refresh-plan",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: "An IDE caches the set of roots to refresh. Root membership depends only on the project model, linked modules and filesystem structure. Content writes advance none of those versions. Handles can expire independently. Every read must see current contents. Pick every safe optimization that actually avoids work.",
+    choices: {
+      A: "Reuse the plan and skip refreshing when all three inputs and all handles are unchanged.",
+      B: "Refresh only the old handles when all remain valid, even if a previously absent source directory appeared.",
+      C: "Reuse the plan under unchanged inputs and valid handles, then refresh every root in the plan.",
+      D: "Memoize root selection by all three inputs and reacquire live handles on reuse, rebuilding on failed resolution. Refresh the resulting roots.",
+    },
+    expected: ["C", "D"],
+    rationale: "Root selection is reusable. The content observation remains an effect, and existing handles cannot witness newly created roots.",
+  },
+  {
+    id: "refactor-profile-reuse",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: "An IDE retains its imported model when a profile is replaced. Every module names a toolchain. The registry is keyed solely by name and fixed for the lifetime of a query session within that profile. Only a new import can register missing toolchains and start a new session. Keep reuse whenever safe, and avoid checking the registry on every query. Pick every sound design.",
+    choices: {
+      A: "At profile admission, resolve every required name in that profile. On success give queries a bound model scoped to that profile. Otherwise reimport and bind before exposure.",
+      B: "Persist a closed Imported case holding the toolchain names and a build digest. On digest equality issue a bound model in the new profile.",
+      C: "Bind one representative module per distinct required name in the new profile. Reuse only when every distinct name resolves and retain the bindings for that lifetime. Reimport on a miss.",
+      D: "Unconditionally reimport on every new profile. An imported model cannot carry evidence from another profile.",
+    },
+    expected: ["A", "C"],
+    rationale: "Evidence is profile-local but stable for that lifetime. Deduplication by registry key is legal. Unconditional reimport forfeits required safe reuse.",
+  },
+  {
+    id: "refactor-sealed-subtree",
+    skill: "type-driven-design",
+    designContext: "kotlin-review",
+    references: ["references/total-functions.md"],
+    scenario: `${cacheReview} Before adding Offline, which statements belong in a review? Pick every correct claim.`,
+    choices: {
+      A: "The renderer will stop compiling because Hit is itself sealed and the renderer lacks an else.",
+      B: "Only the retry policy will stop compiling. The renderer groups future Hit subtypes under its existing branch.",
+      C: "Splitting the renderer into explicit leaf cases can preserve the current shared output while forcing a new decision for Offline.",
+      D: "Making the renderer take a Hit instead of a Read forces the caller to distinguish each Hit subtype.",
+    },
+    expected: ["B", "C"],
+    rationale: "An exhaustive match can cover a whole subtree. Naming the leaves exposes a new sibling even when existing leaves produce the same output.",
+  },
+  {
+    id: "refactor-fold-evolution",
+    skill: "type-driven-design",
+    designContext: "kotlin-design-practices",
+    references: ["references/total-functions.md"],
+    scenario: `${cacheReview} Replace both decisions with calls to one fold. Choose every design in which adding Offline and completing the dispatcher's implementation still leaves both existing callers uncompilable until each chooses the new behavior. Assume source recompilation and no overloads.`,
+    choices: {
+      A: "Require a handler for Miss and a handler for Hit. Pass the concrete Hit to the latter.",
+      B: "Pass a closed enum of leaves to one required callback. Both callers implement that callback with an exhaustive when naming each enum constant. Extend the enum with Offline.",
+      C: "Require one callback per leaf and supply a default for Offline that forwards to Stale.",
+      D: "Require one callback per leaf, adding a mandatory Offline parameter. Each caller passes named arguments.",
+    },
+    expected: ["B", "D"],
+    rationale: "Exhaustiveness can live in the callback body or the fold signature. A shared parent handler and a default both allow the old call site to compile.",
   },
   {
     id: "ratchet-consumer-and-construction",
