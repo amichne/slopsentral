@@ -38,8 +38,8 @@ Pi's review prompts use the current session and model.
 Software Engineering keeps [agent conduct](../../source/instructions/agent-conduct.md)
 and [type-driven design](../../source/instructions/type-driven-design.md) always on;
 the other instructions load only through standalone hooks.
-Type-driven design states the design principles; skills own the procedures that
-apply them and load only when their task applies.
+The instruction states the principles. The [Type-Driven Design skill](../../source/skills/type-driven-design/SKILL.md)
+applies them to code changes and reviews, including tasks that never mention types.
 
 `source/concepts/` contains reusable semantic guidance.
 For example, [Kotlin Code Correctness](../../source/concepts/kotlin-code-correctness/core.md) describes correctness rules for Kotlin code.

@@ -1,5 +1,6 @@
 export type Skill =
   | "cli-creator"
+  | "type-driven-design"
   | "semantic-ratchet"
   | "tdd"
   | "git-change-flow"
@@ -349,6 +350,72 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["B"],
     rationale: "Usage categories are evidence of recorded consumption. Billing and counterfactual waste need their own inputs.",
+  },
+  {
+    id: "design-remove-impossible-branch",
+    skill: "type-driven-design",
+    references: ["references/total-functions.md"],
+    scenario: "Every export needs a first column. Import rejects an empty schema, then passes a list of columns to three exporters. Each exporter tests for an empty list. Pick the design that removes the avoidable runtime decision.",
+    choices: {
+      A: "Give all exporters the same helper that checks the list and throws when empty.",
+      B: "Parse into a required first column and remaining columns. Require that structure at every exporter.",
+      C: "Use an opaque wrapper with a checked constructor and expose only its list. Each exporter matches the list and asserts that empty is impossible.",
+    },
+    expected: ["B"],
+    rationale: "The required field makes the first column directly available. Both other designs still need partial access or a runtime check.",
+  },
+  {
+    id: "design-new-case-breaks-policy",
+    skill: "type-driven-design",
+    references: ["references/total-functions.md"],
+    scenario: "Three callers release funds unless a transfer is Rejected. Today the other case is Approved. UnderReview is coming. Pick every change that together makes a missed decision a build failure and keeps the release rule in one place.",
+    choices: {
+      A: "Define one pure decision over a closed transfer state with a required arm per case. Give the release operation only the eligible result.",
+      B: "Change each test to equality with Approved. Anything new will be held automatically.",
+      C: "Verify that adding UnderReview without updating the decision fails compilation for missing coverage, then handle it and rebuild.",
+      D: "Use a match expression that lists Rejected and sends every remaining pattern to release.",
+    },
+    expected: ["A", "C"],
+    rationale: "A positive predicate may prevent release but still hides future decisions. Only the closed exhaustive contract exposes the missing case at build time.",
+  },
+  {
+    id: "design-fold-closes-over-cases",
+    skill: "type-driven-design",
+    references: ["references/total-functions.md"],
+    scenario: "Several clients supply different handlers for Found and Missing. A new Denied outcome must force each client to choose what happens. Pick the API that exposes both an incomplete dispatcher and an incomplete caller at compile time.",
+    choices: {
+      A: "Add an optional denied callback defaulting to the missing handler.",
+      B: "Look up a callback by outcome name and fail at runtime if the dictionary lacks an entry.",
+      C: "Dispatch exhaustively over the closed outcome inside a fold. Add a required, typed denied handler with no default to its signature.",
+    },
+    expected: ["C"],
+    rationale: "Exhaustiveness protects the dispatcher. A mandatory parameter propagates the new obligation to every caller that supplies handlers.",
+  },
+  {
+    id: "design-fresh-permission",
+    skill: "type-driven-design",
+    scenario: "Every export needs permission at the instant the store commits a write. Import established permission an hour ago. Access can be revoked. Pick the check to retain.",
+    choices: {
+      A: "Capture the successful permission check in an immutable closure at import and reuse it for every write.",
+      B: "Repeat the old permission test in every formatter and trust the last result at commit.",
+      C: "Have the store enforce current permission atomically with the write. Return distinct committed and denied outcomes.",
+    },
+    expected: ["C"],
+    rationale: "The write requires new information. Only the store can enforce this condition at the specified instant.",
+  },
+  {
+    id: "design-open-wire-closed-core",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: "A provider sends arbitrary status strings. Local outcomes include absent, denied and timed out. A read-only review finds that a wildcard returns absent for all unfamiliar strings. Pick every justified recommendation.",
+    choices: {
+      A: "Parse provider tags at ingress and return an explicit unsupported-tag failure for unrecognized input.",
+      B: "Translate all errors to a single unavailable message so each consumer can parse it.",
+      C: "Use a closed outcome and an exhaustive transformation that retains each failure and its data. Propose a test for an unexpected tag.",
+      D: "Replace the wildcard with several string predicates and return absent after the final test.",
+    },
+    expected: ["A", "C"],
+    rationale: "The wire remains open. An exhaustive internal transformation preserves absence and each distinct failure within the requested review scope.",
   },
   {
     id: "ratchet-consumer-and-construction",

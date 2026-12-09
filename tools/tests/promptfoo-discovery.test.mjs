@@ -183,6 +183,9 @@ test("the field replay counts each skill's situations by outcome and by turn pos
 
   assert.equal(summary.sessions, 3);
   assert.equal(summary.sessionsWithListing, 2);
+  assert.deepEqual(summary.skills["type-driven-design"], {
+    LOADED_BEFORE_ACTION: 0, LOADED_AFTER_ACTION: 0, NOT_LOADED: 0, LISTING_UNRECORDED: 1, SKILL_NOT_LISTED: 2,
+  });
   assert.deepEqual(summary.skills["kotlin-design-practices"], {
     LOADED_BEFORE_ACTION: 1, LOADED_AFTER_ACTION: 0, NOT_LOADED: 1, LISTING_UNRECORDED: 1, SKILL_NOT_LISTED: 0,
   });
@@ -194,5 +197,6 @@ test("the field replay counts each skill's situations by outcome and by turn pos
   });
   // Tool calls since the last request: the load came first in its turn; governed actions came later.
   assert.deepEqual(summary.depth.loads, { count: 1, median: 0 });
-  assert.deepEqual(summary.depth.firstGovernedActions, { count: 4, median: 1 });
+  // Each Kotlin edit governs two skills at depths 2, 2, and 0. The commit starts a new turn at depth 0.
+  assert.deepEqual(summary.depth.firstGovernedActions, { count: 7, median: 2 });
 });

@@ -1,7 +1,9 @@
 # Expression Flow
 
 Prefer expression-body functions when each path produces the declared result.
-Use an exhaustive `when` for finite alternatives or an `if` expression for one condition.
+Eliminate conditions the input type can settle. Use an exhaustive subject
+`when` for finite alternatives. Keep an `if` only for a genuine predicate
+that the types cannot settle, such as a fresh measurement at an adapter.
 Keep public result types explicit.
 
 ## Local policy

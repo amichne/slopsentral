@@ -5,34 +5,21 @@ description: Use for read-only Kotlin review of invariants, branches, expression
 
 # Kotlin Review
 
-Review the change for Kotlin contracts that no longer retain what the program
-has already proved. Start from behavior and domain meaning, then use Kotlin's
-type and branch semantics to determine whether an issue is mechanically real.
+Use `type-driven-design` for the shared review procedure. Check what the
+Kotlin compiler enforces for the changed declarations and their callers.
 
 ## Operating Contract
 
 - Review the changed code and the smallest call paths needed to establish
   behavior. Read repository instructions first and check the configured Kotlin
   language version before relying on version-specific syntax.
-- Keep tiny, obvious, function-local facts local. Permit local counters,
-  arithmetic, collection sizes, Boolean predicates, and private primitive storage.
-  Raw domain contracts crossing owners, nullable platform values, DTOs, and
-  external strings belong only at the designated boundary.
-  Core absence requires domain-named sealed cases with non-null contents.
-  Once parsing, validation, normalization, authorization, lookup,
-  or a state check succeeds, require any non-local fact to survive in the value
-  or function contract that crosses the boundary.
-- Prefer the smallest Kotlin proof carrier that prevents the named misuse:
-  constrained value class, enum, sealed hierarchy, private construction,
-  state-specific type, capability-specific interface, or typed outcome. Do not
-  prescribe generic wrappers or extra abstractions without a concrete invalid
-  state to exclude.
-- Treat expected failures as finite data. Reserve exceptions for defects,
-  violated internal assertions, platform contracts, and exceptional runtime
-  failures.
-- Keep pure domain decisions independent of filesystem, network, clock,
-  process, persistence, and framework effects. A package or naming heuristic is
-  supporting evidence, never proof of a defect.
+- Check that platform nulls, transport records, and external strings stop at
+  the boundary module. For core absence, require a named sealed case with
+  non-null contents. For expected failures, check exhaustive handling of
+  operation-specific sealed outcomes and cancellation at suspending boundaries.
+- Prefer a Kotlin value class, enum, sealed hierarchy, or restricted constructor
+  that prevents the named misuse. Confirm the generated API and Java callers
+  respect the intended visibility.
 - Report only findings with a reachable impact and a proportionate fix. Do not
   modify the code unless the user also asks for fixes.
 - When the change reaches expression flow, scope functions, coroutines, Flow,
@@ -46,44 +33,31 @@ type and branch semantics to determine whether an issue is mechanically real.
    contracts, direct callers, relevant tests, and owning package or module. Name
    any generated or external boundary that limits the review.
 
-2. **Trace established facts.** For each changed parse, check, lookup,
-   normalization, authorization, or transition, name the gained fact, where it
-   is discarded, the boundary it crosses, and the misuse that remains possible.
-   A check that returns `Boolean`, `Unit`, `null`, or the original primitive does
-   not carry its proof forward when later code depends on that success.
+2. **Trace established facts.** Use `semantic-ratchet` when a caller depends on
+   a prior check. Follow the value through Kotlin smart casts, conversions,
+   inline functions, and interop. Identify any path that loses the fact.
 
-3. **Inspect the domain shape.** Ask whether distinct same-shaped values can be
-   exchanged, invalid instances can be constructed, nullable fields encode
-   multiple states, or flags and call order encode a lifecycle. Verify that one
-   type or package owns construction and that raw extraction is confined to an
-   explicit adapter.
-   Check the group's single boundary owner, inferred/nested nullable types,
+3. **Inspect the domain shape.** Check the group's single boundary owner, inferred/nested nullable types,
    public primitive factories/accessors, and closed failures. Distinguish native
    compiler barriers from semantic policy gates; verify the latter actually run
    for new modules and source sets. A naming convention is not enforcement.
 
-4. **Audit branches as behavior.** Identify the classified value, all cases,
-   predicates, effects, evaluation order, and cleanup. Prefer a subject `when`
-   for one classified value; keep unrelated predicates in an `if` chain or
-   subjectless `when`. Closed Kotlin domains should be exhaustive without a
-   catch-all; open external input needs a deliberate unknown case before it is
-   translated into a closed local type. A guarded subtype branch must retain an
+4. **Audit branches as behavior.** Check whether a stronger parameter could
+   remove the test. For a finite choice, try adding a sibling case. Identify
+   any `if`, subjectless `when`, or broad pattern that would silently accept it.
+   Require an exhaustive subject `when` without a catch-all. Parse unknown
+   external input at the boundary. A guarded subtype branch must retain an
    unguarded branch for the rest of that subtype. Branch rewrites must preserve
    smart casts, exception behavior, `use` and `finally` cleanup, and transaction
    boundaries without `!!`, unchecked casts, or mutable staging.
 
-5. **Follow the stronger value.** Check that callers consume the refined type or
-   closed outcome rather than unpacking it immediately, repeating guards, or
-   reconstructing primitive protocols across public APIs, modules,
-   serialization, persistence, or interop seams.
-
-6. **Establish evidence.** Support each finding with a type signature, reachable
+5. **Establish evidence.** Support each finding with a type signature, reachable
    call path, branch case, test, compiler diagnostic, or focused executable
    check. Prefer a fix that makes the old misuse stop compiling or makes every
    outcome require exhaustive handling. For review-only work, do not run broad
    validation without a concrete need.
 
-7. **Synthesize by root cause.** Merge symptoms when one invariant owner,
+6. **Synthesize by root cause.** Merge symptoms when one invariant owner,
    parser, sealed outcome, state-specific type, or branch correction resolves
    them. Order findings by impact; do not invent findings to fill a category.
 
