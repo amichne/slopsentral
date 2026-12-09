@@ -19,7 +19,8 @@ export default async function (amp) {
   "skills/pull-request-lifecycle",
   "skills/python-tooling",
   "skills/semantic-ratchet",
-  "skills/tdd"
+  "skills/tdd",
+  "skills/type-driven-design"
 ]) {
     await amp.registerSkill({ path });
     if (existsSync(new URL(path + '/scripts/', import.meta.url))) {

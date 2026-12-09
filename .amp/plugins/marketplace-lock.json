@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T15:54:46-05:00",
+  "generatedAt": "2026-12-09T14:12:23-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -27,7 +27,7 @@
         },
         {
           "name": "type-driven-design",
-          "sha256": "sha256:e64975f73361657de5e6c8af63f2042f14387ce37b0a97c40d67dc8c91db7bac",
+          "sha256": "sha256:e43815aa791ea2fd72dd5730071f17c67a503050b00e3e6d038203a294419890",
           "sourcePath": "source/instructions/type-driven-design.md",
           "targetPath": "instructions/type-driven-design.md",
           "type": "INSTRUCTION"
@@ -83,7 +83,7 @@
         },
         {
           "name": "semantic-ratchet",
-          "sha256": "sha256:b53e2bc83cb244876272a197a7f7004defc679ea921bbcccdaea62607fcff65c",
+          "sha256": "sha256:c8d68d2664752598c661fd73c3c22fa7162769e24d4201f1601d6c51193c8184",
           "sourcePath": "source/skills/semantic-ratchet",
           "targetPath": "skills/semantic-ratchet",
           "type": "SKILL"
@@ -93,6 +93,13 @@
           "sha256": "sha256:403bbba1391cc22bbc8a1de2e1464afaa8e834ad3f2863b09932cf7ddc60c6e7",
           "sourcePath": "source/skills/tdd",
           "targetPath": "skills/tdd",
+          "type": "SKILL"
+        },
+        {
+          "name": "type-driven-design",
+          "sha256": "sha256:fa4c346b197fb12ed07849300a748fdf3be9179a588352a98701b60f299b6bfb",
+          "sourcePath": "source/skills/type-driven-design",
+          "targetPath": "skills/type-driven-design",
           "type": "SKILL"
         }
       ],
@@ -125,7 +132,7 @@
         },
         {
           "name": "kotlin-design-practices",
-          "sha256": "sha256:7e3ac9cdee809b281f95f90283b87ad4f367c236e443b9e700099c6f5f2b139e",
+          "sha256": "sha256:a7018fa15eff71d6d5ccc0428cec36937d3960595c7dc9c59c9b3e5ce512fe15",
           "sourcePath": "source/skills/kotlin-design-practices",
           "targetPath": "skills/kotlin-design-practices",
           "type": "SKILL"
@@ -139,7 +146,7 @@
         },
         {
           "name": "kotlin-review",
-          "sha256": "sha256:2ebe6fbceef7bed89cd74cd7ebfde7be294f5e499b62d6bd71ce2c714131afb4",
+          "sha256": "sha256:3a331337b3ff652afabe87abf0bfbdd6fcbd053429075a426cf717d81cf240a8",
           "sourcePath": "source/skills/kotlin-review",
           "targetPath": "skills/kotlin-review",
           "type": "SKILL"
@@ -353,6 +360,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "dc7e8a5b3d4a9d0b8443d511415f0b81a9861939",
+  "sourceSha": "d656d20138495ee5c33a492ad7bbe418d976faf4",
   "type": "HYDRATED_MARKETPLACE"
 }

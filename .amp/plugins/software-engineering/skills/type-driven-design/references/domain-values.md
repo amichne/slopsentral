@@ -1,13 +1,14 @@
 # Proof-Carrying Domain Values
 
-Use a named representation when a primitive carries meaning or an invariant and
-escapes a tiny private scope. Good candidates include identifiers, normalized or
-non-empty text, bounded quantities, money, dates, paths, versions, tokens,
-correlation keys, and constrained collections.
+Give each domain concept one owned type, even when every raw value is valid.
+For example, a booking and a guest can both have UUIDs. The signature
+`assign(BookingId, GuestId)` should reject a guest ID in the first position.
+When the same booking reaches billing, keep its `BookingId`. A change of
+caller alone gives the value no new meaning.
 
 Prefer a representation that excludes the illegal shape intrinsically. A
-non-empty collection with a required head and a tail carries usable structure;
-a public wrapper around an arbitrary list does not. An opaque scalar parser
+non-empty collection with a required head and a tail gives callers direct
+access to the first element. An opaque scalar parser
 establishes its predicate only through its trusted construction boundary.
 Preserve that distinction in the claimed proof.
 
