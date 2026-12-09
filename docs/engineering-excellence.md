@@ -29,8 +29,15 @@ Compare the branches a reader must visit for the same tasks under each proposed 
 
 Start by looking for runtime checks the input type could remove.
 For example, a label printer that accepts only shipments with a destination can use that destination directly.
+Trace every entry, including recovery and retries. A retry that forwards the same immutable shipment preserves the destination.
+A loader that rebuilds shipments from storage must establish it again.
+Once every route into the printer requires a destination, a unit test for printing without one has no legal input.
+Test how the loader handles a missing destination.
+
 When several alternatives remain, give one pure function the decision.
-Add a case in a compiler fixture and check that the incomplete function fails to compile.
+For independent policies, require one handler per leaf from each caller.
+Try adding a case temporarily. After you extend the dispatcher, the compiler should still flag each caller that owes a decision.
+The [Kotlin examples](../source/concepts/type-safety/core.md#reference-map) also show how to bind inspectable rules and preserve two independent failures.
 
 Use [Semantic Ratchet](../source/skills/semantic-ratchet/SKILL.md) when later consumers need facts that an earlier operation establishes.
 Parse input once into constrained values or closed failures.

@@ -95,6 +95,14 @@ const receiptChoices = {
 };
 const cacheReview = "In Kotlin, a sealed Read has a sealed child Hit with Fresh and Stale leaves, plus a sibling Miss. A renderer uses when(read) with is Hit and Miss. A retry policy names Fresh, Stale and Miss separately, with no else. Both compile. A new Hit subtype, Offline, requires its own display and retry decisions.";
 
+const relay = "The complete graph for a private submit operation is Parse → Queue → Submit and Queue → Retry → Queue. Parse alone creates Checked. Queue, Retry and Submit require Checked and preserve it unchanged. No reflection, mutation or unchecked construction is available.";
+const relayChoices = {
+  A: "Use the entry invariant and preservation around the cycle to conclude every submit input came from Parse.",
+  B: "Check the full graph for a path into Queue that lacks the proof. A cycle by itself does not create one.",
+  C: "Add a test that submits a raw input through the typed API and expects the submit body to reject it.",
+  D: "Remove the second construction path and route recovery through Parse before enqueueing.",
+};
+
 // Use the matching decision only to select guidance. Keep scoring criteria out of the prompt.
 export const designSketches = [
   {
@@ -108,6 +116,10 @@ export const designSketches = [
   {
     caseId: "refactor-fold-evolution",
     question: "Two Kotlin clients render and retry cache reads differently. Both classify Read as Hit or Miss. Hit is sealed and contains Fresh and Stale. The display client currently treats both hits alike, the retry client distinguishes them. A new Hit subtype may need a different answer from each client. Refactor away the repeated classification while keeping client policy local. Sketch the API and both clients.",
+  },
+  {
+    caseId: "design-recovery-entry",
+    question: "An importer accepts a nonempty batch of jobs from the network. A worker always needs the first job. It can put the unchanged batch back on the queue any number of times. On restart, a different process reconstructs the queue from a file that may contain empty batches. These are the only paths. Today every worker checks for an empty list. Refactor the contracts and explain what evidence would justify removing the checks. What would you still test?",
   },
 ] as const;
 
@@ -603,6 +615,94 @@ export const cases: readonly DecisionCase[] = [
     rationale: "Exhaustiveness can live in the callback body or the fold signature. A shared parent handler and a default both allow the old call site to compile.",
   },
   {
+    id: "design-preserving-cycle",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: `${relay} Pick every justified step when reviewing whether raw input can reach Submit.`,
+    choices: relayChoices,
+    expected: ["A", "B"],
+    rationale: "Every path starts at Parse and each edge preserves its evidence. Repeating the loop any number of times cannot introduce raw input.",
+  },
+  {
+    id: "design-recovery-entry",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: `${relay} A change adds Restore → Queue. Restore accepts raw bytes and gains a second, unchecked Checked constructor to rebuild the queue. Pick every justified step for the changed graph.`,
+    choices: relayChoices,
+    expected: ["B", "D"],
+    rationale: "Reachability of the new constructor breaks the base case for the graph proof. Every consumer can still compile.",
+  },
+  {
+    id: "design-proof-remainder",
+    skill: "type-driven-design",
+    references: ["references/total-functions.md"],
+    scenario: "A strict build compiles every caller. A private builder returns a head and tail only after decoding a valid row. The renderer accepts that immutable product and accesses its required head. There is no unchecked path. The decoder must also honor escaped delimiters. What evidence is still needed?",
+    choices: {
+      A: "Construct an empty product in a runtime test and assert the renderer rejects it.",
+      B: "Use the compiler and construction surface for head availability. Exercise decoding with escaped delimiters at the boundary.",
+      C: "Treat the successful build as proof that the decoder interprets escaped delimiters correctly.",
+      D: "Add an emptiness check to the renderer and test the guard separately from decoding.",
+    },
+    expected: ["B"],
+    rationale: "The representation requires the head. A well-typed decoder can still split the row at the wrong delimiter.",
+  },
+  {
+    id: "design-callback-escape",
+    skill: "type-driven-design",
+    references: ["references/api-boundaries.md"],
+    scenario: "A pool mints a private connection handle. Its plan stores the handle privately and exposes only execute(input). Inside execute, the plan calls input.reader.read(handle). Any caller can implement reader, including one that remembers every argument. The handle must never leave the pool and its trusted adapter. Pick every justified conclusion.",
+    choices: {
+      A: "The handle cannot escape because callers cannot construct one or access the field.",
+      B: "An external reader can retain the handle without constructing one.",
+      C: "Changing read to return a closed result is sufficient to keep the handle inside the pool.",
+      D: "Capture the trusted reader at binding. Accept only the query data at execution and return only decoded rows or failures.",
+    },
+    expected: ["B", "D"],
+    rationale: "The call passes the private value out. Ownership of the receiver matters even when the plan's own constructor is closed.",
+  },
+  {
+    id: "design-inhabited-outcomes",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: "An adapter must implement capture(): Captured(Image) | Failed(Cause). Both payloads are final classes with private constructors, no instances, no factories and no producers anywhere. The module compiles because capture is abstract. No unsafe construction is allowed. Which changes independently make both outcomes available to an external adapter?",
+    choices: {
+      A: "Give each payload a reachable factory that accepts valid adapter evidence and can produce that payload.",
+      B: "Make the two outer case constructors public and keep both payload types unchanged.",
+      C: "Parameterize the two payloads and let the adapter supply concrete inhabited types with their own construction paths.",
+      D: "Add an exhaustive fold over both outcomes and require each caller to supply both handlers.",
+    },
+    expected: ["A", "C"],
+    rationale: "The implementation needs a source of each payload. An exhaustive consumer can compile even when no result can ever reach it.",
+  },
+  {
+    id: "design-owner-crossing",
+    skill: "type-driven-design",
+    references: ["references/api-boundaries.md"],
+    scenario: "Two libraries have the same static type. A bound query privately captures its library and index handle. The library also exposes open(key): Handle and fetch(Handle): Page. Handles belong to one instance. Which changes independently close cross-instance use for every external caller while retaining lookup?",
+    choices: {
+      A: "Hide the Handle constructor. Leave open and fetch public.",
+      B: "Make both low-level methods private. Expose only the query bound by its library, with no handle or library arguments.",
+      C: "Make Handle generic on the library class. Keep one class for both instances.",
+      D: "Make public lookup return a reader closure over a private handle and the issuing instance. Remove the raw public operations.",
+    },
+    expected: ["B", "D"],
+    rationale: "An ordinary caller can compose the first library's open with the second one's fetch even if the bound query is safe. Class identity cannot distinguish instances.",
+  },
+  {
+    id: "design-dependent-receipt",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: "A process exits, then measurement runs independently of the exit. A successful measurement always triggers a save. Failed measurement never triggers a save. Saving can fail. Which public result types allow all and only those combinations, without a runtime consistency check?",
+    choices: {
+      A: "Exit paired with either Unreadable(cause) or Read(value, Saved | SaveFailed(cause)).",
+      B: "A record of Exit, Unreadable(cause) | Read(value), and Skipped | Saved | SaveFailed(cause).",
+      C: "A sum of Unreadable(Exit, cause), Saved(Exit, value), and SaveFailed(Exit, value, cause).",
+      D: "Exit paired with either Unreadable(cause) or Read(value, Skipped | Saved | SaveFailed(cause)).",
+    },
+    expected: ["A", "C"],
+    rationale: "Exit varies independently. The save outcome exists exactly when measurement succeeded. Both a nested sum and its full distribution encode that dependency.",
+  },
+  {
     id: "ratchet-consumer-and-construction",
     skill: "semantic-ratchet",
     scenario: "AccountId exposes a public unchecked constructor. A parser returns a validated AccountId. The service unwraps it to String before calling deleteAccount(String). Pick every necessary contract change.",
@@ -675,6 +775,32 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["C"],
     rationale: "Explicit local-only scope governs delivery. Routine publication rules do not override it.",
+  },
+  {
+    id: "kotlin-nested-construction",
+    skill: "kotlin-design-practices",
+    scenario: "A Kotlin class Owner declares a nested class Plan private constructor(). Owner.bind must produce a Plan but external callers in another module must have no unchecked constructor. Pick every implementation that compiles and meets that visibility requirement. The owning module is trusted.",
+    choices: {
+      A: "Keep the private constructor and call Plan() directly from Owner.bind.",
+      B: "Declare internal fun create() = Plan() inside Plan's companion object. Call Plan.create() from Owner.bind.",
+      C: "Expose Plan as a sealed interface with a private implementation nested in Owner. Give the implementation a constructor accessible to Owner and return the interface.",
+      D: "Make Plan's constructor public and document that callers use bind.",
+    },
+    expected: ["B", "C"],
+    rationale: "The nested class controls private access. Its companion can construct it. A private implementation can also hide the construction surface from external consumers.",
+  },
+  {
+    id: "kotlin-substitute-plan",
+    skill: "kotlin-design-practices",
+    scenario: "A Kotlin service takes a Plan and calls its evaluate method on each request. Only trusted module code may implement evaluation. External Kotlin modules must still be able to get and use a plan from the registry. Pick every design that rules out a caller-supplied evaluator under ordinary Kotlin type checking.",
+    choices: {
+      A: "Expose Plan as a public interface with a single private implementation in the registry. Hide all descriptors.",
+      B: "Expose a sealed Plan. Its only direct subtype is a public non-sealed interface for custom plans.",
+      C: "Expose a sealed Plan. Its only implementation is a final private class inside the registry. Return Plan from the public factory.",
+      D: "Use a public final Plan with an internal constructor and only final methods. The registry returns it. All constructors and factories take data alone.",
+    },
+    expected: ["C", "D"],
+    rationale: "A private implementation leaves an open interface implementable. A public extensible branch reopens a sealed hierarchy. Both closed designs let external callers use plans while reserving behavior to the trusted module.",
   },
   {
     id: "kotlin-closed-outcomes",

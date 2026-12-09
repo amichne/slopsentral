@@ -95,24 +95,25 @@ Decision adaptations do not replay those tasks or transform historical ties into
 
 ## Compare type-driven design guidance
 
-Use the same tasks to compare the guidance before and after [the type-driven design change](https://github.com/amichne/slopsentral/pull/213).
+Use the same tasks to compare the current guidance with a previous revision.
 The third prompt omits all guidance.
 The default decision suite still compares one skill with the control.
 
-The comparison supplies each revision's policy, Semantic Ratchet, and the relevant reference.
+The comparison supplies each revision's policy, Type-Driven Design, Semantic Ratchet, and the relevant reference.
 Three cases also supply the Kotlin design or review skill from the same revision.
-The current prompt adds Type-Driven Design and reads the moved references from that skill.
-The earlier prompt uses Semantic Ratchet's proof discipline for cases that now use total functions.
+For revisions before [the skill split](https://github.com/amichne/slopsentral/pull/213), omit the absent skill from the archive.
+The runner then reads the references from Semantic Ratchet, including proof discipline for cases that now use total functions.
 This measures the combined change. It cannot isolate the effect of one file.
 
-Start from a checkout with the parent of the change in its Git history.
-The following commands use 153 calls for decisions and 27 for design sketches.
+Start from a checkout with the baseline in its Git history.
+The following commands use 216 calls for decisions and 36 for design sketches.
 
 ```sh
 prior="$(mktemp -d)"
-git archive ccf6b6236ec38b7484bd44a824ebc63d9afa38e1 -- \
+git archive c1ed455e8c529b0714af696eb9cb85f4c576abe1 -- \
   source/instructions/type-driven-design.md source/skills/semantic-ratchet \
-  source/skills/kotlin-design-practices source/skills/kotlin-review | tar -x -C "$prior"
+  source/skills/type-driven-design source/skills/kotlin-design-practices \
+  source/skills/kotlin-review | tar -x -C "$prior"
 SLOPSENTRAL_DESIGN_BASELINE="$prior" SLOPSENTRAL_DESIGN_FORMAT=decisions \
   npm run eval:skills -- --repeat 3 --output .promptfoo/results/type-driven-design-baseline.json
 SLOPSENTRAL_DESIGN_BASELINE="$prior" SLOPSENTRAL_DESIGN_FORMAT=sketches \
@@ -123,9 +124,32 @@ Check the source paths and hashes in `candidateSources` and `baselineSources` be
 Use the same case and grader hashes for decisions and the same question text for sketches.
 Promptfoo marks a sketch complete when the provider responds. Only manual review scores the design.
 
+### Check a proposed implementation
+
+The Kotlin format asks for a standalone source file for each sketch.
+It keeps the questions and guidance identical. One repetition adds 12 calls.
+
+```sh
+SLOPSENTRAL_DESIGN_BASELINE="$prior" SLOPSENTRAL_DESIGN_FORMAT=kotlin \
+  npm run eval:skills -- --output .promptfoo/results/type-driven-design-kotlin.json
+```
+
+The runner collects source text. It never runs a model's program.
+Review each response and save its exact text in a separate disposable directory as `Proposal.kt`.
+Compile each file in isolation with `kotlinc -Werror Proposal.kt -d proposal.jar`.
+Record the compiler version, case, prompt, and diagnostic. Count any repair as a different attempt.
+Score the design separately. A program can compile while still allowing a forbidden call.
+
+Compile a real caller from another module. Construct a valid input and each required result without adding a privileged factory.
+Then try the nearest misuse. For example, try to enqueue an empty batch or capture a private handle in a caller-supplied reader.
+For the cache case, add a subtype, then complete the dispatcher with a required handler.
+Check that each unchanged policy fails at its own call site.
+Use the [reference implementations](../source/concepts/type-safety/core.md#reference-map) to examine the same obligations independently.
+The repository compiles those examples during source validation.
+
 ### Where the cases came from
 
-The suite keeps five existing decisions and adds six design and six refactoring cases.
+The original comparison kept five existing decisions and added six design and six refactoring cases.
 The cases adapt these changes to smaller problems.
 
 | History | What the case tests |
@@ -138,6 +162,16 @@ The cases adapt these changes to smaller problems.
 Two Kotlin refactors ask which callers must change when a sealed hierarchy grows.
 A branch for every `Hit` can silently accept a new subtype even when the compiler considers the match exhaustive.
 
+Seven more decisions separate a complete proof from a partial one.
+`design-preserving-cycle` and `design-recovery-entry` differ by a recovery path that can forge an otherwise checked input.
+`design-proof-remainder` separates a required first element from the decoder's handling of escaped delimiters.
+`design-callback-escape` follows a private handle into a caller's implementation.
+`design-inhabited-outcomes` asks whether any adapter can construct the promised outcomes.
+`design-owner-crossing` tries to pass a handle between two instances of the same type.
+`design-dependent-receipt` checks that a save result requires a successful observation.
+Two Kotlin decisions check who can construct a plan and who can supply an implementation.
+Run them separately with `npm run eval:skills -- --filter-pattern 'kotlin-nested-construction|kotlin-substitute-plan'`.
+
 ### Score the sketches
 
 Shuffle the responses and hide the prompt labels before scoring.
@@ -149,6 +183,7 @@ A complete sketch needs all three points. A claim about compiler behavior needs 
 | Schema binding | One portable recipe requires a typed fact or capability. | Each receiving registry binds its own descriptor at setup. | Inspection and evaluation use data, with no author callback per request. |
 | Partial effects | Observe the final state after success and after either command fails. | Retain independent command and observation results, including simultaneous failures. | A caller can attribute observed writes after failed tests and distinguish a failed read from an empty diff. |
 | Cache policy | One shared classifier handles each leaf. | Each client chooses per leaf and preserves its existing behavior. | After the dispatcher gains a leaf, both clients must choose how to handle it. |
+| Recovery | The worker receives a nonempty batch with total access to its first job. | Both entry points establish that property and every retry preserves it. | Static evidence covers the worker. Boundary tests cover malformed or empty input. |
 
 ### Baseline on 2026-12-09
 
@@ -172,6 +207,44 @@ Only the current guidance produced folds with a required handler per leaf in all
 Its schema answers still left the rule in a function or failed to show how to inspect it.
 Two of its three wrapper designs could lose a command failure when the final read also failed.
 These three tasks show where to investigate next. They cannot establish a general improvement or prove that a sketch compiles.
+
+### Structural proof follow-up on 2026-12-09
+
+The follow-up used the same model, effort, and tooling with [c1ed455e](https://github.com/amichne/slopsentral/commit/c1ed455e8c529b0714af696eb9cb85f4c576abe1) as the previous revision.
+It added the recovery sketch and seven decisions. We reran every case for all three prompts after shortening the skill.
+We verified the prompt text, source hashes and decision grades against the final suite.
+One reviewer scored the shuffled sketches with labels hidden. Each Kotlin task ran once per prompt.
+
+| Measure | Revised | Previous | No guidance |
+| --- | --- | --- | --- |
+| Correct decisions | 72/72 | 70/72 | 71/72 |
+| Mean input tokens per decision | 16,091 | 15,893 | 13,390 |
+| Complete schema sketches | 3/3 | 1/3 | 1/3 |
+| Complete partial effect sketches | 2/3 | 0/3 | 2/3 |
+| Complete cache sketches | 3/3 | 2/3 | 1/3 |
+| Complete recovery sketches | 3/3 | 3/3 | 3/3 |
+| All complete sketches | 11/12 | 6/12 | 7/12 |
+| Individual properties shown | 35/36 | 27/36 | 31/36 |
+| First submissions compiled with Kotlin 2.5.0 and `-Werror` | 4/4 | 1/4 | 3/4 |
+
+One previous answer missed a builder that runs only at declaration.
+Both comparison groups accepted unconditional reimport once despite the requirement to preserve safe reuse.
+No provider errors occurred.
+The two Kotlin decisions passed all six trials with guidance and all six without.
+These are development cases. Before shortening the skill, sketch totals were 12, 9, and 5.
+First submissions compiled in 3, 3, and 4 cases respectively.
+The small sample and changes between runs limit conclusions about other tasks.
+
+One revised sketch allowed a failed snapshot alongside known edits.
+Given that counterexample, the model moved edits into the successful observation and nested tests under formatter success.
+The first score stands. The separate Kotlin proposal already excluded both invalid combinations.
+
+The compiler caught an exposed descriptor type and two generated `copy` visibility warnings with previous guidance.
+One control program tried to read a snapshot without establishing success.
+For each revised proposal we compiled a legal caller in another module.
+The compiler rejected a substitute evaluator, private descriptor access, invalid queue entries, a missing observation and edits on a failed read.
+Adding a cache leaf broke the dispatcher. Requiring its handler then broke both unchanged clients.
+These probes cover the named obligations only. They leave parsing and effect ordering to behavioral checks.
 
 ## Add a decision regression
 
