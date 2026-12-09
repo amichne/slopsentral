@@ -1,6 +1,6 @@
 {
   "name": "repository-knowledge",
-  "version": "4.0.35",
+  "version": "4.0.36",
   "description": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
   "author": {
     "name": "Amichne"
