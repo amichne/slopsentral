@@ -35,6 +35,16 @@ visibility, nullability, and exhaustiveness rules to the resulting contracts.
 
 - Use value classes with private construction for constrained scalars.
   Use sealed variants for finite states and case-specific failures.
+- For behavior bound to an owner, hide the implementation class and keep
+  its constructor callable by the owner. For example, declare a public
+  `sealed interface Operation`, then put `private inner class Bound : Operation`
+  and `fun bind(): Operation = Bound()` inside the owner. The inner class can
+  use the owner's private state directly. An enclosing class cannot call a
+  nested class's private constructor or its companion's private factory.
+  Compile a legal caller in a second module. Then try to supply a substitute
+  implementation there. An open interface lets that caller inject arbitrary
+  behavior even if the real implementation and every handle are private.
+  Follow each sealed branch down to a final implementation.
 - Require domain types wherever scalar meaning crosses an owner or module.
   Keep raw ingress/egress in the group's designated boundary module; do not
   expose `.value`, public primitive factories, or aliases as escape hatches.

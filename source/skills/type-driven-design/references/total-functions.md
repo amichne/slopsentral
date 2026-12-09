@@ -43,13 +43,20 @@ Pass the plan to the effect adapter. Callers that only forward the plan need
 no branches. When callers supply different behavior, a single exhaustive fold
 can require one typed handler per case. Keep the handler set closed and
 mandatory. An optional callback or a dictionary with a fallback loses coverage.
+Choose handlers at the leaves where policy can differ. Sharing an action
+today does not mean every future descendant should inherit it.
 
 ## Make the next change expose omissions
 
 Add `Digital(Recipient)` to the input in a temporary compiler fixture. Leave
 `plan` unchanged. Check that the build rejects the missing case, then handle
 it and compile again. When exhaustiveness is a warning, require it to fail
-the check. A guarded pattern covers only the values satisfying its guard.
+the check. For a fold, check twice. First leave the dispatcher unchanged.
+Then extend its signature and implementation with the required handler.
+Each unchanged policy owner should now fail at its call site. If it still
+compiles, look for a default, overload, or handler for a whole subtree.
+
+A guarded pattern covers only the values satisfying its guard.
 A wildcard, a parent-type match, a string pattern, or a predicate chain can
 accept new cases silently. Check what the compiler actually covers.
 

@@ -27,9 +27,13 @@ export function renderTask(item: DecisionCase, skillText: string): string {
 }
 
 type ReadSource = (path: string) => string;
+type Baseline = {
+  readonly layout: "legacy" | "split";
+  readonly readBaseline: ReadSource;
+};
 export type DecisionMode =
   | { readonly kind: "paired" }
-  | { readonly kind: "design-comparison" | "design-sketches"; readonly readBaseline: ReadSource };
+  | (Baseline & { readonly kind: "design-comparison" | "design-sketches" | "design-kotlin" });
 
 const currentSource: ReadSource = path => readFileSync(new URL(path, root), "utf8");
 
@@ -41,25 +45,28 @@ function guidance(paths: readonly string[], read: ReadSource) {
   };
 }
 
-function designGuidance(item: DecisionCase, readBaseline: ReadSource) {
+function designGuidance(item: DecisionCase, baseline: Baseline) {
   const policy = "source/instructions/type-driven-design.md";
   const ratchet = "source/skills/semantic-ratchet";
   const design = "source/skills/type-driven-design";
   const shared = [`${ratchet}/SKILL.md`];
   if (item.designContext) shared.push(`source/skills/${item.designContext}/SKILL.md`);
   const references = item.references ?? [];
-  const previous = guidance([
-    policy, ...shared,
-    ...references.map(ref => `${ratchet}/${ref === "references/total-functions.md" ? "references/proof-discipline.md" : ref}`),
-  ], readBaseline);
-  const current = guidance([
-    policy, `${design}/SKILL.md`, ...shared, ...references.map(ref => `${design}/${ref}`),
-  ], currentSource);
-  return { current, previous };
+  const paths = [policy, `${design}/SKILL.md`, ...shared, ...references.map(ref => `${design}/${ref}`)];
+  const current = guidance(paths, currentSource);
+  switch (baseline.layout) {
+    case "split":
+      return { current, previous: guidance(paths, baseline.readBaseline) };
+    case "legacy":
+      return { current, previous: guidance([
+        policy, ...shared,
+        ...references.map(ref => `${ratchet}/${ref === "references/total-functions.md" ? "references/proof-discipline.md" : ref}`),
+      ], baseline.readBaseline) };
+  }
 }
 
-function compareDesign(item: DecisionCase, readBaseline: ReadSource) {
-  const { current, previous } = designGuidance(item, readBaseline);
+function compareDesign(item: DecisionCase, baseline: Baseline) {
+  const { current, previous } = designGuidance(item, baseline);
   const task = renderTask(item, current.text);
   const baselineTask = renderTask(item, previous.text);
   return {
@@ -72,14 +79,27 @@ function compareDesign(item: DecisionCase, readBaseline: ReadSource) {
   };
 }
 
-function sketchTests(design: readonly DecisionCase[], readBaseline: ReadSource): TestCase[] {
+const proposals = {
+  "design-sketches": {
+    description: "Open design sketches for manual review",
+    evidenceKind: "manual-design-sketch",
+    instruction: "Propose one concrete design in at most 170 words. Compact signatures or pseudocode are welcome. Use only the supplied information. Do not use tools. Apply any supplied guidance.",
+  },
+  "design-kotlin": {
+    description: "Kotlin proposals for separate compiler checks and review",
+    evidenceKind: "kotlin-proposal",
+    instruction: "Return only one standalone Kotlin source file that compiles with warnings as errors. Define every type and show a caller that returns or uses the result. Use concise comments for any requested explanation. No Markdown, imports, placeholders, unchecked casts or external dependencies. Use only the supplied information. Do not use tools. Apply any supplied guidance.",
+  },
+} as const;
+
+function sketchTests(design: readonly DecisionCase[], baseline: Baseline, kind: keyof typeof proposals): TestCase[] {
+  const { instruction, evidenceKind } = proposals[kind];
   return designSketches.map(({ caseId, question }) => {
     const item = design.find(candidate => candidate.id === caseId);
     if (!item) throw new Error(`Missing type-driven-design decision for sketch ${caseId}`);
-    const { current, previous } = designGuidance(item, readBaseline);
+    const { current, previous } = designGuidance(item, baseline);
     const render = (text: string) => [
-      "Propose one concrete design in at most 170 words. Compact signatures or pseudocode are welcome. Use only the supplied information. Do not use tools. Apply any supplied guidance.",
-      "<skill>", text, "</skill>", question,
+      instruction, "<skill>", text, "</skill>", question,
     ].join("\n\n");
     const vars = { task: render(current.text), baselineTask: render(previous.text), controlTask: render(noGuidance) };
     return {
@@ -87,7 +107,7 @@ function sketchTests(design: readonly DecisionCase[], readBaseline: ReadSource):
       vars,
       options: { disableVarExpansion: true },
       metadata: {
-        caseId, evidenceKind: "manual-design-sketch",
+        caseId, evidenceKind,
         candidateSources: current.sources, baselineSources: previous.sources,
         digests: Object.fromEntries(Object.entries(vars).map(([key, text]) => [key, hash(text)])),
       },
@@ -154,16 +174,17 @@ function decisionPlan(mode: DecisionMode) {
     case "paired":
       return { description, prompts: [loaded, control], tests: buildTests() };
     case "design-sketches":
+    case "design-kotlin":
       return {
-        description: "Open design sketches for manual review",
+        description: proposals[mode.kind].description,
         prompts: comparison,
-        tests: sketchTests(design, mode.readBaseline),
+        tests: sketchTests(design, mode, mode.kind),
       };
     case "design-comparison":
       return {
         description,
         prompts: comparison,
-        tests: decisionTests(design, item => compareDesign(item, mode.readBaseline)),
+        tests: decisionTests(design, item => compareDesign(item, mode)),
       };
   }
 }

@@ -69,6 +69,7 @@ test("the design comparison changes only the supplied guidance and keeps the sam
   const paired = createConfig(runtime);
   const comparison = createConfig(runtime, {
     kind: "design-comparison",
+    layout: "legacy",
     readBaseline: (path) => {
       assert.ok(!path.includes("skills/type-driven-design/"), path);
       return `previous guidance from ${path}`;
@@ -112,15 +113,30 @@ test("the design comparison changes only the supplied guidance and keeps the sam
   }
 });
 
+test("a baseline with the design skill uses the same source selection as the candidate", () => {
+  const runtime = { codexHome: "/isolated/codex", workspace: "/isolated/workspace" };
+  for (const kind of ["design-comparison", "design-sketches"]) {
+    const config = createConfig(runtime, {
+      kind,
+      layout: "split",
+      readBaseline: path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"),
+    });
+    for (const { vars, metadata } of config.tests) {
+      assert.deepEqual(metadata.baselineSources, metadata.candidateSources);
+      assert.equal(vars.baselineTask, vars.task);
+    }
+  }
+});
+
 test("open designs reuse each comparison's guidance without choices or automatic grades", () => {
   const runtime = { codexHome: "/isolated/codex", workspace: "/isolated/workspace" };
   const readBaseline = path => `previous guidance from ${path}`;
-  const decisions = createConfig(runtime, { kind: "design-comparison", readBaseline });
-  const sketches = createConfig(runtime, { kind: "design-sketches", readBaseline });
+  const decisions = createConfig(runtime, { kind: "design-comparison", layout: "legacy", readBaseline });
+  const sketches = createConfig(runtime, { kind: "design-sketches", layout: "legacy", readBaseline });
   assert.deepEqual(sketches.prompts, decisions.prompts);
   assert.deepEqual(sketches.providers, decisions.providers);
   assert.deepEqual(sketches.tests.map(row => row.metadata.caseId), [
-    "design-schema-binding", "design-partial-effects", "refactor-fold-evolution",
+    "design-schema-binding", "design-partial-effects", "refactor-fold-evolution", "design-recovery-entry",
   ]);
   for (const row of sketches.tests) {
     const decision = decisions.tests.find(d => d.metadata.caseId === row.metadata.caseId);
@@ -134,6 +150,25 @@ test("open designs reuse each comparison's guidance without choices or automatic
       const guidance = task => task.split("<skill>")[1].split("</skill>")[0];
       assert.equal(guidance(prompt), guidance(decision.vars[key]));
       assert.equal(row.metadata.digests[key], `sha256:${createHash("sha256").update(prompt).digest("hex")}`);
+    }
+  }
+});
+
+test("Kotlin proposals change only the response format and require independent compilation", () => {
+  const runtime = { codexHome: "/isolated/codex", workspace: "/isolated/workspace" };
+  const baseline = { layout: "split", readBaseline: path => `earlier version of ${path}` };
+  const sketches = createConfig(runtime, { kind: "design-sketches", ...baseline });
+  const kotlin = createConfig(runtime, { kind: "design-kotlin", ...baseline });
+  assert.deepEqual(kotlin.prompts, sketches.prompts);
+  assert.deepEqual(kotlin.providers, sketches.providers);
+  assert.equal(kotlin.tests.length, sketches.tests.length);
+  for (const [index, row] of kotlin.tests.entries()) {
+    assert.equal(row.assert, undefined);
+    assert.equal(row.metadata.evidenceKind, "kotlin-proposal");
+    for (const [key, prompt] of Object.entries(row.vars)) {
+      assert.match(prompt, /standalone Kotlin/);
+      assert.equal(prompt.split("<skill>")[1], sketches.tests[index].vars[key].split("<skill>")[1]);
+      assert.notEqual(row.metadata.digests[key], sketches.tests[index].metadata.digests[key]);
     }
   }
 });
