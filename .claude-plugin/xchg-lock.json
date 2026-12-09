@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "b8313b1d1e7a2de96bae8d4666aa46f8193466a6",
-    "generatedAt": "2026-12-09T14:35:01-05:00"
+    "sourceDigest": "509953c7af92cd9fdf7c52f101189e39626a3d61",
+    "generatedAt": "2026-12-09T15:35:53-05:00"
   },
   "plugins": [
     {
@@ -23,7 +23,7 @@
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
         "instructions/agent-conduct.md": "sha256:47f749208bb269fd1f2f39252d1778e34a75903859bf53ed0d07e21ef5daaa2c",
-        "instructions/type-driven-design.md": "sha256:e43815aa791ea2fd72dd5730071f17c67a503050b00e3e6d038203a294419890",
+        "instructions/type-driven-design.md": "sha256:ef20308f3e14bf1eee41809d281a6ec0eb02d1ac9c465fcfe6cb91c67a0e8066",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/git-change-flow/SKILL.md": "sha256:9e93836e093c99cd3140948abfe6ec61c924e469fb526f78782026d952ff784f",
         "skills/git-change-flow/references/branch-and-commit.md": "sha256:2874fe93e27b86045960e4e6f9ea423a1f54eaafa0c83c95c7a2d12e79e9d0a4",
@@ -120,7 +120,7 @@
         "skills/semantic-ratchet/references/proof-discipline.md": "sha256:d09410dea7f34bc4cf3a7d3aa9b931283949d4ac232776395c44ddb49a31e5f7",
         "skills/semantic-ratchet/references/refactor-playbook.md": "sha256:97ff63dc1d8d3f2da0945cc1f665bc465fade4b58c0abd9cdd80b235534a1bf1",
         "skills/semantic-ratchet/scripts/check-proof-examples.mjs": "sha256:9fd775a9d85edccb2c094f0f52fdb374c291946294ea09fbdd5bb0bb3258055c",
-        "skills/tdd/SKILL.md": "sha256:fbde56927a18f00c21836fe1bfd8fb0730fef4aecee89d8750bdc6affee2bb4b",
+        "skills/tdd/SKILL.md": "sha256:542cffde5759d6f9651aa86b2d07c95ab08779baa33518623c82be94b0afc358",
         "skills/tdd/define-goal-LICENSE.txt": "sha256:4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
         "skills/tdd/references/codebase-preflight.md": "sha256:c7b35da9ae2cb49edbbb75a067af709c1eb1b2b8de68506fd645d025571a437f",
         "skills/tdd/references/deep-modules.md": "sha256:f2123700bf953db1740625686c75bdd145efd486357c47c6818c869fee657a32",
@@ -138,14 +138,14 @@
         "skills/tdd/references/runtime-performance.md": "sha256:2ba234f5161f506ef3f4d65363ad40c65dac041b87712798938a03a7a0b9b1d4",
         "skills/tdd/references/tests.md": "sha256:f94cbdedc16a940725688228975ea3d7f03d87731278820a715262a703c83c68",
         "skills/tdd/references/tracer-bullets.md": "sha256:63ead6a549adeb001d69ce674f0141e660e6fe24aeaaf3446ff26dc6fdd1c8c3",
-        "skills/type-driven-design/SKILL.md": "sha256:1f8b864e256e70f808c4bf90670cb13445995464c4874949ac42c1a7addc2d8d",
+        "skills/type-driven-design/SKILL.md": "sha256:073e346b665432a2071dd767cad8ca42b6ee9c0d1bd2960cbd484f38e0aafcd5",
         "skills/type-driven-design/agents/openai.yaml": "sha256:8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935",
-        "skills/type-driven-design/references/api-boundaries.md": "sha256:30754a43477c1e38fb03cfae04c7762c1d8a4eb3b9408fae496354b63c330073",
-        "skills/type-driven-design/references/closed-outcomes.md": "sha256:df5ce3374d7214556716fbe38e796e943d1bb55498f549e948e3d473485a1343",
+        "skills/type-driven-design/references/api-boundaries.md": "sha256:cb13eb2a6a243fdab3af4232db3023977672c745f0edd57eee0c716512ba1511",
+        "skills/type-driven-design/references/closed-outcomes.md": "sha256:4a06ed25787bffac6b8da743eb190c516b8bd4ffe78aabf7b5879428bb55a9a4",
         "skills/type-driven-design/references/domain-values.md": "sha256:f94471ec698f2000086bc14863a2a8e689dbe3210ef99eb6bf562d5dd2a1a0b6",
         "skills/type-driven-design/references/module-boundaries.md": "sha256:854351df1587b7dcff9b0bddf70437eb353dc4dab186935ac36438471866756f",
-        "skills/type-driven-design/references/state-and-capability-modeling.md": "sha256:8dc95a9ecf76988081a3cdc23a54497d6bbb2ef44f5b75c8da5815d62eff0042",
-        "skills/type-driven-design/references/total-functions.md": "sha256:c6b88795f7748ce3186ad6346d09c78403d7694f36de8d50dafb89a56d620c4e"
+        "skills/type-driven-design/references/state-and-capability-modeling.md": "sha256:a07af30822c3b725309ff8a81e962cd2685b86273677ecbf718ef8e4d863aba6",
+        "skills/type-driven-design/references/total-functions.md": "sha256:f75ee39f75455c325eba943ee15dec1ccbaf05cf849fb38d1aa53b084ce2aede"
       },
       "executables": [
         "hooks/generated-edit-guard.py",
@@ -204,7 +204,7 @@
         "skills/kotlin-application-stack/references/semantic-conventions.md": "sha256:d4c23d3d8197ff5b3960fbb352ec023ccc8bf9039bb376976bbfb0aecaa6a4a2",
         "skills/kotlin-application-stack/references/telemetry-signals.md": "sha256:6bd8e8c4fa00b19fc422466b9168eed9a7532fb2766accba4f9f92504849339c",
         "skills/kotlin-application-stack/references/telemetry-sources.md": "sha256:9f3b466d561a51a0514ae4bdede099a35426e3956ff24725d310e8b328d9a806",
-        "skills/kotlin-design-practices/SKILL.md": "sha256:b07295b397a03811f842d4ab5af0cac17b01e823a80255d566ac419bd19317a1",
+        "skills/kotlin-design-practices/SKILL.md": "sha256:9b9a0669966906a3e90ef9db159703fa9b9ea5ef9d21b95af2c8bb691b55b3c7",
         "skills/kotlin-design-practices/references/Apache-2.0.txt": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
         "skills/kotlin-design-practices/references/api-builders-and-configuration.md": "sha256:1cf437795066f3b0a2fb2da4356a2634f325996c012c9dc6ad07ad066e63a7e4",
         "skills/kotlin-design-practices/references/api-dsl-choices.md": "sha256:1bb62079f23f7d9d8224cfa52e20c729971caaafc1a31a8b96bf6df20b78dee9",
@@ -246,7 +246,7 @@
         "skills/kotlin-gradle-validation/scripts/run_gradle_task.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/kotlin-review/SKILL.md": "sha256:08e4c202c76bc4ee9fbab712200a8e1c6b2d7f91bac189bdbe3961b8a2f8faca",
         "skills/kotlin-review/agents/openai.yaml": "sha256:f2bfd913779d77144efea1bc1bf054ec94ef3c2884cd2235a6bfb9d7971e0bce",
-        "skills/negative-capability-proof/SKILL.md": "sha256:29e7d86684d1bbbec15d3d8ed420489741315e3fa0573543c3193b344030c6f6",
+        "skills/negative-capability-proof/SKILL.md": "sha256:7fcb23a5b429e433b0c37a32c65c147daf593e007b017875b24017ea15616324",
         "skills/negative-capability-proof/agents/openai.yaml": "sha256:8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935"
       },
       "executables": [
