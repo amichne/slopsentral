@@ -2,7 +2,7 @@
 
 Use state-specific representations when legal facts or operations change across
 a lifecycle. A transition accepts only its source state and returns its
-destination state; state-specific data and operations exist only on the state
+destination state. State-specific data and operations exist only on the state
 that supports them.
 
 Use a capability-bearing value when authorization or another precondition has
