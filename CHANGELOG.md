@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.36](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.35...slopsentral-v4.0.36) (2026-12-09)
+
+
+### Features
+
+* **software-engineering:** make type-driven design the entry point for code changes and review ([#213](https://github.com/amichne/slopsentral/issues/213)) ([015dedb](https://github.com/amichne/slopsentral/commit/015dedbc8652b9d674fc884c02a899af6bdfd88e))
+
 ## [4.0.35](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.34...slopsentral-v4.0.35) (2026-12-08)
 
 
