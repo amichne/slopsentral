@@ -10,6 +10,12 @@ type checker, schema validator, linter, or repository command. Read the nearest
 repository instructions and inspect the current owner, callers, and existing
 checks first. An inherited plan describes a hypothesis, not a missing feature.
 
+Separate static obligations from behavior before choosing a test. When the
+compiler, strict checker, or a complete graph already rules out the misuse,
+use that evidence directly. Skip unit tests that restate the guarantee.
+Use `type-driven-design` when a reachable invalid call can be excluded by
+changing the contract. Test any remaining decisions among legal values.
+
 ## Workflow
 
 1. State the acceptance behavior and inspect whether the current code already

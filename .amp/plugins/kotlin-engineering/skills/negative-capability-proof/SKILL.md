@@ -21,9 +21,9 @@ Ordinary review or a Gradle failure alone does not meet that trigger.
 - Prefer constrained constructors, sealed variants, capability-specific
   interfaces, restricted visibility, and typed state transitions.
 - Do not introduce generic machinery larger than the invariant.
-- Make the regression authority a checked-in test or compiler fixture when it
-  has lasting value. Do not create a parallel JSON proof record or turn-local
-  shell protocol.
+- Use the API and the real consumer build as the first proof. Keep a separate
+  compiler fixture when it protects a restriction the build could otherwise
+  lose silently, such as widened visibility. Skip redundant runtime tests.
 
 ## Find The Misuse
 
@@ -53,12 +53,12 @@ Distinguish characterization from TDD:
   reachable.
 - **GREEN** is the same check specification passing after the type-level change.
 
-A strong compile-time pattern is a compile-testing or repository-native fixture
-whose assertion expects the forbidden snippet to be rejected. Before the change
-the fixture fails because the snippet compiles; after the API change the same
-test command passes. If adding compile-testing infrastructure would outweigh the
-invariant, use the narrowest existing public-API or construction-surface test and
-state the weaker proof.
+Compile the legal caller in its actual module. Try the same forbidden call
+before and after narrowing the contract. The compiler should reject it at
+the intended site for the intended reason. If the build already enforces the
+obligation, use its diagnostic directly. A unit test need not invoke the
+compiler or recreate an impossible state. For a missing toolchain, report
+the unverified claim and the available declaration evidence.
 
 Do not use a different `red.sh` and `green.sh`, invert exit codes in wrappers, or
 edit the assertion between RED and GREEN. Those protocols prevent direct
