@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T14:35:01-05:00",
+  "generatedAt": "2026-12-09T15:35:53-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -27,7 +27,7 @@
         },
         {
           "name": "type-driven-design",
-          "sha256": "sha256:e43815aa791ea2fd72dd5730071f17c67a503050b00e3e6d038203a294419890",
+          "sha256": "sha256:ef20308f3e14bf1eee41809d281a6ec0eb02d1ac9c465fcfe6cb91c67a0e8066",
           "sourcePath": "source/instructions/type-driven-design.md",
           "targetPath": "instructions/type-driven-design.md",
           "type": "INSTRUCTION"
@@ -90,14 +90,14 @@
         },
         {
           "name": "tdd",
-          "sha256": "sha256:403bbba1391cc22bbc8a1de2e1464afaa8e834ad3f2863b09932cf7ddc60c6e7",
+          "sha256": "sha256:cfa57db852f06b132486b5a8a83bb44bef213aecf492ba429d7526da73c80c09",
           "sourcePath": "source/skills/tdd",
           "targetPath": "skills/tdd",
           "type": "SKILL"
         },
         {
           "name": "type-driven-design",
-          "sha256": "sha256:fa4c346b197fb12ed07849300a748fdf3be9179a588352a98701b60f299b6bfb",
+          "sha256": "sha256:ba92dbc454d8601bd01d4df86fe94d903358843e1830bfa7279ca21077882946",
           "sourcePath": "source/skills/type-driven-design",
           "targetPath": "skills/type-driven-design",
           "type": "SKILL"
@@ -132,7 +132,7 @@
         },
         {
           "name": "kotlin-design-practices",
-          "sha256": "sha256:a7018fa15eff71d6d5ccc0428cec36937d3960595c7dc9c59c9b3e5ce512fe15",
+          "sha256": "sha256:8fd50d54798de1762be9bc82186a68f3df3df5bc597ac5f7e86eb3a66eec047f",
           "sourcePath": "source/skills/kotlin-design-practices",
           "targetPath": "skills/kotlin-design-practices",
           "type": "SKILL"
@@ -153,7 +153,7 @@
         },
         {
           "name": "negative-capability-proof",
-          "sha256": "sha256:24f7315b9dbacadf48ccb9904a59a31d252dc60b24501430b3e47da6ac0fba7a",
+          "sha256": "sha256:89d8fddc674ac86d2e1ded6b201c5273e8dbf4b15690e5d33598b8de6bf8a30e",
           "sourcePath": "source/skills/negative-capability-proof",
           "targetPath": "skills/negative-capability-proof",
           "type": "SKILL"
@@ -360,6 +360,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "b8313b1d1e7a2de96bae8d4666aa46f8193466a6",
+  "sourceSha": "509953c7af92cd9fdf7c52f101189e39626a3d61",
   "type": "HYDRATED_MARKETPLACE"
 }

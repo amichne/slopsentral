@@ -28,6 +28,10 @@ name the violations that remain outside it.
 
 ## Verify at the edges
 
+- Work back from the operation that could fail. Make every path to it carry
+  the required evidence. Keep narrowing the contract until the compiler,
+  strict checker, or complete dependency graph excludes the misuse. Do not
+  add a unit test to restate a fact already proved by that structure.
 - Eliminate avoidable runtime checks through construction and stronger inputs.
   For a decision over a closed type, use one compiler-checked exhaustive
   function. A test for one variant can silently admit a future case.
