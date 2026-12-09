@@ -216,36 +216,40 @@ These three tasks show where to investigate next. They cannot establish a genera
 ### Structural proof follow-up on 2026-12-09
 
 The follow-up used the same model, effort, and tooling with [c1ed455e](https://github.com/amichne/slopsentral/commit/c1ed455e8c529b0714af696eb9cb85f4c576abe1) as the previous revision.
-It added the recovery sketch and seven decisions. After each edit, we reran affected cases for all three prompts.
-We retained earlier responses only for identical prompts and source hashes, and checked every decision against the final grader.
+It added the recovery sketch and seven decisions. We reran every case for all three prompts after shortening the skill.
+We verified the prompt text, source hashes and decision grades against the final suite.
 One reviewer scored the shuffled sketches with labels hidden. Each Kotlin task ran once per prompt.
 
 | Measure | Revised | Previous | No guidance |
 | --- | --- | --- | --- |
-| Correct decisions | 72/72 | 71/72 | 72/72 |
-| Mean input tokens per decision | 16,410 | 15,911 | 13,391 |
-| Complete schema sketches | 3/3 | 1/3 | 0/3 |
-| Complete partial effect sketches | 3/3 | 2/3 | 3/3 |
-| Complete cache sketches | 3/3 | 3/3 | 0/3 |
-| Complete recovery sketches | 3/3 | 3/3 | 2/3 |
-| All complete sketches | 12/12 | 9/12 | 5/12 |
-| Individual properties shown | 36/36 | 32/36 | 26/36 |
-| First submissions compiled with Kotlin 2.5.0 and `-Werror` | 3/4 | 3/4 | 4/4 |
+| Correct decisions | 72/72 | 70/72 | 71/72 |
+| Mean input tokens per decision | 16,091 | 15,893 | 13,390 |
+| Complete schema sketches | 3/3 | 1/3 | 1/3 |
+| Complete partial effect sketches | 2/3 | 0/3 | 2/3 |
+| Complete cache sketches | 3/3 | 2/3 | 1/3 |
+| Complete recovery sketches | 3/3 | 3/3 | 3/3 |
+| All complete sketches | 11/12 | 6/12 | 7/12 |
+| Individual properties shown | 35/36 | 27/36 | 31/36 |
+| First submissions compiled with Kotlin 2.5.0 and `-Werror` | 4/4 | 1/4 | 3/4 |
 
-One previous answer missed a builder that runs only at declaration. No provider errors occurred.
+One previous answer missed a builder that runs only at declaration.
+Both comparison groups accepted unconditional reimport once despite the requirement to preserve safe reuse.
+No provider errors occurred.
 The two Kotlin decisions passed all six trials with guidance and all six without.
-These are development cases. In the preceding iteration the sketch totals were 12, 8, and 9.
+These are development cases. Before shortening the skill, sketch totals were 12, 9, and 5.
+First submissions compiled in 3, 3, and 4 cases respectively.
 The small sample and changes between runs limit conclusions about other tasks.
 
-The compiler caught misspelled enum entries in the revised wrapper and a generated `copy` visibility warning in the previous wrapper.
-Both repairs compiled. Further review of the revised programs found two avoidable checks in code that compiled.
-The worker used a partial list operation. The bound rule compared descriptor identity on each request.
-After feedback, the worker read a required head and the rule read through its owner's private descriptor.
-These repairs count separately from first attempts.
+One revised sketch allowed a failed snapshot alongside known edits.
+Given that counterexample, the model moved edits into the successful observation and nested tests under formatter success.
+The first score stands. The separate Kotlin proposal already excluded both invalid combinations.
 
-An earlier repair exposed another bypass. A separate Kotlin module could implement the public interface and inject an author callback.
-After closing the hierarchy, a legal consumer compiled and the compiler rejected the substitute implementation.
-The case shows why compiling the proposed implementation alone cannot settle the design question.
+The compiler caught an exposed descriptor type and two generated `copy` visibility warnings with previous guidance.
+One control program tried to read a snapshot without establishing success.
+For each revised proposal we compiled a legal caller in another module.
+The compiler rejected a substitute evaluator, private descriptor access, invalid queue entries, a missing observation and edits on a failed read.
+Adding a cache leaf broke the dispatcher. Requiring its handler then broke both unchanged clients.
+These probes cover the named obligations only. They leave parsing and effect ordering to behavioral checks.
 
 ## Add a decision regression
 
