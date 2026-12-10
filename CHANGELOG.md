@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.38](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.37...slopsentral-v4.0.38) (2026-12-10)
+
+
+### Features
+
+* **python-tooling:** adopt strict Pyrefly and public-only lock hosts ([#219](https://github.com/amichne/slopsentral/issues/219)) ([2b68c79](https://github.com/amichne/slopsentral/commit/2b68c790d9ac580171a1ab12bdac6d97b242c766))
+
 ## [4.0.37](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.36...slopsentral-v4.0.37) (2026-12-10)
 
 
