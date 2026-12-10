@@ -48,7 +48,7 @@ type ReadOutcome = Analysis | Unreadable
 
 
 def analyze(raw: bytes) -> Analysis:
-    if not raw:
+    if len(raw) == 0:
         return Rejected(Rejection.EMPTY)
     try:
         text = raw.decode("utf-8")
