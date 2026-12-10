@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T05:38:39Z",
+  "generatedAt": "2026-12-10T17:17:37-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -48,7 +48,7 @@
         },
         {
           "name": "github-ci-operations",
-          "sha256": "sha256:a3ef9395805c7b19b918292a3103095b32110ec754ed2ffadcc82fd5e21b19df",
+          "sha256": "sha256:3adddfa8334b17c593a648514087a7782e311994fc85c88e69dd9478c002a31b",
           "sourcePath": "source/skills/github-ci-operations",
           "targetPath": "skills/github-ci-operations",
           "type": "SKILL"
@@ -76,7 +76,7 @@
         },
         {
           "name": "python-tooling",
-          "sha256": "sha256:03b9b7b7f0379dff199fdc51e3e35c85b553eb19b2f14e9fb7353511592a2d17",
+          "sha256": "sha256:15c2290e1c41fcc5467fc5b2b51a25602a839c1e2a780f66aa96c7e3407356f5",
           "sourcePath": "source/skills/python-tooling",
           "targetPath": "skills/python-tooling",
           "type": "SKILL"
@@ -209,14 +209,14 @@
         },
         {
           "name": "code-knowledge-base",
-          "sha256": "sha256:e155629dada1633cd798eac66c1d5916373c413168c1d4193a2f2d182fbce1f0",
+          "sha256": "sha256:a1307625917d914284e61882fad484f983b6a670ccb986dc2e01a69b7ecaee7b",
           "sourcePath": "source/skills/code-knowledge-base",
           "targetPath": "skills/code-knowledge-base",
           "type": "SKILL"
         },
         {
           "name": "controlled-technical-writing",
-          "sha256": "sha256:3ae457d0f8f2088d87d450240b32837eeab22a73322f938f7da4b65418e926b7",
+          "sha256": "sha256:c4bb283c9bd87cfd6c8a8a1668e4b1be06218c165df6e34409bde926c4b26889",
           "sourcePath": "source/skills/controlled-technical-writing",
           "targetPath": "skills/controlled-technical-writing",
           "type": "SKILL"
@@ -279,14 +279,14 @@
         },
         {
           "name": "cli-creator",
-          "sha256": "sha256:6932158af0f0327a2ef9e867331eeb2a42a1b42cb800f4ddd67ceb28bfddc9ae",
+          "sha256": "sha256:29d13d1e81accccf99611e436f78de48fd1ee04e248da749eecadf3276f01edf",
           "sourcePath": "source/skills/cli-creator",
           "targetPath": "skills/cli-creator",
           "type": "SKILL"
         },
         {
           "name": "lsp-management",
-          "sha256": "sha256:764af534c43f345ee6b58b7186e32071dd6fac93b51216a7892cdd5cb029419e",
+          "sha256": "sha256:829c39b18629904bf23cd9fff2383f787f1bc880a35954d9ea0182db43e2409b",
           "sourcePath": "source/skills/lsp-management",
           "targetPath": "skills/lsp-management",
           "type": "SKILL"
@@ -328,7 +328,7 @@
         },
         {
           "name": "plugin-composition-authoring",
-          "sha256": "sha256:39c68fcbd96cba5341d073071d6bbe445c87853cd71633dd3aea0f58ce139dbd",
+          "sha256": "sha256:4c5a06baebfba6bcfab4415802d5610ebc8a418b974ba45b3634b78bcbac1c0c",
           "sourcePath": "source/skills/plugin-composition-authoring",
           "targetPath": "skills/plugin-composition-authoring",
           "type": "SKILL"
@@ -342,7 +342,7 @@
         },
         {
           "name": "python-tooling",
-          "sha256": "sha256:03b9b7b7f0379dff199fdc51e3e35c85b553eb19b2f14e9fb7353511592a2d17",
+          "sha256": "sha256:15c2290e1c41fcc5467fc5b2b51a25602a839c1e2a780f66aa96c7e3407356f5",
           "sourcePath": "source/skills/python-tooling",
           "targetPath": "skills/python-tooling",
           "type": "SKILL"
@@ -360,6 +360,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "3be12c13097b5fb50edd6409546df426f3ede914",
+  "sourceSha": "fdcdd4ce409d16fa804e3aa66d0525eccec44e8b",
   "type": "HYDRATED_MARKETPLACE"
 }

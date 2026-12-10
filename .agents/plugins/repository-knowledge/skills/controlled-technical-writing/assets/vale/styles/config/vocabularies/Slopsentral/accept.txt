@@ -4,6 +4,7 @@ Diátaxis
 Diataxis
 CMS
 MCP
+Pyrefly
 Pyright
 Ruff
 pytest
@@ -49,3 +50,6 @@ SDKs
 [Gg]zipped
 OAuth
 PRs
+truststore
+mutmut
+OSV
