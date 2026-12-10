@@ -39,4 +39,4 @@ contracts:
 Use an `INDEX.sig` with one sorted relative path per signature file.
 For JSON output, define a schema with explicit fields and rejection of unknown properties.
 State source-path mappings and generator identity in the output contract.
-Use a locked uv environment for new Python automation, with strict Pyright, Ruff, and pytest.
+Use a locked uv environment for new Python automation, with the strict type checker that `python-tooling` names, Ruff, and pytest.
