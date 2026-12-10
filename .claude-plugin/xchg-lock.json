@@ -4,15 +4,15 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "fdcdd4ce409d16fa804e3aa66d0525eccec44e8b",
-    "generatedAt": "2026-12-10T17:17:37-05:00"
+    "sourceDigest": "0bc02a7ab33db939ec6e64f25ea6890d478a3feb",
+    "generatedAt": "2026-12-10T22:29:12Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": "plugins/software-engineering",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:8683cf723ccd3319925149de20d718d5dd6436dc07891633a44ea27d53a682ce",
+        ".claude-plugin/plugin.json": "sha256:d6600a9456d04e8df8a40cb5f16ac36c755b613d421eeda3ba7ce456c0d40d2e",
         "hooks/agent-conduct-context.hooks.json": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
         "hooks/generated-edit-guard.py": "sha256:fae93eea69610deca99669c47e500764f7e8e7c5e855fdc214f388aa6618653f",
@@ -190,7 +190,7 @@
       "name": "kotlin-engineering",
       "path": "plugins/kotlin-engineering",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:d49bd9fee73b9545466fb5c61f2d9750f18b628781621989faf40d7353fb5a32",
+        ".claude-plugin/plugin.json": "sha256:9d332a92576bb80a59533e0c060d1342ce75eb2c63bb3247b9853d8129a91d57",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/gradle-performance-engineering/SKILL.md": "sha256:f247fb119f8e5c3521758d3f36e9781160405e771e772f7493411ae6e5adf64b",
         "skills/gradle-performance-engineering/assets/cacheability/build.gradle": "sha256:39ba0a868cf83af72a47e699b6aa3d8796f5928d19ed272ec382bacca4465282",
@@ -275,7 +275,7 @@
       "name": "intellij-plugin-development",
       "path": "plugins/intellij-plugin-development",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:b04d7b44bd3e4f943d65f2ce03c7e8da65a6b345a0463db24413cad64a434b71",
+        ".claude-plugin/plugin.json": "sha256:a092e71c9b88f57e6f4f101966522e6601fd8b67ad763225a16dca719afc31c3",
         "skills/intellij-platform-testing/SKILL.md": "sha256:51ac783323f7027eaa8e4402f8ff570653879feba5f27b9ec55f9f8441b49cdc",
         "skills/intellij-platform-testing/references/ide-perf.md": "sha256:130d44cd854da212f5c1c5d2f4c5b3f04d445b421de190d3c31f645ec8253b5f",
         "skills/intellij-platform-testing/references/live-diagnostics.md": "sha256:0726bedf90cfbc2a46e59c2cce6510bfa97d27f0723b6a7693e3b60827e333a6",
@@ -305,7 +305,7 @@
       "name": "repository-knowledge",
       "path": "plugins/repository-knowledge",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:71a53c174650e2444b9136985a8c89f623046e97e0a8d562ac34d155d0f417bb",
+        ".claude-plugin/plugin.json": "sha256:ff731407d166b26cbf33e6927bfdc75a57dfb436d410ed0058506ab1fdd33888",
         "hooks/code-knowledge-drift.hooks.json": "sha256:a1c0e6647dda09ae080fe3ee4e5b3646deebe64727351c0bb62ffa56ee4e2ad4",
         "hooks/code-knowledge-drift.py": "sha256:4604f8ca66742b39676d3989badb320828d4d8ab460419eee98a3555d68fe089",
         "hooks/code-knowledge-drift.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
@@ -535,7 +535,7 @@
       "name": "developer-tooling",
       "path": "plugins/developer-tooling",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:dadec151302c9d7e6a2d7bbd153893359f23310da8c442cf6a5ecb96e51e8284",
+        ".claude-plugin/plugin.json": "sha256:5ed4d494ff7927b8d2910b70044b2920b260d2a2fff732ed357c20418c89369e",
         "agents/openapi-contract-rater.agent.md": "sha256:d3e2c3f8b9f7554e6ff6b9339c2f305b0cf84eb1d28911c2d9be9bb6c38a8d6f",
         "agents/schema-type-enforcer.agent.md": "sha256:974ddd3536854ee6722896bd16fc04138a6d90b02d52f8e8b09a770628f7a28c",
         "skills/ast-grep/SKILL.md": "sha256:806406d676574f47b29d518c0e8f865fb63a21a42f3839fc4413d1208225a68b",
