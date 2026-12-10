@@ -78,6 +78,39 @@ Claude Code changes an installed plugin only when a release raises its version.
 For Pi, use `slopsentral update --host pi` or `slopsentral remove --host pi`.
 Self-removal preserves installed host plugins.
 
+## Install in a cloud environment
+
+Claude Code on the web and Codex cloud run a setup script before the agent starts.
+Plugins installed by that script are on disk when the host loads plugins.
+Paste the body of [`cloud-setup.sh`](https://github.com/amichne/slopsentral/blob/main/cloud-setup.sh) into the environment's setup script field.
+The script installs the `slopsentral` command and runs `slopsentral install` for each selected host.
+
+Choose hosts and plugins with these variables:
+
+| Variable | Default | Values |
+| --- | --- | --- |
+| `SLOPSENTRAL_HOSTS` | `auto` | `auto`, or `claude` and `codex` separated by spaces or commas |
+| `SLOPSENTRAL_PLUGINS` | `all` | `all`, or plugin names separated by spaces or commas |
+| `SLOPSENTRAL_CLOUD_STRICT` | `0` | `1` exits with status 1 when a step fails |
+
+`auto` selects each host whose command is on `PATH`.
+Claude Code sets environment variables after the setup script, so edit the defaults at the top of the pasted script.
+Codex cloud passes environment variables to the setup script, and its image lacks the `codex` command.
+For Codex, set `SLOPSENTRAL_HOSTS=codex`. The script then installs `@openai/codex` with npm.
+
+The script installs uv 0.12.9 from GitHub when `PATH` has no uv or an older one.
+It places that uv in `$XDG_DATA_HOME/slopsentral/cloud/uv` or `~/.local/share/slopsentral/cloud/uv`.
+The default allowed domains of both hosts include the GitHub release hosts and the npm registry.
+
+A failed step prints a line that starts with `✗`. The script still exits with status 0, because a nonzero status stops the session from starting.
+Each run ends with lists of passed and failed steps.
+A repeated run updates the command and the installed plugins.
+
+On Claude Code, a plugin installed during setup loads in the same session.
+On Codex cloud, the setup installs plugins into the container's `~/.codex`.
+OpenAI documents repository skills in cloud tasks, but not plugins in the container home.
+Ask a Codex task to list its skills to confirm that the plugins loaded.
+
 ## Special cases
 
 Use the [command reference](/reference/command) for automation, versions, selector controls, failures, and the Kotlin layout detector.
@@ -94,6 +127,10 @@ Consumer installation alone does not require a source rewrite.
 
 `install.sh` owns the minimal shell bootstrap for the `slopsentral` command.
 It downloads pinned uv only when `uv` is absent from `PATH`.
+`cloud-setup.sh` owns cloud setup scripts. It calls `install.sh` and the command, and adds no host operations.
+It always exits with status 0 unless `SLOPSENTRAL_CLOUD_STRICT=1`.
+Keep its uv pin equal to the minimum uv version that `tools/slopsentral.py` requires.
+After changing it, run `shellcheck cloud-setup.sh` and the script as root in an Ubuntu 24.04 container.
 `tools/slopsentral.py` owns the locked Python command and its installation, update, and removal operations.
 The checkout launcher for `slopsentral audit` uses `uv.toml` and `.python-version`.
 The installed launcher runs the audit with `uv run --no-project`.

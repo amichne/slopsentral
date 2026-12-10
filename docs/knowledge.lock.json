@@ -938,8 +938,9 @@
       "source/hooks/tests/test_pkl_check.py": "f16d77850d70315f8f68f67b492186422f65f5ada8532ac9102582f02c5bbbeb"
     },
     "installation": {
+      "cloud-setup.sh": "aa7cee2020ae995f4c4de865d5fea871e383b9c682b700d19ab2345a8639d540",
       "docs/apm-qualification.md": "a3ee019e2735a9401438aa5e1b614156f16fe2a3f5dd28744a200ef081d6bacc",
-      "docs/cli-install.md": "e5f2353ca3e0486f73af564701d5a01164efd45b9bd430a5fce10cc667188531",
+      "docs/cli-install.md": "4ee324cb160ebdc8a18eac319096cb9e34fd263562aefd6592e4b24d66671fe2",
       "docs/cli-reference.md": "98f6f1ded20f7226adbf1b3b4616bdd01fe6e40090be4d91f53d81ca73ea7f29",
       "docs/personal-setup.md": "577dcea11291932ad8489efe6e70d4b91ef728694b2e3b5efbf45f6471ff6523",
       "docs/pi-install.md": "9bd948472d2914feab944b2a2a2897fbd942602aa60b67f77d5bb0a74107429d",
@@ -1127,7 +1128,7 @@
       "docs/GLOSSARY.md": "aa118a85b985a18ce051b8a9a801f5fee9bc78bc46d184c49c6aa551a00097d2",
       "docs/agent-marketplaces.md": "3581c615a176eb97c1c52e79feec93d5eb14e685635ab94f16f3ae404d2beb4f",
       "docs/apm-qualification.md": "a3ee019e2735a9401438aa5e1b614156f16fe2a3f5dd28744a200ef081d6bacc",
-      "docs/cli-install.md": "e5f2353ca3e0486f73af564701d5a01164efd45b9bd430a5fce10cc667188531",
+      "docs/cli-install.md": "4ee324cb160ebdc8a18eac319096cb9e34fd263562aefd6592e4b24d66671fe2",
       "docs/cli-reference.md": "98f6f1ded20f7226adbf1b3b4616bdd01fe6e40090be4d91f53d81ca73ea7f29",
       "docs/codebase.md": "19c87a8c9c6d1e3b7000e21a09b08b3ca06d24549dad3041e1800569ae3e8885",
       "docs/developers/composition.md": "e5682198393fad08553835520cd3a3425b8317782f1f604053728d8a92eb5ba4",
@@ -1223,7 +1224,7 @@
       "docs/public/guides/codebase.mdx": "53e5cecdd8f13bc9bcc396bcb75a8b0c68e6f5563a600850d50674ce1c964422",
       "docs/public/guides/controlled-writing.mdx": "742519bcbfdd46065250b16e9a487b1f44a7ac70886b790dae082ec349c60a43",
       "docs/public/guides/engineering-baseline.mdx": "8bed47499fa5e89523315e277279768e3e153a93c15b2cea60c7b5c6354a15e6",
-      "docs/public/guides/install.mdx": "9266ce4aca35766789eb3e77b8a5dd239eb2a659308779cbf09003acf5c6706e",
+      "docs/public/guides/install.mdx": "486d7d71c211e1091ebdbf072d7807fdfc6941be4021e41d76edd3dcc7f2e7f7",
       "docs/public/guides/overview.mdx": "c6363eb8d2bf882cff650e5c8b12fe1e42ac5ec0983c9371e1db54a75cacea54",
       "docs/public/guides/personal-setup.mdx": "9757828bb40e8776c03e9a5ca6b0a352263b18a7b4c1c57b70f261da61ef53da",
       "docs/public/guides/pi.mdx": "f7dbdb6950cfb6949a1c6a6d95ac32c29d2fead27c1687f2f1971fd44d68ac5b",
@@ -1277,7 +1278,7 @@
       "tools/release_version.py": "73619e0acdaf435d4fc16dda148f77e0901966cfd6e50755fe5be7482aaa7a12"
     }
   },
-  "coverageSha256": "a460d7658cb6962d49ee0c94c6fa16f76792ce704dc3623ba2b6c92cb23e57ac",
+  "coverageSha256": "739552df6806a5c5933c2b203c3b780bc87c2161078d96ef7f47ae29b14bc880",
   "schemaVersion": 2,
   "type": "KNOWLEDGE_REVIEW"
 }
