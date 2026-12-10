@@ -12,7 +12,7 @@ Preserve the project's language and existing command contracts.
 
 Use Kotlin and the existing toolchain for Kotlin applications.
 For Python commands, `python-tooling` owns packaging, locks, PEP 723 headers,
-`uv.toml`, and the Pyright, Ruff, and pytest checks.
+`uv.toml`, and the Pyrefly, Ruff, and pytest checks.
 Parse external inputs once into constrained values.
 Keep decisions pure and file, process, network, and terminal effects in explicit adapters.
 Give public CLI commands executable names without file extensions and a
