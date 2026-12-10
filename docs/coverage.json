@@ -70,6 +70,7 @@
       "id": "installation",
       "sources": [
         "tools/slopsentral.py",
+        "cloud-setup.sh",
         "tools/install-pi.sh",
         "tools/setup-pi.mts",
         "tools/qualify_apm.py",
