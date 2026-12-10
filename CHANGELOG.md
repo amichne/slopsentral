@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.37](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.36...slopsentral-v4.0.37) (2026-12-10)
+
+
+### Features
+
+* **install:** add a cloud setup script for Claude Code and Codex ([#217](https://github.com/amichne/slopsentral/issues/217)) ([b9f2bcb](https://github.com/amichne/slopsentral/commit/b9f2bcbc66a0b6392f912cb976e1feb0a00cf079))
+
 ## [4.0.36](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.35...slopsentral-v4.0.36) (2026-12-09)
 
 
