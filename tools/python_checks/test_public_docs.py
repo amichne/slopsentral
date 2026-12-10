@@ -18,7 +18,7 @@ import pytest
 from tools import public_docs
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
 SCRIPT = Path(__file__).resolve().parents[1] / "public_docs.py"
 HOME = "# Fixture\n\nRead the [guide](docs/guide.md#details).\n"
@@ -213,7 +213,7 @@ def test_missing_or_stale_output_fails_without_changes(tmp_path: Path, change: s
 @contextmanager
 def site_server(
     responses: dict[str, tuple[int, str, str]],
-) -> Iterator[tuple[str, list[str]]]:
+) -> Generator[tuple[str, list[str]], None, None]:
     requests: list[str] = []
 
     class Handler(BaseHTTPRequestHandler):

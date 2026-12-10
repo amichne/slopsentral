@@ -962,7 +962,7 @@ def test_real_selector_keyboard_and_terminal_restoration(
         end = time.monotonic() + 10
         chunk = bytearray()
         while text not in chunk and time.monotonic() < end:
-            ready, _, _ = select.select([terminal], [], [], 0.1)
+            ready, _, _ = select.select([terminal], list[int](), list[int](), 0.1)
             if ready:
                 data = os.read(terminal, 65536)
                 chunk.extend(data)
@@ -975,7 +975,7 @@ def test_real_selector_keyboard_and_terminal_restoration(
             _ = os.write(terminal, keys)
         end = time.monotonic() + 10
         while process.poll() is None and time.monotonic() < end:
-            ready, _, _ = select.select([terminal], [], [], 0.1)
+            ready, _, _ = select.select([terminal], list[int](), list[int](), 0.1)
             if ready:
                 transcript.extend(os.read(terminal, 65536))
         assert process.wait(timeout=1) == (0 if accept else 130), bytes(transcript)

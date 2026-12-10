@@ -255,8 +255,8 @@ def run_trial(
         reached and checks,
         reached,
         checks,
-        int(cast("int", usage.get("input_tokens", 0))),
-        int(cast("int", usage.get("cached_input_tokens", 0))),
+        cast("int", usage.get("input_tokens", 0)),
+        cast("int", usage.get("cached_input_tokens", 0)),
         len(commands),
         read,
     )

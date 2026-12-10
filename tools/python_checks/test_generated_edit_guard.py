@@ -12,15 +12,18 @@ import subprocess
 import sys
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 HOOK = Path(__file__).resolve().parents[2] / "source/hooks/generated-edit-guard.py"
 _loader = SourceFileLoader("generated_edit_guard", str(HOOK))
 _spec = importlib.util.spec_from_loader(_loader.name, _loader)
 assert _spec is not None
-guard = importlib.util.module_from_spec(_spec)
+guard: ModuleType = importlib.util.module_from_spec(_spec)
 sys.modules[_loader.name] = guard
 _loader.exec_module(guard)
 
