@@ -9,7 +9,7 @@ The links identify candidates, not a fixed support ceiling or an automatic insta
 
 | Language | Server or integration source | Project prerequisite to examine |
 | --- | --- | --- |
-| Python | [Pyright](https://github.com/microsoft/pyright) | The uv environment, interpreter, imports, and Pyright configuration |
+| Python | [Pyrefly](https://pyrefly.org/en/docs/IDE/), or the checker the project already configures | The uv environment, interpreter, imports, and checker configuration |
 | JavaScript, TypeScript, JSX, TSX | [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server) | Node.js, TypeScript, and the selected `tsconfig.json` or `jsconfig.json` |
 | Go | [gopls](https://go.dev/gopls/) | The Go toolchain, module root, and workspace configuration |
 | Rust | [rust-analyzer](https://rust-analyzer.github.io/book/installation.html) | The selected Rust toolchain, standard-library sources, and Cargo workspace |
@@ -39,7 +39,7 @@ Record the resolved version after installation.
 Do not replace project pins with a global default.
 Do not infer the server runtime from the project's target runtime.
 
-For Python, use the uv environment that supplies the repository's Pyright command.
+For Python, use the uv environment that supplies the repository's type checker command.
 The existing `python-tooling` skill owns that environment.
 For Pkl, use the `pkl-engineering` installation reference and its tooling facade.
 Keep its CLI, editor plugin, Java runtime, and server as distinct components.

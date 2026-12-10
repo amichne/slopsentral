@@ -63,7 +63,8 @@ Use this reference when creating or editing `.github/workflows/*.yml`.
   [workflow-graph-optimization.md](workflow-graph-optimization.md). Gate on
   median-modeled critical path and proof-output equivalence; keep observed mean
   and runner wall time as report evidence.
-- Use uv-managed Python for workflow orchestration. Require strict Pyright, Ruff,
-  pytest, locked dependency setup, and explicit argv process boundaries.
+- Use uv-managed Python for workflow orchestration. Require the strict type
+  checker that `python-tooling` names, Ruff, pytest, locked dependency setup,
+  and explicit argv process boundaries.
 
 - For docs or generated-output jobs, run the generator before local tests.
