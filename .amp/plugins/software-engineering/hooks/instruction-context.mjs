@@ -5,18 +5,21 @@
 // The rules match hooks/inject-instruction-context.py, which command-hook hosts
 // (Claude Code, Codex) run at SessionStart; a conformance test holds the two to
 // byte-identical context:
-// - each bundled file stays inside the plugin, holds at most 8192 bytes of UTF-8,
-//   is trimmed, and is not empty; together they hold at most 8192 bytes;
+// - each bundled file stays inside the plugin, holds at most 32 KiB of UTF-8,
+//   is trimmed, and is not empty; together they hold at most 10,000 characters
+//   (UTF-16 code units), Claude Code's cap on one additionalContext string;
 // - when instructions/context.json sets "userInstructions": true, the user's private
 //   file follows under "## User instructions": $SLOPSENTRAL_USER_INSTRUCTIONS, else
 //   $XDG_CONFIG_HOME/slopsentral/instructions.md, else ~/.config/slopsentral/instructions.md.
-//   A missing file adds nothing; an unusable one is skipped with a warning.
+//   A missing file adds nothing; an unusable one, or one that would take the context
+//   past 10,000 characters, is skipped whole with a warning.
 // A bundled failure throws, so the host refuses to load partial policy.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const MAX_POLICY_BYTES = 8 * 1024;
+export const MAX_CONTEXT_CHARS = 10_000;
+export const MAX_POLICY_BYTES = 32 * 1024;
 export const MAX_USER_BYTES = 8 * 1024;
 export const USER_HEADING = '## User instructions';
 export const CONTEXT_FILE = 'instructions/context.json';
@@ -90,11 +93,19 @@ export function readUserInstructions(file) {
 export function loadInstructionContext(base, paths, env = process.env) {
   const root = rootOf(base);
   const blocks = paths.map((p) => readBundled(root, p));
-  if (Buffer.byteLength(blocks.join('\n\n'), 'utf8') > MAX_POLICY_BYTES) throw new InstructionContextError('CONTEXT_TOO_LARGE');
+  const policy = blocks.join('\n\n');
+  if (policy.length > MAX_CONTEXT_CHARS) throw new InstructionContextError('CONTEXT_TOO_LARGE');
   if (!wantsUserInstructions(root)) return { blocks, warning: null };
-  const user = readUserInstructions(userInstructionsPath(env));
-  if (user.text) blocks.push(`${USER_HEADING}\n\n${user.text}`);
-  return { blocks, warning: user.warning };
+  const file = userInstructionsPath(env);
+  const user = readUserInstructions(file);
+  if (!user.text) return { blocks, warning: user.warning };
+  const block = `${USER_HEADING}\n\n${user.text}`;
+  const length = `${policy}\n\n${block}`.length;
+  if (length > MAX_CONTEXT_CHARS) {
+    const reason = `CONTEXT_OVER_LIMIT, ${length} characters with the bundled policy; the limit is ${MAX_CONTEXT_CHARS}`;
+    return { blocks, warning: `User instructions at ${file} were not delivered: ${reason}` };
+  }
+  return { blocks: [...blocks, block], warning: null };
 }
 
 // Amp entrypoint form: the blocks, with any warning reported on stderr.
