@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.40](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.39...slopsentral-v4.0.40) (2026-12-11)
+
+
+### Bug Fixes
+
+* **evals:** resolve independent audit findings for pytest, includes, verifiers, README, and routing ([#222](https://github.com/amichne/slopsentral/issues/222)) ([f6b94e2](https://github.com/amichne/slopsentral/commit/f6b94e2178a6f3e56a6bc6ab3bbffa4a84b1a933))
+
 ## [4.0.39](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.38...slopsentral-v4.0.39) (2026-12-11)
 
 
