@@ -114,6 +114,7 @@ for (const [harness, tree] of [['codex', '.agents/plugins'], ['github-copilot', 
       purpose: 'Exercise the runtime-only resource contract.',
       routingCaseIds: ['pkl-checks-preserve-runtime-contract'],
       expectedPrimitive: { type: 'HOOK', name: 'pkl-evaluate-check' },
+      requires: [],
       userInput: 'Run the supplied isolated resource fixture. Do not change remote state.',
       successChecklist: ['The resource executes without a workflow skill and preserves typed failure.'],
     }];
