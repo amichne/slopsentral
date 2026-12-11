@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T10:31:43-05:00",
+  "generatedAt": "2026-12-11T10:41:31-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -48,7 +48,7 @@
         },
         {
           "name": "github-ci-operations",
-          "sha256": "sha256:3adddfa8334b17c593a648514087a7782e311994fc85c88e69dd9478c002a31b",
+          "sha256": "sha256:317e5a7a969479939fa89259f844df6bd9b024e29dc41b2285a0f8543ec9b9fc",
           "sourcePath": "source/skills/github-ci-operations",
           "targetPath": "skills/github-ci-operations",
           "type": "SKILL"
@@ -174,7 +174,7 @@
         },
         {
           "name": "intellij-plugin-delivery",
-          "sha256": "sha256:ba20a28e0343d3cbae7fb6d3541c20176b4527dbf413a97c3fce7f8b9f30ee14",
+          "sha256": "sha256:940211e87623591a0a9f75681be5f79d8d52ca5e447ff63680fdb4a6c9dbd181",
           "sourcePath": "source/skills/intellij-plugin-delivery",
           "targetPath": "skills/intellij-plugin-delivery",
           "type": "SKILL"
@@ -293,14 +293,14 @@
         },
         {
           "name": "personal-setup-management",
-          "sha256": "sha256:a45e3a1a98c9edbf9541becc27f12a4b7a7db670f10333c4c972a27b2766b805",
+          "sha256": "sha256:4418de35254cd82e20a07b4b7a6e3a71ece6282084774a1ccf6314b45282ea75",
           "sourcePath": "source/skills/personal-setup-management",
           "targetPath": "skills/personal-setup-management",
           "type": "SKILL"
         },
         {
           "name": "pkl-engineering",
-          "sha256": "sha256:f5497c4449ff9898d0f12d9e20ab43104bf0ad768c18335fe6055640b42dcbde",
+          "sha256": "sha256:1c8dd269bfcc029b74e9ba52e23d485bc39250512ad6cf4fe413ed8324aed8c7",
           "sourcePath": "source/skills/pkl-engineering",
           "targetPath": "skills/pkl-engineering",
           "type": "SKILL"
@@ -339,6 +339,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "915eba18358a658f0bf75c52d082e7e34c1299d9",
+  "sourceSha": "a7be8abbc9a9284bbf6beea7077c2cd6fb5ddeee",
   "type": "HYDRATED_MARKETPLACE"
 }
