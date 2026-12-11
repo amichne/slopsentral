@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T03:55:33-05:00",
+  "generatedAt": "2026-12-11T09:09:41-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -139,7 +139,7 @@
         },
         {
           "name": "kotlin-gradle-validation",
-          "sha256": "sha256:245279ac94a4d73f3660879a2e0dd1989c3bab2a3e1c47551fa2fdd3891f17f7",
+          "sha256": "sha256:8633c551b819ccda9a30179b61efa8ebc75fcac912e0cc97ca9c37cde9b8bf61",
           "sourcePath": "source/skills/kotlin-gradle-validation",
           "targetPath": "skills/kotlin-gradle-validation",
           "type": "SKILL"
@@ -195,14 +195,14 @@
       "references": [
         {
           "name": "code-knowledge-base",
-          "sha256": "sha256:54de14f735d6aad57a2065adcaf440b4c0df4e5e36213561fbe8b2de998556c9",
+          "sha256": "sha256:362be0630524876595be5983b07d688054ce41b471bd53c6d9950a36c5915399",
           "sourcePath": "source/skills/code-knowledge-base",
           "targetPath": "skills/code-knowledge-base",
           "type": "SKILL"
         },
         {
           "name": "controlled-technical-writing",
-          "sha256": "sha256:49f476d77ab23c8303ffa535e2716fca48f1ebe38d619bff422124131a0491a0",
+          "sha256": "sha256:53899d23e85a469ec060cbadb7e7ea67f1bdcaf011f5e1b3a93674b8e32f88a9",
           "sourcePath": "source/skills/controlled-technical-writing",
           "targetPath": "skills/controlled-technical-writing",
           "type": "SKILL"
@@ -339,6 +339,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "cfd9fcd97b111b883f2efdd7dfbaa12d6dc7f064",
+  "sourceSha": "829807809522d80a14a4b7288813fb81af72369f",
   "type": "HYDRATED_MARKETPLACE"
 }
