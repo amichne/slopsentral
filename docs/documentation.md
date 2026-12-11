@@ -51,7 +51,7 @@ The bound passage is the smallest paragraph, list item, or table row that holds 
 `knowledge.lock` records a digest of each bound passage and of the claim statement at review.
 A verbatim host needs no such record.
 Never also link the claim's evidence from that passage: `check` reports `DUPLICATE_REFERENCE`.
-A renderer gets the evidence from the ledger through the script's `project` function.
+A renderer gets the evidence from the ledger through the script's `project` function, as the [site projector](mintlify.md#cite-claims-on-the-site) does.
 
 ## Check and confirm
 

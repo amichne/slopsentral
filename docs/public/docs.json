@@ -1,0 +1,143 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Slopsentral",
+  "description": "Install Slopsentral, choose your plugins, and understand the authored assets.",
+  "colors": {
+    "primary": "#059669",
+    "light": "#10B981",
+    "dark": "#34D399"
+  },
+  "logo": {
+    "light": "/images/logo-light.svg",
+    "dark": "/images/logo-dark.svg"
+  },
+  "favicon": "/images/favicon.svg",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Start here",
+        "pages": [
+          "index",
+          "guides/overview",
+          "guides/codebase"
+        ]
+      },
+      {
+        "group": "Install and verify a plugin",
+        "pages": [
+          "guides/install",
+          "guides/choose-plugins",
+          "reference/installation",
+          "guides/pi",
+          "reference/command",
+          "reference/profiles",
+          "guides/personal-setup",
+          "reference/migration"
+        ]
+      },
+      {
+        "group": "Change a plugin",
+        "pages": [
+          "developers/contribute",
+          "developers/procedures",
+          "developers/composition",
+          "developers/hooks",
+          "developers/contracts-and-evals",
+          "reference/architecture",
+          "reference/catalog",
+          "maintainers/projection",
+          "maintainers/evaluations",
+          "reference/releases",
+          "maintainers/contribute",
+          "guides/workflows",
+          "guides/engineering-baseline"
+        ]
+      },
+      {
+        "group": "Repair stale knowledge",
+        "pages": [
+          "maintainers/documentation",
+          "reference/glossary",
+          "guides/controlled-writing",
+          "maintainers/site"
+        ]
+      },
+      {
+        "group": "Focused references",
+        "hidden": true,
+        "pages": [
+          "maintainers/session-audit",
+          "maintainers/apm-qualification"
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/amichne/slopsentral"
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/amichne/slopsentral"
+    }
+  },
+  "redirects": [
+    {
+      "source": "/reference/engineering-standard",
+      "destination": "/reference/catalog"
+    },
+    {
+      "source": "/reference/global-instructions",
+      "destination": "/reference/catalog"
+    },
+    {
+      "source": "/knowledge/integrations/global-instructions",
+      "destination": "/reference/catalog"
+    },
+    {
+      "source": "/maintainers/global-instructions",
+      "destination": "/reference/catalog"
+    },
+    {
+      "source": "/plugins/software-engineering",
+      "destination": "/reference/installation#software-engineering"
+    },
+    {
+      "source": "/plugins/kotlin-engineering",
+      "destination": "/reference/installation#kotlin-engineering"
+    },
+    {
+      "source": "/plugins/intellij-plugin-development",
+      "destination": "/reference/installation#intellij-plugin-development"
+    },
+    {
+      "source": "/plugins/developer-tooling",
+      "destination": "/reference/installation#developer-tooling"
+    },
+    {
+      "source": "/plugins/repository-knowledge",
+      "destination": "/reference/installation#repository-knowledge"
+    },
+    {
+      "source": "/guides/troubleshooting",
+      "destination": "/guides/pi#download-failures"
+    },
+    {
+      "source": "/reference/pi-migration",
+      "destination": "/guides/pi"
+    },
+    {
+      "source": "/reference/external-references",
+      "destination": "/reference/architecture"
+    },
+    {
+      "source": "/maintainers/portable-documentation",
+      "destination": "/maintainers/documentation"
+    }
+  ]
+}

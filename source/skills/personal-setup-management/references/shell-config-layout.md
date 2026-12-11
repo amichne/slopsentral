@@ -71,10 +71,9 @@ application for a source-only task or replace it with bulk copying.
 
 ## Current Ayi source
 
-[Ayi README](https://github.com/amichne/ayi/blob/73334f268a1d922086d482676e1d358eb5d508b3/README.md),
-[link installer](https://github.com/amichne/ayi/blob/73334f268a1d922086d482676e1d358eb5d508b3/install.py)
-and [archive bootstrap](https://github.com/amichne/ayi/blob/73334f268a1d922086d482676e1d358eb5d508b3/bootstrap.py)
-own the reusable AI command registry, prompts, installer and tests.
+In the private `amichne/ayi` repository at commit
+`73334f268a1d922086d482676e1d358eb5d508b3`, `README.md`, the link installer
+`install.py` and the archive bootstrap `bootstrap.py` own the reusable AI command registry, prompts, installer and tests.
 Resolve `~/.local/bin/ayi` and each affected generated command. Inspect the
 resolved root's launcher, installer and public command files before editing.
 
