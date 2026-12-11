@@ -293,3 +293,18 @@ def test_every_job_using_the_toolchain_action_runs_on_the_pinned_runner() -> Non
                 jobs += 1
                 assert job["runs-on"] == runner, f"{workflow.name}:{name}"
     assert jobs >= 6
+
+
+def test_every_setup_node_step_names_an_exact_version() -> None:
+    # Without a version, setup-node keeps the runner image's Node, which changes with the image.
+    found = 0
+    for workflow in sorted((toolchain.ROOT / ".github/workflows").glob("*.yml")):
+        document = cast("dict[str, object]", yaml.safe_load(workflow.read_text()))
+        for name, job in cast("dict[str, dict[str, object]]", document["jobs"]).items():
+            for step in cast("list[dict[str, object]]", job.get("steps", [])):
+                if str(step.get("uses", "")).startswith("actions/setup-node@"):
+                    found += 1
+                    options = cast("dict[str, object]", step.get("with", {}))
+                    version = str(options.get("node-version", ""))
+                    assert re.fullmatch(r"\d+\.\d+\.\d+", version), f"{workflow.name}:{name}"
+    assert found >= 4
