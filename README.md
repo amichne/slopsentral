@@ -17,7 +17,7 @@ For documentation alone, select `repository-knowledge`.
 | `kotlin-engineering` | Kotlin design and review, application libraries, compiler proofs, and Gradle performance |
 | `intellij-plugin-development` | Plugin delivery, PSI, indexes, platform tests, and IDE diagnostics |
 | `developer-tooling` | CLIs, schemas, OpenAPI, Pkl, language servers, structural search, and agent resources |
-| `repository-knowledge` | Source-backed explanations, repository navigation, technical documents, glossaries, and prose assessment |
+| `repository-knowledge` | AGENTS.md claims pinned to source evidence, technical documents, glossaries, and prose assessment |
 
 The [installation catalog](source/INSTALLATION.md) lists each plugin's exact skills and shared assets.
 

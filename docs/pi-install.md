@@ -73,7 +73,7 @@ Pi still loads native project instructions and the package's shared instructions
 
 Each row lists the events and commands for that hook. Turn on only the hooks you want.
 Pi runs only `SessionStart`, `UserPromptSubmit`, and `Stop` hooks, and loads agent conduct in process.
-No current plugin has another hook for Pi, so the menu lists none.
+No current plugin has another hook for Pi, so `/hooks` reports that no Slopsentral hooks are loaded.
 
 Choices apply at the next request or turn end. An admitted turn keeps its current result.
 Choices persist across Pi sessions in `slopsentral-hooks.json` in Pi's global instruction directory.

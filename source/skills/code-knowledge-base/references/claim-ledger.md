@@ -55,7 +55,7 @@ For Pkl or another file type, use `lines` or `key`.
 
 `ast-grep-py` publishes no musllinux wheel, and the script forbids source builds.
 On musl Linux, such as Alpine, uv cannot install the dependencies, so no ledger command starts.
-Run the ledger on glibc Linux, macOS, or Windows instead.
+Run the ledger on glibc Linux or macOS instead.
 
 A `skill` anchor reads manifests at `source/plugins/<plugin>/plugin.json`.
 In a repository without that layout, every `skill` anchor is `BROKEN`.

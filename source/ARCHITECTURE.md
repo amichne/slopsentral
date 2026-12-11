@@ -22,7 +22,7 @@ Use the [source graph guide](../guidance/source-graph.md) for ownership rules.
 Software Engineering supplies the default engineering procedures.
 Kotlin Engineering adds Kotlin and Gradle. IntelliJ Plugin Development adds the platform specialty.
 Developer Tooling supplies CLI, schema, resource, and configuration procedures.
-Repository Knowledge supplies knowledge, navigation, document, and prose procedures.
+Repository Knowledge supplies claim ledger, document, and prose procedures.
 The [installation catalog](INSTALLATION.md) lists their exact composition.
 
 ## From an authored primitive to a provider
