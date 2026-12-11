@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
+    # A publish push changes only these generated trees; Publish Harnesses validated its source.
+    paths-ignore:
+      - '.agents/plugins/**'
+      - '.github/plugin/**'
   workflow_dispatch:
 
 permissions:

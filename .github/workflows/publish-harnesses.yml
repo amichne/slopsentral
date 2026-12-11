@@ -134,14 +134,27 @@ jobs:
     name: Publish both marketplaces to main
     needs: publish
     permissions:
-      contents: write
+      contents: read
     runs-on: ubuntu-24.04
     steps:
+      # The main ruleset requires Validate Source, and a personal repository cannot let
+      # GITHUB_TOKEN bypass it. The release app is the ruleset's bypass actor, so it pushes.
+      # Its push triggers workflows, unlike GITHUB_TOKEN's: Publish Harnesses and Validate
+      # Source ignore pushes that change only the two published trees, so neither reruns.
+      - name: Create repository-scoped publication token
+        id: app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.RELEASE_PLEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Check out source
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
+          token: ${{ steps.app.outputs.token }}
 
       - uses: ./.github/actions/toolchain
 
