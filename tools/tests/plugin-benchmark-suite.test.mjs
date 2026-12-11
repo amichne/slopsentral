@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
@@ -41,6 +42,42 @@ test("every plugin publishes one safe benchmark definition", () => {
     for (const scenario of benchmark.scenarios) {
       assert.match(scenario.userInput, /\bDo not\b.*\b(?:remote state|remote writes)\b/u);
     }
+  }
+});
+
+test("scenario verifiers select benchmark commands with declared timeouts", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "benchmark-verifiers-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const entry of ["source", "tools", "docs", ".github"]) {
+    fs.cpSync(path.join(repoRoot, entry), path.join(root, entry), { recursive: true,
+      filter: (item) => !item.split(path.sep).some((part) => ["__pycache__", "node_modules"].includes(part)) });
+  }
+  const relativePath = "source/evals/promptfoo/execution/intellij-plugin-development.json";
+  const source = readJson(relativePath);
+  const validate = (mutate) => {
+    const benchmark = structuredClone(source);
+    mutate(benchmark);
+    fs.writeFileSync(path.join(root, relativePath), JSON.stringify(benchmark));
+    const result = spawnSync(process.execPath, [path.join(repoRoot, "tools/validate-source-graph.mjs"), "--repo", root], { encoding: "utf8" });
+    return { status: result.status, output: result.stdout + result.stderr };
+  };
+  for (const mutate of [
+    () => {},
+    (benchmark) => { benchmark.scenarios[0].verifierCommands = [benchmark.verifiers.commands[0]]; },
+  ]) {
+    const accepted = validate(mutate);
+    assert.equal(accepted.status, 0, accepted.output);
+  }
+  for (const [mutate, message] of [
+    [(benchmark) => { benchmark.scenarios[0].verifierCommands = ["./gradlew :backend-idea:check"]; }, /verifierCommands\[0\] must be git diff --check or a benchmark verifier command/u],
+    [(benchmark) => { benchmark.scenarios[0].verifierCommands = []; }, /verifierCommands must be a non-empty array/u],
+    [(benchmark) => { benchmark.scenarios[0].verifierCommands = ["git diff --check", "git diff --check"]; }, /verifierCommands\[1\] duplicates/u],
+    [(benchmark) => { benchmark.verifiers.timeoutSeconds = { "./gradlew other": 60 }; }, /timeoutSeconds names .* outside verifiers\.commands/u],
+    [(benchmark) => { benchmark.verifiers.timeoutSeconds = { "git diff --check": 601 }; }, /timeoutSeconds.*integer from 1 to 600/u],
+  ]) {
+    const rejected = validate(mutate);
+    assert.equal(rejected.status, 1, rejected.output);
+    assert.match(rejected.output, message);
   }
 });
 

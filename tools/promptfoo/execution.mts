@@ -12,7 +12,7 @@ export interface Benchmark {
   runner: { model: string; sandbox: "workspace-write"; approvalPolicy: "never"; extraArgs: [] };
   workspace: { sourcePath: string; setupMode: "git-worktree"; preserve: "never" };
   targetProvisioning: { mode: "workspace-plugin-marketplace" };
-  verifiers: { commands: string[] };
+  verifiers: { commands: string[]; timeoutSeconds?: Record<string, number> };
   notes: string[];
   setupQuestions: string[];
   scenarios: Scenario[];
@@ -26,7 +26,40 @@ export interface Scenario {
   expectedPrimitive: { type: string; name: string };
   userInput: string;
   successChecklist: string[];
-  verifierCommands?: ["git diff --check"];
+  verifierCommands?: string[];
+}
+
+export const readOnlyVerifier = "git diff --check";
+const defaultVerifierSeconds = 60;
+
+export interface VerifierStep {
+  command: string;
+  timeoutMs: number;
+}
+
+// The scenario's own verifiers replace the benchmark's; loadExecutionCases has
+// already confined both the commands and their timeouts to the benchmark.
+export function verifierPlan(item: ExecutionCase): VerifierStep[] {
+  const { commands, timeoutSeconds = {} } = item.benchmark.verifiers;
+  return (item.scenario.verifierCommands ?? commands).map((command) => ({
+    command,
+    timeoutMs: (timeoutSeconds[command] ?? defaultVerifierSeconds) * 1000,
+  }));
+}
+
+function verifierScopeErrors(benchmark: Benchmark): string[] {
+  const commands = new Set(benchmark.verifiers.commands);
+  const errors = Object.keys(benchmark.verifiers.timeoutSeconds ?? {})
+    .filter((command) => !commands.has(command))
+    .map((command) => `timeoutSeconds names ${command} outside verifiers.commands`);
+  for (const scenario of benchmark.scenarios) {
+    for (const command of scenario.verifierCommands ?? []) {
+      if (command !== readOnlyVerifier && !commands.has(command)) {
+        errors.push(`${scenario.id}: verifier ${command} is not a benchmark command`);
+      }
+    }
+  }
+  return errors;
 }
 
 export interface ExecutionCase {
@@ -77,8 +110,9 @@ const validateFixtures = ajv.compile<Fixture[]>({
   },
 });
 
-export async function loadExecutionCases(): Promise<ExecutionCase[]> {
-  const directory = new URL("../../source/evals/promptfoo/execution/", import.meta.url);
+export async function loadExecutionCases(
+  directory: URL = new URL("../../source/evals/promptfoo/execution/", import.meta.url),
+): Promise<ExecutionCase[]> {
   const schema = JSON.parse(await readFile(new URL("../../source/schemas/evals/plugin-eval-benchmark.schema.json", import.meta.url), "utf8"));
   const validate = new Ajv2020({ strict: true }).compile<Benchmark>(schema);
   const cases: ExecutionCase[] = [];
@@ -86,6 +120,8 @@ export async function loadExecutionCases(): Promise<ExecutionCase[]> {
     const bytes = await readFile(new URL(name, directory), "utf8");
     const benchmark: unknown = JSON.parse(bytes);
     if (!validate(benchmark)) throw new Error(`${name}: ${ajv.errorsText(validate.errors)}`);
+    const scopeErrors = verifierScopeErrors(benchmark);
+    if (scopeErrors.length > 0) throw new Error(`${name}: ${scopeErrors.join("; ")}`);
     for (const scenario of benchmark.scenarios) {
       const id = `${benchmark.targetName}/${scenario.id}`;
       if (cases.some((item) => item.id === id)) throw new Error(`Duplicate execution case: ${id}`);

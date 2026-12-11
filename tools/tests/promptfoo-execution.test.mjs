@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
-import { digest, gradeExecution, loadExecutionCases, loadFixtures } from "../promptfoo/execution.mts";
+import { digest, gradeExecution, loadExecutionCases, loadFixtures, verifierPlan } from "../promptfoo/execution.mts";
 import { createExecutionConfig, retainEvidence } from "../promptfoo/execution-runtime.mts";
 
 const cases = await loadExecutionCases();
@@ -29,6 +29,48 @@ test("execution catalog retains every authored requirement and safety setting", 
     assert.equal(item.benchmark.runner.model, "gpt-6-astra");
     assert.equal(item.benchmark.runner.sandbox, "workspace-write");
     assert.equal(item.benchmark.runner.approvalPolicy, "never");
+  }
+});
+
+test("each scenario runs only its declared verifiers within declared budgets", async () => {
+  const intellij = (id) => cases.find((item) => item.id === `intellij-plugin-development/${id}`);
+  const gradle = "./gradlew :backend-idea:test :backend-idea:buildPlugin :backend-idea:verifyPluginStructure --no-daemon";
+  assert.deepEqual(verifierPlan(intellij("live-ide-diagnostics")), [{ command: "git diff --check", timeoutMs: 60_000 }]);
+  assert.deepEqual(verifierPlan(intellij("existing-plugin-maintenance")), [
+    { command: gradle, timeoutMs: 600_000 },
+    { command: "git diff --check", timeoutMs: 60_000 },
+  ]);
+  const longest = Math.max(...cases.map((item) => verifierPlan(item).reduce((sum, step) => sum + step.timeoutMs, 0)));
+  assert.equal(longest, 660_000);
+  const config = await createExecutionConfig(undefined);
+  assert.ok(config.evaluateOptions.timeoutMs >= 10 * 60_000 + longest + 3 * 30_000 + 60_000,
+    "the case budget must cover the agent, every verifier, state capture, and the independent verifier");
+});
+
+test("scenario verifiers and timeouts must come from the benchmark", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "execution-verifiers-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const name = "intellij-plugin-development.json";
+  const source = JSON.parse(await readFile(new URL(`../../source/evals/promptfoo/execution/${name}`, import.meta.url), "utf8"));
+  const write = (mutate) => {
+    const benchmark = structuredClone(source);
+    mutate(benchmark);
+    return writeFile(join(directory, name), JSON.stringify(benchmark));
+  };
+  const location = pathToFileURL(`${directory}/`);
+  await write((benchmark) => { benchmark.scenarios[0].verifierCommands = [benchmark.verifiers.commands[0]]; });
+  const [subset] = await loadExecutionCases(location);
+  assert.deepEqual(verifierPlan(subset).map((step) => step.command), [source.verifiers.commands[0]]);
+  for (const mutate of [
+    (benchmark) => { benchmark.scenarios[0].verifierCommands = ["./gradlew :backend-idea:publishPlugin"]; },
+    (benchmark) => { benchmark.scenarios[0].verifierCommands = []; },
+    (benchmark) => { benchmark.scenarios[0].verifierCommands = ["git diff --check", "git diff --check"]; },
+    (benchmark) => { benchmark.verifiers.timeoutSeconds = { "./gradlew other": 60 }; },
+    (benchmark) => { benchmark.verifiers.timeoutSeconds = { "git diff --check": 0 }; },
+    (benchmark) => { benchmark.verifiers.timeoutSeconds = { "git diff --check": 601 }; },
+  ]) {
+    await write(mutate);
+    await assert.rejects(loadExecutionCases(location), undefined, mutate.toString());
   }
 });
 

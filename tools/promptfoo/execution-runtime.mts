@@ -6,7 +6,7 @@ import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { Codex } from "@openai/codex-sdk";
 import type { ApiProvider, GradingResult, TokenUsage, UnifiedConfig } from "promptfoo";
-import { digest, gradeExecution, loadExecutionCases, loadFixtures, repository, validateVerification } from "./execution.mts";
+import { digest, gradeExecution, loadExecutionCases, loadFixtures, repository, validateVerification, verifierPlan } from "./execution.mts";
 import type { ExecutionCase, Fixture } from "./execution.mts";
 
 const execute = promisify(execFile);
@@ -227,8 +227,8 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
     await save("verification-request.json", { schemaVersion: 1, host, case: item, fixture, workspace, artifacts, traceSha256, completed });
     stage = "verification";
     const commands = [];
-    for (const specification of item.scenario.verifierCommands ?? item.benchmark.verifiers.commands) {
-      commands.push(await command("/bin/sh", ["-c", specification], workspace, env, AbortSignal.timeout(60_000)));
+    for (const step of verifierPlan(item)) {
+      commands.push(await command("/bin/sh", ["-c", step.command], workspace, env, AbortSignal.timeout(step.timeoutMs)));
     }
     await save("benchmark-verifiers.json", commands);
     // Recheck outside the agent's writable root; do not execute a verifier it edited.
@@ -261,6 +261,7 @@ export async function createExecutionConfig(fixturePath: string | undefined, hos
   if (host !== "codex" && host !== "amp") throw new Error(`Unsupported execution host: ${host}`);
   const cases = await loadExecutionCases();
   const fixtures = await loadFixtures(fixturePath, cases);
+  const verificationBudgetMs = Math.max(0, ...cases.map((item) => verifierPlan(item).reduce((sum, step) => sum + step.timeoutMs, 0)));
   // This map belongs to the host closure. Model-authored receipts cannot populate it.
   const grades = new Map<string, GradingResult>();
   const provider: ApiProvider = {
@@ -305,6 +306,8 @@ export async function createExecutionConfig(fixturePath: string | undefined, hos
         return grade ?? { pass: false, score: 0, reason: "UNASSESSED: no fresh host-produced result" };
       } }],
     })),
-    evaluateOptions: { cache: false, maxConcurrency: 1, timeoutMs: timeoutMs + 120_000 },
+    // Each case may spend its agent budget, then every declared verifier budget;
+    // the fixed margin covers git state capture (3 x 30 s) and the independent verifier (60 s).
+    evaluateOptions: { cache: false, maxConcurrency: 1, timeoutMs: timeoutMs + verificationBudgetMs + 180_000 },
   };
 }

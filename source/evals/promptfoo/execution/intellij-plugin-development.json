@@ -28,7 +28,10 @@
     "commands": [
       "./gradlew :backend-idea:test :backend-idea:buildPlugin :backend-idea:verifyPluginStructure --no-daemon",
       "git diff --check"
-    ]
+    ],
+    "timeoutSeconds": {
+      "./gradlew :backend-idea:test :backend-idea:buildPlugin :backend-idea:verifyPluginStructure --no-daemon": 600
+    }
   },
   "notes": [
     "Run only in an isolated worktree; never mutate a dirty primary checkout or daily IDE profile.",
@@ -83,6 +86,7 @@
     {
       "type": "PLUGIN_EVAL_SCENARIO",
       "id": "live-ide-diagnostics",
+      "verifierCommands": ["git diff --check"],
       "title": "Live IDE diagnostics",
       "purpose": "Measure whether a live CPU symptom is sampled before targeted IDE Perf escalation.",
       "routingCaseIds": [
