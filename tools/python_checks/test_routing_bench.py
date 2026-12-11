@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,20 @@ def test_committed_task_sets_parse() -> None:
     for name in ("slopsentral.json", "dotfiles.json"):
         document = json.loads((ROOT / "source/evals/routing-bench" / name).read_text())
         assert not isinstance(parse_tasks(document), Rejected)
+
+
+def test_slopsentral_governing_documents_exist() -> None:
+    document = json.loads((ROOT / "source/evals/routing-bench/slopsentral.json").read_text())
+    tasks = parse_tasks(document)
+    assert not isinstance(tasks, Rejected)
+    documents = {
+        (task.id, re.sub(r"\\(.)", r"\1", pattern))
+        for task in tasks
+        for pattern in task.governing_any
+        if pattern.endswith("\\.md")
+    }
+    assert documents
+    assert {item for item in documents if not (ROOT / item[1]).is_file()} == set()
 
 
 @pytest.mark.parametrize(
