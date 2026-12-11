@@ -1,6 +1,6 @@
 {
   "name": "developer-tooling",
-  "version": "4.0.45",
+  "version": "4.0.46",
   "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
   "author": {
     "name": "Amichne"
