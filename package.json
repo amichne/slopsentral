@@ -1,6 +1,6 @@
 {
   "name": "slopsentral",
-  "version": "4.0.43",
+  "version": "4.0.44",
   "description": "Source contracts and validation tooling for the Slopsentral plugin marketplace",
   "private": true,
   "engines": {
