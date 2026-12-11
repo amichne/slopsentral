@@ -49,4 +49,3 @@ jobs:
           name: trusted-prose-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/prose.json
           if-no-files-found: error
-
