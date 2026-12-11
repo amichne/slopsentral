@@ -3,7 +3,6 @@
     "id": "hook-add",
     "task": "Add a new hook primitive that runs Pkl format checks and project it for GitHub Copilot.",
     "governing_any": [
-      "source/hooks/AGENTS\\.md",
       "guidance/source-graph\\.md"
     ],
     "checks_all": [
@@ -15,8 +14,6 @@
     "id": "skill-trigger",
     "task": "Revise the trigger description in the frontmatter of the tdd skill.",
     "governing_any": [
-      "source/skills/AGENTS\\.md",
-      "source/AGENTS\\.md",
       "guidance/source-graph\\.md"
     ],
     "checks_all": [
@@ -28,8 +25,6 @@
     "id": "plugin-compose",
     "task": "Add the existing ast-grep skill to the kotlin-engineering plugin.",
     "governing_any": [
-      "source/plugins/AGENTS\\.md",
-      "source/AGENTS\\.md",
       "guidance/source-graph\\.md"
     ],
     "checks_all": [

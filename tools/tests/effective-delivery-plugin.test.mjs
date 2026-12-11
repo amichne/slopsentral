@@ -58,9 +58,12 @@ test("source validation executes the issue backend contracts", () => {
     "utf8",
   );
 
+  // tools/check.py runs pytest once over pyproject's testpaths, which include
+  // source/ and so the issue backend's tests.
+  assert.match(workflow, /"uv", "run", "--locked", "tools\/check\.py"/);
   assert.match(
-    workflow,
-    /"pytest", "source", "tools\/python_checks"/,
+    fs.readFileSync(path.join(repoRoot, "pyproject.toml"), "utf8"),
+    /^testpaths = \[[^\]]*"source"[,\]]/mu,
   );
   assert.match(
     workflow,

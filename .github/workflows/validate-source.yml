@@ -57,8 +57,6 @@ jobs:
         run: uv run --locked tools/ci.py validate
       - name: Run offline skill eval controls
         run: npm run check:evals
-      - name: Run all Python unit checks
-        run: uv run --locked tools/ci.py unit
       - name: Compile Kotlin concepts and forbidden calls
         run: uv run --locked tools/ci.py kotlin
       - name: Validate Pkl facade against native Pkl

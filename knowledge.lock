@@ -203,10 +203,10 @@
       }
     },
     "execution-blocked-setup": {
-      "lines tools/promptfoo/execution-runtime.mts#L270-L279": {
+      "lines tools/promptfoo/execution-runtime.mts#L271-L280": {
         "algorithm": "repo-lines-v1",
-        "start": 270,
-        "end": 279,
+        "start": 271,
+        "end": 280,
         "contentHash": "6ef8094fe159268f7412737f86a94d16f6e4f774ed54add0d77415da2b01da44",
         "selectedLineCount": 10,
         "firstSelectedLineHash": "9fa0092e8085a0dfd7f12bcbc480b0a06d60203a19b227a85f29998ac24f8f9e",
@@ -218,10 +218,10 @@
       }
     },
     "execution-grading": {
-      "lines tools/promptfoo/execution.mts#L146-L164": {
+      "lines tools/promptfoo/execution.mts#L182-L200": {
         "algorithm": "repo-lines-v1",
-        "start": 146,
-        "end": 164,
+        "start": 182,
+        "end": 200,
         "contentHash": "1e16892a0b2cd606daaafdac3ae513b6134a735462f29b467b522e8745c12116",
         "selectedLineCount": 19,
         "firstSelectedLineHash": "d7a98211043e5c41679393be718c879426701e4c3a7d6f6c61f67d27e6e3b7bc",
@@ -356,10 +356,10 @@
       }
     },
     "ledger-in-ci": {
-      "lines tools/ci.py#L259-L292": {
+      "lines tools/ci.py#L254-L287": {
         "algorithm": "repo-lines-v1",
-        "start": 259,
-        "end": 292,
+        "start": 254,
+        "end": 287,
         "contentHash": "0701a09bc095722cefab047d8d60b94014043df607e6202a862507214cc88b62",
         "selectedLineCount": 34,
         "firstSelectedLineHash": "f0a8a646afa3f72c02c11fd178675c6a47979e6e1cf0b91bd076dc53685f61c9",
@@ -798,10 +798,10 @@
       }
     },
     "resource-shape": {
-      "lines tools/validate-source-graph.mjs#L284-L294": {
+      "lines tools/validate-source-graph.mjs#L287-L297": {
         "algorithm": "repo-lines-v1",
-        "start": 284,
-        "end": 294,
+        "start": 287,
+        "end": 297,
         "contentHash": "15664ea35ed899460e0df0b1fb04dabb2760fc3581c3a91012b4c1e2856174ce",
         "selectedLineCount": 11,
         "firstSelectedLineHash": "97b0abc97702dbc50d005c1e851a521bdff25b5b1c5989681a85f261425fb625",
