@@ -92,14 +92,14 @@ class InstructionContextTest(unittest.TestCase):
                 self.assert_failure(*self.run_hook(), "INVALID_POLICY")
 
     def test_oversized_individual_or_combined_context_is_rejected_without_truncation(self):
-        self.write("kotlin-engineering", "x" * 8193)
+        self.write("kotlin-engineering", "x" * (32 * 1024 + 1))
         self.assert_failure(*self.run_hook(), "CONTEXT_TOO_LARGE")
-        self.write("kotlin-engineering", "x" * 4096)
-        self.write("api-contract-design", "y" * 4096)
+        self.write("kotlin-engineering", "x" * 5000)
+        self.write("api-contract-design", "y" * 5000)
         self.assert_failure(*self.run_hook(("kotlin-engineering", "api-contract-design")), "CONTEXT_TOO_LARGE")
 
-    def run_user_hook(self, user_file=None, environment=None):
-        self.write("agent-conduct", "# Agent Conduct\n\nLead with the result.\n")
+    def run_user_hook(self, user_file=None, environment=None, policy="# Agent Conduct\n\nLead with the result.\n"):
+        self.write("agent-conduct", policy)
         env = {**self.environment, "HOME": str(self.root / "home")}
         env.pop("XDG_CONFIG_HOME", None)
         env.pop("SLOPSENTRAL_USER_INSTRUCTIONS", None)
@@ -148,6 +148,16 @@ class InstructionContextTest(unittest.TestCase):
         self.assertNotIn("continue", output)
         self.assertIn("Lead with the result.", output["hookSpecificOutput"]["additionalContext"])
         self.assertIn("were not delivered", output["systemMessage"])
+        self.assertIsNone(evidence["userInstructions"])
+
+    def test_user_instructions_over_the_context_limit_are_skipped_whole_with_a_warning(self):
+        user = self.root / "long.md"
+        user.write_text("Keep personal rules short.\n" * 150, encoding="utf-8")
+        policy = "# Agent Conduct\n\n" + "Lead with the result.\n" * 300
+        output, evidence = self.run_user_hook(user, policy=policy)
+        self.assertEqual(output["hookSpecificOutput"]["additionalContext"], policy.strip())
+        self.assertIn("were not delivered: CONTEXT_OVER_LIMIT", output["systemMessage"])
+        self.assertIn("the limit is 10000", output["systemMessage"])
         self.assertIsNone(evidence["userInstructions"])
 
     def test_user_flag_is_accepted_once(self):

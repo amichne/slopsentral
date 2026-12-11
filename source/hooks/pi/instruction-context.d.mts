@@ -1,4 +1,5 @@
 // Types for instruction-context.mjs, used by the Pi adapter's type check.
+export declare const MAX_CONTEXT_CHARS: number;
 export declare const MAX_POLICY_BYTES: number;
 export declare const MAX_USER_BYTES: number;
 export declare const USER_HEADING: string;

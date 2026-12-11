@@ -6,7 +6,8 @@ The installed Slopsentral plugins supply software engineering skills. A
 skill's description is its trigger.
 
 - Before acting, read the skill whose trigger matches the action.
-- When the work moves to a different action, check the triggers again.
+- When the work moves to a different action, such as from diagnosis to
+  editing or from editing to delivery, check the triggers again.
 - Without the plugins, use the [task catalog](https://raw.githubusercontent.com/amichne/slopsentral/refs/heads/main/source/CATALOG.md).
 - If a required file is unavailable, name the gap and complete independent
   authorized work without claiming compliance.
@@ -32,12 +33,27 @@ No exceptions, including personal, local, and one-off work.
 - Never write a value that holds only on one device into a script, task
   manifest, harness, or config. This covers home paths such as
   `/Users/<name>/...`, install paths such as `/opt/homebrew/bin/python3`,
+  `~/.local/share/mise/installs/java/temurin-...`, or `~/.pi/agent/bin/pi`,
   session scratchpad paths, and an assumed OS or architecture.
 - Take each such value from an argument, an environment variable, or tool
-  discovery such as `command -v` or `mise which`. Resolve other paths from
-  the repository root or the declaring file.
+  discovery such as `command -v`, `mise which`, or `JAVA_HOME_<n>`. Resolve
+  other paths from the repository root or the declaring file.
 - When a required value is missing, stop with a named error that names the
   value and says how to supply it. Never fall back to a guessed path.
+
+Bad:
+
+```bash
+PYTHON=/opt/homebrew/bin/python3
+OUT=/Users/me/scratch/run
+```
+
+Good:
+
+```bash
+PYTHON="$(command -v python3)" || { echo "MISSING_TOOL: python3 is not on PATH" >&2; exit 2; }
+OUT="${RUN_OUT:?MISSING_ENV: set RUN_OUT to the output directory}"
+```
 
 ## Prove required checks in CI
 

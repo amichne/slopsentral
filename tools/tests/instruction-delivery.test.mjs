@@ -21,31 +21,73 @@ test('only Software Engineering injects always-on instruction context, and only 
   }
 });
 
-test('always-on instructions stay within the shared context budget', () => {
-  for (const name of alwaysOn) {
-    const bytes = fs.statSync(path.join(root, 'source/instructions', `${name}.md`)).size;
-    assert.ok(bytes <= 4096, `${name} must stay compact; found ${bytes} bytes`);
-  }
-  const total = alwaysOn.reduce((sum, name) =>
-    sum + fs.statSync(path.join(root, 'source/instructions', `${name}.md`)).size, 0);
-  assert.ok(total <= 6144, `always-on instructions must leave room for user instructions; found ${total} bytes`);
-});
+const conduct = catalog.definitions.get('HOOK/agent-conduct-context');
+const conductHandler = JSON.parse(fs.readFileSync(path.join(root, 'source', conduct.path)))
+  .hooks.SessionStart[0].hooks[0];
+const instructionText = name => fs.readFileSync(path.join(root, 'source/instructions', `${name}.md`), 'utf8').trim();
 
-test('the agent conduct hook injects every always-on instruction', () => {
-  const metadata = catalog.definitions.get('HOOK/agent-conduct-context');
-  assert.deepEqual(metadata.dependsOn.map(ref => ref.name), alwaysOn);
-  const config = JSON.parse(fs.readFileSync(path.join(root, 'source', metadata.path)));
-  const command = config.hooks.SessionStart[0].hooks[0].command;
-  const result = spawnSync('bash', ['-c', command], {
+// Room kept for personal instructions: about twice a typical file (the maintainer's holds 1,286 bytes).
+const PERSONAL_RESERVE_CHARS = 2_500;
+// Token cost is a review choice, not a gate: the always-on text may grow until the reserve no longer fits.
+// The documented cap on one delivered context string for each host that runs this command hook.
+// Pi and Amp load the same text in process (see the conformance test) and document no cap.
+const hostCaps = [
+  { host: 'Claude Code', unit: 'characters', limit: 10_000, measure: text => text.length,
+    source: 'https://code.claude.com/docs/en/hooks#json-output' },
+  { host: 'Codex', unit: 'approximate tokens (UTF-8 bytes / 4)', limit: conductHandler.additionalContextLimit,
+    measure: text => Math.ceil(Buffer.byteLength(text, 'utf8') / 4),
+    source: 'https://github.com/openai/codex/blob/main/codex-rs/protocol/src/hooks.rs' },
+  { host: 'GitHub Copilot', unit: 'bytes', limit: 10 * 1024 * 1024, measure: text => Buffer.byteLength(text, 'utf8'),
+    source: 'https://docs.github.com/en/copilot/reference/hooks-reference#sessionstart' },
+];
+
+function runConductHook(userInstructions) {
+  const result = spawnSync('bash', ['-c', conductHandler.command], {
     cwd: path.join(root, 'source'),
-    env: { ...process.env, PLUGIN_ROOT: path.join(root, 'source'), SLOPSENTRAL_USER_INSTRUCTIONS: path.join(os.tmpdir(), 'slopsentral-absent-user-instructions.md') },
+    env: { ...process.env, PLUGIN_ROOT: path.join(root, 'source'), SLOPSENTRAL_USER_INSTRUCTIONS: userInstructions },
     input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'always-on-policy-test' }), encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
-  const context = JSON.parse(result.stdout).hookSpecificOutput.additionalContext;
-  for (const name of alwaysOn) {
-    assert.ok(context.includes(fs.readFileSync(path.join(root, 'source/instructions', `${name}.md`), 'utf8').trim()), name);
+  return JSON.parse(result.stdout);
+}
+
+// A synthetic personal file of exactly `chars` characters, outside the repository.
+function personalInstructions(chars) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral-personal-'));
+  const line = '- Merge personal pull requests once checks pass; never force-push.\n';
+  const file = path.join(directory, 'instructions.md');
+  fs.writeFileSync(file, line.repeat(Math.ceil(chars / line.length)).slice(0, chars - 1) + '.');
+  return file;
+}
+
+test(`always-on instructions and a ${PERSONAL_RESERVE_CHARS}-character personal reserve fit every host's context cap`, () => {
+  const personal = personalInstructions(PERSONAL_RESERVE_CHARS);
+  const output = runConductHook(personal);
+  assert.equal(output.systemMessage, undefined,
+    `CONTEXT_OVER_HOST_CAP: the hook dropped the personal reserve: ${output.systemMessage}`);
+  const context = output.hookSpecificOutput.additionalContext;
+  assert.ok(context.endsWith(fs.readFileSync(personal, 'utf8').trim()), 'the personal reserve must be delivered');
+  for (const { host, unit, limit, measure, source } of hostCaps) {
+    assert.ok(Number.isInteger(limit), `${host} cap must be declared`);
+    const size = measure(context);
+    assert.ok(size <= limit, `CONTEXT_OVER_HOST_CAP: ${host} receives ${size} ${unit}, over its cap of ${limit} (${source}). ` +
+      'Shorten the always-on instructions or justify a smaller PERSONAL_RESERVE_CHARS.');
   }
+});
+
+test('the agent conduct hook injects every always-on instruction', () => {
+  assert.deepEqual(conduct.dependsOn.map(ref => ref.name), alwaysOn);
+  const context = runConductHook(path.join(os.tmpdir(), 'slopsentral-absent-user-instructions.md'))
+    .hookSpecificOutput.additionalContext;
+  assert.equal(context, alwaysOn.map(instructionText).join('\n\n'));
+});
+
+test('oversized personal instructions are skipped whole with a named warning, never truncated', () => {
+  const output = runConductHook(personalInstructions(8_000));
+  assert.match(output.systemMessage, /were not delivered: CONTEXT_OVER_LIMIT/);
+  const context = output.hookSpecificOutput.additionalContext;
+  assert.equal(context, alwaysOn.map(instructionText).join('\n\n'));
+  assert.ok(context.length <= hostCaps[0].limit);
 });
 
 // Uncomposed context hooks remain usable as explicit standalone primitives.

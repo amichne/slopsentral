@@ -30,9 +30,12 @@ import sys
 
 
 MAX_EVENT_BYTES = 64 * 1024
-MAX_CONTEXT_BYTES = 8 * 1024
-
-
+# Claude Code caps each additionalContext string at 10,000 characters, the smallest
+# documented cap among the hosts that run this hook (https://code.claude.com/docs/en/hooks).
+# Over it, the model sees only a file path and a 2,000-character preview.
+MAX_CONTEXT_CHARS = 10_000
+# Read bounds only; MAX_CONTEXT_CHARS decides what is delivered.
+MAX_POLICY_BYTES = 32 * 1024
 MAX_USER_BYTES = 8 * 1024
 USER_HEADING = "## User instructions"
 
@@ -142,10 +145,10 @@ def read_policy(root: Path, name: InstructionName) -> Policy | Failure:
         if not file.resolve().is_relative_to(root.resolve()):
             return Failure(FailureCode.POLICY_ESCAPES_ROOT)
         with file.open("rb") as stream:
-            raw = stream.read(MAX_CONTEXT_BYTES + 1)
+            raw = stream.read(MAX_POLICY_BYTES + 1)
     except (OSError, RuntimeError):
         return Failure(FailureCode.POLICY_UNAVAILABLE)
-    if len(raw) > MAX_CONTEXT_BYTES:
+    if len(raw) > MAX_POLICY_BYTES:
         return Failure(FailureCode.CONTEXT_TOO_LARGE)
     try:
         text = raw.decode("utf-8").strip()
@@ -156,9 +159,14 @@ def read_policy(root: Path, name: InstructionName) -> Policy | Failure:
     return Policy(name, text)
 
 
+def characters(text: str) -> int:
+    """Length in UTF-16 code units, as JavaScript hosts measure strings."""
+    return len(text.encode("utf-16-le")) // 2
+
+
 def compose(policies: tuple[Policy, ...]) -> Context | Failure:
     text = "\n\n".join(policy.text for policy in policies)
-    if len(text.encode("utf-8")) > MAX_CONTEXT_BYTES:
+    if characters(text) > MAX_CONTEXT_CHARS:
         return Failure(FailureCode.CONTEXT_TOO_LARGE)
     return Context(text, policies)
 
@@ -193,7 +201,11 @@ def user_instructions_path(environ: Mapping[str, str]) -> Path | None:
 
 
 def with_user_instructions(context: Context, path: Path | None) -> Context:
-    """Append the optional private user file. A missing file adds nothing; a bad one warns."""
+    """Append the optional private user file. A missing file adds nothing; a bad one warns.
+
+    A file that would push the context over MAX_CONTEXT_CHARS is skipped whole, with a
+    warning, so the host never replaces the bundled policy with a truncated preview.
+    """
     if path is None or not path.exists():
         return context
     reason = None
@@ -216,6 +228,11 @@ def with_user_instructions(context: Context, path: Path | None) -> Context:
     if not text:
         return context
     combined = f"{context.text}\n\n{USER_HEADING}\n\n{text}"
+    length = characters(combined)
+    if length > MAX_CONTEXT_CHARS:
+        reason = f"CONTEXT_OVER_LIMIT, {length} characters with the bundled policy; the limit is {MAX_CONTEXT_CHARS}"
+        warning = f"User instructions at {path} were not delivered: {reason}"
+        return Context(context.text, context.policies, None, warning)
     return Context(combined, context.policies, path)
 
 
@@ -233,6 +250,7 @@ def emit(result: Context | Failure) -> None:
             "instructions": [policy.name.value for policy in result.policies],
             "userInstructions": None if result.user is None else str(result.user),
             "bytes": len(result.text.encode("utf-8")),
+            "characters": characters(result.text),
             "sha256": hashlib.sha256(result.text.encode("utf-8")).hexdigest(),
         }
     print(json.dumps(output, ensure_ascii=False))
