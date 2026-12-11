@@ -2,14 +2,14 @@
   "author": {
     "name": "Amichne"
   },
-  "description": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
+  "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
   "interface": {
-    "brandColor": "#2563EB",
+    "brandColor": "#7C3AED",
     "capabilities": [
       "Interactive",
       "Write"
     ],
-    "category": "Coding",
+    "category": "Productivity",
     "defaultPrompt": [
       "Use Repository Knowledge for this task.",
       "Review this repo with Repository Knowledge.",
@@ -17,28 +17,23 @@
     ],
     "developerName": "Amichne",
     "displayName": "Repository Knowledge",
-    "longDescription": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
+    "longDescription": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
     "privacyPolicyURL": "https://github.com/amichne/slopsentral",
-    "shortDescription": "Write technical documentation with source-backed glossaries and maint...",
+    "shortDescription": "Write technical documentation with source-backed glossaries and keep...",
     "termsOfServiceURL": "https://github.com/amichne/slopsentral",
     "websiteURL": "https://github.com/amichne/slopsentral"
   },
   "keywords": [
+    "claims",
     "controlled-language",
     "docs",
-    "generation",
     "glossary",
-    "gradle",
-    "hooks",
     "impact",
     "knowledge-base",
-    "kotlin",
-    "okf",
     "prose",
     "repository",
     "repository-knowledge",
     "semantics",
-    "signatures",
     "skills",
     "source-backed",
     "technical-writing",
