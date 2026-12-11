@@ -172,9 +172,7 @@ def test_every_tracked_file_has_its_intended_owner() -> None:
             expected: str | None = Artifact.MARKETPLACES.value
         elif path.startswith("docs/public/"):
             expected = Artifact.DOCS_SITE.value
-        elif (
-            path.endswith(".lock") or path.endswith("package-lock.json") or path.startswith(FIXTURE)
-        ):
+        elif path.endswith((".lock", "package-lock.json")) or path.startswith(FIXTURE):
             expected = RECORDED
         else:
             expected = {
