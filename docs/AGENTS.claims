@@ -208,7 +208,7 @@ claim execution-companion-provisioning "Setup installs the target plugin, plus t
   pins symbol tools/promptfoo/execution.mts::provisioning
   requires key source/plugins/kotlin-engineering/plugin.json#/metadata/deliveryCompanion
 
-claim execution-bundle-check "Before the model starts, setup checks the provisioned bundles; a missing required skill or a present absent skill is `BLOCKED_SETUP`."
+claim execution-bundle-check "Before the model starts, setup checks the projected bundle of each installed plugin; a missing required skill or a present absent skill is `BLOCKED_SETUP`."
   in docs/skill-evals.md#run-execution-scenarios
   pins symbol tools/promptfoo/execution.mts::provisioningErrors
 

@@ -357,7 +357,7 @@ Setup installs the target plugin, plus the target's `deliveryCompanion` only whe
 A required skill that neither plugin provides rejects the catalog before any case runs.
 A scenario that tests a missing companion lists that skill in `absent` instead.
 An expected skill appears in `requires` or `absent`.
-Before the model starts, setup checks the provisioned bundles; a missing required skill or a present absent skill is `BLOCKED_SETUP`.
+Before the model starts, setup checks the projected bundle of each installed plugin; a missing required skill or a present absent skill is `BLOCKED_SETUP`.
 
 ### Compare the same fixtures in Amp and Codex
 
