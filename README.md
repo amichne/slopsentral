@@ -1,7 +1,7 @@
 # What you get
 
 Slopsentral gives your coding agent reusable engineering procedures, review agents, and selected hooks.
-Five plugins group those capabilities for Codex, GitHub Copilot, Amp, and Pi.
+Five plugins group those capabilities for Claude Code, Codex, GitHub Copilot, Amp, and Pi.
 
 [How to install](docs/cli-install.md) · [Key aspects of the codebase](docs/codebase.md) · [Developer docs](docs/developers/contribute.md)
 
@@ -29,7 +29,7 @@ Skills supply procedures and references. Review agents supply focused review ins
 Selected hooks supply context or examine configured events.
 Host support differs, as the [codebase guide](docs/codebase.md#host-support) describes.
 
-Software Engineering includes the shared engineering baseline, a shell edit guard, and instruction-scope hooks.
+Software Engineering includes the shared engineering baseline and a guard that denies file edits to paths that Git attributes mark as generated.
 Repository Knowledge includes knowledge hooks.
 The other three plugins add no automatic hooks.
 
