@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.46](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.45...slopsentral-v4.0.46) (2026-12-11)
+
+
+### Features
+
+* **hooks:** bound always-on context by the host cap, not a byte budget ([#241](https://github.com/amichne/slopsentral/issues/241)) ([d1c09af](https://github.com/amichne/slopsentral/commit/d1c09af3eca59d448d64916ae27ac7e8541df4d0))
+
 ## [4.0.45](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.44...slopsentral-v4.0.45) (2026-12-11)
 
 
