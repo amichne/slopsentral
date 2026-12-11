@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.41](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.40...slopsentral-v4.0.41) (2026-12-11)
+
+
+### Features
+
+* **evals:** resolve eval references in their universe and add symbol anchors ([#228](https://github.com/amichne/slopsentral/issues/228)) ([f76b6f3](https://github.com/amichne/slopsentral/commit/f76b6f397dae56efc6d4ef2aad5a9804ed372a03))
+
 ## [4.0.40](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.39...slopsentral-v4.0.40) (2026-12-11)
 
 
