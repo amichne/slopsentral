@@ -14,7 +14,8 @@
 
 Git attributes are the only signal. A file is generated when `git check-attr` reports
 `linguist-generated` as set or `true` for it; the guard then denies the edit and names the
-`generator` attribute when the repository sets one. File contents are never read. A path with no
+`generator` attribute when the repository sets one; `generator=recorded` names a capture that only
+the tool that wrote it replaces. File contents are never read. A path with no
 Git repository above it has no attributes and is allowed. Inside a repository, an attribute the
 guard cannot read, or a `linguist-generated` value Git does not define as on or off, denies the
 edit: the guard fails closed.
@@ -154,6 +155,11 @@ def reason(found: Generated | Unreadable) -> str:
             return (
                 f"{path} is generated: Git attributes mark it {MARK}. Edit the source it is generated "
                 "from and run that generator; an edit to the output is lost at the next regeneration."
+            )
+        case Generated(path, "recorded"):
+            return (
+                f"{path} is a recorded capture: Git attributes mark it {MARK} {OWNER}=recorded. "
+                "No generator reproduces it; only the tool that captured it may replace it."
             )
         case Generated(path, generator):
             return (
