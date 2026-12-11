@@ -130,7 +130,7 @@ def sequence(value: object) -> TypeGuard[list[object]]:
 def parse(data: bytes) -> Result[object]:
     try:
         result: object = json.loads(data)
-    except (ValueError, UnicodeError):
+    except ValueError:
         return Rejected(Reason.INVALID_RECORD, "Expected JSON.")
     return result
 

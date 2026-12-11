@@ -25,7 +25,7 @@ import subprocess
 import tarfile
 import tempfile
 import zipfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from enum import StrEnum
 from pathlib import Path
 from typing import TypeGuard
@@ -57,7 +57,7 @@ class Failure(StrEnum):
 
 class CandidateError(Exception):
     def __init__(self, failure: Failure) -> None:
-        self.failure = failure
+        self.failure: Failure = failure
         super().__init__(failure.value)
 
 
@@ -121,7 +121,7 @@ def number_field(document: dict[str, object], key: str) -> int:
 
 
 def decode(value: object) -> Candidate | Failure:
-    if not mapping(value) or set(value) != set(Candidate.__dataclass_fields__):
+    if not mapping(value) or set(value) != {field.name for field in fields(Candidate)}:
         return Failure.INVALID_RECORD
     schema = value.get("schema_version")
     repository = value.get("repository")
@@ -218,7 +218,7 @@ def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
 def load(data: bytes) -> object:
     try:
         return json.loads(data, object_pairs_hook=unique_object)
-    except (ValueError, UnicodeDecodeError) as error:
+    except ValueError as error:
         raise CandidateError(Failure.INVALID_RECORD) from error
 
 
