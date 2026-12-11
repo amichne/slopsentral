@@ -41,7 +41,7 @@
       }
     },
     {
-      "category": "Coding",
+      "category": "Productivity",
       "name": "repository-knowledge",
       "policy": {
         "authentication": "ON_INSTALL",

@@ -4,7 +4,7 @@ Slopsentral separates authored procedures, plugin composition, provider output, 
 Each representation has one owner. A downstream representation cannot replace its source authority.
 
 Use the [documentation index](../docs/index.md) to choose a guide.
-Use [source ownership](../openwiki/concepts/source-ownership.md) for the linked OKF explanation.
+Use the [source graph guide](../guidance/source-graph.md) for ownership rules.
 
 ## Owners
 
@@ -17,12 +17,12 @@ Use [source ownership](../openwiki/concepts/source-ownership.md) for the linked 
 | `hooks/` | Event contracts, effects, and adapter behavior | Native host lifecycle |
 | `schemas/` | External record shapes | Parsers, validators, and generators |
 | `../tools/projection/` | Provider models and no-replace publication | Generated provider trees |
-| `../openwiki/` | Source-backed OKF explanations and native Claims | Readers and repository retrieval |
+| `../docs/` and `../guidance/` | Operational guides and their ledger claims | Readers and agents |
 
 Software Engineering supplies the default engineering procedures.
 Kotlin Engineering adds Kotlin and Gradle. IntelliJ Plugin Development adds the platform specialty.
 Developer Tooling supplies CLI, schema, resource, and configuration procedures.
-Repository Knowledge supplies knowledge, navigation, document, and prose procedures.
+Repository Knowledge supplies claim ledger, document, and prose procedures.
 The [installation catalog](INSTALLATION.md) lists their exact composition.
 
 ## From an authored primitive to a provider
@@ -58,7 +58,7 @@ TDD owns the executable oracle and its evidence limits.
 Language and platform skills own their syntax and local mechanisms.
 
 Software Engineering composes its context and generated edit guard hooks.
-Repository Knowledge composes its knowledge hooks.
+Repository Knowledge selects no hooks.
 Kotlin Engineering selects no hooks. Its four hook primitives remain available for explicit custom composition.
 Developer Tooling and IntelliJ Plugin Development add no automatic hooks.
 Source-graph, Pkl, API-context, and skill-read hooks also need explicit composition.
@@ -85,10 +85,10 @@ The [release guide](../docs/releases.md) explains admission, credentials, and in
 
 ## Knowledge and executable evidence
 
-The OKF bundle explains responsibility, flow, relationships, failures, and recovery.
-OpenWiki owns its page queue, Claim identities, evidence versions, indexes, provenance, and finalization.
+Each guide explains responsibility, flow, failures, and recovery for its owner.
+`AGENTS.claims` ledgers pin each guide's material facts to source evidence.
 Source code, contracts, and executed behavior remain the authorities for system claims.
-The [documentation practice](../docs/documentation.md) joins source coverage, links, stale evidence, and review.
+The [documentation practice](../docs/documentation.md) defines how to check and confirm those claims.
 
 The [catalog budget test](../tools/tests/catalog-budget.test.mjs) limits distribution size and protects the Kotlin default selection.
 Graph and projection tests exercise composition and packaged bytes.
@@ -102,15 +102,4 @@ A retired route needs replay before a replacement outcome can pass.
 The [eval guide](../docs/skill-evals.md) defines these distinct evidence surfaces.
 
 The [migration map](MIGRATION.md) records previous owners and replacements.
-Historical audits remain evidence of their original runs, not current qualification.
-
-
-## Portable knowledge admission
-
-Code Knowledge Base owns the distributed documentation runtime, schema, adoption procedure, and example project.
-Slopsentral's `bin/slopsentral-docs` uses that exact runtime.
-`docs/coverage.json` selects this project's roots, OpenWiki backend, and fingerprint exceptions.
-Another project can select its own roots and plain OKF without native OpenWiki state.
-Fresh Codex, GitHub Copilot, Amp, and Pi projections exercise the runtime in independent projects.
-The Claude Code projection depends on a fetched xchg checkout and is not exercised by this test.
-These assertions establish package bytes and portable behavior, without model or native host consumption evidence.
+Git history keeps retired audits as evidence of their original runs, not current qualification.

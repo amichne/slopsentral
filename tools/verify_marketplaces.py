@@ -60,7 +60,6 @@ def main() -> int:
             REUSE_COPILOT_PROJECTION=str(base / "github-copilot"),
             INSTRUCTION_MARKETPLACE_ROOT=str(base / "codex"),
             STOP_MARKETPLACE_ROOT=str(base / "codex"),
-            KNOWLEDGE_MARKETPLACE_ROOT=str(base / "codex"),
             SLOPSENTRAL_AMP_ROOT=str(base / "amp/.amp/plugins"),
         )
         for name in (
@@ -69,7 +68,6 @@ def main() -> int:
             "asset-reuse-projection",
             "instruction-delivery",
             "stop-output-contract",
-            "knowledge-overlay-contract",
         ):
             result = subprocess.run(
                 ["node", "--test", f"tools/tests/{name}.test.mjs"],
@@ -90,8 +88,6 @@ def main() -> int:
                     "node",
                     "--test",
                     "tools/tests/openapi-installed-commands.test.mjs",
-                    "tools/tests/okf-validator-isolation.test.mjs",
-                    "tools/tests/okf-visualizer-isolation.test.mjs",
                     "tools/tests/pkl-installed-entrypoints.test.mjs",
                     "tools/tests/schema-contracts-runtime.test.mjs",
                 ],
@@ -103,12 +99,6 @@ def main() -> int:
                         / harness
                         / plugin_tree
                         / "developer-tooling/skills/openapi-contract-authoring"
-                    ),
-                    SLOPSENTRAL_OKF_SKILL_ROOT=str(
-                        base
-                        / harness
-                        / plugin_tree
-                        / "repository-knowledge/skills/code-knowledge-base"
                     ),
                     SLOPSENTRAL_PKL_SKILL_ROOT=str(
                         base / harness / plugin_tree / "developer-tooling/skills/pkl-engineering"

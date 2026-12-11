@@ -15,7 +15,7 @@ The [developer docs](developers/contribute.md) explain how to change those asset
 | `source/schemas/` and `source/evals/` | External contracts and evaluation definitions |
 | `source/templates/` | Primitive scaffolds |
 | `tools/` | Graph admission, projection, installation, release, and repository automation |
-| `docs/` and `openwiki/` | Operational guides and source-backed system explanations |
+| `docs/` and `guidance/` | Operational guides and source-backed system explanations |
 
 Generated provider trees and installed caches consume authored source.
 Change the source owner, then regenerate its consumers.
@@ -37,7 +37,7 @@ See [plugins and profiles](developers/composition.md) and [hooks and resources](
 | Host | Package and capability limits |
 | --- | --- |
 | Codex | Native marketplace plugins, skills, agents, hooks, and explicit workflow profiles |
-| Claude Code | Native marketplace plugins with skills, Markdown agents, a session instruction hook, and a shell edit guard. |
+| Claude Code | Native marketplace plugins with skills, Markdown agents, a session instruction hook, and a generated edit guard. |
 | GitHub Copilot | Native plugin projection with provider-specific adapters |
 | Amp | Directory plugins with skills and turn-start instructions. Hooks, agents, and MCP configuration remain reference-only. Profiles are unsupported. |
 | Pi | Native packages, skills, review prompts, and event adapters. The shared command installs the aggregate. |
@@ -57,6 +57,4 @@ Decision evaluations examine supplied instructions.
 Execution evaluations need pinned repositories and independent host evidence.
 See [schemas and evaluations](developers/contracts-and-evals.md) for those limits.
 
-`docs/site.json` maps canonical pages into `docs/public` for Mintlify.
-OpenWiki keeps its native Claims and lifecycle.
-The [documentation procedure](documentation.md) connects source review, links, coverage, and freshness.
+The [documentation procedure](documentation.md) checks claims, links, and freshness against source.

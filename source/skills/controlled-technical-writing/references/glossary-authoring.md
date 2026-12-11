@@ -32,8 +32,8 @@ authorize a new glossary.
 3. Record definitions, local source locations, examined domain references,
    examples, and distinctions using the JSON contract. Mark the initial review
    `PROVISIONAL`. Keep `rejectedForms` empty unless separate evidence supports a target.
-4. Set `scope` to the actual controlled documents, including OpenWiki pages when
-   applicable. Exclude the generated reader view. Do not broaden scope to all
+4. Set `scope` to the actual controlled documents. Exclude the generated
+   reader view. Do not broaden scope to all
    repository prose merely because a glossary now exists.
 5. Run `check_glossary.py` with the JSON source, render `GLOSSARY.md`, then run
    `--check-render` before assessing the requested documents with `--glossary`.
@@ -44,10 +44,6 @@ If the evidence cannot support an entry, leave that term unresolved and report
 the gap. If no supported entries remain, do not manufacture an empty or invented
 glossary. Continue supported documentation work and report terminology assessment
 as `INCOMPLETE`. A valid contract does not prove semantic correctness or reader review.
-
-For OpenWiki, complete glossary setup before starting its page queue. The
-external integration owns page assignment, Claims, indexes, and finalization;
-this procedure does not permit extra page writes or sidecar edits during that run.
 
 ## Choose an Established Name
 

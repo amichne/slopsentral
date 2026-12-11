@@ -1,0 +1,801 @@
+{
+  "schemaVersion": 1,
+  "claims": {
+    "amp-compare-bytes": {
+      "symbol tools/slopsentral.py::admit_amp_links": {
+        "algorithm": "sha256",
+        "sha256": "50a207599de9ea33ff6e8a5e7d84aa430c37df07a37ee2ea9908a397be9fab2b"
+      },
+      "symbol tools/slopsentral.py::admit_amp_target": {
+        "algorithm": "sha256",
+        "sha256": "57c127fee140ce80339eb6274b5368c557dd1f095739b3eb77b9e08e0951ae18"
+      },
+      "symbol tools/slopsentral.py::same_tree": {
+        "algorithm": "sha256",
+        "sha256": "8d3d35cbe33d76f4c05db0f034b3ba6addf30ddbb5a19fdf6cba067e22d9797d"
+      }
+    },
+    "amp-fixture-tool": {
+      "lines tools/promptfoo/fixtures/amp-tool.mjs#L7-L30": {
+        "algorithm": "repo-lines-v1",
+        "start": 7,
+        "end": 30,
+        "contentHash": "f8984a8298f20e6bbddb34b4ee6535d364df905cd461d62d137639263dbaa0b9",
+        "selectedLineCount": 24,
+        "firstSelectedLineHash": "9c1a20620c1b55073d89ce6782bc6903ec33956b6eaed2408a4e18366c5656a9",
+        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "4f7029b18bd16b4c3c9a1771d61267600df6ec647939e5d4b81a4ec1cfa797b8",
+        "followingContextLineCount": 0,
+        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "amp-interpreter-guidance": {
+      "lines tools/projection/Amp.pkl#L28-L97": {
+        "algorithm": "repo-lines-v1",
+        "start": 28,
+        "end": 97,
+        "contentHash": "ac3b51f9ff212e6b5d215ce9751a2b533b31151c4c42265b4fded049037a8ba8",
+        "selectedLineCount": 70,
+        "firstSelectedLineHash": "1f85bb51ef27d1751746dbfa7be334d8eccfd50e615550e61992bb87680340b0",
+        "lastSelectedLineHash": "3f90320e4c81d4d09077045394ee955de32905ac6394aa5cc5881f160a34a8ce",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "246110c95e22315256935fb2ea73dd0518c9aaa6f0bab538245407a193cdea6a",
+        "followingContextLineCount": 0,
+        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "amp-reference-only": {
+      "lines tools/projection/Amp.pkl#L28-L97": {
+        "algorithm": "repo-lines-v1",
+        "start": 28,
+        "end": 97,
+        "contentHash": "ac3b51f9ff212e6b5d215ce9751a2b533b31151c4c42265b4fded049037a8ba8",
+        "selectedLineCount": 70,
+        "firstSelectedLineHash": "1f85bb51ef27d1751746dbfa7be334d8eccfd50e615550e61992bb87680340b0",
+        "lastSelectedLineHash": "3f90320e4c81d4d09077045394ee955de32905ac6394aa5cc5881f160a34a8ce",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "246110c95e22315256935fb2ea73dd0518c9aaa6f0bab538245407a193cdea6a",
+        "followingContextLineCount": 0,
+        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "bulk-selector": {
+      "symbol tools/slopsentral.py::host_operation": {
+        "algorithm": "sha256",
+        "sha256": "6d49420bc373b960300e3a4f899f19a23ecc331a6f685051450e84a0986e0c3c"
+      },
+      "symbol tools/slopsentral.py::setup": {
+        "algorithm": "sha256",
+        "sha256": "184fad0e62e2118c7ac5527d90a0c332dac3e9f633cb828b629c54b8d6f5be67"
+      }
+    },
+    "claude-automatic-hooks": {
+      "lines tools/xchg_ir.py#L318-L350": {
+        "algorithm": "repo-lines-v1",
+        "start": 318,
+        "end": 350,
+        "contentHash": "a78cbb9cf71c6feef65a3c4c6b30a63e7077967e31ca2e070208f516ad98335d",
+        "selectedLineCount": 33,
+        "firstSelectedLineHash": "d76dcd87b62ee372790e6c764d3185e585bf3942577ed5b2a4d12338167fae78",
+        "lastSelectedLineHash": "f9fe819b748427e3d93ae0e03922b1075f658e44412ca87912cdf547d3b657c4",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "e0b21bf895fae2d73920d93178cfd5841cdf8f9524516c8a5658436a4ac48f3b",
+        "followingContextLineCount": 3,
+        "followingContextHash": "faff7ce9efbedbef290b93409095187cd4a13d8eb5e5f82250443c4c3bc04e9d"
+      }
+    },
+    "claude-harness-ref": {
+      "lines tools/slopsentral.py#L768-L795": {
+        "algorithm": "repo-lines-v1",
+        "start": 768,
+        "end": 795,
+        "contentHash": "2284ba3fbdc79102b7c81e14ea8a5bc72fe7cd3790f16a288c638f201f3e7ab4",
+        "selectedLineCount": 28,
+        "firstSelectedLineHash": "ed650a7f894ca22345777160089ec1e4f4c143e026862adb8fb3a843023e931c",
+        "lastSelectedLineHash": "aeb63f5dea98a67d8e85360c40a57a0a00814805ada31385cb0bca35f2c712ff",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "3e4597e33462e95d751c5410d2b34fd411ccc7e4d30321b6d6b558d0e05de2aa",
+        "followingContextLineCount": 3,
+        "followingContextHash": "c760cc2f7d4719ba8025e4ab1ff27f5db8b4d7b8bd4b9647d88a6a86cd27d0dc"
+      }
+    },
+    "codex-disabled-update": {
+      "symbol tools/slopsentral.py::native": {
+        "algorithm": "sha256",
+        "sha256": "64d52009dd9cbe0da3948bf74a5088830c85f2d8bc6303de5987091af5a37254"
+      },
+      "symbol tools/slopsentral.py::native_plan": {
+        "algorithm": "sha256",
+        "sha256": "256a452238feb57342d5b7d715be894ed0c4ee50bd59418b518100051f09f29d"
+      }
+    },
+    "codex-runner-isolation": {
+      "lines tools/promptfoo/execution-runtime.mts#L170-L174": {
+        "algorithm": "repo-lines-v1",
+        "start": 170,
+        "end": 174,
+        "contentHash": "fbdfc311d8ad20155d1e16e27ae2be5179512461170ab501eddd4e783163a3cc",
+        "selectedLineCount": 5,
+        "firstSelectedLineHash": "7c4f2d5c0f8a8aeb9ef7a24185283588a43f9f2ac1e34f6b1f8ff2ff6e074a2c",
+        "lastSelectedLineHash": "68d3ac72e4a49f3456fd7a146cae6dec3f6213c6c5c7619f464c0212618c65ea",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "eeabbbc36ccab5180f74ada145bde637d2e2a7ab3c3a7cb63e504256069131bb",
+        "followingContextLineCount": 3,
+        "followingContextHash": "5f4af5bab2d3679a472fca7cfe8dd38169fb01688867c3dedeb0262674a229a1"
+      }
+    },
+    "codex-skip-disabled": {
+      "symbol tools/slopsentral.py::native": {
+        "algorithm": "sha256",
+        "sha256": "64d52009dd9cbe0da3948bf74a5088830c85f2d8bc6303de5987091af5a37254"
+      },
+      "symbol tools/slopsentral.py::native_plan": {
+        "algorithm": "sha256",
+        "sha256": "256a452238feb57342d5b7d715be894ed0c4ee50bd59418b518100051f09f29d"
+      }
+    },
+    "conduct-context": {
+      "key source/hooks/agent-conduct-context.hook.json#/dependsOn": {
+        "algorithm": "sha256",
+        "sha256": "30c70ed835b363bfd0aaaa4d52dd6d4fe37739a92fff5d77598bb001d588fc33"
+      }
+    },
+    "context-conformance": {
+      "lines tools/python_checks/test_instruction_context_conformance.py#L88-L98": {
+        "algorithm": "repo-lines-v1",
+        "start": 88,
+        "end": 98,
+        "contentHash": "37c5f385306dc420113ba5efb88d6bb31dfb00977a8e052aba3295c0f9f706ca",
+        "selectedLineCount": 11,
+        "firstSelectedLineHash": "bb23a128c704e791054bd331da05b45f5e80ffbf66061ae40efaeff42ed20797",
+        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "9e349ef5b6e90b2f0bca02e6432df89a5150e535e6f14ddf6f2cbf7d93ccc236",
+        "followingContextLineCount": 3,
+        "followingContextHash": "c040330c2af82295e7e88c7aa4cdf909312e9e6b4f8dfb5b9fab0f78a25b777d"
+      }
+    },
+    "decision-isolation": {
+      "symbol tools/promptfoo/suite.mts::createConfig": {
+        "algorithm": "sha256",
+        "sha256": "a1be2d7afda0184df24e4959ffdaaea9d25585fad612cc44a9458b779683d434"
+      }
+    },
+    "decision-paired-supply": {
+      "symbol tools/promptfoo/suite.mts::SupplyGuidance": {
+        "algorithm": "sha256",
+        "sha256": "ed7bf0e2bd587c400c8f43dae1adc55c14f2f5238bb63d376aaae49b244a6164"
+      },
+      "symbol tools/promptfoo/suite.mts::buildTests": {
+        "algorithm": "sha256",
+        "sha256": "96cc15cd074ab4b6018956becb6b421aa26263ee779640577c264f4d7b56a83a"
+      },
+      "symbol tools/promptfoo/suite.mts::decisionPlan": {
+        "algorithm": "sha256",
+        "sha256": "0be4f444b4ebb4cc482379288758297ff1ba7b8468e7dbb5341de6ab82297909"
+      },
+      "symbol tools/promptfoo/suite.mts::decisionTests": {
+        "algorithm": "sha256",
+        "sha256": "aa055e38d75d565f6c04918d14e8bee2be7ec5fdec5754f3d4307198b70b26d7"
+      },
+      "symbol tools/promptfoo/suite.mts::singleSkill": {
+        "algorithm": "sha256",
+        "sha256": "b2a2a23997e51175d415cc1a7361e8758298a6990e28352db15179280282528e"
+      }
+    },
+    "execution-blocked-setup": {
+      "lines tools/promptfoo/execution-runtime.mts#L279-L288": {
+        "algorithm": "repo-lines-v1",
+        "start": 279,
+        "end": 288,
+        "contentHash": "6ef8094fe159268f7412737f86a94d16f6e4f774ed54add0d77415da2b01da44",
+        "selectedLineCount": 10,
+        "firstSelectedLineHash": "9fa0092e8085a0dfd7f12bcbc480b0a06d60203a19b227a85f29998ac24f8f9e",
+        "lastSelectedLineHash": "696d7dd0d0770429db35bbfe7eff5a0c6a8f421de96cf26e858cba661a6509a5",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "dcdfd098ab2f709350e3e0a18a858db7c15347dab885252d55e2d3037f5daac6",
+        "followingContextLineCount": 3,
+        "followingContextHash": "908bd5e61b61d10da7c95e918c164295a76f310213821c86b2c4016ec2857bb8"
+      }
+    },
+    "execution-bundle-check": {
+      "symbol tools/promptfoo/execution.mts::provisioningErrors": {
+        "algorithm": "sha256",
+        "sha256": "b266b4c4367d0c7ce33ecc29fe57b4db6393829fc8a4849501bbdfc2e2854bae"
+      }
+    },
+    "execution-companion-provisioning": {
+      "symbol tools/promptfoo/execution.mts::provisioning": {
+        "algorithm": "sha256",
+        "sha256": "5534ede812101968f013b907a0ceef54ae4d22aa9db8f2a927821bc52817ce0a"
+      }
+    },
+    "execution-grading": {
+      "symbol tools/promptfoo/execution.mts::gradeExecution": {
+        "algorithm": "sha256",
+        "sha256": "f67004edf189a1741c8ee8f58f793cddf0a73320e1846dc5b7f4e3efdf30549f"
+      }
+    },
+    "generated-not-version-targets": {
+      "key release-please-config.json#/packages/./exclude-paths": {
+        "algorithm": "sha256",
+        "sha256": "e67d8923c101349f9a967e77fc5aedcae0223417f8f4df1a0d01d69c85333d2c"
+      }
+    },
+    "generated-publication": {
+      "lines tools/publish.py#L28-L34": {
+        "algorithm": "repo-lines-v1",
+        "start": 28,
+        "end": 34,
+        "contentHash": "129bee0703262b9e0944b249019aa796e567c72ad24c72f7adf4b40fc3361ac6",
+        "selectedLineCount": 7,
+        "firstSelectedLineHash": "0d82155da998daf56a233eee36c076789f04e74308581b16ac925b99159bda2f",
+        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "c66b4aa1a854e10fe9ab7d4b3d1ea6fe9bf654766ada2858a08b95b41cf97ce9",
+        "followingContextLineCount": 3,
+        "followingContextHash": "14e3207d8a4fa211c43af6614cb5fb6e6c8510d1e4b54d398f6512a0a341f28b"
+      }
+    },
+    "generated-trees": {
+      "lines .gitattributes#L1-L5": {
+        "algorithm": "repo-lines-v1",
+        "start": 1,
+        "end": 5,
+        "contentHash": "12b92fc12b469b887b7254a0951f2b15919a3130726561dc9c20fd35b118832b",
+        "selectedLineCount": 5,
+        "firstSelectedLineHash": "46ac1f78c13d62d9cb98da148331bfaf93eda793664e827ca07c0a40fc349914",
+        "lastSelectedLineHash": "a3e4de43aed8591e29a37bd9530a521b8d682531ff0a5a80ef607787c03863ec",
+        "precedingContextLineCount": 0,
+        "precedingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "followingContextLineCount": 3,
+        "followingContextHash": "fa17d1135431ddca354946b7731911a8e92c5833da3ed201ea5595e22a8e93f2"
+      }
+    },
+    "gh-curl-fallback": {
+      "lines install.sh#L25-L50": {
+        "algorithm": "repo-lines-v1",
+        "start": 25,
+        "end": 50,
+        "contentHash": "d9bcc7a3f6722b30a7742b2ce960015ab12e818a219b6b20490097374bc5ed2a",
+        "selectedLineCount": 26,
+        "firstSelectedLineHash": "3bb0950120e9a11cef4d93d0f58d9a764b35aacf065b04e223f240ddef3b6eb0",
+        "lastSelectedLineHash": "7ce46df93c5c2396e4799ef5b81012a1d9a5ddb63dcdad86ccbc0df401a48e9d",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "742f4c9b8006c809fde04a5cfea3e02eec0cf5cd0e95be669deeb0c589886a15",
+        "followingContextLineCount": 3,
+        "followingContextHash": "276abbc05cc281199c67f5fa9539191ca2c14a59bc56d21d3c3f644f5b6428f7"
+      },
+      "symbol tools/slopsentral.py::download": {
+        "algorithm": "sha256",
+        "sha256": "90f069c6d8f18f4ad03552b1066aa5339fe170672412a4268216366f65556725"
+      },
+      "symbol tools/slopsentral.py::fetch_release": {
+        "algorithm": "sha256",
+        "sha256": "6910a03ad5981ef906bc9a0a71b006c56762e5613a764acdfd9a3eaf252d822f"
+      },
+      "symbol tools/slopsentral.py::gh_download": {
+        "algorithm": "sha256",
+        "sha256": "98554430d42ab38f2b02da51f6cfb5bd770004954f6ff63a6481c25e0869fd4c"
+      }
+    },
+    "graph-identities": {
+      "lines tools/catalog.mjs#L105-L125": {
+        "algorithm": "repo-lines-v1",
+        "start": 105,
+        "end": 125,
+        "contentHash": "d16f2a0d6927bd27711d537938f149938ee6c2beaa69204d87bd1e4b4004bd43",
+        "selectedLineCount": 21,
+        "firstSelectedLineHash": "724a087bf066177656fae236f6c17ee51de1ab03f9b5a5cfb7cc32d409688e75",
+        "lastSelectedLineHash": "27e5788d5d9d73d24a81dbc0a5a74bfa82c9c3b3af99e52af796e90b468a8a3d",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "c444c21b6e4f041ade7f940c8847001a40d50f242da8e992b15ecac9fce6d947",
+        "followingContextLineCount": 3,
+        "followingContextHash": "a9861366039bcbdd0ffb6e92f527f357d93e15b32f8ee38fc7da6d77b2e96859"
+      },
+      "lines tools/catalog.mjs#L47-L69": {
+        "algorithm": "repo-lines-v1",
+        "start": 47,
+        "end": 69,
+        "contentHash": "144c57c463c48fe9a86e867cd65d5764a2f0844cec63fc7a842906693443b391",
+        "selectedLineCount": 23,
+        "firstSelectedLineHash": "2ac7a6e6591dc03643b4e1a19f434038ce5e855f7e529b1f0ba8ef337af32866",
+        "lastSelectedLineHash": "212bf9f42e03c1b964f007733743e6533c612fd828994c81492f4590093d43f6",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "2e2a7e6c47526ce29efacc8171a4d753eb5fb9d71dce2483b42f0ad3b54b8ee5",
+        "followingContextLineCount": 3,
+        "followingContextHash": "2f3afa07072b9f9014d55ecc2260b7cbce35809f544098398bf2ee6ef751aabb"
+      }
+    },
+    "guard-activation": {
+      "key source/hooks/generated-edit-guard.hook.json#/claudeActivation": {
+        "algorithm": "sha256",
+        "sha256": "214f1adae32ccc38f5403f4bccd7aeb0409c51003414a19a2df80e9e2471b524"
+      },
+      "key source/hooks/generated-edit-guard.hook.json#/codexActivation": {
+        "algorithm": "sha256",
+        "sha256": "8b3791da6bda6e4212033f942eb1b032fcffcbd60751498211f7d9fe20f42e24"
+      }
+    },
+    "gum-environment": {
+      "lines tools/slopsentral.py#L138-L140": {
+        "algorithm": "repo-lines-v1",
+        "start": 138,
+        "end": 140,
+        "contentHash": "4c70edd02da1d779c4c3a1c448426d8fd9c81f33d6ac74f2c3f2019299c1dbab",
+        "selectedLineCount": 3,
+        "firstSelectedLineHash": "ee37a9bc732f001918a4d5dd4f985fceede5ea4895618f9876a0ee806be9c535",
+        "lastSelectedLineHash": "140b7586b1901977fc2680ddd2e88c6d327ebdc86bcb421239cf70da15c1e1d1",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "d7223106fd8742b70ea233f9dc359f4b02bbb069b7283eef762499516bd7b9c8",
+        "followingContextLineCount": 3,
+        "followingContextHash": "0f3bdf6929336cdf131ff016507da78f74b81d5de538e2ffcc9cd731ffead4b7"
+      }
+    },
+    "handoff-verification": {
+      "heading guidance/verification.md#source-graph": {
+        "algorithm": "sha256",
+        "sha256": "d9a68b202ae8b483ba8b5d84677e860ee4cdb41921852759108d04420c8e1477"
+      }
+    },
+    "ledger-in-ci": {
+      "lines tools/ci.py#L254-L287": {
+        "algorithm": "repo-lines-v1",
+        "start": 254,
+        "end": 287,
+        "contentHash": "0701a09bc095722cefab047d8d60b94014043df607e6202a862507214cc88b62",
+        "selectedLineCount": 34,
+        "firstSelectedLineHash": "f0a8a646afa3f72c02c11fd178675c6a47979e6e1cf0b91bd076dc53685f61c9",
+        "lastSelectedLineHash": "55032e964d0932351e5d185269281b171a3a09b08b286e661ea470323c82eb4d",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "d61ff328be35155b3f6aece7c9025d35a38e7e5f2715c150e343797ff70df3e9",
+        "followingContextLineCount": 3,
+        "followingContextHash": "44788a1ba2feff4191992ab00bd00fed60e384ad31b409d84b265ede01d4f28d"
+      }
+    },
+    "offline-controls-in-ci": {
+      "lines .github/workflows/validate-source.yml#L58-L59": {
+        "algorithm": "repo-lines-v1",
+        "start": 58,
+        "end": 59,
+        "contentHash": "8b56d508060f9d87ef092b7dbf2b08d0b0629c95336d272c6177e1dc62bac1e2",
+        "selectedLineCount": 2,
+        "firstSelectedLineHash": "3c8ba1f407357bf787caa54d3420a1e0851f6fb29656d0479270335299aeb6c7",
+        "lastSelectedLineHash": "3299657e9ca0610ccff1963a347ac743cf3fea75b16f762b74cc0addefa1429c",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "1181a5f274c1aa86edb654001bb09a2cc3c50ef2b2b1034a20f19edf147253ed",
+        "followingContextLineCount": 3,
+        "followingContextHash": "a8cc7487184a578b6da22bf11ce523c760e8ea091b5b58eb46a265bbfbda14ac"
+      }
+    },
+    "pi-consumer-prerequisites": {
+      "lines tools/install-pi.sh#L11-L13": {
+        "algorithm": "repo-lines-v1",
+        "start": 11,
+        "end": 13,
+        "contentHash": "00f0e68634231d53b1692f4df86aa1792ec3191ebbe3aac3af40cb4b3925ff95",
+        "selectedLineCount": 3,
+        "firstSelectedLineHash": "560936e02f24edad6c716db9405358a10f864bb4b2d6f83e0627d6ef81900ae0",
+        "lastSelectedLineHash": "3de3f0e9bb9b8d2b90297b37dc91c8d99d83a0a7935bc343cc7cd3824d638ee7",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "92da63d6974ed710ab59870d71e5ce8d91894f2e3aafb160b1713404c9d5cead",
+        "followingContextLineCount": 3,
+        "followingContextHash": "734b37e5a0ff59d57db268dc2f78ad8d83db953e54a135f667866d489ef0ec53"
+      }
+    },
+    "pi-context-failure-blocks": {
+      "lines source/hooks/pi/adapter.ts#L150-L154": {
+        "algorithm": "repo-lines-v1",
+        "start": 150,
+        "end": 154,
+        "contentHash": "be18626083087c3a290e1b72d1a54a0b9f5109571d3d1b54b5d2fdd3d4f2e0b5",
+        "selectedLineCount": 5,
+        "firstSelectedLineHash": "e9301fd11e43468242a2a36159b3c246b249c4991a694cd31e8277ff92d02dd2",
+        "lastSelectedLineHash": "3a3e46f94276b6f6f4ed1f02af78bef6a2ee1c439dd5584b973948313214d2b7",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "4f4d015fbc2b701066376450ec8321fcc6dbadb9925b8512d22edd9b702b4e0e",
+        "followingContextLineCount": 3,
+        "followingContextHash": "42c7a2ea3e3c664ed7dcb4619fef183f01958123775b72923a593df0bf64f840"
+      }
+    },
+    "pi-direct-install-uv": {
+      "lines source/hooks/pi/adapter.ts#L62-L80": {
+        "algorithm": "repo-lines-v1",
+        "start": 62,
+        "end": 80,
+        "contentHash": "65064d8292bc2c553d1422b509e24b8c75802b929431b3766acbecd151a7593f",
+        "selectedLineCount": 19,
+        "firstSelectedLineHash": "8118bb87f7c65570dfff435caefcce6ad932bd44dbf2869104e1c22796050ac8",
+        "lastSelectedLineHash": "8b9a18112877acbc169eee78661dc2b26d1d247036a7cb7c1cd80a97052791bf",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "8b9c09ca0e44578bb59eb8570ace19ad960c494c936b662c86fa53b145e2fd40",
+        "followingContextLineCount": 3,
+        "followingContextHash": "86e58382b4564026411055574dd9d503b94657790fbae0785ef33338e3c2b632"
+      }
+    },
+    "pi-hook-choices-invalid": {
+      "lines source/hooks/pi/controls.ts#L27-L51": {
+        "algorithm": "repo-lines-v1",
+        "start": 27,
+        "end": 51,
+        "contentHash": "bb92ebb017858a41cf3d96230e6a7483fe26eb8e14b7abf4a2972abc0a716a3a",
+        "selectedLineCount": 25,
+        "firstSelectedLineHash": "f29729c443e45435b880aa421499297c9b919b8d8b82b42af7791b1344545158",
+        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "b4185bb83a81f34d39c087e8badedacc0da334850b4b82201023934ea4d57d58",
+        "followingContextLineCount": 3,
+        "followingContextHash": "59c1c211e2150d9b62a2884358c5473bbcd5387661bd2f9ab8f5ab3bbc40d191"
+      }
+    },
+    "pi-inventory": {
+      "lines tools/projection/materialize.py#L146-L149": {
+        "algorithm": "repo-lines-v1",
+        "start": 146,
+        "end": 149,
+        "contentHash": "4cc84d4075e468f85d706357dfe9a4f98983a411924cfa980144427279c690e5",
+        "selectedLineCount": 4,
+        "firstSelectedLineHash": "ce60c34ad0af1095a853007fe7f1a3f1d519db2fa2f50be9a9b7d741d040f588",
+        "lastSelectedLineHash": "82afd73d62fbdc70646510c3c154fe135c334fa2e20fbc7000059879004198e8",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "c0ac12e4cd5b12d7952c617f82043ae3f07c2c3dbdb3e4763417c52e9ccaed59",
+        "followingContextLineCount": 3,
+        "followingContextHash": "4c403800c9ecefe2182b5a8a4b1e749ccefa70f8d7fa2866ead5a3db33544f07"
+      }
+    },
+    "pi-isolated-interpreter": {
+      "lines source/hooks/pi/adapter.ts#L62-L80": {
+        "algorithm": "repo-lines-v1",
+        "start": 62,
+        "end": 80,
+        "contentHash": "65064d8292bc2c553d1422b509e24b8c75802b929431b3766acbecd151a7593f",
+        "selectedLineCount": 19,
+        "firstSelectedLineHash": "8118bb87f7c65570dfff435caefcce6ad932bd44dbf2869104e1c22796050ac8",
+        "lastSelectedLineHash": "8b9a18112877acbc169eee78661dc2b26d1d247036a7cb7c1cd80a97052791bf",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "8b9c09ca0e44578bb59eb8570ace19ad960c494c936b662c86fa53b145e2fd40",
+        "followingContextLineCount": 3,
+        "followingContextHash": "86e58382b4564026411055574dd9d503b94657790fbae0785ef33338e3c2b632"
+      }
+    },
+    "pi-no-system-python": {
+      "symbol tools/setup-pi.mts::prepareHookRuntime": {
+        "algorithm": "sha256",
+        "sha256": "03e32e2644755cd84fa8c3e2ce73f12167b527e663ddc3bb39298a841acc7aed"
+      }
+    },
+    "pi-release-admission": {
+      "symbol tools/setup-pi.mts::qualify": {
+        "algorithm": "sha256",
+        "sha256": "384527f6ca129c2c5fa2baaa156f776d9663131d31183ed50138718d2507b801"
+      }
+    },
+    "pi-runtime-before-config": {
+      "lines tools/setup-pi.mts#L578-L608": {
+        "algorithm": "repo-lines-v1",
+        "start": 578,
+        "end": 608,
+        "contentHash": "0df08edb5b08b6c498c867763017ba2c7912be0aaf0f6e963d3e63a1823f0ce6",
+        "selectedLineCount": 31,
+        "firstSelectedLineHash": "9184465598de28e57e5f2aa63aa86c60d5e1ffe1cd03067d9a119c63e0bbb09b",
+        "lastSelectedLineHash": "cef1e82be7576586f12efbcadc33c3da26625e5a9b5f810b4756d45e18288d63",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "d69b771b5edfdf486b73807790745e149c20b59a1ec981d3bfb1ae29f414d204",
+        "followingContextLineCount": 0,
+        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "pi-setup-preserves": {
+      "symbol tools/setup-pi.mts::install": {
+        "algorithm": "sha256",
+        "sha256": "7ae175f73be496eb626f76a70067827f0aefa343f54baf2cb07fe658df491b59"
+      }
+    },
+    "pi-shared-runtime": {
+      "lines source/hooks/pi/adapter.ts#L18-L40": {
+        "algorithm": "repo-lines-v1",
+        "start": 18,
+        "end": 40,
+        "contentHash": "8e00fa0dc26d04a16cef6cdb49ba95c604a2694d4fdcf498168a0f57ec907613",
+        "selectedLineCount": 23,
+        "firstSelectedLineHash": "1aaa8060ac7bc797fee8418bf0715f579b14322991b6b1f4fc43e7f957a340c7",
+        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "56da734374b9f785037221a8966e024417a8c7eaee454e84c1653411f25c6ee6",
+        "followingContextLineCount": 3,
+        "followingContextHash": "798cc077c6d3c13b562461fa8f4db12591ffaf3fec1b1301d8f9c805bf9be27c"
+      },
+      "lines tools/setup-pi.mts#L600-L602": {
+        "algorithm": "repo-lines-v1",
+        "start": 600,
+        "end": 602,
+        "contentHash": "d933cbe2576b86583d2bbbf31f96e73c5a5a05c448030bcce5d7b4fc412d4699",
+        "selectedLineCount": 3,
+        "firstSelectedLineHash": "d267d6de20345e18273b07c09df2b5df8e4cf0046d42af8c25e6ec250bf8d94b",
+        "lastSelectedLineHash": "1f52d259b5f4db23aa7dc3e9037ec54eb1f5858e283fa40ead59c607248e2f19",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "300625efae445efa45ec9312c797b7212adb6be48af49e8df96f507153db80ed",
+        "followingContextLineCount": 3,
+        "followingContextHash": "f5df9e4cc4fdce0f6061e622ea5f7dc64cad82b04e0f50f9921d56e41db2e277"
+      }
+    },
+    "pi-shared-skills": {
+      "lines tools/projection/Pi.pkl#L44-L62": {
+        "algorithm": "repo-lines-v1",
+        "start": 44,
+        "end": 62,
+        "contentHash": "545f6c923829a14a25ebe89ac5a6c12f9472026494728c1c0d48eccc8fceed4a",
+        "selectedLineCount": 19,
+        "firstSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "lastSelectedLineHash": "fc1c106a54ef75a8ccca6e7fbc34e980b480e7c481f982c6e26260c68b75dd66",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "a72abbc11519b080569ead978b1b7b1fa2696f536f73c2d05bde1219d985c692",
+        "followingContextLineCount": 3,
+        "followingContextHash": "a2ff5e5402ee756ef427492369d30b9bc29424857f11da9d4a6caa43f0c1fb01"
+      }
+    },
+    "profile-hook-state": {
+      "lines tools/profile-lifecycle.mjs#L340-L348": {
+        "algorithm": "repo-lines-v1",
+        "start": 340,
+        "end": 348,
+        "contentHash": "4892b30d9a7b4b6ec46e9f8b4e8361daa4f13b00a521d29843c0bd5fe4ff4494",
+        "selectedLineCount": 9,
+        "firstSelectedLineHash": "cfaf49dd586a478ff04b62618fe4d08ec84d3eadaae7e35a3eeb05910e0ebf79",
+        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "7793954df3ed75cc49c882ecd50a53f30f007e9187c6cbefa43d8412dafe52aa",
+        "followingContextLineCount": 3,
+        "followingContextHash": "f5d5e7dd11e04f2b562d7d9a36c2762121da44f5dc2ca80d30baf1c5010b971b"
+      }
+    },
+    "profile-preimage": {
+      "symbol tools/profile-lifecycle.mjs::commitMutation": {
+        "algorithm": "sha256",
+        "sha256": "85f6a76384fa8c02d7769e3cf4887d63776123faa3e2a9fa3a34c7f049751af1"
+      }
+    },
+    "profile-rollback-conflict": {
+      "symbol tools/profile-lifecycle.mjs::rollback": {
+        "algorithm": "sha256",
+        "sha256": "7b1bffb75ee6173160f99b51de2dc47eec4a664f8401924750fa494367542167"
+      }
+    },
+    "profile-unmanaged": {
+      "symbol tools/profile-lifecycle.mjs::apply": {
+        "algorithm": "sha256",
+        "sha256": "4e5e28f97519c65bd9accdd8a7dde56776fcab9508977b68dd670235e0b26575"
+      }
+    },
+    "projection-existing-destination": {
+      "lines tools/project_marketplaces.py#L370-L382": {
+        "algorithm": "repo-lines-v1",
+        "start": 370,
+        "end": 382,
+        "contentHash": "79b012947575bc0b16593b7145d1d040980e136f5bbb8518bc5edc51401207bf",
+        "selectedLineCount": 13,
+        "firstSelectedLineHash": "9b69b4b97ad77d2f50ca0193dea7ec2707445058d2fb4f605104159d908d5d32",
+        "lastSelectedLineHash": "55032e964d0932351e5d185269281b171a3a09b08b286e661ea470323c82eb4d",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "198b167c5155b2f2dbf87decf79e2a64842c5e41e4ff47f34b423e0a0a2c1e41",
+        "followingContextLineCount": 3,
+        "followingContextHash": "7cf02634027b2f153ef3dff30b529dcbc309f73b5730b3d88b8566758ac00ad2"
+      }
+    },
+    "projection-no-replace": {
+      "symbol tools/projection/publish_directory.py::publish": {
+        "algorithm": "sha256",
+        "sha256": "3198b2a0bfb0d3c750cc80c49e150cb05a8ef99d49955ca6db6479a1f65b6bd8"
+      },
+      "symbol tools/projection/publish_directory.py::rename_exclusive": {
+        "algorithm": "sha256",
+        "sha256": "12c9a694d5b3188c967017fbd4d50385ecb9fe21d18e5226e42be6ecd6116fa1"
+      }
+    },
+    "projection-pkl-version": {
+      "lines tools/project_marketplaces.py#L262-L270": {
+        "algorithm": "repo-lines-v1",
+        "start": 262,
+        "end": 270,
+        "contentHash": "703823c7320d0c7df642e7b72a3bcfcee48c7bf72b1b7efb8c18f95923b9da80",
+        "selectedLineCount": 9,
+        "firstSelectedLineHash": "bc09e1fe72e1359555f77a6edba404908b5c7d72621ba10ae3a748998c076907",
+        "lastSelectedLineHash": "35f25f015a3c1280230b7088fa1de24a58c38908e3c2980a2235ea06a0dfd649",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "d7223106fd8742b70ea233f9dc359f4b02bbb069b7283eef762499516bd7b9c8",
+        "followingContextLineCount": 3,
+        "followingContextHash": "a26c92f6ee5d82660771fbab47c1ceb8d727f846958ba757475890d245c7517a"
+      }
+    },
+    "projection-runtime": {
+      "key tools/toolchain.json#/tools/pkl/environment": {
+        "algorithm": "sha256",
+        "sha256": "f3faf630526bc6ef54ca4ee72da8f47415d2f6065501e55971f58d6517aa358f"
+      },
+      "lines tools/project_marketplaces.py#L370-L382": {
+        "algorithm": "repo-lines-v1",
+        "start": 370,
+        "end": 382,
+        "contentHash": "79b012947575bc0b16593b7145d1d040980e136f5bbb8518bc5edc51401207bf",
+        "selectedLineCount": 13,
+        "firstSelectedLineHash": "9b69b4b97ad77d2f50ca0193dea7ec2707445058d2fb4f605104159d908d5d32",
+        "lastSelectedLineHash": "55032e964d0932351e5d185269281b171a3a09b08b286e661ea470323c82eb4d",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "198b167c5155b2f2dbf87decf79e2a64842c5e41e4ff47f34b423e0a0a2c1e41",
+        "followingContextLineCount": 3,
+        "followingContextHash": "7cf02634027b2f153ef3dff30b529dcbc309f73b5730b3d88b8566758ac00ad2"
+      }
+    },
+    "projection-source-admission": {
+      "lines tools/project_marketplaces.py#L87-L115": {
+        "algorithm": "repo-lines-v1",
+        "start": 87,
+        "end": 115,
+        "contentHash": "3c0e4f48ae48c008311a8c70e4ad92cc1aac5701f9e962a740c639e6e30ca585",
+        "selectedLineCount": 29,
+        "firstSelectedLineHash": "5009cba535d2df3c61b9ce239775166afd54e1b2827099d2b060640d4e7f30b7",
+        "lastSelectedLineHash": "4e2d39acbf17e987139b6ebf8e2075d493107120760b7cdb12e8f92e2f6584d7",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "c214302f5ae2b9f3b9c2d12616b403c83818749120f628fd644bfcbfa39126fe",
+        "followingContextLineCount": 3,
+        "followingContextHash": "229a2f947d1b0e986bfead003c258f5d1e180424d0f2323def5bfd08796b8e4b"
+      }
+    },
+    "projection-toolchain-pin": {
+      "key tools/toolchain.json#/tools/pkl/assets": {
+        "algorithm": "sha256",
+        "sha256": "05e41ae1a607e7711cdb0de173af41fd8ab5903a658c8fcc42e12505b533481f"
+      }
+    },
+    "python-gate": {
+      "key pyproject.toml#/tool/pyrefly/preset": {
+        "algorithm": "sha256",
+        "sha256": "eff4de313d407ce043152fe4e47b90c07a40fd69e060faef88306b653c2df7ca"
+      },
+      "symbol tools/python_checks/gates.py::plan": {
+        "algorithm": "sha256",
+        "sha256": "d3f5cbe5aec035fd2eeae3240416a84b1e688e407a53d4416269374967c967ce"
+      }
+    },
+    "release-app-token": {
+      "lines .github/workflows/release-please.yml#L18-L43": {
+        "algorithm": "repo-lines-v1",
+        "start": 18,
+        "end": 43,
+        "contentHash": "e52c416f2a2e82dcb93fd23ce4935ded37121822d39f2befb693c2141d5ddfb5",
+        "selectedLineCount": 26,
+        "firstSelectedLineHash": "2c390311852d68ba2502af80876660a3218e73eed7f46e95704a36ece4fa95cd",
+        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "ccc84154917694ce6a31adc46d270e3d33d92afa6d8be28f527d81928c3db6a8",
+        "followingContextLineCount": 3,
+        "followingContextHash": "e5fa4cc727ed29073befd00c660d543ba456a432e8a13fd615fb779ec5f89367"
+      }
+    },
+    "release-downloads-before-current": {
+      "lines .github/workflows/release-pi.yml#L158-L171": {
+        "algorithm": "repo-lines-v1",
+        "start": 158,
+        "end": 171,
+        "contentHash": "6c965fadc6ec2f76a80e082adef1530258a48f3149d62c9a188ded9a3b2cf49c",
+        "selectedLineCount": 14,
+        "firstSelectedLineHash": "4247392f37482a11b412a05b3f455f1f692dded7134b15ffb1424e16d3c3e7c9",
+        "lastSelectedLineHash": "0fe9b8da59c1e5b8a251e21628cf41ce1d6006e2f462ed33e75bba63f474bb28",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "46cb22e732382bb579b497482f2bc07aeec2de22a3b0ae74b280950f9ce5e85c",
+        "followingContextLineCount": 3,
+        "followingContextHash": "4b3c61727d984826b37b854697fccec39559082a14ec90d733e6944ce4f2dc0d"
+      }
+    },
+    "release-no-rebuild": {
+      "lines .github/workflows/release-pi.yml#L122-L157": {
+        "algorithm": "repo-lines-v1",
+        "start": 122,
+        "end": 157,
+        "contentHash": "6a851d00252154090ffa716c348483bc417a0d041e12f8e74824a381458268ad",
+        "selectedLineCount": 36,
+        "firstSelectedLineHash": "2096b048f81754f4f6dbf2d54af305418d1d19f32136915425c0fe22dc4f04e3",
+        "lastSelectedLineHash": "be38014eb0082ab82bb1d99f955cbe4d45abc3896ab6c03286266f2f9b1f2622",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "6f2856054783d783a04dcaf9b7b606a43cb7f4deb3eed6df5447e157a84ce2ee",
+        "followingContextLineCount": 3,
+        "followingContextHash": "1acce4ddd53bfac6e38e01bb02840fdb10b831ea775a6e09ae8489aa689cb820"
+      }
+    },
+    "release-patch-only": {
+      "key release-please-config.json#/packages/./component": {
+        "algorithm": "sha256",
+        "sha256": "9d1d35317dccbe847002fcd309b54dc72bd2c7b6bcbe1079bfcf0a8332f53635"
+      },
+      "key release-please-config.json#/versioning": {
+        "algorithm": "sha256",
+        "sha256": "38e580907dff6f932c751c3e59e3bcfef4fb9c0021258e4acd6e752a4d738cad"
+      }
+    },
+    "resource-shape": {
+      "lines tools/validate-source-graph.mjs#L289-L299": {
+        "algorithm": "repo-lines-v1",
+        "start": 289,
+        "end": 299,
+        "contentHash": "15664ea35ed899460e0df0b1fb04dabb2760fc3581c3a91012b4c1e2856174ce",
+        "selectedLineCount": 11,
+        "firstSelectedLineHash": "97b0abc97702dbc50d005c1e851a521bdff25b5b1c5989681a85f261425fb625",
+        "lastSelectedLineHash": "a1194a2bc4b5716c0b5b388a4618c2a794e6d8ed2d0748af4c5807fad347234f",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "61383eba54ef04272ce40b0517393b3728974f260801371ceb8a4c82a391e5a5",
+        "followingContextLineCount": 3,
+        "followingContextHash": "a86d3c1e56f82bc045758458555ab52907e599b343d033a50f6210a894a61de6"
+      }
+    },
+    "route-source-graph": {
+      "heading guidance/source-graph.md#checks": {
+        "algorithm": "sha256",
+        "sha256": "fd2c4afee359bbe933bd371f57710fd1afdd8238439f35d60c6684ec79d9ea58"
+      }
+    },
+    "routing-resolved-owner": {
+      "symbol tools/routing_bench.py::governing": {
+        "algorithm": "sha256",
+        "sha256": "77b5791c4fccb87fa45749ead6d3ba1bb37b5c306f7d6f3ea76f3c9c0532f8d4"
+      },
+      "symbol tools/routing_bench.py::score": {
+        "algorithm": "sha256",
+        "sha256": "20ca4e2f62fdd59ca0269dc98a80e22770df9d8b99962dd2bd765691c8497fef"
+      }
+    },
+    "self-remove-preserves": {
+      "symbol tools/slopsentral.py::admit_command": {
+        "algorithm": "sha256",
+        "sha256": "fc46bdefd8e820e1efe631447879697c4376f3eaa288081e49d8ac172b1667b3"
+      }
+    },
+    "software-engineering-hooks": {
+      "key source/plugins/software-engineering/plugin.json#/hooks": {
+        "algorithm": "sha256",
+        "sha256": "03927359875c0ce24c8645101b803ee6ab60b1ff57ef00dd771bc77fa2a5b538"
+      }
+    },
+    "toolchain-pins": {
+      "keys tools/toolchain.json#/tools": {
+        "algorithm": "sha256",
+        "sha256": "b43e4112ea32997e91695ce36461158e4a9dbc409469cc83728389ef60ddb66e"
+      }
+    },
+    "uv-exact-version": {
+      "key uv.toml#/required-version": {
+        "algorithm": "sha256",
+        "sha256": "000ff62f6baa20de1049b9579ce78525bce41e2816b66b87a62592ff70ccac85"
+      }
+    },
+    "version-owner": {
+      "key release-please-config.json#/release-type": {
+        "algorithm": "sha256",
+        "sha256": "0f61677887e8c665271ec70d4b9e18812f4528206ad3161dc70021a0b1bda2e3"
+      }
+    },
+    "version-pr-admission": {
+      "lines .github/workflows/release-please.yml#L44-L85": {
+        "algorithm": "repo-lines-v1",
+        "start": 44,
+        "end": 85,
+        "contentHash": "531742c082f10cf796792dd42bb3098122b6c6a263d29a8ade695aaa73f40de6",
+        "selectedLineCount": 42,
+        "firstSelectedLineHash": "1aa2b50c7f97b6106c53d3ac3c629f1acf2ad8e6ec58bb866e0a1755dbe750f9",
+        "lastSelectedLineHash": "bf4ee3c7efda048ea2c50c72da18094d6c916bb018c9478632c5eb1b7f2f4ed8",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "043ed9d15f1940d0aa840b04b0ea1fa5915a094246271ef497adf11a4cc3778c",
+        "followingContextLineCount": 0,
+        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "symbol tools/release_version.py::_validated_pr": {
+        "algorithm": "sha256",
+        "sha256": "96979dfedec0f9bc43c7cea3f9c5d5c75fa0fce776c0baf0a79488f8f6d43f29"
+      },
+      "symbol tools/release_version.py::admit_pr": {
+        "algorithm": "sha256",
+        "sha256": "ccd3482b9fb9ae87fa4f903afbcdaf134567a2ce1ba85cf4773b67dbf671c855"
+      }
+    }
+  }
+}

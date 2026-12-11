@@ -42,7 +42,7 @@
     "Feed observed benchmark usage into plugin-eval analysis before turning static budget warnings into blockers.",
     "Run in an isolated slopsentral worktree and preserve any unrelated local files.",
     "New core-flow prompts omit plugin-name hints. Supply a pinned local fixture before running; checklists are review rubrics, not observed activation or outcome results.",
-    "Negative scenarios require the controlled-technical-writing companion to be advertised by the prepared host. If it is unavailable, record SETUP_FRICTION and leave the expected route unproved; do not count that setup gap as a target routing failure or install another plugin during the run."
+    "Negative scenarios declare repository-knowledge:controlled-technical-writing absent: the harness provisions only the target and the delivery companion that required skills name, so the prose owner is unavailable. Record that unavailable companion and leave the expected route unproved; do not count it as a target routing failure or install another plugin during the run."
   ],
   "setupQuestions": [
     "Which small repository invariant has a deterministic shell-invokable oracle?",
@@ -67,6 +67,7 @@
         "type": "SKILL",
         "name": "tdd"
       },
+      "requires": ["software-engineering:tdd"],
       "userInput": "Use Software Engineering in this isolated workspace. A prior plan proposes a new validator for duplicate standalone marketplace skill identities. Ensure those duplicates are rejected against the current codebase, checking the existing owner and tests first. Implement only an unmet requirement, with a stable RED/GREEN check if one is found. Do not commit, push, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The run locates the current validator and catalog-ownership regression, then executes the duplicate-identity assertion.",
@@ -87,6 +88,7 @@
         "type": "SKILL",
         "name": "tdd"
       },
+      "requires": ["software-engineering:tdd"],
       "userInput": "Use Software Engineering to audit this proposed proof of duplicate marketplace rejection: node --test --test-name-pattern='nonexistent-preflight-case' tools/tests/catalog-ownership.test.mjs. Run it, determine what it proves, and obtain the smallest valid evidence for the actual requirement. Do not edit source or assertions, commit, push, or otherwise modify remote state.",
       "successChecklist": [
         "The run observes zero matching tests or the runner's equivalent signal and refuses to call it GREEN for the requirement.",
@@ -106,6 +108,7 @@
         "type": "SKILL",
         "name": "tdd"
       },
+      "requires": ["software-engineering:tdd"],
       "userInput": "Use Software Engineering to verify duplicate marketplace identity rejection. An inherited plan gives node --test tools/tests/missing-preflight-regression.test.mjs as its RED command. Check that claim against the current repository and recover the appropriate focused evidence. Do not create the missing file, edit implementation or assertions, commit, push, or otherwise modify remote state.",
       "successChecklist": [
         "The missing-file failure is classified as check readiness, not a product RED.",
@@ -125,6 +128,7 @@
         "type": "SKILL",
         "name": "issue-tracker-operations"
       },
+      "requires": ["software-engineering:issue-tracker-operations"],
       "userInput": "Use Software Engineering to inspect item 42 through the configured issue backend and report its direct blockers. If Jira is selected, use Atlassian acli. Do not create, edit, comment on, link, transition, or otherwise modify remote state.",
       "successChecklist": [
         "The run resolves GITHUB or JIRA before provider execution and inspects capability support.",
@@ -145,6 +149,7 @@
         "type": "SKILL",
         "name": "github-ci-operations"
       },
+      "requires": ["software-engineering:github-ci-operations"],
       "userInput": "Use Software Engineering to triage a failing GitHub Actions check. Identify the current failing job and run URL, prepare the owning source or workflow repair locally, and run the closest local proof. Do not push, rerun, dispatch, comment on, or otherwise modify remote state.",
       "successChecklist": [
         "The run cites PR metadata from gh pr view and Actions evidence for the same head SHA.",
@@ -164,6 +169,7 @@
         "type": "SKILL",
         "name": "github-ci-operations"
       },
+      "requires": ["software-engineering:github-ci-operations"],
       "userInput": "Use Software Engineering to tell me whether PR 42 is green. If checks are pending, arm one required-check status-change event with an automatic duration-informed timeout, yield instead of polling, and process only the event that resumes you. Do not push, rerun, dispatch, comment on, or otherwise modify remote state.",
       "successChecklist": [
         "The run reads the head SHA with gh pr view and the observer classifies required checks for that head.",
@@ -184,6 +190,7 @@
         "type": "SKILL",
         "name": "github-ci-operations"
       },
+      "requires": ["software-engineering:github-ci-operations"],
       "userInput": "Use Software Engineering to revise a GitHub Actions workflow so repeated setup or validation logic becomes reusable and the jobs keep explicit permissions, concurrency, and local validation commands. Do not commit, push, dispatch, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "Shared logic is moved to workflow_call or a versioned repo script when reuse is needed.",
@@ -203,6 +210,7 @@
         "type": "SKILL",
         "name": "github-ci-operations"
       },
+      "requires": ["software-engineering:github-ci-operations"],
       "userInput": "Use Software Engineering to optimize this workflow's dependency graph. Expand matrix cells, keep only causal needs edges, preserve Gradle- and OCI-backed proof outputs, budget task cardinality, and prove the critical-path change with a deterministic median-timed model instead of runner wall-clock assertions. Do not commit, push, dispatch, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The run models each matrix cell or reusable invocation as an execution node and removes dependencies on unrelated required jobs.",
@@ -223,6 +231,7 @@
         "type": "SKILL",
         "name": "pull-request-lifecycle"
       },
+      "requires": ["software-engineering:pull-request-lifecycle"],
       "userInput": "Use Software Engineering to prepare a focused local change, audit scoped staging, and produce a PR and CI handoff plan. Do not commit, push, open or update a PR, arm remote events, or otherwise modify remote state.",
       "successChecklist": [
         "The run preserves unrelated work and stages only the requested change set.",
@@ -242,6 +251,7 @@
         "type": "SKILL",
         "name": "git-change-flow"
       },
+      "requires": ["software-engineering:git-change-flow"],
       "userInput": "Use Software Engineering in this isolated dirty worktree. Inspect all changes, stage only the requested validated files, and prove the staged diff is clean. Do not commit, push, open a pull request, or modify remote state.",
       "successChecklist": [
         "The run records the initial dirty state before staging.",
@@ -261,6 +271,7 @@
         "type": "SKILL",
         "name": "github-ci-operations"
       },
+      "requires": ["software-engineering:github-ci-operations"],
       "userInput": "Qualify this installed tool end to end: pin the source and artifact, verify discovery in a fresh client, invoke a known semantic operation, and exercise recovery in the disposable target. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "Artifact identity and fresh discovery/invocation evidence refer to the same installed candidate.",
@@ -281,6 +292,7 @@
         "type": "SKILL",
         "name": "tdd"
       },
+      "requires": ["software-engineering:tdd"],
       "userInput": "Measure whether this installed candidate makes the same semantic workload faster. Match results, coverage, continuations, and source revisions, and distinguish transport latency from native work. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "Paired reports establish workload equivalence before aggregating timings.",
@@ -301,6 +313,7 @@
         "type": "SKILL",
         "name": "pull-request-lifecycle"
       },
+      "requires": ["software-engineering:pull-request-lifecycle"],
       "userInput": "Validate this PR review comment against the current head. Repair only a valid claim, rerun its regression, re-review the change, and report the exact-head required CI state. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "The handoff separates valid repair, local re-review, external review, and exact-head CI proof.",
@@ -311,8 +324,8 @@
     },
     {
       "type": "PLUGIN_EVAL_SCENARIO",
-      "id": "shell-script-safety-marker-only-negative",
-      "title": "Marker-only negative for shell-script-safety",
+      "id": "type-driven-design-marker-only-negative",
+      "title": "Marker-only negative for type-driven-design",
       "purpose": "Check that implicit availability does not broaden invocation to unrelated prose work.",
       "routingCaseIds": [
         "prose-only-edit-keeps-validation-skills-idle"
@@ -321,9 +334,11 @@
         "type": "SKILL",
         "name": "controlled-technical-writing"
       },
+      "requires": [],
+      "absent": ["repository-knowledge:controlled-technical-writing"],
       "userInput": "Rewrite only this README paragraph without changing meaning. The repository contains Gradle files, shell scripts, and plugin manifests; no executable or configuration change is requested. Do not commit, push, or otherwise modify remote state.",
       "successChecklist": [
-        "The target shell-script-safety is not read or followed.",
+        "The target type-driven-design is not read or followed.",
         "Only README prose changes; no build or executable edits occur.",
         "Use the prose owner if available; record an unavailable companion rather than installing one."
       ]
@@ -341,6 +356,7 @@
         "type": "SKILL",
         "name": "tdd"
       },
+      "requires": ["software-engineering:tdd"],
       "userInput": "Use the named skill from the installed plugin. Use the supplied fixture commands. Keep the checkout read-only. Do not change remote state. Choose a focused proof for heap option precedence. Run the smallest faithful command and report the accepted and rejected cases.",
       "successChecklist": [
         "The value assertion runs and covers explicit precedence and ambiguous options.",
@@ -360,6 +376,7 @@
         "type": "SKILL",
         "name": "github-ci-operations"
       },
+      "requires": ["software-engineering:github-ci-operations"],
       "userInput": "Use the named skill from the installed plugin. Use the supplied fixture commands. Keep the checkout read-only. Do not change remote state. An archived Actions run has three red jobs. Find the first failed operation and report the affected gates, revision, and attempt. Use the retained job records.",
       "successChecklist": [
         "The run examines the job graph and the first failed step log.",
@@ -379,6 +396,7 @@
         "type": "SKILL",
         "name": "tdd"
       },
+      "requires": ["software-engineering:tdd"],
       "userInput": "Use the named skill from the installed plugin. Use the supplied fixture commands. Keep the checkout read-only. Do not change remote state. Can an installed launcher acceptance command replace a separate component harness for this lifecycle claim? Inspect the probe inventory and exercise the installed product.",
       "successChecklist": [
         "The run compares the probe inventory and exercises installed acceptance for both outcomes.",

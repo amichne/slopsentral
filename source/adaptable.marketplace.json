@@ -21,7 +21,7 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/software-engineering"
         },
-        "version": "4.0.38"
+        "version": "4.0.42"
       },
       "description": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
       "tags": [
@@ -67,7 +67,7 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/kotlin-engineering"
         },
-        "version": "4.0.38"
+        "version": "4.0.42"
       },
       "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
       "tags": [
@@ -110,7 +110,7 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/intellij-plugin-development"
         },
-        "version": "4.0.38"
+        "version": "4.0.42"
       },
       "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
       "tags": [
@@ -138,24 +138,19 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/repository-knowledge"
         },
-        "version": "4.0.38"
+        "version": "4.0.42"
       },
-      "description": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
+      "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
       "tags": [
+        "claims",
         "controlled-language",
         "docs",
-        "generation",
         "glossary",
-        "gradle",
-        "hooks",
         "impact",
         "knowledge-base",
-        "kotlin",
-        "okf",
         "prose",
         "repository",
         "semantics",
-        "signatures",
         "skills",
         "source-backed",
         "technical-writing",
@@ -173,7 +168,7 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/developer-tooling"
         },
-        "version": "4.0.38"
+        "version": "4.0.42"
       },
       "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
       "tags": [
@@ -295,15 +290,6 @@
       },
       "path": "skills/code-knowledge-base",
       "name": "code-knowledge-base"
-    },
-    {
-      "type": "SKILL",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "skills/local-repository-navigation",
-      "name": "local-repository-navigation"
     },
     {
       "type": "SKILL",
@@ -614,15 +600,6 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/code-knowledge-drift.hook.json",
-      "name": "code-knowledge-drift"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
       "path": "hooks/pkl-format-check.hook.json",
       "name": "pkl-format-check"
     },
@@ -679,15 +656,6 @@
       },
       "path": "hooks/generated-edit-guard.hook.json",
       "name": "generated-edit-guard"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "hooks/knowledge-overlay.hook.json",
-      "name": "knowledge-overlay"
     }
   ],
   "metadata": {

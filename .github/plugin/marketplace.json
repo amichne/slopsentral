@@ -83,7 +83,7 @@
         "testing",
         "workflow-graph"
       ],
-      "version": "4.0.38"
+      "version": "4.0.42"
     },
     {
       "author": {
@@ -154,7 +154,7 @@
         "type-safety",
         "validation"
       ],
-      "version": "4.0.38"
+      "version": "4.0.42"
     },
     {
       "author": {
@@ -195,30 +195,25 @@
         "ui-testing",
         "verification"
       ],
-      "version": "4.0.38"
+      "version": "4.0.42"
     },
     {
       "author": {
         "name": "Amichne"
       },
-      "category": "Coding",
-      "description": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
+      "category": "Productivity",
+      "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
       "keywords": [
+        "claims",
         "controlled-language",
         "docs",
-        "generation",
         "glossary",
-        "gradle",
-        "hooks",
         "impact",
         "knowledge-base",
-        "kotlin",
-        "okf",
         "prose",
         "repository",
         "repository-knowledge",
         "semantics",
-        "signatures",
         "skills",
         "source-backed",
         "technical-writing",
@@ -230,27 +225,22 @@
       "source": "repository-knowledge",
       "strict": true,
       "tags": [
+        "claims",
         "controlled-language",
         "docs",
-        "generation",
         "glossary",
-        "gradle",
-        "hooks",
         "impact",
         "knowledge-base",
-        "kotlin",
-        "okf",
         "prose",
         "repository",
         "semantics",
-        "signatures",
         "skills",
         "source-backed",
         "technical-writing",
         "terminology",
         "validation"
       ],
-      "version": "4.0.38"
+      "version": "4.0.42"
     },
     {
       "author": {
@@ -281,7 +271,7 @@
         "tools",
         "skills"
       ],
-      "version": "4.0.38"
+      "version": "4.0.42"
     }
   ]
 }

@@ -1,0 +1,2701 @@
+#!/usr/bin/env -S uv run --locked --script
+# /// script
+# requires-python = ">=3.12,<3.14"
+# dependencies = ["ast-grep-py==0.51.3", "markdown-it-py==4.0.0", "pyyaml==6.0.3"]
+# [tool.uv]
+# no-build = true
+# required-version = ">=0.12.9"
+# [[tool.uv.index]]
+# name = "pypi"
+# url = "https://pypi.org/simple"
+# default = true
+# ///
+"""Judge repository claims against their evidence without network access or credentials.
+
+Each `AGENTS.claims` ledger declares claims: one sentence in one host section, plus
+edges that pin evidence, require anchors, or depend on other claims. `knowledge.lock`
+holds the attested version of each pinned anchor; only `confirm` writes it. Every
+authored Markdown link is an implicit requirement, and every host must be reachable
+by links from the root AGENTS.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import posixpath
+import re
+import subprocess
+import sys
+import tempfile
+import tomllib
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date, time
+from enum import StrEnum
+from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING, NewType, Protocol, TypeGuard
+from urllib.parse import unquote, urlsplit
+
+import yaml
+from ast_grep_py import SgRoot
+from markdown_it import MarkdownIt
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+
+    from ast_grep_py import SgNode
+    from markdown_it.token import Token
+
+LEDGER_NAME = "AGENTS.claims"
+LOCK_NAME = "knowledge.lock"
+ROOT_HOST = "AGENTS.md"
+PLUGIN_MANIFEST = re.compile(r"source/plugins/[^/]+/plugin\.json")
+LOCK_SCHEMA = 1
+CONTEXT_LINES = 3
+GENERATED = "linguist-generated"
+LINKS = "knowledge-links"
+
+ClaimId = NewType("ClaimId", str)
+RepoPath = NewType("RepoPath", str)
+
+IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9._:-]*")
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+LINES_SPEC = re.compile(r"(?P<path>[^#]+)#L(?P<start>[1-9][0-9]*)-L(?P<end>[1-9][0-9]*)")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+INDEX = re.compile(r"0|[1-9][0-9]*")
+HTML_ANCHOR = re.compile(r"<a\s[^>]*\b(?:id|name)=\"([^\"]+)\"")
+
+
+# Ledger values
+
+
+@dataclass(frozen=True, slots=True)
+class Location:
+    path: RepoPath
+    line: int
+
+
+@dataclass(frozen=True, slots=True)
+class FileAnchor:
+    path: RepoPath
+
+
+@dataclass(frozen=True, slots=True)
+class LinesAnchor:
+    path: RepoPath
+    start: int
+    end: int
+
+
+@dataclass(frozen=True, slots=True)
+class KeyAnchor:
+    path: RepoPath
+    pointer: tuple[str, ...]
+    fragment: str
+
+
+@dataclass(frozen=True, slots=True)
+class KeysAnchor:
+    path: RepoPath
+    pointer: tuple[str, ...]
+    fragment: str
+
+
+@dataclass(frozen=True, slots=True)
+class HeadingAnchor:
+    path: RepoPath
+    slug: str
+
+
+@dataclass(frozen=True, slots=True)
+class SymbolAnchor:
+    path: RepoPath
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class SkillAnchor:
+    plugin: str
+    name: str
+
+
+type Anchor = (
+    FileAnchor | LinesAnchor | KeyAnchor | KeysAnchor | HeadingAnchor | SymbolAnchor | SkillAnchor
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimRef:
+    claim: ClaimId
+
+
+type Target = Anchor | ClaimRef
+
+
+class Relation(StrEnum):
+    PINS = "pins"
+    REQUIRES = "requires"
+    DEPENDS_ON = "depends-on"
+
+
+@dataclass(frozen=True, slots=True)
+class Pins:
+    target: Target
+    line: int
+
+
+@dataclass(frozen=True, slots=True)
+class Requires:
+    target: Target
+    line: int
+
+
+@dataclass(frozen=True, slots=True)
+class DependsOn:
+    claim: ClaimId
+    line: int
+
+
+type Edge = Pins | Requires | DependsOn
+
+
+@dataclass(frozen=True, slots=True)
+class Host:
+    path: RepoPath
+    slug: str
+
+
+@dataclass(frozen=True, slots=True)
+class Claim:
+    identifier: ClaimId
+    statement: str
+    host: Host
+    edges: tuple[Edge, ...]
+    location: Location
+    end_line: int
+
+
+def describe(target: Target) -> str:  # noqa: PLR0911 -- one return per closed target kind
+    match target:
+        case FileAnchor(path):
+            return f"file {path}"
+        case LinesAnchor(path, start, end):
+            return f"lines {path}#L{start}-L{end}"
+        case KeyAnchor(path, _, fragment):
+            return f"key {path}#{fragment}"
+        case KeysAnchor(path, _, fragment):
+            return f"keys {path}#{fragment}"
+        case HeadingAnchor(path, slug):
+            return f"heading {path}#{slug}"
+        case SymbolAnchor(path, name):
+            return f"symbol {path}::{name}"
+        case SkillAnchor(plugin, name):
+            return f"skill {plugin}:{name}"
+        case ClaimRef(claim):
+            return f"claim {claim}"
+
+
+def host_text(host: Host) -> str:
+    return f"{host.path}#{host.slug}"
+
+
+def normalized(text: str) -> str:
+    return " ".join(text.split())
+
+
+def source_lines(text: str) -> list[str]:
+    """Split at `\\n` only, keeping terminators, as Markdown and repo-lines-v1 count lines."""
+    lines = [line + "\n" for line in text.split("\n")]
+    lines[-1] = lines[-1].removesuffix("\n")
+    return lines if lines[-1] else lines[:-1]
+
+
+# Input errors
+
+
+@dataclass(frozen=True, slots=True)
+class CommandLine:
+    """A claim id named as a command argument rather than in a ledger."""
+
+
+@dataclass(frozen=True, slots=True)
+class SyntaxFault:
+    location: Location
+    detail: str
+
+
+@dataclass(frozen=True, slots=True)
+class DuplicateId:
+    claim: ClaimId
+    locations: tuple[Location, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class UnknownClaim:
+    claim: ClaimId
+    referrer: Location | CommandLine
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyCycle:
+    claims: tuple[ClaimId, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class UnknownAnchorKind:
+    location: Location
+    kind: str
+
+
+type InputError = SyntaxFault | DuplicateId | UnknownClaim | DependencyCycle | UnknownAnchorKind
+
+
+@dataclass(frozen=True, slots=True)
+class InputErrors:
+    errors: tuple[InputError, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Invalid:
+    detail: str
+
+
+# Grammar
+
+
+@dataclass(frozen=True, slots=True)
+class Word:
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class Quoted:
+    text: str
+
+
+type Token_ = Word | Quoted
+
+ESCAPES = {'"': '"', "\\": "\\"}
+
+
+def quoted(line: str, start: int) -> tuple[Quoted, int] | Invalid:
+    characters: list[str] = []
+    index = start + 1
+    while index < len(line):
+        character = line[index]
+        if character == '"':
+            return Quoted("".join(characters)), index + 1
+        if character == "\\":
+            escaped = ESCAPES.get(line[index + 1 : index + 2])
+            if escaped is None:
+                return Invalid('only \\" and \\\\ escapes are allowed')
+            characters.append(escaped)
+            index += 2
+            continue
+        characters.append(character)
+        index += 1
+    return Invalid("unterminated quoted statement")
+
+
+def tokenize(line: str) -> tuple[Token_, ...] | Invalid:
+    tokens: list[Token_] = []
+    index = 0
+    while index < len(line):
+        if line[index].isspace():
+            index += 1
+            continue
+        if line[index] == "#":
+            break
+        if line[index] == '"':
+            parsed = quoted(line, index)
+            if isinstance(parsed, Invalid):
+                return parsed
+            token, index = parsed
+            if index < len(line) and not line[index].isspace():
+                return Invalid("a quoted statement must end its token")
+            tokens.append(token)
+            continue
+        end = index
+        while end < len(line) and not line[end].isspace():
+            end += 1
+        word = line[index:end]
+        if '"' in word:
+            return Invalid(f"unexpected quote in {word!r}")
+        tokens.append(Word(word))
+        index = end
+    return tuple(tokens)
+
+
+def repo_path(text: str) -> RepoPath | Invalid:
+    if (
+        not text
+        or "\\" in text
+        or text.startswith("/")
+        or any(part in {"", ".", ".."} for part in text.split("/"))
+        or PurePosixPath(text).as_posix() != text
+    ):
+        return Invalid(f"not a normalized repository path: {text!r}")
+    return RepoPath(text)
+
+
+def fragment_path(spec: str, separator: str) -> tuple[RepoPath, str] | Invalid:
+    path, found, rest = spec.partition(separator)
+    if not found:
+        return Invalid(f"expected PATH{separator}... in {spec!r}")
+    parsed = repo_path(path)
+    if isinstance(parsed, Invalid):
+        return parsed
+    return parsed, rest
+
+
+def slugged(spec: str) -> tuple[RepoPath, str] | Invalid:
+    parsed = fragment_path(spec, "#")
+    if isinstance(parsed, Invalid):
+        return parsed
+    if not parsed[1]:
+        return Invalid(f"expected a heading slug in {spec!r}")
+    return parsed
+
+
+def pointer(spec: str) -> tuple[RepoPath, tuple[str, ...], str] | Invalid:
+    parsed = fragment_path(spec, "#")
+    if isinstance(parsed, Invalid):
+        return parsed
+    path, fragment = parsed
+    decoded = unquote(fragment)
+    if decoded and not decoded.startswith("/"):
+        return Invalid(f"a JSON pointer starts with '/': {fragment!r}")
+    if re.search(r"~(?![01])", decoded):
+        return Invalid(f"invalid JSON pointer escape: {fragment!r}")
+    tokens = tuple(token.replace("~1", "/").replace("~0", "~") for token in decoded.split("/")[1:])
+    return path, tokens, fragment
+
+
+def lines_anchor(spec: str) -> LinesAnchor | Invalid:
+    match = LINES_SPEC.fullmatch(spec)
+    if match is None:
+        return Invalid(f"expected PATH#Ln-Lm in {spec!r}")
+    path = repo_path(match["path"])
+    start, end = int(match["start"]), int(match["end"])
+    if isinstance(path, Invalid):
+        return path
+    if end < start:
+        return Invalid(f"a line range must not end before it starts: {spec!r}")
+    return LinesAnchor(path, start, end)
+
+
+def skill_anchor(spec: str) -> SkillAnchor | Invalid:
+    plugin, found, name = spec.partition(":")
+    if not found or not NAME.fullmatch(plugin) or not NAME.fullmatch(name):
+        return Invalid(f"expected PLUGIN:NAME in {spec!r}")
+    return SkillAnchor(plugin, name)
+
+
+def symbol_anchor(spec: str) -> SymbolAnchor | Invalid:
+    parsed = fragment_path(spec, "::")
+    if isinstance(parsed, Invalid):
+        return parsed
+    if not parsed[1]:
+        return Invalid(f"expected PATH::NAME in {spec!r}")
+    return SymbolAnchor(*parsed)
+
+
+class AnchorKind(StrEnum):
+    FILE = "file"
+    LINES = "lines"
+    KEY = "key"
+    KEYS = "keys"
+    HEADING = "heading"
+    SYMBOL = "symbol"
+    SKILL = "skill"
+
+
+def anchor(kind: AnchorKind, spec: str) -> Anchor | Invalid:  # noqa: PLR0911 -- one return per closed anchor kind
+    match kind:
+        case AnchorKind.FILE:
+            path = repo_path(spec)
+            return path if isinstance(path, Invalid) else FileAnchor(path)
+        case AnchorKind.LINES:
+            return lines_anchor(spec)
+        case AnchorKind.KEY | AnchorKind.KEYS:
+            parsed = pointer(spec)
+            if isinstance(parsed, Invalid):
+                return parsed
+            return KeyAnchor(*parsed) if kind is AnchorKind.KEY else KeysAnchor(*parsed)
+        case AnchorKind.HEADING:
+            heading = slugged(spec)
+            return heading if isinstance(heading, Invalid) else HeadingAnchor(*heading)
+        case AnchorKind.SYMBOL:
+            return symbol_anchor(spec)
+        case AnchorKind.SKILL:
+            return skill_anchor(spec)
+
+
+def claim_id(text: str) -> ClaimId | Invalid:
+    if IDENTIFIER.fullmatch(text) is None:
+        return Invalid(f"not a claim id: {text!r}")
+    return ClaimId(text)
+
+
+def target(
+    tokens: tuple[Token_, ...], location: Location
+) -> Target | SyntaxFault | UnknownAnchorKind:
+    match tokens:
+        case (Word("claim"), Word(text)):
+            identifier = claim_id(text)
+            if isinstance(identifier, Invalid):
+                return SyntaxFault(location, identifier.detail)
+            return ClaimRef(identifier)
+        case (Word(kind), Word(spec)):
+            if kind not in AnchorKind:
+                return UnknownAnchorKind(location, kind)
+            parsed = anchor(AnchorKind(kind), spec)
+            if isinstance(parsed, Invalid):
+                return SyntaxFault(location, parsed.detail)
+            return parsed
+        case _:
+            # Raw input: any other token shape is a named syntax failure.
+            return SyntaxFault(location, "expected an anchor KIND SPEC or `claim ID`")
+
+
+def edge(
+    relation: Relation, rest: tuple[Token_, ...], location: Location
+) -> Edge | SyntaxFault | UnknownAnchorKind:
+    parsed = target(rest, location)
+    if isinstance(parsed, SyntaxFault | UnknownAnchorKind):
+        return parsed
+    match relation:
+        case Relation.PINS:
+            return Pins(parsed, location.line)
+        case Relation.REQUIRES:
+            return Requires(parsed, location.line)
+        case Relation.DEPENDS_ON:
+            if isinstance(parsed, ClaimRef):
+                return DependsOn(parsed.claim, location.line)
+            return SyntaxFault(location, "depends-on takes `claim ID`")
+
+
+@dataclass(slots=True)
+class Draft:
+    identifier: ClaimId
+    statement: str
+    location: Location
+    host: Host | None = None
+    edges: list[Edge] = field(default_factory=list[Edge])
+    end_line: int = 0
+    faulted: bool = False
+
+
+def host_line(draft: Draft, rest: tuple[Token_, ...], location: Location) -> SyntaxFault | None:
+    if draft.host is not None or draft.edges:
+        return SyntaxFault(location, "a claim has one `in PATH#SLUG` line, before its edges")
+    match rest:
+        case (Word(spec),):
+            parsed = slugged(spec)
+            if isinstance(parsed, Invalid):
+                return SyntaxFault(location, parsed.detail)
+            draft.host = Host(*parsed)
+            return None
+        case _:
+            # Raw input: any other host shape is a named syntax failure.
+            return SyntaxFault(location, "expected `in PATH#SLUG`")
+
+
+def edge_line(
+    draft: Draft, relation: Relation, rest: tuple[Token_, ...], location: Location
+) -> InputError | None:
+    parsed = edge(relation, rest, location)
+    if isinstance(parsed, SyntaxFault | UnknownAnchorKind):
+        return parsed
+    draft.edges.append(parsed)
+    return None
+
+
+def member(draft: Draft, tokens: tuple[Token_, ...], location: Location) -> InputError | None:
+    match tokens:
+        case (Word("in"), *rest):
+            return host_line(draft, tuple(rest), location)
+        case _ if draft.host is None:
+            return SyntaxFault(location, "the first line of a claim must be `in PATH#SLUG`")
+        case (Word(relation), *rest) if relation in Relation:
+            return edge_line(draft, Relation(relation), tuple(rest), location)
+        case _:
+            # Raw input: any other line shape is a named syntax failure.
+            return SyntaxFault(location, "expected `pins`, `requires`, or `depends-on`")
+
+
+def heading_line(tokens: tuple[Token_, ...], location: Location) -> Draft | SyntaxFault:
+    match tokens:
+        case (Word("claim"), Word(text), Quoted(statement)) if normalized(statement):
+            identifier = claim_id(text)
+            if isinstance(identifier, Invalid):
+                return SyntaxFault(location, identifier.detail)
+            return Draft(identifier, statement, location, end_line=location.line)
+        case _:
+            return SyntaxFault(location, 'expected `claim ID "statement"`')
+
+
+def finish(draft: Draft) -> Claim | SyntaxFault | None:
+    if draft.faulted:
+        return None
+    if draft.host is None:
+        return SyntaxFault(draft.location, f"claim {draft.identifier} has no `in` line")
+    return Claim(
+        draft.identifier,
+        draft.statement,
+        draft.host,
+        tuple(draft.edges),
+        draft.location,
+        draft.end_line,
+    )
+
+
+def _no_claims() -> list[Claim]:
+    return []
+
+
+def _no_faults() -> list[InputError]:
+    return []
+
+
+@dataclass(slots=True)
+class LedgerParser:
+    """Line-oriented ledger parsing: claims open at column 0, members are indented."""
+
+    path: RepoPath
+    found: list[Claim] = field(default_factory=_no_claims)
+    faults: list[InputError] = field(default_factory=_no_faults)
+    draft: Draft | None = None
+
+    def close(self) -> None:
+        finished = None if self.draft is None else finish(self.draft)
+        if isinstance(finished, Claim):
+            self.found.append(finished)
+        elif finished is not None:
+            self.faults.append(finished)
+        self.draft = None
+
+    def fault(self, problem: InputError) -> None:
+        self.faults.append(problem)
+        if self.draft is not None:
+            self.draft.faulted = True
+
+    def open(self, tokens: tuple[Token_, ...], location: Location) -> None:
+        self.close()
+        opened = heading_line(tokens, location)
+        if isinstance(opened, SyntaxFault):
+            self.faults.append(opened)
+        else:
+            self.draft = opened
+
+    def line(self, number: int, text: str) -> None:
+        location = Location(self.path, number)
+        tokens = tokenize(text)
+        if isinstance(tokens, Invalid):
+            self.fault(SyntaxFault(location, tokens.detail))
+        elif not tokens:
+            return
+        elif not text[0].isspace():
+            self.open(tokens, location)
+        elif self.draft is None:
+            self.faults.append(SyntaxFault(location, "an indented line needs a preceding claim"))
+        else:
+            self.draft.end_line = number
+            problem = member(self.draft, tokens, location)
+            if problem is not None:
+                self.fault(problem)
+
+
+def parse_ledger(path: RepoPath, text: str) -> tuple[list[Claim], list[InputError]]:
+    parser = LedgerParser(path)
+    for number, line in enumerate(source_lines(text), start=1):
+        parser.line(number, line)
+    parser.close()
+    return parser.found, parser.faults
+
+
+# Lock
+
+
+@dataclass(frozen=True, slots=True)
+class Digest:
+    sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class LinesVersion:
+    start: int
+    end: int
+    content: str
+    count: int
+    first: str
+    last: str
+    before_count: int
+    before: str
+    after_count: int
+    after: str
+
+
+type Version = Digest | LinesVersion
+
+
+@dataclass(frozen=True, slots=True)
+class Lock:
+    entries: Mapping[ClaimId, Mapping[str, Version]]
+
+
+def is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def hex_digest(value: object) -> TypeGuard[str]:
+    return isinstance(value, str) and SHA256.fullmatch(value) is not None
+
+
+def counted(value: object, low: int, high: int) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
+
+
+LINES_FIELDS = {
+    "algorithm",
+    "start",
+    "end",
+    "contentHash",
+    "selectedLineCount",
+    "firstSelectedLineHash",
+    "lastSelectedLineHash",
+    "precedingContextLineCount",
+    "precedingContextHash",
+    "followingContextLineCount",
+    "followingContextHash",
+}
+
+
+def lines_version(value: Mapping[str, object]) -> LinesVersion | Invalid:
+    start, end, count = value.get("start"), value.get("end"), value.get("selectedLineCount")
+    before, after = value.get("precedingContextLineCount"), value.get("followingContextLineCount")
+    hashes = [
+        value.get(name)
+        for name in (
+            "contentHash",
+            "firstSelectedLineHash",
+            "lastSelectedLineHash",
+            "precedingContextHash",
+            "followingContextHash",
+        )
+    ]
+    if (
+        set(value) != LINES_FIELDS
+        or not counted(start, 1, sys.maxsize)
+        or not counted(end, start, sys.maxsize)
+        or not counted(count, 1, sys.maxsize)
+        or count != end - start + 1
+        or not counted(before, 0, CONTEXT_LINES)
+        or not counted(after, 0, CONTEXT_LINES)
+        or not all(hex_digest(item) for item in hashes)
+    ):
+        return Invalid("invalid repo-lines-v1 version")
+    content, first, last, preceding, following = (str(item) for item in hashes)
+    return LinesVersion(
+        start, end, content, count, first, last, before, preceding, after, following
+    )
+
+
+def version(value: object) -> Version | Invalid:
+    if not is_mapping(value):
+        return Invalid("a version is an object")
+    match value.get("algorithm"):
+        case "sha256" if set(value) == {"algorithm", "sha256"} and hex_digest(value["sha256"]):
+            return Digest(value["sha256"])
+        case "repo-lines-v1":
+            return lines_version(value)
+        case _:
+            return Invalid("unknown version algorithm")
+
+
+def lock_entries(value: object) -> dict[ClaimId, dict[str, Version]] | Invalid:
+    if not is_mapping(value):
+        return Invalid("claims must be an object")
+    entries: dict[ClaimId, dict[str, Version]] = {}
+    for name, pinned in value.items():
+        identifier = claim_id(name)
+        if isinstance(identifier, Invalid) or not is_mapping(pinned):
+            return Invalid(f"invalid lock entry {name!r}")
+        versions: dict[str, Version] = {}
+        for text, item in pinned.items():
+            parsed = version(item)
+            if isinstance(parsed, Invalid):
+                return Invalid(f"{name}: {text}: {parsed.detail}")
+            if text.startswith("lines ") != isinstance(parsed, LinesVersion):
+                return Invalid(f"{name}: {text}: only lines anchors carry repo-lines-v1 versions")
+            versions[text] = parsed
+        entries[identifier] = versions
+    return entries
+
+
+def parse_lock(data: bytes | Absent) -> Lock | SyntaxFault:
+    location = Location(RepoPath(LOCK_NAME), 0)
+    if isinstance(data, Absent):
+        return Lock({})
+    try:
+        value: object = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        return SyntaxFault(location, f"unreadable lock: {error}")
+    if (
+        not is_mapping(value)
+        or set(value) != {"schemaVersion", "claims"}
+        or value["schemaVersion"] != LOCK_SCHEMA
+    ):
+        return SyntaxFault(location, f"expected schemaVersion {LOCK_SCHEMA} and claims")
+    entries = lock_entries(value["claims"])
+    if isinstance(entries, Invalid):
+        return SyntaxFault(location, entries.detail)
+    return Lock(entries)
+
+
+def serialize_version(item: Version) -> dict[str, object]:
+    match item:
+        case Digest(sha256):
+            return {"algorithm": "sha256", "sha256": sha256}
+        case LinesVersion():
+            return {
+                "algorithm": "repo-lines-v1",
+                "start": item.start,
+                "end": item.end,
+                "contentHash": item.content,
+                "selectedLineCount": item.count,
+                "firstSelectedLineHash": item.first,
+                "lastSelectedLineHash": item.last,
+                "precedingContextLineCount": item.before_count,
+                "precedingContextHash": item.before,
+                "followingContextLineCount": item.after_count,
+                "followingContextHash": item.after,
+            }
+
+
+def serialize_lock(lock: Lock) -> str:
+    claims = {
+        identifier: {text: serialize_version(item) for text, item in sorted(versions.items())}
+        for identifier, versions in sorted(lock.entries.items())
+    }
+    return json.dumps({"schemaVersion": LOCK_SCHEMA, "claims": claims}, indent=2) + "\n"
+
+
+# Universe
+
+
+@dataclass(frozen=True, slots=True)
+class Absent:
+    path: RepoPath
+
+
+class Tree(Protocol):
+    """A file tree that claims resolve in. Step 6 supplies revision and trial trees."""
+
+    def files(self) -> frozenset[RepoPath]: ...
+
+    def read(self, path: RepoPath) -> bytes | Absent: ...
+
+    def generated(self, path: RepoPath) -> bool: ...
+
+    def links_checked(self, path: RepoPath) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True)
+class WorkingTree:
+    root: Path
+    paths: frozenset[RepoPath]
+    generated_paths: frozenset[RepoPath]
+    exempt_paths: frozenset[RepoPath]
+
+    def files(self) -> frozenset[RepoPath]:
+        return self.paths
+
+    def read(self, path: RepoPath) -> bytes | Absent:
+        if path not in self.paths:
+            return Absent(path)
+        try:
+            return (self.root / path).read_bytes()
+        except OSError:
+            return Absent(path)
+
+    def generated(self, path: RepoPath) -> bool:
+        return path in self.generated_paths
+
+    def links_checked(self, path: RepoPath) -> bool:
+        return path not in self.exempt_paths
+
+
+@dataclass(frozen=True, slots=True)
+class Skill:
+    name: str
+    directory: RepoPath
+
+
+@dataclass(frozen=True, slots=True)
+class Plugin:
+    name: str
+    manifest: RepoPath
+    skills: tuple[Skill, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class PluginSet:
+    plugins: tuple[Plugin, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Universe:
+    """A tree plus the plugin set that `skill` anchors resolve against."""
+
+    tree: Tree
+    plugins: PluginSet
+
+
+@dataclass(frozen=True, slots=True)
+class Unavailable:
+    detail: str
+
+
+class Mark(StrEnum):
+    ON = "ON"
+    OFF = "OFF"
+
+
+MARKS = {
+    "set": Mark.ON,
+    "true": Mark.ON,
+    "unset": Mark.OFF,
+    "false": Mark.OFF,
+    "unspecified": Mark.OFF,
+}
+LINK_MARKS = {**MARKS, "unspecified": Mark.ON}
+
+
+def git(root: Path, arguments: Sequence[str], data: bytes = b"") -> bytes | Unavailable:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), *arguments], input=data, capture_output=True, check=False
+        )
+    except OSError as error:
+        return Unavailable(f"git is unavailable: {error}")
+    if result.returncode != 0:
+        return Unavailable(result.stderr.decode(errors="replace").strip() or "git failed")
+    return result.stdout
+
+
+def marked(
+    root: Path, paths: frozenset[RepoPath]
+) -> tuple[frozenset[RepoPath], frozenset[RepoPath]] | Unavailable:
+    output = git(
+        root,
+        ["check-attr", "-z", "--stdin", GENERATED, LINKS],
+        "\0".join(sorted(paths)).encode(),
+    )
+    if isinstance(output, Unavailable):
+        return output
+    fields = output.decode().split("\0")
+    generated: set[RepoPath] = set()
+    exempt: set[RepoPath] = set()
+    for offset in range(0, len(fields) - 2, 3):
+        name, attribute, value = fields[offset : offset + 3]
+        marks = MARKS if attribute == GENERATED else LINK_MARKS
+        if value not in marks:
+            return Unavailable(f"{name}: undefined {attribute} value {value!r}")
+        if attribute == GENERATED and marks[value] is Mark.ON:
+            generated.add(RepoPath(name))
+        if attribute == LINKS and marks[value] is Mark.OFF:
+            exempt.add(RepoPath(name))
+    return frozenset(generated), frozenset(exempt)
+
+
+def working_tree(root: Path) -> WorkingTree | Unavailable:
+    if not root.is_dir():
+        return Unavailable(f"no repository at {root}")
+    listed = git(root, ["ls-files", "--cached", "--others", "--exclude-standard", "-z"])
+    if isinstance(listed, Unavailable):
+        return listed
+    paths = frozenset(
+        RepoPath(name) for name in listed.decode().split("\0") if name and (root / name).is_file()
+    )
+    marks = marked(root, paths)
+    if isinstance(marks, Unavailable):
+        return marks
+    return WorkingTree(root, paths, *marks)
+
+
+def plugin(path: RepoPath, data: bytes) -> Plugin | Unavailable:
+    try:
+        value: object = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return Unavailable(f"unreadable plugin manifest {path}")
+    if not is_mapping(value) or not isinstance(value.get("name"), str):
+        return Unavailable(f"plugin manifest {path} needs a name")
+    entries = value.get("skills", [])
+    if not is_list(entries):
+        return Unavailable(f"plugin manifest {path} skills must be a list")
+    skills: list[Skill] = []
+    for entry in entries:
+        name = entry.get("name") if is_mapping(entry) else None
+        location = entry.get("path") if is_mapping(entry) else None
+        directory = repo_path(f"source/{location}") if isinstance(location, str) else None
+        if not isinstance(name, str) or not isinstance(directory, str):
+            return Unavailable(f"plugin manifest {path} has an invalid skill entry")
+        skills.append(Skill(name, directory))
+    return Plugin(str(value["name"]), path, tuple(skills))
+
+
+def plugin_set(tree: Tree) -> PluginSet | Unavailable:
+    plugins: list[Plugin] = []
+    for path in sorted(tree.files()):
+        if PLUGIN_MANIFEST.fullmatch(path) is None:
+            continue
+        data = tree.read(path)
+        parsed = Unavailable(f"missing {path}") if isinstance(data, Absent) else plugin(path, data)
+        if isinstance(parsed, Unavailable):
+            return parsed
+        plugins.append(parsed)
+    return PluginSet(tuple(plugins))
+
+
+def default_universe(root: Path) -> Universe | Unavailable:
+    """The working tree under `root` plus every plugin manifest it holds."""
+    tree = working_tree(root)
+    if isinstance(tree, Unavailable):
+        return tree
+    plugins = plugin_set(tree)
+    if isinstance(plugins, Unavailable):
+        return plugins
+    return Universe(tree, plugins)
+
+
+# Loading
+
+
+@dataclass(frozen=True, slots=True)
+class Loaded:
+    claims: tuple[Claim, ...]
+    lock: Lock
+
+
+def claim_targets(claim: Claim) -> Iterator[tuple[ClaimId, int]]:
+    for item in claim.edges:
+        match item:
+            case (
+                DependsOn(identifier, line)
+                | Pins(ClaimRef(identifier), line)
+                | Requires(ClaimRef(identifier), line)
+            ):
+                yield identifier, line
+            case Pins() | Requires():
+                continue
+
+
+def dependencies(claim: Claim) -> tuple[ClaimId, ...]:
+    return tuple(item.claim for item in claim.edges if isinstance(item, DependsOn))
+
+
+def cycles(claims: Mapping[ClaimId, Claim]) -> list[DependencyCycle]:
+    found: dict[tuple[ClaimId, ...], DependencyCycle] = {}
+    finished: set[ClaimId] = set()
+
+    def visit(identifier: ClaimId, trail: list[ClaimId]) -> None:
+        if identifier in trail:
+            loop = trail[trail.index(identifier) :]
+            turn = loop.index(min(loop))
+            canonical = tuple(loop[turn:] + loop[:turn])
+            found[canonical] = DependencyCycle(canonical)
+            return
+        if identifier in finished or identifier not in claims:
+            return
+        for dependency in dependencies(claims[identifier]):
+            visit(dependency, [*trail, identifier])
+        finished.add(identifier)
+
+    for identifier in sorted(claims):
+        visit(identifier, [])
+    return [found[key] for key in sorted(found)]
+
+
+def validate(claims: list[Claim]) -> list[InputError]:
+    problems: list[InputError] = []
+    grouped: dict[ClaimId, list[Claim]] = {}
+    for claim in claims:
+        grouped.setdefault(claim.identifier, []).append(claim)
+    problems.extend(
+        DuplicateId(identifier, tuple(claim.location for claim in group))
+        for identifier, group in sorted(grouped.items())
+        if len(group) > 1
+    )
+    for claim in claims:
+        problems.extend(
+            UnknownClaim(identifier, Location(claim.location.path, line))
+            for identifier, line in claim_targets(claim)
+            if identifier not in grouped
+        )
+    problems.extend(cycles({claim.identifier: claim for claim in claims}))
+    return problems
+
+
+def ledgers(tree: Tree) -> list[RepoPath]:
+    return sorted(
+        path
+        for path in tree.files()
+        if PurePosixPath(path).name == LEDGER_NAME and not tree.generated(path)
+    )
+
+
+def load(universe: Universe) -> Loaded | InputErrors:
+    """Parse every ledger and the lock into owned values, or name every input error."""
+    claims: list[Claim] = []
+    problems: list[InputError] = []
+    for path in ledgers(universe.tree):
+        data = universe.tree.read(path)
+        try:
+            text = "" if isinstance(data, Absent) else data.decode("utf-8")
+        except UnicodeDecodeError:
+            problems.append(SyntaxFault(Location(path, 0), "a ledger must be UTF-8"))
+            continue
+        found, faults = parse_ledger(path, text)
+        claims.extend(found)
+        problems.extend(faults)
+    lock = parse_lock(universe.tree.read(RepoPath(LOCK_NAME)))
+    if isinstance(lock, SyntaxFault):
+        problems.append(lock)
+    problems.extend(validate(claims))
+    if problems or isinstance(lock, SyntaxFault):
+        return InputErrors(tuple(problems))
+    return Loaded(tuple(sorted(claims, key=lambda claim: claim.identifier)), lock)
+
+
+# Markdown
+
+
+@dataclass(frozen=True, slots=True)
+class Heading:
+    level: int
+    slug: str
+    line: int
+
+
+@dataclass(frozen=True, slots=True)
+class Link:
+    target: str
+    line: int
+
+
+@dataclass(frozen=True, slots=True)
+class Page:
+    lines: tuple[str, ...]
+    headings: tuple[Heading, ...]
+    links: tuple[Link, ...]
+    anchors: frozenset[str]
+
+
+def without_frontmatter(text: str) -> str:
+    if not text.startswith("---\n"):
+        return text
+    metadata, found, body = text[4:].partition("\n---\n")
+    if not found:
+        return text
+    # Blank lines replace both fences and the metadata, so line numbers stay true.
+    return "\n" * (metadata.count("\n") + 3) + body
+
+
+def inline_text(token: Token) -> str:
+    return "".join(
+        child.content for child in token.children or [] if child.type in {"text", "code_inline"}
+    )
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^\w\- ]", "", text.strip().lower()).replace(" ", "-")
+
+
+def headings(tokens: list[Token]) -> tuple[Heading, ...]:
+    found: list[Heading] = []
+    counts: dict[str, int] = {}
+    for index, token in enumerate(tokens):
+        if token.type != "heading_open" or token.map is None:
+            continue
+        base = slug(inline_text(tokens[index + 1]))
+        count = counts.get(base, 0)
+        counts[base] = count + 1
+        found.append(
+            Heading(int(token.tag[1:]), f"{base}-{count}" if count else base, token.map[0])
+        )
+    return tuple(found)
+
+
+def links(tokens: list[Token]) -> tuple[Link, ...]:
+    found: list[Link] = []
+    for token in tokens:
+        if token.type != "inline" or token.map is None:
+            continue
+        line = token.map[0] + 1
+        pending = list(token.children or [])
+        while pending:
+            child = pending.pop(0)
+            found.extend(
+                Link(value, line)
+                for key in ("href", "src")
+                if isinstance(value := child.attrGet(key), str)
+            )
+            pending[:0] = child.children or []
+    return tuple(found)
+
+
+def page(text: str) -> Page:
+    tokens = MarkdownIt().parse(without_frontmatter(text))
+    found = headings(tokens)
+    explicit = {
+        match.group(1)
+        for token in tokens
+        if token.type == "html_block"
+        for match in HTML_ANCHOR.finditer(token.content)
+    } | {
+        match.group(1)
+        for token in tokens
+        if token.type == "inline"
+        for child in token.children or []
+        if child.type == "html_inline"
+        for match in HTML_ANCHOR.finditer(child.content)
+    }
+    return Page(
+        tuple(source_lines(text)),
+        found,
+        links(tokens),
+        frozenset({heading.slug for heading in found} | explicit),
+    )
+
+
+def section(document: Page, wanted: str) -> str | None:
+    for index, heading in enumerate(document.headings):
+        if heading.slug != wanted:
+            continue
+        end = next(
+            (
+                later.line
+                for later in document.headings[index + 1 :]
+                if later.level <= heading.level
+            ),
+            len(document.lines),
+        )
+        return "".join(document.lines[heading.line : end])
+    return None
+
+
+# Resolution
+
+
+class BrokenReason(StrEnum):
+    MISSING = "MISSING"
+    AMBIGUOUS = "AMBIGUOUS"
+    UNSUPPORTED = "UNSUPPORTED"
+    UNREADABLE = "UNREADABLE"
+
+
+@dataclass(frozen=True, slots=True)
+class Unresolved:
+    reason: BrokenReason
+    detail: str
+
+
+@dataclass(frozen=True, slots=True)
+class Current:
+    version: Version
+
+
+@dataclass(frozen=True, slots=True)
+class Relocated:
+    version: LinesVersion
+
+
+@dataclass(frozen=True, slots=True)
+class Changed:
+    version: Version
+
+
+@dataclass(frozen=True, slots=True)
+class Unconfirmed:
+    version: Version
+
+
+type Observation = Current | Relocated | Changed | Unconfirmed | Unresolved
+
+
+@dataclass(frozen=True, slots=True)
+class Exists:
+    """The anchor resolves; `requires` asks nothing more."""
+
+
+@dataclass(frozen=True, slots=True)
+class Document:
+    value: object
+
+
+def sha256(data: bytes | str) -> str:
+    return hashlib.sha256(data.encode() if isinstance(data, str) else data).hexdigest()
+
+
+def _no_pages() -> dict[RepoPath, Page | Unresolved]:
+    return {}
+
+
+@dataclass(slots=True)
+class Resolver:
+    """Resolves anchors in one universe, parsing each Markdown file at most once."""
+
+    universe: Universe
+    statements: Mapping[ClaimId, str]
+    pages: dict[RepoPath, Page | Unresolved] = field(default_factory=_no_pages)
+
+    def text(self, path: RepoPath) -> str | Unresolved:
+        data = self.universe.tree.read(path)
+        if isinstance(data, Absent):
+            return Unresolved(BrokenReason.MISSING, f"{path} is not in the universe")
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            return Unresolved(BrokenReason.UNREADABLE, f"{path} is not UTF-8")
+
+    def page(self, path: RepoPath) -> Page | Unresolved:
+        if path not in self.pages:
+            text = self.text(path)
+            self.pages[path] = text if isinstance(text, Unresolved) else page(text)
+        return self.pages[path]
+
+    def section(self, path: RepoPath, wanted: str) -> str | Unresolved:
+        document = self.page(path)
+        if isinstance(document, Unresolved):
+            return document
+        found = section(document, wanted)
+        if found is None:
+            return Unresolved(BrokenReason.MISSING, f"{path} has no section #{wanted}")
+        return found
+
+    def structured(self, path: RepoPath, tokens: tuple[str, ...]) -> Document | Unresolved:
+        text = self.text(path)
+        if isinstance(text, Unresolved):
+            return text
+        parsed = structured(path, text)
+        if isinstance(parsed, Unresolved):
+            return parsed
+        return walk(parsed, tokens, path)
+
+    def skill(self, wanted: SkillAnchor) -> Skill | Unresolved:
+        for candidate in self.universe.plugins.plugins:
+            if candidate.name != wanted.plugin:
+                continue
+            for skill in candidate.skills:
+                if skill.name == wanted.name:
+                    return skill
+            return Unresolved(BrokenReason.MISSING, f"{wanted.plugin} has no skill {wanted.name}")
+        return Unresolved(BrokenReason.MISSING, f"plugin {wanted.plugin} is not in the universe")
+
+    def file(self, path: RepoPath) -> Digest | Unresolved:
+        data = self.universe.tree.read(path)
+        if isinstance(data, Absent):
+            return Unresolved(BrokenReason.MISSING, f"{path} is not in the universe")
+        return Digest(sha256(data))
+
+    def span(self, wanted: LinesAnchor) -> Digest | Unresolved:
+        text = self.text(wanted.path)
+        if isinstance(text, Unresolved):
+            return text
+        source = source_lines(text)
+        if wanted.end > len(source):
+            return Unresolved(BrokenReason.MISSING, f"{wanted.path} has {len(source)} lines")
+        return Digest(sha256("".join(source[wanted.start - 1 : wanted.end])))
+
+    def symbol(self, path: RepoPath, name: str) -> Digest | Unresolved:
+        suffix = PurePosixPath(path).suffix
+        grammar = GRAMMARS.get(suffix)
+        if grammar is None:
+            supported = ", ".join(GRAMMARS)
+            detail = f"symbol anchors read {supported}, not {suffix or 'a file without a suffix'}"
+            return Unresolved(BrokenReason.UNSUPPORTED, detail)
+        text = self.text(path)
+        if isinstance(text, Unresolved):
+            return text
+        found = declarations(path, text, grammar)
+        return found if isinstance(found, Unresolved) else declared(path, name, found)
+
+    def skill_text(self, wanted: SkillAnchor) -> Digest | Unresolved:
+        found = self.skill(wanted)
+        if isinstance(found, Unresolved):
+            return found
+        return self.file(RepoPath(f"{found.directory}/SKILL.md"))
+
+    def digest(self, wanted: Target) -> Digest | Unresolved:  # noqa: PLR0911 -- one return per closed target kind
+        match wanted:
+            case FileAnchor(path):
+                return self.file(path)
+            case LinesAnchor():
+                return self.span(wanted)
+            case KeyAnchor(path, tokens):
+                value = self.structured(path, tokens)
+                return value if isinstance(value, Unresolved) else canonical(value)
+            case KeysAnchor(path, tokens):
+                value = self.structured(path, tokens)
+                return value if isinstance(value, Unresolved) else key_set(value)
+            case HeadingAnchor(path, wanted_slug):
+                text = self.section(path, wanted_slug)
+                return text if isinstance(text, Unresolved) else Digest(sha256(text))
+            case SymbolAnchor(path, name):
+                return self.symbol(path, name)
+            case SkillAnchor():
+                return self.skill_text(wanted)
+            case ClaimRef(identifier):
+                return Digest(sha256(normalized(self.statements[identifier])))
+
+    def requirement(self, wanted: Target) -> Exists | Unresolved:
+        match wanted:
+            case SkillAnchor():
+                found = self.skill(wanted)
+                return found if isinstance(found, Unresolved) else Exists()
+            case ClaimRef():
+                return Exists()
+            case (
+                FileAnchor()
+                | LinesAnchor()
+                | KeyAnchor()
+                | KeysAnchor()
+                | HeadingAnchor()
+                | SymbolAnchor()
+            ):
+                measured = self.digest(wanted)
+                return measured if isinstance(measured, Unresolved) else Exists()
+
+    def observe(self, wanted: Target, attested: Version | None) -> Observation:
+        if isinstance(wanted, LinesAnchor):
+            text = self.text(wanted.path)
+            if isinstance(text, Unresolved):
+                return text
+            # `parse_lock` pairs every `lines` entry with a repo-lines-v1 version.
+            prior = attested if isinstance(attested, LinesVersion) else None
+            return relocate(wanted, source_lines(text), prior)
+        measured = self.digest(wanted)
+        if isinstance(measured, Unresolved):
+            return measured
+        if attested is None:
+            return Unconfirmed(measured)
+        return Current(attested) if attested == measured else Changed(measured)
+
+
+def resolve(wanted: Anchor, universe: Universe) -> Exists | Unresolved:
+    """Whether an anchor exists in a universe: the `requires` relation outside any ledger.
+
+    Evaluation tooling passes the universe under test, such as a trial's checkout.
+    """
+    return Resolver(universe, {}).requirement(wanted)
+
+
+def structured(path: RepoPath, text: str) -> Document | Unresolved:
+    suffix = PurePosixPath(path).suffix
+    try:
+        match suffix:
+            case ".json":
+                return Document(json.loads(text))
+            case ".toml":
+                return Document(tomllib.loads(text))
+            case ".yaml" | ".yml":
+                return Document(yaml.safe_load(text))
+            case _:
+                return Unresolved(BrokenReason.UNSUPPORTED, "key anchors read JSON, TOML, or YAML")
+    except (json.JSONDecodeError, tomllib.TOMLDecodeError, yaml.YAMLError) as error:
+        return Unresolved(BrokenReason.UNREADABLE, f"{path}: {error}")
+
+
+def walk(document: Document, tokens: tuple[str, ...], path: RepoPath) -> Document | Unresolved:
+    value = document.value
+    for depth, token in enumerate(tokens):
+        if is_mapping(value) and token in value:
+            value = value[token]
+        elif is_list(value) and INDEX.fullmatch(token) and int(token) < len(value):
+            value = value[int(token)]
+        else:
+            where = "/".join(tokens[: depth + 1])
+            return Unresolved(BrokenReason.MISSING, f"{path} has no value at /{where}")
+    return Document(value)
+
+
+def scalar(value: object) -> str:
+    if isinstance(value, date | time):
+        return value.isoformat()
+    message = f"no canonical form for {type(value).__name__}"
+    raise TypeError(message)
+
+
+def canonical(document: Document) -> Digest | Unresolved:
+    try:
+        text = json.dumps(
+            document.value,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            default=scalar,
+        )
+    except (TypeError, ValueError) as error:
+        return Unresolved(BrokenReason.UNREADABLE, str(error))
+    return Digest(sha256(text))
+
+
+def key_set(document: Document) -> Digest | Unresolved:
+    if not is_mapping(document.value):
+        return Unresolved(BrokenReason.UNSUPPORTED, "keys anchors need a mapping")
+    return Digest(sha256(json.dumps(sorted(str(key) for key in document.value))))
+
+
+# Symbols: a top-level declaration's source text, found by name
+
+
+class Grammar(StrEnum):
+    PYTHON = "python"
+    TYPESCRIPT = "typescript"
+    JAVASCRIPT = "javascript"
+    KOTLIN = "kotlin"
+
+
+GRAMMARS: Mapping[str, Grammar] = {
+    ".py": Grammar.PYTHON,
+    ".ts": Grammar.TYPESCRIPT,
+    ".mts": Grammar.TYPESCRIPT,
+    ".mjs": Grammar.JAVASCRIPT,
+    ".js": Grammar.JAVASCRIPT,
+    ".kt": Grammar.KOTLIN,
+}
+
+# TypeScript and JavaScript declarations whose `name` field names them.
+NAMED_SCRIPT_DECLARATIONS = frozenset(
+    {
+        "abstract_class_declaration",
+        "class_declaration",
+        "enum_declaration",
+        "function_declaration",
+        "function_signature",
+        "generator_function_declaration",
+        "interface_declaration",
+        "internal_module",
+        "module",
+        "type_alias_declaration",
+    }
+)
+SCRIPT_VARIABLES = frozenset({"lexical_declaration", "variable_declaration"})
+# Wrappers whose single declaration carries the name.
+SCRIPT_WRAPPERS = frozenset({"ambient_declaration", "expression_statement"})
+# Kotlin declarations name themselves with their first child of this kind.
+KOTLIN_NAMES = {
+    "class_declaration": "type_identifier",
+    "object_declaration": "type_identifier",
+    "type_alias": "type_identifier",
+    "function_declaration": "simple_identifier",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Declaration:
+    name: str
+    text: str
+
+
+def python_names(statement: ast.stmt) -> tuple[str, ...]:
+    match statement:
+        case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name) | ast.ClassDef(name=name):
+            return (name,)
+        case ast.TypeAlias(name=ast.Name(id=name)) | ast.AnnAssign(target=ast.Name(id=name)):
+            return (name,)
+        case ast.Assign(targets=targets):
+            return tuple(
+                item.id
+                for target in targets
+                for item in (target.elts if isinstance(target, ast.Tuple | ast.List) else (target,))
+                if isinstance(item, ast.Name)
+            )
+        case _:
+            return ()
+
+
+def python_declarations(path: RepoPath, text: str) -> tuple[Declaration, ...] | Unresolved:
+    try:
+        module = ast.parse(text, filename=path)
+    except (SyntaxError, ValueError) as error:
+        return Unresolved(BrokenReason.UNREADABLE, f"{path} does not parse as Python: {error}")
+    source = source_lines(text)
+    found: list[Declaration] = []
+    for statement in module.body:
+        decorators = getattr(statement, "decorator_list", ())
+        start = min([statement.lineno, *(item.lineno for item in decorators)])
+        end = statement.end_lineno or statement.lineno
+        body = "".join(source[start - 1 : end])
+        found.extend(Declaration(name, body) for name in python_names(statement))
+    return tuple(found)
+
+
+def first_child(node: SgNode, kind: str) -> SgNode | None:
+    return next((child for child in node.children() if child.kind() == kind), None)
+
+
+def script_names(node: SgNode) -> tuple[str, ...]:
+    kind = node.kind()
+    if kind in NAMED_SCRIPT_DECLARATIONS:
+        name = node.field("name")
+        return () if name is None else (name.text(),)
+    if kind in SCRIPT_VARIABLES:
+        return tuple(
+            name.text()
+            for declarator in node.children()
+            if declarator.kind() == "variable_declarator"
+            and (name := declarator.field("name")) is not None
+            and name.kind() == "identifier"
+        )
+    if kind == "export_statement":
+        declaration = node.field("declaration")
+        return () if declaration is None else script_names(declaration)
+    if kind in SCRIPT_WRAPPERS:
+        return tuple(name for child in node.named_children() for name in script_names(child))
+    return ()
+
+
+def kotlin_names(node: SgNode) -> tuple[str, ...]:
+    kind = node.kind()
+    if kind in KOTLIN_NAMES:
+        name = first_child(node, KOTLIN_NAMES[kind])
+        return () if name is None else (name.text(),)
+    if kind != "property_declaration":
+        return ()
+    variables = first_child(node, "multi_variable_declaration") or node
+    return tuple(
+        name.text()
+        for variable in variables.children()
+        if variable.kind() == "variable_declaration"
+        and (name := first_child(variable, "simple_identifier")) is not None
+    )
+
+
+def tree_declarations(text: str, grammar: Grammar) -> tuple[Declaration, ...]:
+    names = kotlin_names if grammar is Grammar.KOTLIN else script_names
+    return tuple(
+        Declaration(name, statement.text())
+        for statement in SgRoot(text, grammar.value).root().children()
+        for name in names(statement)
+    )
+
+
+def declarations(
+    path: RepoPath, text: str, grammar: Grammar
+) -> tuple[Declaration, ...] | Unresolved:
+    match grammar:
+        case Grammar.PYTHON:
+            return python_declarations(path, text)
+        case Grammar.TYPESCRIPT | Grammar.JAVASCRIPT | Grammar.KOTLIN:
+            return tree_declarations(text, grammar)
+
+
+def declared(path: RepoPath, name: str, found: tuple[Declaration, ...]) -> Digest | Unresolved:
+    matches = [item for item in found if item.name == name]
+    if not matches:
+        return Unresolved(BrokenReason.MISSING, f"{path} declares no top-level {name}")
+    if len(matches) > 1:
+        detail = f"{path} declares top-level {name} {len(matches)} times"
+        return Unresolved(BrokenReason.AMBIGUOUS, detail)
+    return Digest(sha256(matches[0].text))
+
+
+# repo-lines-v1 relocation, ported from OpenWiki 0.9.0
+
+
+def lines_at(source: Sequence[str], start: int, end: int) -> LinesVersion:
+    """Version the zero-based half-open span [start, end)."""
+    before = max(0, start - CONTEXT_LINES)
+    after = min(len(source), end + CONTEXT_LINES)
+    return LinesVersion(
+        start + 1,
+        end,
+        sha256("".join(source[start:end])),
+        end - start,
+        sha256(source[start]),
+        sha256(source[end - 1]),
+        start - before,
+        sha256("".join(source[before:start])),
+        after - end,
+        sha256("".join(source[end:after])),
+    )
+
+
+def context_matches(source: Sequence[str], start: int, end: int, prior: LinesVersion) -> bool:
+    preceding = (
+        start == 0
+        if prior.before_count == 0
+        else start >= prior.before_count
+        and sha256("".join(source[start - prior.before_count : start])) == prior.before
+    )
+    following = (
+        end == len(source)
+        if prior.after_count == 0
+        else end + prior.after_count <= len(source)
+        and sha256("".join(source[end : end + prior.after_count])) == prior.after
+    )
+    return preceding and following
+
+
+def unchanged_span(
+    source: Sequence[str], hint: tuple[int, int] | None, prior: LinesVersion
+) -> tuple[int, int] | None:
+    if (
+        hint is not None
+        and hint[1] - hint[0] == prior.count
+        and sha256("".join(source[hint[0] : hint[1]])) == prior.content
+    ):
+        return hint
+    hashes = [sha256(line) for line in source]
+    matching = [
+        (start, start + prior.count)
+        for start in range(len(source) - prior.count + 1)
+        if hashes[start] == prior.first
+        and hashes[start + prior.count - 1] == prior.last
+        and sha256("".join(source[start : start + prior.count])) == prior.content
+    ]
+    if len(matching) == 1:
+        return matching[0]
+    bracketed = [span for span in matching if context_matches(source, *span, prior)]
+    return bracketed[0] if len(bracketed) == 1 else None
+
+
+def boundaries(source: Sequence[str], count: int, digest: str, *, before: bool) -> list[int]:
+    if count == 0:
+        return [0 if before else len(source)]
+    return [
+        start + count if before else start
+        for start in range(len(source) - count + 1)
+        if sha256("".join(source[start : start + count])) == digest
+    ]
+
+
+def changed_span(source: Sequence[str], prior: LinesVersion) -> tuple[int, int] | None:
+    starts = boundaries(source, prior.before_count, prior.before, before=True)
+    ends = boundaries(source, prior.after_count, prior.after, before=False)
+    spans = [(start, end) for start in starts for end in ends if end > start]
+    return spans[0] if len(spans) == 1 else None
+
+
+def relocate(wanted: LinesAnchor, source: Sequence[str], prior: LinesVersion | None) -> Observation:
+    start, end = (wanted.start, wanted.end) if prior is None else (prior.start, prior.end)
+    hint = (start - 1, end) if end <= len(source) else None
+    if prior is None:
+        if hint is None:
+            return Unresolved(BrokenReason.MISSING, f"{wanted.path} has {len(source)} lines")
+        return Unconfirmed(lines_at(source, *hint))
+    unchanged = unchanged_span(source, hint, prior)
+    if unchanged is not None:
+        return Current(prior) if unchanged == hint else Relocated(lines_at(source, *unchanged))
+    changed = changed_span(source, prior)
+    if changed is None:
+        return Unresolved(BrokenReason.AMBIGUOUS, "no unique span between unchanged context")
+    return Changed(lines_at(source, *changed))
+
+
+# Judgment
+
+
+class State(StrEnum):
+    VALID = "VALID"
+    DETACHED = "DETACHED"
+    BROKEN = "BROKEN"
+    STALE = "STALE"
+    SUSPECT = "SUSPECT"
+
+
+PRECEDENCE = (State.DETACHED, State.BROKEN, State.STALE, State.SUSPECT)
+
+
+class DetachReason(StrEnum):
+    SECTION_MISSING = "SECTION_MISSING"
+    STATEMENT_ABSENT = "STATEMENT_ABSENT"
+
+
+class StaleReason(StrEnum):
+    CHANGED = "CHANGED"
+    UNCONFIRMED = "UNCONFIRMED"
+
+
+@dataclass(frozen=True, slots=True)
+class Detached:
+    reason: DetachReason
+
+
+@dataclass(frozen=True, slots=True)
+class Broken:
+    relation: Relation
+    target: str
+    reason: BrokenReason
+    detail: str
+
+
+@dataclass(frozen=True, slots=True)
+class Stale:
+    target: str
+    reason: StaleReason
+
+
+@dataclass(frozen=True, slots=True)
+class Suspect:
+    dependency: ClaimId
+    dependency_state: State
+
+
+type Cause = Detached | Broken | Stale | Suspect
+
+
+def cause_state(cause: Cause) -> State:
+    match cause:
+        case Detached():
+            return State.DETACHED
+        case Broken():
+            return State.BROKEN
+        case Stale():
+            return State.STALE
+        case Suspect():
+            return State.SUSPECT
+
+
+@dataclass(frozen=True, slots=True)
+class Relocation:
+    target: str
+    start: int
+    end: int
+
+
+@dataclass(frozen=True, slots=True)
+class Attestable:
+    versions: Mapping[str, Version]
+
+
+@dataclass(frozen=True, slots=True)
+class Unattestable:
+    """The claim is detached or broken, so `confirm` has nothing it may record."""
+
+
+@dataclass(frozen=True, slots=True)
+class Verdict:
+    claim: Claim
+    state: State
+    causes: tuple[Cause, ...]
+    relocations: tuple[Relocation, ...]
+    attestation: Attestable | Unattestable
+
+
+@dataclass(frozen=True, slots=True)
+class Own:
+    causes: tuple[Cause, ...]
+    relocations: tuple[Relocation, ...]
+    versions: Mapping[str, Version]
+
+
+def host_causes(resolver: Resolver, claim: Claim) -> list[Cause]:
+    text = resolver.section(claim.host.path, claim.host.slug)
+    if isinstance(text, Unresolved):
+        return [Detached(DetachReason.SECTION_MISSING)]
+    if normalized(claim.statement) not in normalized(text):
+        return [Detached(DetachReason.STATEMENT_ABSENT)]
+    return []
+
+
+def _no_relocations() -> list[Relocation]:
+    return []
+
+
+def _no_versions() -> dict[str, Version]:
+    return {}
+
+
+@dataclass(slots=True)
+class Tally:
+    causes: list[Cause]
+    relocations: list[Relocation] = field(default_factory=_no_relocations)
+    versions: dict[str, Version] = field(default_factory=_no_versions)
+
+    def pin(self, text: str, observed: Observation) -> None:
+        match observed:
+            case Unresolved(reason, detail):
+                self.causes.append(Broken(Relation.PINS, text, reason, detail))
+            case Current(fresh):
+                self.versions[text] = fresh
+            case Relocated(fresh):
+                self.versions[text] = fresh
+                self.relocations.append(Relocation(text, fresh.start, fresh.end))
+            case Changed(fresh):
+                self.versions[text] = fresh
+                self.causes.append(Stale(text, StaleReason.CHANGED))
+            case Unconfirmed(fresh):
+                self.versions[text] = fresh
+                self.causes.append(Stale(text, StaleReason.UNCONFIRMED))
+
+
+def own(resolver: Resolver, claim: Claim, attested: Mapping[str, Version]) -> Own:
+    tally = Tally(host_causes(resolver, claim))
+    for item in claim.edges:
+        match item:
+            case Requires(wanted):
+                found = resolver.requirement(wanted)
+                if isinstance(found, Unresolved):
+                    tally.causes.append(
+                        Broken(Relation.REQUIRES, describe(wanted), found.reason, found.detail)
+                    )
+            case Pins(wanted):
+                text = describe(wanted)
+                tally.pin(text, resolver.observe(wanted, attested.get(text)))
+            case DependsOn():
+                continue
+    return Own(tuple(tally.causes), tuple(tally.relocations), tally.versions)
+
+
+def headline(causes: Iterable[Cause]) -> State:
+    present = {cause_state(cause) for cause in causes}
+    return next((candidate for candidate in PRECEDENCE if candidate in present), State.VALID)
+
+
+def verdicts(
+    loaded: Loaded, universe: Universe, resolver: Resolver | None = None
+) -> tuple[Verdict, ...]:
+    """Judge every claim. Ledger input errors were already excluded by `load`."""
+    claims = {claim.identifier: claim for claim in loaded.claims}
+    active = resolver or Resolver(universe, {key: claim.statement for key, claim in claims.items()})
+    judged: dict[ClaimId, Verdict] = {}
+
+    def judge_claim(identifier: ClaimId) -> Verdict:
+        if identifier in judged:
+            return judged[identifier]
+        claim = claims[identifier]
+        mine = own(active, claim, loaded.lock.entries.get(identifier, {}))
+        suspects = [
+            Suspect(dependency, upstream.state)
+            for dependency in dependencies(claim)
+            if (upstream := judge_claim(dependency)).state is not State.VALID
+        ]
+        causes = sorted(
+            (*mine.causes, *suspects), key=lambda cause: PRECEDENCE.index(cause_state(cause))
+        )
+        attestation = (
+            Unattestable()
+            if any(isinstance(cause, Detached | Broken) for cause in causes)
+            else Attestable(mine.versions)
+        )
+        judged[identifier] = Verdict(
+            claim, headline(causes), tuple(causes), mine.relocations, attestation
+        )
+        return judged[identifier]
+
+    return tuple(judge_claim(identifier) for identifier in sorted(claims))
+
+
+class LinkKind(StrEnum):
+    MISSING_TARGET = "MISSING_TARGET"
+    MISSING_ANCHOR = "MISSING_ANCHOR"
+    OUTSIDE_REPOSITORY = "OUTSIDE_REPOSITORY"
+    UNREADABLE_SOURCE = "UNREADABLE_SOURCE"
+
+
+@dataclass(frozen=True, slots=True)
+class LinkFinding:
+    kind: LinkKind
+    source: RepoPath
+    line: int
+    target: str
+
+
+@dataclass(frozen=True, slots=True)
+class External:
+    """A link with a scheme or host, which no tree resolves."""
+
+
+@dataclass(frozen=True, slots=True)
+class Outside:
+    """A link that leaves the repository."""
+
+
+@dataclass(frozen=True, slots=True)
+class Missing:
+    """A link whose target path is not in the tree."""
+
+
+@dataclass(frozen=True, slots=True)
+class Found:
+    path: str
+    fragment: str
+
+
+type Destination = External | Outside | Missing | Found
+
+
+def directories(files: frozenset[RepoPath]) -> frozenset[str]:
+    return frozenset(
+        {""}
+        | {
+            str(PurePosixPath(name).parents[depth])
+            for name in files
+            for depth in range(len(PurePosixPath(name).parents) - 1)
+        }
+    )
+
+
+def follow(
+    source: RepoPath, link: str, files: frozenset[RepoPath], folders: frozenset[str]
+) -> Destination:
+    parts = urlsplit(link)
+    if parts.scheme or parts.netloc:
+        return External()
+    path, fragment = unquote(parts.path), unquote(parts.fragment)
+    if not path:
+        return Found(source, fragment)
+    joined = (
+        path.lstrip("/")
+        if path.startswith("/")
+        else posixpath.join(posixpath.dirname(source), path)
+    )
+    resolved = posixpath.normpath(joined) if joined else "."
+    if resolved == ".." or resolved.startswith("../"):
+        return Outside()
+    resolved = "" if resolved == "." else resolved
+    if resolved in files or resolved in folders:
+        return Found(resolved, fragment)
+    return Missing()
+
+
+def markdown(path: str) -> bool:
+    return PurePosixPath(path).suffix.lower() in {".md", ".markdown"}
+
+
+def link_findings(resolver: Resolver) -> tuple[LinkFinding, ...]:
+    tree = resolver.universe.tree
+    files = tree.files()
+    folders = directories(files)
+    findings: list[LinkFinding] = []
+    for source in sorted(files):
+        if not markdown(source) or tree.generated(source) or not tree.links_checked(source):
+            continue
+        document = resolver.page(source)
+        if isinstance(document, Unresolved):
+            findings.append(LinkFinding(LinkKind.UNREADABLE_SOURCE, source, 0, document.detail))
+            continue
+        for link in document.links:
+            kind = link_kind(resolver, follow(source, link.target, files, folders), files)
+            if kind is not None:
+                findings.append(LinkFinding(kind, source, link.line, link.target))
+    return tuple(findings)
+
+
+def link_kind(
+    resolver: Resolver, destination: Destination, files: frozenset[RepoPath]
+) -> LinkKind | None:
+    match destination:
+        case External():
+            return None
+        case Outside():
+            return LinkKind.OUTSIDE_REPOSITORY
+        case Missing():
+            return LinkKind.MISSING_TARGET
+        case Found(path, fragment):
+            if not fragment or not markdown(path) or path not in files:
+                return None
+            document = resolver.page(RepoPath(path))
+            if isinstance(document, Unresolved) or fragment not in document.anchors:
+                return LinkKind.MISSING_ANCHOR
+            return None
+
+
+@dataclass(frozen=True, slots=True)
+class Unreachable:
+    host: RepoPath
+    claims: tuple[ClaimId, ...]
+
+
+def reachable(resolver: Resolver) -> frozenset[RepoPath]:
+    files = resolver.universe.tree.files()
+    folders = directories(files)
+    root = RepoPath(ROOT_HOST)
+    reached: set[RepoPath] = set()
+    pending = [root] if root in files else []
+    while pending:
+        current = pending.pop()
+        if current in reached:
+            continue
+        reached.add(current)
+        document = resolver.page(current)
+        if isinstance(document, Unresolved):
+            continue
+        for link in document.links:
+            match follow(current, link.target, files, folders):
+                case Found(path) if markdown(path) and path in files:
+                    pending.append(RepoPath(path))
+                case Found() | External() | Outside() | Missing():
+                    continue
+    return frozenset(reached)
+
+
+def unreachable_hosts(resolver: Resolver, claims: Sequence[Claim]) -> tuple[Unreachable, ...]:
+    reached = reachable(resolver)
+    hosts: dict[RepoPath, list[ClaimId]] = {}
+    for claim in claims:
+        if claim.host.path not in reached:
+            hosts.setdefault(claim.host.path, []).append(claim.identifier)
+    return tuple(Unreachable(host, tuple(names)) for host, names in sorted(hosts.items()))
+
+
+@dataclass(frozen=True, slots=True)
+class Orphan:
+    claim: ClaimId
+    target: str
+
+
+def orphans(loaded: Loaded) -> tuple[Orphan, ...]:
+    pinned = {
+        claim.identifier: {describe(item.target) for item in claim.edges if isinstance(item, Pins)}
+        for claim in loaded.claims
+    }
+    return tuple(
+        Orphan(identifier, text)
+        for identifier, versions in sorted(loaded.lock.entries.items())
+        for text in sorted(versions)
+        if text not in pinned.get(identifier, set[str]())
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Judgment:
+    verdicts: tuple[Verdict, ...]
+    links: tuple[LinkFinding, ...]
+    unreachable: tuple[Unreachable, ...]
+    orphans: tuple[Orphan, ...]
+
+    @property
+    def ok(self) -> bool:
+        return (
+            all(verdict.state is State.VALID for verdict in self.verdicts)
+            and not self.links
+            and not self.unreachable
+        )
+
+
+def judge(loaded: Loaded, universe: Universe) -> Judgment:
+    """Judge claims, implicit links, and host reachability in one universe."""
+    resolver = Resolver(universe, {claim.identifier: claim.statement for claim in loaded.claims})
+    return Judgment(
+        verdicts(loaded, universe, resolver),
+        link_findings(resolver),
+        unreachable_hosts(resolver, loaded.claims),
+        orphans(loaded),
+    )
+
+
+# Commands
+
+
+@dataclass(frozen=True, slots=True)
+class Check:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Confirm:
+    claims: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Retract:
+    claims: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Impact:
+    paths: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Why:
+    claim: str
+
+
+type Command = Check | Confirm | Retract | Impact | Why
+
+
+@dataclass(frozen=True, slots=True)
+class Checked:
+    judgment: Judgment
+
+
+@dataclass(frozen=True, slots=True)
+class Confirmed:
+    claims: tuple[ClaimId, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ConfirmRefused:
+    refusals: tuple[Verdict, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Retracted:
+    claims: tuple[Claim, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class RetractRefusal:
+    claim: ClaimId
+    dependents: tuple[ClaimId, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class RetractRefused:
+    refusals: tuple[RetractRefusal, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Hit:
+    claim: ClaimId
+    relation: str
+    target: str
+
+
+@dataclass(frozen=True, slots=True)
+class Impacted:
+    hits: tuple[Hit, ...]
+    dependents: tuple[ClaimId, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Root:
+    verdict: Verdict
+    path: tuple[ClaimId, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Explained:
+    verdict: Verdict
+    closure: tuple[Verdict, ...]
+    roots: tuple[Root, ...]
+
+
+type Outcome = (
+    Checked
+    | Confirmed
+    | ConfirmRefused
+    | Retracted
+    | RetractRefused
+    | Impacted
+    | Explained
+    | InputErrors
+    | Unavailable
+)
+
+
+def named(loaded: Loaded, names: Sequence[str]) -> tuple[ClaimId, ...] | InputErrors:
+    known = {claim.identifier for claim in loaded.claims}
+    unknown = [name for name in names if name not in known]
+    if unknown:
+        return InputErrors(tuple(UnknownClaim(ClaimId(name), CommandLine()) for name in unknown))
+    return tuple(ClaimId(name) for name in dict.fromkeys(names))
+
+
+def write_atomic(path: Path, text: str) -> None:
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", newline="\n", dir=path.parent, prefix=".knowledge-", delete=False
+    ) as handle:
+        _ = handle.write(text)
+        temporary = Path(handle.name)
+    _ = temporary.replace(path)
+
+
+def confirm(root: Path, loaded: Loaded, universe: Universe, names: tuple[ClaimId, ...]) -> Outcome:
+    judged = {verdict.claim.identifier: verdict for verdict in verdicts(loaded, universe)}
+    refused = tuple(
+        judged[name] for name in names if isinstance(judged[name].attestation, Unattestable)
+    )
+    if refused:
+        return ConfirmRefused(refused)
+    entries: dict[ClaimId, Mapping[str, Version]] = {}
+    for claim in loaded.claims:
+        pinned = {describe(item.target) for item in claim.edges if isinstance(item, Pins)}
+        attestation = judged[claim.identifier].attestation
+        if claim.identifier in names and isinstance(attestation, Attestable):
+            current: Mapping[str, Version] = attestation.versions
+        else:
+            current = loaded.lock.entries.get(claim.identifier, {})
+        kept = {text: item for text, item in current.items() if text in pinned}
+        if kept:
+            entries[claim.identifier] = kept
+    write_atomic(root / LOCK_NAME, serialize_lock(Lock(entries)))
+    return Confirmed(names)
+
+
+def referrers(loaded: Loaded) -> dict[ClaimId, set[ClaimId]]:
+    result: dict[ClaimId, set[ClaimId]] = {}
+    for claim in loaded.claims:
+        for identifier, _ in claim_targets(claim):
+            result.setdefault(identifier, set[ClaimId]()).add(claim.identifier)
+    return result
+
+
+def without_blocks(text: str, blocks: Sequence[Claim]) -> str:
+    lines = source_lines(text)
+    for block in sorted(blocks, key=lambda claim: claim.location.line, reverse=True):
+        end = block.end_line
+        while end < len(lines) and not lines[end].strip():
+            end += 1
+        del lines[block.location.line - 1 : end]
+    return "".join(lines)
+
+
+def retract(root: Path, loaded: Loaded, names: tuple[ClaimId, ...]) -> Outcome:
+    users = referrers(loaded)
+    refusals = tuple(
+        RetractRefusal(name, tuple(sorted(users.get(name, set[ClaimId]()) - set(names))))
+        for name in names
+        if users.get(name, set[ClaimId]()) - set(names)
+    )
+    if refusals:
+        return RetractRefused(refusals)
+    chosen = tuple(claim for claim in loaded.claims if claim.identifier in names)
+    by_ledger: dict[RepoPath, list[Claim]] = {}
+    for claim in chosen:
+        by_ledger.setdefault(claim.location.path, []).append(claim)
+    for ledger, blocks in sorted(by_ledger.items()):
+        target_path = root / ledger
+        write_atomic(target_path, without_blocks(target_path.read_text(encoding="utf-8"), blocks))
+    return Retracted(chosen)
+
+
+def overlaps(path: str, wanted: str) -> bool:
+    return path == wanted or path.startswith(wanted + "/") or wanted.startswith(path + "/")
+
+
+def target_paths(universe: Universe, wanted: Target) -> tuple[str, ...]:
+    match wanted:
+        case (
+            FileAnchor(path)
+            | LinesAnchor(path)
+            | KeyAnchor(path)
+            | KeysAnchor(path)
+            | HeadingAnchor(path)
+            | SymbolAnchor(path)
+        ):
+            return (path,)
+        case SkillAnchor(plugin_name, skill_name):
+            return tuple(
+                path
+                for candidate in universe.plugins.plugins
+                if candidate.name == plugin_name
+                for path in (
+                    candidate.manifest,
+                    *(skill.directory for skill in candidate.skills if skill.name == skill_name),
+                )
+            )
+        case ClaimRef():
+            return ()
+
+
+def impact(loaded: Loaded, universe: Universe, paths: Sequence[str]) -> Impacted:
+    wanted = [posixpath.normpath(path).strip("/") for path in paths]
+    hits: list[Hit] = []
+    for claim in loaded.claims:
+        if any(overlaps(claim.host.path, item) for item in wanted):
+            hits.append(Hit(claim.identifier, "in", host_text(claim.host)))
+        for item in claim.edges:
+            match item:
+                case Pins(anchor_target) | Requires(anchor_target):
+                    relation = Relation.PINS if isinstance(item, Pins) else Relation.REQUIRES
+                    if any(
+                        overlaps(path, each)
+                        for path in target_paths(universe, anchor_target)
+                        for each in wanted
+                    ):
+                        hits.append(Hit(claim.identifier, relation.value, describe(anchor_target)))
+                case DependsOn():
+                    continue
+    users = referrers(loaded)
+    direct = {hit.claim for hit in hits}
+    closure: set[ClaimId] = set()
+    pending = list(direct)
+    while pending:
+        for user in users.get(pending.pop(), set[ClaimId]()):
+            if user not in closure:
+                closure.add(user)
+                pending.append(user)
+    return Impacted(tuple(hits), tuple(sorted(closure - direct)))
+
+
+def explain(loaded: Loaded, universe: Universe, name: ClaimId) -> Explained:
+    judged = {verdict.claim.identifier: verdict for verdict in verdicts(loaded, universe)}
+    trail: dict[ClaimId, tuple[ClaimId, ...]] = {name: (name,)}
+    pending = [name]
+    while pending:
+        current = pending.pop(0)
+        for dependency in dependencies(judged[current].claim):
+            if dependency not in trail:
+                trail[dependency] = (*trail[current], dependency)
+                pending.append(dependency)
+    roots = tuple(
+        Root(judged[identifier], path)
+        for identifier, path in sorted(trail.items())
+        if judged[identifier].state not in {State.VALID, State.SUSPECT}
+    )
+    return Explained(judged[name], tuple(judged[identifier] for identifier in sorted(trail)), roots)
+
+
+def execute(root: Path, command: Command) -> Outcome:  # noqa: PLR0911 -- one return per closed command
+    universe = default_universe(root)
+    if isinstance(universe, Unavailable):
+        return universe
+    loaded = load(universe)
+    if isinstance(loaded, InputErrors):
+        return loaded
+    match command:
+        case Check():
+            return Checked(judge(loaded, universe))
+        case Confirm(names):
+            chosen = named(loaded, names)
+            return (
+                chosen
+                if isinstance(chosen, InputErrors)
+                else confirm(root, loaded, universe, chosen)
+            )
+        case Retract(names):
+            chosen = named(loaded, names)
+            return chosen if isinstance(chosen, InputErrors) else retract(root, loaded, chosen)
+        case Impact(paths):
+            return impact(loaded, universe, paths)
+        case Why(name):
+            chosen = named(loaded, [name])
+            return (
+                chosen if isinstance(chosen, InputErrors) else explain(loaded, universe, chosen[0])
+            )
+
+
+# Output
+
+
+def location_document(location: Location) -> dict[str, object]:
+    return {"path": location.path, "line": location.line}
+
+
+def referrer_document(referrer: Location | CommandLine) -> dict[str, object]:
+    match referrer:
+        case Location():
+            return location_document(referrer)
+        case CommandLine():
+            return {"path": None, "line": None}
+
+
+def error_document(error: InputError) -> dict[str, object]:
+    match error:
+        case SyntaxFault(location, detail):
+            return {"kind": "SYNTAX", **location_document(location), "detail": detail}
+        case DuplicateId(claim, locations):
+            return {
+                "kind": "DUPLICATE_ID",
+                "id": claim,
+                "locations": [location_document(item) for item in locations],
+            }
+        case UnknownClaim(claim, referrer):
+            return {"kind": "UNKNOWN_CLAIM", "id": claim, **referrer_document(referrer)}
+        case DependencyCycle(claims):
+            return {"kind": "CYCLE", "ids": list(claims)}
+        case UnknownAnchorKind(location, kind):
+            return {
+                "kind": "UNKNOWN_ANCHOR_KIND",
+                "anchorKind": kind,
+                **location_document(location),
+            }
+
+
+def cause_document(cause: Cause) -> dict[str, object]:
+    match cause:
+        case Detached(reason):
+            return {"state": State.DETACHED.value, "reason": reason.value}
+        case Broken(relation, text, reason, detail):
+            return {
+                "state": State.BROKEN.value,
+                "relation": relation.value,
+                "target": text,
+                "reason": reason.value,
+                "detail": detail,
+            }
+        case Stale(text, reason):
+            return {"state": State.STALE.value, "target": text, "reason": reason.value}
+        case Suspect(dependency, dependency_state):
+            return {
+                "state": State.SUSPECT.value,
+                "dependency": dependency,
+                "dependencyState": dependency_state.value,
+            }
+
+
+def verdict_document(verdict: Verdict) -> dict[str, object]:
+    return {
+        "state": verdict.state.value,
+        "host": host_text(verdict.claim.host),
+        "causes": [cause_document(cause) for cause in verdict.causes],
+        "relocations": [
+            {"target": item.target, "start": item.start, "end": item.end}
+            for item in verdict.relocations
+        ],
+    }
+
+
+def judgment_document(judgment: Judgment) -> dict[str, object]:
+    return {
+        "type": "CHECKED",
+        "ok": judgment.ok,
+        "claims": {
+            verdict.claim.identifier: verdict_document(verdict) for verdict in judgment.verdicts
+        },
+        "links": [
+            {
+                "kind": item.kind.value,
+                "source": item.source,
+                "line": item.line,
+                "target": item.target,
+            }
+            for item in judgment.links
+        ],
+        "unreachable": [
+            {"host": item.host, "claims": list(item.claims)} for item in judgment.unreachable
+        ],
+        "orphans": [{"claim": item.claim, "target": item.target} for item in judgment.orphans],
+    }
+
+
+def outcome_document(outcome: Outcome) -> dict[str, object]:  # noqa: PLR0911 -- one return per closed outcome
+    match outcome:
+        case Checked(judgment):
+            return judgment_document(judgment)
+        case Confirmed(claims):
+            return {"type": "CONFIRMED", "claims": list(claims)}
+        case ConfirmRefused(refusals):
+            return {
+                "type": "REFUSED",
+                "refusals": [
+                    {"id": item.claim.identifier, **verdict_document(item)} for item in refusals
+                ],
+            }
+        case Retracted(claims):
+            return {
+                "type": "RETRACTED",
+                "claims": [
+                    {
+                        "id": claim.identifier,
+                        "ledger": claim.location.path,
+                        "host": host_text(claim.host),
+                        "statement": claim.statement,
+                    }
+                    for claim in claims
+                ],
+            }
+        case RetractRefused(refusals):
+            return {
+                "type": "REFUSED",
+                "refusals": [
+                    {"id": item.claim, "dependents": list(item.dependents)} for item in refusals
+                ],
+            }
+        case Impacted(hits, dependents):
+            return {
+                "type": "IMPACT",
+                "claims": [
+                    {"id": hit.claim, "relation": hit.relation, "target": hit.target}
+                    for hit in hits
+                ],
+                "dependents": list(dependents),
+            }
+        case Explained(verdict, closure, roots):
+            return {
+                "type": "WHY",
+                "id": verdict.claim.identifier,
+                "state": verdict.state.value,
+                "closure": {
+                    item.claim.identifier: {
+                        "state": item.state.value,
+                        "dependsOn": list(dependencies(item.claim)),
+                    }
+                    for item in closure
+                },
+                "roots": [
+                    {
+                        "id": root.verdict.claim.identifier,
+                        "state": root.verdict.state.value,
+                        "causes": [cause_document(cause) for cause in root.verdict.causes],
+                        "path": list(root.path),
+                    }
+                    for root in roots
+                ],
+            }
+        case InputErrors(errors):
+            return {"type": "INPUT_ERRORS", "errors": [error_document(error) for error in errors]}
+        case Unavailable(detail):
+            return {"type": "UNAVAILABLE", "detail": detail}
+
+
+def exit_code(outcome: Outcome) -> int:
+    match outcome:
+        case Checked(judgment):
+            return 0 if judgment.ok else 1
+        case Confirmed() | Retracted() | Impacted() | Explained():
+            return 0
+        case ConfirmRefused() | RetractRefused():
+            return 1
+        case InputErrors() | Unavailable():
+            return 2
+
+
+def cause_text(cause: Cause) -> str:
+    match cause:
+        case Detached(reason):
+            return f"host {reason.value}"
+        case Broken(relation, text, reason, detail):
+            return f"{relation.value} {text}: {reason.value} ({detail})"
+        case Stale(text, reason):
+            return f"pins {text}: {reason.value}"
+        case Suspect(dependency, dependency_state):
+            return f"depends-on claim {dependency} ({dependency_state.value})"
+
+
+def verdict_lines(verdict: Verdict) -> list[str]:
+    head = f"{verdict.state.value:<9}{verdict.claim.identifier}  {host_text(verdict.claim.host)}"
+    details = [f"  {cause_text(cause)}" for cause in verdict.causes]
+    moved = [
+        f"  relocated {item.target} to L{item.start}-L{item.end}" for item in verdict.relocations
+    ]
+    return [head, *details, *moved]
+
+
+def judgment_text(judgment: Judgment) -> list[str]:
+    lines = [line for verdict in judgment.verdicts for line in verdict_lines(verdict)]
+    lines.extend(
+        f"LINK     {item.source}:{item.line}  {item.kind.value} {item.target}"
+        for item in judgment.links
+    )
+    lines.extend(
+        f"UNREACHABLE {item.host}  hosts {', '.join(item.claims)}; link it from {ROOT_HOST}"
+        for item in judgment.unreachable
+    )
+    lines.extend(
+        f"ORPHAN   {item.claim}  {item.target} (the next confirm prunes it)"
+        for item in judgment.orphans
+    )
+    invalid = sum(verdict.state is not State.VALID for verdict in judgment.verdicts)
+    lines.append(
+        f"check: {len(judgment.verdicts)} claims, {invalid} not valid, "
+        f"{len(judgment.links)} link findings, {len(judgment.unreachable)} unreachable hosts"
+    )
+    return lines
+
+
+def outcome_text(outcome: Outcome) -> str:
+    match outcome:
+        case Checked(judgment):
+            lines = judgment_text(judgment)
+        case Confirmed(claims):
+            lines = [f"confirmed {', '.join(claims)} in {LOCK_NAME}"]
+        case ConfirmRefused(refusals):
+            lines = ["refused: re-anchor or edit these claims before confirming"]
+            lines.extend(line for item in refusals for line in verdict_lines(item))
+        case Retracted(claims):
+            lines = [
+                f"retracted {claim.identifier}; now remove from {host_text(claim.host)}: {claim.statement}"
+                for claim in claims
+            ]
+        case RetractRefused(refusals):
+            lines = [
+                f"refused: {item.claim} is still used by {', '.join(item.dependents)}"
+                for item in refusals
+            ]
+        case Impacted(hits, dependents):
+            lines = [f"{hit.claim}  {hit.relation} {hit.target}" for hit in hits]
+            lines.extend(f"{dependent}  dependent" for dependent in dependents)
+        case Explained(verdict, _, roots):
+            lines = verdict_lines(verdict)
+            lines.extend(
+                f"root {' -> '.join(root.path)}: {root.verdict.state.value}" for root in roots
+            )
+        case InputErrors(errors):
+            lines = [json.dumps(error_document(error)) for error in errors]
+        case Unavailable(detail):
+            lines = [f"unavailable: {detail}"]
+    return "\n".join(lines)
+
+
+class CommandName(StrEnum):
+    CHECK = "check"
+    CONFIRM = "confirm"
+    RETRACT = "retract"
+    IMPACT = "impact"
+    WHY = "why"
+
+
+HELP = {
+    CommandName.CHECK: "Judge every claim, link, and host; never writes",
+    CommandName.CONFIRM: "Record current evidence versions for these claims in the lock",
+    CommandName.RETRACT: "Remove these claims from their ledgers",
+    CommandName.IMPACT: "List claims that pin, require, or are hosted by these paths",
+    CommandName.WHY: "Explain a claim's state through its dependency closure",
+}
+
+
+def operands(name: CommandName, command: argparse.ArgumentParser) -> None:
+    match name:
+        case CommandName.CHECK:
+            return
+        case CommandName.CONFIRM | CommandName.RETRACT:
+            _ = command.add_argument("ids", nargs="+", metavar="ID")
+        case CommandName.IMPACT:
+            _ = command.add_argument("paths", nargs="+", metavar="PATH")
+        case CommandName.WHY:
+            _ = command.add_argument("id", metavar="ID")
+
+
+def selected(name: CommandName, parsed: argparse.Namespace) -> Command:
+    match name:
+        case CommandName.CHECK:
+            return Check()
+        case CommandName.CONFIRM:
+            return Confirm(tuple(parsed.ids))
+        case CommandName.RETRACT:
+            return Retract(tuple(parsed.ids))
+        case CommandName.IMPACT:
+            return Impact(tuple(parsed.paths))
+        case CommandName.WHY:
+            return Why(str(parsed.id))
+
+
+def arguments(argv: Sequence[str] | None) -> tuple[Path, Command, bool]:
+    parser = argparse.ArgumentParser(description=__doc__)
+    _ = parser.add_argument("--repo", type=Path, default=Path.cwd(), help="Repository root")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in CommandName:
+        command = commands.add_parser(name.value, help=HELP[name])
+        _ = command.add_argument("--json", action="store_true", help="Print one JSON document")
+        operands(name, command)
+    parsed = parser.parse_args(argv)
+    return (
+        Path(parsed.repo).resolve(),
+        selected(CommandName(parsed.command), parsed),
+        bool(parsed.json),
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    root, command, as_json = arguments(argv)
+    outcome = execute(root, command)
+    print(json.dumps(outcome_document(outcome)) if as_json else outcome_text(outcome))
+    return exit_code(outcome)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

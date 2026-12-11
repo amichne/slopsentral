@@ -1,64 +1,65 @@
 ---
 name: code-knowledge-base
-description: "Use for requested source-backed OKF queries, concept creation or refresh, note migration, source-drift assessment, portable coverage gates, signature indexes, or backend handoffs. An ordinary code task does not require knowledge generation."
+description: "Use for requested AGENTS.md claims pinned to source evidence: declare claims, run the claim ledger check, find claims a change affects, confirm a stale claim after re-reading, or retract one. An ordinary code task does not require new claims."
 ---
 
 # Code Knowledge Base
 
-Keep one atomic concept per OKF document and one source owner per claim.
-Use code, schemas, compiler facts, generated contracts, and tests as evidence.
-Treat indexes as navigation aids whose claims still need source evidence.
+Keep each operating fact as one sentence in one Markdown host, AGENTS.md first.
+An `AGENTS.claims` ledger beside the host pins that sentence to the source evidence that makes it true.
+The [ledger command](scripts/knowledge_ledger.py) judges every claim against the current tree.
+Code, schemas, manifests, tests, and workflow definitions are the authorities; a valid claim does not prove the sentence is correct.
+
+Run each command from the repository root:
+
+```sh
+uv run --locked --script <skill-dir>/scripts/knowledge_ledger.py --repo . check
+```
+
+It needs Git, and no network access or credentials after uv installs its locked dependencies.
+It does not start on musl Linux; [the ledger reference](references/claim-ledger.md#anchor-kinds) explains why.
+Each command accepts `--json`.
 
 ## Workflow
 
-1. Identify the repository, reader, source roots, knowledge backend, and requested scope.
-   Reuse the existing store. An ordinary code task does not authorize knowledge generation.
-2. Select the smallest operation: read, create, refresh, migrate, assess impact, or generate signatures.
-   For a query, start at `index.md` and read only concepts that answer the question.
-   Resolve material uncertainty against source, then answer with the evidence and its limits.
-   A query or impact assessment does not by itself require page creation or a refreshed digest.
-3. Gather source paths, symbols, schemas, and module facts before prose.
-   Use compiler tools, LSP, Gradle metadata, or current signatures when they exist.
-   For requested broad coverage or deeper explanations, map functional areas to
-   existing pages and gaps before expanding. Trace representative entrypoints
-   through owners, state, dependencies, failures, and recovery; package and page
-   counts are not evidence that those mechanisms are explained.
-4. For requested creation, refresh, or migration, reuse existing concept paths.
-   Define stable paths and links before adding a concept that has no suitable owner.
-   Keep source facts, accepted decisions, proposals, and unresolved gaps distinct.
-5. When pages change, change the selected pages and their indexes together.
-   Update inbound links after a rename. Keep historical `log.md` links unchanged.
-6. For a change or drift assessment, use the repository's coverage and freshness gates when present. Map changed
-   sources to explanations, executable evidence, and conceptual neighbors. Review
-   source drift before refreshing a digest. A digest establishes agreement with
-   reviewed input, not semantic correctness. Preserve the selected backend's
-   lifecycle and avoid a second store.
-   Before reporting source-drift results, run the source-evidence procedures from
-   [knowledge-page-contract.md](references/knowledge-page-contract.md).
-   For changed pages, run its format and source-evidence procedures too.
-   Record each command and result. An impact list does not prove page correctness.
+1. Identify the requested operation: declare, check, assess impact, confirm, explain, or retract.
+   An ordinary code task does not authorize new claims.
+   A question about one fact does not authorize ledger changes.
+2. Before you change a file that claims may describe, run `impact PATH...`.
+   It lists the claims that pin, require, or are hosted by those paths, with their dependents.
+   Re-read each listed host sentence after the change.
+3. To declare a claim, find the fact's single owning host section.
+   Link other documents to that section instead of restating the fact.
+   Never rewrite an authored `AGENTS.md` to add claim markup; hosts carry no markup.
+   Write the ledger entry beside the host and choose the narrowest anchor
+   from [the ledger reference](references/claim-ledger.md).
+4. Run `check`. Act on each claim by its state:
+
+   | State | Meaning | Action |
+   | --- | --- | --- |
+   | `VALID` | Every edge holds. | None. |
+   | `DETACHED` | The sentence is no longer in its host section. | Update the ledger statement to match the edited sentence, or retract the claim. |
+   | `BROKEN` | An anchor is missing, ambiguous, unreadable, or unsupported. | Rebind the anchor or retract the claim. |
+   | `STALE` | Pinned content differs from `knowledge.lock`. | Re-read the evidence and the host sentence, then fix the sentence or confirm the claim. |
+   | `SUSPECT` | A `depends-on` claim is not valid. | Fix that root claim; `why ID` shows the chain. |
+
+5. Run `confirm ID...` only after you re-read the pinned evidence and the host sentence in the same change.
+   It is the only writer of `knowledge.lock`. It refuses a claim that is `DETACHED` or `BROKEN`.
+   Never confirm a claim only to silence a `STALE` result.
+6. Run `retract ID...` for a fact that no longer holds.
+   It refuses while another claim depends on that one.
+   It removes the ledger entry and names the host sentence; delete that sentence in the same change.
 7. When prose changes, assess it with controlled-technical-writing.
-   Report missing tools, unresolved citations, and unproved host behavior.
 
-## Select the Necessary Reference
+## References
 
-- For adoption in another project, use [portable-documentation.md](references/portable-documentation.md) and the bundled runtime. Keep project policy in its coverage configuration.
-- For concept fields, links, history, format checks, or graph output, read [knowledge-page-contract.md](references/knowledge-page-contract.md).
-- For tracked or sibling storage, read [knowledge-overlay.md](references/knowledge-overlay.md) before a write.
-- For OpenWiki or a backend migration, read [knowledge-backend-handoff.md](references/knowledge-backend-handoff.md).
-- For imported notes or exports, read [knowledge-migration.md](references/knowledge-migration.md).
-- For Kotlin or Gradle sources, read [Kotlin and Gradle principles](references/kotlin-gradle-okf-principles.md).
-- For generated signatures, read [signature-contract.md](references/signature-contract.md).
-- For upstream assets or inherited format behavior, read [provenance.md](references/provenance.md).
+- Before you declare a claim or choose an anchor, read [the ledger reference](references/claim-ledger.md) for the grammar, the seven anchor kinds, implicit links, reachability, and universes.
+- Before an upstream import or a change to line relocation, read [provenance.md](references/provenance.md).
 
 ## Completion
 
-For a query, the answer names the concepts and source evidence used, with unresolved gaps.
-Each created or changed concept has a stable path, a non-empty `type`, and explicit source evidence.
-For a change or drift assessment, changed sources map to affected concepts or a reported coverage gap.
-For a coverage request, each requested functional area maps to an explanation
-with source evidence or a named gap. Keep a bounded query bounded; do not start
-a documentation expansion merely because the repository has a knowledge store.
-Missing documents and unavailable Git are failures, never proof of no drift.
-Signature output is deterministic, and unknown syntax has an explicit outcome.
-Keep generated provider output separate from authored source.
+`check` exits 0 only when every claim is `VALID`, every local link and anchor resolves, and the root `AGENTS.md` links to every host.
+Report each non-`VALID` claim with its state and the action taken.
+Review the `knowledge.lock` diff with the change.
+A `VALID` result establishes agreement with attested evidence versions, not the truth of the sentence.
+Missing Git or an unavailable dependency is a failure, never proof that no claim changed.

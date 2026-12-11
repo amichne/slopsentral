@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '../..');
-// Installed dependencies, such as the ~1 GB docs/tooling/node_modules, are not source inputs.
+// Installed dependencies, such as node_modules, are not source inputs.
 const sourceInput = source => !source.split(path.sep).includes('node_modules');
 function checks(t, mutate, expected) {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-contract-'));

@@ -49,7 +49,8 @@ Developer Tooling contains no hooks. The consolidation adds no automatic source,
 | `validation-first` | `tdd` |
 
 Merged skills keep their distinct contracts as task-routed references, scripts, fixtures, or focused procedures.
-Compiler proof, negative cases, OpenAPI examples, CLI contracts, diagnostics, and OKF helpers remain under their new owners.
+Compiler proof, negative cases, OpenAPI examples, CLI contracts, and diagnostics remain under their new owners.
+A later release replaced the OKF helpers in `code-knowledge-base` with the claim ledger.
 
 ## Removed distribution
 
@@ -58,7 +59,7 @@ These surfaces duplicate general procedures or target work outside the Kotlin-fi
 Git history preserves their source and provenance.
 
 The previous uv foundation already retired shell authoring and shell data-pipeline skills.
-Automation remains Python with uv, PEP 723, locks, strict Pyright, Ruff, and pytest.
+Automation remains Python with uv, PEP 723, locks, strict Pyrefly, Ruff, and pytest.
 The parent-shell adapter stays only for history that its child process cannot read.
 
 ## Consumer changes

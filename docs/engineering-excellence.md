@@ -49,8 +49,8 @@ Preserve expected failure identities and unknown failures.
 
 ## Keep the explanation with the software
 
-Use the existing OKF owner for the system explanation.
-In this repository, OpenWiki owns [source-linked concepts](../openwiki/quickstart.md) and their native Claims lifecycle.
+Use the existing documentation owner for the system explanation.
+In this repository, the guides in `docs/` and `guidance/` hold those explanations, and the [claim ledger](documentation.md) checks their facts against source.
 A second wiki or copied explanation adds a competing owner.
 Operational commands stay in their authored guides and link to the system concepts.
 
@@ -61,9 +61,9 @@ Distinguish current behavior, accepted decisions, proposals, and unresolved ques
 
 After a source change, examine the affected source links and freshness result.
 Recheck the claim against current source before the page becomes current.
-If the explanation remains accurate, record that review without an unnecessary prose change.
+If the explanation remains accurate, confirm that review without an unnecessary prose change.
 A resolving link or recent timestamp cannot establish factual freshness.
-The [documentation practice](documentation.md) defines coverage, links, stale evidence, and completion.
+The [documentation practice](documentation.md) defines claims, links, stale evidence, and completion.
 
 An ordinary code change needs proportionate review of affected knowledge.
 It does not authorize an unrelated documentation expansion, model evaluation, or publication.

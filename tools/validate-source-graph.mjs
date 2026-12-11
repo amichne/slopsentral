@@ -71,7 +71,10 @@ const pluginEvalBenchmarkKeys = new Set([
 const pluginEvalRunnerKeys = new Set(["type", "model", "sandbox", "approvalPolicy", "extraArgs"]);
 const pluginEvalWorkspaceKeys = new Set(["type", "sourcePath", "setupMode", "preserve"]);
 const pluginEvalTargetProvisioningKeys = new Set(["type", "mode"]);
-const pluginEvalVerifierKeys = new Set(["type", "commands"]);
+const pluginEvalVerifierKeys = new Set(["type", "commands", "timeoutSeconds"]);
+const pluginEvalReadOnlyVerifier = "git diff --check";
+// Matches the execution runtime's per-process ceiling.
+const pluginEvalVerifierMaxSeconds = 600;
 const pluginEvalLocalVerifierPrefixes = [
   "./gradlew ",
   "git diff --check",
@@ -90,6 +93,8 @@ const pluginEvalScenarioKeys = new Set([
   "userInput",
   "successChecklist",
   "verifierCommands",
+  "requires",
+  "absent",
 ]);
 const pluginEvalPrimitiveKeys = new Set(["type", "name"]);
 
@@ -835,6 +840,8 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
   }
   validateNonEmptyStringArray(`${relativePath}: verifiers.commands`, payload.verifiers?.commands);
   validatePluginEvalVerifierCommands(`${relativePath}: verifiers.commands`, payload.verifiers?.commands);
+  validatePluginEvalVerifierTimeouts(`${relativePath}: verifiers.timeoutSeconds`, payload.verifiers);
+  const benchmarkVerifiers = new Set(Array.isArray(payload.verifiers?.commands) ? payload.verifiers.commands : []);
   validateNonEmptyStringArray(`${relativePath}: notes`, payload.notes);
   validateNonEmptyStringArray(`${relativePath}: setupQuestions`, payload.setupQuestions);
   if (!Array.isArray(payload.scenarios) || payload.scenarios.length === 0) {
@@ -871,9 +878,9 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
       fail(`${owner}: userInput must forbid remote writes`);
     }
     validateNonEmptyStringArray(`${owner}: successChecklist`, scenario.successChecklist);
-    if (scenario.verifierCommands !== undefined &&
-      (!Array.isArray(scenario.verifierCommands) || scenario.verifierCommands.length !== 1 || scenario.verifierCommands[0] !== "git diff --check"))
-      fail(`${owner}: verifierCommands must select the read-only fixture diff check`);
+    if (scenario.verifierCommands !== undefined) {
+      validateScenarioVerifierCommands(`${owner}: verifierCommands`, scenario.verifierCommands, benchmarkVerifiers);
+    }
     validateNonEmptyStringArray(`${owner}: routingCaseIds`, scenario.routingCaseIds);
     if (!scenario.expectedPrimitive || typeof scenario.expectedPrimitive !== "object") {
       fail(`${owner}: expectedPrimitive is required`);
@@ -883,6 +890,7 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
     if (benchmarkPrimitiveBelongsToPlugin(payload.targetName, scenario.expectedPrimitive)) {
       targetCovered = true;
     }
+    validateScenarioSkills(owner, payload.targetName, scenario);
     for (const caseId of scenario.routingCaseIds ?? []) {
       const routingCase = routingCases.get(caseId);
       if (!routingCase) {
@@ -984,6 +992,85 @@ function validatePluginEvalVerifierCommands(owner, commands) {
     }
     if (!pluginEvalLocalVerifierPrefixes.some((prefix) => command.startsWith(prefix))) {
       fail(`${owner}[${index}]: verifier must use an approved repository-local command`);
+    }
+  }
+}
+
+// The harness provisions the target plugin and, only when a required skill needs
+// it, the target's delivery companion. Every other plugin is absent from the run.
+function validateScenarioSkills(owner, targetName, scenario) {
+  const companion = pluginManifests.get(targetName)?.metadata?.deliveryCompanion;
+  const resolve = (field, index, entry) => {
+    const match = typeof entry === "string" ? entry.match(/^([a-z0-9][a-z0-9-]*):([a-z0-9][a-z0-9-]*)$/u) : null;
+    if (!match) {
+      fail(`${owner}: ${field}[${index}] must be PLUGIN:SKILL`);
+      return undefined;
+    }
+    if (!(skillOwners.get(match[2]) ?? []).includes(match[1])) {
+      fail(`${owner}: ${field}[${index}] ${entry} names no skill in the marketplace`);
+      return undefined;
+    }
+    return match[1];
+  };
+  if (!Array.isArray(scenario.requires)) {
+    fail(`${owner}: requires must be an array of PLUGIN:SKILL entries`);
+    return;
+  }
+  const provisioned = [targetName];
+  for (const [index, entry] of scenario.requires.entries()) {
+    const plugin = resolve("requires", index, entry);
+    if (plugin === undefined || provisioned.includes(plugin)) continue;
+    if (plugin === companion) provisioned.push(plugin);
+    else fail(`${owner}: requires[${index}] ${entry} cannot be provisioned with ${targetName}`);
+  }
+  if (new Set(scenario.requires).size !== scenario.requires.length) fail(`${owner}: requires has duplicates`);
+  const absent = scenario.absent ?? [];
+  if (scenario.absent !== undefined && (!Array.isArray(absent) || absent.length === 0)) {
+    fail(`${owner}: absent must be a non-empty array of PLUGIN:SKILL entries`);
+    return;
+  }
+  for (const [index, entry] of absent.entries()) {
+    const plugin = resolve("absent", index, entry);
+    if (plugin !== undefined && provisioned.includes(plugin)) {
+      fail(`${owner}: absent[${index}] ${entry} is provisioned with ${provisioned.join(", ")}`);
+    }
+  }
+  const expected = scenario.expectedPrimitive;
+  if (
+    expected?.type === "SKILL" &&
+    ![...scenario.requires, ...absent].some((entry) => typeof entry === "string" && entry.endsWith(`:${expected.name}`))
+  ) {
+    fail(`${owner}: expected skill ${expected.name} must appear in requires or absent`);
+  }
+}
+
+// A scenario narrows the benchmark's admitted commands; it never adds one,
+// except the read-only fixture diff check.
+function validateScenarioVerifierCommands(owner, commands, benchmarkVerifiers) {
+  validateNonEmptyStringArray(owner, commands);
+  if (!Array.isArray(commands)) return;
+  const seen = new Set();
+  for (const [index, command] of commands.entries()) {
+    if (seen.has(command)) fail(`${owner}[${index}] duplicates ${command}`);
+    seen.add(command);
+    if (command !== pluginEvalReadOnlyVerifier && !benchmarkVerifiers.has(command)) {
+      fail(`${owner}[${index}] must be ${pluginEvalReadOnlyVerifier} or a benchmark verifier command`);
+    }
+  }
+}
+
+function validatePluginEvalVerifierTimeouts(owner, verifiers) {
+  const timeouts = verifiers?.timeoutSeconds;
+  if (timeouts === undefined) return;
+  if (!timeouts || typeof timeouts !== "object" || Array.isArray(timeouts)) {
+    fail(`${owner} must be an object keyed by verifier command`);
+    return;
+  }
+  const commands = new Set(Array.isArray(verifiers.commands) ? verifiers.commands : []);
+  for (const [command, seconds] of Object.entries(timeouts)) {
+    if (!commands.has(command)) fail(`${owner} names ${command} outside verifiers.commands`);
+    if (!Number.isInteger(seconds) || seconds < 1 || seconds > pluginEvalVerifierMaxSeconds) {
+      fail(`${owner}[${command}] must be an integer from 1 to ${pluginEvalVerifierMaxSeconds}`);
     }
   }
 }

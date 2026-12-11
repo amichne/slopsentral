@@ -72,11 +72,8 @@ Pi still loads native project instructions and the package's shared instructions
 3. Press Esc to return.
 
 Each row lists the events and commands for that hook. Turn on only the hooks you want.
-
-| Hook | When on |
-| --- | --- |
-| `repository-knowledge/code-knowledge-drift` | Examines drift in registered repository knowledge at the end of a completed turn. The report can appear after the answer. |
-| `repository-knowledge/knowledge-overlay` | Adds context from registered repository knowledge to the session. |
+Pi runs only `SessionStart`, `UserPromptSubmit`, and `Stop` hooks, and loads agent conduct in process.
+No current plugin has another hook for Pi, so `/hooks` reports that no Slopsentral hooks are loaded.
 
 Choices apply at the next request or turn end. An admitted turn keeps its current result.
 Choices persist across Pi sessions in `slopsentral-hooks.json` in Pi's global instruction directory.
@@ -147,7 +144,6 @@ They do not establish compatibility with every Pi version.
 The [release workflow](releases.md) promotes tested bytes without a rebuild.
 A checkout edit reaches consumers only through a new qualified release.
 Older immutable releases keep their historical requirements.
-The [installation concept](../openwiki/integrations/installation.md) connects setup to its source and release owners.
 
 ## Maintainer change contract
 

@@ -1,7 +1,7 @@
 # What you get
 
 Slopsentral gives your coding agent reusable engineering procedures, review agents, and selected hooks.
-Five plugins group those capabilities for Codex, GitHub Copilot, Amp, and Pi.
+Five plugins group those capabilities for Claude Code, Codex, GitHub Copilot, Amp, and Pi.
 
 [How to install](docs/cli-install.md) · [Key aspects of the codebase](docs/codebase.md) · [Developer docs](docs/developers/contribute.md)
 
@@ -17,7 +17,7 @@ For documentation alone, select `repository-knowledge`.
 | `kotlin-engineering` | Kotlin design and review, application libraries, compiler proofs, and Gradle performance |
 | `intellij-plugin-development` | Plugin delivery, PSI, indexes, platform tests, and IDE diagnostics |
 | `developer-tooling` | CLIs, schemas, OpenAPI, Pkl, language servers, structural search, and agent resources |
-| `repository-knowledge` | Source-backed explanations, repository navigation, technical documents, glossaries, and prose assessment |
+| `repository-knowledge` | AGENTS.md claims pinned to source evidence, technical documents, glossaries, and prose assessment |
 
 The [installation catalog](source/INSTALLATION.md) lists each plugin's exact skills and shared assets.
 
@@ -29,9 +29,8 @@ Skills supply procedures and references. Review agents supply focused review ins
 Selected hooks supply context or examine configured events.
 Host support differs, as the [codebase guide](docs/codebase.md#host-support) describes.
 
-Software Engineering includes the shared engineering baseline, a shell edit guard, and instruction-scope hooks.
-Repository Knowledge includes knowledge hooks.
-The other three plugins add no automatic hooks.
+Software Engineering includes the shared engineering baseline and a guard that denies file edits to paths that Git attributes mark as generated.
+The other four plugins add no hooks.
 
 Installation makes these capabilities available.
 A live host session supplies evidence that the host discovers and uses them.
@@ -42,4 +41,3 @@ Installation grants no permission to publish, deploy, or change personal configu
 Read [key aspects of the codebase](docs/codebase.md) for ownership and the path from source to installed plugins.
 Use the [developer guide](docs/developers/contribute.md) for checkout setup and change-specific gates.
 From a prepared checkout, install the command with `python3 tools/toolchain.py run -- uv run --locked --script tools/slopsentral.py self install`.
-Read these same pages on the [public site](https://slopsentral.michne.com).

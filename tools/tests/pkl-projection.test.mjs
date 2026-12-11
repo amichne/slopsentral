@@ -65,8 +65,7 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
       assert.equal(plugin('repository-knowledge').hooks, undefined);
       assert.ok(files.has(prefix + '/software-engineering/instructions/agent-conduct.md'));
       for (const [owner, name] of [
-        ['repository-knowledge', 'code-knowledge-drift'],
-        ['repository-knowledge', 'knowledge-overlay'],
+        ['software-engineering', 'generated-edit-guard'],
       ]) {
         assert.ok(files.has(prefix + '/' + owner + '/hooks/' + name + '.hooks.json'), name);
         assert.ok(files.has(prefix + '/' + owner + '/hooks/' + name + '.py'), name);

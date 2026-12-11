@@ -1,0 +1,26 @@
+# Claims hosted by guidance/*.md. `slopsentral-knowledge check` judges them in CI;
+# after re-reading changed evidence, record it with `slopsentral-knowledge confirm ID`.
+
+claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyrefly with full type coverage, and pytest under the exact uv pin."
+  in guidance/verification.md#python
+  pins symbol tools/python_checks/gates.py::plan
+  pins key pyproject.toml#/tool/pyrefly/preset
+
+claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl through `PKL_BIN`; projection itself never downloads a runtime or replaces an existing tree."
+  in guidance/verification.md#source-graph
+  pins key tools/toolchain.json#/tools/pkl/environment
+  pins lines tools/project_marketplaces.py#L370-L382
+
+claim graph-identities "Keep identities unique; reject conflicting paths and cycles."
+  in guidance/source-graph.md#primitives
+  pins lines tools/catalog.mjs#L47-L69
+  pins lines tools/catalog.mjs#L105-L125
+
+claim resource-shape "Resources exclude skill entry points, directories, symlinks, and destination aliases, and depend only on resources."
+  in guidance/source-graph.md#resources
+  requires file source/schemas/primitives/resource-reference.schema.json
+  pins lines tools/validate-source-graph.mjs#L289-L299
+
+claim generated-publication "The Pkl projector publishes Codex output to `.agents/plugins` and GitHub Copilot output to `.github/plugin` on `main`, and to the `harness/codex` and `harness/github-copilot` branches."
+  in guidance/source-graph.md#generated-output
+  pins lines tools/publish.py#L28-L34

@@ -9,7 +9,7 @@ import { prepareHookRuntime } from '../setup-pi.mts';
 import { composedSkillNames } from './fixtures/composed-skills.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
-for (const managed of [false, true]) test(`native Pi loads adapters with agent conduct and runs an enabled hook (${managed ? 'private runtime' : 'external runtime'})`, {
+for (const managed of [false, true]) test(`native Pi loads adapters with agent conduct and no hook process (${managed ? 'private runtime' : 'external runtime'})`, {
   skip: !process.env.SLOPSENTRAL_PI_PACKAGE && !process.env.PKL_BIN,
 }, async t => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-native-default-')));
@@ -49,7 +49,7 @@ for (const managed of [false, true]) test(`native Pi loads adapters with agent c
   }
   const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json')));
   assert.deepEqual(manifest.pi.skills.map(skill => path.basename(skill)).sort(), composedSkillNames());
-  assert.equal(manifest.pi.extensions.length, 2);
+  assert.equal(manifest.pi.extensions.length, 1);
   assert.equal(manifest.peerDependencies, undefined);
   const agentDir = path.join(directory, 'agent');
   const cwd = path.join(directory, 'project');
@@ -70,7 +70,7 @@ for (const managed of [false, true]) test(`native Pi loads adapters with agent c
   assert.deepEqual(resourceLoader.getSkills().skills.map(skill => skill.name).sort(), composedSkillNames());
   assert.deepEqual(resourceLoader.getSkills().diagnostics, []);
   assert.deepEqual(resourceLoader.getExtensions().errors, []);
-  assert.equal(resourceLoader.getExtensions().extensions.filter(e => e.path.startsWith(pkg)).length, 2);
+  assert.equal(resourceLoader.getExtensions().extensions.filter(e => e.path.startsWith(pkg)).length, 1);
   const modelRuntime = await ModelRuntime.create({ authPath: path.join(agentDir, 'auth.json'), modelsPath: null,
     modelsStorePath: path.join(agentDir, 'models-cache.json'), allowModelNetwork: false, refreshOnCreate: false });
   const { session } = await createAgentSession({ cwd, agentDir, settingsManager, resourceLoader, modelRuntime,
@@ -117,41 +117,12 @@ for (const managed of [false, true]) test(`native Pi loads adapters with agent c
   } finally {
     if (availablePath === undefined) delete process.env.PATH; else process.env.PATH = availablePath;
   }
-  fs.writeFileSync(settingsFile, JSON.stringify({
-    schemaVersion: 2, enabled: ['repository-knowledge/code-knowledge-drift'],
-  }));
-
-  // Resource discovery alone does not prove that installed hooks can run.
-  // Hide every host runtime; Pi itself remains loaded in this process.
-  if (!managed) {
-    const previousPath = process.env.PATH;
-    process.env.PATH = emptyBin;
-    try {
-      await prompt();
-      assert.match(JSON.stringify((await settled()).entries), /HOOK_EXIT_127/);
-    } finally {
-      if (previousPath === undefined) delete process.env.PATH; else process.env.PATH = previousPath;
-    }
-  }
-  // Break a real bundled script after discovery and require a later request to
-  // establish admission again, without reloading the extension or the session.
-  const hookScript = path.join(pkg, 'repository-knowledge/hooks/code-knowledge-drift.py');
-  fs.renameSync(hookScript, hookScript + '.fixture-backup');
-  try {
-    await prompt();
-    const reason = managed ? /HOOK_SCRIPT_UNAVAILABLE/ : /HOOK_EXIT_2/;
-    assert.match(JSON.stringify((await settled()).entries), reason);
-  } finally {
-    fs.renameSync(hookScript + '.fixture-backup', hookScript);
-  }
   const start = await prompt();
   assert.doesNotMatch(start?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
   assert.deepEqual(fs.readdirSync(path.join(pkg, 'software-engineering/instructions')).sort(),
     ['agent-conduct.md', 'context.json', 'type-driven-design.md']);
   assert.equal(await read('read-1'), undefined);
-  // The restored hook runs: an advisory drift report reaches the session without blocking it.
-  const advisory = await settled();
-  assert.equal(advisory.continue, false);
-  assert.match(JSON.stringify(advisory.entries), /knowledge-drift: stage=documents/);
-  t.diagnostic('Native Pi: all composed skills, two adapters, agent conduct in process, an enabled Stop hook run, broken and restored, no model request.');
+  // No composed plugin projects a Pi hook, so a turn end starts no hook process.
+  assert.deepEqual((await settled()).entries, []);
+  t.diagnostic('Native Pi: all composed skills, one adapter, agent conduct in process, no hook process, no model request.');
 });

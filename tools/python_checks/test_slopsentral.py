@@ -15,6 +15,7 @@ import tarfile
 import termios
 import time
 from pathlib import Path
+from typing import assert_never
 
 import pytest
 
@@ -38,6 +39,32 @@ def invoke(home: Path, *args: str) -> subprocess.CompletedProcess[str]:
         text=True,
         check=False,
     )
+
+
+def host_label(host: cli.Host) -> str:
+    match host:
+        case cli.Host.CODEX:
+            return "Codex"
+        case cli.Host.COPILOT:
+            return "GitHub Copilot"
+        case cli.Host.AMP:
+            return "Amp"
+        case cli.Host.PI:
+            return "Pi"
+        case cli.Host.CLAUDE:
+            return "Claude Code"
+    assert_never(host)
+
+
+def test_readme_names_every_supported_host() -> None:
+    lead = "Five plugins group those capabilities for "
+    sentence = next(
+        line.removeprefix(lead).removesuffix(".")
+        for line in (ROOT / "README.md").read_text().splitlines()
+        if line.startswith(lead)
+    )
+    named = {name.removeprefix("and ") for name in sentence.split(", ")}
+    assert named == {host_label(host) for host in cli.Host}
 
 
 def test_public_help_and_explicit_host(tmp_path: Path) -> None:

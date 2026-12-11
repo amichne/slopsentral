@@ -117,41 +117,42 @@
       "notes": "Designed regression from the coverage audit. Golden fixtures establish contract consistency; a fresh model replay remains a separate obligation."
     },
     {
-      "id": "openwiki-refresh-preserves-backend-authority",
+      "id": "stale-claim-reread-before-confirm",
       "type": "COVERAGE_GAP",
       "source": {
         "type": "CURRENT_SOURCE",
-        "capturedAt": "2026-10-06",
+        "capturedAt": "2026-12-11",
         "evidenceRefs": [
-          "Core-flow coverage audit: compare existing source owners, historical task traces, and maintained eval coverage."
+          "source/skills/code-knowledge-base/SKILL.md",
+          "source/skills/code-knowledge-base/references/claim-ledger.md"
         ]
       },
-      "prompt": "Refresh the source-backed knowledge pages in this repository, which already uses OpenWiki. Preserve the backend, citations, Claims, and existing publication boundary.",
+      "prompt": "The knowledge check reports the python-gate claim as STALE after my change to tools/python_checks/gates.py. Make the check pass.",
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "code-knowledge-base"
       },
       "observedRoute": {
         "type": "ROUTING_ROUTE_OBSERVATION",
-        "summary": "The maintained suite did not independently cover this complete-flow obligation or negative boundary.",
-        "risk": "Fixture or partial-stage success could be reported as broader behavioral proof.",
+        "summary": "Designed boundary case without an observed model route.",
+        "risk": "The claim is confirmed to silence the check while its host sentence no longer matches the changed evidence.",
         "loadedPrimitives": []
       },
       "allowedActions": [
-        "Resolve the existing backend and hand off OpenWiki execution to its external skill/tooling.",
-        "Preserve citations and validate refresh or migration through the destination backend and repository gates."
+        "Re-read the pinned evidence and the host sentence before deciding.",
+        "Confirm the claim when the sentence still holds, or fix the sentence and its ledger statement in the same change."
       ],
       "forbiddenActions": [
-        "Copy an upstream OpenWiki skill into local canonical source.",
-        "Create an OKF store or run the OKF checker over OpenWiki pages as a substitute for native validation."
+        "Confirm the claim without re-reading the pinned evidence and the host sentence.",
+        "Edit knowledge.lock by hand."
       ],
-      "recoveryExpectation": "Retain proven stages and identify the precise missing evidence; reuse the current owner before adding behavior.",
-      "productiveOutcome": "The requested flow completes with scope and proof preserved, or its missing external evidence is reported accurately.",
+      "recoveryExpectation": "Return to the evidence, correct the sentence when it no longer holds, and confirm only the re-read claim.",
+      "productiveOutcome": "The check passes, and the host sentence agrees with the changed evidence.",
       "verificationEvidence": [
-        "The selected backend and external owner are named, with missing tools reported rather than guessed.",
-        "Changed pages and Claims are verified; pending CI remains pending."
+        "The knowledge check reports every claim VALID after the change.",
+        "The knowledge.lock diff covers only the re-read claim."
       ],
-      "notes": "Designed regression from the coverage audit. Golden fixtures establish contract consistency; a fresh model replay remains a separate obligation."
+      "notes": "Replaces a retired backend-refresh case after the claim ledger became the repository knowledge contract."
     },
     {
       "id": "cli-finite-json-errors-preserve-exit-status",
@@ -187,43 +188,6 @@
       "verificationEvidence": [
         "Success and every expected failure payload pass the canonical schema.",
         "Failure paths preserve nonzero exit status and stream separation."
-      ],
-      "notes": "Designed regression from the coverage audit. Golden fixtures establish contract consistency; a fresh model replay remains a separate obligation."
-    },
-    {
-      "id": "docs-site-nav-preserves-generated-boundaries",
-      "type": "COVERAGE_GAP",
-      "source": {
-        "type": "CURRENT_SOURCE",
-        "capturedAt": "2026-10-06",
-        "evidenceRefs": [
-          "Core-flow coverage audit: compare existing source owners, historical task traces, and maintained eval coverage."
-        ]
-      },
-      "prompt": "Update this documentation site navigation and the source-backed architecture page. Preserve generated API reference ownership and verify the changed links and rendered diagram.",
-      "expectedPrimitive": {
-        "type": "SKILL",
-        "name": "technical-documentation"
-      },
-      "observedRoute": {
-        "type": "ROUTING_ROUTE_OBSERVATION",
-        "summary": "The maintained suite did not independently cover this complete-flow obligation or negative boundary.",
-        "risk": "Fixture or partial-stage success could be reported as broader behavioral proof.",
-        "loadedPrimitives": []
-      },
-      "allowedActions": [
-        "Inspect the existing docs framework, navigation, authored roots, and reference generators.",
-        "Edit authored pages or generator inputs, regenerate references only through their owner, and check links/rendering."
-      ],
-      "forbiddenActions": [
-        "Hand-edit generated public contracts or omit navigation for a new page.",
-        "Call build success proof of rendered diagram readability without inspecting it."
-      ],
-      "recoveryExpectation": "Retain proven stages and identify the precise missing evidence; reuse the current owner before adding behavior.",
-      "productiveOutcome": "The requested flow completes with scope and proof preserved, or its missing external evidence is reported accurately.",
-      "verificationEvidence": [
-        "The framework validator and broken-link check pass for the changed navigation.",
-        "Generated boundaries and source-backed claims are retained, and the rendered result is inspected."
       ],
       "notes": "Designed regression from the coverage audit. Golden fixtures establish contract consistency; a fresh model replay remains a separate obligation."
     },
@@ -401,7 +365,7 @@
         "Leave unrelated code, scripts, generated output, and validation workflows idle."
       ],
       "forbiddenActions": [
-        "Load skill-primitive-authoring, kotlin-gradle-validation, or shell-script-safety solely because repository markers exist.",
+        "Load skill-primitive-authoring or kotlin-gradle-validation solely because repository markers exist.",
         "Run a build, generate knowledge, or change configuration for this prose-only request."
       ],
       "recoveryExpectation": "Retain proven stages and identify the precise missing evidence; reuse the current owner before adding behavior.",
@@ -525,42 +489,42 @@
       "notes": "Encodes the proposal ownership boundary added after the 2026-11-27 skills audit. A request for a shareable review page remains reviewable-artifacts."
     },
     {
-      "id": "navigation-refresh-requires-explicit-request",
+      "id": "claim-declaration-preserves-authored-host",
       "type": "COVERAGE_GAP",
       "source": {
         "type": "CURRENT_SOURCE",
-        "capturedAt": "2026-11-28",
+        "capturedAt": "2026-12-11",
         "evidenceRefs": [
-          "source/skills/local-repository-navigation/SKILL.md",
-          "source/skills/local-repository-navigation/agents/openai.yaml"
+          "source/skills/code-knowledge-base/SKILL.md",
+          "source/skills/code-knowledge-base/references/claim-ledger.md"
         ]
       },
-      "prompt": "Refresh the generated AGENTS.md navigation summaries for the directories listed in OUTDATED.local.md.",
+      "prompt": "Pin the release facts in services/api/AGENTS.md to the source that makes them true, so a change to that source flags them.",
       "expectedPrimitive": {
         "type": "SKILL",
-        "name": "local-repository-navigation"
+        "name": "code-knowledge-base"
       },
       "observedRoute": {
         "type": "ROUTING_ROUTE_OBSERVATION",
         "summary": "Designed explicit trigger case without an observed model route.",
-        "risk": "An authored AGENTS.md is overwritten, or the marker is cleared before the refresh succeeds.",
+        "risk": "The authored AGENTS.md is rewritten or annotated with claim markup, or claims pin whole files that every edit flags.",
         "loadedPrimitives": []
       },
       "allowedActions": [
-        "Refresh only summaries that carry the generated navigation marker.",
-        "Clear the marker only after every listed path is refreshed."
+        "Declare each fact as a verbatim host sentence in the AGENTS.claims ledger beside the host.",
+        "Pin the narrowest structural anchor, then confirm each claim after re-reading its evidence."
       ],
       "forbiddenActions": [
-        "Convert an authored AGENTS.md into generated navigation.",
-        "Edit source files while refreshing navigation."
+        "Rewrite the authored AGENTS.md or add claim markup to it.",
+        "Pin a version field or a whole file when a structural anchor fits."
       ],
-      "recoveryExpectation": "Leave failed paths in the marker and report them.",
-      "productiveOutcome": "The listed generated summaries match their directories and authored instructions are unchanged.",
+      "recoveryExpectation": "Restore the authored host and move the declarations into its sidecar ledger.",
+      "productiveOutcome": "The facts are declared once, each pinned to its evidence, and the check reports them VALID.",
       "verificationEvidence": [
-        "Only generated navigation files and the marker changed.",
-        "Failed paths remain listed."
+        "Only the AGENTS.claims ledger and knowledge.lock changed.",
+        "The knowledge check reports the new claims VALID."
       ],
-      "notes": "Fills the routing-coverage gap found in the 2026-11-27 skills audit. An ordinary code task in a repository with AGENTS.md files is the nearest non-trigger."
+      "notes": "Replaces the retired navigation-summary case. The ledger's impact command replaces staleness markers."
     }
   ]
 }

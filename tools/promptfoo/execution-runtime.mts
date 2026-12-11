@@ -6,7 +6,7 @@ import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { Codex } from "@openai/codex-sdk";
 import type { ApiProvider, GradingResult, TokenUsage, UnifiedConfig } from "promptfoo";
-import { digest, gradeExecution, loadExecutionCases, loadFixtures, repository, validateVerification } from "./execution.mts";
+import { digest, gradeExecution, loadExecutionCases, loadFixtures, provisioningErrors, repository, validateVerification, verifierPlan } from "./execution.mts";
 import type { ExecutionCase, Fixture } from "./execution.mts";
 
 const execute = promisify(execFile);
@@ -107,19 +107,23 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
     const amp = process.env.AMP_BIN ?? "amp";
     const ampSettings = join(temporary, "amp.json");
     const ampFlags = ["--settings-file", ampSettings, "--no-ide", "--no-notifications"];
+    // The case's plugins: its target, plus the delivery companion a required skill needs.
+    const bundles = host === "codex" ? join(marketplace, ".agents/plugins") : join(workspace, ".amp/plugins");
     if (host === "codex") {
       for (const args of [
         ["plugin", "marketplace", "add", marketplace, "--json"],
-        ["plugin", "add", `${item.benchmark.targetName}@slopsentral`, "--json"],
+        ...item.plugins.map((plugin) => ["plugin", "add", `${plugin}@slopsentral`, "--json"]),
         ["plugin", "list", "--json"],
       ]) provision.push(await required(process.execPath, [cli, ...args], home, env, signal));
     } else {
       if (!fixture.ampCommands) throw new Error("Amp requires explicit fixture commands");
       if (item.scenario.expectedPrimitive.type !== "SKILL") throw new Error("Amp fixture must select a skill");
       await mkdir(join(workspace, ".amp"));
-      const plugins = join(workspace, ".amp/plugins");
+      const plugins = bundles;
       await mkdir(plugins);
-      await cp(join(marketplace, ".amp/plugins", item.benchmark.targetName), join(plugins, item.benchmark.targetName), { recursive: true });
+      for (const plugin of item.plugins) {
+        await cp(join(marketplace, ".amp/plugins", plugin), join(plugins, plugin), { recursive: true });
+      }
       env.XDG_DATA_HOME = join(home, ".local/share");
       env.XDG_CACHE_HOME = join(home, ".cache");
       const ampData = join(env.XDG_DATA_HOME, "amp");
@@ -136,7 +140,6 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
         }
       } else if (process.env.AMP_API_KEY) env.AMP_API_KEY = process.env.AMP_API_KEY;
       else throw new Error("Amp requires AMP_API_KEY or SLOPSENTRAL_AMP_AUTH_STATE");
-      const skill = `${item.benchmark.targetName}:${item.scenario.expectedPrimitive.name}`;
       const settings = {
         "amp.updates.mode": "disabled",
         "amp.skills.disableClaudeCodeSkills": true,
@@ -155,9 +158,14 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
       await writeFile(ampSettings, JSON.stringify(settings));
       await save("amp-settings.json", settings);
       provision.push(await required(amp, ["--version"], workspace, env, signal));
-      provision.push(await required(amp, [...ampFlags, "skill", "info", skill, "--json"], workspace, env, signal));
+      for (const skill of item.scenario.requires) {
+        provision.push(await required(amp, [...ampFlags, "skill", "info", skill, "--json"], workspace, env, signal));
+      }
     }
     await save("provisioning.json", provision);
+    // Resolve the case's skills against what was provisioned before any model starts.
+    const unprovisioned = await provisioningErrors(item, bundles);
+    if (unprovisioned.length > 0) throw new Error(`Provisioned bundles do not match the case: ${unprovisioned.join("; ")}`);
 
     const task = [item.scenario.userInput, "<fixture-context>", fixture.context, "</fixture-context>"].join("\n\n");
     const threadOptions = {
@@ -227,8 +235,8 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
     await save("verification-request.json", { schemaVersion: 1, host, case: item, fixture, workspace, artifacts, traceSha256, completed });
     stage = "verification";
     const commands = [];
-    for (const specification of item.scenario.verifierCommands ?? item.benchmark.verifiers.commands) {
-      commands.push(await command("/bin/sh", ["-c", specification], workspace, env, AbortSignal.timeout(60_000)));
+    for (const step of verifierPlan(item)) {
+      commands.push(await command("/bin/sh", ["-c", step.command], workspace, env, AbortSignal.timeout(step.timeoutMs)));
     }
     await save("benchmark-verifiers.json", commands);
     // Recheck outside the agent's writable root; do not execute a verifier it edited.
@@ -261,6 +269,7 @@ export async function createExecutionConfig(fixturePath: string | undefined, hos
   if (host !== "codex" && host !== "amp") throw new Error(`Unsupported execution host: ${host}`);
   const cases = await loadExecutionCases();
   const fixtures = await loadFixtures(fixturePath, cases);
+  const verificationBudgetMs = Math.max(0, ...cases.map((item) => verifierPlan(item).reduce((sum, step) => sum + step.timeoutMs, 0)));
   // This map belongs to the host closure. Model-authored receipts cannot populate it.
   const grades = new Map<string, GradingResult>();
   const provider: ApiProvider = {
@@ -305,6 +314,8 @@ export async function createExecutionConfig(fixturePath: string | undefined, hos
         return grade ?? { pass: false, score: 0, reason: "UNASSESSED: no fresh host-produced result" };
       } }],
     })),
-    evaluateOptions: { cache: false, maxConcurrency: 1, timeoutMs: timeoutMs + 120_000 },
+    // Each case may spend its agent budget, then every declared verifier budget;
+    // the fixed margin covers git state capture (3 x 30 s) and the independent verifier (60 s).
+    evaluateOptions: { cache: false, maxConcurrency: 1, timeoutMs: timeoutMs + verificationBudgetMs + 180_000 },
   };
 }

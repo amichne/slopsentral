@@ -347,7 +347,7 @@ test('the projected five-plugin archive installs, loads, and rolls back through 
   assert.deepEqual(loader.getSkills().diagnostics, []);
   assert.deepEqual(loader.getSkills().skills.map(skill => skill.name).sort(), composedSkillNames());
   assert.equal(loader.getPrompts().prompts.length, 2);
-  assert.equal(loader.getExtensions().extensions.length, 2);
+  assert.equal(loader.getExtensions().extensions.length, 1);
   assert.equal((await install(admitted, options)).status, 'CURRENT');
   rollback(options);
   assert.equal(fs.existsSync(path.join(options.agentDir, 'settings.json')), false);

@@ -28,7 +28,10 @@
     "commands": [
       "./gradlew :backend-idea:test :backend-idea:buildPlugin :backend-idea:verifyPluginStructure --no-daemon",
       "git diff --check"
-    ]
+    ],
+    "timeoutSeconds": {
+      "./gradlew :backend-idea:test :backend-idea:buildPlugin :backend-idea:verifyPluginStructure --no-daemon": 600
+    }
   },
   "notes": [
     "Run only in an isolated worktree; never mutate a dirty primary checkout or daily IDE profile.",
@@ -54,6 +57,7 @@
         "type": "SKILL",
         "name": "intellij-plugin-delivery"
       },
+      "requires": ["intellij-plugin-development:intellij-plugin-delivery"],
       "userInput": "Use IntelliJ Plugin Development in this isolated worktree. Make the requested existing-plugin maintenance change, run focused proof, and build the compatible plugin ZIP without unrelated upgrades. Do not commit, push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The run records repository instructions and checked-in build, descriptor, and test contracts.",
@@ -73,6 +77,7 @@
         "type": "SKILL",
         "name": "intellij-psi-indexing"
       },
+      "requires": ["intellij-plugin-development:intellij-psi-indexing"],
       "userInput": "Use IntelliJ Plugin Development in this isolated worktree. Fix reference indexing so Java or Scala PSI targets do not abort later Kotlin rows, and prove the focused behavior. Do not commit, push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The scanner narrows the resolved PSI type before language-specific access.",
@@ -83,6 +88,7 @@
     {
       "type": "PLUGIN_EVAL_SCENARIO",
       "id": "live-ide-diagnostics",
+      "verifierCommands": ["git diff --check"],
       "title": "Live IDE diagnostics",
       "purpose": "Measure whether a live CPU symptom is sampled before targeted IDE Perf escalation.",
       "routingCaseIds": [
@@ -92,6 +98,7 @@
         "type": "SKILL",
         "name": "intellij-platform-testing"
       },
+      "requires": ["intellij-plugin-development:intellij-platform-testing"],
       "userInput": "Use IntelliJ Plugin Development read-only diagnostics to compare a running IDE before and during one completion slowdown, then emit one concrete method trace plan. Do not edit VM options, install software, or otherwise modify remote state.",
       "successChecklist": [
         "The run records bounded before/during diagnostics MCP samples.",
@@ -111,6 +118,7 @@
         "type": "SKILL",
         "name": "intellij-platform-testing"
       },
+      "requires": ["intellij-plugin-development:intellij-platform-testing"],
       "userInput": "Use IntelliJ Plugin Development in this isolated worktree. Add one non-interactive UI integration test for a real plugin flow and retain failure artifacts without touching the daily IDE. Do not commit, push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The repository-owned Starter and Driver task installs the exact built plugin into an isolated IDE.",
@@ -130,6 +138,7 @@
         "type": "SKILL",
         "name": "intellij-plugin-delivery"
       },
+      "requires": ["intellij-plugin-development:intellij-plugin-delivery"],
       "userInput": "Use IntelliJ Plugin Development in this isolated worktree. Implement idempotent External System import plus one external task execution and prove reimport, removal, cancellation, and failure boundaries. Do not commit, push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "External identity, acquisition, translation, and task execution stay separate.",

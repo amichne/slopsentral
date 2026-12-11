@@ -1,5 +1,33 @@
 # Changelog
 
+## [4.0.42](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.41...slopsentral-v4.0.42) (2026-12-11)
+
+
+### Features
+
+* **repository-knowledge:** rebuild code-knowledge-base around the claim ledger ([#230](https://github.com/amichne/slopsentral/issues/230)) ([23ad9a8](https://github.com/amichne/slopsentral/commit/23ad9a8fb9eda59aa8b09d9910bd01bc99323d40))
+
+## [4.0.41](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.40...slopsentral-v4.0.41) (2026-12-11)
+
+
+### Features
+
+* **evals:** resolve eval references in their universe and add symbol anchors ([#228](https://github.com/amichne/slopsentral/issues/228)) ([f76b6f3](https://github.com/amichne/slopsentral/commit/f76b6f397dae56efc6d4ef2aad5a9804ed372a03))
+
+## [4.0.40](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.39...slopsentral-v4.0.40) (2026-12-11)
+
+
+### Bug Fixes
+
+* **evals:** resolve independent audit findings for pytest, includes, verifiers, README, and routing ([#222](https://github.com/amichne/slopsentral/issues/222)) ([f6b94e2](https://github.com/amichne/slopsentral/commit/f6b94e2178a6f3e56a6bc6ab3bbffa4a84b1a933))
+
+## [4.0.39](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.38...slopsentral-v4.0.39) (2026-12-11)
+
+
+### Features
+
+* **code-knowledge-base:** add an additive claim ledger checker ([#223](https://github.com/amichne/slopsentral/issues/223)) ([539a80a](https://github.com/amichne/slopsentral/commit/539a80aed3605acc3fb4064eed100e3b9482e71f))
+
 ## [4.0.38](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.37...slopsentral-v4.0.38) (2026-12-10)
 
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T22:29:12Z",
+  "generatedAt": "2026-12-11T03:55:33-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -104,7 +104,7 @@
         }
       ],
       "sourceManifest": "source/plugins/software-engineering/plugin.json",
-      "version": "4.0.38"
+      "version": "4.0.42"
     },
     {
       "name": "kotlin-engineering",
@@ -160,7 +160,7 @@
         }
       ],
       "sourceManifest": "source/plugins/kotlin-engineering/plugin.json",
-      "version": "4.0.38"
+      "version": "4.0.42"
     },
     {
       "name": "intellij-plugin-development",
@@ -188,35 +188,21 @@
         }
       ],
       "sourceManifest": "source/plugins/intellij-plugin-development/plugin.json",
-      "version": "4.0.38"
+      "version": "4.0.42"
     },
     {
       "name": "repository-knowledge",
       "references": [
         {
-          "name": "code-knowledge-drift",
-          "sha256": "sha256:a1c0e6647dda09ae080fe3ee4e5b3646deebe64727351c0bb62ffa56ee4e2ad4",
-          "sourcePath": "source/hooks/code-knowledge-drift.hook.json",
-          "targetPath": "hooks/code-knowledge-drift.hooks.json",
-          "type": "HOOK"
-        },
-        {
-          "name": "knowledge-overlay",
-          "sha256": "sha256:47969bc90cee3af00a4fbffdc8069dd760879ede57ecea60dc363f0230067643",
-          "sourcePath": "source/hooks/knowledge-overlay.hook.json",
-          "targetPath": "hooks/knowledge-overlay.hooks.json",
-          "type": "HOOK"
-        },
-        {
           "name": "code-knowledge-base",
-          "sha256": "sha256:a1307625917d914284e61882fad484f983b6a670ccb986dc2e01a69b7ecaee7b",
+          "sha256": "sha256:54de14f735d6aad57a2065adcaf440b4c0df4e5e36213561fbe8b2de998556c9",
           "sourcePath": "source/skills/code-knowledge-base",
           "targetPath": "skills/code-knowledge-base",
           "type": "SKILL"
         },
         {
           "name": "controlled-technical-writing",
-          "sha256": "sha256:c4bb283c9bd87cfd6c8a8a1668e4b1be06218c165df6e34409bde926c4b26889",
+          "sha256": "sha256:49f476d77ab23c8303ffa535e2716fca48f1ebe38d619bff422124131a0491a0",
           "sourcePath": "source/skills/controlled-technical-writing",
           "targetPath": "skills/controlled-technical-writing",
           "type": "SKILL"
@@ -229,13 +215,6 @@
           "type": "SKILL"
         },
         {
-          "name": "local-repository-navigation",
-          "sha256": "sha256:2d62ddeaee9cf299d8daa4ac57ede8abccd54a09756f832eee53261106e07f1e",
-          "sourcePath": "source/skills/local-repository-navigation",
-          "targetPath": "skills/local-repository-navigation",
-          "type": "SKILL"
-        },
-        {
           "name": "reviewable-artifacts",
           "sha256": "sha256:8252a898b0250c4e1a5a827336be3b7309abd3912bffcdd73dba1e7bed2f8c67",
           "sourcePath": "source/skills/reviewable-artifacts",
@@ -244,14 +223,14 @@
         },
         {
           "name": "technical-documentation",
-          "sha256": "sha256:3d0070fd6d9e939974317dfa1394be9c04f9ff3f65530b234b545d13faad09de",
+          "sha256": "sha256:53cc4646ac6b96f8f0673610573f4412cd0b7eb9acd252373fad6031958762af",
           "sourcePath": "source/skills/technical-documentation",
           "targetPath": "skills/technical-documentation",
           "type": "SKILL"
         }
       ],
       "sourceManifest": "source/plugins/repository-knowledge/plugin.json",
-      "version": "4.0.38"
+      "version": "4.0.42"
     },
     {
       "name": "developer-tooling",
@@ -356,10 +335,10 @@
         }
       ],
       "sourceManifest": "source/plugins/developer-tooling/plugin.json",
-      "version": "4.0.38"
+      "version": "4.0.42"
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "0bc02a7ab33db939ec6e64f25ea6890d478a3feb",
+  "sourceSha": "cfd9fcd97b111b883f2efdd7dfbaa12d6dc7f064",
   "type": "HYDRATED_MARKETPLACE"
 }

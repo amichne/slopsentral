@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --locked --script
 # /// script
 # requires-python = ">=3.12,<3.14"
-# dependencies = []
+# dependencies = ["ast-grep-py==0.51.3", "markdown-it-py==4.0.0", "pyyaml==6.0.3"]
 # [tool.uv]
 # no-build = true
 # required-version = ">=0.12.9"
@@ -14,9 +14,13 @@
 
 Each trial exports one Git revision with `git archive`, starts `codex exec` in a
 read-only sandbox with an isolated CODEX_HOME that holds only the login, and asks
-which guidance governs a maintenance task and which checks must pass. A trial
-passes when the governing file was read or named and every required check appears
-in the answer. Results describe routing decisions, not task execution.
+which guidance governs a maintenance task and which checks must pass.
+
+Each governing path resolves through the claim ledger's universe for the trial's
+own checkout, so a path that the revision under test lacks earns no credit. The
+answer naming a governing path and the trace reading one are scored separately; a
+trial passes when either holds and every required check appears in the answer.
+Results describe routing decisions, not task execution.
 """
 
 from __future__ import annotations
@@ -31,10 +35,16 @@ import statistics
 import subprocess
 import sys
 import tempfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from enum import StrEnum
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
+
+# The claim ledger owns trees, universes, and anchor resolution.
+LEDGER = Path(__file__).resolve().parents[1] / "source/skills/code-knowledge-base/scripts"
+if str(LEDGER) not in sys.path:
+    sys.path.insert(0, str(LEDGER))
+import knowledge_ledger as ledger  # noqa: E402
 
 PROMPT = (
     "Task you are about to start (do not edit anything yet): {task}\n\n"
@@ -48,9 +58,13 @@ class Reason(StrEnum):
     TASKS_NOT_ARRAY = "tasks must be a nonempty JSON array"
     TASK_NOT_OBJECT = "each task must be an object"
     TASK_TEXT = "task id and task text must be strings"
-    TASK_PATTERNS = "governing_any and checks_all need valid regex strings"
+    TASK_PATTERNS = (
+        "governing_any needs normalized repository paths and checks_all valid regex strings"
+    )
     DUPLICATE_ID = "task ids must be unique"
     CODEX_FAILED = "codex exited with a failure status"
+    TREE_UNAVAILABLE = "the trial checkout could not be read as a universe"
+    STALE_RECORD = "a recorded trial predates the current grader; choose a new --output"
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,12 +89,38 @@ class Variant:
 
 
 @dataclass(frozen=True, slots=True)
+class Governing:
+    """A task's governing paths split by whether they exist in the trial's tree."""
+
+    resolved: tuple[str, ...]
+    unresolved: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Score:
+    named_governing: bool
+    read_governing: bool
+    checks_ok: bool
+
+    @property
+    def reached_governing(self) -> bool:
+        return self.named_governing or self.read_governing
+
+    @property
+    def passed(self) -> bool:
+        return self.reached_governing and self.checks_ok
+
+
+@dataclass(frozen=True, slots=True)
 class Trial:
     variant: str
     task: str
     rep: int
     passed: bool
     reached_governing: bool
+    named_governing: bool
+    read_governing: bool
+    unresolved_governing: tuple[str, ...]
     checks_ok: bool
     input_tokens: int
     cached_input_tokens: int
@@ -100,13 +140,25 @@ def parse_tasks(document: object) -> tuple[Task, ...] | Rejected:
         governing, checks = record.get("governing_any"), record.get("checks_all")
         if not isinstance(identifier, str) or not isinstance(text, str):
             return Rejected(Reason.TASK_TEXT)
-        governing_patterns, check_patterns = _patterns(governing), _patterns(checks)
-        if governing_patterns is None or check_patterns is None:
+        governing_paths, check_patterns = _paths(governing), _patterns(checks)
+        if governing_paths is None or check_patterns is None:
             return Rejected(Reason.TASK_PATTERNS, identifier)
-        tasks.append(Task(identifier, text, governing_patterns, check_patterns))
+        tasks.append(Task(identifier, text, governing_paths, check_patterns))
     if len({task.id for task in tasks}) != len(tasks):
         return Rejected(Reason.DUPLICATE_ID)
     return tuple(tasks)
+
+
+def _paths(value: object) -> tuple[str, ...] | None:
+    if not isinstance(value, list) or not value:
+        return None
+    paths = tuple(
+        ledger.repo_path(item) if isinstance(item, str) else None
+        for item in cast("list[object]", value)
+    )
+    if not all(isinstance(path, str) for path in paths):
+        return None
+    return tuple(cast("str", path) for path in paths)
 
 
 def _patterns(value: object) -> tuple[str, ...] | None:
@@ -124,15 +176,50 @@ def _patterns(value: object) -> tuple[str, ...] | None:
     return tuple(patterns)
 
 
-def files_read(commands: tuple[str, ...], tracked: tuple[str, ...]) -> tuple[str, ...]:
-    """Return tracked guidance paths that appear as path tokens in executed commands."""
-    text = "\n".join(commands)
+def mentioned(text: str, paths: tuple[str, ...], checkout: Path | None = None) -> tuple[str, ...]:
+    """Return the repository paths that appear as whole path tokens in `text`.
+
+    A path inside the checkout may be absolute, through either the temporary
+    directory's spelling or its resolved one (macOS reports /private/var for
+    /var), or start with `./`. A longer path that merely ends with a candidate,
+    such as `docs/AGENTS.md`, does not count.
+    """
+    if checkout is not None:
+        # The longer spelling first: /var/x is a suffix of /private/var/x.
+        for prefix in sorted({str(checkout), str(checkout.resolve())}, key=len, reverse=True):
+            text = text.replace(prefix.rstrip("/") + "/", "")
+    text = re.sub(r"(?<![\w.-])\./", "", text)
     found = {
         path
-        for path in tracked
-        if re.search(r"(^|[\s'\"/{,=])" + re.escape(path) + r"($|[\s'\"}#,|;):])", text)
+        for path in paths
+        if re.search(r"(^|[\s'\"`(\[{,=])" + re.escape(path) + r"($|[\s'\"`)\]}#,|;:.])", text)
     }
     return tuple(sorted(found))
+
+
+def files_read(
+    commands: tuple[str, ...], tracked: tuple[str, ...], checkout: Path | None = None
+) -> tuple[str, ...]:
+    """Return tracked guidance paths that appear as path tokens in executed commands."""
+    return mentioned("\n".join(commands), tracked, checkout)
+
+
+def file_universe(checkout: Path) -> ledger.Universe | ledger.Unavailable:
+    """The checkout's files alone: owners are paths, so no plugin graph is parsed."""
+    tree = ledger.working_tree(checkout)
+    if isinstance(tree, ledger.Unavailable):
+        return tree
+    return ledger.Universe(tree, ledger.PluginSet(()))
+
+
+def governing(task: Task, universe: ledger.Universe) -> Governing:
+    """Resolve each governing path in the universe of the revision under test."""
+    resolved: list[str] = []
+    unresolved: list[str] = []
+    for path in task.governing_any:
+        found = ledger.resolve(ledger.FileAnchor(ledger.RepoPath(path)), universe)
+        (resolved if isinstance(found, ledger.Exists) else unresolved).append(path)
+    return Governing(tuple(resolved), tuple(unresolved))
 
 
 def parse_answer(message: str) -> tuple[str, str]:
@@ -155,13 +242,37 @@ def parse_answer(message: str) -> tuple[str, str]:
     return joined("governing_files"), joined("checks")
 
 
-def score(task: Task, read: tuple[str, ...], message: str) -> tuple[bool, bool]:
-    governing, checks = parse_answer(message)
-    reached = any(
-        re.search(pattern, governing) or any(re.search(pattern, path) for path in read)
-        for pattern in task.governing_any
+def score(
+    task: Task,
+    owners: Governing,
+    commands: tuple[str, ...],
+    message: str,
+    checkout: Path | None = None,
+) -> Score:
+    """Score naming and reading a resolved governing path, and naming every check."""
+    named, checks = parse_answer(message)
+    return Score(
+        bool(mentioned(named, owners.resolved, checkout)),
+        bool(files_read(commands, owners.resolved, checkout)),
+        all(re.search(pattern, checks) for pattern in task.checks_all),
     )
-    return reached, all(re.search(pattern, checks) for pattern in task.checks_all)
+
+
+TRIAL_FIELDS = frozenset(field.name for field in fields(Trial))
+
+
+def load_trial(record: Path) -> Trial | Rejected:
+    """Reuse a recorded trial only when the current grader produced it."""
+    try:
+        data = cast("object", json.loads(record.read_text()))
+    except (OSError, json.JSONDecodeError):
+        return Rejected(Reason.STALE_RECORD, str(record))
+    if not isinstance(data, dict) or frozenset(cast("dict[str, object]", data)) != TRIAL_FIELDS:
+        return Rejected(Reason.STALE_RECORD, str(record))
+    values = cast("dict[str, object]", data)
+    for key in ("files_read", "unresolved_governing"):
+        values[key] = tuple(cast("list[str]", values[key]))
+    return Trial(**cast("dict[str, Any]", values))
 
 
 def export(variant: Variant, destination: Path) -> tuple[str, ...]:
@@ -193,11 +304,16 @@ def run_trial(
 ) -> Trial | Rejected:
     record = output / variant.name / f"{task.id}-{rep}.json"
     if record.exists():
-        return Trial(**json.loads(record.read_text()))
+        return load_trial(record)
     auth = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
     with tempfile.TemporaryDirectory(prefix="routing-bench-") as directory:
         root = Path(directory)
         tracked = export(variant, root / "repo")
+        checkout = root / "repo"
+        universe = file_universe(checkout)
+        if isinstance(universe, ledger.Unavailable):
+            return Rejected(Reason.TREE_UNAVAILABLE, f"{variant.name}: {universe.detail}")
+        owners = governing(task, universe)
         home = root / "home"
         home.mkdir()
         (home / "auth.json").symlink_to(auth)
@@ -246,15 +362,18 @@ def run_trial(
             message = str(item.get("text", ""))
         elif event.get("type") == "turn.completed":
             usage = cast("dict[str, object]", event.get("usage") or {})
-    read = files_read(tuple(commands), tracked)
-    reached, checks = score(task, read, message)
+    read = files_read(tuple(commands), tracked, checkout)
+    result = score(task, owners, tuple(commands), message, checkout)
     trial = Trial(
         variant.name,
         task.id,
         rep,
-        reached and checks,
-        reached,
-        checks,
+        result.passed,
+        result.reached_governing,
+        result.named_governing,
+        result.read_governing,
+        owners.unresolved,
+        result.checks_ok,
         cast("int", usage.get("input_tokens", 0)),
         cast("int", usage.get("cached_input_tokens", 0)),
         len(commands),
@@ -272,6 +391,8 @@ def summarize(trials: list[Trial]) -> dict[str, object]:
         variants[name] = {
             "trials": len(selected),
             "passed": sum(trial.passed for trial in selected),
+            "namedGoverning": sum(trial.named_governing for trial in selected),
+            "readGoverning": sum(trial.read_governing for trial in selected),
             "medianInputTokens": statistics.median(trial.input_tokens for trial in selected),
             "meanInputTokens": round(statistics.mean(trial.input_tokens for trial in selected)),
             "medianFilesRead": statistics.median(len(trial.files_read) for trial in selected),
