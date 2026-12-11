@@ -783,14 +783,12 @@ def lock_entries(value: object) -> dict[ClaimId, dict[str, Version]] | Invalid:
 
 
 def review(value: object) -> Review | Invalid:
-    if (
-        not is_mapping(value)
-        or set(value) != {"passage", "statement"}
-        or not hex_digest(value["passage"])
-        or not hex_digest(value["statement"])
-    ):
+    if not is_mapping(value) or set(value) != {"passage", "statement"}:
         return Invalid("a review is {passage, statement} SHA-256 digests")
-    return Review(str(value["passage"]), str(value["statement"]))
+    passage, statement = value["passage"], value["statement"]
+    if not hex_digest(passage) or not hex_digest(statement):
+        return Invalid("a review is {passage, statement} SHA-256 digests")
+    return Review(passage, statement)
 
 
 def lock_reviews(value: object) -> dict[ClaimId, dict[str, Review]] | Invalid:
@@ -820,7 +818,7 @@ def lock_sections(value: Mapping[str, object]) -> tuple[object, object] | Invali
         case 2 if set(value) == {"schemaVersion", "claims", "references"}:
             return value["claims"], value["references"]
         case 1 if set(value) == {"schemaVersion", "claims"}:
-            return value["claims"], {}
+            return value["claims"], dict[str, object]()
         case _:
             return Invalid(f"expected schemaVersion {LOCK_SCHEMA} with claims and references")
 
@@ -3096,7 +3094,7 @@ class _Unfollowed(urllib.request.HTTPRedirectHandler):
         return None
 
 
-OPENER = urllib.request.build_opener(_Unfollowed())
+OPENER: urllib.request.OpenerDirector = urllib.request.build_opener(_Unfollowed())
 
 
 @dataclass(frozen=True, slots=True)

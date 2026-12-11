@@ -10,7 +10,7 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, cast, override
+from typing import TYPE_CHECKING, ClassVar, cast, override
 
 import knowledge_ledger as ledger
 import pytest
@@ -992,7 +992,7 @@ def test_the_public_command_runs_from_another_directory(tmp_path: Path) -> None:
 # Claim references: hosts bound by id, mentions, and freshness in both directions
 
 REFERENCE = "[run the gate first](../AGENTS.claims#gate)"
-MENTION_GUIDE = GUIDE.replace("Closing words.", f"Closing words: {REFERENCE}.")
+MENTION_GUIDE: str = GUIDE.replace("Closing words.", f"Closing words: {REFERENCE}.")
 
 
 def mentions(document: Document) -> list[Mapping[str, object]]:
@@ -1484,7 +1484,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.answer()
 
     @override
-    def log_message(self, format: str, *args: Any) -> None:
+    def log_message(self, format: str, *args: object) -> None:
         del format, args
 
 
