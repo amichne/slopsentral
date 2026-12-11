@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.44](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.43...slopsentral-v4.0.44) (2026-12-11)
+
+
+### Features
+
+* require main-workflow checks to run reproducibly in CI ([#234](https://github.com/amichne/slopsentral/issues/234)) ([796a28a](https://github.com/amichne/slopsentral/commit/796a28a1793c1faeab8782d2c7ca44e290308874))
+
 ## [4.0.43](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.42...slopsentral-v4.0.43) (2026-12-11)
 
 
