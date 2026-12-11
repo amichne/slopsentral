@@ -134,7 +134,8 @@ For script diagnostics and real CLI evidence, run these commands from `scripts/`
 ```sh
 uv run --locked ruff format --check .
 uv run --locked ruff check .
-uv run --locked pyright
+uv run --locked pyrefly check
+uv run --locked pyrefly coverage check --strict --fail-under 100
 TEST_VALE_ARCHIVE=/path/to/the/pinned/host/archive uv run --locked pytest
 ```
 

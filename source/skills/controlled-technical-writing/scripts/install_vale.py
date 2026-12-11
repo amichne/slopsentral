@@ -141,7 +141,7 @@ def download(release: _Release) -> bytes | Failure:
     try:
         with opener.open(url, timeout=30) as response:
             raw: bytes = response.read(MAX_ARCHIVE + 1)
-    except (OSError, urllib.error.URLError, HTTPException):
+    except (OSError, HTTPException):
         return Failure(FailureCode.DOWNLOAD_FAILED)
     return raw
 
@@ -263,7 +263,7 @@ def load_bundle(root: Path) -> _VerifiedBundle | Failure:
             hashlib.sha256(lock_bytes).hexdigest(),
             configs[".vale.ini"],
         )
-    except (OSError, ValueError, UnicodeError):
+    except (OSError, ValueError):
         return Failure(FailureCode.INVALID_BUNDLE)
 
 

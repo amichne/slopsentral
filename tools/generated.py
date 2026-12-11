@@ -44,7 +44,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, Sequence
+    import collections.abc
+    from collections.abc import Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 REJECTED = "GENERATED_REJECTED"
@@ -255,7 +256,7 @@ def read_inventory(tree: Path, names: frozenset[str]) -> Inventory | GitFailed:
 
 
 @contextmanager
-def scratch(root: Path) -> Iterator[Path | GitFailed]:
+def scratch(root: Path) -> collections.abc.Generator[Path | GitFailed]:
     """A detached worktree of the tracked tree, including staged and unstaged changes."""
     # The dangling stash commit needs an identity, which a CI checkout may lack.
     identity = ("-c", "user.name=generated", "-c", "user.email=generated@localhost")

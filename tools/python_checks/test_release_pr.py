@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import base64
-import copy
 import json
 import os
 import subprocess
@@ -49,7 +48,7 @@ def content(version: str) -> dict[str, str]:
 
 @pytest.fixture
 def documents(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
-    pull = {
+    pull: dict[str, object] = {
         "number": 42,
         "state": "open",
         "draft": False,
@@ -93,7 +92,7 @@ def documents(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
                 },
             ],
         },
-        ASSOCIATED: [copy.deepcopy(pull)],
+        ASSOCIATED: [dict(pull)],
         PULL: pull,
         f"{PULL}/files?per_page=100": [{"filename": name, "status": "modified"} for name in FILES],
         f"repos/{REPOSITORY}/contents/package.json?ref={REVISION}": content("4.0.5"),

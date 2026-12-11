@@ -59,7 +59,7 @@ These surfaces duplicate general procedures or target work outside the Kotlin-fi
 Git history preserves their source and provenance.
 
 The previous uv foundation already retired shell authoring and shell data-pipeline skills.
-Automation remains Python with uv, PEP 723, locks, strict Pyright, Ruff, and pytest.
+Automation remains Python with uv, PEP 723, locks, strict Pyrefly, Ruff, and pytest.
 The parent-shell adapter stays only for history that its child process cannot read.
 
 ## Consumer changes

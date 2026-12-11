@@ -20,9 +20,9 @@ ROOT = Path(__file__).resolve().parents[2]
 INJECTOR = ROOT / "source/hooks/inject-instruction-context.py"
 LOADER = ROOT / "source/hooks/pi/instruction-context.mjs"
 POLICY = "# Agent Conduct\n\nLead with the result.\n\n"
-NODE = shutil.which("node")
+NODE: str | None = shutil.which("node")
 
-pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js unavailable")
+pytestmark: pytest.MarkDecorator = pytest.mark.skipif(NODE is None, reason="Node.js unavailable")
 
 
 def python_context(plugin: Path, env: dict[str, str]) -> tuple[str, str | None]:

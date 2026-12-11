@@ -197,7 +197,7 @@ def test_every_recorded_lock_outside_the_trees_is_a_tool_written_capture() -> No
 
 class Repository:
     def __init__(self, root: Path) -> None:
-        self.root = root
+        self.root: Path = root
 
     def git(self, *arguments: str) -> str:
         result = subprocess.run(

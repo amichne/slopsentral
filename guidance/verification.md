@@ -41,7 +41,7 @@ The `marketplaces` artifact replays the publication that the last `Source-Commit
 
 ## Python
 
-Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyright, and pytest under the exact
+Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyrefly with full type coverage, and pytest under the exact
 uv pin. The `python-tooling` skill owns PEP 723, adjacent locks, and portable
 execution.
 

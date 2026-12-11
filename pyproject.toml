@@ -7,11 +7,11 @@ dependencies = []
 [dependency-groups]
 dev = [
     "ruff==0.14.0",
-    "pyright[nodejs]==1.1.407",
     "pyrefly==1.5.3",
     "pytest==8.4.2",
     "pytest-cov==7.0.0",
     "pyyaml==6.0.3",
+    "types-pyyaml==6.0.12.20261206",
     "jsonschema==4.26.0",
     "types-jsonschema==4.26.0.20261006",
     "markdown-it-py==4.0.0",
@@ -22,17 +22,27 @@ refactor = ["libcst==1.8.5"]
 [tool.uv]
 package = false
 
-[tool.pyright]
-extraPaths = ["source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts"]
-pythonVersion = "3.12"
-typeCheckingMode = "strict"
-include = ["tools/project_marketplaces.py", "tools/projection/*.py", "tools/xchg_ir.py", "tools/xchg_project.py", "tools/xchg_shadow.py", "source/hooks/generated-edit-guard.py", "tools/toolchain.py", "tools/session_audit.py", "tools/audit_history.py", "source/skills/code-knowledge-base/scripts/knowledge_ledger.py", "tools/slopsentral.py", "tools/qualify_apm.py", "tools/prose.py", "tools/routing_bench.py", "tools/release_version.py", "tools/package_pi.py", "tools/pi_candidate.py", "tools/setup_assets.py", "tools/release_assets.py", "tools/python_checks","tools/check.py", "tools/setup.py", "tools/ci.py", "tools/generated.py", "tools/publish.py", "tools/verify_marketplaces.py", "tools/install_skill.py", "tools/compile_kotlin_concepts.py", "source/skills/python-tooling", "source/hooks/gradle-check-green.py", "source/hooks/gradle-wrapper-integrity.py", "source/hooks/source-graph-valid.py", "source/skills/kotlin-gradle-validation/scripts/run_gradle_task.py", "source/skills/kotlin-gradle-validation/scripts/gradle_repository.py", "source/skills/controlled-technical-writing/scripts/install_vale.py", "source/skills/controlled-technical-writing/scripts/glossary_json.py", "source/skills/controlled-technical-writing/scripts/tests/test_glossary_json.py", "source/skills/controlled-technical-writing/scripts/tests/test_vale_setup.py", "source/skills/github-ci-operations/scripts/artifact_retry.py", "source/skills/github-ci-operations/scripts/tests/test_artifact_retry.py", "source/skills/github-ci-operations/scripts/tests/test_attempt_signals.py", "source/skills/gradle-performance-engineering/scripts/cacheability.py"]
-exclude = ["**/fixtures", "**/.venv"]
-reportMatchNotExhaustive = "error"
-reportUnnecessaryTypeIgnoreComment = "error"
-reportImplicitOverride = "error"
-reportUnusedCallResult = "error"
-reportPrivateUsage = "error"
+[tool.pyrefly]
+project-includes = ["tools/project_marketplaces.py", "tools/projection/*.py", "tools/xchg_ir.py", "tools/xchg_project.py", "tools/xchg_shadow.py", "source/hooks/generated-edit-guard.py", "tools/toolchain.py", "tools/session_audit.py", "tools/audit_history.py", "source/skills/code-knowledge-base/scripts/knowledge_ledger.py", "tools/slopsentral.py", "tools/qualify_apm.py", "tools/prose.py", "tools/routing_bench.py", "tools/release_version.py", "tools/package_pi.py", "tools/pi_candidate.py", "tools/setup_assets.py", "tools/release_assets.py", "tools/python_checks", "tools/check.py", "tools/setup.py", "tools/ci.py", "tools/generated.py", "tools/publish.py", "tools/verify_marketplaces.py", "tools/install_skill.py", "tools/compile_kotlin_concepts.py", "source/skills/python-tooling", "source/hooks/gradle-check-green.py", "source/hooks/gradle-wrapper-integrity.py", "source/hooks/source-graph-valid.py", "source/skills/kotlin-gradle-validation/scripts/run_gradle_task.py", "source/skills/kotlin-gradle-validation/scripts/gradle_repository.py", "source/skills/controlled-technical-writing/scripts/install_vale.py", "source/skills/controlled-technical-writing/scripts/glossary_json.py", "source/skills/controlled-technical-writing/scripts/tests/test_glossary_json.py", "source/skills/controlled-technical-writing/scripts/tests/test_vale_setup.py", "source/skills/github-ci-operations/scripts/artifact_retry.py", "source/skills/github-ci-operations/scripts/tests/test_artifact_retry.py", "source/skills/github-ci-operations/scripts/tests/test_attempt_signals.py", "source/skills/gradle-performance-engineering/scripts/cacheability.py"]
+project-excludes = ["**/fixtures", "**/.venv"]
+search-path = [".", "tools", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts"]
+python-version = "3.12"
+preset = "strict"
+enabled-ignores = []
+infer-with-first-use = false
+check-unannotated-defs = true
+infer-return-types = "never"
+ignore-errors-in-generated-code = false
+
+[tool.pyrefly.errors]
+non-exhaustive-match = "error"
+unknown-argument-type = "error"
+unknown-attribute-type = "error"
+unknown-from-error = "error"
+unknown-return-type = "error"
+unknown-variable-type = "error"
+partially-unknown-type = "error"
+unused-call-result = "error"
 
 [tool.ruff]
 target-version = "py312"

@@ -322,8 +322,9 @@ def add_content_instruction(root: Path, name: str, text: str) -> None:
         }
     )
     _ = (root / "profile-inventory.json").write_text(json.dumps(inventory))
+    instructions: list[dict[str, str]] = inventory["instructions"]
     _ = (root / "AGENTS.md").write_text(
-        "\n".join((root / item["path"]).read_text() for item in inventory["instructions"])
+        "\n".join((root / item["path"]).read_text() for item in instructions)
     )
 
 

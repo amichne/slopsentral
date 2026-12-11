@@ -363,8 +363,8 @@ class Emitter:
     def __init__(self, harness: str, model: dict[str, object]) -> None:
         if harness not in HOSTS:
             raise ModelError(harness)
-        self.harness = harness
-        self.model = model
+        self.harness: str = harness
+        self.model: dict[str, object] = model
         self.generated: dict[str, bytes] = {}
 
     def policy(self, plugin: str, path: str, data: bytes) -> JsonObject:

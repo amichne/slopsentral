@@ -12,7 +12,7 @@ from itertools import islice
 from typing import TYPE_CHECKING, Literal, TypeGuard
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Generator, Iterable, Iterator
     from pathlib import Path
 
 
@@ -90,7 +90,7 @@ def select(data: Record, **names: str) -> Record:
 
 
 @contextmanager
-def log_lines(path: Path) -> Iterator[Iterable[str]]:
+def log_lines(path: Path) -> Generator[Iterable[str], None, None]:
     if path.suffix != ".zst":
         with path.open(encoding="utf-8") as stream:
             yield stream
@@ -559,7 +559,7 @@ def summary(history: History, events: tuple[Event, ...]) -> Record:
         "source": history.source,
         "sessionId": history.identity,
         "incompleteLine": history.incomplete_line,
-        "counts": dict(Counter(event.kind for event in events)),
+        "counts": dict[str, Json](Counter[str](event.kind for event in events)),
         "tools": {
             name: {state: counts[state] for state in ("calls", "ok", "error", "unknown", "missing")}
             for name, counts in sorted(tools.items())

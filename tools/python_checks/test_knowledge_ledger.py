@@ -377,7 +377,7 @@ def test_comments_escapes_and_fragments(repo: Path, capsys: pytest.CaptureFixtur
 # Lines
 
 
-LINES = "".join(f"a{number}\n" for number in range(1, 11))
+LINES: str = "".join(f"a{number}\n" for number in range(1, 11))
 
 
 def lines_claim(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

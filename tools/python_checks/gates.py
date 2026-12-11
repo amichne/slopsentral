@@ -67,6 +67,11 @@ def plan() -> tuple[Command, ...]:
     return (
         Command(Stage.FORMAT, "uv", ("run", "--locked", "ruff", "format", "--check", ".")),
         Command(Stage.LINT, "uv", ("run", "--locked", "ruff", "check", ".")),
-        Command(Stage.TYPES, "uv", ("run", "--locked", "pyright")),
+        Command(Stage.TYPES, "uv", ("run", "--locked", "pyrefly", "check")),
+        Command(
+            Stage.TYPES,
+            "uv",
+            ("run", "--locked", "pyrefly", "coverage", "check", "--strict", "--fail-under", "100"),
+        ),
         Command(Stage.TESTS, "uv", ("run", "--locked", "pytest")),
     )

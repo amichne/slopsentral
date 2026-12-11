@@ -100,7 +100,7 @@ def test_schema_rejects_incomplete_or_unknown_shape(tmp_path: Path, damage: str)
     elif damage == "type":
         data["type"] = "FREEFORM"
     elif damage == "empty-source":
-        entry["usage"] = []
+        entry["usage"] = list[str]()
     elif damage == "invalid-date":
         usages: list[dict[str, object]] = json.loads(json.dumps(entry["usage"]))
         usages[0]["examined"] = "2026-99-99"
@@ -142,7 +142,7 @@ def test_semantic_rejection_keeps_distinct_concepts_distinct(tmp_path: Path, dam
         first["related"] = ["missing-concept"]
         expected = FailureCode.REFERENCE
     else:
-        data["scope"] = {"root": ".", "include": ["../*.md"], "exclude": []}
+        data["scope"] = {"root": ".", "include": ["../*.md"], "exclude": list[str]()}
         expected = FailureCode.SCOPE
     result = load_glossary(write_fixture(tmp_path, data))
     assert isinstance(result, Rejected)
