@@ -25,6 +25,15 @@ That file is `$SLOPSENTRAL_USER_INSTRUCTIONS`, otherwise
 `~/.config/slopsentral/instructions.md`. A missing file adds nothing.
 A file larger than 8 KiB, or not UTF-8, is skipped with a visible warning.
 
+The whole context is one string of at most 10,000 characters.
+That is the smallest documented cap among the hosts that receive it:
+Claude Code shows only a 2,000-character preview of a longer string.
+A user file that would cross the cap is skipped whole, and the warning
+names `CONTEXT_OVER_LIMIT`. The text is never truncated.
+[The delivery test](https://github.com/amichne/slopsentral/blob/main/tools/tests/instruction-delivery.test.mjs) runs the hook
+with a 2,500-character personal file and checks each host's documented cap.
+Token cost is a review choice: the test sets no other size budget.
+
 Claude Code and Codex run the [context helper](https://github.com/amichne/slopsentral/blob/main/source/hooks/inject-instruction-context.py) at `SessionStart`.
 Pi and Amp load the same text in process through
 [the shared loader](https://github.com/amichne/slopsentral/blob/main/source/hooks/pi/instruction-context.mjs). A projected
