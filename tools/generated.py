@@ -89,7 +89,8 @@ class Artifact(StrEnum):
 class Generator:
     sources: tuple[str, ...]  # what a person edits to change the outputs
     tools: tuple[str, ...]  # host executables outside the pinned toolchain
-    prepare: tuple[Command, ...]  # runs before the outputs are removed and the tree is stamped
+    # Readies the disposable worktree before its outputs are removed; `--write` skips it.
+    prepare: tuple[Command, ...]
     write: tuple[Command, ...]
     note: str = ""
 
@@ -323,8 +324,10 @@ def replay(tree: Path, executor: Executor) -> Written | CommandFailed | NoPublic
         if isinstance(added, GitFailed):
             return added
         try:
+            # The toolchain keeps an inherited `PKL_BIN`; unset it so the commit's own pin applies.
             projectors = tuple(
                 (
+                    *("env", "-u", "PKL_BIN"),
                     *TOOLCHAIN,
                     *("python3", "tools/project_marketplaces.py", "--source", "."),
                     *("--harness", harness, "--out", str(projections / harness)),
@@ -579,7 +582,8 @@ def run_writes(
     for artifact in selected:
         chosen = generator(artifact)
         outcome: Outcome = missing(artifact.value, chosen) or Written(artifact.value)
-        for command in (*chosen.prepare, *chosen.write) if isinstance(outcome, Written) else ():
+        # `prepare` readies a disposable worktree; the checkout keeps its own environment.
+        for command in chosen.write if isinstance(outcome, Written) else ():
             if code := executor(command, cwd=root):
                 outcome = CommandFailed(artifact.value, command, code)
                 break

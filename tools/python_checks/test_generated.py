@@ -94,6 +94,19 @@ def test_every_inconsistent_attribute_is_a_named_violation() -> None:
     assert found.outputs["docs"] == frozenset()
 
 
+def test_writing_in_place_runs_only_the_write_commands(tmp_path: Path) -> None:
+    ran: list[tuple[tuple[str, ...], Path]] = []
+
+    def record(command: tuple[str, ...], *, cwd: Path) -> int:
+        ran.append((command, cwd))
+        return 0
+
+    assert main(["--write", "catalogs", "xchg-shadow"], root=tmp_path, executor=record) == 0
+    expected = (*generator(Artifact.CATALOGS).write, *generator(Artifact.XCHG_SHADOW).write)
+    assert ran == [(command, tmp_path) for command in expected]
+    assert not any("npm" in command for command, _ in ran)
+
+
 def test_an_unknown_artifact_name_is_rejected_on_the_command_line() -> None:
     with pytest.raises(SystemExit) as raised:
         _ = main(["--write", "project_marketplaces"])
