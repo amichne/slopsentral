@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "e5852612ca400cd10ecc7093fe83c5254d57f76d",
-    "generatedAt": "2026-12-11T07:13:56Z"
+    "sourceDigest": "5b8791a46366b617e4081585fffd04b10f723cec",
+    "generatedAt": "2026-12-11T02:37:10-05:00"
   },
   "plugins": [
     {
@@ -368,8 +368,8 @@
         "skills/code-knowledge-base/scripts/code_kb.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/code-knowledge-base/scripts/documentation.py": "sha256:41acd097480468359d4bab1db2ccfae6628216bec08aa023e23cb3ce79b37e41",
         "skills/code-knowledge-base/scripts/documentation.py.lock": "sha256:d1472dd3869f8c267db72905e4cb62f0415cfe6a779c195e5439c8b3a1c2f791",
-        "skills/code-knowledge-base/scripts/knowledge_ledger.py": "sha256:a01f9d79c20f3c4f232df1110d51394a6a105dc9f1b530ae0fee741d3d9a742b",
-        "skills/code-knowledge-base/scripts/knowledge_ledger.py.lock": "sha256:d1472dd3869f8c267db72905e4cb62f0415cfe6a779c195e5439c8b3a1c2f791",
+        "skills/code-knowledge-base/scripts/knowledge_ledger.py": "sha256:f9b4f37bda8432fdaf9a1ba9d832ee2cac2d1e6842bb0a0964932e9ba3f03976",
+        "skills/code-knowledge-base/scripts/knowledge_ledger.py.lock": "sha256:3b2b42f7066d4a710698ce8128a17f7af8c5975d8e10e7feb22ca5a96d9c806a",
         "skills/code-knowledge-base/scripts/knowledge_overlay.py": "sha256:0dcc31df53bd20f135867f52f55bd97ee468c7fec320392fc78e37c74c8b178f",
         "skills/code-knowledge-base/scripts/okf_common.py": "sha256:4fa1ca6876855f432449cb1ca2e45838e0e732a29d905dfc052b5f428c30d62f",
         "skills/code-knowledge-base/scripts/tests/conftest.py": "sha256:7c0b342bdb91360fccbbee120897a13b6156777aed9ff83d0329166bdc39af5a",
