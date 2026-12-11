@@ -12,11 +12,15 @@
 # `knowledge.lock`, and the projection fixture is a historical projector run.
 *.lock linguist-generated generator=recorded
 /package-lock.json linguist-generated generator=recorded
+/docs/tooling/package-lock.json linguist-generated generator=recorded
 /tools/tests/fixtures/projection-v1/** linguist-generated generator=recorded
 
 # catalogs
 /source/CATALOG.md linguist-generated generator=catalogs
 /source/INSTALLATION.md linguist-generated generator=catalogs
+
+# docs-site: Mintlify publishes this tree from `main`; `slopsentral-site sync` writes it.
+/docs/public/** linguist-generated generator=docs-site
 
 # glossary
 /docs/GLOSSARY.md linguist-generated generator=glossary

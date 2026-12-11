@@ -44,6 +44,8 @@ class Task(StrEnum):
     VALIDATE = "validate"
     KOTLIN = "kotlin"
     PKL = "pkl"
+    DOCS = "docs"
+    SITE_LINKS = "site-links"
 
 
 class SetupFailure(StrEnum):
@@ -238,6 +240,29 @@ def pkl_fixture(temporary: Path, registry_port: int) -> int:
     )
 
 
+def documentation(task: Task) -> int:
+    """Examine `docs/public` with the `mint` that `docs/tooling`'s lockfile pins.
+
+    `docs` reads only local files: the rules and strict build of `validate`, then local links,
+    anchors, and redirects. `site-links` probes external links, so it runs only on schedule or
+    on request.
+    """
+    mint = str(ROOT / "docs/tooling/node_modules/.bin/mint")
+    operations = (
+        ((mint, "broken-links", "--check-external"),)
+        if task is Task.SITE_LINKS
+        else (
+            (mint, "validate"),
+            (mint, "broken-links", "--check-anchors", "--check-redirects"),
+        )
+    )
+    return commands(
+        operations,
+        env={**os.environ, "MINTLIFY_TELEMETRY_DISABLED": "1"},
+        cwd=ROOT / "docs/public",
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("task", type=Task, choices=list(Task))
@@ -245,6 +270,8 @@ def main() -> int:
     temporary = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "slopsentral-ci"
     temporary.mkdir(exist_ok=True)
     match task:
+        case Task.DOCS | Task.SITE_LINKS:
+            return documentation(task)
         case Task.NATIVE:
             return native(temporary)
         case Task.KOTLIN:

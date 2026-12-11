@@ -63,5 +63,5 @@ distinct.
 
 ## Owner-specific checks
 
-The routed owner lists any focused checks for installation, Pi, releases, and
-global instructions. Run those in addition to the sections above.
+The routed owner lists any focused checks for installation, Pi, releases, the
+site, and global instructions. Run those in addition to the sections above.

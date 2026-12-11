@@ -80,6 +80,7 @@ PUBLISHED: tuple[tuple[str, str], ...] = (
 
 class Artifact(StrEnum):
     CATALOGS = "catalogs"
+    DOCS_SITE = "docs-site"
     GLOSSARY = "glossary"
     MARKETPLACES = "marketplaces"
     XCHG_SHADOW = "xchg-shadow"
@@ -103,6 +104,20 @@ def generator(artifact: Artifact) -> Generator:
                 ("node", "npm"),
                 (NODE_PACKAGES,),
                 ((*TOOLCHAIN, "node", "tools/catalog.mjs", "--write"),),
+            )
+        case Artifact.DOCS_SITE:
+            # Mintlify publishes `docs/public` from `main`; the projector judges cited claims.
+            return Generator(
+                ("docs/site.json", "docs/site", "tools/public_docs.py"),
+                (),
+                (),
+                (
+                    (
+                        *TOOLCHAIN,
+                        *("uv", "run", "--locked", "--script", "tools/public_docs.py", "sync"),
+                    ),
+                ),
+                "Edit a page that `docs/site.json` maps, or the claims it cites, never `docs/public`.",
             )
         case Artifact.GLOSSARY:
             return Generator(

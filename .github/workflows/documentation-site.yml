@@ -1,0 +1,60 @@
+name: Documentation site
+
+# Scheduled and on request only: both jobs use the network, so neither is a main-workflow
+# check. Validate Source examines the site input offline on every pull request.
+on:
+  schedule:
+    - cron: "23 16 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentation-site
+  cancel-in-progress: true
+
+env:
+  MINTLIFY_TELEMETRY_DISABLED: '1'
+
+jobs:
+  external:
+    name: Probe external site links
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.21.0'
+      - name: Install the pinned Mintlify CLI
+        run: npm ci --ignore-scripts --prefix docs/tooling
+      - name: Probe every external link on the projected pages, including evidence links
+        run: uv run --locked tools/ci.py site-links
+
+  live:
+    name: Examine live documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Compare each published page with the projection of this commit
+        env:
+          SLOPSENTRAL_SITE_EXPECTED_COMMIT: ${{ github.sha }}
+        run: >-
+          uv run --locked --script tools/public_docs.py live --timeout 900
+          > "$RUNNER_TEMP/documentation-live.json"
+      - name: Keep the content receipt even after failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: documentation-live-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/documentation-live.json
+          if-no-files-found: error
+          retention-days: 30
