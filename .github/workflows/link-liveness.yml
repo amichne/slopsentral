@@ -1,0 +1,35 @@
+name: Link liveness
+
+# External links can rot without any change here, so a schedule checks them.
+# Internal links stay in `slopsentral-knowledge check`, which runs offline on every PR.
+on:
+  schedule:
+    - cron: "41 17 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-liveness
+  cancel-in-progress: true
+
+jobs:
+  links:
+    name: Probe external links
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Probe external links in authored Markdown
+        run: slopsentral-knowledge links --external --json > "$RUNNER_TEMP/link-liveness.json"
+      - name: Save the liveness report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: link-liveness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/link-liveness.json
+          if-no-files-found: error
