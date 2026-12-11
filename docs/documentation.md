@@ -7,7 +7,7 @@ The [claim ledger command](../source/skills/code-knowledge-base/scripts/knowledg
 ## Choose the owner
 
 Give each fact one home: one sentence in the guide or `AGENTS.md` that owns its surface.
-Other documents link to that section instead of restating the fact.
+Other documents cite the claim by reference instead of restating the fact.
 Source code, tests, manifests, schemas, and workflow definitions are the authorities.
 Generated provider trees and installed caches are consumers.
 The [glossary](GLOSSARY.md) supplies provisional definitions from `glossary.json`; reuse it instead of creating a second glossary.
@@ -17,8 +17,8 @@ No documentation command installs a plugin, publishes a release, or merges a cha
 
 ## Declare a claim
 
-A claim is one sentence that appears verbatim in one host section.
-Matching ignores whitespace differences but keeps Markdown syntax, such as backticks and link targets.
+A claim is one sentence that its host section states verbatim or cites by reference.
+Verbatim matching ignores whitespace differences but keeps Markdown syntax, such as backticks and link targets.
 Declare it in the `AGENTS.claims` file next to its host, or in the root [ledger](../AGENTS.claims):
 
 ```text
@@ -38,6 +38,21 @@ It reads Python (`.py`), TypeScript (`.ts`, `.mts`), JavaScript (`.mjs`, `.js`),
 A missing name is `BROKEN` as missing, a repeated top-level name as ambiguous, and any other file type as unsupported.
 Every host must be reachable by Markdown links from the root `AGENTS.md`.
 
+## Cite a claim
+
+A claim reference is a link to the declaring ledger with the claim ID as its fragment.
+Write it relative to the page, such as `[the version owner](../AGENTS.claims#version-owner)`.
+A reference in the host section binds a paraphrase of the claim.
+A reference in any other section is a mention, and the claim's state applies to it.
+An unknown ledger or ID stops `check` with `UNKNOWN_SIDECAR` or `UNKNOWN_CLAIM`.
+A link to a ledger without an ID is an ordinary link.
+
+The bound passage is the smallest paragraph, list item, or table row that holds the reference.
+`knowledge.lock` records a digest of each bound passage and of the claim statement at review.
+A verbatim host needs no such record.
+Never also link the claim's evidence from that passage: `check` reports `DUPLICATE_REFERENCE`.
+A renderer gets the evidence from the ledger through the script's `project` function.
+
 ## Check and confirm
 
 ```sh
@@ -46,24 +61,41 @@ python3 tools/toolchain.py run -- slopsentral-knowledge impact tools/python_chec
 python3 tools/toolchain.py run -- slopsentral-knowledge confirm python-gate
 ```
 
-`check` exits nonzero when a claim is not `VALID`, a local link or anchor is missing, or a host is unreachable.
+`check` exits nonzero when a claim or mention is not `VALID`, a passage repeats evidence, a local link or anchor is missing, or a host is unreachable.
+It uses no network and gives the same result for the same tree.
 It skips links in trees that `.gitattributes` marks `linguist-generated` or `-knowledge-links`.
 CI runs `check` in the Validate Source workflow.
-Before you change a file, run `impact` on it to list the claims that pin or require it.
+Before you change a file, run `impact` on it to list the claims that pin, require, host, or reference it.
 
 | State | Meaning | Action |
 | --- | --- | --- |
-| `VALID` | Every edge holds. | None. |
-| `DETACHED` | The sentence is no longer in its host section. | Update the ledger statement to match the edited sentence, or retract the claim. |
+| `VALID` | Every edge and reviewed passage holds. | None. |
+| `DETACHED` | The host section has neither the sentence nor a reference, or a reviewed mention lost its reference. | Update the ledger statement, restore the reference, or confirm the removal. |
 | `BROKEN` | An anchor is missing, ambiguous, or unsupported. | Rebind the anchor or retract the claim. |
-| `STALE` | Pinned content differs from `knowledge.lock`. | Re-read the evidence, then fix the sentence or confirm the claim. |
-| `SUSPECT` | A `depends-on` claim is not valid. | Fix that root claim. `why ID` shows the chain. |
+| `STALE` | Pinned content differs from `knowledge.lock`, or a referencing passage needs review: `passage changed`, `statement changed`, or `not yet reviewed`. | Re-read the evidence and the passage, then fix the text or confirm the claim. |
+| `SUSPECT` | A `depends-on` claim, or the claim that a mention cites, is not valid. | Fix that root claim. `why ID` shows the chain. |
 
 Only `confirm` writes `knowledge.lock`.
-Run it in the same change, after you re-read the evidence and the host sentence.
+Run it in the same change, after you re-read the evidence, the host sentence, and each referencing passage.
+`confirm ID` records the claim's evidence and every passage that cites it.
+`confirm --mention PATH ID` records only the mentions on that page.
 Never confirm a claim only to silence a `STALE` result.
 Review the lock diff with the change.
-`retract ID` removes a claim and names the host sentence to delete.
+`retract ID` removes a claim and names the host sentence and the references to delete.
+
+## Probe external links on schedule
+
+`links --external` is not part of the main workflow, because its result depends on the network.
+The Link liveness workflow runs it weekly and on request, and keeps its JSON report:
+
+```sh
+python3 tools/toolchain.py run -- slopsentral-knowledge links --external --json
+```
+
+It probes each distinct http(s) link in authored Markdown with `HEAD`, then `GET`.
+Each link is `LIVE`, `MOVED` (a permanent redirect, with its target), `DEAD` (404 or 410), `RESTRICTED` (401, 403, 429, or another refusal), or `UNREACHABLE`.
+It fails on `DEAD`, or on `UNREACHABLE` after one retry. `RESTRICTED` means unknown, not dead.
+A private GitHub page reads as `DEAD`, because GitHub answers 404 without credentials.
 
 ## Examine prose and report evidence
 

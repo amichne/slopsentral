@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.server
 import json
+import shutil
 import socket
 import subprocess
 import sys
@@ -1285,6 +1286,119 @@ def test_impact_lists_pages_that_reference_a_claim(
     assert report["claims"] == [
         {"id": "gate", "relation": "references", "target": "docs/guide.md#later"}
     ]
+
+
+# The same rules on this repository's own claims: `release-patch-only` binds a paraphrase in
+# docs/releases.md, and docs/developers/contribute.md mentions `version-owner`.
+
+type Edit = tuple[str, str, str]
+
+REAL_SCENARIOS: dict[str, tuple[tuple[Edit, ...], tuple[str, ...]]] = {
+    "reworded passage": (
+        (
+            (
+                "docs/releases.md",
+                "Each Release Please version PR [",
+                "Every Release Please version PR [",
+            ),
+        ),
+        (
+            "STALE    release-patch-only  docs/releases.md#release-slopsentral",
+            "  reference docs/releases.md#release-slopsentral: passage changed",
+        ),
+    ),
+    "changed evidence": (
+        (("release-please-config.json", '"release-type": "node"', '"release-type": "simple"'),),
+        (
+            "STALE    version-owner  docs/releases.md#release-slopsentral",
+            "  pins key release-please-config.json#/release-type: CHANGED",
+            "SUSPECT  version-owner  mentioned in docs/developers/contribute.md#deliver-changes",
+            "  depends-on claim version-owner (STALE)",
+        ),
+    ),
+    "changed statement": (
+        (
+            (
+                "docs/releases.md",
+                "`package.json` owns that version.",
+                "`package.json` owns the product version.",
+            ),
+            (
+                "docs/AGENTS.claims",
+                "`package.json` owns that version.",
+                "`package.json` owns the product version.",
+            ),
+        ),
+        (
+            "VALID    version-owner  docs/releases.md#release-slopsentral",
+            "STALE    version-owner  mentioned in docs/developers/contribute.md#deliver-changes",
+            "  reference docs/developers/contribute.md#deliver-changes: statement changed",
+        ),
+    ),
+    "duplicate evidence link": (
+        (
+            (
+                "docs/developers/contribute.md",
+                "Release Please proposes synchronized version changes.",
+                "Release Please proposes synchronized version changes from "
+                "[its configuration](../../release-please-config.json).",
+            ),
+        ),
+        (
+            "DUPLICATE_REFERENCE version-owner  docs/developers/contribute.md:",
+            "../../release-please-config.json repeats the claim's evidence",
+        ),
+    ),
+}
+
+
+@pytest.fixture(scope="module")
+def checkout(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A copy of this repository's authored files, as Git lists them, in a fresh repository."""
+    target = tmp_path_factory.mktemp("checkout")
+    listed = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        capture_output=True,
+        check=True,
+    ).stdout.decode()
+    for name in filter(None, listed.split("\0")):
+        source = ROOT / name
+        if not source.is_file() and not source.is_symlink():
+            continue
+        (target / name).parent.mkdir(parents=True, exist_ok=True)
+        _ = shutil.copy2(source, target / name, follow_symlinks=False)
+    _ = subprocess.run(["git", "init", "--quiet", str(target)], check=True)
+    return target
+
+
+def check_text(root: Path, capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
+    status = ledger.main(["--repo", str(root), "check"])
+    return status, capsys.readouterr().out
+
+
+def test_this_repository_is_valid(checkout: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    status, output = check_text(checkout, capsys)
+    assert status == 0, output
+
+
+@pytest.mark.parametrize("scenario", sorted(REAL_SCENARIOS))
+def test_real_claims_report_each_freshness_cause(
+    checkout: Path, capsys: pytest.CaptureFixture[str], scenario: str
+) -> None:
+    edits, expected = REAL_SCENARIOS[scenario]
+    originals = {name: (checkout / name).read_text() for name, _, _ in edits}
+    try:
+        for name, old, new in edits:
+            text = (checkout / name).read_text()
+            assert text.count(old) == 1, f"{name} no longer holds {old!r}"
+            _ = (checkout / name).write_text(text.replace(old, new))
+        status, output = check_text(checkout, capsys)
+    finally:
+        for name, text in originals.items():
+            _ = (checkout / name).write_text(text)
+    assert status == 1
+    for line in expected:
+        assert line in output, output
 
 
 # Projection for a documentation site
