@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import type { GradingResult } from "promptfoo";
@@ -27,6 +28,9 @@ export interface Scenario {
   userInput: string;
   successChecklist: string[];
   verifierCommands?: string[];
+  // PLUGIN:SKILL entries the run needs provisioned, and those it must run without.
+  requires: string[];
+  absent?: string[];
 }
 
 export const readOnlyVerifier = "git diff --check";
@@ -45,6 +49,90 @@ export function verifierPlan(item: ExecutionCase): VerifierStep[] {
     command,
     timeoutMs: (timeoutSeconds[command] ?? defaultVerifierSeconds) * 1000,
   }));
+}
+
+interface PluginManifest {
+  skills: Set<string>;
+  deliveryCompanion?: string;
+}
+
+async function loadPlugins(directory: URL): Promise<Map<string, PluginManifest>> {
+  const plugins = new Map<string, PluginManifest>();
+  for (const entry of (await readdir(directory, { withFileTypes: true })).filter((entry) => entry.isDirectory())) {
+    const manifest = JSON.parse(await readFile(new URL(`${entry.name}/plugin.json`, directory), "utf8"));
+    const companion: unknown = manifest.metadata?.deliveryCompanion;
+    plugins.set(manifest.name, {
+      skills: new Set((manifest.skills ?? []).map((skill: { name: string }) => skill.name)),
+      ...(typeof companion === "string" ? { deliveryCompanion: companion } : {}),
+    });
+  }
+  return plugins;
+}
+
+const qualifiedSkill = /^([a-z0-9][a-z0-9-]*):([a-z0-9][a-z0-9-]*)$/u;
+
+// Resolve a scenario's skills against what the harness can provision: the target
+// plugin and, only when a required skill needs it, the target's delivery companion.
+function provisioning(
+  benchmark: Benchmark, scenario: Scenario, plugins: Map<string, PluginManifest>,
+): { plugins: string[] } | { errors: string[] } {
+  const errors: string[] = [];
+  const target = benchmark.targetName;
+  const companion = plugins.get(target)?.deliveryCompanion;
+  const owner = (entry: string, field: string): string | undefined => {
+    const [, plugin = "", skill = ""] = qualifiedSkill.exec(entry) ?? [];
+    if (!plugins.get(plugin)?.skills.has(skill)) {
+      errors.push(`${scenario.id}: ${field} ${entry} names no skill in the marketplace`);
+      return undefined;
+    }
+    return plugin;
+  };
+  const provisioned = [target];
+  for (const entry of scenario.requires) {
+    const plugin = owner(entry, "requires");
+    if (plugin === undefined || provisioned.includes(plugin)) continue;
+    if (plugin === companion) provisioned.push(plugin);
+    else errors.push(`${scenario.id}: requires ${entry} cannot be provisioned with ${target}`);
+  }
+  for (const entry of scenario.absent ?? []) {
+    const plugin = owner(entry, "absent");
+    if (plugin !== undefined && provisioned.includes(plugin)) {
+      errors.push(`${scenario.id}: absent ${entry} is provisioned with ${provisioned.join(", ")}`);
+    }
+  }
+  const expected = scenario.expectedPrimitive;
+  const declared = [...scenario.requires, ...(scenario.absent ?? [])];
+  if (expected.type === "SKILL" && !declared.some((entry) => entry.endsWith(`:${expected.name}`))) {
+    errors.push(`${scenario.id}: expected skill ${expected.name} must appear in requires or absent`);
+  }
+  return errors.length > 0 ? { errors } : { plugins: provisioned };
+}
+
+// Check the bundles the harness provisioned, laid out as ROOT/PLUGIN/skills/SKILL/SKILL.md,
+// before any model starts.
+export async function provisioningErrors(item: ExecutionCase, root: string): Promise<string[]> {
+  const present = async (plugin: string, skill: string) => {
+    try {
+      return (await stat(join(root, plugin, "skills", skill, "SKILL.md"))).isFile();
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") return false;
+      throw error;
+    }
+  };
+  const errors: string[] = [];
+  for (const entry of item.scenario.requires) {
+    const [plugin = "", skill = ""] = entry.split(":");
+    if (!item.plugins.includes(plugin) || !(await present(plugin, skill))) {
+      errors.push(`${entry} is not in the provisioned bundles`);
+    }
+  }
+  for (const entry of item.scenario.absent ?? []) {
+    const skill = entry.split(":")[1] ?? "";
+    for (const plugin of item.plugins) {
+      if (await present(plugin, skill)) errors.push(`${entry} must be absent but ${plugin} provides it`);
+    }
+  }
+  return errors;
 }
 
 function verifierScopeErrors(benchmark: Benchmark): string[] {
@@ -68,6 +156,8 @@ export interface ExecutionCase {
   sha256: string;
   benchmark: Benchmark;
   scenario: Scenario;
+  // The target, then its delivery companion when a required skill needs it.
+  plugins: string[];
 }
 
 export interface Fixture {
@@ -112,7 +202,9 @@ const validateFixtures = ajv.compile<Fixture[]>({
 
 export async function loadExecutionCases(
   directory: URL = new URL("../../source/evals/promptfoo/execution/", import.meta.url),
+  pluginDirectory: URL = new URL("../../source/plugins/", import.meta.url),
 ): Promise<ExecutionCase[]> {
+  const plugins = await loadPlugins(pluginDirectory);
   const schema = JSON.parse(await readFile(new URL("../../source/schemas/evals/plugin-eval-benchmark.schema.json", import.meta.url), "utf8"));
   const validate = new Ajv2020({ strict: true }).compile<Benchmark>(schema);
   const cases: ExecutionCase[] = [];
@@ -125,7 +217,12 @@ export async function loadExecutionCases(
     for (const scenario of benchmark.scenarios) {
       const id = `${benchmark.targetName}/${scenario.id}`;
       if (cases.some((item) => item.id === id)) throw new Error(`Duplicate execution case: ${id}`);
-      cases.push({ id, path: `source/evals/promptfoo/execution/${name}`, sha256: digest(bytes), benchmark, scenario });
+      const provisioned = provisioning(benchmark, scenario, plugins);
+      if ("errors" in provisioned) throw new Error(`${name}: ${provisioned.errors.join("; ")}`);
+      cases.push({
+        id, path: `source/evals/promptfoo/execution/${name}`, sha256: digest(bytes), benchmark, scenario,
+        plugins: provisioned.plugins,
+      });
     }
   }
   return cases;

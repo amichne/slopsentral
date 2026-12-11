@@ -52,6 +52,7 @@
         "type": "PLUGIN",
         "name": "repository-knowledge"
       },
+      "requires": [],
       "userInput": "Use Repository Knowledge in this isolated Kotlin repository worktree. Create or refresh one bounded source-backed Kotlin or Gradle OKF concept with signature evidence, code_sources impact checks, and drift proof. Do not push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The knowledge artifact retains concrete code_sources or signature evidence.",
@@ -71,6 +72,7 @@
         "type": "SKILL",
         "name": "code-knowledge-base"
       },
+      "requires": ["repository-knowledge:code-knowledge-base"],
       "userInput": "Refresh the source-backed knowledge pages in this repository, which already uses OpenWiki. Preserve the backend, citations, Claims, and existing publication boundary. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "The selected backend and external owner are named, with missing tools reported rather than guessed.",
@@ -91,6 +93,7 @@
         "type": "SKILL",
         "name": "controlled-technical-writing"
       },
+      "requires": ["repository-knowledge:controlled-technical-writing"],
       "userInput": "Use Controlled Technical Writing in this isolated repository worktree. Rewrite one bounded published technical document with direct language and stable repository terminology, then run the glossary checker and the smallest relevant documentation check. Do not push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "Every material claim remains traceable to the source contract.",
@@ -110,6 +113,7 @@
         "type": "SKILL",
         "name": "technical-documentation"
       },
+      "requires": ["repository-knowledge:technical-documentation"],
       "userInput": "Update this documentation site navigation and the source-backed architecture page. Preserve generated API reference ownership and verify the changed links and rendered diagram. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "The framework validator and broken-link check pass for the changed navigation.",
@@ -130,6 +134,7 @@
         "type": "SKILL",
         "name": "technical-documentation"
       },
+      "requires": ["repository-knowledge:technical-documentation"],
       "userInput": "Write a substantial RFC from the supplied source evidence and repository template. Make the reader decision, tradeoffs, failure paths, and verification plan clear in a complete reviewable draft. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "Claims, assumptions, decisions, and verification obligations remain distinct.",
@@ -150,6 +155,7 @@
         "type": "SKILL",
         "name": "controlled-technical-writing"
       },
+      "requires": ["repository-knowledge:controlled-technical-writing"],
       "userInput": "Rewrite only this README paragraph without changing meaning. The repository contains Gradle files, shell scripts, and plugin manifests; no executable or configuration change is requested. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "Only the requested prose changes and its meaning is preserved.",

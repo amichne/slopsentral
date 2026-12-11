@@ -93,6 +93,8 @@ const pluginEvalScenarioKeys = new Set([
   "userInput",
   "successChecklist",
   "verifierCommands",
+  "requires",
+  "absent",
 ]);
 const pluginEvalPrimitiveKeys = new Set(["type", "name"]);
 
@@ -888,6 +890,7 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
     if (benchmarkPrimitiveBelongsToPlugin(payload.targetName, scenario.expectedPrimitive)) {
       targetCovered = true;
     }
+    validateScenarioSkills(owner, payload.targetName, scenario);
     for (const caseId of scenario.routingCaseIds ?? []) {
       const routingCase = routingCases.get(caseId);
       if (!routingCase) {
@@ -990,6 +993,54 @@ function validatePluginEvalVerifierCommands(owner, commands) {
     if (!pluginEvalLocalVerifierPrefixes.some((prefix) => command.startsWith(prefix))) {
       fail(`${owner}[${index}]: verifier must use an approved repository-local command`);
     }
+  }
+}
+
+// The harness provisions the target plugin and, only when a required skill needs
+// it, the target's delivery companion. Every other plugin is absent from the run.
+function validateScenarioSkills(owner, targetName, scenario) {
+  const companion = pluginManifests.get(targetName)?.metadata?.deliveryCompanion;
+  const resolve = (field, index, entry) => {
+    const match = typeof entry === "string" ? entry.match(/^([a-z0-9][a-z0-9-]*):([a-z0-9][a-z0-9-]*)$/u) : null;
+    if (!match) {
+      fail(`${owner}: ${field}[${index}] must be PLUGIN:SKILL`);
+      return undefined;
+    }
+    if (!(skillOwners.get(match[2]) ?? []).includes(match[1])) {
+      fail(`${owner}: ${field}[${index}] ${entry} names no skill in the marketplace`);
+      return undefined;
+    }
+    return match[1];
+  };
+  if (!Array.isArray(scenario.requires)) {
+    fail(`${owner}: requires must be an array of PLUGIN:SKILL entries`);
+    return;
+  }
+  const provisioned = [targetName];
+  for (const [index, entry] of scenario.requires.entries()) {
+    const plugin = resolve("requires", index, entry);
+    if (plugin === undefined || provisioned.includes(plugin)) continue;
+    if (plugin === companion) provisioned.push(plugin);
+    else fail(`${owner}: requires[${index}] ${entry} cannot be provisioned with ${targetName}`);
+  }
+  if (new Set(scenario.requires).size !== scenario.requires.length) fail(`${owner}: requires has duplicates`);
+  const absent = scenario.absent ?? [];
+  if (scenario.absent !== undefined && (!Array.isArray(absent) || absent.length === 0)) {
+    fail(`${owner}: absent must be a non-empty array of PLUGIN:SKILL entries`);
+    return;
+  }
+  for (const [index, entry] of absent.entries()) {
+    const plugin = resolve("absent", index, entry);
+    if (plugin !== undefined && provisioned.includes(plugin)) {
+      fail(`${owner}: absent[${index}] ${entry} is provisioned with ${provisioned.join(", ")}`);
+    }
+  }
+  const expected = scenario.expectedPrimitive;
+  if (
+    expected?.type === "SKILL" &&
+    ![...scenario.requires, ...absent].some((entry) => typeof entry === "string" && entry.endsWith(`:${expected.name}`))
+  ) {
+    fail(`${owner}: expected skill ${expected.name} must appear in requires or absent`);
   }
 }
 

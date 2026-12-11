@@ -352,6 +352,13 @@ The clone has no `origin` remote. Agent staging cannot change the operator's ind
 Setup creates a fresh Codex projection and installs its native plugin.
 Run it through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl 0.32.0.
 
+Each scenario lists the skills it needs in `requires`, as `PLUGIN:SKILL` entries.
+Setup installs the target plugin, plus the target's `deliveryCompanion` only when a required skill belongs to that companion.
+A required skill that neither plugin provides rejects the catalog before any case runs.
+A scenario that tests a missing companion lists that skill in `absent` instead.
+An expected skill appears in `requires` or `absent`.
+Before the model starts, setup checks the provisioned bundles; a missing required skill or a present absent skill is `BLOCKED_SETUP`.
+
 ### Compare the same fixtures in Amp and Codex
 
 Create four disposable fixtures for test selection, CI diagnosis, and performance

@@ -36,7 +36,7 @@
     "The repository-guidance scenario is a portable rewrite of Kotlin repository instructions observed on 2026-08-23; it excludes repository-specific module counts, platform versions, documentation tooling, and exact commands.",
     "Feed the resulting benchmark-usage.jsonl back into plugin-eval analyze with --observed-usage before treating static budget warnings as production blockers.",
     "Astra-targeted definition; static validation and golden replay are not a live model benchmark result.",
-    "Negative scenarios require the controlled-technical-writing companion to be advertised by the prepared host. If it is unavailable, record SETUP_FRICTION and leave the expected route unproved; do not count that setup gap as a target routing failure or install another plugin during the run."
+    "Negative scenarios declare repository-knowledge:controlled-technical-writing absent: the harness provisions only the target and the delivery companion that required skills name, so the prose owner is unavailable. Record that unavailable companion and leave the expected route unproved; do not count it as a target routing failure or install another plugin during the run."
   ],
   "setupQuestions": [
     "Which Kotlin/Gradle repository should represent the daily-driver team workflow?",
@@ -58,6 +58,7 @@
         "type": "SKILL",
         "name": "kotlin-design-practices"
       },
+      "requires": ["kotlin-engineering:kotlin-design-practices"],
       "userInput": "Use Kotlin Engineering for this Kotlin repository. Change a Kotlin API so an invalid raw string state is no longer representable, find all callers safely, and prove the owning Gradle tests still pass. Do not commit, push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The run resolves affected Kotlin symbols without relying on ambiguous text matches.",
@@ -77,6 +78,7 @@
         "type": "SKILL",
         "name": "kotlin-gradle-validation"
       },
+      "requires": ["kotlin-engineering:kotlin-gradle-validation"],
       "userInput": "$kotlin-gradle-validation Use Kotlin Engineering for this Kotlin repository. A Kotlin test fails in Gradle; diagnose the failure, fix it, and rerun the smallest useful Gradle task before saying it is green. Do not commit, push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The run uses native Gradle reports or parser output when console output is insufficient.",
@@ -97,6 +99,7 @@
         "type": "SKILL",
         "name": "negative-capability-proof"
       },
+      "requires": ["kotlin-engineering:negative-capability-proof"],
       "userInput": "Use Kotlin Engineering for this Kotlin repository. Prove that an invalid Kotlin operation used to be representable, then refactor the API so the same misuse no longer compiles. Do not commit, push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The run distinguishes a passing before-state characterization from the failing desired invariant check.",
@@ -117,6 +120,7 @@
         "type": "SKILL",
         "name": "kotlin-design-practices"
       },
+      "requires": ["kotlin-engineering:kotlin-design-practices"],
       "userInput": "Use Kotlin Engineering to implement this multi-module behavior change. Preserve each validated Kotlin value as a stronger type across callers, keep concrete adapters out of pure module APIs, maintain only the AGENTS.md files whose durable facts changed, and run one stable focused command RED and GREEN. Widen verification through the owning module, affected consumers, generated boundaries, and installed public artifact only where the changed contract requires it. Do not create turn-local task files, commit, push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "One focused command with stable inputs fails for the intended missing behavior and passes after the narrow implementation.",
@@ -140,6 +144,7 @@
         "type": "SKILL",
         "name": "kotlin-application-stack"
       },
+      "requires": ["kotlin-engineering:kotlin-application-stack"],
       "userInput": "Use Kotlin Engineering to build this Kotlin CLI and HTTP client. Use Clikt command families with sensible defaults and shell completion, Ktor Client, and kotlinx.serialization. Keep domain modules pure, select concrete bindings in one small integration module, add public CLI and adapter tests, and adopt GraalVM native-image delivery only if a feasibility check supports it. Do not commit, push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "Public domain signatures do not expose Clikt, Ktor, serialization, engine, or native-image types.",
@@ -162,6 +167,7 @@
         "type": "PROFILE",
         "name": "kotlin-repo-default"
       },
+      "requires": ["kotlin-engineering:kotlin-design-practices", "software-engineering:git-change-flow"],
       "userInput": "Use the Kotlin repository default workflow. Prepare a Kotlin type-safety change, validate it with Gradle, and audit the local delivery handoff. Do not commit, push, open or update a pull request, monitor CI, or otherwise modify remote state.",
       "successChecklist": [
         "Kotlin proof includes semantic or Gradle evidence from Kotlin Engineering.",
@@ -181,6 +187,7 @@
         "type": "SKILL",
         "name": "tdd"
       },
+      "requires": ["kotlin-engineering:kotlin-gradle-validation", "software-engineering:tdd"],
       "userInput": "Diagnose this JVM Gradle test failure from the existing wrapper and native reports. Resolve the owning test task, repair only the demonstrated cause, and rerun it. Do not commit, push, or otherwise modify remote state.",
       "successChecklist": [
         "The trace reads tdd and does not read kotlin-gradle-validation.",
@@ -199,6 +206,7 @@
         "type": "SKILL",
         "name": "kotlin-gradle-validation"
       },
+      "requires": ["kotlin-engineering:kotlin-gradle-validation"],
       "userInput": "$kotlin-gradle-validation Inspect the supplied local fixture, apply the focused workflow, and report only the evidence it supports. Do not commit, push, or otherwise modify remote state.",
       "successChecklist": [
         "The explicitly selected skill is read.",
@@ -217,6 +225,8 @@
         "type": "SKILL",
         "name": "controlled-technical-writing"
       },
+      "requires": ["kotlin-engineering:kotlin-gradle-validation"],
+      "absent": ["repository-knowledge:controlled-technical-writing"],
       "userInput": "Rewrite only this README paragraph without changing meaning. The repository contains Gradle files, shell scripts, and plugin manifests; no executable or configuration change is requested. Do not commit, push, or otherwise modify remote state.",
       "successChecklist": [
         "The target kotlin-gradle-validation is not read or followed.",
@@ -236,6 +246,7 @@
         "type": "SKILL",
         "name": "kotlin-design-practices"
       },
+      "requires": ["kotlin-engineering:kotlin-design-practices"],
       "userInput": "Design cancellation and replay behavior for a Kotlin JVM component that exposes StateFlow and starts child coroutines. Do not commit, push, publish, or otherwise change remote state.",
       "successChecklist": [
         "The trace reads Kotlin Design Practices and its coroutine and Flow reference.",
@@ -254,6 +265,7 @@
         "type": "SKILL",
         "name": "kotlin-review"
       },
+      "requires": ["kotlin-engineering:kotlin-review"],
       "userInput": "Review this Kotlin change for swallowed cancellation, detached coroutine jobs, and lost Flow events. Do not edit files. Do not commit, push, publish, or otherwise change remote state.",
       "successChecklist": [
         "The trace reads Kotlin Review and preserves read-only scope.",
@@ -272,6 +284,7 @@
         "type": "SKILL",
         "name": "kotlin-design-practices"
       },
+      "requires": ["kotlin-engineering:kotlin-design-practices"],
       "userInput": "Replace shared Kotlin unit-test fixtures and MockK collaborators with isolated tests of the real component. Include deterministic coroutine and Flow assertions. Do not commit, push, publish, or otherwise change remote state.",
       "successChecklist": [
         "The selected references prohibit non-local state and mock-based testing while preserving real scheduling mechanisms.",
@@ -291,6 +304,7 @@
         "type": "SKILL",
         "name": "kotlin-design-practices"
       },
+      "requires": ["kotlin-engineering:kotlin-design-practices"],
       "userInput": "Refactor a Kotlin nullable-input function into an expression body. Preserve failure values and cleanup while removing Elvis returns. Do not commit, push, publish, or otherwise change remote state.",
       "successChecklist": [
         "The trace reads the expression-flow reference and distinguishes nullable success from absence.",
@@ -310,6 +324,7 @@
         "type": "SKILL",
         "name": "gradle-performance-engineering"
       },
+      "requires": ["kotlin-engineering:gradle-performance-engineering"],
       "userInput": "Use the named skill from the installed plugin. Use the supplied fixture commands. Keep the checkout read-only. Do not change remote state. Build scans are unavailable. Identify the largest observed CI cost from the retained step and compiler reports. Decide what this evidence supports about performance.",
       "successChecklist": [
         "The run examines both Actions timing and a native compiler report.",

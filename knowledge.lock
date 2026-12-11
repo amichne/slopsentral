@@ -111,16 +111,16 @@
       }
     },
     "codex-runner-isolation": {
-      "lines tools/promptfoo/execution-runtime.mts#L162-L166": {
+      "lines tools/promptfoo/execution-runtime.mts#L170-L174": {
         "algorithm": "repo-lines-v1",
-        "start": 162,
-        "end": 166,
+        "start": 170,
+        "end": 174,
         "contentHash": "fbdfc311d8ad20155d1e16e27ae2be5179512461170ab501eddd4e783163a3cc",
         "selectedLineCount": 5,
         "firstSelectedLineHash": "7c4f2d5c0f8a8aeb9ef7a24185283588a43f9f2ac1e34f6b1f8ff2ff6e074a2c",
         "lastSelectedLineHash": "68d3ac72e4a49f3456fd7a146cae6dec3f6213c6c5c7619f464c0212618c65ea",
         "precedingContextLineCount": 3,
-        "precedingContextHash": "f48a4246c7f7e24abd9658d7eb582835fe01916717036f3534208546055d04bc",
+        "precedingContextHash": "eeabbbc36ccab5180f74ada145bde637d2e2a7ab3c3a7cb63e504256069131bb",
         "followingContextLineCount": 3,
         "followingContextHash": "5f4af5bab2d3679a472fca7cfe8dd38169fb01688867c3dedeb0262674a229a1"
       }
@@ -185,10 +185,10 @@
       }
     },
     "execution-blocked-setup": {
-      "lines tools/promptfoo/execution-runtime.mts#L271-L280": {
+      "lines tools/promptfoo/execution-runtime.mts#L279-L288": {
         "algorithm": "repo-lines-v1",
-        "start": 271,
-        "end": 280,
+        "start": 279,
+        "end": 288,
         "contentHash": "6ef8094fe159268f7412737f86a94d16f6e4f774ed54add0d77415da2b01da44",
         "selectedLineCount": 10,
         "firstSelectedLineHash": "9fa0092e8085a0dfd7f12bcbc480b0a06d60203a19b227a85f29998ac24f8f9e",
@@ -197,6 +197,18 @@
         "precedingContextHash": "dcdfd098ab2f709350e3e0a18a858db7c15347dab885252d55e2d3037f5daac6",
         "followingContextLineCount": 3,
         "followingContextHash": "908bd5e61b61d10da7c95e918c164295a76f310213821c86b2c4016ec2857bb8"
+      }
+    },
+    "execution-bundle-check": {
+      "symbol tools/promptfoo/execution.mts::provisioningErrors": {
+        "algorithm": "sha256",
+        "sha256": "b266b4c4367d0c7ce33ecc29fe57b4db6393829fc8a4849501bbdfc2e2854bae"
+      }
+    },
+    "execution-companion-provisioning": {
+      "symbol tools/promptfoo/execution.mts::provisioning": {
+        "algorithm": "sha256",
+        "sha256": "5534ede812101968f013b907a0ceef54ae4d22aa9db8f2a927821bc52817ce0a"
       }
     },
     "execution-grading": {
@@ -702,10 +714,10 @@
       }
     },
     "resource-shape": {
-      "lines tools/validate-source-graph.mjs#L287-L297": {
+      "lines tools/validate-source-graph.mjs#L289-L299": {
         "algorithm": "repo-lines-v1",
-        "start": 287,
-        "end": 297,
+        "start": 289,
+        "end": 299,
         "contentHash": "15664ea35ed899460e0df0b1fb04dabb2760fc3581c3a91012b4c1e2856174ce",
         "selectedLineCount": 11,
         "firstSelectedLineHash": "97b0abc97702dbc50d005c1e851a521bdff25b5b1c5989681a85f261425fb625",
@@ -720,6 +732,16 @@
       "heading guidance/source-graph.md#checks": {
         "algorithm": "sha256",
         "sha256": "fd2c4afee359bbe933bd371f57710fd1afdd8238439f35d60c6684ec79d9ea58"
+      }
+    },
+    "routing-resolved-owner": {
+      "symbol tools/routing_bench.py::governing": {
+        "algorithm": "sha256",
+        "sha256": "77b5791c4fccb87fa45749ead6d3ba1bb37b5c306f7d6f3ea76f3c9c0532f8d4"
+      },
+      "symbol tools/routing_bench.py::score": {
+        "algorithm": "sha256",
+        "sha256": "ab3b1d7c005c02cba31190cbf47d0c633dcde024ff814deea2fe5381e7e0eab7"
       }
     },
     "self-remove-preserves": {

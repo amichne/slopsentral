@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
-import { digest, gradeExecution, loadExecutionCases, loadFixtures, verifierPlan } from "../promptfoo/execution.mts";
+import {
+  digest, gradeExecution, loadExecutionCases, loadFixtures, provisioningErrors, verifierPlan,
+} from "../promptfoo/execution.mts";
 import { createExecutionConfig, retainEvidence } from "../promptfoo/execution-runtime.mts";
 
 const cases = await loadExecutionCases();
@@ -223,4 +225,67 @@ test("fixture selection is explicit, pinned, unique and closed", async (t) => {
     await writeFile(path, JSON.stringify(input));
     await assert.rejects(loadFixtures(path, cases));
   }
+});
+
+test("each case provisions its target plus the delivery companion its required skills need", () => {
+  const plugins = (id) => cases.find((item) => item.id === id)?.plugins;
+  assert.deepEqual(plugins("kotlin-engineering/kotlin-gradle-validation-natural-language"),
+    ["kotlin-engineering", "software-engineering"]);
+  assert.deepEqual(plugins("kotlin-engineering/kotlin-delivery-companion-boundary"),
+    ["kotlin-engineering", "software-engineering"]);
+  assert.deepEqual(plugins("kotlin-engineering/kotlin-gradle-validation-marker-only-negative"), ["kotlin-engineering"]);
+  assert.deepEqual(plugins("software-engineering/zero-selected-tests-is-not-green"), ["software-engineering"]);
+  for (const item of cases) {
+    assert.equal(item.plugins[0], item.benchmark.targetName);
+    const skill = item.scenario.expectedPrimitive;
+    if (skill.type !== "SKILL") continue;
+    const declared = [...item.scenario.requires, ...(item.scenario.absent ?? [])];
+    assert.ok(declared.some((entry) => entry.endsWith(`:${skill.name}`)), `${item.id} omits ${skill.name}`);
+  }
+});
+
+test("a required skill that no provisioned bundle can supply rejects the catalog", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "execution-provisioning-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const name = "kotlin-engineering.json";
+  const source = JSON.parse(await readFile(new URL(`../../source/evals/promptfoo/execution/${name}`, import.meta.url), "utf8"));
+  const location = pathToFileURL(`${directory}/`);
+  const write = (mutate) => {
+    const benchmark = structuredClone(source);
+    mutate(benchmark.scenarios.find((scenario) => scenario.id === "kotlin-gradle-validation-natural-language"));
+    return writeFile(join(directory, name), JSON.stringify(benchmark));
+  };
+  await write(() => {});
+  assert.ok((await loadExecutionCases(location)).length > 0);
+  for (const [mutate, message] of [
+    [(scenario) => { delete scenario.requires; }, /requires/u],
+    [(scenario) => { scenario.requires = ["kotlin-engineering:kotlin-gradle-validation"]; }, /expected skill tdd/u],
+    [(scenario) => { scenario.requires.push("repository-knowledge:controlled-technical-writing"); }, /cannot be provisioned/u],
+    [(scenario) => { scenario.requires.push("software-engineering:absent-skill"); }, /names no skill/u],
+    [(scenario) => { scenario.absent = ["software-engineering:git-change-flow"]; }, /absent .* is provisioned/u],
+    [(scenario) => { scenario.absent = ["software-engineering:tdd"]; }, /absent .* is provisioned/u],
+  ]) {
+    await write(mutate);
+    await assert.rejects(loadExecutionCases(location), message, mutate.toString());
+  }
+});
+
+test("provisioned bundles must hold every required skill and no absent one", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "execution-bundles-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const add = async (plugin, skill) => {
+    await mkdir(join(root, plugin, "skills", skill), { recursive: true });
+    await writeFile(join(root, plugin, "skills", skill, "SKILL.md"), "---\n---\n");
+  };
+  const natural = cases.find((item) => item.id === "kotlin-engineering/kotlin-gradle-validation-natural-language");
+  const negative = cases.find((item) => item.id === "kotlin-engineering/kotlin-gradle-validation-marker-only-negative");
+  assert.ok(natural && negative);
+  await add("kotlin-engineering", "kotlin-gradle-validation");
+  assert.deepEqual(await provisioningErrors(natural, root), ["software-engineering:tdd is not in the provisioned bundles"]);
+  await add("software-engineering", "tdd");
+  assert.deepEqual(await provisioningErrors(natural, root), []);
+  assert.deepEqual(await provisioningErrors(negative, root), []);
+  await add("kotlin-engineering", "controlled-technical-writing");
+  assert.deepEqual(await provisioningErrors(negative, root),
+    ["repository-knowledge:controlled-technical-writing must be absent but kotlin-engineering provides it"]);
 });

@@ -177,7 +177,7 @@ claim profile-rollback-conflict "A later target edit returns `PROFILE_CONFLICT` 
 
 claim execution-blocked-setup "A missing fixture produces nonpassing `BLOCKED_SETUP` without a model call."
   in docs/skill-evals.md#skill-evals
-  pins lines tools/promptfoo/execution-runtime.mts#L271-L280
+  pins lines tools/promptfoo/execution-runtime.mts#L279-L288
 
 claim decision-isolation "Shell tools, web search, network access, host discovery, plugins, and apps stay off."
   in docs/skill-evals.md#start-a-decision-run
@@ -201,7 +201,21 @@ claim amp-fixture-tool "The Amp fixture tool runs only the literal commands in t
 
 claim codex-runner-isolation "The runtime preserves the definition's settings and disables web search, sandbox network, replay retries, and response caching."
   in docs/skill-evals.md#codex-runner-settings
-  pins lines tools/promptfoo/execution-runtime.mts#L162-L166
+  pins lines tools/promptfoo/execution-runtime.mts#L170-L174
+
+claim execution-companion-provisioning "Setup installs the target plugin, plus the target's `deliveryCompanion` only when a required skill belongs to that companion."
+  in docs/skill-evals.md#run-execution-scenarios
+  pins symbol tools/promptfoo/execution.mts::provisioning
+  requires key source/plugins/kotlin-engineering/plugin.json#/metadata/deliveryCompanion
+
+claim execution-bundle-check "Before the model starts, setup checks the provisioned bundles; a missing required skill or a present absent skill is `BLOCKED_SETUP`."
+  in docs/skill-evals.md#run-execution-scenarios
+  pins symbol tools/promptfoo/execution.mts::provisioningErrors
+
+claim routing-resolved-owner "A path that the revision under test lacks earns no credit, even when the answer names it."
+  in docs/skill-evals.md#measure-guidance-routing
+  pins symbol tools/routing_bench.py::governing
+  pins symbol tools/routing_bench.py::score
 
 claim execution-grading "Missing files, escaping paths, stale traces, incomplete turns, and unassessed findings cannot pass."
   in docs/skill-evals.md#assess-execution-evidence
