@@ -497,7 +497,7 @@ def vale_rules(glossary: Glossary) -> tuple[tuple[str, str], ...]:
         rules.append(
             (
                 "TerminologyReview.yml",
-                "extends: existence\nlevel: warning\nignorecase: true\nmessage: \"Examine '%s' against its glossary definition. No automatic replacement is established.\"\ntokens: "
+                "extends: existence\nlevel: suggestion\nignorecase: true\nmessage: \"Compare '%s' with its glossary definition. Replace it with the canonical term only when it names that concept.\"\ntokens: "
                 + json.dumps(reviews, ensure_ascii=True)
                 + "\n",
             )

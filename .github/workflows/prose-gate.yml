@@ -1,10 +1,14 @@
-name: Trusted prose assessment
+name: Prose
 
 # GitHub's default Actions event policy blocks pull_request_target in public
-# repositories, so this runs on pull_request. The job checks out the base
-# revision and reads the candidate only as Git objects, so the base policy
-# assesses it. A pull request that edits this file changes its own run; review
-# workflow edits before merge. The job result is the check.
+# repositories, and this job needs nothing that event grants: GitHub reads its
+# annotations from workflow commands, and the job result is the check, so it
+# needs no write token and no secret. A pull_request run for a fork gets a
+# read-only token and no secrets, so running the candidate's own tools exposes
+# nothing. Under pull_request the candidate also supplies this file, so a
+# checkout of the base revision would not stop a candidate from changing its
+# own run. The job therefore checks out the candidate and runs its policy,
+# whose rule fixtures run first. Review a policy or workflow change before merge.
 on:
   pull_request:
     branches: [main]
@@ -13,39 +17,28 @@ on:
 permissions: {}
 
 concurrency:
-  group: trusted-prose-${{ github.event.pull_request.number }}
+  group: prose-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  assess:
+  prose:
+    name: BLOCKING prose findings on changed lines
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      # Fetch the candidate as Git objects. Only the trusted base is checked out.
-      - name: Fetch the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: git -c credential.helper= -c "credential.helper=!gh auth git-credential" fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
-      - name: Assess the exact candidate with the base policy
+      - name: Run each rule's flagged case and near miss
+        working-directory: source/skills/controlled-technical-writing/assets/vale
+        run: '"$VALE_BIN" test --coverage styles'
+      - name: Annotate BLOCKING findings on changed lines
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: >-
-          slopsentral-prose changed --base "$BASE_SHA" --head "$HEAD_SHA"
-          --github > "$RUNNER_TEMP/prose.json"
-      - name: Save the assessment
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: trusted-prose-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/prose.json
-          if-no-files-found: error
+        run: slopsentral-prose changed --base "$BASE_SHA" --head "$HEAD_SHA" --github

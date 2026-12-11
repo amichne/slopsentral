@@ -161,24 +161,3 @@ Local evidence:
 Rejected forms:
 
 No replacement or review target passed the evidence review.
-
-### vocabulary
-
-A collection of accepted or rejected word forms that a prose linter uses.
-
-Scope: Vale's `accept.txt` and `reject.txt` control lexical findings in the selected configuration.
-Example: The bundled accepted forms include `Slopsentral` and `Diataxis`.
-Distinction: Accepted spelling does not establish a definition, a synonym, or current domain usage.
-Justification: The cited domain source uses this established name for this concept.
-
-Domain usage:
-
-- [Vale vocabulary fixtures](https://github.com/vale-cli/vale/tree/v3.24.0/testdata/fixtures/vocab), examined 2026-10-13. A collection of accepted or rejected word forms that a prose linter uses.
-
-Local evidence:
-
-- `source/skills/controlled-technical-writing/assets/vale/styles/config/vocabularies/Slopsentral/accept.txt`: Accepted product spellings.
-
-Rejected forms:
-
-No replacement or review target passed the evidence review.

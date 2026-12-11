@@ -10,7 +10,11 @@
 # url = "https://pypi.org/simple"
 # default = true
 # ///
-"""Assess changed prose with the policy shipped beside this command."""
+"""Report prose findings on the lines a change adds, with the policy shipped beside this command.
+
+BLOCKING findings fail the run and, with --github, become error annotations.
+ADVISORY findings appear only in the local JSON report.
+"""
 
 from __future__ import annotations
 
@@ -18,23 +22,24 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeGuard
+from typing import TYPE_CHECKING, TypeGuard, assert_never
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 POLICY = Path(__file__).resolve().parents[1]
 SKILL = POLICY / "source/skills/controlled-technical-writing"
-FORMATS = {".md", ".mdx", ".txt"}
+FORMATS = {".md", ".mdx"}
+HUNK = re.compile(rb"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
 class Reason(StrEnum):
@@ -46,10 +51,41 @@ class Reason(StrEnum):
     SETUP = "SETUP"
 
 
+class Tier(StrEnum):
+    BLOCKING = "BLOCKING"
+    ADVISORY = "ADVISORY"
+
+
 @dataclass(frozen=True)
 class Rejected:
     code: Reason
     detail: str
+
+
+@dataclass(frozen=True, order=True)
+class Finding:
+    path: str
+    line: int
+    column: int
+    rule: str
+    message: str
+    tier: Tier
+
+    def report(self) -> dict[str, object]:
+        return {
+            "path": self.path,
+            "line": self.line,
+            "column": self.column,
+            "rule": self.rule,
+            "message": self.message,
+        }
+
+
+@dataclass(frozen=True)
+class Change:
+    path: str
+    previous: str | None
+    deleted: bool = False
 
 
 def mapping(value: object) -> TypeGuard[Mapping[object, object]]:
@@ -72,15 +108,11 @@ def commit(repo: Path, ref: str) -> str:
     )
 
 
-@dataclass(frozen=True)
-class Change:
-    path: str
-    previous: str | None
-    deleted: bool = False
+def revisions(base: str, head: str | None) -> tuple[str, ...]:
+    return (base, head) if head else (base,)
 
 
 def changed(repo: Path, base: str, head: str | None) -> Iterator[Change]:
-    revisions = (base, head) if head else (base,)
     fields = iter(
         git(
             repo,
@@ -90,7 +122,7 @@ def changed(repo: Path, base: str, head: str | None) -> Iterator[Change]:
             "--find-renames",
             "--name-status",
             "-z",
-            *revisions,
+            *revisions(base, head),
             "--",
         )
         .decode()
@@ -112,14 +144,52 @@ def changed(repo: Path, base: str, head: str | None) -> Iterator[Change]:
                 yield Change(name, None)
 
 
+def generated(repo: Path, head: str | None, names: list[str]) -> set[str]:
+    """Read `linguist-generated` from the assessed revision, the only record of generated files."""
+    if not names:
+        return set()
+    source = (f"--source={head}",) if head else ()
+    fields = git(repo, "check-attr", "-z", *source, "linguist-generated", "--", *names)
+    values = fields.decode().split("\0")
+    return {
+        values[index]
+        for index in range(0, len(values) - 2, 3)
+        if values[index + 2] not in {"unspecified", "unset"}
+    }
+
+
 def exclusion(name: str) -> str | None:
-    if name.startswith((".agents/plugins/", ".github/plugin/", "tools/tests/fixtures/")):
-        return "provider output or test fixture"
-    if name in {"source/CATALOG.md", "docs/GLOSSARY.md"}:
-        return "generated reference"
-    if name.startswith("source/skills/controlled-technical-writing/assets/vale/"):
-        return "vendored style resources"
+    if name.startswith("tools/tests/fixtures/"):
+        return "test fixture"
+    if name == "CHANGELOG.md":
+        return "release notes written by Release Please"
     return None
+
+
+def added_lines(repo: Path, base: str, head: str | None, change: Change) -> frozenset[int] | None:
+    """Return the new-side lines that the change adds or edits; None means every line."""
+    if change.previous is None:
+        return None
+    paths = (change.previous, change.path) if change.previous != change.path else (change.path,)
+    diff = git(
+        repo,
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--find-renames",
+        "--unified=0",
+        "--no-color",
+        *revisions(base, head),
+        "--",
+        *paths,
+    )
+    lines: set[int] = set()
+    for header in diff.splitlines():
+        match = HUNK.match(header)
+        if match:
+            start, count = int(match[1]), int(match[2] or b"1")
+            lines.update(range(start, start + count))
+    return frozenset(lines)
 
 
 def contents(repo: Path, ref: str | None, name: str) -> bytes | Rejected:
@@ -181,22 +251,32 @@ def engine(root: Path) -> str | Rejected:
     return executable
 
 
-@dataclass(frozen=True)
-class Finding:
-    rule: str
-    message: str
-    line: int
-    severity: str
-    passage: str
+def parse_findings(name: str, alerts: list[object], lines: int) -> tuple[Finding, ...] | Rejected:
+    """Parse the assessment's findings once into owned values; any other shape is a rejection."""
+    findings: list[Finding] = []
+    for alert in alerts:
+        if not mapping(alert):
+            return Rejected(Reason.INVALID_REPORT, "Invalid finding")
+        rule, message, tier, line, span = (
+            alert.get(key) for key in ("rule", "message", "tier", "line", "span")
+        )
+        if not (
+            isinstance(rule, str)
+            and isinstance(message, str)
+            and isinstance(tier, str)
+            and tier in Tier.__members__
+            and type(line) is int
+            and 1 <= line <= lines
+            and sequence(span)
+            and len(span) == 2  # noqa: PLR2004 - Vale reports [start, end].
+            and type(span[0]) is int
+        ):
+            return Rejected(Reason.INVALID_REPORT, "Invalid finding tier, location, or span")
+        findings.append(Finding(name, line, span[0], rule, message, Tier(tier)))
+    return tuple(findings)
 
 
-@dataclass(frozen=True)
-class Document:
-    report: Mapping[object, object]
-    findings: tuple[Finding, ...]
-
-
-def document(work: Path, name: str, data: bytes, binary: str) -> Document | Rejected:
+def assess(work: Path, name: str, data: bytes, binary: str) -> tuple[Finding, ...] | Rejected:
     path = work / name
     path.parent.mkdir(parents=True, exist_ok=True)
     _ = path.write_bytes(data)
@@ -208,9 +288,12 @@ def document(work: Path, name: str, data: bytes, binary: str) -> Document | Reje
     if isinstance(response, Rejected):
         return response
     status, report = response
+    failure = report.get("failure")
+    if report.get("type") == "REJECTED" and mapping(failure) and failure.get("type") == "NO_PROSE":
+        return ()  # A page of code or front matter alone has no prose to assess.
     docs = report.get("documents")
     if status not in (0, 1) or report.get("type") != "ASSESSED":
-        return Rejected(Reason.ASSESSMENT, str(report.get("failure", report.get("type"))))
+        return Rejected(Reason.ASSESSMENT, json.dumps(failure or report.get("type")))
     if not sequence(docs) or len(docs) != 1 or not mapping(docs[0]):
         return Rejected(Reason.INVALID_REPORT, "Expected one assessed document")
     doc = docs[0]
@@ -221,38 +304,7 @@ def document(work: Path, name: str, data: bytes, binary: str) -> Document | Reje
         or not sequence(alerts)
     ):
         return Rejected(Reason.INVALID_REPORT, "Mismatched document identity or absent findings")
-    parsed = parse_alerts(alerts, data)
-    if isinstance(parsed, Rejected):
-        return parsed
-    return Document(report, parsed)
-
-
-def parse_alerts(alerts: list[object], data: bytes) -> tuple[Finding, ...] | Rejected:
-    lines = data.decode().splitlines()
-    findings: list[Finding] = []
-    for alert in alerts:
-        if not mapping(alert):
-            return Rejected(Reason.INVALID_REPORT, "Invalid finding")
-        rule, msg, level, line = (alert.get(key) for key in ("rule", "message", "severity", "line"))
-        if not (
-            isinstance(rule, str)
-            and isinstance(msg, str)
-            and isinstance(level, str)
-            and level in {"suggestion", "warning", "error"}
-            and type(line) is int
-            and 1 <= line <= len(lines)
-        ):
-            return Rejected(Reason.INVALID_REPORT, "Invalid finding location or severity")
-        findings.append(Finding(rule, msg, line, level, lines[line - 1].strip()))
-    return tuple(findings)
-
-
-def annotation(path: str, level: str, message: str, line: object = 1) -> None:
-    def escape(value: str) -> str:
-        return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-
-    prop = escape(path).replace(",", "%2C").replace(":", "%3A")
-    print(f"::{level} file={prop},line={line}::{escape(message)}", file=sys.stderr)
+    return parse_findings(name, alerts, len(data.decode().splitlines()))
 
 
 @dataclass(frozen=True)
@@ -261,102 +313,99 @@ class Comparison:
     base: str
     revision: str | None
 
-    def read(self, work: Path, binary: str, name: str, revision: str | None) -> Document | Rejected:
+    def read(self, work: Path, binary: str, name: str) -> tuple[Finding, ...] | Rejected:
         path = Path(name)
         if path.is_absolute() or ".." in path.parts or path.as_posix() != name:
             return Rejected(Reason.UNSAFE_PATH, "Expected a repository-relative path")
         try:
-            raw = contents(self.repo, revision, name)
+            raw = contents(self.repo, self.revision, name)
             if isinstance(raw, Rejected):
                 return raw
-            # Isolate revisions: a former file can be the parent directory of its new path.
+            # Isolate each document so that one path cannot shadow another's directory.
             with tempfile.TemporaryDirectory(dir=work) as directory:
                 snapshot = Path(directory)
                 (snapshot / "docs").mkdir()
                 _ = shutil.copyfile(work / "docs/glossary.json", snapshot / "docs/glossary.json")
-                return document(snapshot, name, raw, binary)
+                return assess(snapshot, name, raw, binary)
         except (OSError, ValueError, subprocess.CalledProcessError) as exc:
             return Rejected(Reason.INPUT, str(exc))
 
 
-def assess_change(
-    target: Comparison, change: Change, work: Path, binary: str, *, annotate: bool
-) -> tuple[int, dict[str, object]]:
-    current = target.read(work, binary, change.path, target.revision)
-    if isinstance(current, Rejected):
-        if annotate:
-            annotation(change.path, "error", current.detail)
-        return 2, {
-            "path": change.path,
-            "type": "REJECTED",
-            "code": current.code,
-            "reason": current.detail,
-        }
-    prior: Counter[tuple[str, str, str]] = Counter()
-    if (
-        change.previous
-        and Path(change.previous).suffix.lower() in FORMATS
-        and current.findings
-        and (annotate or any(f.rule == "Slopsentral.Diction" for f in current.findings))
-    ):
-        before = target.read(work, binary, change.previous, target.base)
-        if isinstance(before, Document):
-            prior.update((f.rule, f.message, f.passage) for f in before.findings)
-    blocking: list[dict[str, object]] = []
-    spelling_lines: dict[str, list[int]] = {}
-    for finding in current.findings:
-        key = (finding.rule, finding.message, finding.passage)
-        introduced = prior[key] <= 0
-        prior[key] -= 1
-        block = finding.severity == "error" or (
-            finding.rule == "Slopsentral.Diction" and introduced
-        )
-        if block:
-            blocking.append(
-                {"rule": finding.rule, "line": finding.line, "message": finding.message}
-            )
-        if annotate and (block or introduced):
-            if finding.rule == "Vale.Spelling" and not block:
-                spelling_lines.setdefault(finding.message, []).append(finding.line)
-            else:
-                annotation(
-                    change.path,
-                    "error" if block else "warning",
-                    f"{finding.rule}: {finding.message}",
-                    finding.line,
-                )
-    for message, lines in spelling_lines.items():
-        count = f" ({len(lines)} new occurrences)" if len(lines) > 1 else ""
-        annotation(change.path, "warning", f"Vale.Spelling: {message}{count}", lines[0])
-    return int(bool(blocking)), {
-        "path": change.path,
-        "type": "ASSESSED",
-        "assessment": current.report,
-        "blocking": blocking,
-    }
+@dataclass(frozen=True)
+class Assessed:
+    path: str
+    findings: tuple[Finding, ...]
 
 
-def select(target: Comparison) -> tuple[list[Change], list[dict[str, object]]]:
-    selected: list[Change] = []
-    excluded: list[dict[str, object]] = []
+@dataclass(frozen=True)
+class Excluded:
+    path: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class Failed:
+    path: str
+    rejected: Rejected
+
+
+type Outcome = Assessed | Excluded | Failed
+
+
+def select(target: Comparison) -> tuple[list[tuple[Change, frozenset[int] | None]], list[Outcome]]:
+    candidates: list[Change] = []
+    outcomes: list[Outcome] = []
     for change in changed(target.repo, target.base, target.revision):
         if Path(change.path).suffix.lower() not in FORMATS:
-            if change.previous and Path(change.previous).suffix.lower() in FORMATS:
-                excluded.append(
-                    {
-                        "path": change.previous,
-                        "type": "EXCLUDED",
-                        "reason": "renamed out of prose scope",
-                        "destination": change.path,
-                    }
-                )
             continue
         reason = "deleted" if change.deleted else exclusion(change.path)
         if reason:
-            excluded.append({"path": change.path, "type": "EXCLUDED", "reason": reason})
+            outcomes.append(Excluded(change.path, reason))
         else:
-            selected.append(change)
-    return selected, excluded
+            candidates.append(change)
+    marked = generated(target.repo, target.revision, [change.path for change in candidates])
+    selected: list[tuple[Change, frozenset[int] | None]] = []
+    for change in candidates:
+        if change.path in marked:
+            outcomes.append(Excluded(change.path, "generated"))
+            continue
+        lines = added_lines(target.repo, target.base, target.revision, change)
+        if lines is not None and not lines:
+            outcomes.append(Excluded(change.path, "no added lines"))
+        else:
+            selected.append((change, lines))
+    return selected, outcomes
+
+
+def outcome_report(outcome: Outcome) -> dict[str, object]:
+    match outcome:
+        case Assessed(path=path, findings=findings):
+            return {"path": path, "type": "ASSESSED", "findings": len(findings)}
+        case Excluded(path=path, reason=reason):
+            return {"path": path, "type": "EXCLUDED", "reason": reason}
+        case Failed(path=path, rejected=rejected):
+            return {
+                "path": path,
+                "type": "REJECTED",
+                "code": rejected.code.value,
+                "reason": rejected.detail,
+            }
+    assert_never(outcome)
+
+
+def annotation(path: str, message: str, line: int | None = None, column: int | None = None) -> str:
+    def escape(value: str) -> str:
+        return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+    def prop(value: str) -> str:
+        return escape(value).replace(",", "%2C").replace(":", "%3A")
+
+    where = f"file={prop(path)}"
+    if line is not None:
+        where += f",line={line}"
+    if column is not None:
+        where += f",col={column}"
+    return f"::error {where}::{escape(message)}"
 
 
 def check(
@@ -366,43 +415,58 @@ def check(
     base_tip = commit(repo, requested_base)
     base = git(repo, "merge-base", base_tip, head).decode().strip()
     target = Comparison(repo, base, head if requested_head else None)
-    selected, files = select(target)
-    summary: dict[str, object] = {
+    selected, outcomes = select(target)
+    if selected:
+        with tempfile.TemporaryDirectory(prefix="slopsentral-prose-") as tmp:
+            root = Path(tmp)
+            work = root / "documents"
+            try:
+                (work / "docs").mkdir(parents=True)
+                _ = shutil.copyfile(POLICY / "docs/glossary.json", work / "docs/glossary.json")
+                binary = engine(root)
+            except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+                binary = Rejected(Reason.SETUP, str(exc))
+            for change, lines in selected:
+                result = (
+                    binary
+                    if isinstance(binary, Rejected)
+                    else target.read(work, binary, change.path)
+                )
+                if isinstance(result, Rejected):
+                    outcomes.append(Failed(change.path, result))
+                else:
+                    scoped = tuple(f for f in result if lines is None or f.line in lines)
+                    outcomes.append(Assessed(change.path, scoped))
+    outcomes.sort(key=lambda outcome: outcome.path)
+    findings = sorted(f for o in outcomes if isinstance(o, Assessed) for f in o.findings)
+    blocking = [f for f in findings if f.tier is Tier.BLOCKING]
+    advisory = [f for f in findings if f.tier is Tier.ADVISORY]
+    failed = [o for o in outcomes if isinstance(o, Failed)]
+    status = 2 if failed else 1 if blocking else 0
+    if annotate:
+        for item in failed:
+            print(annotation(item.path, item.rejected.detail), file=sys.stderr)
+        for finding in blocking:
+            print(
+                annotation(
+                    finding.path, f"{finding.rule}: {finding.message}", finding.line, finding.column
+                ),
+                file=sys.stderr,
+            )
+    report: dict[str, object] = {
+        "type": ("PASSED", "BLOCKED", "REJECTED")[status],
         "base": base,
         "baseTip": base_tip,
         "head": target.revision or "WORKTREE",
-        "files": files,
+        "blocking": [f.report() for f in blocking],
+        "files": [outcome_report(o) for o in outcomes],
     }
-    if not selected:
-        return 0, {**summary, "type": "NO_IN_SCOPE_PROSE" if files else "NO_PROSE_CHANGES"}
-    status = 0
-    with tempfile.TemporaryDirectory(prefix="slopsentral-prose-") as tmp:
-        root = Path(tmp)
-        work = root / "documents"
-        try:
-            (work / "docs").mkdir(parents=True)
-            _ = shutil.copyfile(POLICY / "docs/glossary.json", work / "docs/glossary.json")
-            binary = engine(root)
-        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-            binary = Rejected(Reason.SETUP, str(exc))
-        for change in selected:
-            if isinstance(binary, Rejected):
-                if annotate:
-                    annotation(change.path, "error", binary.detail)
-                files.append(
-                    {
-                        "path": change.path,
-                        "type": "REJECTED",
-                        "code": binary.code,
-                        "reason": binary.detail,
-                    }
-                )
-                status = 2
-                continue
-            code, entry = assess_change(target, change, work, binary, annotate=annotate)
-            files.append(entry)
-            status = max(status, code)
-    return status, {**summary, "type": ("PASSED", "BLOCKED", "REJECTED")[status]}
+    if not annotate:
+        # Advisory findings are for the author; CI reports only what blocks.
+        report["advisory"] = [f.report() for f in advisory]
+    if not outcomes:
+        report["type"] = "NO_PROSE_CHANGES"
+    return status, report
 
 
 def main() -> int:
@@ -411,7 +475,9 @@ def main() -> int:
     _ = parser.add_argument("--base", default="origin/main")
     _ = parser.add_argument("--head", help="Read this exact commit instead of the worktree")
     _ = parser.add_argument(
-        "--github", action="store_true", help="Write file annotations to stderr"
+        "--github",
+        action="store_true",
+        help="Annotate BLOCKING findings for GitHub and omit ADVISORY findings",
     )
     args = parser.parse_args()
     try:
@@ -419,7 +485,7 @@ def main() -> int:
         status, report = check(repo, args.base, args.head, annotate=args.github)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         report, status = {"type": "REJECTED", "reason": str(exc)}, 2
-    print(json.dumps(report, ensure_ascii=True))
+    print(json.dumps(report, ensure_ascii=True, sort_keys=True))
     return status
 
 
