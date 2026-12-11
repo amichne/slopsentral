@@ -37,7 +37,7 @@ Rules come from the skill bundle in both installation modes.
 The configuration has no `Packages` setting.
 Do not run `vale sync` or register CMS or MCP services for this setup.
 
-The installer reports `INSTALLED` only after the version command and two commit-message smoke cases pass.
+The installer reports `INSTALLED` only after the version command and two Markdown smoke cases pass.
 A failure reports `FAILED` with a finite `code`.
 An I/O failure during the final copy can leave a partial destination.
 Examine that directory before you remove it or choose a new destination.
@@ -51,76 +51,35 @@ From the repository, use the installed executable and explicit configuration:
 ```
 
 On Windows, use `bin/vale.exe`.
-For a commit message, use stdin with the commit view:
-
-```sh
-./.vale-local/bin/vale --no-global --config=.vale-local/.vale.ini \
-  --output=JSON --path=COMMIT_EDITMSG < .git/COMMIT_EDITMSG
-```
-
-For a review comment, use the Markdown rules:
+For a review comment, read it from stdin as Markdown:
 
 ```sh
 ./.vale-local/bin/vale --no-global --config=.vale-local/.vale.ini \
   --output=JSON --path=review-comment.md < /path/to/comment.txt
 ```
 
-Do not impose commit structure on a review comment.
 Keep the requested comment length and supplied facts.
-Only an error-level finding produces a nonzero Vale exit code.
-Examine warnings and suggestions even when the command returns zero.
+A BLOCKING rule reports at `error`, which is the only level that produces a nonzero Vale exit code.
+ADVISORY rules report at `suggestion`; read them even when the command returns zero.
 
 ## Defaults
 
-Markdown, MDX, and text files use the common writing rules.
-Use ordinary contractions and keep modal verbs when they express uncertainty.
-Vale flags stacked contractions such as `wouldn't've`, hedged instructions such as
-`you might want to`, and wordy phrases such as `in order to`.
-Vale flags a sentence over 40 words. Above 25 words, it also flags a sentence
-with two or more uses of `if`, `unless`, `when`, `while`, or `until`.
-The assessment reports the Flesch-Kincaid grade as a document metric.
-Numbered and bulleted lists in tutorials and how-to guides also use a 20-word sentence advisory.
-
-Commit messages use Conventional Commits and the upstream Commit view.
-The view separates the subject, blank separator, Markdown body, and trailers.
-Defaults reject a missing type, malformed separator, final subject period, or subject with more than 72 characters.
-The imperative rule advises a command in the subject.
-The body-wrap rule advises lines with at most 72 characters and exempts URLs and trailers.
-The view omits Git template comments and content after the scissors marker.
-
-The document-type sections also match nested files within these directories:
-
-| Path | Reader purpose | Defaults |
-| --- | --- | --- |
-| `**/tutorials/` | Learn through an exercise | State the outcome, use numbered steps, state expected results, and keep one path. |
-| `**/how-to/` | Complete a known task | Name the goal, state the task, use numbered commands, and separate explanations. |
-| `**/reference/` | Find technical facts | Use neutral descriptions and examples. Separate advice and walkthroughs. |
-| `**/explanation/` | Understand a mechanism | State causes and choices. Separate procedural steps and exhaustive tables. |
-
-For another directory layout, change these sections in the installed `.vale.ini`.
-Keep the common writing rules in each document-type section.
-The sections classify files by path, not by inferred intent.
-The upstream `Tutorial.We` suggestion never supplies authority to invent personal facts or commitments.
+Markdown, MDX, and text files use one rule set, whatever their path.
+The [prose policy](prose-policy.md) lists each rule, its tier, and its edit.
+The configuration has no spelling check and no vocabulary, so a technical
+word or product name needs no registration.
 
 ## Evidence limits
 
-Vale findings are lexical and structural evidence.
-They do not prove factual accuracy, reader comprehension, complete Diataxis structure, or complete compliance with controlled-English rules.
-Word counts use Vale tokens and can differ from a manual count of technical identifiers.
-Review procedures outside list items against the 20-word rule yourself.
-Examine the six-sentence paragraph limit, verb forms, condition order, and context-dependent word meanings separately.
-
-The built-in spelling rules use local dictionaries.
-Add source-backed product names to `styles/config/vocabularies/Slopsentral/accept.txt` in the installed copy.
-The vocabulary does not replace the repository glossary.
+Vale findings are lexical evidence.
+They do not prove factual accuracy, reader comprehension, or complete compliance with controlled-English rules.
+Examine sentence length, paragraph length, verb forms, condition order, and context-dependent word meanings yourself.
 Use the bundled `check_glossary.py` command when a repository glossary exists.
 For glossary creation and term selection, read [glossary authoring](glossary-authoring.md).
-Use established domain terms and evidence-backed meanings before adding vocabulary entries or substitution rules.
-Keep unresolved findings with their rule, location, and technical reason.
 
 ## Bundle integrity and development
 
-`assets/vale/resources.lock.json` records the exact local configuration, rule, vocabulary, and license digests.
+`assets/vale/resources.lock.json` records the exact local configuration, rule, and fixture digests.
 The installer rejects changed files, unlisted files, malformed locks, duplicate keys, and paths outside the bundle.
 Examine the bundle without network access:
 
@@ -151,13 +110,12 @@ Platform-selection cases do not prove Linux or Windows runtime behavior.
 The configuration uses the standalone CLI shape from [Vale quickstart](https://vale.sh/AGENTS.md).
 It replaces runtime package downloads with bundled, pinned rules.
 The installer uses [Vale 3.24.0](https://github.com/vale-cli/vale/releases/tag/v3.24.0).
-Read the skill [provenance](provenance.md) for rule versions, licenses, and local changes.
+Read the skill [provenance](provenance.md) for the measurements behind the rules.
 
 ## Structured Glossaries
 
 Use the [JSON contract](glossary-contract.md) to store definitions and evidence.
 The assessment consumes that source and generates scoped literal rules.
-The standalone installer supplies product spellings without a project-specific glossary.
 Use the assessment when a project glossary controls the prose.
 Exported Vale rules need the same document scope in the consumer's local configuration.
 A direct editor preview does not prove that its scope matches the JSON contract.
