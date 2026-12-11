@@ -261,7 +261,8 @@ def test_local_commands_never_check_the_ci_interpreter(tmp_path: Path) -> None:
     scripts = tmp_path / "tools"
     scripts.mkdir()
     _ = shutil.copyfile(toolchain.ROOT / "tools/toolchain.py", scripts / "toolchain.py")
-    manifest = json.loads(fixture())
+    # No fixture tool matches this host, so `run` fetches nothing on any platform.
+    manifest = json.loads(fixture().replace("linux-x64", "plan9-mips"))
     manifest["ci"] = json.loads(toolchain.MANIFEST.read_text())["ci"]
     manifest["ci"]["python"] = "0.0.1"
     _ = (scripts / "toolchain.json").write_text(json.dumps(manifest))
