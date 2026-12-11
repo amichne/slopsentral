@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.39](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.38...slopsentral-v4.0.39) (2026-12-11)
+
+
+### Features
+
+* **code-knowledge-base:** add an additive claim ledger checker ([#223](https://github.com/amichne/slopsentral/issues/223)) ([539a80a](https://github.com/amichne/slopsentral/commit/539a80aed3605acc3fb4064eed100e3b9482e71f))
+
 ## [4.0.38](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.37...slopsentral-v4.0.38) (2026-12-10)
 
 
