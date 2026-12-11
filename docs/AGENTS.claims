@@ -193,7 +193,7 @@ claim decision-paired-supply "In the default `paired` mode, the prompt supplies 
 
 claim offline-controls-in-ci "Normal CI uses these controls without credentials or model calls."
   in docs/skill-evals.md#add-a-decision-regression
-  pins lines .github/workflows/validate-source.yml#L58-L59
+  pins lines .github/workflows/validate-source.yml#L61-L62
 
 claim amp-fixture-tool "The Amp fixture tool runs only the literal commands in the registry."
   in docs/skill-evals.md#compare-the-same-fixtures-in-amp-and-codex
