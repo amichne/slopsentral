@@ -29,5 +29,5 @@
       "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"}
     }
   },
-  "examples": [{"schemaVersion": 2, "enabled": ["repository-knowledge/code-knowledge-drift"]}]
+  "examples": [{"schemaVersion": 2, "enabled": ["example-plugin/turn-check"]}]
 }

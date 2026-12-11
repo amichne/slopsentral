@@ -49,7 +49,7 @@ Preserve expected failure identities and unknown failures.
 
 ## Keep the explanation with the software
 
-Use the existing OKF owner for the system explanation.
+Use the existing documentation owner for the system explanation.
 In this repository, the guides in `docs/` and `guidance/` hold those explanations, and the [claim ledger](documentation.md) checks their facts against source.
 A second wiki or copied explanation adds a competing owner.
 Operational commands stay in their authored guides and link to the system concepts.

@@ -39,14 +39,6 @@
       "kind": "ONLY_NATIVE"
     },
     {
-      "path": ".pi/slopsentral/repository-knowledge/hooks/code-knowledge-drift.hooks.json",
-      "kind": "CONTENT"
-    },
-    {
-      "path": ".pi/slopsentral/repository-knowledge/hooks/knowledge-overlay.hooks.json",
-      "kind": "CONTENT"
-    },
-    {
       "path": ".pi/slopsentral/software-engineering/hooks/agent-conduct-context.hooks.json",
       "kind": "CONTENT"
     },

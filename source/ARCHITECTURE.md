@@ -22,7 +22,7 @@ Use the [source graph guide](../guidance/source-graph.md) for ownership rules.
 Software Engineering supplies the default engineering procedures.
 Kotlin Engineering adds Kotlin and Gradle. IntelliJ Plugin Development adds the platform specialty.
 Developer Tooling supplies CLI, schema, resource, and configuration procedures.
-Repository Knowledge supplies knowledge, navigation, document, and prose procedures.
+Repository Knowledge supplies claim ledger, document, and prose procedures.
 The [installation catalog](INSTALLATION.md) lists their exact composition.
 
 ## From an authored primitive to a provider
@@ -58,7 +58,7 @@ TDD owns the executable oracle and its evidence limits.
 Language and platform skills own their syntax and local mechanisms.
 
 Software Engineering composes its context and generated edit guard hooks.
-Repository Knowledge composes its knowledge hooks.
+Repository Knowledge selects no hooks.
 Kotlin Engineering selects no hooks. Its four hook primitives remain available for explicit custom composition.
 Developer Tooling and IntelliJ Plugin Development add no automatic hooks.
 Source-graph, Pkl, API-context, and skill-read hooks also need explicit composition.
@@ -103,13 +103,3 @@ The [eval guide](../docs/skill-evals.md) defines these distinct evidence surface
 
 The [migration map](MIGRATION.md) records previous owners and replacements.
 Git history keeps retired audits as evidence of their original runs, not current qualification.
-
-
-## Portable knowledge admission
-
-Code Knowledge Base owns the distributed documentation runtime, schema, adoption procedure, and example project.
-Slopsentral itself checks its guides with the claim ledger instead of that runtime.
-Another project selects its own roots and backend in its coverage configuration.
-Fresh Codex, GitHub Copilot, Amp, and Pi projections exercise the runtime in independent projects.
-The Claude Code projection depends on a fetched xchg checkout and is not exercised by this test.
-These assertions establish package bytes and portable behavior, without model or native host consumption evidence.

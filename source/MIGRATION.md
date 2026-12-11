@@ -49,7 +49,8 @@ Developer Tooling contains no hooks. The consolidation adds no automatic source,
 | `validation-first` | `tdd` |
 
 Merged skills keep their distinct contracts as task-routed references, scripts, fixtures, or focused procedures.
-Compiler proof, negative cases, OpenAPI examples, CLI contracts, diagnostics, and OKF helpers remain under their new owners.
+Compiler proof, negative cases, OpenAPI examples, CLI contracts, and diagnostics remain under their new owners.
+A later release replaced the OKF helpers in `code-knowledge-base` with the claim ledger.
 
 ## Removed distribution
 

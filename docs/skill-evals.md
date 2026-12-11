@@ -17,7 +17,7 @@ Use the [session audit tool](session-audit.md) to examine Pi and Codex history.
 | Guidance routing | `source/evals/routing-bench/` | `tools/routing_bench.py` | Native routing from root guidance to the owner and its checks, without task execution |
 
 Each case runs with supplied skill text and a control that omits it.
-The five execution definitions contain 49 scenarios.
+The five execution definitions contain 48 scenarios.
 A missing fixture produces nonpassing `BLOCKED_SETUP` without a model call.
 No tracked fixture registry establishes live execution results.
 

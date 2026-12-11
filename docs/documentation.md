@@ -78,13 +78,3 @@ GitHub annotates new warnings and all blocking findings. Repeated spelling
 warnings share one annotation per word in each file. The report lists every location.
 `ASSESSED` describes a completed assessment, without a promise of clean prose.
 A readability score cannot establish comprehension.
-
-## Change the shipped documentation runtime
-
-Code Knowledge Base also ships an area-digest documentation runtime for other projects.
-This repository no longer runs it on itself.
-When you change that runtime or its package, run the independent-project check:
-
-```sh
-python3 tools/toolchain.py run -- node --test tools/tests/documentation-portability.test.mjs
-```

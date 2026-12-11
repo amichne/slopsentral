@@ -577,7 +577,7 @@ export async function install(qualified: Qualified, options: { agentDir: string;
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  if (args.includes('--help')) { console.log('Slopsentral native Pi setup\nUsage: setup-pi.mts [--project] [--version X.Y.Z] [--rollback | --remove]\nGlobal by default; migrates Slopsentral registrations in personal and current-project scope.\nDocumentation: https://slopsentral.michne.com/guides/pi'); return; }
+  if (args.includes('--help')) { console.log('Slopsentral native Pi setup\nUsage: setup-pi.mts [--project] [--version X.Y.Z] [--rollback | --remove]\nGlobal by default; migrates Slopsentral registrations in personal and current-project scope.\nDocumentation: https://github.com/amichne/slopsentral/blob/main/docs/pi-install.md'); return; }
   let version: string | undefined;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--version') { version = args[++i]; if (!version) reject('INVALID_INVOCATION', 'Missing version.'); }
@@ -591,7 +591,7 @@ async function main(): Promise<void> {
   if (args.includes('--rollback')) { await qualify(live, version); rollback({ agentDir, cwd, project }); console.log('RESTORED: prior configuration. Restart Pi.'); return; }
   if (!['darwin', 'linux'].includes(process.platform)) reject('UNSUPPORTED_PLATFORM', 'Use macOS or Linux.');
   const pi = spawnSync('pi', ['--version'], { encoding: 'utf8', timeout: 10000 });
-  if (pi.status !== 0) reject('PI_UNAVAILABLE', 'Ensure pi --version succeeds within 10 seconds; see https://slopsentral.michne.com/guides/pi.');
+  if (pi.status !== 0) reject('PI_UNAVAILABLE', 'Ensure pi --version succeeds within 10 seconds; see https://github.com/amichne/slopsentral/blob/main/docs/pi-install.md.');
   // A version string cannot prove native package or skill discovery support.
   console.error('PI_COMPATIBILITY_UNVERIFIED: using installed Pi best-effort. Restart Pi after setup and verify native skill discovery.');
   const qualified = await qualify(live, version);

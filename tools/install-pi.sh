@@ -5,7 +5,7 @@ if [ "${1-}" = --help ]; then
   printf '%s\n' 'Slopsentral native Pi setup' \
     'Usage: install-pi.sh [--project] [--version X.Y.Z] [--rollback]' \
     'Global by default. Migrates Slopsentral registrations in personal and current-project scope.' \
-    'Documentation: https://slopsentral.michne.com/guides/pi'
+    'Documentation: https://github.com/amichne/slopsentral/blob/main/docs/pi-install.md'
   exit 0
 fi
 case "$(uname -s)" in Darwin|Linux) ;; *) printf '%s\n' 'UNSUPPORTED_PLATFORM: use macOS or Linux.' >&2; exit 2 ;; esac
@@ -14,7 +14,7 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); pr
 rollback=no
 for argument in "$@"; do [ "$argument" != --rollback ] || rollback=yes; done
 if [ "$rollback" = no ]; then
-  command -v pi >/dev/null 2>&1 || { printf '%s\n' 'PI_UNAVAILABLE: install Pi and ensure pi is on PATH; see https://slopsentral.michne.com/guides/pi.' >&2; exit 2; }
+  command -v pi >/dev/null 2>&1 || { printf '%s\n' 'PI_UNAVAILABLE: install Pi and ensure pi is on PATH; see https://github.com/amichne/slopsentral/blob/main/docs/pi-install.md.' >&2; exit 2; }
   command -v tar >/dev/null 2>&1 || { printf '%s\n' 'TAR_UNAVAILABLE: install the system tar utility.' >&2; exit 2; }
 fi
 node --input-type=module - "$@" <<'BOOTSTRAP'

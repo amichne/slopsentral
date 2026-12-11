@@ -144,9 +144,13 @@ test('report v3 validates and rejects unknown asset kinds or ambiguous compositi
 test('profile hook activation includes dependencies and fails closed on missing definitions', () => {
   const modified = { ...catalog, definitions: new Map(catalog.definitions) };
   const sourceHook = catalog.marketplace.hooks.find(ref => ref.name === 'generated-edit-guard');
-  const carrier = structuredClone(modified.definitions.get('HOOK/code-knowledge-drift'));
+  // Only Software Engineering composes hooks, so give a second plugin a standalone carrier.
+  const carrierRef = catalog.marketplace.hooks.find(ref => ref.name === 'source-graph-valid');
+  const carrier = structuredClone(modified.definitions.get('HOOK/source-graph-valid'));
   carrier.dependsOn = [...carrier.dependsOn ?? [], sourceHook];
-  modified.definitions.set('HOOK/code-knowledge-drift', carrier);
+  modified.definitions.set('HOOK/source-graph-valid', carrier);
+  modified.plugins = catalog.plugins.map(p => p.name !== 'repository-knowledge' ? p
+    : { ...p, hooks: [...p.hooks ?? [], carrierRef] });
   const profile = { name: 'shared-hook', plugins: ['software-engineering', 'repository-knowledge'] };
   assert.match(auditProfileComposition(modified, profile).join('\n'), /activate HOOK\/generated-edit-guard multiple times/);
   modified.definitions.delete('HOOK/generated-edit-guard');

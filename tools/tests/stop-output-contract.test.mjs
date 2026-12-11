@@ -8,7 +8,6 @@ import test from 'node:test';
 const repo = path.resolve(import.meta.dirname, '../..');
 const projection = process.env.STOP_MARKETPLACE_ROOT;
 const owners = {
-  'code-knowledge-drift': 'repository-knowledge',
   'source-graph-valid': null,
   'pkl-evaluate-check': null,
   'pkl-format-check': null,
@@ -51,38 +50,6 @@ for (const name of Object.keys(owners)) {
   });
 }
 
-function bundle(cwd) {
-  fs.mkdirSync(path.join(cwd, 'docs'));
-  fs.writeFileSync(path.join(cwd, 'App.kt'), 'class App\n');
-  fs.writeFileSync(path.join(cwd, 'docs/app.md'), '---\ntype: Kotlin Type\ncode_sources:\n  - path: App.kt\n---\n');
-}
-
-test('knowledge Stop retains advisory drift counts without forwarding paths', t => {
-  const result = run(t, 'code-knowledge-drift', cwd => {
-    bundle(cwd);
-    assert.equal(spawnSync('git', ['init', '-q', cwd]).status, 0);
-  });
-  assert.match(result.output.systemMessage, /outcome=ok.*impacted-concepts=1/);
-  assert.equal(Object.hasOwn(result.output, 'decision'), false);
-  assert.doesNotMatch(result.stdout + result.stderr, /App\.kt|app\.md|stop-output-/);
-});
-
-test('knowledge Stop keeps metadata and tooling failures observable and advisory', t => {
-  const invalid = run(t, 'code-knowledge-drift', cwd => {
-    bundle(cwd);
-    fs.writeFileSync(path.join(cwd, 'docs/app.md'), '# Private source payload\n');
-    assert.equal(spawnSync('git', ['init', '-q', cwd]).status, 0);
-  });
-  assert.match(invalid.output.systemMessage, /outcome=invalid.*metadata-issues=1/);
-  assert.equal(Object.hasOwn(invalid.output, 'decision'), false);
-  assert.doesNotMatch(invalid.stdout + invalid.stderr, /Private source payload|app\.md/);
-  assert.equal(JSON.parse(invalid.stderr).outcome, 'invalid');
-  const failed = run(t, 'code-knowledge-drift', bundle);
-  assert.match(failed.output.systemMessage, /outcome=error.*code=git-status-failed/);
-  assert.equal(Object.hasOwn(failed.output, 'decision'), false);
-  assert.equal(JSON.parse(failed.stderr).code, 'git-status-failed');
-});
-
 test('source graph Stop preserves a failed required check as continuation feedback', t => {
   const result = run(t, 'source-graph-valid', cwd => {
     fs.mkdirSync(path.join(cwd, 'source'));
@@ -97,24 +64,19 @@ test('hook protocol checks isolate inherited shell startup stderr', t => {
   t.after(() => fs.rmSync(startup, { recursive: true, force: true }));
   const envFile = path.join(startup, 'startup.sh');
   fs.writeFileSync(envFile, "printf 'inherited-shell-noise\\n' >&2\n");
-  const result = run(t, 'code-knowledge-drift', cwd => {
-    bundle(cwd);
-    fs.writeFileSync(path.join(cwd, 'docs/app.md'), '# Invalid metadata\n');
-    assert.equal(spawnSync('git', ['init', '-q', cwd]).status, 0);
-  }, { env: { BASH_ENV: envFile } });
+  const result = run(t, 'source-graph-valid', () => {}, { env: { BASH_ENV: envFile } });
   assert.doesNotMatch(result.stderr, /inherited-shell-noise/);
-  assert.equal(JSON.parse(result.stderr).outcome, 'invalid');
 });
 
 test('shell isolation does not accept extra stdout from the configured hook command', t => {
-  assert.throws(() => run(t, 'code-knowledge-drift', () => {}, {
+  assert.throws(() => run(t, 'source-graph-valid', () => {}, {
     commandPrefix: "printf 'unexpected-hook-output\\n'; ",
   }), SyntaxError);
 });
 
 test('shell isolation does not discard extra stderr from the configured hook command', t => {
-  const result = run(t, 'code-knowledge-drift', () => {}, {
+  const result = run(t, 'source-graph-valid', () => {}, {
     commandPrefix: "printf 'unexpected-hook-diagnostic\\n' >&2; ",
   });
-  assert.throws(() => JSON.parse(result.stderr), SyntaxError);
+  assert.match(result.stderr, /unexpected-hook-diagnostic/);
 });

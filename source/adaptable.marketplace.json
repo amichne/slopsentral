@@ -140,22 +140,17 @@
         },
         "version": "4.0.41"
       },
-      "description": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
+      "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
       "tags": [
+        "claims",
         "controlled-language",
         "docs",
-        "generation",
         "glossary",
-        "gradle",
-        "hooks",
         "impact",
         "knowledge-base",
-        "kotlin",
-        "okf",
         "prose",
         "repository",
         "semantics",
-        "signatures",
         "skills",
         "source-backed",
         "technical-writing",
@@ -295,15 +290,6 @@
       },
       "path": "skills/code-knowledge-base",
       "name": "code-knowledge-base"
-    },
-    {
-      "type": "SKILL",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "skills/local-repository-navigation",
-      "name": "local-repository-navigation"
     },
     {
       "type": "SKILL",
@@ -614,15 +600,6 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/code-knowledge-drift.hook.json",
-      "name": "code-knowledge-drift"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
       "path": "hooks/pkl-format-check.hook.json",
       "name": "pkl-format-check"
     },
@@ -679,15 +656,6 @@
       },
       "path": "hooks/generated-edit-guard.hook.json",
       "name": "generated-edit-guard"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "hooks/knowledge-overlay.hook.json",
-      "name": "knowledge-overlay"
     }
   ],
   "metadata": {

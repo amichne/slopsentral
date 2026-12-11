@@ -1,13 +1,13 @@
 # Prose Structure
 
-Use this reference to keep docs consistent and useful as agent-readable
+Use this reference to keep documents consistent and useful as agent-readable
 reference material.
 
 ## House Style Pass
 
 - Read two or three nearby pages before writing new prose.
 - Preserve heading case, front matter keys, callout style, code fence language,
-  wrapping, and link conventions already used by the site.
+  wrapping, and link conventions already used by nearby documents.
 - If local docs instructions specify wrap width or heading rules, follow them.
 - Prefer active, direct sentences and concrete nouns.
 - Avoid marketing claims unless the page provides evidence or a clear baseline.

@@ -128,7 +128,7 @@ Local projection grants no publication authority.
 The marketplace manifest is `.claude-plugin/marketplace.json`. Each entry points to a bundle under `plugins/`.
 Claude discovers each bundle’s skills and Markdown agents through its native directory layout.
 A hook declaration with `claudeActivation: "automatic"` is registered in the bundle's `hooks/hooks.json`.
-Software Engineering registers two: the agent conduct context hook at `SessionStart` and the shell edit guard at `PreToolUse`.
+Software Engineering registers two: the agent conduct context hook at `SessionStart` and the generated edit guard at `PreToolUse`.
 Other adapters remain reference files.
 
 To test a local projection, run `claude plugin validate /tmp/claude-new --strict`.
