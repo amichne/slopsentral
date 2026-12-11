@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T07:13:56Z",
+  "generatedAt": "2026-12-11T02:37:10-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -209,7 +209,7 @@
         },
         {
           "name": "code-knowledge-base",
-          "sha256": "sha256:a8579ca023f13f0314a1a88248c71a459b9ea3facc6a8230100947f907850d26",
+          "sha256": "sha256:601ff0406afd1dd2cd61c22504c5914abeb303bcae883290a19d4e471f7d70dc",
           "sourcePath": "source/skills/code-knowledge-base",
           "targetPath": "skills/code-knowledge-base",
           "type": "SKILL"
@@ -360,6 +360,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "e5852612ca400cd10ecc7093fe83c5254d57f76d",
+  "sourceSha": "5b8791a46366b617e4081585fffd04b10f723cec",
   "type": "HYDRATED_MARKETPLACE"
 }
