@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.45](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.44...slopsentral-v4.0.45) (2026-12-11)
+
+
+### Bug Fixes
+
+* stamp the marketplace lock the same way on every git version ([#240](https://github.com/amichne/slopsentral/issues/240)) ([f8571ef](https://github.com/amichne/slopsentral/commit/f8571ef0ffcab148506bfe99e8a8612e2c36bbc4))
+
 ## [4.0.44](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.43...slopsentral-v4.0.44) (2026-12-11)
 
 
