@@ -199,19 +199,6 @@
   },
   "ci": {
     "runner": "ubuntu-24.04",
-    "python": "3.12.16",
-    "git": {
-      "version": "2.43.0",
-      "packages": [
-        {
-          "url": "https://snapshot.ubuntu.com/ubuntu/20261201T000000Z/pool/main/g/git/git-man_2.43.0-1ubuntu7.4_all.deb",
-          "sha256": "77f57651734edc24b5a9e7863bc261bf302060ac3c12bbb08a459966ea4d30a6"
-        },
-        {
-          "url": "https://snapshot.ubuntu.com/ubuntu/20261201T000000Z/pool/main/g/git/git_2.43.0-1ubuntu7.4_amd64.deb",
-          "sha256": "c79b7948ef9860c97ec74293a90178676e63368a0711c95c28a55af4edf1adab"
-        }
-      ]
-    }
+    "python": "3.12.16"
   }
 }

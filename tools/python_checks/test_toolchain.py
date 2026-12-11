@@ -237,15 +237,8 @@ def ci_runtime(python: str = "3.12.16") -> toolchain.CiRuntime:
     return replace(runtime, python=python)
 
 
-def test_ci_pins_one_runner_interpreter_and_git_from_snapshot_packages() -> None:
-    runtime = ci_runtime()
-    assert runtime.runner == "ubuntu-24.04"
-    assert all(
-        package.url.startswith("https://snapshot.ubuntu.com/") for package in runtime.git_packages
-    )
-    manifest = json.loads(toolchain.MANIFEST.read_text())
-    manifest["ci"]["git"]["packages"][0]["url"] = "https://archive.ubuntu.com/x/git.deb"
-    assert toolchain.load_ci_runtime(json.dumps(manifest)) == toolchain.Failure("INVALID_MANIFEST")
+def test_ci_pins_one_runner_and_an_exact_interpreter() -> None:
+    assert ci_runtime().runner == "ubuntu-24.04"
     manifest = json.loads(toolchain.MANIFEST.read_text())
     manifest["ci"]["python"] = "3.12"
     assert toolchain.load_ci_runtime(json.dumps(manifest)) == toolchain.Failure("INVALID_MANIFEST")
@@ -264,14 +257,13 @@ def test_ci_preflight_rejects_another_runner_or_interpreter_by_name() -> None:
     assert python.reason == "CI_PYTHON_MISMATCH"
 
 
-def test_local_commands_never_check_the_ci_interpreter_or_git(tmp_path: Path) -> None:
+def test_local_commands_never_check_the_ci_interpreter(tmp_path: Path) -> None:
     scripts = tmp_path / "tools"
     scripts.mkdir()
     _ = shutil.copyfile(toolchain.ROOT / "tools/toolchain.py", scripts / "toolchain.py")
     manifest = json.loads(fixture())
     manifest["ci"] = json.loads(toolchain.MANIFEST.read_text())["ci"]
     manifest["ci"]["python"] = "0.0.1"
-    manifest["ci"]["git"]["version"] = "0.0.1"
     _ = (scripts / "toolchain.json").write_text(json.dumps(manifest))
     env = {**os.environ, "SLOPSENTRAL_TOOLCHAIN_CACHE": str(tmp_path / "cache")}
 
@@ -286,11 +278,7 @@ def test_local_commands_never_check_the_ci_interpreter_or_git(tmp_path: Path) ->
 
     local = cli("run", "--", sys.executable, "-c", "")
     assert local.returncode == 0, local.stderr
-    assert cli("ci-pins").stdout.splitlines() == [
-        "runner=ubuntu-24.04",
-        "python=0.0.1",
-        "git=0.0.1",
-    ]
+    assert cli("ci-pins").stdout.splitlines() == ["runner=ubuntu-24.04", "python=0.0.1"]
 
 
 def test_every_job_using_the_toolchain_action_runs_on_the_pinned_runner() -> None:

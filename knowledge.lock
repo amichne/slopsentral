@@ -240,7 +240,7 @@
       },
       "symbol tools/generated.py::prove": {
         "algorithm": "sha256",
-        "sha256": "c992b7bb3e415f0fb2ea8010a4c6bdae930b1f6b441879733ea07405f1409d10"
+        "sha256": "01a0adae2c4c5102548116012a4f1b683ace9c06f0896600c174555fe830ab9f"
       },
       "symbol tools/generated.py::scratch": {
         "algorithm": "sha256",

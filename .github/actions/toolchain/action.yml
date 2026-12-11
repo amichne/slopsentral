@@ -2,8 +2,8 @@ name: Provision pinned tools
 description: >-
   Fetch the checksum-pinned tools in tools/toolchain.json and expose them to later
   steps. Replaces a version manager: uv, Pkl, and Vale resolve from one manifest.
-  The manifest's `ci` key also fixes the runner, python3, and git for every job
-  that uses this action; a preflight fails by name on any other version.
+  The manifest's `ci` key also fixes the runner and python3 for every job that
+  uses this action; a preflight fails by name on any other version.
 inputs:
   profile:
     description: Toolchain profile, core or ci.
@@ -22,9 +22,7 @@ runs:
     - shell: bash
       env:
         PYTHON_PATH: ${{ steps.python.outputs.python-path }}
-      run: |
-        python3 tools/toolchain.py ci-git
-        echo "UV_PYTHON=$PYTHON_PATH" >> "$GITHUB_ENV"
+      run: echo "UV_PYTHON=$PYTHON_PATH" >> "$GITHUB_ENV"
     - shell: bash
       env:
         PROFILE: ${{ inputs.profile }}
