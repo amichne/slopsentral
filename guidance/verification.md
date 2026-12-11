@@ -6,6 +6,13 @@ external tool; run commands outside npm scripts through
 `python3 tools/toolchain.py run --`. Missing tools or unassessed effects do not
 pass a gate.
 
+The manifest's `ci` key fixes the runner and `python3` for every CI job that
+uses [the toolchain action](../.github/actions/toolchain/action.yml). The action
+installs that Python, and `toolchain.py ci-preflight` stops the job with a
+`CI_RUNNER_MISMATCH` or `CI_PYTHON_MISMATCH` error on any other version. CI
+still takes `git` from the runner image. Local runs use the discovered
+`python3`, so a local pass does not show that CI passes.
+
 ## Source graph
 
 After changing primitives, references, hook metadata, plugin manifests, routing
@@ -48,8 +55,8 @@ execution.
 
 ## Prose and explanations
 
-Run `python3 tools/toolchain.py run -- slopsentral-prose changed`, keep its report, and review the
-located findings. Run `python3 tools/toolchain.py run -- slopsentral-knowledge check`
+Run `python3 tools/toolchain.py run -- slopsentral-prose changed`. Fix each BLOCKING finding with
+the edit it names, and apply an ADVISORY finding only when it improves the passage. Run `python3 tools/toolchain.py run -- slopsentral-knowledge check`
 after changing a guide, an `AGENTS.claims` ledger, or evidence that a claim pins;
 the [documentation procedure](../docs/documentation.md) says how to confirm a
 `STALE` claim. For changed bundled assets, refresh and verify the portable

@@ -1,6 +1,6 @@
 extends: existence
-message: "Replace the stock phrase '%s' with the specific fact, or remove it."
-level: warning
+message: "Replace '%s' with the specific fact it stands for, or delete it."
+level: suggestion
 ignorecase: true
 # Each token had at most two hits in a 150-README human sample (132,547 words).
 # 'seamless' there was an unsupported claim; 'underscore' as a noun is excluded.
@@ -31,3 +31,11 @@ tokens:
   - 'the future looks'
   - 'exciting times'
   - 'only time will tell'
+tests:
+  - name: flags a stock phrase
+    input: The tool integrates seamlessly with CI.
+    want: |
+      1:21:Slopsentral.Vocabulary:Replace 'seamlessly' with the specific fact it stands for, or delete it.
+  - name: leaves the noun underscore
+    input: Prefix the name with an underscore.
+    want: ""

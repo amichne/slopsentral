@@ -12,7 +12,7 @@ from pathlib import Path
 SCRIPT = Path(__file__).parents[1] / "assess_text.py"
 VALE = os.environ.get("VALE_BIN") or shutil.which("vale")
 sys.path.insert(0, str(SCRIPT.parent))
-from assess_text import Failure, Rejected, Stage, parse_findings, parse_metrics, read_json
+from assess_text import TIERS, Failure, Rejected, Stage, Tier, parse_findings, parse_metrics, read_json
 
 
 class AssessTextTest(unittest.TestCase):
@@ -72,7 +72,8 @@ class AssessTextTest(unittest.TestCase):
         code, result, _ = self.run_assessment("Use the job in order to start.\n")
         self.assertEqual(code, 1, result)
         findings = result["documents"][0]["findings"]
-        self.assertEqual({f["category"] for f in findings}, {"DICTION", "TERMINOLOGY"})
+        self.assertEqual({(f["rule"], f["tier"]) for f in findings},
+                         {("Slopsentral.Diction", "BLOCKING"), ("Slopsentral.Terminology", "BLOCKING")})
         self.assertTrue(all(f["line"] == 1 and len(f["span"]) == 2 for f in findings))
 
     def test_canonical_case_and_literal_aliases(self):
@@ -80,7 +81,7 @@ class AssessTextTest(unittest.TestCase):
         self.assertEqual(code, 0, result)
         code, result, _ = self.run_assessment("Send the request.\n")
         self.assertEqual(code, 1, result)
-        self.assertEqual(result["documents"][0]["findings"][0]["category"], "TERMINOLOGY")
+        self.assertEqual(result["documents"][0]["findings"][0]["rule"], "Slopsentral.Terminology")
         self.glossary.write_text(
             "- \u00a7REQUEST\u00a7: A unit of work.\n  - Known synonyms: job.v2\n")
         code, result, _ = self.run_assessment("Send the jobXv2.\n")
@@ -88,25 +89,13 @@ class AssessTextTest(unittest.TestCase):
         code, result, _ = self.run_assessment("Send the job.v2.\n")
         self.assertEqual(code, 1, result)
 
-    def test_complexity_feedback_points_to_a_sentence(self):
-        # Use countable single-syllable tokens to isolate each threshold.
-        for count, markers, expected in (
-            (25, "if when", False), (26, "if when", True), (26, "if", False),
-            (40, "", False), (41, "", True),
-        ):
-            with self.subTest(count=count, markers=markers):
-                words = markers.split() + (["the", "cat", "sat"] * 14)
-                _, result, _ = self.run_assessment("Start here.\n\n" + " ".join(words[:count]) + ".\n")
-                findings = result["documents"][0]["findings"]
-                self.assertEqual([f["line"] for f in findings if f["rule"] == "Slopsentral.LongSentence"],
-                                 [3] if expected else [])
-        code, result, _ = self.run_assessment("Authentication uses encryption.\n")
-        self.assertGreater(result["documents"][0]["metrics"]["fleschKincaidGrade"], 8)
+    def test_readability_is_informational(self):
+        # Long sentences and a high grade are reported as metrics, never as findings.
+        words = ["if", "when"] + ["the", "cat", "sat"] * 14
+        code, result, _ = self.run_assessment("Authentication uses encryption. " + " ".join(words) + ".\n")
         self.assertEqual(code, 0, result)
-
-    def test_unqualified_claim_is_flagged(self):
-        code, result, _ = self.run_assessment("This is the best tool.\n")
-        self.assertIn("Slopsentral.Claims", {f["rule"] for f in result["documents"][0]["findings"]})
+        self.assertEqual(result["documents"][0]["findings"], [])
+        self.assertGreater(result["documents"][0]["metrics"]["wordsPerSentence"], 20)
 
     def test_policy_suppressions_and_invalid_utf8_are_rejected(self):
         code, result, _ = self.run_assessment("<!-- vale off -->\nThe cat sat on the mat.\n")
@@ -132,20 +121,29 @@ class AssessTextTest(unittest.TestCase):
             code, result, _ = self.run_assessment("Use the tool.\n\n" + marker + "\n\nUtilize the tool.\n")
             self.assertEqual((code, result.get("failure", {}).get("type")), (2, "POLICY_OVERRIDE"))
 
-    def test_repository_terms_do_not_hide_an_unknown_spelling(self):
-        _, report, _ = self.run_assessment("Gradle and Pkl use a toolchain. Keep the frontmatter. Worktrees contain lockfiles.\n")
-        self.assertTrue({"Vale.Spelling", "Vale.Terms"}.isdisjoint(f["rule"] for f in report["documents"][0]["findings"]))
-        _, typo, _ = self.run_assessment("Keep the fruntmattter.\n")
-        self.assertIn("Vale.Spelling", [f["rule"] for f in typo["documents"][0]["findings"]])
+    def test_headings_and_tables_without_sentences_are_still_linted(self):
+        for text in ("# Utilize the cache\n", "| Step |\n| --- |\n| Utilize the cache. |\n"):
+            with self.subTest(text=text):
+                code, report, _ = self.run_assessment(text)
+                self.assertEqual(code, 1, report)
+                document = report["documents"][0]
+                self.assertNotIn("metrics", document)
+                self.assertEqual([f["rule"] for f in document["findings"]], ["Slopsentral.Diction"])
+        code, report, _ = self.run_assessment("# Use the cache\n")
+        self.assertEqual((code, report["failure"]["type"]), (2, "NO_PROSE"))
 
-    def test_editor_rules_reach_the_assessment(self):
+    def test_spelling_and_term_casing_are_not_findings(self):
+        # Code tokens and terms of art were every baseline spelling and casing hit.
+        code, report, _ = self.run_assessment("Keep the fruntmattter. See apple/pkl-go and gradle.\n")
+        self.assertEqual((code, report["documents"][0]["findings"]), (0, []))
+
+    def test_advisory_findings_do_not_fail_the_assessment(self):
         (self.root / "docs/how-to").mkdir(parents=True)
         code, result, _ = self.run_assessment(
-            "# Save the file\n\nYou should save it. You wouldn't've seen it.\n",
-            "docs/how-to/save.md")
-        self.assertEqual(code, 1, result)
-        rules = {f["rule"] for f in result["documents"][0]["findings"]}
-        self.assertTrue({"Slopsentral.Modals", "Slopsentral.Contractions", "HowTo.Steps"} <= rules, rules)
+            "# Save the file\n\nYou should save it.\n", "docs/how-to/save.md")
+        self.assertEqual(code, 0, result)
+        self.assertEqual([(f["rule"], f["tier"]) for f in result["documents"][0]["findings"]],
+                         [("Slopsentral.Modals", "ADVISORY")])
         _, control, _ = self.run_assessment("The tool's file contains `should`.\n")
         self.assertEqual(control["documents"][0]["findings"], [])
 
@@ -165,25 +163,15 @@ class AssessTextTest(unittest.TestCase):
         pairs = (
             ("Retain the keys.", "Retain possession of the keys.", "Slopsentral.Diction"),
             ("Add an additional key.", "Add a key at this point in time.", "Slopsentral.Diction"),
+            ("Obtain the token, then demonstrate the bug.", "Utilize the token.", "Slopsentral.Diction"),
+            ("Record CPU utilization in order of arrival.", "Read it in order to start.",
+             "Slopsentral.Diction"),
+            ("Exit codes may indicate a timeout.", "Prior to exit, it logs.", "Slopsentral.Diction"),
             ("The file might change.", "The file might possibly change.", "Slopsentral.Modals"),
             ("You might lose edits.", "You might want to save edits.", "Slopsentral.Modals"),
-            ("We’d ship it.", "We’d’ve shipped it.", "Slopsentral.Contractions"),
-            ("They'll finish it.", "They'll've finished it.", "Slopsentral.Contractions"),
-            ("It isn't ready.", "It ain't ready.", "Slopsentral.Contractions"),
-            ("We can't guarantee a match.", "We guarantee a match.", "Slopsentral.Claims"),
-            ("It makes a best-effort guess.", "It makes the best guess.", "Slopsentral.Claims"),
-            ("It runs best with one worker.", "This is the fastest tool.", "Slopsentral.Claims"),
-            ("Terminate the process.", "Utilize the process.", "Slopsentral.Diction"),
-            ("Approval is mandatory.", "It guarantees success.", "Slopsentral.Claims"),
-            ("The viewport has two renderers.", "The vieewport has two renderers.", "Vale.Spelling"),
-            # Human README sample false positives remain accepted.
-            ("Exit codes may indicate a timeout.", "Prior to exit, it logs.", "Slopsentral.Diction"),
-            ("The simplest way to start is the init command.", "This is the simplest tool.",
-             "Slopsentral.Claims"),
-            ("It returns the best match for the query.", "It is the fastest parser.", "Slopsentral.Claims"),
             ("Version 3.x.x reads body.body and glob.Glob.", "Check if the the client is ready.",
              "Slopsentral.Repetition"),
-            ("The middleware reads the namespace as a boolean.", "The middelware reads it.", "Vale.Spelling"),
+            ("Use USE for resources. It is opt-in in Codex.", "Run it it twice.", "Slopsentral.Repetition"),
             ("See RFC 4291 §2.7 and RFC 4007 §6.", "Use the §REQUEST§ marker.", "Slopsentral.GlossaryMarker"),
             # Stock patterns.
             ("The cache stores task outputs.", "Let's delve into the cache.", "Slopsentral.Vocabulary"),
@@ -205,19 +193,19 @@ class AssessTextTest(unittest.TestCase):
                 self.assertEqual(code, 0, report)
                 self.assertEqual(report["documents"][0]["findings"], [])
                 code, report, _ = self.run_assessment(flagged)
-                self.assertEqual(code, 1, report)
+                self.assertEqual(code, 1 if TIERS[rule] is Tier.BLOCKING else 0, report)
                 self.assertIn(rule, {f["rule"] for f in report["documents"][0]["findings"]})
 
-    def test_external_absolute_path_and_uppercase_suffix_keep_profile(self):
+    def test_external_absolute_path_and_uppercase_suffix_are_assessed(self):
         (self.root / "docs/how-to").mkdir(parents=True)
         doc = self.root / "docs/how-to/example.MD"
-        doc.write_text("Run the tool.\n")
+        doc.write_text("Utilize the tool.\n")
         run = subprocess.run([sys.executable, str(SCRIPT), "--vale-bin", VALE,
                               "--glossary", str(self.glossary), str(doc)],
                              cwd=SCRIPT.parent, capture_output=True, text=True)
         report = json.loads(run.stdout)
         self.assertEqual(run.returncode, 1, report)
-        self.assertIn("HowTo.Steps", {f["rule"] for f in report["documents"][0]["findings"]})
+        self.assertEqual({f["rule"] for f in report["documents"][0]["findings"]}, {"Slopsentral.Diction"})
 
     def test_unavailable_and_wrong_version_engines_are_rejected(self):
         document = self.root / "test.md"
@@ -351,11 +339,16 @@ class ValeBoundaryTest(unittest.TestCase):
 
     def test_unknown_rules_and_invalid_locations_are_rejected(self):
         valid = {"Check": "Slopsentral.Diction", "Line": 1, "Span": [1, 3],
-                 "Severity": "warning", "Message": "Use a concrete verb."}
-        for change in ({"Check": "Unknown.Rule"}, {"Check": []}, {"Line": True}, {"Span": [3, 1]},
-                       {"Severity": "unknown"}, {"Message": ""}):
+                 "Severity": "error", "Message": "Use 'use' instead of 'utilize'."}
+        self.assertEqual(parse_findings({"file.md": [valid]}, "file.md")[0]["tier"], "BLOCKING")
+        for change in ({"Check": "Unknown.Rule"}, {"Check": "Vale.Spelling"}, {"Check": []},
+                       {"Line": True}, {"Span": [3, 1]}, {"Severity": "unknown"}, {"Message": ""}):
             self.assertIsInstance(parse_findings({"file.md": [valid | change]}, "file.md"), Rejected)
         self.assertIsInstance(parse_findings({"other.md": [valid]}, "file.md"), Rejected)
+        # A level that disagrees with the rule's tier is drift in the bundled policy.
+        for level in ("warning", "suggestion"):
+            self.assertEqual(parse_findings({"file.md": [valid | {"Severity": level}]}, "file.md"),
+                             Rejected(Failure.POLICY_DRIFT, Stage.LINT))
 
 
 if __name__ == "__main__":

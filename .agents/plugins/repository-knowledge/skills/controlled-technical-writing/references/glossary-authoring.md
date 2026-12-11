@@ -135,21 +135,17 @@ The entry example is a valid record, not a request for a prose-based shape.
 
 ## Local Vale Support
 
-Vale supports local vocabularies and explicit substitution rules.
-It does not infer a concept's meaning from an accepted spelling or a pattern match.
-The pinned [vocabulary fixtures](https://github.com/vale-cli/vale/tree/v3.24.0/testdata/fixtures/vocab) and [substitution implementation](https://github.com/vale-cli/vale/blob/v3.24.0/internal/check/substitution.go) show these mechanisms.
+The bundled policy has no Vale vocabulary and no spelling check.
+Vale does not infer a concept's meaning from a pattern match.
+The pinned [substitution implementation](https://github.com/vale-cli/vale/blob/v3.24.0/internal/check/substitution.go) shows the replacement mechanism.
 
-- Use `accept.txt` for accepted spellings and product names that need spelling exceptions.
-- Use `reject.txt` for forms that are wrong throughout the declared prose scope.
-- Use an explicit `swap` only for an evidence-backed substitution in its named document scope.
+- Record a form that is wrong throughout the declared scope as a `REPLACE` form.
+  The assessment turns it into a BLOCKING substitution.
+- Record a form whose meaning depends on context as a `REVIEW` form.
+  The assessment reports it as ADVISORY and never replaces it.
 - Keep ambiguous labels out of automatic replacement rules.
 - Do not accept a rejected label merely to suppress a terminology finding.
 
-A project vocabulary belongs under the installed `StylesPath`, for example `styles/config/vocabularies/Project/`.
-Select it with `Vocab = Slopsentral, Project` in the installed configuration.
-The existing Slopsentral vocabulary supplies product spellings, not glossary definitions.
-Copy only reviewed forms into a project vocabulary and preserve their source evidence in the glossary.
-An accepted form can suppress some style findings, so examine the affected rules before you add it.
 The glossary files and Vale rules stay local.
 Research can read public sources.
 Do not upload project prose or connect to Vale CMS or MCP servers.

@@ -68,7 +68,7 @@ def rejected_form(action: str, form: str) -> dict[str, object]:
 def test_repository_entries_remain_provisional_without_invented_aliases() -> None:
     result = load_glossary(ROOT / "docs/glossary.json")
     assert not isinstance(result, Rejected)
-    assert len(result.entries) == 8
+    assert len(result.entries) == 7
     assert all(
         entry.usage and entry.local_sources and not entry.rejected_forms for entry in result.entries
     )
@@ -246,13 +246,12 @@ def test_real_assessment_uses_json_rules_and_preserves_scope(tmp_path: Path) -> 
     assert result.returncode == 1, report
     assert report["type"] == "ASSESSED"
     first, second = report["documents"]
-    assert {finding["rule"] for finding in first["findings"]} == {
-        "Slopsentral.Terminology",
-        "Slopsentral.TerminologyReview",
-        "Vale.Spelling",
+    assert {(finding["rule"], finding["tier"]) for finding in first["findings"]} == {
+        ("Slopsentral.Terminology", "BLOCKING"),
+        ("Slopsentral.TerminologyReview", "ADVISORY"),
     }
     assert first["terminology"]["type"] == "IN_SCOPE"
-    assert {finding["rule"] for finding in second["findings"]} == {"Vale.Spelling"}
+    assert second["findings"] == []
     assert second["terminology"]["type"] == "OUT_OF_SCOPE"
     assert report["comprehension"]["type"] == "NOT_ASSESSED"
 

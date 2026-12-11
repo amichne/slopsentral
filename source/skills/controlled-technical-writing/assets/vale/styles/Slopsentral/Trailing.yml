@@ -1,8 +1,16 @@
 extends: existence
-message: "The clause '%s' asserts significance. State the effect and its source, or end the sentence."
-level: warning
+message: "End the sentence before '%s', or replace the clause with the effect and its source."
+level: suggestion
 ignorecase: true
 nonword: true
 # ', ensuring' is excluded: all four human-sample hits described a real effect.
 tokens:
   - ', (?:highlighting|underscoring|showcasing|symbolizing|emphasizing|reflecting|cementing|solidifying) (?:the|its|their|a|an|how)\b'
+tests:
+  - name: flags a significance clause
+    input: The cache was rebuilt, highlighting the importance of locks.
+    want: |
+      1:22:Slopsentral.Trailing:End the sentence before ', highlighting the', or replace the clause with the effect and its source.
+  - name: leaves a clause that states an effect
+    input: The cache was rebuilt, ensuring the next run reads it.
+    want: ""
