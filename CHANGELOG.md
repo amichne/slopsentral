@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.42](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.41...slopsentral-v4.0.42) (2026-12-11)
+
+
+### Features
+
+* **repository-knowledge:** rebuild code-knowledge-base around the claim ledger ([#230](https://github.com/amichne/slopsentral/issues/230)) ([23ad9a8](https://github.com/amichne/slopsentral/commit/23ad9a8fb9eda59aa8b09d9910bd01bc99323d40))
+
 ## [4.0.41](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.40...slopsentral-v4.0.41) (2026-12-11)
 
 
