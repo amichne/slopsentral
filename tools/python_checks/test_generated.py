@@ -26,6 +26,7 @@ from tools.generated import (
     ToolMissing,
     Violation,
     classify,
+    describe,
     execute,
     generator,
     inventory,
@@ -304,6 +305,15 @@ def test_changed_bytes_are_stale(proved: Repository) -> None:
         "docs",
         (Discrepancy(Finding.STALE, "out/a.txt"), Discrepancy(Finding.STALE, "out/b.txt")),
     )
+
+
+def test_a_stale_report_shows_the_byte_diff(proved: Repository) -> None:
+    outcome = proof(proved.root, writer("out/a.txt out/b.txt", "v2"))
+    assert isinstance(outcome, Disproven)
+    lines = describe(outcome, {"docs": writer("out/a.txt out/b.txt")}).splitlines()
+    assert "  STALE out/a.txt" in lines
+    assert "    -v1" in lines
+    assert "    +v2" in lines
 
 
 def test_an_attributed_file_the_generator_does_not_write_is_reported(proved: Repository) -> None:
