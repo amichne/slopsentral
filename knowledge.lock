@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "claims": {
     "amp-compare-bytes": {
       "symbol tools/slopsentral.py::admit_amp_links": {
@@ -795,6 +795,20 @@
       "symbol tools/release_version.py::admit_pr": {
         "algorithm": "sha256",
         "sha256": "ccd3482b9fb9ae87fa4f903afbcdaf134567a2ce1ba85cf4773b67dbf671c855"
+      }
+    }
+  },
+  "references": {
+    "release-patch-only": {
+      "docs/releases.md#release-slopsentral": {
+        "passage": "89747c2dcfdbf3069c2651b07fdff135fd40e926589b249e237ce1dba1845b36",
+        "statement": "b51071e82cb925b6f2fc2f8096cafb4f918bbd363536eabf2dbcab47025d4f90"
+      }
+    },
+    "version-owner": {
+      "docs/developers/contribute.md#deliver-changes": {
+        "passage": "c4aa1f59d7c1b1faeae3a9c467662187606e53086858a74f8c47cb6cae1bb9cd",
+        "statement": "569ed3baf5b50a47b3f172fd10873377762e073c76533d1d17f2578514727d1d"
       }
     }
   }

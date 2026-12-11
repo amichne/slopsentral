@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import http.server
 import json
+import socket
 import subprocess
 import sys
+import threading
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, ClassVar, cast, override
 
 import knowledge_ledger as ledger
 import pytest
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterator, Mapping
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMAND = ROOT / "bin/slopsentral-knowledge"
@@ -917,7 +920,15 @@ def test_retract_removes_the_claim_and_names_the_sentence(
     status, report = invoke(repo, capsys, "retract", "gate")
     assert (status, report["claims"]) == (
         0,
-        [{"id": "gate", "ledger": "AGENTS.claims", "host": SECTION, "statement": STATEMENT}],
+        [
+            {
+                "id": "gate",
+                "ledger": "AGENTS.claims",
+                "host": SECTION,
+                "statement": STATEMENT,
+                "references": [],
+            }
+        ],
     )
     assert (repo / "AGENTS.claims").read_text() == "# Keep me\n" + claim("other", statement=other)
 
@@ -975,3 +986,507 @@ def test_the_public_command_runs_from_another_directory(tmp_path: Path) -> None:
         check=False,
     )
     assert (missing.returncode, json.loads(missing.stdout)["type"]) == (2, "UNAVAILABLE")
+
+
+# Claim references: hosts bound by id, mentions, and freshness in both directions
+
+REFERENCE = "[run the gate first](../AGENTS.claims#gate)"
+MENTION_GUIDE = GUIDE.replace("Closing words.", f"Closing words: {REFERENCE}.")
+
+
+def mentions(document: Document) -> list[Mapping[str, object]]:
+    return cast("list[Mapping[str, object]]", document["mentions"])
+
+
+def mention(document: Document, identifier: str) -> Mapping[str, object]:
+    [found] = [item for item in mentions(document) if item["claim"] == identifier]
+    return found
+
+
+def lock_document(repo: Path) -> Mapping[str, object]:
+    return cast("Mapping[str, object]", json.loads((repo / "knowledge.lock").read_text()))
+
+
+def bound_claim(repo: Path, statement: str = STATEMENT) -> None:
+    """A claim whose host section paraphrases the statement and cites it by id."""
+    write(repo, "docs/guide.md", GUIDE.replace("Step one.", f"Step one: {REFERENCE}."))
+    claims(
+        repo,
+        claim("gate", "pins file evidence.txt", statement=statement, host="docs/guide.md#steps"),
+    )
+
+
+def test_a_reference_binds_a_paraphrased_host_once_reviewed(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bound_claim(repo)
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "gate")) == (1, "STALE")
+    assert {"state": "STALE", "binding": "docs/guide.md#steps", "reason": "UNREVIEWED"} in causes(
+        report, "gate"
+    )
+    assert invoke(repo, capsys, "confirm", "gate")[0] == 0
+    assert invoke(repo, capsys, "check")[0] == 0
+    lock = lock_document(repo)
+    assert lock["schemaVersion"] == 2
+    review = cast("Mapping[str, Mapping[str, object]]", lock["references"])["gate"]
+    assert list(review) == ["docs/guide.md#steps"]
+
+
+def test_rewording_a_bound_passage_is_stale_as_passage_changed(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bound_claim(repo)
+    _ = invoke(repo, capsys, "confirm", "gate")
+    write(repo, "docs/guide.md", GUIDE.replace("Step one.", f"First: {REFERENCE}."))
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "gate")) == (1, "STALE")
+    assert causes(report, "gate") == [
+        {"state": "STALE", "binding": "docs/guide.md#steps", "reason": "PASSAGE_CHANGED"}
+    ]
+
+
+def test_a_new_statement_stales_a_reference_bound_host_instead_of_detaching_it(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bound_claim(repo)
+    _ = invoke(repo, capsys, "confirm", "gate")
+    bound_claim(repo, statement="Always run the gate twice before handoff.")
+    report = invoke(repo, capsys, "check")[1]
+    assert causes(report, "gate") == [
+        {"state": "STALE", "binding": "docs/guide.md#steps", "reason": "STATEMENT_CHANGED"}
+    ]
+
+
+def test_a_reference_beside_the_verbatim_statement_still_needs_review(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "AGENTS.md", HOST.replace(STATEMENT, f"{STATEMENT} See [why](AGENTS.claims#gate)."))
+    claims(repo, claim("gate", "requires file evidence.txt"))
+    assert causes(invoke(repo, capsys, "check")[1], "gate") == [
+        {"state": "STALE", "binding": SECTION, "reason": "UNREVIEWED"}
+    ]
+
+
+def test_verbatim_claims_need_no_review_and_a_schema_1_lock_still_reads(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(repo, claim("gate", "pins file evidence.txt"))
+    _ = invoke(repo, capsys, "confirm", "gate")
+    current = lock_document(repo)
+    assert current["references"] == {}
+    legacy = {"schemaVersion": 1, "claims": current["claims"]}
+    write(repo, "knowledge.lock", json.dumps(legacy))
+    assert invoke(repo, capsys, "check")[0] == 0
+
+
+def mentioned_claim(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(repo, "docs/guide.md", MENTION_GUIDE)
+    claims(repo, claim("gate", "pins file evidence.txt"))
+    assert invoke(repo, capsys, "confirm", "gate")[0] == 0
+
+
+def test_a_mention_is_judged_and_confirm_records_it(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/guide.md", MENTION_GUIDE)
+    claims(repo, claim("gate", "requires file evidence.txt"))
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "gate")) == (1, "VALID")
+    assert mention(report, "gate") == {
+        "claim": "gate",
+        "binding": "docs/guide.md#later",
+        "state": "STALE",
+        "causes": [{"state": "STALE", "binding": "docs/guide.md#later", "reason": "UNREVIEWED"}],
+    }
+    assert invoke(repo, capsys, "confirm", "gate")[0] == 0
+    status, report = invoke(repo, capsys, "check")
+    assert (status, mention(report, "gate")["state"]) == (0, "VALID")
+
+
+def test_changed_evidence_stales_the_claim_and_suspects_its_mention(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mentioned_claim(repo, capsys)
+    write(repo, "evidence.txt", "beta\n")
+    report = invoke(repo, capsys, "check")[1]
+    assert state(report, "gate") == "STALE"
+    assert mention(report, "gate")["causes"] == [
+        {"state": "SUSPECT", "dependency": "gate", "dependencyState": "STALE"}
+    ]
+
+
+def test_a_changed_statement_stales_a_reviewed_mention(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mentioned_claim(repo, capsys)
+    revised = "Always run the full gate before handoff."
+    write(repo, "AGENTS.md", HOST.replace(STATEMENT, revised))
+    claims(repo, claim("gate", "pins file evidence.txt", statement=revised))
+    report = invoke(repo, capsys, "check")[1]
+    assert state(report, "gate") == "VALID"
+    assert mention(report, "gate")["causes"] == [
+        {"state": "STALE", "binding": "docs/guide.md#later", "reason": "STATEMENT_CHANGED"}
+    ]
+
+
+def test_a_removed_locked_mention_is_detached_until_confirmed(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mentioned_claim(repo, capsys)
+    write(repo, "docs/guide.md", GUIDE)
+    status, report = invoke(repo, capsys, "check")
+    assert (status, mention(report, "gate")["causes"]) == (
+        1,
+        [{"state": "DETACHED", "reason": "REFERENCE_REMOVED"}],
+    )
+    _ = invoke(repo, capsys, "confirm", "gate")
+    status, report = invoke(repo, capsys, "check")
+    assert (status, mentions(report)) == (0, [])
+
+
+def test_confirm_mention_records_only_that_page(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mentioned_claim(repo, capsys)
+    write(repo, "evidence.txt", "beta\n")
+    write(repo, "docs/guide.md", MENTION_GUIDE.replace("Closing words", "Last words"))
+    assert mention(invoke(repo, capsys, "check")[1], "gate")["state"] == "STALE"
+    status, report = invoke(repo, capsys, "confirm", "--mention", "docs/guide.md", "gate")
+    assert (status, report["type"]) == (0, "CONFIRMED")
+    report = invoke(repo, capsys, "check")[1]
+    assert (state(report, "gate"), mention(report, "gate")["state"]) == ("STALE", "SUSPECT")
+
+
+def test_confirm_mention_without_a_mention_is_an_input_error(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mentioned_claim(repo, capsys)
+    status, report = invoke(repo, capsys, "confirm", "--mention", "AGENTS.md", "gate")
+    assert status == 2
+    assert [error["kind"] for error in errors(report)] == ["NO_MENTION"]
+
+
+def test_references_in_one_section_share_one_binding(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    table = (
+        "\n| Step | Rule |\n| --- | --- |\n"
+        f"| One | {REFERENCE} |\n| Two | Nothing to cite. |\n| Three | {REFERENCE} again |\n"
+    )
+    write(repo, "docs/guide.md", GUIDE.replace("Closing words.\n", "Closing words.\n" + table))
+    claims(repo, claim("gate", "pins file evidence.txt"))
+    _ = invoke(repo, capsys, "confirm", "gate")
+    assert [item["binding"] for item in mentions(invoke(repo, capsys, "check")[1])] == [
+        "docs/guide.md#later"
+    ]
+    edited = GUIDE.replace(
+        "Closing words.\n", "Closing words.\n" + table.replace("Nothing to cite", "Other row")
+    )
+    write(repo, "docs/guide.md", edited)
+    assert mention(invoke(repo, capsys, "check")[1], "gate")["state"] == "VALID"
+    write(repo, "docs/guide.md", edited.replace("again", "once more"))
+    assert mention(invoke(repo, capsys, "check")[1], "gate")["causes"] == [
+        {"state": "STALE", "binding": "docs/guide.md#later", "reason": "PASSAGE_CHANGED"}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("link", "kind"),
+    [
+        ("../AGENTS.claims#absent", "UNKNOWN_CLAIM"),
+        ("../AGENTS.claims#Not-An-Id", "UNKNOWN_CLAIM"),
+        ("nested/AGENTS.claims#gate", "UNKNOWN_SIDECAR"),
+        ("other/AGENTS.claims#elsewhere", "UNKNOWN_CLAIM"),
+    ],
+)
+def test_an_unresolved_claim_reference_is_an_input_error(
+    repo: Path, capsys: pytest.CaptureFixture[str], link: str, kind: str
+) -> None:
+    write(repo, "docs/guide.md", GUIDE.replace("Closing words.", f"See [it]({link})."))
+    claims(repo, claim("gate", "requires file evidence.txt"))
+    other = claim(
+        "elsewhere", statement="Read the [guide](docs/guide.md) for details.", host=SECTION
+    )
+    claims(repo, other, "docs/AGENTS.claims")
+    write(repo, "docs/other/AGENTS.claims", "# No claims here.\n")
+    status, report = invoke(repo, capsys, "check")
+    assert status == 2
+    [error] = errors(report)
+    assert (error["kind"], error["path"], error["line"]) == (kind, "docs/guide.md", 13)
+
+
+def test_a_link_to_a_sidecar_without_an_id_is_an_ordinary_link(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/guide.md", GUIDE.replace("Closing words.", "See [claims](../AGENTS.claims)."))
+    claims(repo, claim("gate", "requires file evidence.txt"))
+    status, report = invoke(repo, capsys, "check")
+    assert (status, mentions(report)) == (0, [])
+
+
+def test_a_raw_evidence_link_beside_a_reference_is_a_duplicate(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mentioned_claim(repo, capsys)
+    duplicated = MENTION_GUIDE.replace("Closing words:", "Closing [words](../evidence.txt):")
+    write(repo, "docs/guide.md", duplicated)
+    _ = invoke(repo, capsys, "confirm", "gate")
+    status, report = invoke(repo, capsys, "check")
+    assert status == 1
+    assert report["duplicates"] == [
+        {
+            "kind": "DUPLICATE_REFERENCE",
+            "claim": "gate",
+            "source": "docs/guide.md",
+            "line": 13,
+            "target": "../evidence.txt",
+        }
+    ]
+
+
+def test_a_verbatim_statement_may_link_its_own_evidence(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = "Read the [guide](docs/guide.md) for details."
+    claims(repo, claim("guide", "requires heading docs/guide.md#steps", statement=other))
+    status, report = invoke(repo, capsys, "check")
+    assert (status, report["duplicates"]) == (0, [])
+
+
+def test_a_host_review_without_a_reference_is_an_orphan(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "AGENTS.md", HOST.replace(STATEMENT, f"{STATEMENT} See [why](AGENTS.claims#gate)."))
+    claims(repo, claim("gate", "requires file evidence.txt"))
+    _ = invoke(repo, capsys, "confirm", "gate")
+    write(repo, "AGENTS.md", HOST)
+    status, report = invoke(repo, capsys, "check")
+    assert (status, report["orphans"]) == (0, [{"claim": "gate", "target": f"reference {SECTION}"}])
+
+
+def test_retract_names_the_references_to_remove(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/guide.md", MENTION_GUIDE)
+    claims(repo, claim("gate", "requires file evidence.txt"))
+    status, report = invoke(repo, capsys, "retract", "gate")
+    assert status == 0
+    [retracted] = cast("list[Mapping[str, object]]", report["claims"])
+    assert retracted["references"] == [{"path": "docs/guide.md", "line": 13}]
+
+
+def test_impact_lists_pages_that_reference_a_claim(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/guide.md", MENTION_GUIDE)
+    claims(repo, claim("gate", "requires file evidence.txt"))
+    report = invoke(repo, capsys, "impact", "docs/guide.md")[1]
+    assert report["claims"] == [
+        {"id": "gate", "relation": "references", "target": "docs/guide.md#later"}
+    ]
+
+
+# Projection for a documentation site
+
+
+def loaded_universe(repo: Path) -> tuple[ledger.Loaded, ledger.Universe]:
+    universe = ledger.default_universe(repo)
+    assert isinstance(universe, ledger.Universe)
+    loaded = ledger.load(universe)
+    assert isinstance(loaded, ledger.Loaded)
+    return loaded, universe
+
+
+def test_projection_renders_statement_state_and_evidence_urls(repo: Path) -> None:
+    plugin(repo)
+    write(repo, "code.txt", LINES)
+    write(repo, "package.json", json.dumps(PACKAGE))
+    claims(
+        repo,
+        claim(
+            "gate",
+            "pins lines code.txt#L4-L6",
+            "pins heading docs/guide.md#steps",
+            "requires skill core:tdd",
+            "requires key package.json#/version",
+        ),
+    )
+    confirmed = ledger.confirm(repo, *loaded_universe(repo), (ledger.ClaimId("gate"),))
+    assert isinstance(confirmed, ledger.Confirmed)
+    write(repo, "code.txt", "new\n" + LINES)
+    loaded, universe = loaded_universe(repo)
+    site = ledger.SourceRevision("https://github.com/owner/repo", "abc123")
+    projected = ledger.project(ledger.judge(loaded, universe), universe, site)
+    gate = projected[ledger.ClaimId("gate")]
+    assert (gate.statement, gate.state, gate.host) == (STATEMENT, ledger.State.VALID, SECTION)
+    base = "https://github.com/owner/repo/blob/abc123/"
+    assert [(item.relation, item.anchor, item.url) for item in gate.evidence] == [
+        (ledger.Relation.PINS, "lines code.txt#L4-L6", base + "code.txt#L5-L7"),
+        (ledger.Relation.PINS, "heading docs/guide.md#steps", base + "docs/guide.md#steps"),
+        (ledger.Relation.REQUIRES, "skill core:tdd", base + "source/skills/tdd/SKILL.md"),
+        (ledger.Relation.REQUIRES, "key package.json#/version", base + "package.json"),
+    ]
+
+
+# External link liveness, against a local server only
+
+ROUTES: dict[str, tuple[int, str | None]] = {
+    "/ok": (200, None),
+    "/moved": (301, "/ok"),
+    "/permanent": (308, "/moved"),
+    "/temporary": (302, "/ok"),
+    "/gone": (410, None),
+    "/missing": (404, None),
+    "/forbidden": (403, None),
+    "/limited": (429, None),
+    "/error": (503, None),
+    "/moved-dead": (301, "/missing"),
+}
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    agents: ClassVar[list[str]] = []
+
+    def answer(self) -> None:
+        type(self).agents.append(self.headers.get("User-Agent", ""))
+        path = self.path.partition("?")[0]
+        if path == "/head-refused" and self.command == "HEAD":
+            status, location = 405, None
+        elif path == "/head-refused":
+            status, location = 200, None
+        else:
+            status, location = ROUTES.get(path, (404, None))
+        self.send_response(status)
+        if location is not None:
+            self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_HEAD(self) -> None:
+        self.answer()
+
+    def do_GET(self) -> None:
+        self.answer()
+
+    @override
+    def log_message(self, format: str, *args: Any) -> None:
+        del format, args
+
+
+@pytest.fixture
+def server(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    for name in (
+        "http_proxy",
+        "https_proxy",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "all_proxy",
+        "ALL_PROXY",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    running = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=running.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{running.server_address[1]}"
+    running.shutdown()
+    running.server_close()
+
+
+def closed_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+@pytest.mark.parametrize(
+    ("path", "outcome", "target"),
+    [
+        ("/ok", "LIVE", None),
+        ("/temporary", "LIVE", None),
+        ("/head-refused", "LIVE", None),
+        ("/moved", "MOVED", "/ok"),
+        ("/permanent", "MOVED", "/ok"),
+        ("/gone", "DEAD", None),
+        ("/missing", "DEAD", None),
+        ("/moved-dead", "DEAD", None),
+        ("/forbidden", "RESTRICTED", None),
+        ("/limited", "RESTRICTED", None),
+        ("/error", "UNREACHABLE", None),
+    ],
+)
+def test_each_response_maps_to_one_liveness_outcome(
+    server: str, path: str, outcome: str, target: str | None
+) -> None:
+    probe = ledger.probe(server + path, timeout=5.0)
+    assert probe.outcome.value == outcome
+    assert probe.target == (None if target is None else server + target)
+
+
+def test_a_refused_connection_is_unreachable(server: str) -> None:
+    del server
+    probe = ledger.probe(f"http://127.0.0.1:{closed_port()}/x", timeout=5.0)
+    assert probe.outcome is ledger.Liveness.UNREACHABLE
+
+
+def test_links_dedupes_authored_external_links_and_fails_only_on_dead_or_repeated_unreachable(
+    repo: Path, capsys: pytest.CaptureFixture[str], server: str
+) -> None:
+    write(
+        repo,
+        ".gitattributes",
+        "gen/** linguist-generated\n",
+    )
+    write(
+        repo,
+        "docs/web.md",
+        f"# Web\n\n[a]({server}/ok) [b]({server}/ok#part) [c]({server}/moved)\n\n"
+        f"[d]({server}/forbidden) [local](guide.md) [mail](mailto:a@b.c)\n",
+    )
+    write(repo, "gen/web.md", f"[generated]({server}/gone)\n")
+    Handler.agents.clear()
+    status, report = invoke(repo, capsys, "links", "--external")
+    assert (status, report["type"], report["ok"]) == (0, "LINKS", True)
+    assert report["counts"] == {
+        "LIVE": 1,
+        "MOVED": 1,
+        "DEAD": 0,
+        "RESTRICTED": 1,
+        "UNREACHABLE": 0,
+    }
+    found = cast("list[Mapping[str, object]]", report["links"])
+    assert [item["url"] for item in found] == [
+        f"{server}/forbidden",
+        f"{server}/moved",
+        f"{server}/ok",
+    ]
+    assert found[2]["sources"] == [
+        {"path": "docs/web.md", "line": 3},
+        {"path": "docs/web.md", "line": 3},
+    ]
+    assert Handler.agents
+    assert all("slopsentral" not in agent.lower() for agent in Handler.agents)
+    write(repo, "docs/web.md", f"# Web\n\n[gone]({server}/gone)\n")
+    assert invoke(repo, capsys, "links", "--external")[0] == 1
+    write(repo, "docs/web.md", f"# Web\n\n[down](http://127.0.0.1:{closed_port()}/x)\n")
+    status, report = invoke(repo, capsys, "links", "--external")
+    assert status == 1
+    [down] = cast("list[Mapping[str, object]]", report["links"])
+    assert (down["outcome"], down["attempts"]) == ("UNREACHABLE", 2)
+
+
+def test_links_requires_external(repo: Path) -> None:
+    with pytest.raises(SystemExit):
+        _ = ledger.main(["--repo", str(repo), "links"])
+
+
+def test_check_never_opens_a_connection(
+    repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_: object, **__: object) -> None:
+        message = "check must not use the network"
+        raise AssertionError(message)
+
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    write(repo, "docs/web.md", "# Web\n\n[a](https://example.com/x)\n")
+    assert invoke(repo, capsys, "check")[0] == 0

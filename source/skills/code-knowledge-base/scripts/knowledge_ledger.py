@@ -13,10 +13,13 @@
 """Judge repository claims against their evidence without network access or credentials.
 
 Each `AGENTS.claims` ledger declares claims: one sentence in one host section, plus
-edges that pin evidence, require anchors, or depend on other claims. `knowledge.lock`
-holds the attested version of each pinned anchor; only `confirm` writes it. Every
-authored Markdown link is an implicit requirement, and every host must be reachable
-by links from the root AGENTS.md.
+edges that pin evidence, require anchors, or depend on other claims. A page cites a
+claim by id with a link to its ledger, such as `[text](AGENTS.claims#ID)`; that
+reference binds a paraphrase in the host section, and anywhere else it is a mention.
+`knowledge.lock` holds the attested version of each pinned anchor and the reviewed
+digest of each referencing passage; only `confirm` writes it. Every authored Markdown
+link is an implicit requirement, and every host must be reachable by links from the
+root AGENTS.md. Only `links --external` uses the network.
 """
 
 from __future__ import annotations
@@ -24,20 +27,25 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import http.client
 import json
 import posixpath
 import re
 import subprocess
 import sys
 import tempfile
+import time as clock
 import tomllib
+import urllib.error
+import urllib.request
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, time
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, NewType, Protocol, TypeGuard
-from urllib.parse import unquote, urlsplit
+from typing import TYPE_CHECKING, NewType, Protocol, TypeGuard, override
+from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 
 import yaml
 from ast_grep_py import SgRoot
@@ -53,7 +61,8 @@ LEDGER_NAME = "AGENTS.claims"
 LOCK_NAME = "knowledge.lock"
 ROOT_HOST = "AGENTS.md"
 PLUGIN_MANIFEST = re.compile(r"source/plugins/[^/]+/plugin\.json")
-LOCK_SCHEMA = 1
+LOCK_SCHEMA = 2
+LEGACY_LOCK_SCHEMA = 1
 CONTEXT_LINES = 3
 GENERATED = "linguist-generated"
 LINKS = "knowledge-links"
@@ -250,7 +259,31 @@ class UnknownAnchorKind:
     kind: str
 
 
-type InputError = SyntaxFault | DuplicateId | UnknownClaim | DependencyCycle | UnknownAnchorKind
+@dataclass(frozen=True, slots=True)
+class UnknownSidecar:
+    """A claim reference whose link target is not an authored ledger."""
+
+    location: Location
+    target: str
+
+
+@dataclass(frozen=True, slots=True)
+class NoMention:
+    """`confirm --mention PATH ID` named a page that neither mentions nor once mentioned ID."""
+
+    claim: ClaimId
+    path: str
+
+
+type InputError = (
+    SyntaxFault
+    | DuplicateId
+    | UnknownClaim
+    | DependencyCycle
+    | UnknownAnchorKind
+    | UnknownSidecar
+    | NoMention
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -643,8 +676,17 @@ type Version = Digest | LinesVersion
 
 
 @dataclass(frozen=True, slots=True)
+class Review:
+    """What an author re-read: digests of the normalized passage and of the claim statement."""
+
+    passage: str
+    statement: str
+
+
+@dataclass(frozen=True, slots=True)
 class Lock:
     entries: Mapping[ClaimId, Mapping[str, Version]]
+    reviews: Mapping[ClaimId, Mapping[str, Review]]
 
 
 def is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -740,24 +782,69 @@ def lock_entries(value: object) -> dict[ClaimId, dict[str, Version]] | Invalid:
     return entries
 
 
-def parse_lock(data: bytes | Absent) -> Lock | SyntaxFault:
+def review(value: object) -> Review | Invalid:
+    if (
+        not is_mapping(value)
+        or set(value) != {"passage", "statement"}
+        or not hex_digest(value["passage"])
+        or not hex_digest(value["statement"])
+    ):
+        return Invalid("a review is {passage, statement} SHA-256 digests")
+    return Review(str(value["passage"]), str(value["statement"]))
+
+
+def lock_reviews(value: object) -> dict[ClaimId, dict[str, Review]] | Invalid:
+    if not is_mapping(value):
+        return Invalid("references must be an object")
+    reviews: dict[ClaimId, dict[str, Review]] = {}
+    for name, bindings in value.items():
+        identifier = claim_id(name)
+        if isinstance(identifier, Invalid) or not is_mapping(bindings):
+            return Invalid(f"invalid reference entry {name!r}")
+        recorded: dict[str, Review] = {}
+        for key, item in bindings.items():
+            parsed = review(item)
+            if isinstance(parsed, Invalid):
+                return Invalid(f"{name}: {key}: {parsed.detail}")
+            recorded[key] = parsed
+        reviews[identifier] = recorded
+    return reviews
+
+
+def lock_sections(value: Mapping[str, object]) -> tuple[object, object] | Invalid:
+    """Schema 1 locks predate references and read as having reviewed none."""
+    schema = value.get("schemaVersion")
+    if type(schema) is not int:
+        return Invalid(f"expected schemaVersion {LOCK_SCHEMA}")
+    match schema:
+        case 2 if set(value) == {"schemaVersion", "claims", "references"}:
+            return value["claims"], value["references"]
+        case 1 if set(value) == {"schemaVersion", "claims"}:
+            return value["claims"], {}
+        case _:
+            return Invalid(f"expected schemaVersion {LOCK_SCHEMA} with claims and references")
+
+
+def parse_lock(data: bytes | Absent) -> Lock | SyntaxFault:  # noqa: PLR0911 -- one return per lock section
     location = Location(RepoPath(LOCK_NAME), 0)
     if isinstance(data, Absent):
-        return Lock({})
+        return Lock({}, {})
     try:
         value: object = json.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         return SyntaxFault(location, f"unreadable lock: {error}")
-    if (
-        not is_mapping(value)
-        or set(value) != {"schemaVersion", "claims"}
-        or value["schemaVersion"] != LOCK_SCHEMA
-    ):
-        return SyntaxFault(location, f"expected schemaVersion {LOCK_SCHEMA} and claims")
-    entries = lock_entries(value["claims"])
+    if not is_mapping(value):
+        return SyntaxFault(location, "a lock is an object")
+    sections = lock_sections(value)
+    if isinstance(sections, Invalid):
+        return SyntaxFault(location, sections.detail)
+    entries = lock_entries(sections[0])
     if isinstance(entries, Invalid):
         return SyntaxFault(location, entries.detail)
-    return Lock(entries)
+    reviews = lock_reviews(sections[1])
+    if isinstance(reviews, Invalid):
+        return SyntaxFault(location, reviews.detail)
+    return Lock(entries, reviews)
 
 
 def serialize_version(item: Version) -> dict[str, object]:
@@ -785,7 +872,16 @@ def serialize_lock(lock: Lock) -> str:
         identifier: {text: serialize_version(item) for text, item in sorted(versions.items())}
         for identifier, versions in sorted(lock.entries.items())
     }
-    return json.dumps({"schemaVersion": LOCK_SCHEMA, "claims": claims}, indent=2) + "\n"
+    references = {
+        identifier: {
+            key: {"passage": item.passage, "statement": item.statement}
+            for key, item in sorted(recorded.items())
+        }
+        for identifier, recorded in sorted(lock.reviews.items())
+        if recorded
+    }
+    document = {"schemaVersion": LOCK_SCHEMA, "claims": claims, "references": references}
+    return json.dumps(document, indent=2) + "\n"
 
 
 # Universe
@@ -980,9 +1076,29 @@ def default_universe(root: Path) -> Universe | Unavailable:
 
 
 @dataclass(frozen=True, slots=True)
+class Reference:
+    """A Markdown link that cites a declared claim by id, as `[text](AGENTS.claims#ID)`."""
+
+    claim: ClaimId
+    source: RepoPath
+    line: int
+    sections: tuple[str, ...]
+    passage: str
+    """The whitespace-normalized text of the smallest block that holds the link."""
+    beside: tuple[Link, ...]
+    """The block's other links, which must not repeat the claim's evidence."""
+
+    @property
+    def binding(self) -> str:
+        """The lock key of a mention: the page and its innermost enclosing heading."""
+        return f"{self.source}#{self.sections[-1]}" if self.sections else self.source
+
+
+@dataclass(frozen=True, slots=True)
 class Loaded:
     claims: tuple[Claim, ...]
     lock: Lock
+    references: tuple[Reference, ...]
 
 
 def claim_targets(claim: Claim) -> Iterator[tuple[ClaimId, int]]:
@@ -1070,9 +1186,88 @@ def load(universe: Universe) -> Loaded | InputErrors:
     if isinstance(lock, SyntaxFault):
         problems.append(lock)
     problems.extend(validate(claims))
+    declared: dict[RepoPath, set[ClaimId]] = {path: set() for path in ledgers(universe.tree)}
+    for claim in claims:
+        declared[claim.location.path].add(claim.identifier)
+    cited, unresolved = claim_references(universe.tree, declared)
+    problems.extend(unresolved)
     if problems or isinstance(lock, SyntaxFault):
         return InputErrors(tuple(problems))
-    return Loaded(tuple(sorted(claims, key=lambda claim: claim.identifier)), lock)
+    return Loaded(tuple(sorted(claims, key=lambda claim: claim.identifier)), lock, cited)
+
+
+def authored_markdown(tree: Tree) -> Iterator[tuple[RepoPath, Page]]:
+    """Each Markdown page whose links `check` judges, parsed once."""
+    for source in sorted(tree.files()):
+        if not markdown(source) or tree.generated(source) or not tree.links_checked(source):
+            continue
+        data = tree.read(source)
+        try:
+            text = None if isinstance(data, Absent) else data.decode("utf-8")
+        except UnicodeDecodeError:
+            # `check` reports the page as an UNREADABLE_SOURCE link finding.
+            continue
+        if text is not None:
+            yield source, page(text)
+
+
+@dataclass(frozen=True, slots=True)
+class SidecarLink:
+    """A link whose path names a ledger and whose fragment names a claim."""
+
+    path: str | None
+    """The resolved ledger path, or None when the link leaves the tree or misses it."""
+    fragment: str
+
+
+def sidecar_link(
+    source: RepoPath, target: str, files: frozenset[RepoPath], folders: frozenset[str]
+) -> SidecarLink | None:
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc or not parts.fragment:
+        return None
+    if PurePosixPath(unquote(parts.path)).name != LEDGER_NAME:
+        return None
+    match follow(source, target, files, folders):
+        case Found(path, fragment):
+            return SidecarLink(path, fragment)
+        case Missing() | Outside() | External():
+            return SidecarLink(None, unquote(parts.fragment))
+
+
+def claim_references(
+    tree: Tree, declared: Mapping[RepoPath, set[ClaimId]]
+) -> tuple[tuple[Reference, ...], list[InputError]]:
+    files = tree.files()
+    folders = directories(files)
+    found: list[Reference] = []
+    problems: list[InputError] = []
+    for source, document in authored_markdown(tree):
+        cited = [
+            (link, sidecar_link(source, link.target, files, folders)) for link in document.links
+        ]
+        for link, sidecar in cited:
+            if sidecar is None:
+                continue
+            location = Location(source, link.line)
+            ids = None if sidecar.path is None else declared.get(RepoPath(sidecar.path))
+            if ids is None:
+                problems.append(UnknownSidecar(location, link.target))
+                continue
+            identifier = claim_id(sidecar.fragment)
+            if isinstance(identifier, Invalid) or identifier not in ids:
+                problems.append(UnknownClaim(ClaimId(sidecar.fragment), location))
+                continue
+            span = "".join(document.lines[link.block.start : link.block.end])
+            beside = tuple(
+                other
+                for other, other_sidecar in cited
+                if other_sidecar is None and other.block == link.block
+            )
+            found.append(
+                Reference(identifier, source, link.line, link.sections, normalized(span), beside)
+            )
+    return tuple(found), problems
 
 
 # Markdown
@@ -1086,9 +1281,20 @@ class Heading:
 
 
 @dataclass(frozen=True, slots=True)
+class Block:
+    """The zero-based, half-open line span of a paragraph, list item, table row, or heading."""
+
+    start: int
+    end: int
+
+
+@dataclass(frozen=True, slots=True)
 class Link:
     target: str
     line: int
+    block: Block
+    sections: tuple[str, ...]
+    """Slugs of the headings that enclose the link, outermost first."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1134,26 +1340,52 @@ def headings(tokens: list[Token]) -> tuple[Heading, ...]:
     return tuple(found)
 
 
-def links(tokens: list[Token]) -> tuple[Link, ...]:
-    found: list[Link] = []
+BLOCK_OPENERS = frozenset({"paragraph_open", "list_item_open", "tr_open"})
+BLOCK_CLOSERS = frozenset({"paragraph_close", "list_item_close", "tr_close"})
+
+
+def enclosing(found: Sequence[Heading], line: int) -> tuple[str, ...]:
+    """The slugs of the headings whose sections contain zero-based `line`."""
+    chain: list[Heading] = []
+    for heading in found:
+        if heading.line > line:
+            break
+        while chain and chain[-1].level >= heading.level:
+            _ = chain.pop()
+        chain.append(heading)
+    return tuple(heading.slug for heading in chain)
+
+
+def links(tokens: list[Token], found: Sequence[Heading]) -> tuple[Link, ...]:
+    result: list[Link] = []
+    blocks: list[Block] = []
     for token in tokens:
+        if token.type in BLOCK_OPENERS:
+            outer = blocks[-1] if blocks else Block(0, 0)
+            blocks.append(outer if token.map is None else Block(token.map[0], token.map[1]))
+            continue
+        if token.type in BLOCK_CLOSERS:
+            _ = blocks.pop()
+            continue
         if token.type != "inline" or token.map is None:
             continue
         line = token.map[0] + 1
+        block = blocks[-1] if blocks else Block(token.map[0], token.map[1])
+        sections = enclosing(found, token.map[0])
         pending = list(token.children or [])
         while pending:
             child = pending.pop(0)
-            found.extend(
-                Link(value, line)
+            result.extend(
+                Link(value, line, block, sections)
                 for key in ("href", "src")
                 if isinstance(value := child.attrGet(key), str)
             )
             pending[:0] = child.children or []
-    return tuple(found)
+    return tuple(result)
 
 
 def page(text: str) -> Page:
-    tokens = MarkdownIt().parse(without_frontmatter(text))
+    tokens = MarkdownIt("commonmark").enable("table").parse(without_frontmatter(text))
     found = headings(tokens)
     explicit = {
         match.group(1)
@@ -1171,7 +1403,7 @@ def page(text: str) -> Page:
     return Page(
         tuple(source_lines(text)),
         found,
-        links(tokens),
+        links(tokens, found),
         frozenset({heading.slug for heading in found} | explicit),
     )
 
@@ -1719,11 +1951,22 @@ PRECEDENCE = (State.DETACHED, State.BROKEN, State.STALE, State.SUSPECT)
 class DetachReason(StrEnum):
     SECTION_MISSING = "SECTION_MISSING"
     STATEMENT_ABSENT = "STATEMENT_ABSENT"
+    """The host section holds neither the statement nor a reference to the claim."""
+    REFERENCE_REMOVED = "REFERENCE_REMOVED"
+    """A reviewed mention's reference is gone from its section."""
 
 
 class StaleReason(StrEnum):
     CHANGED = "CHANGED"
     UNCONFIRMED = "UNCONFIRMED"
+
+
+class PassageReason(StrEnum):
+    """Why a referencing passage needs another review."""
+
+    PASSAGE_CHANGED = "PASSAGE_CHANGED"
+    STATEMENT_CHANGED = "STATEMENT_CHANGED"
+    UNREVIEWED = "UNREVIEWED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1746,12 +1989,20 @@ class Stale:
 
 
 @dataclass(frozen=True, slots=True)
+class StalePassage:
+    """A host binding or mention whose passage or claim statement changed since review."""
+
+    binding: str
+    reason: PassageReason
+
+
+@dataclass(frozen=True, slots=True)
 class Suspect:
     dependency: ClaimId
     dependency_state: State
 
 
-type Cause = Detached | Broken | Stale | Suspect
+type Cause = Detached | Broken | Stale | StalePassage | Suspect
 
 
 def cause_state(cause: Cause) -> State:
@@ -1760,7 +2011,7 @@ def cause_state(cause: Cause) -> State:
             return State.DETACHED
         case Broken():
             return State.BROKEN
-        case Stale():
+        case Stale() | StalePassage():
             return State.STALE
         case Suspect():
             return State.SUSPECT
@@ -1776,6 +2027,8 @@ class Relocation:
 @dataclass(frozen=True, slots=True)
 class Attestable:
     versions: Mapping[str, Version]
+    reviews: Mapping[str, Review]
+    """The current review of the reference-bound host and of every mention."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1799,10 +2052,71 @@ class Own:
     versions: Mapping[str, Version]
 
 
-def host_causes(resolver: Resolver, claim: Claim) -> list[Cause]:
+@dataclass(frozen=True, slots=True)
+class Bound:
+    """The references to one claim in one binding, and the review they would record now."""
+
+    key: str
+    references: tuple[Reference, ...]
+    review: Review
+
+
+@dataclass(frozen=True, slots=True)
+class Bindings:
+    host: Bound | None
+    """The host section's references; None when only the verbatim statement can bind it."""
+    mentions: tuple[Bound, ...]
+
+
+def bound(key: str, references: Sequence[Reference], statement: str) -> Bound:
+    passage = " ".join(dict.fromkeys(reference.passage for reference in references))
+    return Bound(key, tuple(references), Review(sha256(passage), statement))
+
+
+def hosted(claim: Claim, reference: Reference) -> bool:
+    return reference.source == claim.host.path and claim.host.slug in reference.sections
+
+
+def bind(loaded: Loaded) -> dict[ClaimId, Bindings]:
+    """Group each claim's references into its host binding and one mention per section."""
+    cited: dict[ClaimId, list[Reference]] = {}
+    for reference in loaded.references:
+        cited.setdefault(reference.claim, []).append(reference)
+    result: dict[ClaimId, Bindings] = {}
+    for claim in loaded.claims:
+        statement = sha256(normalized(claim.statement))
+        mine = cited.get(claim.identifier, [])
+        inside = [reference for reference in mine if hosted(claim, reference)]
+        outside: dict[str, list[Reference]] = {}
+        for reference in mine:
+            if not hosted(claim, reference):
+                outside.setdefault(reference.binding, []).append(reference)
+        result[claim.identifier] = Bindings(
+            bound(host_text(claim.host), inside, statement) if inside else None,
+            tuple(bound(key, group, statement) for key, group in sorted(outside.items())),
+        )
+    return result
+
+
+def freshness(binding: Bound, recorded: Review | None) -> list[Cause]:
+    if recorded is None:
+        return [StalePassage(binding.key, PassageReason.UNREVIEWED)]
+    causes: list[Cause] = []
+    if recorded.passage != binding.review.passage:
+        causes.append(StalePassage(binding.key, PassageReason.PASSAGE_CHANGED))
+    if recorded.statement != binding.review.statement:
+        causes.append(StalePassage(binding.key, PassageReason.STATEMENT_CHANGED))
+    return causes
+
+
+def host_causes(
+    resolver: Resolver, claim: Claim, host: Bound | None, reviewed: Mapping[str, Review]
+) -> list[Cause]:
     text = resolver.section(claim.host.path, claim.host.slug)
     if isinstance(text, Unresolved):
         return [Detached(DetachReason.SECTION_MISSING)]
+    if host is not None:
+        return freshness(host, reviewed.get(host.key))
     if normalized(claim.statement) not in normalized(text):
         return [Detached(DetachReason.STATEMENT_ABSENT)]
     return []
@@ -1839,8 +2153,14 @@ class Tally:
                 self.causes.append(Stale(text, StaleReason.UNCONFIRMED))
 
 
-def own(resolver: Resolver, claim: Claim, attested: Mapping[str, Version]) -> Own:
-    tally = Tally(host_causes(resolver, claim))
+def own(
+    resolver: Resolver,
+    claim: Claim,
+    attested: Mapping[str, Version],
+    host: Bound | None,
+    reviewed: Mapping[str, Review],
+) -> Own:
+    tally = Tally(host_causes(resolver, claim, host, reviewed))
     for item in claim.edges:
         match item:
             case Requires(wanted):
@@ -1862,38 +2182,129 @@ def headline(causes: Iterable[Cause]) -> State:
     return next((candidate for candidate in PRECEDENCE if candidate in present), State.VALID)
 
 
+def ordered(causes: Iterable[Cause]) -> tuple[Cause, ...]:
+    return tuple(sorted(causes, key=lambda cause: PRECEDENCE.index(cause_state(cause))))
+
+
 def verdicts(
-    loaded: Loaded, universe: Universe, resolver: Resolver | None = None
+    loaded: Loaded, resolver: Resolver, bindings: Mapping[ClaimId, Bindings]
 ) -> tuple[Verdict, ...]:
     """Judge every claim. Ledger input errors were already excluded by `load`."""
     claims = {claim.identifier: claim for claim in loaded.claims}
-    active = resolver or Resolver(universe, {key: claim.statement for key, claim in claims.items()})
     judged: dict[ClaimId, Verdict] = {}
 
     def judge_claim(identifier: ClaimId) -> Verdict:
         if identifier in judged:
             return judged[identifier]
         claim = claims[identifier]
-        mine = own(active, claim, loaded.lock.entries.get(identifier, {}))
+        bound_here = bindings[identifier]
+        mine = own(
+            resolver,
+            claim,
+            loaded.lock.entries.get(identifier, {}),
+            bound_here.host,
+            loaded.lock.reviews.get(identifier, {}),
+        )
         suspects = [
             Suspect(dependency, upstream.state)
             for dependency in dependencies(claim)
             if (upstream := judge_claim(dependency)).state is not State.VALID
         ]
-        causes = sorted(
-            (*mine.causes, *suspects), key=lambda cause: PRECEDENCE.index(cause_state(cause))
-        )
+        causes = ordered((*mine.causes, *suspects))
+        present = () if bound_here.host is None else (bound_here.host,)
+        reviews = {item.key: item.review for item in (*present, *bound_here.mentions)}
         attestation = (
             Unattestable()
             if any(isinstance(cause, Detached | Broken) for cause in causes)
-            else Attestable(mine.versions)
+            else Attestable(mine.versions, reviews)
         )
-        judged[identifier] = Verdict(
-            claim, headline(causes), tuple(causes), mine.relocations, attestation
-        )
+        judged[identifier] = Verdict(claim, headline(causes), causes, mine.relocations, attestation)
         return judged[identifier]
 
     return tuple(judge_claim(identifier) for identifier in sorted(claims))
+
+
+@dataclass(frozen=True, slots=True)
+class MentionVerdict:
+    """A claim's references in one section outside its host, judged like a claim."""
+
+    claim: ClaimId
+    binding: str
+    state: State
+    causes: tuple[Cause, ...]
+    review: Review | None
+    """What `confirm` would record now; None once the reference is gone."""
+
+
+def binding_path(key: str) -> str:
+    return key.partition("#")[0]
+
+
+def mention_verdicts(
+    loaded: Loaded, bindings: Mapping[ClaimId, Bindings], judged: Sequence[Verdict]
+) -> tuple[MentionVerdict, ...]:
+    found: list[MentionVerdict] = []
+    for verdict in judged:
+        identifier = verdict.claim.identifier
+        reviewed = loaded.lock.reviews.get(identifier, {})
+        upstream: list[Cause] = (
+            [] if verdict.state is State.VALID else [Suspect(identifier, verdict.state)]
+        )
+        current = {item.key: item for item in bindings[identifier].mentions}
+        removed = sorted(set(reviewed) - set(current) - {host_text(verdict.claim.host)})
+        for key in sorted({*current, *removed}):
+            item = current.get(key)
+            own_causes = (
+                [Detached(DetachReason.REFERENCE_REMOVED)]
+                if item is None
+                else freshness(item, reviewed.get(key))
+            )
+            causes = ordered((*own_causes, *upstream))
+            review_now = None if item is None else item.review
+            found.append(MentionVerdict(identifier, key, headline(causes), causes, review_now))
+    return tuple(found)
+
+
+@dataclass(frozen=True, slots=True)
+class DuplicateReference:
+    """A referencing passage that also links one of the claim's evidence paths directly."""
+
+    claim: ClaimId
+    source: RepoPath
+    line: int
+    target: str
+
+
+def evidence_paths(universe: Universe, claim: Claim) -> frozenset[str]:
+    return frozenset(
+        path for _, wanted in evidence_anchors(claim) for path in target_paths(universe, wanted)
+    )
+
+
+def duplicate_references(
+    loaded: Loaded, universe: Universe, bindings: Mapping[ClaimId, Bindings]
+) -> tuple[DuplicateReference, ...]:
+    files = universe.tree.files()
+    folders = directories(files)
+    found: dict[DuplicateReference, None] = {}
+    for claim in loaded.claims:
+        evidence = evidence_paths(universe, claim)
+        bound_here = bindings[claim.identifier]
+        present = () if bound_here.host is None else (bound_here.host,)
+        for item in (*present, *bound_here.mentions):
+            for reference in item.references:
+                for link in reference.beside:
+                    match follow(reference.source, link.target, files, folders):
+                        case Found(path) if any(
+                            path == each or path.startswith(each + "/") for each in evidence
+                        ):
+                            duplicate = DuplicateReference(
+                                claim.identifier, reference.source, link.line, link.target
+                            )
+                            found[duplicate] = None
+                        case Found() | External() | Outside() | Missing():
+                            continue
+    return tuple(found)
 
 
 class LinkKind(StrEnum):
@@ -2055,22 +2466,39 @@ class Orphan:
     target: str
 
 
-def orphans(loaded: Loaded) -> tuple[Orphan, ...]:
+def unused_review(claim: Claim | None, key: str, bindings: Bindings | None) -> bool:
+    """A recorded review no binding can use: its claim is gone, or its host binds verbatim."""
+    if claim is None or bindings is None:
+        return True
+    return key == host_text(claim.host) and bindings.host is None
+
+
+def orphans(loaded: Loaded, bindings: Mapping[ClaimId, Bindings]) -> tuple[Orphan, ...]:
     pinned = {
         claim.identifier: {describe(item.target) for item in claim.edges if isinstance(item, Pins)}
         for claim in loaded.claims
     }
-    return tuple(
+    claims = {claim.identifier: claim for claim in loaded.claims}
+    pins = [
         Orphan(identifier, text)
         for identifier, versions in sorted(loaded.lock.entries.items())
         for text in sorted(versions)
         if text not in pinned.get(identifier, set())
-    )
+    ]
+    reviews = [
+        Orphan(identifier, f"reference {key}")
+        for identifier, recorded in sorted(loaded.lock.reviews.items())
+        for key in sorted(recorded)
+        if unused_review(claims.get(identifier), key, bindings.get(identifier))
+    ]
+    return tuple(pins + reviews)
 
 
 @dataclass(frozen=True, slots=True)
 class Judgment:
     verdicts: tuple[Verdict, ...]
+    mentions: tuple[MentionVerdict, ...]
+    duplicates: tuple[DuplicateReference, ...]
     links: tuple[LinkFinding, ...]
     unreachable: tuple[Unreachable, ...]
     orphans: tuple[Orphan, ...]
@@ -2079,19 +2507,25 @@ class Judgment:
     def ok(self) -> bool:
         return (
             all(verdict.state is State.VALID for verdict in self.verdicts)
+            and all(item.state is State.VALID for item in self.mentions)
+            and not self.duplicates
             and not self.links
             and not self.unreachable
         )
 
 
 def judge(loaded: Loaded, universe: Universe) -> Judgment:
-    """Judge claims, implicit links, and host reachability in one universe."""
+    """Judge claims, their references, implicit links, and host reachability in one universe."""
     resolver = Resolver(universe, {claim.identifier: claim.statement for claim in loaded.claims})
+    bindings = bind(loaded)
+    judged = verdicts(loaded, resolver, bindings)
     return Judgment(
-        verdicts(loaded, universe, resolver),
+        judged,
+        mention_verdicts(loaded, bindings, judged),
+        duplicate_references(loaded, universe, bindings),
         link_findings(resolver),
         unreachable_hosts(resolver, loaded.claims),
-        orphans(loaded),
+        orphans(loaded, bindings),
     )
 
 
@@ -2109,6 +2543,19 @@ class Confirm:
 
 
 @dataclass(frozen=True, slots=True)
+class ConfirmMentions:
+    """Re-record only these claims' mentions on one page, after re-reading them."""
+
+    path: str
+    claims: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Links:
+    """Probe external links over the network; `check` stays offline."""
+
+
+@dataclass(frozen=True, slots=True)
 class Retract:
     claims: tuple[str, ...]
 
@@ -2123,7 +2570,8 @@ class Why:
     claim: str
 
 
-type Command = Check | Confirm | Retract | Impact | Why
+type LedgerCommand = Check | Confirm | ConfirmMentions | Retract | Impact | Why
+type Command = LedgerCommand | Links
 
 
 @dataclass(frozen=True, slots=True)
@@ -2144,6 +2592,8 @@ class ConfirmRefused:
 @dataclass(frozen=True, slots=True)
 class Retracted:
     claims: tuple[Claim, ...]
+    references: tuple[Reference, ...]
+    """References to the retracted claims; delete them in the same change."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -2185,6 +2635,7 @@ class Explained:
 
 type Outcome = (
     Checked
+    | LinkReport
     | Confirmed
     | ConfirmRefused
     | Retracted
@@ -2213,25 +2664,73 @@ def write_atomic(path: Path, text: str) -> None:
     _ = temporary.replace(path)
 
 
+def kept_reviews(
+    loaded: Loaded, bindings: Mapping[ClaimId, Bindings], claim: Claim
+) -> dict[str, Review]:
+    return {
+        key: item
+        for key, item in loaded.lock.reviews.get(claim.identifier, {}).items()
+        if not unused_review(claim, key, bindings[claim.identifier])
+    }
+
+
 def confirm(root: Path, loaded: Loaded, universe: Universe, names: tuple[ClaimId, ...]) -> Outcome:
-    judged = {verdict.claim.identifier: verdict for verdict in verdicts(loaded, universe)}
+    """Record current evidence versions and passage reviews for these claims; keep the rest."""
+    judged = {verdict.claim.identifier: verdict for verdict in judge(loaded, universe).verdicts}
     refused = tuple(
         judged[name] for name in names if isinstance(judged[name].attestation, Unattestable)
     )
     if refused:
         return ConfirmRefused(refused)
+    bindings = bind(loaded)
     entries: dict[ClaimId, Mapping[str, Version]] = {}
+    reviews: dict[ClaimId, Mapping[str, Review]] = {}
     for claim in loaded.claims:
         pinned = {describe(item.target) for item in claim.edges if isinstance(item, Pins)}
         attestation = judged[claim.identifier].attestation
         if claim.identifier in names and isinstance(attestation, Attestable):
             current: Mapping[str, Version] = attestation.versions
+            reviews[claim.identifier] = attestation.reviews
         else:
             current = loaded.lock.entries.get(claim.identifier, {})
+            reviews[claim.identifier] = kept_reviews(loaded, bindings, claim)
         kept = {text: item for text, item in current.items() if text in pinned}
         if kept:
             entries[claim.identifier] = kept
-    write_atomic(root / LOCK_NAME, serialize_lock(Lock(entries)))
+    write_atomic(root / LOCK_NAME, serialize_lock(Lock(entries, reviews)))
+    return Confirmed(names)
+
+
+def confirm_mentions(
+    root: Path, loaded: Loaded, universe: Universe, path: str, names: tuple[ClaimId, ...]
+) -> Outcome:
+    """Re-record these claims' mentions on one page and leave their evidence versions alone."""
+    claims = {claim.identifier: claim for claim in loaded.claims}
+    bindings = bind(loaded)
+    judgment = judge(loaded, universe)
+    reviews: dict[ClaimId, Mapping[str, Review]] = {
+        claim.identifier: kept_reviews(loaded, bindings, claim) for claim in loaded.claims
+    }
+    missing: list[InputError] = []
+    for name in names:
+        on_page = [
+            item
+            for item in judgment.mentions
+            if item.claim == name and binding_path(item.binding) == path
+        ]
+        if not on_page:
+            missing.append(NoMention(name, path))
+            continue
+        others = {
+            key: item
+            for key, item in reviews[name].items()
+            if binding_path(key) != path or key == host_text(claims[name].host)
+        }
+        fresh = {item.binding: item.review for item in on_page if item.review is not None}
+        reviews[name] = {**others, **fresh}
+    if missing:
+        return InputErrors(tuple(missing))
+    write_atomic(root / LOCK_NAME, serialize_lock(Lock(loaded.lock.entries, reviews)))
     return Confirmed(names)
 
 
@@ -2269,7 +2768,8 @@ def retract(root: Path, loaded: Loaded, names: tuple[ClaimId, ...]) -> Outcome:
     for ledger, blocks in sorted(by_ledger.items()):
         target_path = root / ledger
         write_atomic(target_path, without_blocks(target_path.read_text(encoding="utf-8"), blocks))
-    return Retracted(chosen)
+    cited = tuple(reference for reference in loaded.references if reference.claim in names)
+    return Retracted(chosen, cited)
 
 
 def overlaps(path: str, wanted: str) -> bool:
@@ -2319,6 +2819,13 @@ def impact(loaded: Loaded, universe: Universe, paths: Sequence[str]) -> Impacted
                         hits.append(Hit(claim.identifier, relation.value, describe(anchor_target)))
                 case DependsOn():
                     continue
+    hits.extend(
+        dict.fromkeys(
+            Hit(reference.claim, "references", reference.binding)
+            for reference in loaded.references
+            if any(overlaps(reference.source, item) for item in wanted)
+        )
+    )
     users = referrers(loaded)
     direct = {hit.claim for hit in hits}
     closure: set[ClaimId] = set()
@@ -2332,7 +2839,7 @@ def impact(loaded: Loaded, universe: Universe, paths: Sequence[str]) -> Impacted
 
 
 def explain(loaded: Loaded, universe: Universe, name: ClaimId) -> Explained:
-    judged = {verdict.claim.identifier: verdict for verdict in verdicts(loaded, universe)}
+    judged = {verdict.claim.identifier: verdict for verdict in judge(loaded, universe).verdicts}
     trail: dict[ClaimId, tuple[ClaimId, ...]] = {name: (name,)}
     pending = [name]
     while pending:
@@ -2349,13 +2856,22 @@ def explain(loaded: Loaded, universe: Universe, name: ClaimId) -> Explained:
     return Explained(judged[name], tuple(judged[identifier] for identifier in sorted(trail)), roots)
 
 
-def execute(root: Path, command: Command) -> Outcome:  # noqa: PLR0911 -- one return per closed command
+def execute(root: Path, command: Command) -> Outcome:
     universe = default_universe(root)
     if isinstance(universe, Unavailable):
         return universe
-    loaded = load(universe)
-    if isinstance(loaded, InputErrors):
-        return loaded
+    match command:
+        case Links():
+            # Liveness does not depend on the ledgers, so ledger input errors do not block it.
+            return liveness(external_links(universe.tree))
+        case Check() | Confirm() | ConfirmMentions() | Retract() | Impact() | Why():
+            loaded = load(universe)
+            if isinstance(loaded, InputErrors):
+                return loaded
+            return run_ledger(root, loaded, universe, command)
+
+
+def run_ledger(root: Path, loaded: Loaded, universe: Universe, command: LedgerCommand) -> Outcome:
     match command:
         case Check():
             return Checked(judge(loaded, universe))
@@ -2365,6 +2881,14 @@ def execute(root: Path, command: Command) -> Outcome:  # noqa: PLR0911 -- one re
                 chosen
                 if isinstance(chosen, InputErrors)
                 else confirm(root, loaded, universe, chosen)
+            )
+        case ConfirmMentions(path, names):
+            chosen = named(loaded, names)
+            page_path = posixpath.normpath(path).strip("/")
+            return (
+                chosen
+                if isinstance(chosen, InputErrors)
+                else confirm_mentions(root, loaded, universe, page_path, chosen)
             )
         case Retract(names):
             chosen = named(loaded, names)
@@ -2376,6 +2900,294 @@ def execute(root: Path, command: Command) -> Outcome:  # noqa: PLR0911 -- one re
             return (
                 chosen if isinstance(chosen, InputErrors) else explain(loaded, universe, chosen[0])
             )
+
+
+# Projection: what a documentation site renders for a claim reference
+
+
+@dataclass(frozen=True, slots=True)
+class SourceRevision:
+    """A repository browser base, such as `https://github.com/OWNER/REPO`, at one revision."""
+
+    repository: str
+    revision: str
+
+    def url(self, path: str, fragment: str = "") -> str:
+        base = f"{self.repository.rstrip('/')}/blob/{quote(self.revision)}/{quote(path)}"
+        return f"{base}#{fragment}" if fragment else base
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceUrl:
+    relation: Relation
+    anchor: str
+    url: str | None
+    """None only for a `skill` anchor that no plugin in the universe lists."""
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimProjection:
+    claim: ClaimId
+    statement: str
+    state: State
+    host: str
+    evidence: tuple[EvidenceUrl, ...]
+
+
+def skill_file(universe: Universe, wanted: SkillAnchor) -> str | None:
+    return next(
+        (
+            f"{skill.directory}/SKILL.md"
+            for candidate in universe.plugins.plugins
+            if candidate.name == wanted.plugin
+            for skill in candidate.skills
+            if skill.name == wanted.name
+        ),
+        None,
+    )
+
+
+def evidence_anchors(claim: Claim) -> Iterator[tuple[Relation, Anchor]]:
+    """The claim's `pins` and `requires` anchors in ledger order; claim targets are not evidence."""
+    for item in claim.edges:
+        match item:
+            case Pins(wanted) | Requires(wanted):
+                relation = Relation.PINS if isinstance(item, Pins) else Relation.REQUIRES
+                match wanted:
+                    case ClaimRef():
+                        continue
+                    case (
+                        FileAnchor()
+                        | LinesAnchor()
+                        | KeyAnchor()
+                        | KeysAnchor()
+                        | HeadingAnchor()
+                        | SymbolAnchor()
+                        | SkillAnchor()
+                    ):
+                        yield relation, wanted
+            case DependsOn():
+                continue
+
+
+def evidence_url(
+    wanted: Anchor, verdict: Verdict, universe: Universe, site: SourceRevision
+) -> str | None:
+    match wanted:
+        case FileAnchor(path) | KeyAnchor(path) | KeysAnchor(path) | SymbolAnchor(path):
+            return site.url(path)
+        case LinesAnchor(path, start, end):
+            moved = next(
+                (item for item in verdict.relocations if item.target == describe(wanted)), None
+            )
+            first, last = (start, end) if moved is None else (moved.start, moved.end)
+            return site.url(path, f"L{first}-L{last}")
+        case HeadingAnchor(path, slug):
+            return site.url(path, slug)
+        case SkillAnchor():
+            found = skill_file(universe, wanted)
+            return None if found is None else site.url(found)
+
+
+def project(
+    judgment: Judgment, universe: Universe, site: SourceRevision
+) -> Mapping[ClaimId, ClaimProjection]:
+    """Each claim's statement, state, and evidence URLs, from one `load` and `judge`.
+
+    A site projector renders a claim reference from this value instead of reading ledgers.
+    `lines` URLs follow the relocated span that `judge` observed.
+    """
+    projected: dict[ClaimId, ClaimProjection] = {}
+    for verdict in judgment.verdicts:
+        claim = verdict.claim
+        evidence = tuple(
+            EvidenceUrl(relation, describe(wanted), evidence_url(wanted, verdict, universe, site))
+            for relation, wanted in evidence_anchors(claim)
+        )
+        projected[claim.identifier] = ClaimProjection(
+            claim.identifier, claim.statement, verdict.state, host_text(claim.host), evidence
+        )
+    return projected
+
+
+# External link liveness: the only network operation
+
+
+class Liveness(StrEnum):
+    LIVE = "LIVE"
+    MOVED = "MOVED"
+    """A permanent redirect reaches a live page; update the link to the target."""
+    DEAD = "DEAD"
+    """404 or 410."""
+    RESTRICTED = "RESTRICTED"
+    """401, 403, 429, or another client refusal: unknown, not dead."""
+    UNREACHABLE = "UNREACHABLE"
+    """DNS, TLS, connection, timeout, or 5xx."""
+
+
+USER_AGENT = "Mozilla/5.0 (compatible; link-liveness-check/1.0)"
+TIMEOUT_SECONDS = 10.0
+WORKERS = 8
+RETRY_DELAY_SECONDS = 2.0
+MAX_REDIRECTS = 10
+PERMANENT = frozenset({301, 308})
+
+
+@dataclass(frozen=True, slots=True)
+class ExternalLink:
+    url: str
+    sources: tuple[Location, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Probe:
+    outcome: Liveness
+    status: int | None
+    target: str | None
+    """The live destination of a MOVED link."""
+    detail: str
+
+
+@dataclass(frozen=True, slots=True)
+class LinkLiveness:
+    link: ExternalLink
+    probe: Probe
+    attempts: int
+
+
+@dataclass(frozen=True, slots=True)
+class LinkReport:
+    results: tuple[LinkLiveness, ...]
+
+    @property
+    def ok(self) -> bool:
+        return not any(
+            item.probe.outcome in {Liveness.DEAD, Liveness.UNREACHABLE} for item in self.results
+        )
+
+
+def external_links(tree: Tree) -> tuple[ExternalLink, ...]:
+    """Every http(s) link in authored Markdown, de-duplicated without its fragment."""
+    found: dict[str, list[Location]] = {}
+    for source, document in authored_markdown(tree):
+        for link in document.links:
+            parts = urlsplit(link.target)
+            if parts.scheme not in {"http", "https"} or not parts.netloc:
+                continue
+            url = urlunsplit(parts._replace(fragment=""))
+            found.setdefault(url, []).append(Location(source, link.line))
+    return tuple(ExternalLink(url, tuple(found[url])) for url in sorted(found))
+
+
+class _Unfollowed(urllib.request.HTTPRedirectHandler):
+    """Report each redirect so a permanent one is distinguishable from a temporary one."""
+
+    @override
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: object,
+        code: int,
+        msg: str,
+        headers: object,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        del req, fp, code, msg, headers, newurl
+        return None
+
+
+OPENER = urllib.request.build_opener(_Unfollowed())
+
+
+@dataclass(frozen=True, slots=True)
+class Answer:
+    status: int
+    location: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class NoAnswer:
+    detail: str
+
+
+def request(url: str, method: str, timeout: float) -> Answer | NoAnswer:
+    if urlsplit(url).scheme not in {"http", "https"}:
+        return NoAnswer(f"only http(s) links are probed: {url}")
+    headers = {"User-Agent": USER_AGENT}
+    wanted = urllib.request.Request(url, method=method, headers=headers)  # noqa: S310 -- http(s) only, checked above
+    try:
+        with OPENER.open(wanted, timeout=timeout) as response:
+            return Answer(int(response.status), None)
+    except urllib.error.HTTPError as error:
+        location = error.headers.get("Location")
+        error.close()
+        return Answer(error.code, location)
+    except (OSError, http.client.HTTPException, ValueError) as error:
+        # URLError (DNS, refusal, TLS) and timeouts are OSErrors.
+        return NoAnswer(f"{type(error).__name__}: {error}")
+
+
+def fetch(url: str, timeout: float) -> Answer | NoAnswer:
+    """HEAD first; some servers refuse or mishandle HEAD, so a 4xx or 5xx retries as GET."""
+    answer = request(url, "HEAD", timeout)
+    match answer:
+        case Answer(status) if status >= 400:  # noqa: PLR2004 -- HTTP error class
+            return request(url, "GET", timeout)
+        case Answer() | NoAnswer():
+            return answer
+
+
+def classify(status: int) -> Liveness:
+    if 200 <= status < 300:  # noqa: PLR2004 -- HTTP success class
+        return Liveness.LIVE
+    if status in {404, 410}:
+        return Liveness.DEAD
+    if 400 <= status < 500:  # noqa: PLR2004 -- HTTP client-error class
+        return Liveness.RESTRICTED
+    return Liveness.UNREACHABLE
+
+
+def probe(url: str, timeout: float = TIMEOUT_SECONDS) -> Probe:
+    current = url
+    permanent = False
+    for _ in range(MAX_REDIRECTS + 1):
+        match fetch(current, timeout):
+            case NoAnswer(detail):
+                return Probe(Liveness.UNREACHABLE, None, None, detail)
+            case Answer(status, location) if 300 <= status < 400 and location:  # noqa: PLR2004
+                permanent = permanent or status in PERMANENT
+                current = urljoin(current, location)
+            case Answer(status):
+                outcome = classify(status)
+                if outcome is Liveness.LIVE and permanent:
+                    return Probe(Liveness.MOVED, status, current, f"moved to {current}")
+                return Probe(outcome, status, None, f"HTTP {status}")
+    return Probe(Liveness.UNREACHABLE, None, None, f"more than {MAX_REDIRECTS} redirects")
+
+
+def liveness(
+    links: Sequence[ExternalLink],
+    timeout: float = TIMEOUT_SECONDS,
+    retry_delay: float = RETRY_DELAY_SECONDS,
+) -> LinkReport:
+    """Probe each link with bounded concurrency; retry each UNREACHABLE result once."""
+
+    def attempt(link: ExternalLink) -> Probe:
+        return probe(link.url, timeout)
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        first = list(pool.map(attempt, links))
+        again = [index for index, item in enumerate(first) if item.outcome is Liveness.UNREACHABLE]
+        if again:
+            clock.sleep(retry_delay)
+        retried = pool.map(attempt, [links[index] for index in again])
+        second = dict(zip(again, retried, strict=True))
+    return LinkReport(
+        tuple(
+            LinkLiveness(link, second.get(index, first[index]), 2 if index in second else 1)
+            for index, link in enumerate(links)
+        )
+    )
 
 
 # Output
@@ -2393,7 +3205,7 @@ def referrer_document(referrer: Location | CommandLine) -> dict[str, object]:
             return {"path": None, "line": None}
 
 
-def error_document(error: InputError) -> dict[str, object]:
+def error_document(error: InputError) -> dict[str, object]:  # noqa: PLR0911 -- one return per closed error
     match error:
         case SyntaxFault(location, detail):
             return {"kind": "SYNTAX", **location_document(location), "detail": detail}
@@ -2413,6 +3225,10 @@ def error_document(error: InputError) -> dict[str, object]:
                 "anchorKind": kind,
                 **location_document(location),
             }
+        case UnknownSidecar(location, target):
+            return {"kind": "UNKNOWN_SIDECAR", "target": target, **location_document(location)}
+        case NoMention(claim, path):
+            return {"kind": "NO_MENTION", "id": claim, "path": path}
 
 
 def cause_document(cause: Cause) -> dict[str, object]:
@@ -2429,6 +3245,8 @@ def cause_document(cause: Cause) -> dict[str, object]:
             }
         case Stale(text, reason):
             return {"state": State.STALE.value, "target": text, "reason": reason.value}
+        case StalePassage(binding, reason):
+            return {"state": State.STALE.value, "binding": binding, "reason": reason.value}
         case Suspect(dependency, dependency_state):
             return {
                 "state": State.SUSPECT.value,
@@ -2469,13 +3287,57 @@ def judgment_document(judgment: Judgment) -> dict[str, object]:
             {"host": item.host, "claims": list(item.claims)} for item in judgment.unreachable
         ],
         "orphans": [{"claim": item.claim, "target": item.target} for item in judgment.orphans],
+        "mentions": [
+            {
+                "claim": item.claim,
+                "binding": item.binding,
+                "state": item.state.value,
+                "causes": [cause_document(cause) for cause in item.causes],
+            }
+            for item in judgment.mentions
+        ],
+        "duplicates": [
+            {
+                "kind": "DUPLICATE_REFERENCE",
+                "claim": item.claim,
+                "source": item.source,
+                "line": item.line,
+                "target": item.target,
+            }
+            for item in judgment.duplicates
+        ],
     }
 
 
-def outcome_document(outcome: Outcome) -> dict[str, object]:  # noqa: PLR0911 -- one return per closed outcome
+def link_report_document(report: LinkReport) -> dict[str, object]:
+    counts = {outcome.value: 0 for outcome in Liveness}
+    for item in report.results:
+        counts[item.probe.outcome.value] += 1
+    return {
+        "type": "LINKS",
+        "ok": report.ok,
+        "counts": counts,
+        "links": [
+            {
+                "url": item.link.url,
+                "outcome": item.probe.outcome.value,
+                "status": item.probe.status,
+                "target": item.probe.target,
+                "detail": item.probe.detail,
+                "attempts": item.attempts,
+                "sources": [location_document(source) for source in item.link.sources],
+            }
+            for item in report.results
+        ],
+    }
+
+
+def outcome_document(outcome: Outcome) -> dict[str, object]:  # noqa: C901, PLR0911 -- one return per closed outcome
     match outcome:
         case Checked(judgment):
             return judgment_document(judgment)
+        case LinkReport():
+            return link_report_document(outcome)
         case Confirmed(claims):
             return {"type": "CONFIRMED", "claims": list(claims)}
         case ConfirmRefused(refusals):
@@ -2485,7 +3347,7 @@ def outcome_document(outcome: Outcome) -> dict[str, object]:  # noqa: PLR0911 --
                     {"id": item.claim.identifier, **verdict_document(item)} for item in refusals
                 ],
             }
-        case Retracted(claims):
+        case Retracted(claims, references):
             return {
                 "type": "RETRACTED",
                 "claims": [
@@ -2494,6 +3356,11 @@ def outcome_document(outcome: Outcome) -> dict[str, object]:  # noqa: PLR0911 --
                         "ledger": claim.location.path,
                         "host": host_text(claim.host),
                         "statement": claim.statement,
+                        "references": [
+                            {"path": item.source, "line": item.line}
+                            for item in references
+                            if item.claim == claim.identifier
+                        ],
                     }
                     for claim in claims
                 ],
@@ -2546,12 +3413,24 @@ def exit_code(outcome: Outcome) -> int:
     match outcome:
         case Checked(judgment):
             return 0 if judgment.ok else 1
+        case LinkReport():
+            return 0 if outcome.ok else 1
         case Confirmed() | Retracted() | Impacted() | Explained():
             return 0
         case ConfirmRefused() | RetractRefused():
             return 1
         case InputErrors() | Unavailable():
             return 2
+
+
+def passage_reason_text(reason: PassageReason) -> str:
+    match reason:
+        case PassageReason.PASSAGE_CHANGED:
+            return "passage changed"
+        case PassageReason.STATEMENT_CHANGED:
+            return "statement changed"
+        case PassageReason.UNREVIEWED:
+            return "not yet reviewed"
 
 
 def cause_text(cause: Cause) -> str:
@@ -2562,6 +3441,8 @@ def cause_text(cause: Cause) -> str:
             return f"{relation.value} {text}: {reason.value} ({detail})"
         case Stale(text, reason):
             return f"pins {text}: {reason.value}"
+        case StalePassage(binding, reason):
+            return f"reference {binding}: {passage_reason_text(reason)}"
         case Suspect(dependency, dependency_state):
             return f"depends-on claim {dependency} ({dependency_state.value})"
 
@@ -2575,8 +3456,19 @@ def verdict_lines(verdict: Verdict) -> list[str]:
     return [head, *details, *moved]
 
 
+def mention_lines(item: MentionVerdict) -> list[str]:
+    head = f"{item.state.value:<9}{item.claim}  mentioned in {item.binding}"
+    return [head, *(f"  {cause_text(cause)}" for cause in item.causes)]
+
+
 def judgment_text(judgment: Judgment) -> list[str]:
     lines = [line for verdict in judgment.verdicts for line in verdict_lines(verdict)]
+    lines.extend(line for item in judgment.mentions for line in mention_lines(item))
+    lines.extend(
+        f"DUPLICATE_REFERENCE {item.claim}  {item.source}:{item.line}  {item.target} "
+        "repeats the claim's evidence; keep only the claim reference"
+        for item in judgment.duplicates
+    )
     lines.extend(
         f"LINK     {item.source}:{item.line}  {item.kind.value} {item.target}"
         for item in judgment.links
@@ -2590,27 +3482,53 @@ def judgment_text(judgment: Judgment) -> list[str]:
         for item in judgment.orphans
     )
     invalid = sum(verdict.state is not State.VALID for verdict in judgment.verdicts)
+    unfit = sum(item.state is not State.VALID for item in judgment.mentions)
     lines.append(
         f"check: {len(judgment.verdicts)} claims, {invalid} not valid, "
+        f"{len(judgment.mentions)} mentions, {unfit} not valid, "
+        f"{len(judgment.duplicates)} duplicate references, "
         f"{len(judgment.links)} link findings, {len(judgment.unreachable)} unreachable hosts"
     )
     return lines
 
 
-def outcome_text(outcome: Outcome) -> str:
+def link_report_text(report: LinkReport) -> list[str]:
+    lines = [
+        f"{item.probe.outcome.value:<12}{item.link.url}"
+        + ("" if item.probe.target is None else f" -> {item.probe.target}")
+        + f"  {item.probe.detail}; attempts {item.attempts}; "
+        + f"first at {item.link.sources[0].path}:{item.link.sources[0].line}"
+        for item in report.results
+        if item.probe.outcome is not Liveness.LIVE
+    ]
+    counts = dict.fromkeys(Liveness, 0)
+    for item in report.results:
+        counts[item.probe.outcome] += 1
+    summary = ", ".join(f"{count} {outcome.value}" for outcome, count in counts.items())
+    lines.append(f"links: {len(report.results)} external, {summary}")
+    return lines
+
+
+def outcome_text(outcome: Outcome) -> str:  # noqa: C901 -- one branch per closed outcome
     match outcome:
         case Checked(judgment):
             lines = judgment_text(judgment)
+        case LinkReport():
+            lines = link_report_text(outcome)
         case Confirmed(claims):
             lines = [f"confirmed {', '.join(claims)} in {LOCK_NAME}"]
         case ConfirmRefused(refusals):
             lines = ["refused: re-anchor or edit these claims before confirming"]
             lines.extend(line for item in refusals for line in verdict_lines(item))
-        case Retracted(claims):
+        case Retracted(claims, references):
             lines = [
                 f"retracted {claim.identifier}; now remove from {host_text(claim.host)}: {claim.statement}"
                 for claim in claims
             ]
+            lines.extend(
+                f"  and remove the reference to {item.claim} at {item.source}:{item.line}"
+                for item in references
+            )
         case RetractRefused(refusals):
             lines = [
                 f"refused: {item.claim} is still used by {', '.join(item.dependents)}"
@@ -2637,14 +3555,16 @@ class CommandName(StrEnum):
     RETRACT = "retract"
     IMPACT = "impact"
     WHY = "why"
+    LINKS = "links"
 
 
 HELP = {
-    CommandName.CHECK: "Judge every claim, link, and host; never writes",
-    CommandName.CONFIRM: "Record current evidence versions for these claims in the lock",
+    CommandName.CHECK: "Judge every claim, reference, link, and host offline; never writes",
+    CommandName.CONFIRM: "Record current evidence versions and passage reviews for these claims",
     CommandName.RETRACT: "Remove these claims from their ledgers",
-    CommandName.IMPACT: "List claims that pin, require, or are hosted by these paths",
+    CommandName.IMPACT: "List claims that pin, require, host, or reference these paths",
     CommandName.WHY: "Explain a claim's state through its dependency closure",
+    CommandName.LINKS: "Probe external links in authored Markdown over the network",
 }
 
 
@@ -2652,12 +3572,24 @@ def operands(name: CommandName, command: argparse.ArgumentParser) -> None:
     match name:
         case CommandName.CHECK:
             return
-        case CommandName.CONFIRM | CommandName.RETRACT:
+        case CommandName.CONFIRM:
+            _ = command.add_argument(
+                "--mention", metavar="PATH", help="Re-record only these claims' mentions on PATH"
+            )
+            _ = command.add_argument("ids", nargs="+", metavar="ID")
+        case CommandName.RETRACT:
             _ = command.add_argument("ids", nargs="+", metavar="ID")
         case CommandName.IMPACT:
             _ = command.add_argument("paths", nargs="+", metavar="PATH")
         case CommandName.WHY:
             _ = command.add_argument("id", metavar="ID")
+        case CommandName.LINKS:
+            _ = command.add_argument(
+                "--external",
+                action="store_true",
+                required=True,
+                help="Check http(s) links; `check` judges internal links offline",
+            )
 
 
 def selected(name: CommandName, parsed: argparse.Namespace) -> Command:
@@ -2665,13 +3597,17 @@ def selected(name: CommandName, parsed: argparse.Namespace) -> Command:
         case CommandName.CHECK:
             return Check()
         case CommandName.CONFIRM:
-            return Confirm(tuple(parsed.ids))
+            ids = tuple(parsed.ids)
+            page_path = parsed.mention
+            return Confirm(ids) if page_path is None else ConfirmMentions(str(page_path), ids)
         case CommandName.RETRACT:
             return Retract(tuple(parsed.ids))
         case CommandName.IMPACT:
             return Impact(tuple(parsed.paths))
         case CommandName.WHY:
             return Why(str(parsed.id))
+        case CommandName.LINKS:
+            return Links()
 
 
 def arguments(argv: Sequence[str] | None) -> tuple[Path, Command, bool]:
