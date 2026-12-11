@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "claims": {
+    "handoff-verification": {
+      "heading guidance/verification.md#source-graph": {
+        "algorithm": "sha256",
+        "sha256": "d9a68b202ae8b483ba8b5d84677e860ee4cdb41921852759108d04420c8e1477"
+      }
+    },
+    "route-source-graph": {
+      "heading guidance/source-graph.md#checks": {
+        "algorithm": "sha256",
+        "sha256": "fd2c4afee359bbe933bd371f57710fd1afdd8238439f35d60c6684ec79d9ea58"
+      }
+    }
+  }
+}

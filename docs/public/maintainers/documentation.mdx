@@ -141,6 +141,23 @@ Never use it only to silence a stale result.
 Review the resulting lock diff alongside the affected pages.
 Record a no-change reason in the PR description or an existing task review receipt.
 
+## Check the claim ledger
+
+The [claim ledger command](https://github.com/amichne/slopsentral/blob/main/source/skills/code-knowledge-base/scripts/knowledge_ledger.py) runs beside the freshness gate and replaces nothing yet.
+Each `AGENTS.claims` file declares claims: one sentence in one host section, with the evidence it pins or requires.
+The root [ledger](https://github.com/amichne/slopsentral/blob/main/AGENTS.claims) seeds three claims about the route table.
+`knowledge.lock` holds the attested evidence versions, and only `confirm` writes it.
+
+```sh
+python3 tools/toolchain.py run -- slopsentral-knowledge check
+python3 tools/toolchain.py run -- slopsentral-knowledge confirm route-source-graph
+```
+
+`check` also resolves the links and anchors of every authored Markdown file, including archived audits.
+`.gitattributes` excludes generated trees through `linguist-generated` and the OKF example bundles through `-knowledge-links`.
+CI runs `check` in the Validate Source workflow.
+After you re-read changed evidence, run `confirm` in the same change.
+
 ## Complete an OpenWiki rewrite
 
 Use the external `openwiki` integration from the exact Git root.
