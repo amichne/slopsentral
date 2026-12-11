@@ -53,6 +53,6 @@ it evaluates.
 This skill is a local operational synthesis, not a copy of Apple material. Use
 the versioned official sources when language semantics matter:
 
-- [Pkl 0.32 language reference](https://pkl-lang.org/main/0.32.0/language-reference/index.html)
+- [Pkl 0.32 language reference](https://pkl-lang.org/main/0.32/language-reference/index.html)
 - [`pkl:test` package docs](https://pkl-lang.org/package-docs/pkl/0.32.0/test/index.html)
-- [Pkl style guide](https://pkl-lang.org/main/0.32.0/style-guide/index.html)
+- [Pkl style guide](https://pkl-lang.org/main/0.32/style-guide/index.html)
