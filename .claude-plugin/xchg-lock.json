@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "4544285c7d0efd35ce4fe86ba240ec2dd7008079",
-    "generatedAt": "2026-12-11T14:44:28Z"
+    "sourceDigest": "c3ed4fcd7c23111901c27e9142f0d89144b93522",
+    "generatedAt": "2026-12-11T10:03:26-05:00"
   },
   "plugins": [
     {
@@ -22,7 +22,7 @@
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
-        "instructions/agent-conduct.md": "sha256:47f749208bb269fd1f2f39252d1778e34a75903859bf53ed0d07e21ef5daaa2c",
+        "instructions/agent-conduct.md": "sha256:65627bdb200382db7ec8096de7061ac22195fcddc8996c2b0883465c6961c67d",
         "instructions/type-driven-design.md": "sha256:ef20308f3e14bf1eee41809d281a6ec0eb02d1ac9c465fcfe6cb91c67a0e8066",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/git-change-flow/SKILL.md": "sha256:9e93836e093c99cd3140948abfe6ec61c924e469fb526f78782026d952ff784f",
