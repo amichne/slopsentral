@@ -37,7 +37,7 @@ Host-managed worktrees keep their host lifecycle.
 | Unified releases | `npm run check:release` and `node --test tools/tests/release-please.test.mjs` |
 | Evaluations | `npm run check:evals` |
 | Prose | `python3 tools/toolchain.py run -- slopsentral-prose changed` |
-| Documentation | `python3 tools/toolchain.py run -- slopsentral-knowledge check` and `python3 tools/toolchain.py run -- uv run --locked tools/ci.py docs` |
+| Documentation | `python3 tools/toolchain.py run -- slopsentral-knowledge check` |
 
 [Verification](../../guidance/verification.md) defines the exact surface-specific commands; [repository instructions](../../AGENTS.md) route to it and to each owner's focused checks.
 `npm run verify` combines repository gates for integration.
@@ -51,12 +51,6 @@ The [glossary](../GLOSSARY.md) owns canonical terms.
 The [engineering practice](../engineering-excellence.md) connects source changes to executable evidence.
 Keep the JSON report from the prose assessment.
 `ASSESSED` reports measurement, without proof of comprehension or factual accuracy.
-
-`docs/site.json` maps canonical documents into the Mintlify site.
-Run `npm run docs:sync` after a mapped change.
-Keep broad developer guides in the main navigation.
-Keep focused runbooks and system explanations in the hidden reference group for direct links.
-The [site runbook](../mintlify.md) defines projection gates and live-content evidence.
 
 ## Deliver changes
 

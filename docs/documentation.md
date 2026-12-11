@@ -13,7 +13,7 @@ Generated provider trees and installed caches are consumers.
 The [glossary](GLOSSARY.md) supplies provisional definitions from `glossary.json`; reuse it instead of creating a second glossary.
 Keep current behavior, accepted decisions, and unknowns distinct.
 Git history keeps retired audits and dated benchmark results.
-No documentation command installs a plugin, publishes a release, changes a deployed site, or merges a change.
+No documentation command installs a plugin, publishes a release, or merges a change.
 
 ## Declare a claim
 
@@ -68,7 +68,6 @@ Review the lock diff with the change.
 ```sh
 python3 tools/toolchain.py run -- slopsentral-prose changed
 uv run --locked --script source/skills/controlled-technical-writing/scripts/check_glossary.py docs/glossary.json --check-render docs/GLOSSARY.md
-python3 tools/toolchain.py run -- slopsentral-site check
 ```
 
 The prose command uses the pinned Vale 3.24.0 procedure and the repository glossary.
@@ -77,7 +76,6 @@ GitHub annotates new warnings and all blocking findings. Repeated spelling
 warnings share one annotation per word in each file. The report lists every location.
 `ASSESSED` describes a completed assessment, without a promise of clean prose.
 A readability score cannot establish comprehension.
-The separate [site procedure](mintlify.md) examines deployable input and live content.
 
 ## Change the shipped documentation runtime
 

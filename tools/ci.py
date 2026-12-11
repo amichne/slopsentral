@@ -45,8 +45,6 @@ class Task(StrEnum):
     UNIT = "unit"
     KOTLIN = "kotlin"
     PKL = "pkl"
-    DOCS = "docs"
-    PREVIEW = "preview"
 
 
 class SetupFailure(StrEnum):
@@ -241,22 +239,6 @@ def pkl_fixture(temporary: Path, registry_port: int) -> int:
     )
 
 
-def documentation(task: Task) -> int:
-    status = commands((("uv", "run", "--locked", "--script", "tools/public_docs.py", "check"),))
-    if status:
-        return status
-    mint = str(ROOT / "docs/tooling/node_modules/.bin/mint")
-    operations = (
-        ((mint, "dev", "--no-open"),)
-        if task is Task.PREVIEW
-        else (
-            (mint, "validate"),
-            (mint, "broken-links", "--check-anchors", "--check-redirects"),
-        )
-    )
-    return commands(operations, cwd=ROOT / "docs/public")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("task", type=Task, choices=list(Task))
@@ -264,8 +246,6 @@ def main() -> int:
     temporary = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "slopsentral-ci"
     temporary.mkdir(exist_ok=True)
     match task:
-        case Task.DOCS | Task.PREVIEW:
-            return documentation(task)
         case Task.NATIVE:
             return native(temporary)
         case Task.UNIT:
@@ -288,7 +268,6 @@ def main() -> int:
                 (
                     ("npm", "run", "check:source"),
                     ("slopsentral-knowledge", "check"),
-                    ("slopsentral-site", "check"),
                     ("uv", "run", "--locked", "tools/check.py"),
                     ("node", "tools/run-routing-evals.mjs", "--require-all-fixtures"),
                     *(

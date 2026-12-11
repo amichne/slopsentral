@@ -57,5 +57,4 @@ Decision evaluations examine supplied instructions.
 Execution evaluations need pinned repositories and independent host evidence.
 See [schemas and evaluations](developers/contracts-and-evals.md) for those limits.
 
-`docs/site.json` maps canonical pages into `docs/public` for Mintlify.
 The [documentation procedure](documentation.md) checks claims, links, and freshness against source.
