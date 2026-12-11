@@ -16,3 +16,7 @@ claim handoff-verification "Run the checks for the changed surface listed in [ve
   in AGENTS.md#before-handoff
   requires heading guidance/verification.md#verification
   pins heading guidance/verification.md#source-graph
+
+claim generated-trees "`.agents/plugins`, `.github/plugin`, `docs/public`, and installed caches are generated; change their owner and regenerate them."
+  in AGENTS.md#always
+  pins lines .gitattributes#L1-L6

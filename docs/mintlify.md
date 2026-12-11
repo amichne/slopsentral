@@ -14,10 +14,9 @@ Generated copies under `docs/public` are consumers, rather than another prose ow
 
 The projection keeps the canonical body and changes repository links into public routes or GitHub source links.
 Public pages receive Mintlify frontmatter instead of native producer metadata.
-OpenWiki keeps its Claims, sidecars, indexes, and native lifecycle.
-A public copy cannot replace that evidence or establish a new native review.
+A public copy cannot replace the ledger claims or confirm them.
 
-Use the [documentation practice](documentation.md) for source review, coverage, links, and reviewed fingerprints.
+Use the [documentation practice](documentation.md) for source review, claims, and links.
 Use the [portable procedure](../source/skills/code-knowledge-base/references/portable-documentation.md) to adopt those gates in another project.
 
 ## Change the site
@@ -62,8 +61,7 @@ npm run docs:dev
 ```
 
 A local preview does not establish a deployed result.
-After source review and native finalization, refresh the documentation review record through the documented procedure.
-Review that record with the canonical and generated page changes.
+After source review, check and confirm the affected ledger claims through the documented procedure.
 
 ## Examine the deployed result
 

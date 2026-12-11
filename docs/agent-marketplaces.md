@@ -2,7 +2,7 @@
 
 Use the host marketplace for plugin selection. Keep authored source, published provider output, and installed caches separate.
 The [installation catalog](../source/INSTALLATION.md) lists the current plugins and their canonical assets.
-The [source-ownership concept](../openwiki/concepts/source-ownership.md) explains that relationship.
+The [source graph guide](../guidance/source-graph.md) defines that ownership.
 
 ## Sources and entry points
 

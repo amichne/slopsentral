@@ -1,0 +1,239 @@
+# Claims hosted by docs/**/*.md. `slopsentral-knowledge check` judges them in CI;
+# after re-reading changed evidence, record it with `slopsentral-knowledge confirm ID`.
+# Never pin a version field: Release Please PRs change versions and cannot confirm claims.
+
+# Documentation
+
+claim ledger-in-ci "CI runs `check` in the Validate Source workflow."
+  in docs/documentation.md#check-and-confirm
+  pins lines tools/ci.py#L279-L313
+
+# Pi installation
+
+claim pi-consumer-prerequisites "Consumers need macOS or Linux, Pi on `PATH`, Node.js 22.19 or later, curl, and system tar."
+  in docs/pi-install.md#install-slopsentral-for-pi
+  pins lines tools/install-pi.sh#L11-L13
+
+claim pi-no-system-python "The Pi bootstrap needs no checkout, npm installation, system Python, uv, or Pkl."
+  in docs/pi-install.md#install-slopsentral-for-pi
+  pins lines tools/setup-pi.mts#L267-L330
+
+claim pi-release-admission "Setup admits the release tag, asset digests, source identity, and successful main validation before configuration writes."
+  in docs/pi-install.md#install-slopsentral-for-pi
+  pins lines tools/setup-pi.mts#L53-L137
+
+claim pi-hook-choices-invalid "Invalid choices stop hook effects."
+  in docs/pi-install.md#turn-hooks-on-or-off
+  pins lines source/hooks/pi/controls.ts#L27-L51
+
+claim pi-shared-runtime "Personal and project packages share that private runtime; project files cannot select its executable."
+  in docs/pi-install.md#hook-runtime
+  pins lines source/hooks/pi/adapter.ts#L18-L40
+  pins lines tools/setup-pi.mts#L600-L602
+
+claim pi-isolated-interpreter "Managed hooks invoke the private interpreter directly, with isolated imports and bytecode writes disabled."
+  in docs/pi-install.md#hook-runtime
+  pins lines source/hooks/pi/adapter.ts#L62-L80
+
+claim pi-runtime-before-config "Setup writes no host settings when runtime preparation fails."
+  in docs/pi-install.md#hook-runtime
+  pins lines tools/setup-pi.mts#L578-L608
+
+claim pi-direct-install-uv "Direct native package installation bypasses the bootstrap and retains the external uv requirement."
+  in docs/pi-install.md#hook-runtime
+  pins lines source/hooks/pi/adapter.ts#L62-L80
+
+claim pi-context-failure-blocks "A context-hook failure blocks tool calls until a later request succeeds."
+  in docs/pi-install.md#hook-runtime
+  pins lines source/hooks/pi/adapter.ts#L150-L154
+
+claim pi-setup-preserves "It preserves unrelated settings and saves private preimages."
+  in docs/pi-install.md#scope-updates-and-recovery
+  pins lines tools/setup-pi.mts#L510-L577
+
+claim pi-shared-skills "Shared skills register once."
+  in docs/pi-install.md#maintainer-change-contract
+  pins lines tools/projection/Pi.pkl#L44-L62
+
+claim pi-inventory "The archive inventory binds every payload file to its digest."
+  in docs/pi-install.md#maintainer-change-contract
+  pins lines tools/projection/materialize.py#L146-L149
+
+# Provider projection
+
+claim projection-source-admission "Source symlinks and non-regular files fail admission."
+  in docs/pkl-projection.md#determinism-and-provenance
+  pins lines tools/project_marketplaces.py#L87-L115
+
+claim projection-pkl-version "The Python projector requires Pkl 0.32.0."
+  in docs/pkl-projection.md#runtime-and-commands
+  pins lines tools/project_marketplaces.py#L262-L270
+
+claim projection-toolchain-pin "[The toolchain manifest](../tools/toolchain.json) pins each platform's Pkl asset and digest."
+  in docs/pkl-projection.md#runtime-and-commands
+  pins key tools/toolchain.json#/tools/pkl/assets
+
+claim projection-existing-destination "Publish the tree with an atomic operation that rejects an existing destination."
+  in docs/pkl-projection.md#evaluate-seal-publish
+  pins lines tools/project_marketplaces.py#L370-L382
+
+claim projection-no-replace "Unsupported systems or filesystems reject publication."
+  in docs/pkl-projection.md#evaluate-seal-publish
+  pins lines tools/projection/publish_directory.py#L12-L66
+
+claim amp-reference-only "Hooks, agents, and MCP configuration remain reference-only; workflow profiles are unsupported."
+  in docs/pkl-projection.md#repository-ownership
+  pins lines tools/projection/Amp.pkl#L28-L97
+
+claim amp-interpreter-guidance "Amp adds interpreter guidance to a successful skill load when the skill bundles scripts."
+  in docs/pkl-projection.md#capability-and-evidence-limits
+  pins lines tools/projection/Amp.pkl#L28-L97
+
+claim claude-automatic-hooks "A hook declaration with `claudeActivation: \"automatic\"` is registered in the bundle's `hooks/hooks.json`."
+  in docs/pkl-projection.md#claude-code-native-plugins
+  pins lines tools/xchg_ir.py#L318-L350
+
+# Hooks
+
+claim guard-activation "The guard runs automatically in Claude Code and needs an explicit opt-in for Codex."
+  in docs/developers/hooks.md#hook-declarations-and-effects
+  pins key source/hooks/generated-edit-guard.hook.json#/claudeActivation
+  pins key source/hooks/generated-edit-guard.hook.json#/codexActivation
+
+claim software-engineering-hooks "Software Engineering selects the context and generated edit hooks."
+  in docs/developers/hooks.md#hook-declarations-and-effects
+  pins key source/plugins/software-engineering/plugin.json#/hooks
+
+claim conduct-context "It delivers [agent conduct](../../source/instructions/agent-conduct.md) and [type-driven design](../../source/instructions/type-driven-design.md) on every harness, then appends the user's private instructions under `## User instructions`."
+  in docs/developers/hooks.md#hook-declarations-and-effects
+  pins key source/hooks/agent-conduct-context.hook.json#/dependsOn
+
+claim context-conformance "[The conformance test](../../tools/python_checks/test_instruction_context_conformance.py) requires both paths to produce identical context and warnings."
+  in docs/developers/hooks.md#hook-declarations-and-effects
+  pins lines tools/python_checks/test_instruction_context_conformance.py#L88-L98
+
+# Command
+
+claim bulk-selector "Without `--host`, these bulk commands open the harness selector and action summary."
+  in docs/cli-reference.md#install-or-update-all-plugins
+  pins lines tools/slopsentral.py#L1365-L1423
+
+claim codex-skip-disabled "For Codex, it skips disabled plugins and lists their names in the JSON field `skippedDisabled`."
+  in docs/cli-reference.md#install-or-update-all-plugins
+  pins lines tools/slopsentral.py#L843-L929
+
+claim codex-disabled-update "Codex rejects an update for a disabled selected plugin because its reinstall operation can enable it."
+  in docs/cli-reference.md#update-and-remove-plugins
+  pins lines tools/slopsentral.py#L843-L929
+
+claim gum-environment "The selector ignores personal `GUM_*` options and honors `NO_COLOR`."
+  in docs/cli-reference.md#guided-setup
+  pins lines tools/slopsentral.py#L138-L140
+
+claim gh-curl-fallback "Both use curl when `gh` is absent or reports that login is required."
+  in docs/cli-reference.md#if-a-download-or-catalog-fails
+  pins lines tools/slopsentral.py#L266-L330
+  pins lines install.sh#L25-L50
+
+claim claude-harness-ref "A Claude Code registration of `slopsentral` on a ref other than `harness/claude` stops the operation."
+  in docs/cli-reference.md#select-a-host-and-plugins
+  pins lines tools/slopsentral.py#L768-L795
+
+claim amp-compare-bytes "Amp compares installed bytes with the cached release before replacement or removal."
+  in docs/cli-reference.md#update-and-remove-plugins
+  pins lines tools/slopsentral.py#L957-L1005
+
+claim self-remove-preserves "Self-removal examines their recorded digests before deletion and preserves edited files."
+  in docs/cli-reference.md#update-or-remove-the-command
+  pins lines tools/slopsentral.py#L632-L668
+
+# Profiles
+
+claim profile-unmanaged "An unmanaged target stops apply before marketplace or plugin changes."
+  in docs/profile-lifecycle.md#plan-and-apply
+  pins lines tools/profile-lifecycle.mjs#L519-L582
+
+claim profile-hook-state "It preserves a host-appended `[hooks.state]` section byte-for-byte."
+  in docs/profile-lifecycle.md#hook-review
+  pins lines tools/profile-lifecycle.mjs#L340-L348
+
+claim profile-preimage "`PREPARED_TRANSACTION` records a saved preimage before the target write."
+  in docs/profile-lifecycle.md#transaction-states
+  pins lines tools/profile-lifecycle.mjs#L396-L432
+
+claim profile-rollback-conflict "A later target edit returns `PROFILE_CONFLICT` without writes."
+  in docs/profile-lifecycle.md#roll-back
+  pins lines tools/profile-lifecycle.mjs#L607-L667
+
+# Evaluations
+
+claim execution-blocked-setup "A missing fixture produces nonpassing `BLOCKED_SETUP` without a model call."
+  in docs/skill-evals.md#skill-evals
+  pins lines tools/promptfoo/execution-runtime.mts#L270-L279
+
+claim decision-isolation "Shell tools, web search, network access, host discovery, plugins, and apps stay off."
+  in docs/skill-evals.md#start-a-decision-run
+  pins lines tools/promptfoo/suite.mts#L192-L227
+
+claim decision-paired-supply "In the default `paired` mode, the prompt supplies the skill and case-selected references."
+  in docs/skill-evals.md#start-a-decision-run
+  pins lines tools/promptfoo/suite.mts#L118-L190
+
+claim offline-controls-in-ci "Normal CI uses these controls without credentials or model calls."
+  in docs/skill-evals.md#add-a-decision-regression
+  pins lines .github/workflows/validate-source.yml#L58-L59
+
+claim amp-fixture-tool "The Amp fixture tool runs only the literal commands in the registry."
+  in docs/skill-evals.md#compare-the-same-fixtures-in-amp-and-codex
+  pins lines tools/promptfoo/fixtures/amp-tool.mjs#L7-L30
+
+claim codex-runner-isolation "The runtime preserves the definition's settings and disables web search, sandbox network, replay retries, and response caching."
+  in docs/skill-evals.md#codex-runner-settings
+  pins lines tools/promptfoo/execution-runtime.mts#L162-L166
+
+claim execution-grading "Missing files, escaping paths, stale traces, incomplete turns, and unassessed findings cannot pass."
+  in docs/skill-evals.md#assess-execution-evidence
+  pins lines tools/promptfoo/execution.mts#L146-L164
+
+# Releases
+
+claim version-owner "`package.json` owns that version."
+  in docs/releases.md#release-slopsentral
+  requires key package.json#/version
+  pins key release-please-config.json#/release-type
+
+claim release-patch-only "Release Please proposes one patch increment for the root component."
+  in docs/releases.md#release-slopsentral
+  pins key release-please-config.json#/versioning
+  pins key release-please-config.json#/packages/./component
+
+claim release-no-rebuild "Publication never rebuilds the candidates or replaces conflicting existing assets."
+  in docs/releases.md#release-slopsentral
+  pins lines .github/workflows/release-pi.yml#L122-L157
+
+claim release-downloads-before-current "It examines actual downloads before the release becomes current."
+  in docs/releases.md#version-prs-and-publication
+  pins lines .github/workflows/release-pi.yml#L158-L171
+
+claim version-pr-admission "Its exact head must pass both validation jobs."
+  in docs/releases.md#version-prs-and-publication
+  pins lines tools/release_version.py#L198-L291
+  pins lines .github/workflows/release-please.yml#L44-L85
+
+claim generated-not-version-targets "Generated provider trees are not version-update targets."
+  in docs/releases.md#version-prs-and-publication
+  pins key release-please-config.json#/packages/./exclude-paths
+
+claim release-app-token "The workflow has no fallback to `GITHUB_TOKEN` for version PR creation."
+  in docs/releases.md#required-github-app-setup
+  pins lines .github/workflows/release-please.yml#L18-L43
+
+# Checkout
+
+claim toolchain-pins "The Python bootstrap reads [the toolchain manifest](../../tools/toolchain.json), which pins uv, Pkl, and Vale to exact versions and SHA-256 digests."
+  in docs/developers/contribute.md#prepare-a-checkout
+  pins keys tools/toolchain.json#/tools
+
+claim uv-exact-version "`uv.toml` requires the exact uv version, so a different uv fails with a named error."
+  in docs/developers/contribute.md#prepare-a-checkout
+  pins key uv.toml#/required-version

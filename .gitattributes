@@ -3,8 +3,6 @@
 .agents/plugins/** linguist-generated generator=tools/project_marketplaces.py
 .github/plugin/** linguist-generated generator=tools/project_marketplaces.py
 docs/public/** linguist-generated generator=tools/public_docs.py
-openwiki/** linguist-generated generator=openwiki
-openwiki/INSTRUCTIONS.md -linguist-generated !generator
 knowledge.lock linguist-generated generator=slopsentral-knowledge
 
 # OKF format examples resolve `/` links against their bundle root, and the OKF

@@ -144,4 +144,3 @@ node tools/validate-source-graph.mjs
 
 The [focused tests](../tools/tests/profile-lifecycle.test.mjs) exercise planning, ownership conflicts, transaction states, and recovery.
 They do not establish fresh-session host consumption.
-The [installation concept](../openwiki/integrations/installation.md) connects profiles with native plugin selection.

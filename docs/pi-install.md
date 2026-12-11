@@ -147,7 +147,6 @@ They do not establish compatibility with every Pi version.
 The [release workflow](releases.md) promotes tested bytes without a rebuild.
 A checkout edit reaches consumers only through a new qualified release.
 Older immutable releases keep their historical requirements.
-The [installation concept](../openwiki/integrations/installation.md) connects setup to its source and release owners.
 
 ## Maintainer change contract
 

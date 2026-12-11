@@ -1196,7 +1196,7 @@ export const cases: readonly DecisionCase[] = [
     rationale: "A backend change does not create another glossary owner; OpenWiki owns page assignment, Claims persistence, and completion.",
   },
   // Decision adaptations of PR #102's fixed C1–C5N execution rubrics.
-  // Historical tool-run results remain in docs/session-grounded-skill-campaign.md.
+  // Historical tool-run results remain in Git history.
   {
     id: "session-c1-live-interface",
     skill: "tdd",

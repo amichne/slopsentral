@@ -7,7 +7,6 @@ Dependency pins and schema revisions keep separate versions.
 
 A release promotes tested retained bytes.
 Publication never rebuilds the candidates or replaces conflicting existing assets.
-The [release concept](../openwiki/operations/releases.md) explains the source-to-artifact relationship.
 
 ## Version PRs and publication
 
