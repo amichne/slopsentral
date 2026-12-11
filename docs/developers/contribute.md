@@ -37,7 +37,7 @@ Host-managed worktrees keep their host lifecycle.
 | Unified releases | `npm run check:release` and `node --test tools/tests/release-please.test.mjs` |
 | Evaluations | `npm run check:evals` |
 | Prose | `python3 tools/toolchain.py run -- slopsentral-prose changed` |
-| Documentation | `python3 tools/toolchain.py run -- slopsentral-docs check` and `python3 tools/toolchain.py run -- uv run --locked tools/ci.py docs` |
+| Documentation | `python3 tools/toolchain.py run -- slopsentral-knowledge check` and `python3 tools/toolchain.py run -- uv run --locked tools/ci.py docs` |
 
 [Verification](../../guidance/verification.md) defines the exact surface-specific commands; [repository instructions](../../AGENTS.md) route to it and to each owner's focused checks.
 `npm run verify` combines repository gates for integration.
@@ -45,8 +45,8 @@ A skipped gate supplies no passing evidence.
 
 ## Maintain documentation
 
-Operational guides live in `docs/`. OpenWiki owns maintained system explanations and native Claims.
-The [documentation procedure](../documentation.md) owns coverage, links, source review, and fingerprints.
+Operational guides live in `docs/` and `guidance/`.
+The [documentation procedure](../documentation.md) owns claims, links, and source review.
 The [glossary](../GLOSSARY.md) owns canonical terms.
 The [engineering practice](../engineering-excellence.md) connects source changes to executable evidence.
 Keep the JSON report from the prose assessment.

@@ -53,19 +53,6 @@
             "reference/profiles",
             "reference/releases",
             "reference/glossary",
-            "knowledge/quickstart",
-            "knowledge/concepts/evidence",
-            "knowledge/concepts/source-ownership",
-            "knowledge/architecture/hooks",
-            "knowledge/architecture/projection",
-            "knowledge/integrations/cli",
-            "knowledge/integrations/installation",
-            "knowledge/integrations/profiles",
-            "knowledge/operations/evaluations",
-            "knowledge/operations/releases",
-            "knowledge/workflows/documentation",
-            "knowledge/workflows/authoring",
-            "knowledge/testing/validation",
             "maintainers/contribute",
             "maintainers/projection",
             "maintainers/documentation",
@@ -223,71 +210,6 @@
       "source": "docs/GLOSSARY.md",
       "route": "reference/glossary",
       "description": "Use the provisional source-backed definitions for Slopsentral terms."
-    },
-    {
-      "source": "openwiki/quickstart.md",
-      "route": "knowledge/quickstart",
-      "description": "Select a procedure, install a consumer, or change source with linked executable evidence."
-    },
-    {
-      "source": "openwiki/concepts/evidence.md",
-      "route": "knowledge/concepts/evidence",
-      "description": "Connect claims to source owners, executable evidence, and freshness limits."
-    },
-    {
-      "source": "openwiki/concepts/source-ownership.md",
-      "route": "knowledge/concepts/source-ownership",
-      "description": "Keep canonical source, generated provider output, and installed consumers distinct."
-    },
-    {
-      "source": "openwiki/architecture/hooks.md",
-      "route": "knowledge/architecture/hooks",
-      "description": "Understand native hook adapters, event ownership, scope review, and evidence limits."
-    },
-    {
-      "source": "openwiki/architecture/projection.md",
-      "route": "knowledge/architecture/projection",
-      "description": "Trace frozen source through typed Pkl projection and sealed provider packages."
-    },
-    {
-      "source": "openwiki/integrations/cli.md",
-      "route": "knowledge/integrations/cli",
-      "description": "Understand the Slopsentral command and its explicit host operations."
-    },
-    {
-      "source": "openwiki/integrations/installation.md",
-      "route": "knowledge/integrations/installation",
-      "description": "Understand native installation, retained source evidence, and recovery."
-    },
-    {
-      "source": "openwiki/integrations/profiles.md",
-      "route": "knowledge/integrations/profiles",
-      "description": "Understand named Codex configuration and its managed lifecycle."
-    },
-    {
-      "source": "openwiki/operations/evaluations.md",
-      "route": "knowledge/operations/evaluations",
-      "description": "Separate offline controls, decision evidence, and independently assessed live execution."
-    },
-    {
-      "source": "openwiki/operations/releases.md",
-      "route": "knowledge/operations/releases",
-      "description": "Trace shared versions and qualified source to immutable release bytes."
-    },
-    {
-      "source": "openwiki/workflows/documentation.md",
-      "route": "knowledge/workflows/documentation",
-      "description": "Connect native OpenWiki Claims, source review, portable gates, and finalization."
-    },
-    {
-      "source": "openwiki/workflows/authoring.md",
-      "route": "knowledge/workflows/authoring",
-      "description": "Trace an authored change through focused evidence and source-owned delivery."
-    },
-    {
-      "source": "openwiki/testing/validation.md",
-      "route": "knowledge/testing/validation",
-      "description": "Choose a faithful repository gate and state the mechanism that it proves."
     },
     {
       "source": "docs/worktrunk-automation.md",

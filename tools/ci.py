@@ -287,7 +287,6 @@ def main() -> int:
             return commands(
                 (
                     ("npm", "run", "check:source"),
-                    ("slopsentral-docs", "check"),
                     ("slopsentral-knowledge", "check"),
                     ("slopsentral-site", "check"),
                     ("uv", "run", "--locked", "tools/check.py"),

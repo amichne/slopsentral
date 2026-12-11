@@ -15,7 +15,7 @@ The [developer docs](developers/contribute.md) explain how to change those asset
 | `source/schemas/` and `source/evals/` | External contracts and evaluation definitions |
 | `source/templates/` | Primitive scaffolds |
 | `tools/` | Graph admission, projection, installation, release, and repository automation |
-| `docs/` and `openwiki/` | Operational guides and source-backed system explanations |
+| `docs/` and `guidance/` | Operational guides and source-backed system explanations |
 
 Generated provider trees and installed caches consume authored source.
 Change the source owner, then regenerate its consumers.
@@ -58,5 +58,4 @@ Execution evaluations need pinned repositories and independent host evidence.
 See [schemas and evaluations](developers/contracts-and-evals.md) for those limits.
 
 `docs/site.json` maps canonical pages into `docs/public` for Mintlify.
-OpenWiki keeps its native Claims and lifecycle.
-The [documentation procedure](documentation.md) connects source review, links, coverage, and freshness.
+The [documentation procedure](documentation.md) checks claims, links, and freshness against source.

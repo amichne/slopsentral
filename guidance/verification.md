@@ -37,9 +37,11 @@ execution.
 ## Prose and explanations
 
 Run `python3 tools/toolchain.py run -- slopsentral-prose changed`, keep its report, and review the
-located findings. For source changes, examine affected explanations through the
-[documentation procedure](../docs/documentation.md). For changed bundled assets,
-refresh and verify the portable snapshot through its producer.
+located findings. Run `python3 tools/toolchain.py run -- slopsentral-knowledge check`
+after changing a guide, an `AGENTS.claims` ledger, or evidence that a claim pins;
+the [documentation procedure](../docs/documentation.md) says how to confirm a
+`STALE` claim. For changed bundled assets, refresh and verify the portable
+snapshot through its producer.
 
 ## Evaluations
 

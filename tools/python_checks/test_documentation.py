@@ -289,11 +289,9 @@ def schema_validator() -> Validator:
 
 
 def test_configurations_match_the_distributed_schema(tmp_path: Path) -> None:
-    root = Path(__file__).resolve().parents[2]
     validator = schema_validator()
     fixture(tmp_path)
     for source in (
-        root / "docs/coverage.json",
         tmp_path / "docs/coverage.json",
         Path(docs.__file__).parents[1] / "assets/portable-project/.knowledge/coverage.json",
     ):

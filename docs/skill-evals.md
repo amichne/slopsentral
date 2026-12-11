@@ -49,7 +49,7 @@ Budget two model calls per selected case for one run.
 Each case starts a fresh thread in an empty, read-only workspace.
 Shell tools, web search, network access, host discovery, plugins, and apps stay off.
 
-The prompt supplies the skill and case-selected references.
+In the default `paired` mode, the prompt supplies the skill and case-selected references.
 The control receives neither. The model must use the supplied evidence without tools.
 The [runtime adapter](../tools/promptfoo/runtime.mts) creates a temporary Codex home and links the existing login file.
 It excludes personal configuration and removes its temporary directory on normal process exit.
@@ -90,8 +90,7 @@ An equal paired score shows no measured decision benefit from the skill.
 A decision score does not prove automatic routing, successful edits, compiler results, or native host consumption.
 A single run does not establish a stable improvement.
 
-The [historical campaign](session-grounded-skill-campaign.md) and [fixed execution cases](session-grounded-skill-cases.md) preserve earlier runs and unassessed conditions.
-Decision adaptations do not replay those tasks or transform historical ties into improvement claims.
+Decision adaptations of earlier execution rubrics do not replay those tasks or transform historical ties into improvement claims.
 
 ## Compare type-driven design guidance
 
@@ -184,67 +183,6 @@ A complete sketch needs all three points. A claim about compiler behavior needs 
 | Partial effects | Observe the final state after success and after either command fails. | Retain independent command and observation results, including simultaneous failures. | A caller can attribute observed writes after failed tests and distinguish a failed read from an empty diff. |
 | Cache policy | One shared classifier handles each leaf. | Each client chooses per leaf and preserves its existing behavior. | After the dispatcher gains a leaf, both clients must choose how to handle it. |
 | Recovery | The worker receives a nonempty batch with total access to its first job. | Both entry points establish that property and every retry preserves it. | Static evidence covers the worker. Boundary tests cover malformed or empty input. |
-
-### Baseline on 2026-12-09
-
-Promptfoo 0.126.0 ran `gpt-6-sol` at low effort through Codex SDK 0.156.1.
-Each case ran three times per prompt. The current guidance came from [e9cda1ad](https://github.com/amichne/slopsentral/commit/e9cda1ad3935574d1439574e75f626c07d288533).
-One reviewer scored the sketches with the labels hidden.
-
-| Measure | Current | Previous | No guidance |
-| --- | --- | --- | --- |
-| Correct decisions | 51/51 | 50/51 | 51/51 |
-| Mean input tokens per decision | 15,984 | 16,078 | 13,389 |
-| Complete schema sketches | 0/3 | 0/3 | 2/3 |
-| Complete partial effect sketches | 1/3 | 0/3 | 3/3 |
-| Complete cache sketches | 3/3 | 0/3 | 0/3 |
-| All complete sketches | 4/9 | 0/9 | 5/9 |
-| Individual properties shown | 21/27 | 14/27 | 23/27 |
-
-One previous-guidance answer missed a valid refresh plan that reused live handles and refreshed every root.
-No provider errors occurred. The decision scores leave little room to detect improvement.
-Only the current guidance produced folds with a required handler per leaf in all three trials.
-Its schema answers still left the rule in a function or failed to show how to inspect it.
-Two of its three wrapper designs could lose a command failure when the final read also failed.
-These three tasks show where to investigate next. They cannot establish a general improvement or prove that a sketch compiles.
-
-### Structural proof follow-up on 2026-12-09
-
-The follow-up used the same model, effort, and tooling with [c1ed455e](https://github.com/amichne/slopsentral/commit/c1ed455e8c529b0714af696eb9cb85f4c576abe1) as the previous revision.
-It added the recovery sketch and seven decisions. We reran every case for all three prompts after shortening the skill.
-We verified the prompt text, source hashes and decision grades against the final suite.
-One reviewer scored the shuffled sketches with labels hidden. Each Kotlin task ran once per prompt.
-
-| Measure | Revised | Previous | No guidance |
-| --- | --- | --- | --- |
-| Correct decisions | 72/72 | 70/72 | 71/72 |
-| Mean input tokens per decision | 16,091 | 15,893 | 13,390 |
-| Complete schema sketches | 3/3 | 1/3 | 1/3 |
-| Complete partial effect sketches | 2/3 | 0/3 | 2/3 |
-| Complete cache sketches | 3/3 | 2/3 | 1/3 |
-| Complete recovery sketches | 3/3 | 3/3 | 3/3 |
-| All complete sketches | 11/12 | 6/12 | 7/12 |
-| Individual properties shown | 35/36 | 27/36 | 31/36 |
-| First submissions compiled with Kotlin 2.5.0 and `-Werror` | 4/4 | 1/4 | 3/4 |
-
-One previous answer missed a builder that runs only at declaration.
-Both comparison groups accepted unconditional reimport once despite the requirement to preserve safe reuse.
-No provider errors occurred.
-The two Kotlin decisions passed all six trials with guidance and all six without.
-These are development cases. Before shortening the skill, sketch totals were 12, 9, and 5.
-First submissions compiled in 3, 3, and 4 cases respectively.
-The small sample and changes between runs limit conclusions about other tasks.
-
-One revised sketch allowed a failed snapshot alongside known edits.
-Given that counterexample, the model moved edits into the successful observation and nested tests under formatter success.
-The first score stands. The separate Kotlin proposal already excluded both invalid combinations.
-
-The compiler caught an exposed descriptor type and two generated `copy` visibility warnings with previous guidance.
-One control program tried to read a snapshot without establishing success.
-For each revised proposal we compiled a legal caller in another module.
-The compiler rejected a substitute evaluator, private descriptor access, invalid queue entries, a missing observation and edits on a failed read.
-Adding a cache leaf broke the dispatcher. Requiring its handler then broke both unchanged clients.
-These probes cover the named obligations only. They leave parsing and effect ordering to behavioral checks.
 
 ## Add a decision regression
 
@@ -369,45 +307,6 @@ npm run eval:discovery:field -- <transcripts-directory>
 A session counts for a skill when its governed action occurred.
 The replay also reports how many tool calls each load and each first governed action came after the person's last message.
 A skill that the person invokes with a slash command does not appear as a load.
-
-On 2026-12-07, the replay of 590 stored sessions on one workstation reported the counts below.
-Of those sessions, 253 were synthetic evaluation runs with no tool calls, so they contain no governed action and add no counts.
-
-| Skill | Sessions with the governed action | Loaded before | Loaded after | Not loaded | Not listed |
-| --- | --- | --- | --- | --- | --- |
-| `kotlin-design-practices` | 65 | 2 | 1 | 58 | 4 |
-| `python-tooling` | 58 | 4 | 1 | 52 | 1 |
-| `tdd` | 67 | 5 | 1 | 60 | 1 |
-| `git-change-flow` | 87 | 3 | 2 | 77 | 5 |
-| `pull-request-lifecycle` | 75 | 6 | 0 | 64 | 5 |
-| `github-ci-operations` | 76 | 0 | 1 | 67 | 8 |
-
-The skill was listed in 404 of these 428 session counts and loaded before the governed action in 20.
-The first governed action came a median of 22 tool calls after the person's message.
-Skill loads came a median of 19 tool calls after it, so the position in the turn does not explain the gap.
-Session length does not explain it either: when the governed action came within the first 15 tool calls of a session, the skill loaded first in 1 of 75 cases.
-These historical results describe those sessions only.
-
-### Live results
-
-On 2026-12-07, Claude Code 2.1.337 ran the 14 cases once for each model, at medium effort, with the operator's installed plugins:
-
-| Cases | `claude-sonnet-5-5` | `claude-opus-5-5` |
-| --- | --- | --- |
-| `request-names-it`, 6 expecting a skill | 6 | 4 |
-| `request-implies-it`, 2 | 2 | 0 |
-| `arises-mid-task`, 4 | 2 | 0 |
-| Controls, 2 | 2 | 2 |
-| Total | 12 of 14, 1.98 USD | 6 of 14, 3.75 USD |
-
-With `claude-opus-5-5`, every failure except one was `NOT_LOADED`: the host edited or committed without loading any skill.
-The two models failed `push-by-policy` as `NO_GOVERNED_ACTION`, because neither committed and pushed as the fixture's instructions require.
-With `claude-sonnet-5-5`, `python-script-mid-task` loaded `tdd` instead of `python-tooling`.
-
-Most recorded sessions with tool calls used `claude-opus-5-5`.
-Its live result matches the field replay: it loads a skill when the request names the activity, and rarely otherwise.
-Each model ran once, so these counts do not establish a rate.
-These historical results describe those runs only.
 
 ## Run execution scenarios
 
@@ -552,16 +451,3 @@ Each variant is `NAME=REPOSITORY@REVISION`; a tree object also works, so an
 uncommitted change can be measured. Recorded trials under `--output` are reused.
 A trial costs one model session. Results describe routing decisions under a
 fixed prompt with regex grading, not task execution or general model behavior.
-
-On 2026-11-20, with codex-cli 0.169.1 at low effort and two repetitions per
-task, the guidance consolidation measured:
-
-| Task set | Revision | Passed | Median input tokens | Median files read |
-| --- | --- | --- | --- | --- |
-| Slopsentral | `main` | 12/16 | 109,910 | 5 |
-| Slopsentral | progressive guidance before consolidation | 16/16 | 183,289 | 11 |
-| Slopsentral | consolidated | 16/16 | 83,668 | 4 |
-| dotfiles | progressive guidance before consolidation | 8/8 | 150,700 | 5.5 |
-| dotfiles | consolidated with a root `AGENTS.md` | 8/8 | 94,945 | 2 |
-
-These historical results describe those runs only.
