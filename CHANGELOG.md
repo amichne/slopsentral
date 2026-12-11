@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.43](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.42...slopsentral-v4.0.43) (2026-12-11)
+
+
+### Features
+
+* **tools:** prove generated-file attribution with tools/generated.py ([#233](https://github.com/amichne/slopsentral/issues/233)) ([0807e2f](https://github.com/amichne/slopsentral/commit/0807e2f5019a91a1bd729455ca875e740a4cd807))
+
 ## [4.0.42](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.41...slopsentral-v4.0.42) (2026-12-11)
 
 
