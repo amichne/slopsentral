@@ -98,8 +98,8 @@ Several boundaries deserve revision:
 
 Sources: [plugin compositions](../source/plugins/),
 [agent profile](../source/agents/schema-type-enforcer.agent.md),
-[Cloudflare skill](../source/skills/agents-sdk/SKILL.md),
-[Vercel skill](../source/skills/workflow/SKILL.md).
+the Cloudflare skill (`source/skills/agents-sdk/SKILL.md`, since removed),
+the Vercel skill (`source/skills/workflow/SKILL.md`, since removed).
 
 Dependency meaning also matters. The
 [source graph hook](../source/hooks/source-graph-valid.hook.json) previously depended on two
@@ -334,7 +334,7 @@ outcome. Define the task rubric before inspecting candidate results.
 
 The first slice adds Developer Tooling, Personal Configuration, and an optional
 Repository Source Checks integration. Every asset retains its canonical path
-and identity. The [migration ledger](../source/MIGRATION.md#tooling-redesign-pilot)
+and identity. The [migration ledger](../source/MIGRATION.md) (its pilot section was later rewritten)
 records the composition changes and profile choices. The Pkl projector replaces
 the external projection dependency for both existing provider shapes.
 
