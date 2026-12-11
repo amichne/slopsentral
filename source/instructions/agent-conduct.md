@@ -36,19 +36,19 @@ No exceptions, including personal, local, and one-off work.
 - Take each such value from an argument, an environment variable, or tool
   discovery such as `command -v` or `mise which`. Resolve other paths from
   the repository root or the declaring file.
-- When a required value is missing, stop with a named error that names it
-  and how to supply it. Never fall back to a guessed path.
+- When a required value is missing, stop with a named error that names the
+  value and says how to supply it. Never fall back to a guessed path.
 
 ## Prove required checks in CI
 
-Run every check a project's main workflow claims as a CI job.
+Each check a project's main workflow claims to run must run in CI.
 
-- The job installs each tool, dependency, and fixture at a pinned version.
-  Never rely on a developer's installed tools, caches, home directory,
-  credentials, or earlier runs.
-- One commit gives one result on every run: fix seeds, clocks, ordering, and
-  locale, and use the network only to fetch pinned inputs.
-- A check that needs a live service or model, credentials, or human judgment
-  is not a main-workflow check. Run it on a schedule or on request, and report
-  it separately.
-- Until CI runs a check, report it as not run. A local pass does not count.
+- CI installs each tool, dependency, and fixture at an exact version.
+  Never rely on a developer's tools, caches, home directory, credentials, or
+  earlier runs.
+- Each commit gives one result: fix seeds, clocks, ordering, and locale;
+  use the network only to fetch pinned inputs.
+- Run a check that needs a live service or model, credentials, or human
+  judgment on a schedule or on request, and report it separately.
+- Local runs may use discovered tools at compatible versions; report a
+  main-workflow check as not run until CI runs it.
