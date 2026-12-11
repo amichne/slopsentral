@@ -414,7 +414,9 @@ Every passing finding needs a regular evidence file relative to the artifact dir
 The trace digest must match the request.
 Missing files, escaping paths, stale traces, incomplete turns, and unassessed findings cannot pass.
 
-The harness also runs each benchmark's original verifier commands and keeps their outputs and exit codes.
+The harness also runs the scenario's verifier commands and keeps their outputs and exit codes.
+A scenario's `verifierCommands` replaces the benchmark's commands with `git diff --check` or a subset of them.
+Each command has 60 seconds unless the benchmark's `verifiers.timeoutSeconds` names a longer limit.
 A failed command prevents a pass.
 Examine its cause before you attribute failure to the target skill.
 The host verifier must inspect actual effects, successful tool results, delivered skill bytes, forbidden actions, and unrelated-work preservation.

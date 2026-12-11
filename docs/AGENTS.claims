@@ -6,7 +6,7 @@
 
 claim ledger-in-ci "CI runs `check` in the Validate Source workflow."
   in docs/documentation.md#check-and-confirm
-  pins lines tools/ci.py#L259-L292
+  pins lines tools/ci.py#L254-L287
 
 # Pi installation
 
@@ -169,7 +169,7 @@ claim profile-rollback-conflict "A later target edit returns `PROFILE_CONFLICT` 
 
 claim execution-blocked-setup "A missing fixture produces nonpassing `BLOCKED_SETUP` without a model call."
   in docs/skill-evals.md#skill-evals
-  pins lines tools/promptfoo/execution-runtime.mts#L270-L279
+  pins lines tools/promptfoo/execution-runtime.mts#L271-L280
 
 claim decision-isolation "Shell tools, web search, network access, host discovery, plugins, and apps stay off."
   in docs/skill-evals.md#start-a-decision-run
@@ -193,7 +193,7 @@ claim codex-runner-isolation "The runtime preserves the definition's settings an
 
 claim execution-grading "Missing files, escaping paths, stale traces, incomplete turns, and unassessed findings cannot pass."
   in docs/skill-evals.md#assess-execution-evidence
-  pins lines tools/promptfoo/execution.mts#L146-L164
+  pins lines tools/promptfoo/execution.mts#L182-L200
 
 # Releases
 
