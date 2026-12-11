@@ -231,31 +231,6 @@
       "justification": "The cited domain source uses this established name for this concept.",
       "related": [],
       "rejectedForms": []
-    },
-    {
-      "id": "vocabulary",
-      "term": "vocabulary",
-      "definition": "A collection of accepted or rejected word forms that a prose linter uses.",
-      "scope": "Vale's `accept.txt` and `reject.txt` control lexical findings in the selected configuration.",
-      "example": "The bundled accepted forms include `Slopsentral` and `Diataxis`.",
-      "distinction": "Accepted spelling does not establish a definition, a synonym, or current domain usage.",
-      "usage": [
-        {
-          "url": "https://github.com/vale-cli/vale/tree/v3.24.0/testdata/fixtures/vocab",
-          "locator": "Vale vocabulary fixtures",
-          "examined": "2026-10-13",
-          "meaning": "A collection of accepted or rejected word forms that a prose linter uses."
-        }
-      ],
-      "localSources": [
-        {
-          "path": "source/skills/controlled-technical-writing/assets/vale/styles/config/vocabularies/Slopsentral/accept.txt",
-          "locator": "Accepted product spellings"
-        }
-      ],
-      "justification": "The cited domain source uses this established name for this concept.",
-      "related": [],
-      "rejectedForms": []
     }
   ]
 }

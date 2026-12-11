@@ -48,8 +48,8 @@ execution.
 
 ## Prose and explanations
 
-Run `python3 tools/toolchain.py run -- slopsentral-prose changed`, keep its report, and review the
-located findings. Run `python3 tools/toolchain.py run -- slopsentral-knowledge check`
+Run `python3 tools/toolchain.py run -- slopsentral-prose changed`. Fix each BLOCKING finding with
+the edit it names, and apply an ADVISORY finding only when it improves the passage. Run `python3 tools/toolchain.py run -- slopsentral-knowledge check`
 after changing a guide, an `AGENTS.claims` ledger, or evidence that a claim pins;
 the [documentation procedure](../docs/documentation.md) says how to confirm a
 `STALE` claim. For changed bundled assets, refresh and verify the portable
