@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T14:44:28Z",
+  "generatedAt": "2026-12-11T15:19:50Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -20,7 +20,7 @@
         },
         {
           "name": "agent-conduct",
-          "sha256": "sha256:47f749208bb269fd1f2f39252d1778e34a75903859bf53ed0d07e21ef5daaa2c",
+          "sha256": "sha256:65627bdb200382db7ec8096de7061ac22195fcddc8996c2b0883465c6961c67d",
           "sourcePath": "source/instructions/agent-conduct.md",
           "targetPath": "instructions/agent-conduct.md",
           "type": "INSTRUCTION"
@@ -104,7 +104,7 @@
         }
       ],
       "sourceManifest": "source/plugins/software-engineering/plugin.json",
-      "version": "4.0.43"
+      "version": "4.0.44"
     },
     {
       "name": "kotlin-engineering",
@@ -160,7 +160,7 @@
         }
       ],
       "sourceManifest": "source/plugins/kotlin-engineering/plugin.json",
-      "version": "4.0.43"
+      "version": "4.0.44"
     },
     {
       "name": "intellij-plugin-development",
@@ -188,7 +188,7 @@
         }
       ],
       "sourceManifest": "source/plugins/intellij-plugin-development/plugin.json",
-      "version": "4.0.43"
+      "version": "4.0.44"
     },
     {
       "name": "repository-knowledge",
@@ -230,7 +230,7 @@
         }
       ],
       "sourceManifest": "source/plugins/repository-knowledge/plugin.json",
-      "version": "4.0.43"
+      "version": "4.0.44"
     },
     {
       "name": "developer-tooling",
@@ -335,10 +335,10 @@
         }
       ],
       "sourceManifest": "source/plugins/developer-tooling/plugin.json",
-      "version": "4.0.43"
+      "version": "4.0.44"
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "4544285c7d0efd35ce4fe86ba240ec2dd7008079",
+  "sourceSha": "915eba18358a658f0bf75c52d082e7e34c1299d9",
   "type": "HYDRATED_MARKETPLACE"
 }

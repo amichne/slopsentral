@@ -290,6 +290,7 @@ def main() -> int:
                 (
                     ("npm", "run", "check:source"),
                     ("slopsentral-knowledge", "check"),
+                    ("shellcheck", "cloud-setup.sh"),
                     ("uv", "run", "--locked", "tools/check.py"),
                     ("node", "tools/run-routing-evals.mjs", "--require-all-fixtures"),
                     *(
