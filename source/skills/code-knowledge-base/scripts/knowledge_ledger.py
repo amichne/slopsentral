@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --locked --script
 # /// script
 # requires-python = ">=3.12,<3.14"
-# dependencies = ["markdown-it-py==4.0.0", "pyyaml==6.0.3"]
+# dependencies = ["ast-grep-py==0.51.3", "markdown-it-py==4.0.0", "pyyaml==6.0.3"]
 # [tool.uv]
 # no-build = true
 # required-version = ">=0.12.9"
@@ -22,6 +22,7 @@ by links from the root AGENTS.md.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import posixpath
@@ -39,11 +40,13 @@ from typing import TYPE_CHECKING, NewType, Protocol, TypeGuard
 from urllib.parse import unquote, urlsplit
 
 import yaml
+from ast_grep_py import SgRoot
 from markdown_it import MarkdownIt
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
+    from ast_grep_py import SgNode
     from markdown_it.token import Token
 
 LEDGER_NAME = "AGENTS.claims"
@@ -1312,6 +1315,19 @@ class Resolver:
             return Unresolved(BrokenReason.MISSING, f"{wanted.path} has {len(source)} lines")
         return Digest(sha256("".join(source[wanted.start - 1 : wanted.end])))
 
+    def symbol(self, path: RepoPath, name: str) -> Digest | Unresolved:
+        suffix = PurePosixPath(path).suffix
+        grammar = GRAMMARS.get(suffix)
+        if grammar is None:
+            supported = ", ".join(GRAMMARS)
+            detail = f"symbol anchors read {supported}, not {suffix or 'a file without a suffix'}"
+            return Unresolved(BrokenReason.UNSUPPORTED, detail)
+        text = self.text(path)
+        if isinstance(text, Unresolved):
+            return text
+        found = declarations(path, text, grammar)
+        return found if isinstance(found, Unresolved) else declared(path, name, found)
+
     def skill_text(self, wanted: SkillAnchor) -> Digest | Unresolved:
         found = self.skill(wanted)
         if isinstance(found, Unresolved):
@@ -1333,8 +1349,8 @@ class Resolver:
             case HeadingAnchor(path, wanted_slug):
                 text = self.section(path, wanted_slug)
                 return text if isinstance(text, Unresolved) else Digest(sha256(text))
-            case SymbolAnchor():
-                return Unresolved(BrokenReason.UNSUPPORTED, "symbol anchors are not resolved yet")
+            case SymbolAnchor(path, name):
+                return self.symbol(path, name)
             case SkillAnchor():
                 return self.skill_text(wanted)
             case ClaimRef(identifier):
@@ -1428,6 +1444,161 @@ def key_set(document: Document) -> Digest | Unresolved:
     if not is_mapping(document.value):
         return Unresolved(BrokenReason.UNSUPPORTED, "keys anchors need a mapping")
     return Digest(sha256(json.dumps(sorted(str(key) for key in document.value))))
+
+
+# Symbols: a top-level declaration's source text, found by name
+
+
+class Grammar(StrEnum):
+    PYTHON = "python"
+    TYPESCRIPT = "typescript"
+    JAVASCRIPT = "javascript"
+    KOTLIN = "kotlin"
+
+
+GRAMMARS: Mapping[str, Grammar] = {
+    ".py": Grammar.PYTHON,
+    ".ts": Grammar.TYPESCRIPT,
+    ".mts": Grammar.TYPESCRIPT,
+    ".mjs": Grammar.JAVASCRIPT,
+    ".js": Grammar.JAVASCRIPT,
+    ".kt": Grammar.KOTLIN,
+}
+
+# TypeScript and JavaScript declarations whose `name` field names them.
+NAMED_SCRIPT_DECLARATIONS = frozenset(
+    {
+        "abstract_class_declaration",
+        "class_declaration",
+        "enum_declaration",
+        "function_declaration",
+        "function_signature",
+        "generator_function_declaration",
+        "interface_declaration",
+        "internal_module",
+        "module",
+        "type_alias_declaration",
+    }
+)
+SCRIPT_VARIABLES = frozenset({"lexical_declaration", "variable_declaration"})
+# Wrappers whose single declaration carries the name.
+SCRIPT_WRAPPERS = frozenset({"ambient_declaration", "expression_statement"})
+# Kotlin declarations name themselves with their first child of this kind.
+KOTLIN_NAMES = {
+    "class_declaration": "type_identifier",
+    "object_declaration": "type_identifier",
+    "type_alias": "type_identifier",
+    "function_declaration": "simple_identifier",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Declaration:
+    name: str
+    text: str
+
+
+def python_names(statement: ast.stmt) -> tuple[str, ...]:
+    match statement:
+        case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name) | ast.ClassDef(name=name):
+            return (name,)
+        case ast.TypeAlias(name=ast.Name(id=name)) | ast.AnnAssign(target=ast.Name(id=name)):
+            return (name,)
+        case ast.Assign(targets=targets):
+            return tuple(
+                item.id
+                for target in targets
+                for item in (target.elts if isinstance(target, ast.Tuple | ast.List) else (target,))
+                if isinstance(item, ast.Name)
+            )
+        case _:
+            return ()
+
+
+def python_declarations(path: RepoPath, text: str) -> tuple[Declaration, ...] | Unresolved:
+    try:
+        module = ast.parse(text, filename=path)
+    except (SyntaxError, ValueError) as error:
+        return Unresolved(BrokenReason.UNREADABLE, f"{path} does not parse as Python: {error}")
+    source = source_lines(text)
+    found: list[Declaration] = []
+    for statement in module.body:
+        decorators = getattr(statement, "decorator_list", ())
+        start = min([statement.lineno, *(item.lineno for item in decorators)])
+        end = statement.end_lineno or statement.lineno
+        body = "".join(source[start - 1 : end])
+        found.extend(Declaration(name, body) for name in python_names(statement))
+    return tuple(found)
+
+
+def first_child(node: SgNode, kind: str) -> SgNode | None:
+    return next((child for child in node.children() if child.kind() == kind), None)
+
+
+def script_names(node: SgNode) -> tuple[str, ...]:
+    kind = node.kind()
+    if kind in NAMED_SCRIPT_DECLARATIONS:
+        name = node.field("name")
+        return () if name is None else (name.text(),)
+    if kind in SCRIPT_VARIABLES:
+        return tuple(
+            name.text()
+            for declarator in node.children()
+            if declarator.kind() == "variable_declarator"
+            and (name := declarator.field("name")) is not None
+            and name.kind() == "identifier"
+        )
+    if kind == "export_statement":
+        declaration = node.field("declaration")
+        return () if declaration is None else script_names(declaration)
+    if kind in SCRIPT_WRAPPERS:
+        return tuple(name for child in node.named_children() for name in script_names(child))
+    return ()
+
+
+def kotlin_names(node: SgNode) -> tuple[str, ...]:
+    kind = node.kind()
+    if kind in KOTLIN_NAMES:
+        name = first_child(node, KOTLIN_NAMES[kind])
+        return () if name is None else (name.text(),)
+    if kind != "property_declaration":
+        return ()
+    variables = first_child(node, "multi_variable_declaration") or node
+    return tuple(
+        name.text()
+        for variable in variables.children()
+        if variable.kind() == "variable_declaration"
+        and (name := first_child(variable, "simple_identifier")) is not None
+    )
+
+
+def tree_declarations(text: str, grammar: Grammar) -> tuple[Declaration, ...]:
+    names = kotlin_names if grammar is Grammar.KOTLIN else script_names
+    return tuple(
+        Declaration(name, statement.text())
+        for statement in SgRoot(text, grammar.value).root().children()
+        for name in names(statement)
+    )
+
+
+def declarations(
+    path: RepoPath, text: str, grammar: Grammar
+) -> tuple[Declaration, ...] | Unresolved:
+    match grammar:
+        case Grammar.PYTHON:
+            return python_declarations(path, text)
+        case Grammar.TYPESCRIPT | Grammar.JAVASCRIPT | Grammar.KOTLIN:
+            return tree_declarations(text, grammar)
+
+
+def declared(path: RepoPath, name: str, found: tuple[Declaration, ...]) -> Digest | Unresolved:
+    matches = [item for item in found if item.name == name]
+    if not matches:
+        return Unresolved(BrokenReason.MISSING, f"{path} declares no top-level {name}")
+    if len(matches) > 1:
+        detail = f"{path} declares top-level {name} {len(matches)} times"
+        return Unresolved(BrokenReason.AMBIGUOUS, detail)
+    return Digest(sha256(matches[0].text))
 
 
 # repo-lines-v1 relocation, ported from OpenWiki 0.9.0

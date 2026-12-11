@@ -24,16 +24,18 @@ Declare it in the `AGENTS.claims` file next to its host, or in the root [ledger]
 ```text
 claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyright, and pytest under the exact uv pin."
   in guidance/verification.md#python
-  pins lines tools/python_checks/gates.py#L66-L72
+  pins symbol tools/python_checks/gates.py::plan
   pins key pyproject.toml#/tool/pyright/typeCheckingMode
 ```
 
 `pins` asserts that the claim is about that content. `requires` asserts that the anchor exists.
 `depends-on claim ID` makes the claim true only while that claim is valid.
-Prefer a `key`, `keys`, or `heading` anchor. Use `lines` when no structural anchor fits.
+Prefer a `key`, `keys`, `heading`, or `symbol` anchor. Use `lines` when no structural anchor fits.
 A `file` anchor hashes the whole file, so unrelated edits and version bumps flag it.
 Never pin a version field: a release PR can change only version files and cannot confirm a claim.
-`symbol` anchors parse but report `BROKEN` as unsupported until a later change.
+A `symbol PATH::NAME` anchor hashes the source text of the top-level declaration named `NAME`.
+It reads Python (`.py`), TypeScript (`.ts`, `.mts`), JavaScript (`.mjs`, `.js`), and Kotlin (`.kt`).
+A missing name is `BROKEN` as missing, a repeated top-level name as ambiguous, and any other file type as unsupported.
 Every host must be reachable by Markdown links from the root `AGENTS.md`.
 
 ## Check and confirm

@@ -15,6 +15,7 @@ dev = [
     "jsonschema==4.26.0",
     "types-jsonschema==4.26.0.20261006",
     "markdown-it-py==4.0.0",
+    "ast-grep-py==0.51.3",
 ]
 refactor = ["libcst==1.8.5"]
 
