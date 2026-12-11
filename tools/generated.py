@@ -38,7 +38,7 @@ import subprocess
 import sys
 import tempfile
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
@@ -373,6 +373,8 @@ CHANGES: Mapping[str, Change] = {change.value: change for change in Change}
 class Discrepancy:
     finding: Finding
     path: str
+    # The tracked-to-written byte diff of a STALE output, so the log shows what differs.
+    diff: str = field(default="", compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -504,8 +506,26 @@ def prove(
     status = git(tree, "status", "--porcelain=v1", "-z", "--untracked-files=all")
     if isinstance(status, GitFailed):
         return status
-    found = classify(status, rewritten(tree, tracked, outputs), outputs)
+    found = tuple(
+        with_diff(tree, item) if item.finding is Finding.STALE else item
+        for item in classify(status, rewritten(tree, tracked, outputs), outputs)
+    )
     return Disproven(name, found) if found else Proven(name, len(outputs))
+
+
+DIFF_LIMIT = 8000
+
+
+def with_diff(tree: Path, item: Discrepancy) -> Discrepancy:
+    shown = git(tree, "diff", "--no-color", "--no-ext-diff", "--", item.path)
+    text = (
+        f"diff unavailable: {shown.detail}"
+        if isinstance(shown, GitFailed)
+        else shown.decode(errors="replace")
+    )
+    if len(text) > DIFF_LIMIT:
+        text = text[:DIFF_LIMIT] + f"\n[diff truncated at {DIFF_LIMIT} characters]"
+    return replace(item, diff=text)
 
 
 def regenerate(artifact: str) -> str:
@@ -527,7 +547,7 @@ def describe(outcome: Outcome, generators: Mapping[str, Generator]) -> str:
                     f"{REJECTED} {artifact}: edit {', '.join(chosen.sources)}, never an output; "
                     f"regenerate with {regenerate(artifact)}. Attribute each output in "
                     f"`.gitattributes` as `{MARK} {OWNER}={artifact}`. {chosen.note}".rstrip(),
-                    *(f"  {item.finding.value} {item.path}" for item in discrepancies),
+                    *(line for item in discrepancies for line in discrepancy_lines(item)),
                 )
             )
         case CommandFailed(artifact, command, code):
@@ -539,6 +559,13 @@ def describe(outcome: Outcome, generators: Mapping[str, Generator]) -> str:
         case GitFailed(command, detail):
             text = f"{REJECTED} `{' '.join(command)}` failed: {detail}"
     return f"generated: {text}"
+
+
+def discrepancy_lines(item: Discrepancy) -> list[str]:
+    return [
+        f"  {item.finding.value} {item.path}",
+        *(f"    {line}" for line in item.diff.splitlines()),
+    ]
 
 
 def describe_violation(item: AttributeViolation) -> str:
