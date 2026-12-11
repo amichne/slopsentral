@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 
-export const description = "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.";
+export const description = "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.";
 
 export default async function (amp) {
   // Read required context before registering anything; a missing payload fails loading.
@@ -11,7 +11,6 @@ export default async function (amp) {
   "skills/code-knowledge-base",
   "skills/controlled-technical-writing",
   "skills/interactive-views",
-  "skills/local-repository-navigation",
   "skills/reviewable-artifacts",
   "skills/technical-documentation"
 ]) {
