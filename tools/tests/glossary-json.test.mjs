@@ -22,7 +22,7 @@ test('the JSON glossary has a closed schema and real source-backed entries', () 
   assert.equal(policy.status, 0, policy.stderr || policy.stdout);
   assert.ok(validate(data), JSON.stringify(validate.errors));
   for (const example of schema.examples) assert.ok(validate(example), JSON.stringify(validate.errors));
-  assert.equal(data.entries.length, 8);
+  assert.equal(data.entries.length, 7);
   assert.ok(data.entries.every(entry => entry.rejectedForms.length === 0));
   for (const invalid of [
     { ...data, schemaVersion: true },

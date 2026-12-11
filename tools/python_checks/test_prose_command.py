@@ -39,6 +39,9 @@ def policy_command(tmp_path: Path) -> Path:
 
 
 class Repository:
+    path: Path
+    script: Path
+
     def __init__(self, path: Path) -> None:
         self.path = path
         self.script = policy_command(path)

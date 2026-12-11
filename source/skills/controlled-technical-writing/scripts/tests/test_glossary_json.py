@@ -68,7 +68,7 @@ def rejected_form(action: str, form: str) -> dict[str, object]:
 def test_repository_entries_remain_provisional_without_invented_aliases() -> None:
     result = load_glossary(ROOT / "docs/glossary.json")
     assert not isinstance(result, Rejected)
-    assert len(result.entries) == 8
+    assert len(result.entries) == 7
     assert all(
         entry.usage and entry.local_sources and not entry.rejected_forms for entry in result.entries
     )
