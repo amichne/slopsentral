@@ -52,11 +52,11 @@ def main() -> int:
         )
     duration = (time.monotonic_ns() - started) // 1_000_000
     text = Path(log.name).read_text(errors="replace")
-    diagnostics = re.findall(r"(?m)^e: .+$", text)[:3]
+    diagnostics: list[str] = re.findall(r"(?m)^e: .+$", text)[:3]
     failure_summary = (
         " ".join(diagnostics + text.splitlines()[-12:])[:800] if result.returncode else None
     )
-    payload = {
+    payload: dict[str, object] = {
         "ok": result.returncode == 0,
         "repoRoot": str(repo),
         "task": args.task,
