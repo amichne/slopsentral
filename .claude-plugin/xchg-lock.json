@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "b8a0fb654b8496633c4d89ee82da495454984748",
-    "generatedAt": "2026-12-11T15:45:39Z"
+    "sourceDigest": "30d150f9d8fb14ff91ef7fa66b58130753ecd1ee",
+    "generatedAt": "2026-12-11T11:02:44-05:00"
   },
   "plugins": [
     {
@@ -18,11 +18,11 @@
         "hooks/generated-edit-guard.py": "sha256:a883a1128e9fd9e2f3168c60c55c3b51411608069fb2e82bf07d8b84d173e94a",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/hooks.json": "sha256:bc0c305e3a5cda16430c87d7818f673e75156cea7f8c7a793184a0c3a5dd6038",
-        "hooks/inject-instruction-context.py": "sha256:adeae88e4b618475d7be945aee9128fd82dbe595eb9af8dff9486f0f10102d95",
+        "hooks/inject-instruction-context.py": "sha256:3d3c297ec9f4349bdf82a059ab3061788e6aee31173b0f22210fbae78e5269de",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
-        "instructions/agent-conduct.md": "sha256:65627bdb200382db7ec8096de7061ac22195fcddc8996c2b0883465c6961c67d",
+        "instructions/agent-conduct.md": "sha256:94206c2a48d14183715425d3ae2fe5f252437dc5e1008899bef0ec9ee7237adf",
         "instructions/type-driven-design.md": "sha256:ef20308f3e14bf1eee41809d281a6ec0eb02d1ac9c465fcfe6cb91c67a0e8066",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/git-change-flow/SKILL.md": "sha256:9e93836e093c99cd3140948abfe6ec61c924e469fb526f78782026d952ff784f",
