@@ -4,7 +4,7 @@ In Kast run 41557509358, the Mac job completed in 18 minutes and 14 seconds.
 Linux assembly stopped after the executable upload.
 The run kept the executable under the name from attempt 1.
 The historical run had no second attempt.
-The fixture replays that case locally. [Kast run](https://github.com/amichne/kast/actions/runs/41557509358)
+GitHub no longer serves that run, so the fixture keeps the case and replays it locally.
 
 From this skill directory, examine the original selectors.
 
