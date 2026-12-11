@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "repository-knowledge",
   "version": "4.0.40",
-  "description": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
+  "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
   "interface": {
     "websiteURL": "https://github.com/amichne/slopsentral",
     "privacyPolicyURL": "https://github.com/amichne/slopsentral",
@@ -43,15 +43,6 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "skills/local-repository-navigation",
-      "name": "local-repository-navigation"
-    },
-    {
-      "type": "SKILL",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
       "path": "skills/controlled-technical-writing",
       "name": "controlled-technical-writing"
     },
@@ -67,34 +58,15 @@
   ],
   "agents": [],
   "instructions": [],
-  "hooks": [
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "hooks/code-knowledge-drift.hook.json",
-      "name": "code-knowledge-drift"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
-      "path": "hooks/knowledge-overlay.hook.json",
-      "name": "knowledge-overlay"
-    }
-  ],
+  "hooks": [],
   "metadata": {
     "composition": "referential",
-    "dailyDriver": "Choose for documentation, reviewable HTML artifacts, interactive visualizations, glossary bootstrapping, source-backed OKF knowledge, OpenWiki handoffs, navigation, or sibling knowledge overlays.",
+    "dailyDriver": "Choose for documentation, reviewable HTML artifacts, interactive visualizations, glossary bootstrapping, or AGENTS.md claims pinned to source evidence.",
     "harness": "provider-neutral",
     "notFor": "Automatic knowledge generation during ordinary code tasks or treating documentation as source authority.",
     "owner": "repository-knowledge",
     "role": "specialty",
-    "scope": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
+    "scope": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
     "workstream": "repository-knowledge"
   }
 }

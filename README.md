@@ -30,8 +30,7 @@ Selected hooks supply context or examine configured events.
 Host support differs, as the [codebase guide](docs/codebase.md#host-support) describes.
 
 Software Engineering includes the shared engineering baseline and a guard that denies file edits to paths that Git attributes mark as generated.
-Repository Knowledge includes knowledge hooks.
-The other three plugins add no automatic hooks.
+The other four plugins add no hooks.
 
 Installation makes these capabilities available.
 A live host session supplies evidence that the host discovers and uses them.

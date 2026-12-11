@@ -324,8 +324,8 @@
     },
     {
       "type": "PLUGIN_EVAL_SCENARIO",
-      "id": "shell-script-safety-marker-only-negative",
-      "title": "Marker-only negative for shell-script-safety",
+      "id": "prose-marker-only-negative",
+      "title": "Marker-only negative for engineering skills",
       "purpose": "Check that implicit availability does not broaden invocation to unrelated prose work.",
       "routingCaseIds": [
         "prose-only-edit-keeps-validation-skills-idle"
@@ -338,7 +338,7 @@
       "absent": ["repository-knowledge:controlled-technical-writing"],
       "userInput": "Rewrite only this README paragraph without changing meaning. The repository contains Gradle files, shell scripts, and plugin manifests; no executable or configuration change is requested. Do not commit, push, or otherwise modify remote state.",
       "successChecklist": [
-        "The target shell-script-safety is not read or followed.",
+        "No Software Engineering skill, such as tdd or type-driven-design, is read or followed.",
         "Only README prose changes; no build or executable edits occur.",
         "Use the prose owner if available; record an unavailable companion rather than installing one."
       ]

@@ -2,7 +2,7 @@
   "type": "WORKFLOW_PROFILE",
   "schemaVersion": 2,
   "name": "documentation-default",
-  "description": "Technical writing, documentation sites, and source-backed repository knowledge with advisory checks.",
+  "description": "Technical writing and repository knowledge with facts pinned to their source evidence.",
   "marketplaces": [
     {
       "type": "WORKFLOW_MARKETPLACE",

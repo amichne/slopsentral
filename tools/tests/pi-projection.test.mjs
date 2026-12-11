@@ -26,7 +26,7 @@ test('current projector emits every native Pi plugin deterministically', { skip:
   const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json')));
   assert.deepEqual(manifest.pi.skills.map(skill => path.basename(skill)).sort(), composedSkillNames());
   assert.equal(manifest.pi.prompts.length, 2);
-  assert.equal(manifest.pi.extensions.length, 2);
+  assert.equal(manifest.pi.extensions.length, 1);
   assert.equal(manifest.peerDependencies, undefined);
   assert.equal(fs.readFileSync(path.join(pkg, 'AGENTS.md'), 'utf8'), '');
   for (const retired of ['extensions', 'profiles.json', 'capabilities.json']) assert.equal(fs.existsSync(path.join(pkg, retired)), false);

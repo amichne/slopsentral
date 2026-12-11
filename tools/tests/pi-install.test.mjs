@@ -56,9 +56,9 @@ test('Pi installs a release archive and discovers native skills without registry
   assert.equal(loader.getSkills().skills.some(skill => skill.name === 'openapi-contract-authoring'), true);
   assert.deepEqual(loader.getSkills().skills.map(skill => skill.name).sort(), composedSkillNames());
   assert.equal(loader.getPrompts().prompts.length, 2);
-  assert.equal(loader.getExtensions().extensions.length, 2);
-  // The archive is installed and discoverable without uv, but an enabled
-  // canonical context hook still requires its runtime before tools are admitted.
+  assert.equal(loader.getExtensions().extensions.length, 1);
+  // The archive is installed and discoverable without uv. It projects no Pi hook,
+  // so its adapter starts no process and admits tools without a runtime.
   const modelRuntime = await ModelRuntime.create({ authPath: path.join(agentDir, 'auth.json'), modelsPath: null,
     modelsStorePath: path.join(agentDir, 'models-cache.json'), allowModelNetwork: false, refreshOnCreate: false });
   const { session } = await createAgentSession({ cwd: directory, agentDir, settingsManager, resourceLoader: loader, modelRuntime,
@@ -74,13 +74,6 @@ test('Pi installs a release archive and discovers native skills without registry
     const read = () => session.extensionRunner.emitToolCall({ type: 'tool_call', toolCallId: 'missing-uv', toolName: 'read', input: {} });
     assert.doesNotMatch((await prompt())?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
     assert.equal(await read(), undefined);
-    fs.writeFileSync(path.join(agentDir, 'slopsentral-hooks.json'), JSON.stringify({
-      schemaVersion: 2, enabled: ['repository-knowledge/knowledge-overlay'],
-    }));
-    assert.match((await prompt()).systemPromptOptions.forceSystemPrompt, /HOOK_EXIT_127/);
-    const blocked = await read();
-    assert.equal(blocked.block, true);
-    assert.match(blocked.reason, /HOOK_EXIT_127/);
   } finally {
     if (previousPath === undefined) delete process.env.PATH; else process.env.PATH = previousPath;
   }

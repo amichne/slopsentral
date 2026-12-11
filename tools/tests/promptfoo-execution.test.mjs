@@ -22,8 +22,8 @@ const verified = () => ({
 });
 
 test("execution catalog retains every authored requirement and safety setting", async () => {
-  assert.equal(cases.length, 49);
-  assert.equal(new Set(cases.map((item) => item.id)).size, 49);
+  assert.equal(cases.length, 48);
+  assert.equal(new Set(cases.map((item) => item.id)).size, 48);
   for (const item of cases) {
     const source = JSON.parse(await readFile(item.path, "utf8"));
     assert.deepEqual(item.scenario, source.scenarios.find((scenario) => scenario.id === item.scenario.id));

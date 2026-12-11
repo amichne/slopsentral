@@ -81,8 +81,8 @@ test('portable script metadata carries the uv minimum and an adjacent lock', () 
 });
 
 for (const [mutation, relative, expected] of [
-  ['missing minimum', 'source/skills/code-knowledge-base/scripts/visualize.py', 'must declare the existing uv >=0.12.9 minimum'],
-  ['minimum outside metadata', 'source/skills/code-knowledge-base/scripts/visualize.py', 'must declare the existing uv >=0.12.9 minimum'],
+  ['missing minimum', 'source/skills/code-knowledge-base/scripts/knowledge_ledger.py', 'must declare the existing uv >=0.12.9 minimum'],
+  ['minimum outside metadata', 'source/skills/code-knowledge-base/scripts/knowledge_ledger.py', 'must declare the existing uv >=0.12.9 minimum'],
   ['unlocked direct launcher', 'source/skills/pkl-engineering/scripts/pkl_agent', 'must use uv run --locked --script'],
   ['missing adjacent lock', 'source/skills/pkl-engineering/scripts/pkl_agent', 'needs its adjacent lockfile'],
   ['unlocked hook invoker', 'source/hooks/codex/kotlin-engineering-context.hooks.json', 'uv hook command must use --locked'],

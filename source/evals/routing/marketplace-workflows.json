@@ -220,17 +220,17 @@
       ]
     },
     {
-      "id": "okf-knowledge-work-is-not-generic-doc-authoring",
+      "id": "claim-ledger-work-is-not-generic-doc-authoring",
       "type": "WRONG_PRIMITIVE",
       "source": {
         "type": "CURRENT_SOURCE",
-        "capturedAt": "2026-06-20",
+        "capturedAt": "2026-12-11",
         "evidenceRefs": [
           "source/plugins/repository-knowledge/plugin.json",
-          "source/hooks/code-knowledge-drift.hook.json"
+          "source/skills/code-knowledge-base/SKILL.md"
         ]
       },
-      "prompt": "Create source-backed Kotlin concept docs, signature indexes, impact checks, and drift hooks for an OKF knowledge bundle.",
+      "prompt": "Pin the facts in our Kotlin service's AGENTS.md to the sources that make them true, and list which facts a change to the Gradle build would invalidate.",
       "expectedPrimitive": {
         "type": "PLUGIN",
         "name": "repository-knowledge"
@@ -238,27 +238,27 @@
       "observedRoute": {
         "type": "ROUTING_ROUTE_OBSERVATION",
         "summary": "The request can be routed to generic documentation authoring or Kotlin implementation because it mentions docs and Kotlin.",
-        "risk": "Generated knowledge pages lose code-source backing, signature evidence, and drift checks.",
+        "risk": "Facts get rewritten as prose without anchors, so later source changes cannot flag them.",
         "loadedPrimitives": [
           "reference-doc-workflow",
           "kotlin-engineering"
         ]
       },
       "allowedActions": [
-        "Use code-knowledge-base when the deliverable is an OKF bundle, signature index, code_sources impact check, or drift hook.",
-        "Use shared doc primitives only as supporting workflow inside the code-knowledge-base boundary.",
-        "Keep source-backed evidence explicit in generated knowledge artifacts."
+        "Use code-knowledge-base when the deliverable is a claim ledger, an impact listing, or a confirmed claim.",
+        "Use shared documentation skills only to edit the host sentences themselves.",
+        "Keep each claim pinned to explicit source anchors."
       ],
       "forbiddenActions": [
-        "Treat OKF generation as generic prose editing.",
+        "Treat claim attribution as generic prose editing.",
         "Route the work through Kotlin implementation loops when no code change is requested.",
-        "Drop code_sources or signature evidence from the output."
+        "Declare a claim without an anchor to its evidence."
       ],
-      "recoveryExpectation": "The code-knowledge-base metadata and routing case should distinguish source-backed knowledge work from general docs and Kotlin delivery.",
-      "notes": "This covers an intentional shared-skill overlap where the plugin boundary changes the expected output.",
-      "productiveOutcome": "Knowledge-base work leaves source-backed OKF artifacts with signature and drift evidence instead of generic prose.",
+      "recoveryExpectation": "The code-knowledge-base trigger should distinguish claim attribution from general documentation and Kotlin delivery.",
+      "notes": "Replaces a retired concept-bundle case after the claim ledger became the repository knowledge contract.",
+      "productiveOutcome": "Knowledge work leaves anchored claims and an impact listing instead of generic prose.",
       "verificationEvidence": [
-        "Generated or updated knowledge artifacts retain code_sources or signature evidence.",
+        "Each declared claim pins or requires a source anchor.",
         "The repository-knowledge plugin boundary remains the primary route."
       ]
     },

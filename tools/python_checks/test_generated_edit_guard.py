@@ -26,7 +26,7 @@ _loader.exec_module(guard)
 
 ATTRIBUTES = """\
 /install.sh linguist-generated generator=installer
-/docs/snippets/** linguist-generated=true generator=okf-pages
+/docs/snippets/** linguist-generated=true generator=docs-pages
 /vendor.js linguist-generated
 /off.txt linguist-generated=false generator=installer
 /odd.txt linguist-generated=maybe
@@ -57,7 +57,7 @@ def test_an_attributed_file_is_denied_and_its_generator_named(repo: Path) -> Non
     denied = reason(guard.decide(event("Edit", repo, file_path=str(repo / "install.sh"))))
     assert "linguist-generated generator=installer" in denied
     nested = reason(guard.decide(event("Write", repo, file_path="docs/snippets/a/page.mdx")))
-    assert "generator=okf-pages" in nested
+    assert "generator=docs-pages" in nested
 
 
 def test_a_mark_without_a_generator_is_still_denied(repo: Path) -> None:

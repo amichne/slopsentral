@@ -55,7 +55,7 @@ test('consolidated specialties expose one owner per kept workflow', () => {
   }
   assert.ok([...developer.values()].every(ref => ['SKILL', 'AGENT'].includes(ref.type)));
   const knowledge = pluginClosure(catalog, plugin('repository-knowledge')).refs;
-  for (const name of ['code-knowledge-base', 'local-repository-navigation',
+  for (const name of ['code-knowledge-base',
     'controlled-technical-writing', 'technical-documentation']) {
     assert.ok(knowledge.has(`SKILL/${name}`), `Repository Knowledge must include ${name}`);
   }

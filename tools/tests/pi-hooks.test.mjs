@@ -238,11 +238,31 @@ test('native scope evidence includes successful file tools, not shell guesses or
   assert.deepEqual(JSON.parse((await settle()).entries.find(entry => entry.customType === 'slopsentral-scope').content), []);
 });
 
+test('a missing hook runtime reports its exit, and a failed context hook blocks tools until a later request succeeds', async t => {
+  const { directory, runner, start, settle } = await fixture(t);
+  const emptyBin = path.join(directory, 'empty-bin');
+  fs.mkdirSync(emptyBin);
+  const tool = id => runner.emitToolCall({ type: 'tool_call', toolCallId: id, toolName: 'read', input: {} });
+  const previous = process.env.PATH;
+  process.env.PATH = emptyBin;
+  try {
+    assert.match((await start()).systemPromptOptions.forceSystemPrompt, /HOOK_EXIT_127/);
+    const blocked = await tool('missing-runtime');
+    assert.equal(blocked.block, true);
+    assert.match(blocked.reason, /HOOK_EXIT_127/);
+    assert.match(JSON.stringify((await settle()).entries), /HOOK_EXIT_127/);
+  } finally {
+    if (previous === undefined) delete process.env.PATH; else process.env.PATH = previous;
+  }
+  await start();
+  assert.equal(await tool('recovered'), undefined);
+});
+
 test('the schema and runtime ingress reject nonbinary, duplicate, and malformed choices', () => {
   const schema = JSON.parse(fs.readFileSync(new URL('../../source/schemas/pi/hooks.schema.json', import.meta.url)));
   const validate = new Ajv2020({ strict: true }).compile(schema);
   for (const [value, enabled] of [
-    [schema.examples[0], ['repository-knowledge/code-knowledge-drift']],
+    [schema.examples[0], ['example-plugin/turn-check']],
     [{ schemaVersion: 2, enabled: ['unloaded-plugin/unloaded-hook'] }, ['unloaded-plugin/unloaded-hook']],
     [{ schemaVersion: 1, disabled: [] }, []],
     [{ schemaVersion: 1, disabled: ['unloaded-plugin/unloaded-hook'] }, []],

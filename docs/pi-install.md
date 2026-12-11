@@ -72,11 +72,8 @@ Pi still loads native project instructions and the package's shared instructions
 3. Press Esc to return.
 
 Each row lists the events and commands for that hook. Turn on only the hooks you want.
-
-| Hook | When on |
-| --- | --- |
-| `repository-knowledge/code-knowledge-drift` | Examines drift in registered repository knowledge at the end of a completed turn. The report can appear after the answer. |
-| `repository-knowledge/knowledge-overlay` | Adds context from registered repository knowledge to the session. |
+Pi runs only `SessionStart`, `UserPromptSubmit`, and `Stop` hooks, and loads agent conduct in process.
+No current plugin has another hook for Pi, so the menu lists none.
 
 Choices apply at the next request or turn end. An admitted turn keeps its current result.
 Choices persist across Pi sessions in `slopsentral-hooks.json` in Pi's global instruction directory.
