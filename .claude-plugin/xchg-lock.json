@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "915eba18358a658f0bf75c52d082e7e34c1299d9",
-    "generatedAt": "2026-12-11T10:31:43-05:00"
+    "sourceDigest": "a7be8abbc9a9284bbf6beea7077c2cd6fb5ddeee",
+    "generatedAt": "2026-12-11T10:41:31-05:00"
   },
   "plugins": [
     {
@@ -35,7 +35,7 @@
         "skills/github-ci-operations/assets/kast-retry/producer-bound.yml": "sha256:f6a8738d9a9548a5b5af07ef0d6db37e39e5b517b0956fafcf3b0498c3df2dc6",
         "skills/github-ci-operations/assets/kast-retry/workflow.yml": "sha256:8d4bb7535d9611e5851a6a5d168fddc5a03436867a7bac8c1c9faf88ea65b9ae",
         "skills/github-ci-operations/references/actions-workflows.md": "sha256:e7b7b08bc53e8eed5353cce0f17f3252a2f03cdfaf4b8ab71c887ca02f9c21ad",
-        "skills/github-ci-operations/references/artifact-retry.md": "sha256:3f467cde0f617733555b2c8a56370ab8a940f157b97ab6c450d5b43ed9573b94",
+        "skills/github-ci-operations/references/artifact-retry.md": "sha256:ea5df26a00fc89316d3dfe6ff6258f8730b6f34f2f8589da4b44946824c29579",
         "skills/github-ci-operations/references/attempt-signals.md": "sha256:fc2315d5ce3115c6abdcda16edfacae8b5c6655b563d7325512cad477669f93d",
         "skills/github-ci-operations/references/ci-failure-triage.md": "sha256:ac32b82b646c690c13cdb62d9891ca6120e9b47c5eef362e48d14150cd9a74eb",
         "skills/github-ci-operations/references/delivery-provenance.md": "sha256:c8bc4dc779e34f7ab0da03209a39c57d15f97f147563b6bc751cd6dd1b0495b6",
@@ -288,7 +288,7 @@
         "skills/intellij-plugin-delivery/references/build-and-verification.md": "sha256:fb1dee1e1657ca18ce0aecd1ea7c2c033d932944a1332793ecb4d81649108bd5",
         "skills/intellij-plugin-delivery/references/platform-contracts.md": "sha256:000b3d583ce1234fe939968536b0b302310155db7b40dcf542c4c808f55c9cea",
         "skills/intellij-plugin-delivery/references/run-and-external-system.md": "sha256:d22461f3eb9d7e1b03958ca043ca3f2e5a7eb6aa01dd2cb884eca1ca9d10acfe",
-        "skills/intellij-plugin-delivery/references/sources.md": "sha256:b0f2e560213f56cd764fb78d6df7f4fc26dd90e9180d23276d3d34cc57d7c801",
+        "skills/intellij-plugin-delivery/references/sources.md": "sha256:e9a044fd1e7c7e3c6951d538687360a697eee0491122b09c499a928a5c60e1e5",
         "skills/intellij-psi-indexing/SKILL.md": "sha256:b68affff7ba5f88e21963dd9ebd48ea70105bd48bde38d61b2f31085b79d6e51",
         "skills/intellij-psi-indexing/references/psi-indexing-vfs.md": "sha256:14717f693b64d56f9bbe7c950cb7c6cb74445ebcba86d476e52c9f9694f55662"
       },
@@ -527,15 +527,15 @@
         "skills/openapi-contract-authoring/scripts/validate-yaml-examples.py": "sha256:c30a3923110f1168cc10f0b1dc27611def35af13471d92e364ae6ec4d4544048",
         "skills/openapi-contract-authoring/scripts/validate-yaml-examples.py.lock": "sha256:09f0479bc5b334abac56943d2aa7518a7f7b956f22ba299dc3a44d141687d9d6",
         "skills/personal-setup-management/SKILL.md": "sha256:c1902195c3feab2cb02b9ac5ecf359c44b17167159148d3d25f8b37b08f11f60",
-        "skills/personal-setup-management/references/shell-config-layout.md": "sha256:6f8da0515d3b4744f95cfa3ad952f0c5f76034d968b9234c4632d3f3ea8281d3",
+        "skills/personal-setup-management/references/shell-config-layout.md": "sha256:daf3980976edf33bb8d25f69203f15c192ebb336e42b7ce3d1ed40caf4faaab9",
         "skills/pkl-engineering/SKILL.md": "sha256:4d2bcaba91f68a0e2d673a151682bfbb95bc5bc6a49c2184731c1c87cc154082",
         "skills/pkl-engineering/references/advanced-patterns.md": "sha256:3316f9e145b222716241e7d3bbb8b06b7c00f9ec63d8b587223063955487adfc",
         "skills/pkl-engineering/references/best-practices.md": "sha256:7a391afc6846dc0a94e4cf4fb79ebffd6b19915baecb95217381de852cbfbc83",
         "skills/pkl-engineering/references/installation-and-lsp.md": "sha256:16e5f8e3658d403269e34011f17be363f950df8419312558ac7785c6b64ad5d0",
-        "skills/pkl-engineering/references/language-and-modeling.md": "sha256:ca7aef2a84cf9c1fc5ef453615cfac145b9d2932c845591b940638db992c990f",
+        "skills/pkl-engineering/references/language-and-modeling.md": "sha256:d0f69ef737d2c2c8585e8799618d736dd804b8d82d4e10eae490ca03cc61b6fc",
         "skills/pkl-engineering/references/official-source-map.md": "sha256:d38323413b4ba2b38b36a3cb66a7569e8fdb08cabfbc1fa18f44bb291dd37e62",
         "skills/pkl-engineering/references/official-sources.json": "sha256:7efce19a97435c11ffabb9bca422e80cd2629827bc015d953d01acce5c2f90dc",
-        "skills/pkl-engineering/references/projects-security-and-interop.md": "sha256:cf1ff500f966d2b7fdc44475a9627981b894fc85f3466b7e1bab9450ca6b182a",
+        "skills/pkl-engineering/references/projects-security-and-interop.md": "sha256:8dd6c07e4f7cd2be6b09939c682da8b72091ae3c506c4e5f0930ce23edff0540",
         "skills/pkl-engineering/references/specification-and-resources.md": "sha256:a8ade224b001ba573a11ea3ebfef3034125922db0c0e1101e27002c5b8cf6466",
         "skills/pkl-engineering/references/tooling-capabilities.md": "sha256:8233a489533cbec095677be8d144fb367b571bfbf1e3bdf105027ed08e8e6904",
         "skills/pkl-engineering/scripts/pkl_agent": "sha256:9c383c2cbf44354987a57562c05f491a999b36154fee4a06e170a116fa55c3df",
