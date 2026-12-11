@@ -265,7 +265,7 @@ def parse(source: bytes, validator: Validator) -> Glossary | Rejected:
     """Pure ingress: establish grammar, unique labels, references, and literal scope."""
     try:
         raw: object = json.loads(source, object_pairs_hook=_unique, parse_constant=_nonfinite)
-    except (ValueError, UnicodeError):
+    except ValueError:
         return Rejected(FailureCode.SYNTAX, "Invalid UTF-8 JSON or duplicate keys")
     if not _is_json(raw) or not _conforms(raw, validator):
         return Rejected(FailureCode.GRAMMAR, "The document violates glossary.schema.json")

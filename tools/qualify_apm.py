@@ -24,7 +24,6 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
-import urllib.error
 import urllib.request
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
@@ -127,7 +126,7 @@ def edit_decision(stdout: str) -> EditDecision:
 
 ROLES = ("apm", "codex", "uv")
 VERSION = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-DEFAULT_COMPATIBILITY = Path(__file__).resolve().with_name("apm-compatibility.json")
+DEFAULT_COMPATIBILITY: Path = Path(__file__).resolve().with_name("apm-compatibility.json")
 RELEASES = {
     "apm": ("https://api.github.com/repos/microsoft/apm/releases/latest", "v"),
     "codex": ("https://api.github.com/repos/openai/codex/releases/latest", "rust-v"),
@@ -871,7 +870,6 @@ def main() -> int:
         QualificationError,
         OSError,
         ValueError,
-        urllib.error.URLError,
         subprocess.SubprocessError,
     ) as error:
         report = {"status": "REJECTED", "reason": str(error)}

@@ -2483,7 +2483,7 @@ def orphans(loaded: Loaded, bindings: Mapping[ClaimId, Bindings]) -> tuple[Orpha
         Orphan(identifier, text)
         for identifier, versions in sorted(loaded.lock.entries.items())
         for text in sorted(versions)
-        if text not in pinned.get(identifier, set())
+        if text not in pinned.get(identifier, set[str]())
     ]
     reviews = [
         Orphan(identifier, f"reference {key}")
@@ -2738,7 +2738,7 @@ def referrers(loaded: Loaded) -> dict[ClaimId, set[ClaimId]]:
     result: dict[ClaimId, set[ClaimId]] = {}
     for claim in loaded.claims:
         for identifier, _ in claim_targets(claim):
-            result.setdefault(identifier, set()).add(claim.identifier)
+            result.setdefault(identifier, set[ClaimId]()).add(claim.identifier)
     return result
 
 
@@ -2755,9 +2755,9 @@ def without_blocks(text: str, blocks: Sequence[Claim]) -> str:
 def retract(root: Path, loaded: Loaded, names: tuple[ClaimId, ...]) -> Outcome:
     users = referrers(loaded)
     refusals = tuple(
-        RetractRefusal(name, tuple(sorted(users.get(name, set()) - set(names))))
+        RetractRefusal(name, tuple(sorted(users.get(name, set[ClaimId]()) - set(names))))
         for name in names
-        if users.get(name, set()) - set(names)
+        if users.get(name, set[ClaimId]()) - set(names)
     )
     if refusals:
         return RetractRefused(refusals)
@@ -2831,7 +2831,7 @@ def impact(loaded: Loaded, universe: Universe, paths: Sequence[str]) -> Impacted
     closure: set[ClaimId] = set()
     pending = list(direct)
     while pending:
-        for user in users.get(pending.pop(), set()):
+        for user in users.get(pending.pop(), set[ClaimId]()):
             if user not in closure:
                 closure.add(user)
                 pending.append(user)

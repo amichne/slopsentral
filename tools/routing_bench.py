@@ -374,8 +374,8 @@ def run_trial(
         result.read_governing,
         owners.unresolved,
         result.checks_ok,
-        int(cast("int", usage.get("input_tokens", 0))),
-        int(cast("int", usage.get("cached_input_tokens", 0))),
+        cast("int", usage.get("input_tokens", 0)),
+        cast("int", usage.get("cached_input_tokens", 0)),
         len(commands),
         read,
     )

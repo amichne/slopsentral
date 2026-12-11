@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 BINARY = b"#!/bin/sh\necho fixture\n"
-DIGEST = hashlib.sha256(BINARY).hexdigest()
+DIGEST: str = hashlib.sha256(BINARY).hexdigest()
 
 
 def fixture(**overrides: str) -> str:

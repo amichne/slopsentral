@@ -649,13 +649,13 @@
       }
     },
     "python-gate": {
-      "key pyproject.toml#/tool/pyright/typeCheckingMode": {
+      "key pyproject.toml#/tool/pyrefly/preset": {
         "algorithm": "sha256",
         "sha256": "eff4de313d407ce043152fe4e47b90c07a40fd69e060faef88306b653c2df7ca"
       },
       "symbol tools/python_checks/gates.py::plan": {
         "algorithm": "sha256",
-        "sha256": "3b5dd81ef317b1793b83abff7c73a03c8d0921d939e126a4cb6bea994bf808a2"
+        "sha256": "d3f5cbe5aec035fd2eeae3240416a84b1e688e407a53d4416269374967c967ce"
       }
     },
     "release-app-token": {

@@ -14,10 +14,10 @@ The command reads every `AGENTS.claims` file in the tree, except in trees that `
 Only `confirm` writes it.
 
 ```text
-claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyright, and pytest under the exact uv pin."
+claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyrefly with full type coverage, and pytest under the exact uv pin."
   in guidance/verification.md#python
   pins symbol tools/python_checks/gates.py::plan
-  pins key pyproject.toml#/tool/pyright/typeCheckingMode
+  pins key pyproject.toml#/tool/pyrefly/preset
 ```
 
 `in PATH#SLUG` names the host section by its heading slug.

@@ -133,6 +133,7 @@ def test_native_install(marketplace: Path, tmp_path: Path) -> None:
     cli = shutil.which("claude")
     if cli is None:
         pytest.skip("Claude Code CLI unavailable")
+    claude: str = cli
     env = {
         **os.environ,
         "HOME": str(tmp_path),
@@ -192,7 +193,7 @@ def test_native_install(marketplace: Path, tmp_path: Path) -> None:
     _ = execute(repo, "git", "config", "--global", f"url.{remote.as_uri()}.insteadOf", release_url)
 
     def run(*args: str) -> str:
-        return execute(tmp_path, cli, "plugin", *args)
+        return execute(tmp_path, claude, "plugin", *args)
 
     _ = run("validate", str(marketplace), "--strict")
     _ = run("marketplace", "add", release_url + "#harness/claude")

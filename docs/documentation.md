@@ -22,10 +22,10 @@ Verbatim matching ignores whitespace differences but keeps Markdown syntax, such
 Declare it in the `AGENTS.claims` file next to its host, or in the root [ledger](../AGENTS.claims):
 
 ```text
-claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyright, and pytest under the exact uv pin."
+claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyrefly with full type coverage, and pytest under the exact uv pin."
   in guidance/verification.md#python
   pins symbol tools/python_checks/gates.py::plan
-  pins key pyproject.toml#/tool/pyright/typeCheckingMode
+  pins key pyproject.toml#/tool/pyrefly/preset
 ```
 
 `pins` asserts that the claim is about that content. `requires` asserts that the anchor exists.
