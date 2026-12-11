@@ -120,6 +120,145 @@ def load_manifest(raw: str) -> dict[str, Tool] | Failure:
         return Failure("INVALID_MANIFEST")
 
 
+@dataclass(frozen=True)
+class Package:
+    url: str
+    sha256: str
+
+
+@dataclass(frozen=True)
+class CiRuntime:
+    """Exact CI interpreter, git, and runner. Local runs keep discovered tools."""
+
+    runner: str
+    python: str
+    git: str
+    git_packages: tuple[Package, ...]
+
+
+def parse_package(value: object) -> Package:
+    if not record(value):
+        raise ValueError
+    package = Package(string(value["url"]), string(value["sha256"]))
+    url = urlsplit(package.url)
+    if (
+        url.scheme != "https"
+        or url.netloc != "snapshot.ubuntu.com"
+        or not url.path.endswith(".deb")
+        or not re.fullmatch("[0-9a-f]{64}", package.sha256)
+    ):
+        raise ValueError
+    return package
+
+
+def load_ci_runtime(raw: str) -> CiRuntime | Failure:
+    try:
+        doc: object = json.loads(raw)
+        if not record(doc):
+            return Failure("INVALID_MANIFEST")
+        ci, git = doc["ci"], None
+        if record(ci):
+            git = ci["git"]
+        if not record(ci) or not record(git) or not sequence(git["packages"]):
+            return Failure("INVALID_MANIFEST")
+        runtime = CiRuntime(
+            string(ci["runner"]),
+            string(ci["python"]),
+            string(git["version"]),
+            tuple(parse_package(package) for package in git["packages"]),
+        )
+    except (TypeError, ValueError, KeyError):
+        return Failure("INVALID_MANIFEST")
+    if (
+        not re.fullmatch(r"ubuntu-\d+\.\d+", runtime.runner)
+        or not re.fullmatch(r"\d+\.\d+\.\d+", runtime.python)
+        or not re.fullmatch(r"\d+\.\d+\.\d+", runtime.git)
+        or not runtime.git_packages
+    ):
+        return Failure("INVALID_MANIFEST")
+    return runtime
+
+
+def os_release(text: str) -> str:
+    fields = dict(
+        line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#")
+    )
+    return f"{fields.get('ID', '').strip(chr(34))}-{fields.get('VERSION_ID', '').strip(chr(34))}"
+
+
+def probe(command: list[str]) -> str:
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+    except OSError:
+        return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def install_git(runtime: CiRuntime) -> Failure | None:
+    """Replace the runner's git package with the pinned Ubuntu snapshot packages."""
+    with tempfile.TemporaryDirectory(prefix="slopsentral-git-") as temp:
+        archives: list[str] = []
+        for package in runtime.git_packages:
+            archive = Path(temp) / Path(urlsplit(package.url).path).name
+            failure = download(package.url, archive)
+            if failure:
+                return failure
+            if file_sha256(archive) != package.sha256:
+                return Failure("DIGEST_MISMATCH", archive.name)
+            archives.append(str(archive))
+        install = ["sudo", "dpkg", "-i", *archives]
+        if subprocess.run(install, check=False).returncode != 0:
+            return Failure("CI_GIT_INSTALL_FAILED", " ".join(archives))
+    return None
+
+
+def preflight(runtime: CiRuntime, release: str, host: str) -> Failure | None:
+    """Assert the exact CI runner, interpreter, and git before any check runs."""
+    found = os_release(release)
+    if found != runtime.runner or host != "linux-x64":
+        return Failure("CI_RUNNER_MISMATCH", f"{found} {host}, expected {runtime.runner} linux-x64")
+    version = "import platform, sys; print(platform.python_version(), sys.executable)"
+    on_path = probe(["python3", "-c", version]).split(" ", 1)
+    resolved = probe(["uv", "python", "find"])
+    for_uv = probe([resolved, "-c", version]).split(" ", 1) if resolved else [""]
+    if (
+        on_path[0] != runtime.python
+        or for_uv[0] != runtime.python
+        or os.path.realpath(on_path[-1]) != os.path.realpath(for_uv[-1])
+    ):
+        return Failure(
+            "CI_PYTHON_MISMATCH",
+            f"python3 {' '.join(on_path)}; uv {' '.join(for_uv)}; expected {runtime.python}",
+        )
+    git = probe(["git", "--version"])
+    if git != f"git version {runtime.git}" or not probe(
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"]
+    ):
+        return Failure("CI_GIT_MISMATCH", f"{git or 'git unavailable'}, expected {runtime.git}")
+    return None
+
+
+def ci(command: str) -> int | Failure:
+    runtime = load_ci_runtime(MANIFEST.read_text())
+    if isinstance(runtime, Failure):
+        return runtime
+    if command == "ci-pins":
+        print(f"runner={runtime.runner}\npython={runtime.python}\ngit={runtime.git}")
+        return 0
+    if command == "ci-git":
+        return install_git(runtime) or 0
+    try:
+        release = Path("/etc/os-release").read_text()
+    except OSError:
+        release = ""
+    failure = preflight(runtime, release, current_platform())
+    if failure:
+        return failure
+    ready = {"runner": runtime.runner, "python": runtime.python, "git": runtime.git}
+    print(json.dumps({"type": "CI_RUNTIME_READY", **ready}))
+    return 0
+
+
 def current_platform() -> str:
     arch = platform.machine().lower()
     arch = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64"}.get(arch, arch)
@@ -315,6 +454,9 @@ def execute(command: str, selected: list[Entry], child: list[str]) -> int | Fail
 
 
 def run(argv: list[str]) -> int | Failure:
+    # CI-only commands. Local commands never check the interpreter or git version.
+    if argv in (["ci-pins"], ["ci-git"], ["ci-preflight"]):
+        return ci(argv[0])
     if not argv or argv[0] not in {"fetch", "run", "env", "paths", "path"}:
         return Failure("INVALID_INVOCATION", "use fetch, run, path, env, or paths")
     separator = argv.index("--") if "--" in argv else len(argv)
