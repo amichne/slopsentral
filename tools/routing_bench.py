@@ -176,14 +176,18 @@ def _patterns(value: object) -> tuple[str, ...] | None:
     return tuple(patterns)
 
 
-def mentioned(text: str, paths: tuple[str, ...], checkout: str = "") -> tuple[str, ...]:
+def mentioned(text: str, paths: tuple[str, ...], checkout: Path | None = None) -> tuple[str, ...]:
     """Return the repository paths that appear as whole path tokens in `text`.
 
-    A path inside the checkout may be absolute or start with `./`; a longer path
-    that merely ends with a candidate, such as `docs/AGENTS.md`, does not count.
+    A path inside the checkout may be absolute, through either the temporary
+    directory's spelling or its resolved one (macOS reports /private/var for
+    /var), or start with `./`. A longer path that merely ends with a candidate,
+    such as `docs/AGENTS.md`, does not count.
     """
-    if checkout:
-        text = text.replace(checkout.rstrip("/") + "/", "")
+    if checkout is not None:
+        # The longer spelling first: /var/x is a suffix of /private/var/x.
+        for prefix in sorted({str(checkout), str(checkout.resolve())}, key=len, reverse=True):
+            text = text.replace(prefix.rstrip("/") + "/", "")
     text = re.sub(r"(?<![\w.-])\./", "", text)
     found = {
         path
@@ -194,10 +198,18 @@ def mentioned(text: str, paths: tuple[str, ...], checkout: str = "") -> tuple[st
 
 
 def files_read(
-    commands: tuple[str, ...], tracked: tuple[str, ...], checkout: str = ""
+    commands: tuple[str, ...], tracked: tuple[str, ...], checkout: Path | None = None
 ) -> tuple[str, ...]:
     """Return tracked guidance paths that appear as path tokens in executed commands."""
     return mentioned("\n".join(commands), tracked, checkout)
+
+
+def file_universe(checkout: Path) -> ledger.Universe | ledger.Unavailable:
+    """The checkout's files alone: owners are paths, so no plugin graph is parsed."""
+    tree = ledger.working_tree(checkout)
+    if isinstance(tree, ledger.Unavailable):
+        return tree
+    return ledger.Universe(tree, ledger.PluginSet(()))
 
 
 def governing(task: Task, universe: ledger.Universe) -> Governing:
@@ -231,7 +243,11 @@ def parse_answer(message: str) -> tuple[str, str]:
 
 
 def score(
-    task: Task, owners: Governing, commands: tuple[str, ...], message: str, checkout: str = ""
+    task: Task,
+    owners: Governing,
+    commands: tuple[str, ...],
+    message: str,
+    checkout: Path | None = None,
 ) -> Score:
     """Score naming and reading a resolved governing path, and naming every check."""
     named, checks = parse_answer(message)
@@ -293,11 +309,11 @@ def run_trial(
     with tempfile.TemporaryDirectory(prefix="routing-bench-") as directory:
         root = Path(directory)
         tracked = export(variant, root / "repo")
-        universe = ledger.default_universe(root / "repo")
+        checkout = root / "repo"
+        universe = file_universe(checkout)
         if isinstance(universe, ledger.Unavailable):
             return Rejected(Reason.TREE_UNAVAILABLE, f"{variant.name}: {universe.detail}")
         owners = governing(task, universe)
-        checkout = str(root / "repo")
         home = root / "home"
         home.mkdir()
         (home / "auth.json").symlink_to(auth)

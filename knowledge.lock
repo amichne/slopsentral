@@ -741,7 +741,7 @@
       },
       "symbol tools/routing_bench.py::score": {
         "algorithm": "sha256",
-        "sha256": "ab3b1d7c005c02cba31190cbf47d0c633dcde024ff814deea2fe5381e7e0eab7"
+        "sha256": "20ca4e2f62fdd59ca0269dc98a80e22770df9d8b99962dd2bd765691c8497fef"
       }
     },
     "self-remove-preserves": {

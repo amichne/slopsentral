@@ -13,6 +13,7 @@ from tools.routing_bench import (
     Rejected,
     Task,
     Trial,
+    file_universe,
     files_read,
     governing,
     load_trial,
@@ -25,7 +26,7 @@ from tools.routing_bench import (
 ROOT = Path(__file__).resolve().parents[2]
 OWNER = "guidance/source-graph.md"
 TASK = Task("hook", "Add a hook.", (OWNER,), ("validate-source-graph",))
-CHECKOUT = "/work/routing-bench/repo"
+CHECKOUT = Path("/work/routing-bench/repo")
 
 
 def tree(root: Path, *paths: str) -> ledger.Universe:
@@ -122,6 +123,26 @@ def test_checkout_paths_and_fragments_name_the_owner(tmp_path: Path) -> None:
     found = governing(TASK, universe)
     for named in (f"{CHECKOUT}/{OWNER}", f"./{OWNER}", f"`{OWNER}#checks`"):
         assert score(TASK, found, (), answer(named), CHECKOUT).named_governing, named
+
+
+def test_both_spellings_of_a_symlinked_checkout_name_the_owner(tmp_path: Path) -> None:
+    real = tmp_path / "real"
+    universe = tree(real, OWNER)
+    link = tmp_path / "link"
+    link.symlink_to(real, target_is_directory=True)
+    found = governing(TASK, universe)
+    for spelling in (link, real.resolve()):
+        named = f"{spelling}/{OWNER}"
+        result = score(TASK, found, (f"cat {named}",), answer(named), link)
+        assert (result.named_governing, result.read_governing) == (True, True), named
+
+
+def test_the_file_universe_reads_the_checkout_without_plugins(tmp_path: Path) -> None:
+    _ = tree(tmp_path / "repo", "docs/kept.md")
+    universe = file_universe(tmp_path / "repo")
+    assert isinstance(universe, ledger.Universe)
+    task = Task("t", "t", ("docs/kept.md", "docs/deleted.md"), ("x",))
+    assert governing(task, universe) == Governing(("docs/kept.md",), ("docs/deleted.md",))
 
 
 def test_a_nested_file_does_not_name_or_read_the_root_file(tmp_path: Path) -> None:
