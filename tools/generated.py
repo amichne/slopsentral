@@ -67,7 +67,6 @@ NODE_PACKAGES: Command = (
     "ci",
     "--omit=dev",
     "--ignore-scripts",
-    "--prefer-offline",
     "--no-audit",
     "--no-fund",
 )
