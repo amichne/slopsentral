@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "74159d48193cccd58a086445d04bdffa63031767",
-    "generatedAt": "2026-12-11T05:59:44Z"
+    "sourceDigest": "a1e88a08e1a2efba4adfcb8505a1ce69a56aa9d4",
+    "generatedAt": "2026-12-11T01:25:42-05:00"
   },
   "plugins": [
     {
