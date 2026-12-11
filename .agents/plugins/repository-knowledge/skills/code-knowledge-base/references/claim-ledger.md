@@ -5,8 +5,8 @@ Use this reference before you declare a claim, choose an anchor, or pass the led
 ## Hosts, ledgers, and the lock
 
 A host is a Markdown file that people and agents read, `AGENTS.md` first.
-A claim is one sentence that appears verbatim in one host section.
-Matching ignores whitespace differences but keeps Markdown syntax, such as backticks and link targets.
+A claim is one sentence that its host section states verbatim or cites by reference.
+Verbatim matching ignores whitespace differences but keeps Markdown syntax, such as backticks and link targets.
 
 Declare claims in an `AGENTS.claims` file, usually next to the host.
 The command reads every `AGENTS.claims` file in the tree, except in trees that `.gitattributes` marks `linguist-generated`.
@@ -60,12 +60,33 @@ Run the ledger on glibc Linux or macOS instead.
 A `skill` anchor reads manifests at `source/plugins/<plugin>/plugin.json`.
 In a repository without that layout, every `skill` anchor is `BROKEN`.
 
+## References and mentions
+
+A claim reference is a Markdown link to the declaring ledger with the claim ID as its fragment,
+such as `[the version owner](../AGENTS.claims#version-owner)`.
+An unknown ledger is the input error `UNKNOWN_SIDECAR`; an ID that ledger does not declare is `UNKNOWN_CLAIM`.
+A reference inside the host section binds a paraphrase. Any other reference is a mention.
+Each section that cites a claim forms one binding, keyed `PATH#SLUG` by its innermost heading.
+The bound passage is the smallest paragraph, list item, or table row that holds the reference.
+
+`knowledge.lock` schema 2 adds `references`: for each binding, the SHA-256 digests of the
+whitespace-normalized passage and of the claim statement at the last `confirm`.
+The command still reads a schema 1 lock and writes schema 2.
+A changed digest makes the binding `STALE` as `PASSAGE_CHANGED` or `STATEMENT_CHANGED`; a missing one as `UNREVIEWED`.
+A mention whose claim is not `VALID` is `SUSPECT`. A reviewed mention whose reference is gone is `DETACHED`.
+A link from the same block to one of the claim's evidence paths is a `DUPLICATE_REFERENCE` finding.
+
+A site projector imports the script and calls `project(judge(loaded, universe), universe, SourceRevision(repository, revision))`.
+It returns each claim's statement, state, host, and evidence URLs at that revision, without reading the ledgers again.
+
 ## Links and reachability
 
 Every local link in a Markdown file that Git tracks, or that Git does not ignore, is an implicit `requires`.
 A missing target or heading anchor is a link finding, and so is a link outside the repository.
 `check` skips links in files that `.gitattributes` marks `linguist-generated` or `-knowledge-links`.
 Every host must be reachable by Markdown links from the root `AGENTS.md`.
+`check` never uses the network.
+`links --external` probes external http(s) links over the network, so run it on a schedule or on request, not as a gate.
 
 ## Universes
 

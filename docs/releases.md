@@ -2,7 +2,7 @@
 
 Slopsentral uses one product version for authored plugins, checkout tooling, and provider archives.
 `package.json` owns that version.
-Release Please proposes one patch increment for the root component.
+Each Release Please version PR [advances the root component by one patch](AGENTS.claims#release-patch-only).
 Dependency pins and schema revisions keep separate versions.
 
 A release promotes tested retained bytes.

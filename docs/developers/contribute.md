@@ -58,7 +58,7 @@ Keep the JSON report from the prose assessment.
 Inspect the owning command and focused tests before a tooling change.
 Keep installed copies and temporary output outside authored source.
 
-`package.json` owns the shared product version.
+[`package.json` owns the shared product version](../AGENTS.claims#version-owner).
 Release Please proposes synchronized version changes.
 Harness publication and immutable release publication remain separate operations.
 The [release runbook](../releases.md) defines their receipts and authorization.
