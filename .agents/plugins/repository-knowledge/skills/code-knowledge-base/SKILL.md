@@ -51,6 +51,22 @@ Treat indexes as navigation aids whose claims still need source evidence.
 - For generated signatures, read [signature-contract.md](references/signature-contract.md).
 - For upstream assets or inherited format behavior, read [provenance.md](references/provenance.md).
 
+## Claim ledger (additive)
+
+The [ledger command](scripts/knowledge_ledger.py) runs beside the gates above and replaces none of them.
+Run it with `uv run --locked --script`; it needs no network or credentials.
+`AGENTS.claims` sidecars declare claims, and `knowledge.lock` records the evidence versions they attest.
+
+- `check` judges each claim VALID, DETACHED, BROKEN, STALE, or SUSPECT.
+  It also checks authored Markdown links and that the root AGENTS.md links to every host.
+  It exits 0 only when everything holds.
+- `confirm ID...` records current evidence after you re-read it. Only this command writes the lock.
+- `retract ID...` removes claims and names the host sentence to delete.
+- `impact PATH...` lists the claims that pin, require, or are hosted by those paths, with their dependents.
+- `why ID` traces a claim's dependency closure to its root causes.
+
+Each command accepts `--json`.
+
 ## Completion
 
 For a query, the answer names the concepts and source evidence used, with unresolved gaps.
