@@ -254,12 +254,12 @@
       }
     },
     "generated-trees": {
-      "lines .gitattributes#L1-L6": {
+      "lines .gitattributes#L1-L5": {
         "algorithm": "repo-lines-v1",
         "start": 1,
-        "end": 6,
-        "contentHash": "041d27211e31562bc32da1fc41887bd620def51825a6e36376e86b8bc4ba7e91",
-        "selectedLineCount": 6,
+        "end": 5,
+        "contentHash": "12b92fc12b469b887b7254a0951f2b15919a3130726561dc9c20fd35b118832b",
+        "selectedLineCount": 5,
         "firstSelectedLineHash": "46ac1f78c13d62d9cb98da148331bfaf93eda793664e827ca07c0a40fc349914",
         "lastSelectedLineHash": "a3e4de43aed8591e29a37bd9530a521b8d682531ff0a5a80ef607787c03863ec",
         "precedingContextLineCount": 0,
@@ -356,12 +356,12 @@
       }
     },
     "ledger-in-ci": {
-      "lines tools/ci.py#L279-L313": {
+      "lines tools/ci.py#L259-L292": {
         "algorithm": "repo-lines-v1",
-        "start": 279,
-        "end": 313,
-        "contentHash": "c0de8ad91a290d0d256fcadff9bf26235962360df6da0efccf366823f6ffc130",
-        "selectedLineCount": 35,
+        "start": 259,
+        "end": 292,
+        "contentHash": "0701a09bc095722cefab047d8d60b94014043df607e6202a862507214cc88b62",
+        "selectedLineCount": 34,
         "firstSelectedLineHash": "f0a8a646afa3f72c02c11fd178675c6a47979e6e1cf0b91bd076dc53685f61c9",
         "lastSelectedLineHash": "55032e964d0932351e5d185269281b171a3a09b08b286e661ea470323c82eb4d",
         "precedingContextLineCount": 3,

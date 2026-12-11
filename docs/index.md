@@ -19,6 +19,6 @@ Use these three pages to start:
 Use these runbooks when the task needs their detail:
 
 [Command reference](cli-reference.md), [Pi setup and recovery](pi-install.md), [provider projection](pkl-projection.md),
-[profile lifecycle](profile-lifecycle.md), [release procedure](releases.md), and [site maintenance](mintlify.md).
+[profile lifecycle](profile-lifecycle.md), and [release procedure](releases.md).
 The [installation catalog](../source/INSTALLATION.md) lists exact assets.
 Git history keeps retired audits and benchmark narratives.

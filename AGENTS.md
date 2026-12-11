@@ -6,8 +6,8 @@ tooling under `tools/` that validates and projects them for each host.
 
 ## Always
 
-- Edit authored source. `.agents/plugins`, `.github/plugin`, `docs/public`, and
-  installed caches are generated; change their owner and regenerate them.
+- Edit authored source. `.agents/plugins`, `.github/plugin`, and installed caches
+  are generated; change their owner and regenerate them.
 - Extend the existing owner when it meets the contract. Add an owner only for a
   responsibility no current owner can serve.
 - Preserve the user's authorization and unrelated work. Source inspection does
