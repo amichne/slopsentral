@@ -1,6 +1,6 @@
 extends: existence
-message: "Remove the conversational aside '%s'. Keep only the requested content."
-level: warning
+message: "Delete '%s'. A document does not address a chat partner."
+level: error
 ignorecase: true
 # 'feel free to' is excluded: 8 of 150 human READMEs use it to invite issues.
 tokens:
@@ -15,3 +15,11 @@ tokens:
   - 'as an AI'
   - 'as of my (?:last|latest) (?:update|training)'
   - 'my (?:training data|knowledge cutoff)'
+tests:
+  - name: flags a chat aside
+    input: The command exits 2. I hope this helps!
+    want: |
+      1:22:Slopsentral.Chatbot:Delete 'I hope this helps'. A document does not address a chat partner.
+  - name: leaves an invitation to report issues
+    input: Feel free to open an issue. The summary lists each flag.
+    want: ""

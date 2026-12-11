@@ -2,35 +2,25 @@
 
 ## Contract
 
-Use `scripts/assess_text.py` as the only measurement entry point. Document
-purpose can select a Diataxis profile. All profiles use the same readability formula. The
-supported input is UTF-8 English prose in `.md`, `.mdx`, or `.txt` files.
-For other formats, supply a supported prose artifact.
+Use `scripts/assess_text.py` as the only measurement entry point. Every
+document gets the same rules. The supported input is UTF-8 English prose in
+`.md`, `.mdx`, or `.txt` files. For other formats, supply a supported prose artifact.
 Do not infer prose from source code. Language is an explicit caller precondition, not an auto-detection
 claim. Non-English assessments are unqualified.
 
 The fixed policy reports:
 
-- `fleschKincaidGrade`: `0.39 * words / sentences + 11.8 * estimatedSyllables / words - 15.59`.
-  Counts come from the pinned Vale parser; the wrapper independently checks
-  the arithmetic against the reported value, within its two-decimal precision.
-- `wordsPerSentence` and located sentence warnings. The rule flags more than
-  40 words, or more than 25 with two occurrences of a condition word
-  (`if`, `unless`, `when`, `while`, or `until`). It counts words in the prose
-  Vale exposes to that rule. Document metrics use Vale's own tokenizer.
-- Diction findings from the fixed local substitution list and Google excessive
-  claims rule. Suggestions require a meaning-preserving review, not blind edits.
-- Pattern findings for stock vocabulary, conversational residue, negative
-  parallelism, trailing significance clauses, and repeated words. Remove a
-  pattern without adding a fact that the source does not supply.
+- Located findings. Each finding names its rule and its tier, BLOCKING or
+  ADVISORY. The [prose policy](prose-policy.md) lists the rules and the edit each one names.
 - Terminology findings from the JSON contract's scoped replacement and review targets.
   Each document reports its terminology scope.
   Existing Markdown contracts keep their alias, casing, and marker rules.
   The glossary owner supplies both formats without implicit migration.
-
-The grade stays in the metrics even for a short passage with technical terms.
-Sentence warnings give the editor a place to review. Keep required facts and
-qualifications when splitting a sentence.
+- Informational metrics: `words`, `sentences`, `wordsPerSentence`, and
+  `fleschKincaidGrade` (`0.39 * words / sentences + 11.8 * estimatedSyllables / words - 15.59`).
+  Counts come from the pinned Vale parser; the wrapper independently checks
+  the arithmetic against the reported value, within its two-decimal precision.
+  No metric produces a finding or changes the exit status.
 
 ## Run
 
@@ -58,8 +48,7 @@ Markdown stripper. In markup, code spans and blocks, URLs, math, and frontmatter
 are excluded. Heading and table text can receive diction and terminology
 findings, but Vale's summary metric excludes headings and table cells. Lists,
 link labels, and blockquotes remain prose; review attributed quotes without
-silently rewriting them. Plain text has no markup exclusions. Run from the repository root to preserve document-type paths.
-The same prose can produce different structural findings in a tutorial and a reference.
+silently rewriting them. Plain text has no markup exclusions. The document path does not select rules.
 
 ## Outcomes
 
@@ -72,8 +61,9 @@ The canonical output contract is [text-assessment.schema.json](text-assessment.s
   resource drift, invalid input/glossary, inline overrides, failed processes,
   malformed engine output, and no measurable prose cannot produce success.
 
-Exit 0 means an assessed artifact has no automated findings; exit 1 means
-findings remain; exit 2 means rejection or incomplete terminology coverage.
+Exit 0 means an assessed artifact has no BLOCKING finding; ADVISORY findings
+can remain. Exit 1 means a BLOCKING finding remains. Exit 2 means rejection or
+incomplete terminology coverage.
 Keep the engine version, policy digest, glossary digest, document digests,
 metrics, and located findings. Compare metrics only under the same policy and
 glossary. Reports omit time and temporary paths, so repeated runs over the
@@ -106,28 +96,28 @@ The wrapper never fetches citation URLs.
 The generated Markdown view remains a reader artifact, not another editable contract.
 
 The assessment and editor use the locked `assets/vale/.vale.ini`.
-The common prose rules include contractions, modal verbs, spelling, repeated words, diction, excessive claims, and stock patterns.
-The document path selects tutorial, how-to, reference, or explanation rules. The wrapper also loads scoped glossary rules.
+The wrapper adds the scoped glossary rules to the bundled rules.
 
 ## Resource Maintenance
 
-The bundled policy reuses `vale-cli/readability`, `vale-cli/Std`, and selected
-`vale-cli/Google` material. Read [provenance](provenance.md) for revisions and
-licenses. Do not run `vale sync` with unpinned package names, load the full Google
-style, or copy upstream agent skills into this repository. Direct Vale/editor
-integration can preview the bundled `.vale.ini`, but only the wrapper examines
-integrity and loads the glossary; editor previews are not completion evidence.
+Every bundled rule is local work under `assets/vale/styles/Slopsentral/`; the
+bundle imports no upstream style. Read [provenance](provenance.md) for the
+measurements behind the rule set. Do not run `vale sync` or add a `Packages`
+setting. Direct Vale/editor integration can preview the bundled `.vale.ini`,
+but only the wrapper examines integrity and loads the glossary; editor previews
+are not completion evidence.
 
-Change the canonical policy, its lock digests, provenance, schema, fixtures,
-and CI engine pin together when upgrading. Validate the upstream rule changes
-and affected counts before accepting a new baseline. The lock records the integrity of reviewed source.
+Change a rule through the [prose policy](prose-policy.md#change-a-rule).
+Change the policy, its lock digests, the schema, fixtures, and the CI engine pin
+together when upgrading Vale. The lock records the integrity of reviewed source.
 It is not a signature. A person can change both the rules and the lock.
 
 ```sh
-VALE_BIN=/absolute/path/to/vale uv run --locked python -m unittest discover -s scripts/tests -p 'test_*.py' -v
+VALE_BIN=/absolute/path/to/vale uv run --locked python -m pytest scripts/tests
 ```
 
-Fixtures prove hand-counted arithmetic, advisory activation, filename/context
-invariance, separate-process repeatability, literal alias matching, markup
-boundaries, and fail-closed input/configuration handling. Repository Node tests
-also validate real reports and rejected shapes against the canonical schema.
+Each rule carries a case it must flag and a near miss it must not flag; `vale test --coverage styles`
+runs them from `assets/vale`. The other fixtures prove hand-counted arithmetic, tier
+assignment, filename/context invariance, separate-process repeatability, literal
+alias matching, markup boundaries, and fail-closed input/configuration handling.
+Repository Node tests also validate real reports and rejected shapes against the canonical schema.

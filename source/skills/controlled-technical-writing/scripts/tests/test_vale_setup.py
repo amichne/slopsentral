@@ -174,79 +174,27 @@ def test_archive_mismatch_has_no_install_effect(tmp_path: Path, archive_path: Pa
     assert not destination.exists()
 
 
-def test_valid_commit_ignores_git_comments_trailers_and_code(
-    installed: installer.Installed,
-) -> None:
-    assert lint(
-        installed,
-        "COMMIT_EDITMSG",
-        "feat: add local prose rules\n\nUse `utilize()` in the example.\n\n"
-        "Signed-off-by: Some Name <name@example.com>\n# Utilize the template.\n",
-    ) == (0, set())
-
-
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    ("text", "expected", "code"),
     [
-        ("feat: add local rules.\n", "Slopsentral.CommitPeriod"),
-        ("feat: add local rules\nThe body starts here.\n", "Commits.Blank"),
-        ("Add local rules\n", "Conventional.Type"),
-        ("feat: " + "a" * 73 + "\n", "Slopsentral.CommitLength"),
-        ("feat: Added local rules\n", "Commits.Imperative"),
+        ("Utilize the cache.\n", "Slopsentral.Diction", 1),
+        ("Run the the check.\n", "Slopsentral.Repetition", 1),
+        ("The check passed. I hope this helps.\n", "Slopsentral.Chatbot", 1),
+        ("Send the \u00a7REQUEST\u00a7.\n", "Slopsentral.GlossaryMarker", 1),
+        ("You should run the check.\n", "Slopsentral.Modals", 0),
+        ("The tool integrates seamlessly.\n", "Slopsentral.Vocabulary", 0),
     ],
 )
-def test_commit_findings_reach_the_real_cli(
-    installed: installer.Installed, text: str, expected: str
+def test_each_tier_reaches_the_real_cli(
+    installed: installer.Installed, text: str, expected: str, code: int
 ) -> None:
-    _, checks = lint(installed, "COMMIT_EDITMSG", text)
-    assert expected in checks
+    # A BLOCKING rule is an error, which fails the run; an ADVISORY rule never does.
+    assert lint(installed, "docs/guide.md", text) == (code, {expected})
 
 
-@pytest.mark.parametrize(
-    ("path", "valid", "invalid", "expected"),
-    [
-        (
-            "docs/tutorials/nested/start.md",
-            "# Start a site\n\nIn this tutorial, we will make a site.\n\n"
-            "1. Create the file.\n2. Open the page.\n\nYou will see the page.\n",
-            "# Start a site\n\nThe server has features.\n",
-            "Tutorial.Steps",
-        ),
-        (
-            "docs/how-to/nested/start.md",
-            "# How to start the tool\n\nThis guide shows you how to start the tool.\n\n"
-            "1. Open the page.\n",
-            "# Start\n\nThe server has features.\n",
-            "HowTo.Steps",
-        ),
-        (
-            "docs/reference/nested/port.md",
-            "# Port\n\nThe port is 8080.\n\n```text\nport = 8080\n```\n",
-            "# Port\n\nYou should choose a port.\n",
-            "Reference.Instruction",
-        ),
-        (
-            "docs/explanation/nested/cache.md",
-            "# Cache\n\nThe cache keeps files because reads take time.\n",
-            "# Cache\n\n1. Run the tool.\n",
-            "Explanation.Instruction",
-        ),
-    ],
-)
-def test_document_type_routes_nested_paths(
-    installed: installer.Installed, path: str, valid: str, invalid: str, expected: str
-) -> None:
-    assert lint(installed, path, valid) == (0, set())
-    _, checks = lint(installed, path, invalid)
-    assert expected in checks
-
-
-@pytest.mark.parametrize(
-    "path", ["tutorials/start.md", "docs/tutorials/start.md", "docs/tutorials/start.mdx"]
-)
-def test_tutorial_type_also_routes_direct_paths(installed: installer.Installed, path: str) -> None:
-    _, checks = lint(installed, path, "# Start\n\nThe server has features.\n")
-    assert "Tutorial.Steps" in checks
+@pytest.mark.parametrize("path", ["docs/tutorials/start.md", "COMMIT_EDITMSG", "notes.rst"])
+def test_no_path_selects_a_second_rule_set(installed: installer.Installed, path: str) -> None:
+    assert lint(installed, path, "# Start\n\nThe server has features.\n") == (0, set())
 
 
 def test_explicit_config_ignores_global_policy(
@@ -261,23 +209,7 @@ def test_explicit_config_ignores_global_policy(
 def test_review_comment_uses_plain_rules_and_keeps_code(installed: installer.Installed) -> None:
     assert lint(installed, "review-comment.md", "Use `utilize()` here.\n") == (0, set())
     _, checks = lint(installed, "review-comment.md", "Utilize the file.\n")
-    assert "Slopsentral.Diction" in checks
-    assert not any(
-        check.startswith(("Tutorial.", "HowTo.", "Reference.", "Explanation.")) for check in checks
-    )
-
-
-def test_list_advisory_counts_each_sentence(installed: installer.Installed) -> None:
-    prefix = "# How to start\n\nThis guide shows you how to start the tool.\n\n"
-    words = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen"
-    _, accepted = lint(installed, "docs/how-to/start.md", prefix + f"1. Write {words}.\n")
-    _, rejected = lint(installed, "docs/how-to/start.md", prefix + f"1. Write {words} twenty.\n")
-    assert "Slopsentral.ProcedureLength" not in accepted
-    assert "Slopsentral.ProcedureLength" in rejected
-    _, multiple = lint(
-        installed, "docs/how-to/start.md", prefix + "1. Create the file. Open the page.\n"
-    )
-    assert "Slopsentral.ProcedureLength" not in multiple
+    assert checks == {"Slopsentral.Diction"}
 
 
 def test_offline_install_and_lint_under_network_denial(tmp_path: Path, archive_path: Path) -> None:
@@ -327,7 +259,7 @@ def test_offline_install_and_lint_under_network_denial(tmp_path: Path, archive_p
             str(destination / "bin/vale"),
             "--no-global",
             f"--config={destination / '.vale.ini'}",
-            "--path=docs/explanation/cache.md",
+            "--path=docs/cache.md",
             "--output=JSON",
         ],
         input="# Cache\n\nThe cache keeps files because reads take time.\n",

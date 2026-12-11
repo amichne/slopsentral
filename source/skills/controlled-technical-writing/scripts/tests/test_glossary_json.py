@@ -246,13 +246,12 @@ def test_real_assessment_uses_json_rules_and_preserves_scope(tmp_path: Path) -> 
     assert result.returncode == 1, report
     assert report["type"] == "ASSESSED"
     first, second = report["documents"]
-    assert {finding["rule"] for finding in first["findings"]} == {
-        "Slopsentral.Terminology",
-        "Slopsentral.TerminologyReview",
-        "Vale.Spelling",
+    assert {(finding["rule"], finding["tier"]) for finding in first["findings"]} == {
+        ("Slopsentral.Terminology", "BLOCKING"),
+        ("Slopsentral.TerminologyReview", "ADVISORY"),
     }
     assert first["terminology"]["type"] == "IN_SCOPE"
-    assert {finding["rule"] for finding in second["findings"]} == {"Vale.Spelling"}
+    assert second["findings"] == []
     assert second["terminology"]["type"] == "OUT_OF_SCOPE"
     assert report["comprehension"]["type"] == "NOT_ASSESSED"
 

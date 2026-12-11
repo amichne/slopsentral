@@ -1,78 +1,40 @@
-name: Trusted prose assessment
+name: Prose
 
+# This job runs on pull_request, not pull_request_target. It needs no write
+# token and no secret: GitHub reads annotations from the job's workflow
+# commands, and the job's result is the check. A pull_request run for a fork
+# gets a read-only token and no secrets, so running the candidate's own tools
+# and policy exposes nothing. A candidate can change that policy, so review a
+# policy change as you review code; the policy's own fixtures run first.
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, edited]
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
-  group: trusted-prose-${{ github.event.pull_request.number }}
+  group: prose-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  pending:
+  prose:
+    name: BLOCKING prose findings on changed lines
     runs-on: ubuntu-latest
-    permissions:
-      statuses: write
-    steps:
-      - name: Mark the PR head pending
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: >-
-          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA"
-          -f context=slopsentral/prose -f state=pending
-          -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-
-  assess:
-    needs: pending
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/toolchain
-      # Fetch the candidate as Git objects. Only the trusted base is checked out.
-      - name: Fetch the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: git -c credential.helper= -c "credential.helper=!gh auth git-credential" fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
-      - name: Assess the exact candidate with the base policy
+      - name: Run each rule's flagged case and near miss
+        working-directory: source/skills/controlled-technical-writing/assets/vale
+        run: '"$VALE_BIN" test --coverage styles'
+      - name: Annotate BLOCKING findings on changed lines
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: >-
-          slopsentral-prose changed --base "$BASE_SHA" --head "$HEAD_SHA"
-          --github > "$RUNNER_TEMP/prose.json"
-      - name: Save the assessment
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: trusted-prose-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/prose.json
-          if-no-files-found: error
-
-  report:
-    if: always() && !cancelled()
-    needs: assess
-    runs-on: ubuntu-latest
-    permissions:
-      statuses: write
-    steps:
-      - name: Set the status on the assessed PR head
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          STATE: ${{ needs.assess.result == 'success' && 'success' || 'failure' }}
-        run: >-
-          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA"
-          -f context=slopsentral/prose -f state="$STATE"
-          -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        run: slopsentral-prose changed --base "$BASE_SHA" --head "$HEAD_SHA" --github

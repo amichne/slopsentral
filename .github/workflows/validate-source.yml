@@ -41,21 +41,6 @@ jobs:
       # Also proves the xchg shadow baseline, so no separate shadow step runs.
       - name: Prove generated files are attributed and current
         run: uv run --locked tools/generated.py
-      - name: Assess changed prose with the proposed policy
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: >-
-          slopsentral-prose changed --base "$BASE_SHA" --head "$HEAD_SHA"
-          --github > "$RUNNER_TEMP/prose-preview.json"
-      - name: Save the proposed policy report
-        if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: prose-preview-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/prose-preview.json
-          if-no-files-found: error
       - name: Validate source, Python, schemas, and retained contracts
         run: uv run --locked tools/ci.py validate
       - name: Run offline skill eval controls

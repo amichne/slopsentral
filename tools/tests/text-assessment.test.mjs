@@ -30,7 +30,8 @@ test('text assessment schema passes the canonical policy', () => {
     { ...complete, glossary: { type: 'NOT_PROVIDED' } },
     { ...complete, comprehension: { type: 'VALIDATED' } },
     { ...complete, surprise: true },
-    { type: 'REJECTED', schemaVersion: 1, failure: { type: 'NO_PROSE', stage: 'VERSION' } },
+    { ...complete, schemaVersion: 1 },
+    { type: 'REJECTED', schemaVersion: 2, failure: { type: 'NO_PROSE', stage: 'VERSION' } },
   ]) assert.equal(validate(invalid), false);
 });
 
