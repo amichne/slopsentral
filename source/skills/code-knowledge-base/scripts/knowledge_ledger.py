@@ -1390,6 +1390,14 @@ class Resolver:
         return Current(attested) if attested == measured else Changed(measured)
 
 
+def resolve(wanted: Anchor, universe: Universe) -> Exists | Unresolved:
+    """Whether an anchor exists in a universe: the `requires` relation outside any ledger.
+
+    Evaluation tooling passes the universe under test, such as a trial's checkout.
+    """
+    return Resolver(universe, {}).requirement(wanted)
+
+
 def structured(path: RepoPath, text: str) -> Document | Unresolved:
     suffix = PurePosixPath(path).suffix
     try:

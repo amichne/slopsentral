@@ -770,6 +770,22 @@ def test_the_universe_decides_skill_resolution(repo: Path) -> None:
     assert ledger.judge(loaded, narrowed).verdicts[0].state is ledger.State.BROKEN
 
 
+def test_resolve_answers_requires_in_any_universe(repo: Path) -> None:
+    plugin(repo)
+    universe = ledger.default_universe(repo)
+    assert isinstance(universe, ledger.Universe)
+    present = ledger.FileAnchor(ledger.RepoPath("docs/guide.md"))
+    absent = ledger.FileAnchor(ledger.RepoPath("docs/gone.md"))
+    skill = ledger.SkillAnchor("core", "tdd")
+    assert isinstance(ledger.resolve(present, universe), ledger.Exists)
+    assert isinstance(ledger.resolve(skill, universe), ledger.Exists)
+    missing = ledger.resolve(absent, universe)
+    assert isinstance(missing, ledger.Unresolved)
+    assert missing.reason is ledger.BrokenReason.MISSING
+    narrowed = ledger.Universe(universe.tree, ledger.PluginSet(()))
+    assert isinstance(ledger.resolve(skill, narrowed), ledger.Unresolved)
+
+
 # Implicit links and reachability
 
 
