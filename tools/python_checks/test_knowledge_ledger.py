@@ -1465,6 +1465,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def answer(self) -> None:
         type(self).agents.append(self.headers.get("User-Agent", ""))
         path = self.path.partition("?")[0]
+        if path == "/drop":
+            # Close without a status line: the client sees a dropped connection.
+            self.close_connection = True
+            return
         if path == "/head-refused" and self.command == "HEAD":
             status, location = 405, None
         elif path == "/head-refused":
@@ -1507,10 +1511,12 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     running.server_close()
 
 
-def closed_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+@pytest.fixture
+def no_retry_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    def skip(seconds: float) -> None:
+        del seconds
+
+    monkeypatch.setattr(ledger.clock, "sleep", skip)
 
 
 @pytest.mark.parametrize(
@@ -1537,15 +1543,15 @@ def test_each_response_maps_to_one_liveness_outcome(
     assert probe.target == (None if target is None else server + target)
 
 
-def test_a_refused_connection_is_unreachable(server: str) -> None:
-    del server
-    probe = ledger.probe(f"http://127.0.0.1:{closed_port()}/x", timeout=5.0)
+def test_a_dropped_connection_is_unreachable(server: str) -> None:
+    probe = ledger.probe(server + "/drop", timeout=5.0)
     assert probe.outcome is ledger.Liveness.UNREACHABLE
 
 
 def test_links_dedupes_authored_external_links_and_fails_only_on_dead_or_repeated_unreachable(
-    repo: Path, capsys: pytest.CaptureFixture[str], server: str
+    repo: Path, capsys: pytest.CaptureFixture[str], server: str, no_retry_wait: None
 ) -> None:
+    del no_retry_wait
     write(
         repo,
         ".gitattributes",
@@ -1582,7 +1588,7 @@ def test_links_dedupes_authored_external_links_and_fails_only_on_dead_or_repeate
     assert all("slopsentral" not in agent.lower() for agent in Handler.agents)
     write(repo, "docs/web.md", f"# Web\n\n[gone]({server}/gone)\n")
     assert invoke(repo, capsys, "links", "--external")[0] == 1
-    write(repo, "docs/web.md", f"# Web\n\n[down](http://127.0.0.1:{closed_port()}/x)\n")
+    write(repo, "docs/web.md", f"# Web\n\n[down]({server}/drop)\n")
     status, report = invoke(repo, capsys, "links", "--external")
     assert status == 1
     [down] = cast("list[Mapping[str, object]]", report["links"])
