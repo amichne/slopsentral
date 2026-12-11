@@ -26,7 +26,7 @@ const conductHandler = JSON.parse(fs.readFileSync(path.join(root, 'source', cond
   .hooks.SessionStart[0].hooks[0];
 const instructionText = name => fs.readFileSync(path.join(root, 'source/instructions', `${name}.md`), 'utf8').trim();
 
-// Room kept for personal instructions: about twice a typical file (the maintainer's holds 1,286 bytes).
+// Room kept for personal instructions: about twice a short personal file.
 const PERSONAL_RESERVE_CHARS = 2_500;
 // Token cost is a review choice, not a gate: the always-on text may grow until the reserve no longer fits.
 // The documented cap on one delivered context string for each host that runs this command hook.
