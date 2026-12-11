@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T11:02:44-05:00",
+  "generatedAt": "2026-12-11T16:20:16Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -104,7 +104,7 @@
         }
       ],
       "sourceManifest": "source/plugins/software-engineering/plugin.json",
-      "version": "4.0.45"
+      "version": "4.0.46"
     },
     {
       "name": "kotlin-engineering",
@@ -160,7 +160,7 @@
         }
       ],
       "sourceManifest": "source/plugins/kotlin-engineering/plugin.json",
-      "version": "4.0.45"
+      "version": "4.0.46"
     },
     {
       "name": "intellij-plugin-development",
@@ -188,7 +188,7 @@
         }
       ],
       "sourceManifest": "source/plugins/intellij-plugin-development/plugin.json",
-      "version": "4.0.45"
+      "version": "4.0.46"
     },
     {
       "name": "repository-knowledge",
@@ -202,7 +202,7 @@
         },
         {
           "name": "controlled-technical-writing",
-          "sha256": "sha256:53899d23e85a469ec060cbadb7e7ea67f1bdcaf011f5e1b3a93674b8e32f88a9",
+          "sha256": "sha256:e8313a68c440a4ce6ead752d55e2ac20a43590c10d0d9497f848175ed6e81835",
           "sourcePath": "source/skills/controlled-technical-writing",
           "targetPath": "skills/controlled-technical-writing",
           "type": "SKILL"
@@ -230,7 +230,7 @@
         }
       ],
       "sourceManifest": "source/plugins/repository-knowledge/plugin.json",
-      "version": "4.0.45"
+      "version": "4.0.46"
     },
     {
       "name": "developer-tooling",
@@ -335,10 +335,10 @@
         }
       ],
       "sourceManifest": "source/plugins/developer-tooling/plugin.json",
-      "version": "4.0.45"
+      "version": "4.0.46"
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "30d150f9d8fb14ff91ef7fa66b58130753ecd1ee",
+  "sourceSha": "ce07759ff8ae7764d92ea23db244eff69e3afc78",
   "type": "HYDRATED_MARKETPLACE"
 }
