@@ -7,6 +7,7 @@ description: "Use for requested AGENTS.md claims pinned to source evidence: decl
 
 Keep each operating fact as one sentence in one Markdown host, AGENTS.md first.
 An `AGENTS.claims` ledger beside the host pins that sentence to the source evidence that makes it true.
+Other pages cite the claim with a reference, `[text](AGENTS.claims#ID)`, instead of restating it.
 The [ledger command](scripts/knowledge_ledger.py) judges every claim against the current tree.
 Code, schemas, manifests, tests, and workflow definitions are the authorities; a valid claim does not prove the sentence is correct.
 
@@ -17,6 +18,7 @@ uv run --locked --script <skill-dir>/scripts/knowledge_ledger.py --repo . check
 ```
 
 It needs Git, and no network access or credentials after uv installs its locked dependencies.
+Only `links --external` uses the network; run it on a schedule or on request, never as a main-workflow gate.
 It does not start on musl Linux; [the ledger reference](references/claim-ledger.md#anchor-kinds) explains why.
 Each command accepts `--json`.
 
@@ -26,29 +28,31 @@ Each command accepts `--json`.
    An ordinary code task does not authorize new claims.
    A question about one fact does not authorize ledger changes.
 2. Before you change a file that claims may describe, run `impact PATH...`.
-   It lists the claims that pin, require, or are hosted by those paths, with their dependents.
-   Re-read each listed host sentence after the change.
+   It lists the claims that pin, require, host, or reference those paths, with their dependents.
+   Re-read each listed host sentence and referencing passage after the change.
 3. To declare a claim, find the fact's single owning host section.
-   Link other documents to that section instead of restating the fact.
-   Never rewrite an authored `AGENTS.md` to add claim markup; hosts carry no markup.
+   Cite the claim from other documents instead of restating the fact.
+   Never add claim markup to an authored `AGENTS.md`; a reference is an ordinary link.
    Write the ledger entry beside the host and choose the narrowest anchor
    from [the ledger reference](references/claim-ledger.md).
-4. Run `check`. Act on each claim by its state:
+   Do not link the claim's evidence from a referencing passage; `check` reports `DUPLICATE_REFERENCE`.
+4. Run `check`. Act on each claim and mention by its state:
 
    | State | Meaning | Action |
    | --- | --- | --- |
-   | `VALID` | Every edge holds. | None. |
-   | `DETACHED` | The sentence is no longer in its host section. | Update the ledger statement to match the edited sentence, or retract the claim. |
+   | `VALID` | Every edge and reviewed passage holds. | None. |
+   | `DETACHED` | The host has neither the sentence nor a reference, or a reviewed mention lost its reference. | Update the statement, restore the reference, or confirm the removal. |
    | `BROKEN` | An anchor is missing, ambiguous, unreadable, or unsupported. | Rebind the anchor or retract the claim. |
-   | `STALE` | Pinned content differs from `knowledge.lock`. | Re-read the evidence and the host sentence, then fix the sentence or confirm the claim. |
-   | `SUSPECT` | A `depends-on` claim is not valid. | Fix that root claim; `why ID` shows the chain. |
+   | `STALE` | Pinned content differs from `knowledge.lock`, or a referencing passage shows `passage changed`, `statement changed`, or `not yet reviewed`. | Re-read the evidence and the passage, then fix the text or confirm the claim. |
+   | `SUSPECT` | A `depends-on` claim, or the claim a mention cites, is not valid. | Fix that root claim; `why ID` shows the chain. |
 
-5. Run `confirm ID...` only after you re-read the pinned evidence and the host sentence in the same change.
+5. Run `confirm ID...` only after you re-read the pinned evidence, the host sentence, and each referencing passage in the same change.
    It is the only writer of `knowledge.lock`. It refuses a claim that is `DETACHED` or `BROKEN`.
+   `confirm --mention PATH ID...` records only the mentions on that page.
    Never confirm a claim only to silence a `STALE` result.
 6. Run `retract ID...` for a fact that no longer holds.
    It refuses while another claim depends on that one.
-   It removes the ledger entry and names the host sentence; delete that sentence in the same change.
+   It removes the ledger entry and names the host sentence and references; delete them in the same change.
 7. When prose changes, assess it with controlled-technical-writing.
 
 ## References
@@ -58,7 +62,7 @@ Each command accepts `--json`.
 
 ## Completion
 
-`check` exits 0 only when every claim is `VALID`, every local link and anchor resolves, and the root `AGENTS.md` links to every host.
+`check` exits 0 only when every claim and mention is `VALID`, no passage repeats evidence, every local link and anchor resolves, and the root `AGENTS.md` links to every host.
 Report each non-`VALID` claim with its state and the action taken.
 Review the `knowledge.lock` diff with the change.
 A `VALID` result establishes agreement with attested evidence versions, not the truth of the sentence.
