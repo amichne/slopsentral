@@ -4,7 +4,7 @@
   "valeVersion": "3.24.0",
   "files": {
     ".vale.ini": "6eb1ceef46053aa7e8b917609a6e007c53cc482de3f3ca3db2a9aed3614fb635",
-    "styles/Slopsentral/Chatbot.yml": "eb220b6f9591dc5aa1d14cee2caa337360c87f272b34a480037ac3c6a20e84e8",
+    "styles/Slopsentral/Chatbot.yml": "99bd6bb0e6b1664dc99a98d7ee7995fed46e1b2c2d5c163b0873ef62ffaf050b",
     "styles/Slopsentral/Diction.yml": "cf91b2fff210cabbf89343efd69eede03e8a0d653d420789d5c5eaa0c5b0ce1b",
     "styles/Slopsentral/Framing.yml": "3d587576027c23112bcdf0688fc8c6d501bd9cf8f557bebadbf881ec7484bb31",
     "styles/Slopsentral/GlossaryMarker.yml": "45348c18d721a42966fae638b55ffb03faa437a96845a6b6f7e9c247ae9d645a",

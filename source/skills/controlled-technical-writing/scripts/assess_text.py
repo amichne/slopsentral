@@ -172,9 +172,9 @@ LEVELS = {Tier.BLOCKING: "error", Tier.ADVISORY: "suggestion"}
 TIERS = {
     "Slopsentral.Diction": Tier.BLOCKING,
     "Slopsentral.Repetition": Tier.BLOCKING,
-    "Slopsentral.Chatbot": Tier.BLOCKING,
     "Slopsentral.GlossaryMarker": Tier.BLOCKING,
     "Slopsentral.Terminology": Tier.BLOCKING,
+    "Slopsentral.Chatbot": Tier.ADVISORY,
     "Slopsentral.Modals": Tier.ADVISORY,
     "Slopsentral.Vocabulary": Tier.ADVISORY,
     "Slopsentral.Framing": Tier.ADVISORY,
@@ -342,7 +342,9 @@ def assess(paths, glossary, binary):
             if isinstance(payload, Rejected):
                 return payload
             metrics = parse_metrics(payload)
-            if isinstance(metrics, Rejected):
+            # Vale's metrics skip headings and table cells, which lint still reads.
+            no_sentences = metrics == Rejected(Failure.NO_PROSE, Stage.METRICS)
+            if isinstance(metrics, Rejected) and not no_sentences:
                 return metrics
             raw_alerts = run_vale(resolved_binary,
                                   [*common, "--output=JSON", "--no-exit", str(snapshot)],
@@ -355,10 +357,14 @@ def assess(paths, glossary, binary):
             findings = parse_findings(payload, str(snapshot))
             if isinstance(findings, Rejected):
                 return findings
-            documents.append({"type": "DOCUMENT_ASSESSMENT", "path": str(path),
-                              "sourceSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                              "metrics": metrics.report(), "findings": findings,
-                              "terminology": {"type": terminology}})
+            if isinstance(metrics, Rejected) and not findings:
+                return metrics
+            document = {"type": "DOCUMENT_ASSESSMENT", "path": str(path),
+                        "sourceSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                        "findings": findings, "terminology": {"type": terminology}}
+            if not isinstance(metrics, Rejected):
+                document["metrics"] = metrics.report()
+            documents.append(document)
     return {"type": "ASSESSED" if glossary is not None else "INCOMPLETE", "schemaVersion": 2,
             "engine": {"type": "VALE", "version": VERSION, "policySha256": policy_digest},
             "glossary": ({"type": "CHECKED", "entries": (len(structured_glossary.entries) if structured_glossary is not None else len(entries)),

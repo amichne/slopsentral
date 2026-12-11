@@ -121,6 +121,17 @@ class AssessTextTest(unittest.TestCase):
             code, result, _ = self.run_assessment("Use the tool.\n\n" + marker + "\n\nUtilize the tool.\n")
             self.assertEqual((code, result.get("failure", {}).get("type")), (2, "POLICY_OVERRIDE"))
 
+    def test_headings_and_tables_without_sentences_are_still_linted(self):
+        for text in ("# Utilize the cache\n", "| Step |\n| --- |\n| Utilize the cache. |\n"):
+            with self.subTest(text=text):
+                code, report, _ = self.run_assessment(text)
+                self.assertEqual(code, 1, report)
+                document = report["documents"][0]
+                self.assertNotIn("metrics", document)
+                self.assertEqual([f["rule"] for f in document["findings"]], ["Slopsentral.Diction"])
+        code, report, _ = self.run_assessment("# Use the cache\n")
+        self.assertEqual((code, report["failure"]["type"]), (2, "NO_PROSE"))
+
     def test_spelling_and_term_casing_are_not_findings(self):
         # Code tokens and terms of art were every baseline spelling and casing hit.
         code, report, _ = self.run_assessment("Keep the fruntmattter. See apple/pkl-go and gradle.\n")

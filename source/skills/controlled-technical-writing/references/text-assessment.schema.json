@@ -402,7 +402,6 @@
         "type",
         "path",
         "sourceSha256",
-        "metrics",
         "findings"
       ],
       "properties": {
@@ -427,7 +426,8 @@
           "$ref": "#/$defs/digest"
         },
         "metrics": {
-          "$ref": "#/$defs/metrics"
+          "$ref": "#/$defs/metrics",
+          "description": "Absent when Vale's metrics see no sentence, such as a document of only headings or tables."
         },
         "findings": {
           "type": "array",

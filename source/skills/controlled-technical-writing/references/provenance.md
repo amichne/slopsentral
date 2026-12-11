@@ -64,8 +64,8 @@ Long sentences, document-type styles, and commit-message styles were removed:
 no authored path selected a document type, and no workflow linted commit messages.
 
 The current policy reports 0 findings in the same files. Two held-out corpora
-measured the kept rules. The first held 226 pull request bodies, 300 commit
-bodies, and 20,783 Markdown lines that history removed (47,001 lines). The second held the
+measured the kept rules. The first held 226 pull request bodies, the 247
+non-empty bodies of the last 300 commits, and 20,783 Markdown lines that history removed (47,001 lines). The second held the
 760 package README files under `node_modules` (138,282 lines), which the
 pattern rules' token lists were partly tuned on.
 
@@ -74,7 +74,11 @@ pattern rules' token lists were partly tuned on.
   words and 2 were deliberate (`please please`, `much much`).
 - `Slopsentral.Diction`: 25 of 25 sampled README hits took the named edit
   unchanged. Its one hit in the first corpus quoted the word `utilize`; a code span avoids it.
-- `Slopsentral.Chatbot` had no hit in either corpus, and `Slopsentral.GlossaryMarker` had none outside code.
+- `Slopsentral.Chatbot` had no hit in either corpus. It is ADVISORY, because deleting
+  a phrase such as `let me know if` leaves a sentence to rewrite.
+  `Slopsentral.GlossaryMarker` had no hit outside code; its edit is exact, so it stays BLOCKING.
+- `Slopsentral.Framing` had one hit, worth no edit, and `Slopsentral.Trailing` had none.
+  Both stay ADVISORY on the evidence of the Factory passages above.
 - `Slopsentral.Modals`: 8 of 10 sampled README hits were actionable.
 
 The removed-line corpus loses code fences. Its six other BLOCKING hits fell on

@@ -1,6 +1,6 @@
 extends: existence
 message: "Delete '%s'. A document does not address a chat partner."
-level: error
+level: suggestion
 ignorecase: true
 # 'feel free to' is excluded: 8 of 150 human READMEs use it to invite issues.
 tokens:

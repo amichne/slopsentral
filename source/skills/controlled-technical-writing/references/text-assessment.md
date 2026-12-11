@@ -20,7 +20,8 @@ The fixed policy reports:
   `fleschKincaidGrade` (`0.39 * words / sentences + 11.8 * estimatedSyllables / words - 15.59`).
   Counts come from the pinned Vale parser; the wrapper independently checks
   the arithmetic against the reported value, within its two-decimal precision.
-  No metric produces a finding or changes the exit status.
+  No metric produces a finding or changes the exit status. A document with only
+  headings or tables has no sentence to measure, so it omits `metrics` and is still linted.
 
 ## Run
 
@@ -59,7 +60,7 @@ The canonical output contract is [text-assessment.schema.json](text-assessment.s
   checked terminology; the report retains useful evidence.
 - `REJECTED`: a finite failure identifies the stage. Missing/wrong Vale,
   resource drift, invalid input/glossary, inline overrides, failed processes,
-  malformed engine output, and no measurable prose cannot produce success.
+  malformed engine output, and a document with no sentence and no finding cannot produce success.
 
 Exit 0 means an assessed artifact has no BLOCKING finding; ADVISORY findings
 can remain. Exit 1 means a BLOCKING finding remains. Exit 2 means rejection or

@@ -179,7 +179,7 @@ def test_archive_mismatch_has_no_install_effect(tmp_path: Path, archive_path: Pa
     [
         ("Utilize the cache.\n", "Slopsentral.Diction", 1),
         ("Run the the check.\n", "Slopsentral.Repetition", 1),
-        ("The check passed. I hope this helps.\n", "Slopsentral.Chatbot", 1),
+        ("The check passed. I hope this helps.\n", "Slopsentral.Chatbot", 0),
         ("Send the \u00a7REQUEST\u00a7.\n", "Slopsentral.GlossaryMarker", 1),
         ("You should run the check.\n", "Slopsentral.Modals", 0),
         ("The tool integrates seamlessly.\n", "Slopsentral.Vocabulary", 0),
@@ -192,7 +192,7 @@ def test_each_tier_reaches_the_real_cli(
     assert lint(installed, "docs/guide.md", text) == (code, {expected})
 
 
-@pytest.mark.parametrize("path", ["docs/tutorials/start.md", "COMMIT_EDITMSG", "notes.rst"])
+@pytest.mark.parametrize("path", ["docs/tutorials/start.md", "docs/how-to/start.md"])
 def test_no_path_selects_a_second_rule_set(installed: installer.Installed, path: str) -> None:
     assert lint(installed, path, "# Start\n\nThe server has features.\n") == (0, set())
 

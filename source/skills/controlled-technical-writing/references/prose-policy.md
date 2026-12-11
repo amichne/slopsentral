@@ -20,9 +20,9 @@ ADVISORY finding only when the edit keeps every fact.
 | --- | --- | --- | --- |
 | `Slopsentral.Diction` | BLOCKING | `utilize`, `in order to`, `prior to`, and other wordy forms with one plain equivalent | Use the named replacement. |
 | `Slopsentral.Repetition` | BLOCKING | A word typed twice, such as `the the` | Delete the repeated word. |
-| `Slopsentral.Chatbot` | BLOCKING | Chat residue, such as `I hope this helps` | Delete the phrase. |
 | `Slopsentral.GlossaryMarker` | BLOCKING | A `§TERM§` marker outside the glossary | Delete the markers. |
 | `Slopsentral.Terminology` | BLOCKING | A glossary `REPLACE` form | Use the canonical term. |
+| `Slopsentral.Chatbot` | ADVISORY | Chat residue, such as `I hope this helps` | Delete the phrase and repair its sentence. |
 | `Slopsentral.Modals` | ADVISORY | A hedged instruction, such as `you should` | Give the instruction directly or state the condition. |
 | `Slopsentral.Vocabulary` | ADVISORY | A stock phrase, such as `seamless` | Replace it with the fact it stands for, or delete it. |
 | `Slopsentral.Framing` | ADVISORY | Negative parallelism, such as `not just X, it's Y` | State what the subject does. |
