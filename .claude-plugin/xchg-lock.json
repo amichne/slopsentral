@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "829807809522d80a14a4b7288813fb81af72369f",
-    "generatedAt": "2026-12-11T09:09:41-05:00"
+    "sourceDigest": "555d9cd052992765a5a612285a0faf465f8fb12d",
+    "generatedAt": "2026-12-11T09:29:42-05:00"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
         ".claude-plugin/plugin.json": "sha256:297dff8219dca11fcc350b89257dcbf95630a3254f17bdcfc09aafde722f22c8",
         "hooks/agent-conduct-context.hooks.json": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
-        "hooks/generated-edit-guard.py": "sha256:fae93eea69610deca99669c47e500764f7e8e7c5e855fdc214f388aa6618653f",
+        "hooks/generated-edit-guard.py": "sha256:a883a1128e9fd9e2f3168c60c55c3b51411608069fb2e82bf07d8b84d173e94a",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/hooks.json": "sha256:bc0c305e3a5cda16430c87d7818f673e75156cea7f8c7a793184a0c3a5dd6038",
         "hooks/inject-instruction-context.py": "sha256:adeae88e4b618475d7be945aee9128fd82dbe595eb9af8dff9486f0f10102d95",
