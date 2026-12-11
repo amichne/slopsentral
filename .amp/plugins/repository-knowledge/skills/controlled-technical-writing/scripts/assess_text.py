@@ -66,7 +66,7 @@ class Rejected:
     stage: Stage
 
     def report(self):
-        return {"type": "REJECTED", "schemaVersion": 1,
+        return {"type": "REJECTED", "schemaVersion": 2,
                 "failure": {"type": self.failure.value, "stage": self.stage.value}}
 
 
@@ -160,28 +160,29 @@ def glossary_rules(entries):
             "swap: " + json.dumps(swaps, ensure_ascii=True) + "\n")
 
 
-CATEGORIES = {"Slopsentral.LongSentence": "STRUCTURE",
-              "Slopsentral.Diction": "DICTION", "Slopsentral.Claims": "DICTION",
-              "Slopsentral.Terminology": "TERMINOLOGY",
-              "Slopsentral.TerminologyReview": "TERMINOLOGY",
-              "Slopsentral.GlossaryMarker": "TERMINOLOGY"}
+class Tier(Enum):
+    """BLOCKING fails a changed line in CI. ADVISORY is shown only to the author."""
+
+    BLOCKING = "BLOCKING"
+    ADVISORY = "ADVISORY"
 
 
-CATEGORIES.update(dict.fromkeys((
-    "Slopsentral.Modals", "Slopsentral.Contractions", "Vale.Terms", "Vale.Avoid",
-    "Vale.Spelling", "Vale.Repetition", "Slopsentral.Repetition",
-    "Slopsentral.Vocabulary", "Slopsentral.Chatbot",
-), "DICTION"))
-CATEGORIES.update(dict.fromkeys((
-    "Slopsentral.ProcedureLength", "Slopsentral.Framing", "Slopsentral.Trailing",
-    "Tutorial.Expectations", "Tutorial.Explanation", "Tutorial.Opening",
-    "Tutorial.Options", "Tutorial.Steps", "Tutorial.We",
-    "HowTo.Explanation", "HowTo.Imperative", "HowTo.Opening",
-    "HowTo.Reference", "HowTo.Steps", "HowTo.Teaching",
-    "HowTo.Title", "Explanation.Instruction", "Explanation.Reference",
-    "Explanation.Why", "Reference.Examples", "Reference.Instruction",
-    "Reference.Opinion", "Reference.Walkthrough",
-), "STRUCTURE"))
+# The one rule-to-tier table. Each tier has exactly one Vale level, and no rule uses `warning`.
+LEVELS = {Tier.BLOCKING: "error", Tier.ADVISORY: "suggestion"}
+TIERS = {
+    "Slopsentral.Diction": Tier.BLOCKING,
+    "Slopsentral.Repetition": Tier.BLOCKING,
+    "Slopsentral.GlossaryMarker": Tier.BLOCKING,
+    "Slopsentral.Terminology": Tier.BLOCKING,
+    "Slopsentral.Chatbot": Tier.ADVISORY,
+    "Slopsentral.Modals": Tier.ADVISORY,
+    "Slopsentral.Vocabulary": Tier.ADVISORY,
+    "Slopsentral.Framing": Tier.ADVISORY,
+    "Slopsentral.Trailing": Tier.ADVISORY,
+    "Slopsentral.TerminologyReview": Tier.ADVISORY,
+}
+# Generated from the glossary for each run; every other rule is a bundled file.
+GENERATED_RULES = frozenset({"Slopsentral.Terminology", "Slopsentral.TerminologyReview"})
 
 
 COMMENT_START = re.compile(r"<!--|<!|\{\s*/\*")
@@ -238,19 +239,19 @@ def parse_findings(payload, expected_path):
         if not isinstance(alert, dict):
             return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
         rule, line, span = alert.get("Check"), alert.get("Line"), alert.get("Span")
-        if not isinstance(rule, str) or rule not in CATEGORIES or type(line) is not int or line < 1:
+        if not isinstance(rule, str) or rule not in TIERS or type(line) is not int or line < 1:
             return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
         if (not isinstance(span, list) or len(span) != 2 or
                 any(type(value) is not int or value < 1 for value in span) or span[1] < span[0]):
             return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
-        if alert.get("Severity") not in ("suggestion", "warning", "error"):
-            return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
+        tier = TIERS[rule]
+        if alert.get("Severity") != LEVELS[tier]:
+            return Rejected(Failure.POLICY_DRIFT, Stage.LINT)
         message = alert.get("Message")
         if not isinstance(message, str) or not message or len(message) > 2000:
             return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
-        findings.append({"type": "FINDING", "category": CATEGORIES[rule], "rule": rule,
-                         "severity": alert["Severity"], "line": line, "span": span,
-                         "message": message})
+        findings.append({"type": "FINDING", "tier": tier.value, "rule": rule,
+                         "line": line, "span": span, "message": message})
     return sorted(findings, key=lambda item: (item["line"], item["span"], item["rule"]))
 
 
@@ -341,7 +342,9 @@ def assess(paths, glossary, binary):
             if isinstance(payload, Rejected):
                 return payload
             metrics = parse_metrics(payload)
-            if isinstance(metrics, Rejected):
+            # Vale's metrics skip headings and table cells, which lint still reads.
+            no_sentences = metrics == Rejected(Failure.NO_PROSE, Stage.METRICS)
+            if isinstance(metrics, Rejected) and not no_sentences:
                 return metrics
             raw_alerts = run_vale(resolved_binary,
                                   [*common, "--output=JSON", "--no-exit", str(snapshot)],
@@ -354,11 +357,15 @@ def assess(paths, glossary, binary):
             findings = parse_findings(payload, str(snapshot))
             if isinstance(findings, Rejected):
                 return findings
-            documents.append({"type": "DOCUMENT_ASSESSMENT", "path": str(path),
-                              "sourceSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                              "metrics": metrics.report(), "findings": findings,
-                              "terminology": {"type": terminology}})
-    return {"type": "ASSESSED" if glossary is not None else "INCOMPLETE", "schemaVersion": 1,
+            if isinstance(metrics, Rejected) and not findings:
+                return metrics
+            document = {"type": "DOCUMENT_ASSESSMENT", "path": str(path),
+                        "sourceSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                        "findings": findings, "terminology": {"type": terminology}}
+            if not isinstance(metrics, Rejected):
+                document["metrics"] = metrics.report()
+            documents.append(document)
+    return {"type": "ASSESSED" if glossary is not None else "INCOMPLETE", "schemaVersion": 2,
             "engine": {"type": "VALE", "version": VERSION, "policySha256": policy_digest},
             "glossary": ({"type": "CHECKED", "entries": (len(structured_glossary.entries) if structured_glossary is not None else len(entries)),
                           "sourceSha256": glossary_digest} if glossary is not None
@@ -381,7 +388,9 @@ def main():
     else:
         report = result
         code = (2 if result["type"] == "INCOMPLETE" else
-                1 if any(document["findings"] for document in result["documents"]) else 0)
+                1 if any(finding["tier"] == Tier.BLOCKING.value
+                         for document in result["documents"]
+                         for finding in document["findings"]) else 0)
     print(json.dumps(report, ensure_ascii=True, sort_keys=True, indent=2, allow_nan=False))
     return code
 

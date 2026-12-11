@@ -214,13 +214,8 @@ def load_bundle(root: Path) -> _VerifiedBundle | Failure:
             ):
                 return Failure(FailureCode.INVALID_BUNDLE)
             repositories.append(repository)
-        if sorted(repositories) != [
-            "jdkato/commits",
-            "jdkato/diataxis",
-            "vale-cli/Google",
-            "vale-cli/Std",
-            "vale-cli/readability",
-        ]:
+        # Every bundled rule is local work, so the lock names no upstream style.
+        if repositories:
             return Failure(FailureCode.INVALID_BUNDLE)
         entries: object = lock["files"]
         if not _is_mapping(entries) or ".vale.ini" not in entries:
@@ -338,7 +333,7 @@ def install(
             _ = executable.write_bytes(archive.binary)
             executable.chmod(0o755)
             license_file = stage / "licenses/vale/LICENSE"
-            license_file.parent.mkdir()
+            license_file.parent.mkdir(parents=True)
             _ = license_file.write_bytes(archive.license)
             version = subprocess.run(
                 [str(executable), "--version"],
@@ -350,8 +345,8 @@ def install(
             if version.returncode != 0 or version.stdout.strip() != f"vale version {VERSION}":
                 return Failure(FailureCode.VERSION_MISMATCH)
             for text, expected_exit in (
-                ("feat: add local prose rules\n\nThe rules stay on disk.\n", 0),
-                ("feat: add local prose rules.\n", 1),
+                ("Use the cache.\n", 0),
+                ("Utilize the cache.\n", 1),
             ):
                 smoke = subprocess.run(
                     [
@@ -359,7 +354,7 @@ def install(
                         "--no-global",
                         f"--config={stage / '.vale.ini'}",
                         "--output=JSON",
-                        "--path=COMMIT_EDITMSG",
+                        "--ext=.md",
                     ],
                     input=text,
                     capture_output=True,
@@ -379,10 +374,10 @@ def install(
                     if findings:
                         return Failure(FailureCode.SMOKE_FAILED)
                 else:
-                    alerts = findings.get("COMMIT_EDITMSG")
+                    alerts = findings.get("stdin.md")
                     if not _is_list(alerts) or not any(
                         _is_mapping(alert)
-                        and alert.get("Check") == "Slopsentral.CommitPeriod"
+                        and alert.get("Check") == "Slopsentral.Diction"
                         and alert.get("Severity") == "error"
                         for alert in alerts
                     ):
