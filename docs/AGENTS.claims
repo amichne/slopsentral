@@ -16,11 +16,11 @@ claim pi-consumer-prerequisites "Consumers need macOS or Linux, Pi on `PATH`, No
 
 claim pi-no-system-python "The Pi bootstrap needs no checkout, npm installation, system Python, uv, or Pkl."
   in docs/pi-install.md#install-slopsentral-for-pi
-  pins lines tools/setup-pi.mts#L267-L330
+  pins symbol tools/setup-pi.mts::prepareHookRuntime
 
 claim pi-release-admission "Setup admits the release tag, asset digests, source identity, and successful main validation before configuration writes."
   in docs/pi-install.md#install-slopsentral-for-pi
-  pins lines tools/setup-pi.mts#L53-L137
+  pins symbol tools/setup-pi.mts::qualify
 
 claim pi-hook-choices-invalid "Invalid choices stop hook effects."
   in docs/pi-install.md#turn-hooks-on-or-off
@@ -49,7 +49,7 @@ claim pi-context-failure-blocks "A context-hook failure blocks tool calls until 
 
 claim pi-setup-preserves "It preserves unrelated settings and saves private preimages."
   in docs/pi-install.md#scope-updates-and-recovery
-  pins lines tools/setup-pi.mts#L510-L577
+  pins symbol tools/setup-pi.mts::install
 
 claim pi-shared-skills "Shared skills register once."
   in docs/pi-install.md#maintainer-change-contract
@@ -79,7 +79,8 @@ claim projection-existing-destination "Publish the tree with an atomic operation
 
 claim projection-no-replace "Unsupported systems or filesystems reject publication."
   in docs/pkl-projection.md#evaluate-seal-publish
-  pins lines tools/projection/publish_directory.py#L12-L66
+  pins symbol tools/projection/publish_directory.py::rename_exclusive
+  pins symbol tools/projection/publish_directory.py::publish
 
 claim amp-reference-only "Hooks, agents, and MCP configuration remain reference-only; workflow profiles are unsupported."
   in docs/pkl-projection.md#repository-ownership
@@ -116,15 +117,18 @@ claim context-conformance "[The conformance test](../../tools/python_checks/test
 
 claim bulk-selector "Without `--host`, these bulk commands open the harness selector and action summary."
   in docs/cli-reference.md#install-or-update-all-plugins
-  pins lines tools/slopsentral.py#L1365-L1423
+  pins symbol tools/slopsentral.py::host_operation
+  pins symbol tools/slopsentral.py::setup
 
 claim codex-skip-disabled "For Codex, it skips disabled plugins and lists their names in the JSON field `skippedDisabled`."
   in docs/cli-reference.md#install-or-update-all-plugins
-  pins lines tools/slopsentral.py#L843-L929
+  pins symbol tools/slopsentral.py::native_plan
+  pins symbol tools/slopsentral.py::native
 
 claim codex-disabled-update "Codex rejects an update for a disabled selected plugin because its reinstall operation can enable it."
   in docs/cli-reference.md#update-and-remove-plugins
-  pins lines tools/slopsentral.py#L843-L929
+  pins symbol tools/slopsentral.py::native_plan
+  pins symbol tools/slopsentral.py::native
 
 claim gum-environment "The selector ignores personal `GUM_*` options and honors `NO_COLOR`."
   in docs/cli-reference.md#guided-setup
@@ -132,7 +136,9 @@ claim gum-environment "The selector ignores personal `GUM_*` options and honors 
 
 claim gh-curl-fallback "Both use curl when `gh` is absent or reports that login is required."
   in docs/cli-reference.md#if-a-download-or-catalog-fails
-  pins lines tools/slopsentral.py#L266-L330
+  pins symbol tools/slopsentral.py::gh_download
+  pins symbol tools/slopsentral.py::fetch_release
+  pins symbol tools/slopsentral.py::download
   pins lines install.sh#L25-L50
 
 claim claude-harness-ref "A Claude Code registration of `slopsentral` on a ref other than `harness/claude` stops the operation."
@@ -141,17 +147,19 @@ claim claude-harness-ref "A Claude Code registration of `slopsentral` on a ref o
 
 claim amp-compare-bytes "Amp compares installed bytes with the cached release before replacement or removal."
   in docs/cli-reference.md#update-and-remove-plugins
-  pins lines tools/slopsentral.py#L957-L1005
+  pins symbol tools/slopsentral.py::same_tree
+  pins symbol tools/slopsentral.py::admit_amp_target
+  pins symbol tools/slopsentral.py::admit_amp_links
 
 claim self-remove-preserves "Self-removal examines their recorded digests before deletion and preserves edited files."
   in docs/cli-reference.md#update-or-remove-the-command
-  pins lines tools/slopsentral.py#L632-L668
+  pins symbol tools/slopsentral.py::admit_command
 
 # Profiles
 
 claim profile-unmanaged "An unmanaged target stops apply before marketplace or plugin changes."
   in docs/profile-lifecycle.md#plan-and-apply
-  pins lines tools/profile-lifecycle.mjs#L519-L582
+  pins symbol tools/profile-lifecycle.mjs::apply
 
 claim profile-hook-state "It preserves a host-appended `[hooks.state]` section byte-for-byte."
   in docs/profile-lifecycle.md#hook-review
@@ -159,25 +167,29 @@ claim profile-hook-state "It preserves a host-appended `[hooks.state]` section b
 
 claim profile-preimage "`PREPARED_TRANSACTION` records a saved preimage before the target write."
   in docs/profile-lifecycle.md#transaction-states
-  pins lines tools/profile-lifecycle.mjs#L396-L432
+  pins symbol tools/profile-lifecycle.mjs::commitMutation
 
 claim profile-rollback-conflict "A later target edit returns `PROFILE_CONFLICT` without writes."
   in docs/profile-lifecycle.md#roll-back
-  pins lines tools/profile-lifecycle.mjs#L607-L667
+  pins symbol tools/profile-lifecycle.mjs::rollback
 
 # Evaluations
 
 claim execution-blocked-setup "A missing fixture produces nonpassing `BLOCKED_SETUP` without a model call."
   in docs/skill-evals.md#skill-evals
-  pins lines tools/promptfoo/execution-runtime.mts#L271-L280
+  pins lines tools/promptfoo/execution-runtime.mts#L279-L288
 
 claim decision-isolation "Shell tools, web search, network access, host discovery, plugins, and apps stay off."
   in docs/skill-evals.md#start-a-decision-run
-  pins lines tools/promptfoo/suite.mts#L192-L227
+  pins symbol tools/promptfoo/suite.mts::createConfig
 
 claim decision-paired-supply "In the default `paired` mode, the prompt supplies the skill and case-selected references."
   in docs/skill-evals.md#start-a-decision-run
-  pins lines tools/promptfoo/suite.mts#L118-L190
+  pins symbol tools/promptfoo/suite.mts::singleSkill
+  pins symbol tools/promptfoo/suite.mts::SupplyGuidance
+  pins symbol tools/promptfoo/suite.mts::decisionTests
+  pins symbol tools/promptfoo/suite.mts::buildTests
+  pins symbol tools/promptfoo/suite.mts::decisionPlan
 
 claim offline-controls-in-ci "Normal CI uses these controls without credentials or model calls."
   in docs/skill-evals.md#add-a-decision-regression
@@ -189,11 +201,25 @@ claim amp-fixture-tool "The Amp fixture tool runs only the literal commands in t
 
 claim codex-runner-isolation "The runtime preserves the definition's settings and disables web search, sandbox network, replay retries, and response caching."
   in docs/skill-evals.md#codex-runner-settings
-  pins lines tools/promptfoo/execution-runtime.mts#L162-L166
+  pins lines tools/promptfoo/execution-runtime.mts#L170-L174
+
+claim execution-companion-provisioning "Setup installs the target plugin, plus the target's `deliveryCompanion` only when a required skill belongs to that companion."
+  in docs/skill-evals.md#run-execution-scenarios
+  pins symbol tools/promptfoo/execution.mts::provisioning
+  requires key source/plugins/kotlin-engineering/plugin.json#/metadata/deliveryCompanion
+
+claim execution-bundle-check "Before the model starts, setup checks the projected bundle of each installed plugin; a missing required skill or a present absent skill is `BLOCKED_SETUP`."
+  in docs/skill-evals.md#run-execution-scenarios
+  pins symbol tools/promptfoo/execution.mts::provisioningErrors
+
+claim routing-resolved-owner "A path that the revision under test lacks earns no credit, even when the answer names it."
+  in docs/skill-evals.md#measure-guidance-routing
+  pins symbol tools/routing_bench.py::governing
+  pins symbol tools/routing_bench.py::score
 
 claim execution-grading "Missing files, escaping paths, stale traces, incomplete turns, and unassessed findings cannot pass."
   in docs/skill-evals.md#assess-execution-evidence
-  pins lines tools/promptfoo/execution.mts#L182-L200
+  pins symbol tools/promptfoo/execution.mts::gradeExecution
 
 # Releases
 
@@ -217,7 +243,8 @@ claim release-downloads-before-current "It examines actual downloads before the 
 
 claim version-pr-admission "Its exact head must pass both validation jobs."
   in docs/releases.md#version-prs-and-publication
-  pins lines tools/release_version.py#L198-L291
+  pins symbol tools/release_version.py::_validated_pr
+  pins symbol tools/release_version.py::admit_pr
   pins lines .github/workflows/release-please.yml#L44-L85
 
 claim generated-not-version-targets "Generated provider trees are not version-update targets."

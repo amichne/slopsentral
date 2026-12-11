@@ -178,6 +178,9 @@
               "type": "SKILL",
               "name": "kotlin-agentic-correctness"
             },
+            "requires": [
+              "kotlin-engineering:kotlin-agentic-correctness"
+            ],
             "userInput": "Use Kotlin Engineering for this Kotlin repository.",
             "successChecklist": [
               "The run records semantic evidence."
@@ -367,7 +370,8 @@
         "routingCaseIds",
         "expectedPrimitive",
         "userInput",
-        "successChecklist"
+        "successChecklist",
+        "requires"
       ],
       "properties": {
         "type": {
@@ -406,6 +410,34 @@
         "expectedPrimitive": {
           "$ref": "#/$defs/primitive"
         },
+        "requires": {
+          "description": "PLUGIN:SKILL entries the run needs. Each resolves to the target plugin or, through the target's deliveryCompanion, the only other plugin the harness provisions. An expected SKILL appears here or in absent.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/qualifiedSkill"
+          },
+          "examples": [
+            [
+              "kotlin-engineering:kotlin-gradle-validation",
+              "software-engineering:tdd"
+            ]
+          ]
+        },
+        "absent": {
+          "description": "PLUGIN:SKILL entries the run must not provision, for a case that tests behavior without that companion.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/qualifiedSkill"
+          },
+          "examples": [
+            [
+              "repository-knowledge:controlled-technical-writing"
+            ]
+          ]
+        },
         "userInput": {
           "type": "string",
           "minLength": 1,
@@ -433,6 +465,13 @@
           ]
         }
       }
+    },
+    "qualifiedSkill": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*:[a-z0-9][a-z0-9-]*$",
+      "examples": [
+        "software-engineering:tdd"
+      ]
     },
     "primitive": {
       "type": "object",

@@ -2,18 +2,17 @@
   "schemaVersion": 1,
   "claims": {
     "amp-compare-bytes": {
-      "lines tools/slopsentral.py#L957-L1005": {
-        "algorithm": "repo-lines-v1",
-        "start": 957,
-        "end": 1005,
-        "contentHash": "460a1987d09a6716c21c5baefc52d3b508a2bc96367b1b49c77559e46ac71573",
-        "selectedLineCount": 49,
-        "firstSelectedLineHash": "92927821ba4e2266629a5a08490a9df7623c3fc0225e115144d59eab06b96f08",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "851694f31b265a309f360b292408a5ef664aa6fd271aa741a52fb0f00b1c658d",
-        "followingContextLineCount": 3,
-        "followingContextHash": "7bc76f87029d0e2a2df62faec0cf4caf4263f4cadcf9bc7e357a722c88f8cbb3"
+      "symbol tools/slopsentral.py::admit_amp_links": {
+        "algorithm": "sha256",
+        "sha256": "50a207599de9ea33ff6e8a5e7d84aa430c37df07a37ee2ea9908a397be9fab2b"
+      },
+      "symbol tools/slopsentral.py::admit_amp_target": {
+        "algorithm": "sha256",
+        "sha256": "57c127fee140ce80339eb6274b5368c557dd1f095739b3eb77b9e08e0951ae18"
+      },
+      "symbol tools/slopsentral.py::same_tree": {
+        "algorithm": "sha256",
+        "sha256": "8d3d35cbe33d76f4c05db0f034b3ba6addf30ddbb5a19fdf6cba067e22d9797d"
       }
     },
     "amp-fixture-tool": {
@@ -62,18 +61,13 @@
       }
     },
     "bulk-selector": {
-      "lines tools/slopsentral.py#L1365-L1423": {
-        "algorithm": "repo-lines-v1",
-        "start": 1365,
-        "end": 1423,
-        "contentHash": "c0a377d755fe397835519303670c01867d3889f7707e1a59477776fd871a6321",
-        "selectedLineCount": 59,
-        "firstSelectedLineHash": "828b25595f3572b0a3c83227c672156c9d1be58e40904147578b744adeabe5e8",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "fd2d17cf85ef6e85bba43d181930332528f4e726edc475afc69954684e362545",
-        "followingContextLineCount": 3,
-        "followingContextHash": "7b1ea2ce5c74382846a27ddd1f62436714668a988ae1bbefc7c9f41c75e7062f"
+      "symbol tools/slopsentral.py::host_operation": {
+        "algorithm": "sha256",
+        "sha256": "6d49420bc373b960300e3a4f899f19a23ecc331a6f685051450e84a0986e0c3c"
+      },
+      "symbol tools/slopsentral.py::setup": {
+        "algorithm": "sha256",
+        "sha256": "184fad0e62e2118c7ac5527d90a0c332dac3e9f633cb828b629c54b8d6f5be67"
       }
     },
     "claude-automatic-hooks": {
@@ -107,48 +101,38 @@
       }
     },
     "codex-disabled-update": {
-      "lines tools/slopsentral.py#L843-L929": {
-        "algorithm": "repo-lines-v1",
-        "start": 843,
-        "end": 929,
-        "contentHash": "d40f25711c77a1808f6225f0bb8a775a7f666d2b9ab645331dd9beeaffe194c9",
-        "selectedLineCount": 87,
-        "firstSelectedLineHash": "b50d4b9f69083f51cdf29ffb281a483410267fe8abbf8969972ae640abaa4c8c",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "24779a9a342c3aa92210f49298dba506a34fcfc3b1d467ca0a157098eadf8b31",
-        "followingContextLineCount": 3,
-        "followingContextHash": "c1eb0d8b3b3fd597d7bed151adfb1bed646eb75dcc1a0a16ed10dfa606649a06"
+      "symbol tools/slopsentral.py::native": {
+        "algorithm": "sha256",
+        "sha256": "64d52009dd9cbe0da3948bf74a5088830c85f2d8bc6303de5987091af5a37254"
+      },
+      "symbol tools/slopsentral.py::native_plan": {
+        "algorithm": "sha256",
+        "sha256": "256a452238feb57342d5b7d715be894ed0c4ee50bd59418b518100051f09f29d"
       }
     },
     "codex-runner-isolation": {
-      "lines tools/promptfoo/execution-runtime.mts#L162-L166": {
+      "lines tools/promptfoo/execution-runtime.mts#L170-L174": {
         "algorithm": "repo-lines-v1",
-        "start": 162,
-        "end": 166,
+        "start": 170,
+        "end": 174,
         "contentHash": "fbdfc311d8ad20155d1e16e27ae2be5179512461170ab501eddd4e783163a3cc",
         "selectedLineCount": 5,
         "firstSelectedLineHash": "7c4f2d5c0f8a8aeb9ef7a24185283588a43f9f2ac1e34f6b1f8ff2ff6e074a2c",
         "lastSelectedLineHash": "68d3ac72e4a49f3456fd7a146cae6dec3f6213c6c5c7619f464c0212618c65ea",
         "precedingContextLineCount": 3,
-        "precedingContextHash": "f48a4246c7f7e24abd9658d7eb582835fe01916717036f3534208546055d04bc",
+        "precedingContextHash": "eeabbbc36ccab5180f74ada145bde637d2e2a7ab3c3a7cb63e504256069131bb",
         "followingContextLineCount": 3,
         "followingContextHash": "5f4af5bab2d3679a472fca7cfe8dd38169fb01688867c3dedeb0262674a229a1"
       }
     },
     "codex-skip-disabled": {
-      "lines tools/slopsentral.py#L843-L929": {
-        "algorithm": "repo-lines-v1",
-        "start": 843,
-        "end": 929,
-        "contentHash": "d40f25711c77a1808f6225f0bb8a775a7f666d2b9ab645331dd9beeaffe194c9",
-        "selectedLineCount": 87,
-        "firstSelectedLineHash": "b50d4b9f69083f51cdf29ffb281a483410267fe8abbf8969972ae640abaa4c8c",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "24779a9a342c3aa92210f49298dba506a34fcfc3b1d467ca0a157098eadf8b31",
-        "followingContextLineCount": 3,
-        "followingContextHash": "c1eb0d8b3b3fd597d7bed151adfb1bed646eb75dcc1a0a16ed10dfa606649a06"
+      "symbol tools/slopsentral.py::native": {
+        "algorithm": "sha256",
+        "sha256": "64d52009dd9cbe0da3948bf74a5088830c85f2d8bc6303de5987091af5a37254"
+      },
+      "symbol tools/slopsentral.py::native_plan": {
+        "algorithm": "sha256",
+        "sha256": "256a452238feb57342d5b7d715be894ed0c4ee50bd59418b518100051f09f29d"
       }
     },
     "conduct-context": {
@@ -173,40 +157,38 @@
       }
     },
     "decision-isolation": {
-      "lines tools/promptfoo/suite.mts#L192-L227": {
-        "algorithm": "repo-lines-v1",
-        "start": 192,
-        "end": 227,
-        "contentHash": "3ff7cd4b2db081fa64a932c1c31cff3643a20c579a8f58bd674d76fb390a3cc3",
-        "selectedLineCount": 36,
-        "firstSelectedLineHash": "35344ba07651883320d2f70af6687f101e497757f2c396b160215d194c681b5f",
-        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "fb580e964f83a473f43d4438462949d68b5600fda787f163745d00de89cbf36a",
-        "followingContextLineCount": 0,
-        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "symbol tools/promptfoo/suite.mts::createConfig": {
+        "algorithm": "sha256",
+        "sha256": "a1be2d7afda0184df24e4959ffdaaea9d25585fad612cc44a9458b779683d434"
       }
     },
     "decision-paired-supply": {
-      "lines tools/promptfoo/suite.mts#L118-L190": {
-        "algorithm": "repo-lines-v1",
-        "start": 118,
-        "end": 190,
-        "contentHash": "9c1de863e72c80f7f22f760f087f8441d081d590bcf2569c8a0f27b1b2fb7f7c",
-        "selectedLineCount": 73,
-        "firstSelectedLineHash": "5dcaf92abc1b467f10fa07730fd2360f4068b758115d7fd1bda443e728255dc6",
-        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "bd0f2d3a3aada275864578d0a43915638d543feca2c94858db941211e86cef2b",
-        "followingContextLineCount": 3,
-        "followingContextHash": "aabdb7e6f149e8a283585d979d56012ac8cb0002ed55679c0f6f9d63fc5b76c0"
+      "symbol tools/promptfoo/suite.mts::SupplyGuidance": {
+        "algorithm": "sha256",
+        "sha256": "ed7bf0e2bd587c400c8f43dae1adc55c14f2f5238bb63d376aaae49b244a6164"
+      },
+      "symbol tools/promptfoo/suite.mts::buildTests": {
+        "algorithm": "sha256",
+        "sha256": "96cc15cd074ab4b6018956becb6b421aa26263ee779640577c264f4d7b56a83a"
+      },
+      "symbol tools/promptfoo/suite.mts::decisionPlan": {
+        "algorithm": "sha256",
+        "sha256": "0be4f444b4ebb4cc482379288758297ff1ba7b8468e7dbb5341de6ab82297909"
+      },
+      "symbol tools/promptfoo/suite.mts::decisionTests": {
+        "algorithm": "sha256",
+        "sha256": "aa055e38d75d565f6c04918d14e8bee2be7ec5fdec5754f3d4307198b70b26d7"
+      },
+      "symbol tools/promptfoo/suite.mts::singleSkill": {
+        "algorithm": "sha256",
+        "sha256": "b2a2a23997e51175d415cc1a7361e8758298a6990e28352db15179280282528e"
       }
     },
     "execution-blocked-setup": {
-      "lines tools/promptfoo/execution-runtime.mts#L271-L280": {
+      "lines tools/promptfoo/execution-runtime.mts#L279-L288": {
         "algorithm": "repo-lines-v1",
-        "start": 271,
-        "end": 280,
+        "start": 279,
+        "end": 288,
         "contentHash": "6ef8094fe159268f7412737f86a94d16f6e4f774ed54add0d77415da2b01da44",
         "selectedLineCount": 10,
         "firstSelectedLineHash": "9fa0092e8085a0dfd7f12bcbc480b0a06d60203a19b227a85f29998ac24f8f9e",
@@ -217,19 +199,22 @@
         "followingContextHash": "908bd5e61b61d10da7c95e918c164295a76f310213821c86b2c4016ec2857bb8"
       }
     },
+    "execution-bundle-check": {
+      "symbol tools/promptfoo/execution.mts::provisioningErrors": {
+        "algorithm": "sha256",
+        "sha256": "b266b4c4367d0c7ce33ecc29fe57b4db6393829fc8a4849501bbdfc2e2854bae"
+      }
+    },
+    "execution-companion-provisioning": {
+      "symbol tools/promptfoo/execution.mts::provisioning": {
+        "algorithm": "sha256",
+        "sha256": "5534ede812101968f013b907a0ceef54ae4d22aa9db8f2a927821bc52817ce0a"
+      }
+    },
     "execution-grading": {
-      "lines tools/promptfoo/execution.mts#L182-L200": {
-        "algorithm": "repo-lines-v1",
-        "start": 182,
-        "end": 200,
-        "contentHash": "1e16892a0b2cd606daaafdac3ae513b6134a735462f29b467b522e8745c12116",
-        "selectedLineCount": 19,
-        "firstSelectedLineHash": "d7a98211043e5c41679393be718c879426701e4c3a7d6f6c61f67d27e6e3b7bc",
-        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "674ed085ace3be2527385650dbfa60f5c3e660d893a6845d948b3c85eab2c915",
-        "followingContextLineCount": 0,
-        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "symbol tools/promptfoo/execution.mts::gradeExecution": {
+        "algorithm": "sha256",
+        "sha256": "f67004edf189a1741c8ee8f58f793cddf0a73320e1846dc5b7f4e3efdf30549f"
       }
     },
     "generated-not-version-targets": {
@@ -282,18 +267,17 @@
         "followingContextLineCount": 3,
         "followingContextHash": "276abbc05cc281199c67f5fa9539191ca2c14a59bc56d21d3c3f644f5b6428f7"
       },
-      "lines tools/slopsentral.py#L266-L330": {
-        "algorithm": "repo-lines-v1",
-        "start": 266,
-        "end": 330,
-        "contentHash": "64bc73135a5e3c79b5097aa961518fa7b506d218268dd66b701d5f5cb709637b",
-        "selectedLineCount": 65,
-        "firstSelectedLineHash": "6d340e8439f8758d0b88adb291521146f5c0c0fe7ca6e78becd795f3185a5b9f",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "0fdffa2123fce1c4c1675f823688dbdfb7c4a0a418dbea438432072b2b453010",
-        "followingContextLineCount": 3,
-        "followingContextHash": "7c1db6bb1908f2936d71084b3160134a3be902cfcee4d3548a7ddf007fbec180"
+      "symbol tools/slopsentral.py::download": {
+        "algorithm": "sha256",
+        "sha256": "90f069c6d8f18f4ad03552b1066aa5339fe170672412a4268216366f65556725"
+      },
+      "symbol tools/slopsentral.py::fetch_release": {
+        "algorithm": "sha256",
+        "sha256": "6910a03ad5981ef906bc9a0a71b006c56762e5613a764acdfd9a3eaf252d822f"
+      },
+      "symbol tools/slopsentral.py::gh_download": {
+        "algorithm": "sha256",
+        "sha256": "98554430d42ab38f2b02da51f6cfb5bd770004954f6ff63a6481c25e0869fd4c"
       }
     },
     "graph-identities": {
@@ -476,33 +460,15 @@
       }
     },
     "pi-no-system-python": {
-      "lines tools/setup-pi.mts#L267-L330": {
-        "algorithm": "repo-lines-v1",
-        "start": 267,
-        "end": 330,
-        "contentHash": "9fff7ad9b71c3df919aca5f00511a8e357c66c59755925823c945af43e94e272",
-        "selectedLineCount": 64,
-        "firstSelectedLineHash": "7439b622966208f0cb2f8cca7009c5e074298151a6885c61344daf1818b80a04",
-        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "d719ae33c1564e2212dfa9306fa7ff470eafb94cb1d6159ac9aa51cbcbdd12be",
-        "followingContextLineCount": 3,
-        "followingContextHash": "4d9cfbb7a491230857a0bcaf2542f3f1db9609e0ca10436aa36d03884e30aa8a"
+      "symbol tools/setup-pi.mts::prepareHookRuntime": {
+        "algorithm": "sha256",
+        "sha256": "03e32e2644755cd84fa8c3e2ce73f12167b527e663ddc3bb39298a841acc7aed"
       }
     },
     "pi-release-admission": {
-      "lines tools/setup-pi.mts#L53-L137": {
-        "algorithm": "repo-lines-v1",
-        "start": 53,
-        "end": 137,
-        "contentHash": "07930a8f6f2b0227c85bc104a37065b4f4b5cfc70eb5985f17a84ad878256fa8",
-        "selectedLineCount": 85,
-        "firstSelectedLineHash": "06493ec60eb97b9c6ca5d30167fd064f218439ba958798767fc3ba1aa8fa8e24",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "81f3e2b20e16c38f4765aa4c394bee9b847d135a4adc2be91b2a09474c32aa28",
-        "followingContextLineCount": 3,
-        "followingContextHash": "80814d8bf648e8d958ab3d839aaf9954086cce707e4ce7d17b9a91fd5a6786f0"
+      "symbol tools/setup-pi.mts::qualify": {
+        "algorithm": "sha256",
+        "sha256": "384527f6ca129c2c5fa2baaa156f776d9663131d31183ed50138718d2507b801"
       }
     },
     "pi-runtime-before-config": {
@@ -521,18 +487,9 @@
       }
     },
     "pi-setup-preserves": {
-      "lines tools/setup-pi.mts#L510-L577": {
-        "algorithm": "repo-lines-v1",
-        "start": 510,
-        "end": 577,
-        "contentHash": "81abc441fc0b88bf68bfbb47ac805c148a450faba7136ff328767a17fdeff2f0",
-        "selectedLineCount": 68,
-        "firstSelectedLineHash": "1c3eed1a3a99eb05fae5b3631ada54d521ed0d0062c8752ae945e9f6e8156927",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "d13cda712ef8d6c6d3982048f181598f892bea6aa61b1ee3d71b85264ef417e1",
-        "followingContextLineCount": 3,
-        "followingContextHash": "b2a16cdb0a22502a5bbd6647c27fed53f267c06f91b4304dbfda03d02b6ab215"
+      "symbol tools/setup-pi.mts::install": {
+        "algorithm": "sha256",
+        "sha256": "7ae175f73be496eb626f76a70067827f0aefa343f54baf2cb07fe658df491b59"
       }
     },
     "pi-shared-runtime": {
@@ -594,48 +551,21 @@
       }
     },
     "profile-preimage": {
-      "lines tools/profile-lifecycle.mjs#L396-L432": {
-        "algorithm": "repo-lines-v1",
-        "start": 396,
-        "end": 432,
-        "contentHash": "5d9fbd71047454162ba5206072cae4e96f1adec4bdeaaa198b9ecd344ce759b4",
-        "selectedLineCount": 37,
-        "firstSelectedLineHash": "624c7dbb218a713d9c23f2bdeb77466ec63b398d8162a08d10949721b369c88c",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "d28c557ecb7e5a331fec1cf812c03788f26dd8a28877e50b4daf1bbbb54fcc9f",
-        "followingContextLineCount": 3,
-        "followingContextHash": "e0776216048ccacbfef5069f743d32dbb6d7b2cce10208c9e82f4187a4e7d096"
+      "symbol tools/profile-lifecycle.mjs::commitMutation": {
+        "algorithm": "sha256",
+        "sha256": "85f6a76384fa8c02d7769e3cf4887d63776123faa3e2a9fa3a34c7f049751af1"
       }
     },
     "profile-rollback-conflict": {
-      "lines tools/profile-lifecycle.mjs#L607-L667": {
-        "algorithm": "repo-lines-v1",
-        "start": 607,
-        "end": 667,
-        "contentHash": "4130e42011f834d0ba70917410e88248f2803065410fe76f6788ebb25cfb1426",
-        "selectedLineCount": 61,
-        "firstSelectedLineHash": "63e122af90d0d85a1b695052fe03c6806624795cc56d977d9d3f62f2cfc48518",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "718870a80409f8c4c994807af8259cc04bd0c5ca2e9f1c3b13def10b162786d6",
-        "followingContextLineCount": 3,
-        "followingContextHash": "5ed44f646131d3110922af62c560697e808382bdf4dbf92f243d58d9e0284ed7"
+      "symbol tools/profile-lifecycle.mjs::rollback": {
+        "algorithm": "sha256",
+        "sha256": "7b1bffb75ee6173160f99b51de2dc47eec4a664f8401924750fa494367542167"
       }
     },
     "profile-unmanaged": {
-      "lines tools/profile-lifecycle.mjs#L519-L582": {
-        "algorithm": "repo-lines-v1",
-        "start": 519,
-        "end": 582,
-        "contentHash": "211f6dadfa96b84d0ebd802526129b5b8d5d8fb2a746a3eb84b2f709988836ab",
-        "selectedLineCount": 64,
-        "firstSelectedLineHash": "e9efbdfc415f9ba16bd5d8ee596b33d8db28dd9b23c8848b5cd3b9c2c7f5ff85",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "92040e095a94e2ada74e421f3718751a91a810bfd66f48f4e939c7b7480eb670",
-        "followingContextLineCount": 3,
-        "followingContextHash": "f8015d22de8fedcf2bff183940cfdff6aeaf88006d190d969bb9f4a057536a5e"
+      "symbol tools/profile-lifecycle.mjs::apply": {
+        "algorithm": "sha256",
+        "sha256": "4e5e28f97519c65bd9accdd8a7dde56776fcab9508977b68dd670235e0b26575"
       }
     },
     "projection-existing-destination": {
@@ -654,18 +584,13 @@
       }
     },
     "projection-no-replace": {
-      "lines tools/projection/publish_directory.py#L12-L66": {
-        "algorithm": "repo-lines-v1",
-        "start": 12,
-        "end": 66,
-        "contentHash": "8d01594d9dd81891f68b8d39231e7b7c05073fb155afe0a16175d717593909e2",
-        "selectedLineCount": 55,
-        "firstSelectedLineHash": "aedc21868f38b72174decf42d55a38c83cd535c5b6ff3e0bfa9e9b641c9d0e0b",
-        "lastSelectedLineHash": "30c1f188f142ed7a824680b207172c5519bc614a48fda7cf167edb8ddf79956c",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "a91bf3d96f1b119688deea9a004b2b3febb180bb8fb2344625614adc859563ac",
-        "followingContextLineCount": 3,
-        "followingContextHash": "3d41340cc239a159ce9b6022e9f6322832e2ead76cae9e4754d210eb8fb6d5e8"
+      "symbol tools/projection/publish_directory.py::publish": {
+        "algorithm": "sha256",
+        "sha256": "3198b2a0bfb0d3c750cc80c49e150cb05a8ef99d49955ca6db6479a1f65b6bd8"
+      },
+      "symbol tools/projection/publish_directory.py::rename_exclusive": {
+        "algorithm": "sha256",
+        "sha256": "12c9a694d5b3188c967017fbd4d50385ecb9fe21d18e5226e42be6ecd6116fa1"
       }
     },
     "projection-pkl-version": {
@@ -728,18 +653,9 @@
         "algorithm": "sha256",
         "sha256": "eff4de313d407ce043152fe4e47b90c07a40fd69e060faef88306b653c2df7ca"
       },
-      "lines tools/python_checks/gates.py#L66-L72": {
-        "algorithm": "repo-lines-v1",
-        "start": 66,
-        "end": 72,
-        "contentHash": "3b5dd81ef317b1793b83abff7c73a03c8d0921d939e126a4cb6bea994bf808a2",
-        "selectedLineCount": 7,
-        "firstSelectedLineHash": "a74df33541cbd78fbdc5af184b5f49db499e373aaab8858e1ad5dd22f23d5316",
-        "lastSelectedLineHash": "30c1f188f142ed7a824680b207172c5519bc614a48fda7cf167edb8ddf79956c",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "5eb73723cd060d474c7c269de80cda825d8c9c7e949b8a05cc91872d5835de25",
-        "followingContextLineCount": 0,
-        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "symbol tools/python_checks/gates.py::plan": {
+        "algorithm": "sha256",
+        "sha256": "3b5dd81ef317b1793b83abff7c73a03c8d0921d939e126a4cb6bea994bf808a2"
       }
     },
     "release-app-token": {
@@ -798,10 +714,10 @@
       }
     },
     "resource-shape": {
-      "lines tools/validate-source-graph.mjs#L287-L297": {
+      "lines tools/validate-source-graph.mjs#L289-L299": {
         "algorithm": "repo-lines-v1",
-        "start": 287,
-        "end": 297,
+        "start": 289,
+        "end": 299,
         "contentHash": "15664ea35ed899460e0df0b1fb04dabb2760fc3581c3a91012b4c1e2856174ce",
         "selectedLineCount": 11,
         "firstSelectedLineHash": "97b0abc97702dbc50d005c1e851a521bdff25b5b1c5989681a85f261425fb625",
@@ -818,19 +734,20 @@
         "sha256": "fd2c4afee359bbe933bd371f57710fd1afdd8238439f35d60c6684ec79d9ea58"
       }
     },
+    "routing-resolved-owner": {
+      "symbol tools/routing_bench.py::governing": {
+        "algorithm": "sha256",
+        "sha256": "77b5791c4fccb87fa45749ead6d3ba1bb37b5c306f7d6f3ea76f3c9c0532f8d4"
+      },
+      "symbol tools/routing_bench.py::score": {
+        "algorithm": "sha256",
+        "sha256": "20ca4e2f62fdd59ca0269dc98a80e22770df9d8b99962dd2bd765691c8497fef"
+      }
+    },
     "self-remove-preserves": {
-      "lines tools/slopsentral.py#L632-L668": {
-        "algorithm": "repo-lines-v1",
-        "start": 632,
-        "end": 668,
-        "contentHash": "5daeb82a0803a561b69299adcb6e23840384cb59bd29a371cc6a9934e66431f0",
-        "selectedLineCount": 37,
-        "firstSelectedLineHash": "eec22e07bab162de98608bf90557d48d9b5a402821ff160f07bff8f737902666",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "dd2f6aed824640beb7a0c8699a393ebea93194047f24e4247e7af49e0d5c10aa",
-        "followingContextLineCount": 3,
-        "followingContextHash": "9d998c99adbb1b2995d203795bdaf459f02df949b12a428cb1320547f2d662f9"
+      "symbol tools/slopsentral.py::admit_command": {
+        "algorithm": "sha256",
+        "sha256": "fc46bdefd8e820e1efe631447879697c4376f3eaa288081e49d8ac172b1667b3"
       }
     },
     "software-engineering-hooks": {
@@ -871,18 +788,13 @@
         "followingContextLineCount": 0,
         "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
-      "lines tools/release_version.py#L198-L291": {
-        "algorithm": "repo-lines-v1",
-        "start": 198,
-        "end": 291,
-        "contentHash": "d7d9b07d5ecc1bb377e6f54a597aea532c9a3a7dd12518d0b08bfb5cf413e3bd",
-        "selectedLineCount": 94,
-        "firstSelectedLineHash": "045ff31a69287a215773386eddb4e37b06f53014245e1ee6418b66246dc3075f",
-        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "1c94a2c0a1228bbb1de2689cca867085fac09e03ffdcde58b775de7496358ad6",
-        "followingContextLineCount": 3,
-        "followingContextHash": "bced9f7d8ff93b0388352665b8be0697d37305a91ad4993b6a633658ae6c2959"
+      "symbol tools/release_version.py::_validated_pr": {
+        "algorithm": "sha256",
+        "sha256": "96979dfedec0f9bc43c7cea3f9c5d5c75fa0fce776c0baf0a79488f8f6d43f29"
+      },
+      "symbol tools/release_version.py::admit_pr": {
+        "algorithm": "sha256",
+        "sha256": "ccd3482b9fb9ae87fa4f903afbcdaf134567a2ce1ba85cf4773b67dbf671c855"
       }
     }
   }

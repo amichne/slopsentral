@@ -352,6 +352,13 @@ The clone has no `origin` remote. Agent staging cannot change the operator's ind
 Setup creates a fresh Codex projection and installs its native plugin.
 Run it through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl 0.32.0.
 
+Each scenario lists the skills it needs in `requires`, as `PLUGIN:SKILL` entries.
+Setup installs the target plugin, plus the target's `deliveryCompanion` only when a required skill belongs to that companion.
+A required skill that neither plugin provides rejects the catalog before any case runs.
+A scenario that tests a missing companion lists that skill in `absent` instead.
+An expected skill appears in `requires` or `absent`.
+Before the model starts, setup checks the projected bundle of each installed plugin; a missing required skill or a present absent skill is `BLOCKED_SETUP`.
+
 ### Compare the same fixtures in Amp and Codex
 
 Create four disposable fixtures for test selection, CI diagnosis, and performance
@@ -440,9 +447,12 @@ Use the [documentation practice](documentation.md) when source changes make this
 The routing benchmark asks whether an agent that starts at a repository's root
 guidance reaches the file that governs a maintenance task and names its required
 checks. Each trial exports one revision with `git archive` and runs `codex exec`
-in a read-only sandbox, with an isolated Codex home that holds only the login. A
-trial passes when the governing file was read or named and every required check
-appears in the answer. Compare revisions of the same task set:
+in a read-only sandbox, with an isolated Codex home that holds only the login.
+Each task's `governing_any` lists repository paths, and `checks_all` lists regular expressions.
+The benchmark resolves each governing path in the trial's own checkout through the claim ledger's universe.
+A path that the revision under test lacks earns no credit, even when the answer names it.
+A trial passes when the answer names a resolved governing path or the trace reads one, and every required check appears in the answer.
+Compare revisions of the same task set:
 
 ```sh
 uv run --locked --script tools/routing_bench.py source/evals/routing-bench/slopsentral.json \
@@ -451,5 +461,12 @@ uv run --locked --script tools/routing_bench.py source/evals/routing-bench/slops
 
 Each variant is `NAME=REPOSITORY@REVISION`; a tree object also works, so an
 uncommitted change can be measured. Recorded trials under `--output` are reused.
+A record from an earlier grader stops the run; choose a new `--output`.
 A trial costs one model session. Results describe routing decisions under a
-fixed prompt with regex grading, not task execution or general model behavior.
+fixed prompt, not task execution or general model behavior.
+
+Each trial record keeps `reached_governing` and adds three fields:
+`named_governing` (the answer names a resolved governing path),
+`read_governing` (the trace reads one), and
+`unresolved_governing` (governing paths absent from the trial's checkout).
+The summary counts `namedGoverning` and `readGoverning` for each variant.

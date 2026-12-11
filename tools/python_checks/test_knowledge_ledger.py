@@ -185,7 +185,8 @@ def test_a_missing_host_section_is_detached(repo: Path, capsys: pytest.CaptureFi
         ("requires heading docs/guide.md#absent", "MISSING"),
         ("requires lines evidence.txt#L1-L9", "MISSING"),
         ("requires key evidence.txt#/a", "UNSUPPORTED"),
-        ("requires symbol tools/gates.py::plan", "UNSUPPORTED"),
+        ("requires symbol evidence.txt::plan", "UNSUPPORTED"),
+        ("requires symbol absent.py::plan", "MISSING"),
         ("requires skill core:absent", "MISSING"),
     ],
 )
@@ -459,6 +460,135 @@ def test_lines_relocate_after_confirm_records_the_new_span(
     assert (state(report, "span"), verdicts(report)["span"]["relocations"]) == ("VALID", [])
 
 
+# Symbols
+
+# Each source holds a pinned declaration `plan`, a sibling `other`, and a nested
+# `inner` that is not top-level. `{body}` marks the text an edit to `plan` changes.
+SYMBOL_SOURCES = {
+    "gates.py": (
+        "import os\n\n\n"
+        "@cache\ndef plan() -> int:\n    return {body}\n\n\n"
+        "def other() -> int:\n    def inner() -> int:\n        return 0\n    return 2\n"
+    ),
+    "suite.ts": (
+        "import { x } from './x';\n\n"
+        "export function plan(): number {\n  return {body};\n}\n\n"
+        "export const other = () => { const inner = 0; return inner; };\n"
+    ),
+    "suite.mts": (
+        "export async function plan(): Promise<number> {\n  return {body};\n}\n\n"
+        "export class other {\n  inner(): number { return 2; }\n}\n"
+    ),
+    "tool.mjs": (
+        "export const plan = () => {body};\n\n"
+        "function other() {\n  function inner() { return 0; }\n  return inner();\n}\n"
+    ),
+    "tool.js": (
+        "class plan {\n  run() { return {body}; }\n}\n\n"
+        "let other = 2, spare = 3;\nfunction wrapper() { const inner = 1; return inner; }\n"
+    ),
+    "Build.kt": (
+        "package demo\n\nimport demo.x\n\n"
+        "fun plan(): Int = {body}\n\n"
+        "class Other {\n    fun inner(): Int = 2\n}\n\n"
+        "object other\n"
+    ),
+}
+
+
+def symbol_claim(repo: Path, capsys: pytest.CaptureFixture[str], name: str) -> None:
+    write(repo, f"src/{name}", SYMBOL_SOURCES[name].replace("{body}", "1"))
+    claims(repo, claim("sym", f"pins symbol src/{name}::plan"))
+    assert invoke(repo, capsys, "confirm", "sym")[0] == 0
+
+
+@pytest.mark.parametrize("name", sorted(SYMBOL_SOURCES))
+def test_a_symbol_pins_its_declaration_and_ignores_the_rest_of_the_file(
+    repo: Path, capsys: pytest.CaptureFixture[str], name: str
+) -> None:
+    symbol_claim(repo, capsys, name)
+    source = SYMBOL_SOURCES[name].replace("{body}", "1").replace("other", "another")
+    comment = "# moved\n\n" if name.endswith(".py") else "// moved\n\n"
+    write(repo, f"src/{name}", comment + source + "\n\n")
+    assert state(invoke(repo, capsys, "check")[1], "sym") == "VALID"
+    write(repo, f"src/{name}", SYMBOL_SOURCES[name].replace("{body}", "42"))
+    report = invoke(repo, capsys, "check")[1]
+    assert causes(report, "sym") == [
+        {"state": "STALE", "target": f"symbol src/{name}::plan", "reason": "CHANGED"}
+    ]
+
+
+def test_a_python_symbol_survives_a_move_and_covers_its_decorators(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    symbol_claim(repo, capsys, "gates.py")
+    source = SYMBOL_SOURCES["gates.py"].replace("{body}", "1")
+    write(repo, "src/gates.py", "X = 1\n\n\n" + source)
+    assert state(invoke(repo, capsys, "check")[1], "sym") == "VALID"
+    write(repo, "src/gates.py", source.replace("@cache", "@lru_cache"))
+    assert state(invoke(repo, capsys, "check")[1], "sym") == "STALE"
+
+
+@pytest.mark.parametrize("name", sorted(SYMBOL_SOURCES))
+def test_a_nested_or_absent_name_is_missing(
+    repo: Path, capsys: pytest.CaptureFixture[str], name: str
+) -> None:
+    write(repo, f"src/{name}", SYMBOL_SOURCES[name].replace("{body}", "1"))
+    claims(
+        repo,
+        claim("nested", f"requires symbol src/{name}::inner")
+        + claim("absent", f"requires symbol src/{name}::absent"),
+    )
+    report = invoke(repo, capsys, "check")[1]
+    for identifier in ("nested", "absent"):
+        [cause] = causes(report, identifier)
+        assert (cause["state"], cause["reason"]) == ("BROKEN", "MISSING")
+
+
+@pytest.mark.parametrize(
+    ("name", "source"),
+    [
+        ("dup.py", "def plan():\n    return 1\n\n\nplan = 2\n"),
+        ("dup.ts", "export function plan(a: string): void;\nexport function plan(a: unknown) {}\n"),
+        ("dup.js", "var plan = 1;\nvar plan = 2;\n"),
+        ("Dup.kt", "fun plan(a: Int) = a\nfun plan(a: String) = a\n"),
+    ],
+)
+def test_a_duplicate_top_level_name_is_ambiguous(
+    repo: Path, capsys: pytest.CaptureFixture[str], name: str, source: str
+) -> None:
+    write(repo, f"src/{name}", source)
+    claims(repo, claim("dup", f"requires symbol src/{name}::plan"))
+    [cause] = causes(invoke(repo, capsys, "check")[1], "dup")
+    assert (cause["state"], cause["reason"]) == ("BROKEN", "AMBIGUOUS")
+
+
+@pytest.mark.parametrize("name", ["Amp.pkl", "build.gradle.kts", "page.tsx", "script.sh"])
+def test_other_extensions_stay_unsupported(
+    repo: Path, capsys: pytest.CaptureFixture[str], name: str
+) -> None:
+    write(repo, f"src/{name}", "plan = 1\n")
+    claims(repo, claim("sym", f"requires symbol src/{name}::plan"))
+    [cause] = causes(invoke(repo, capsys, "check")[1], "sym")
+    assert (cause["state"], cause["reason"]) == ("BROKEN", "UNSUPPORTED")
+
+
+def test_python_that_does_not_parse_is_unreadable(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "src/broken.py", "def plan(:\n")
+    claims(repo, claim("sym", "requires symbol src/broken.py::plan"))
+    [cause] = causes(invoke(repo, capsys, "check")[1], "sym")
+    assert (cause["state"], cause["reason"]) == ("BROKEN", "UNREADABLE")
+
+
+def test_impact_maps_a_symbol_to_its_file(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    symbol_claim(repo, capsys, "gates.py")
+    status, report = invoke(repo, capsys, "impact", "src/gates.py")
+    assert status == 0
+    assert "sym" in json.dumps(report)
+
+
 # Structured keys
 
 
@@ -638,6 +768,22 @@ def test_the_universe_decides_skill_resolution(repo: Path) -> None:
     assert isinstance(loaded, ledger.Loaded)
     assert ledger.judge(loaded, universe).verdicts[0].state is ledger.State.VALID
     assert ledger.judge(loaded, narrowed).verdicts[0].state is ledger.State.BROKEN
+
+
+def test_resolve_answers_requires_in_any_universe(repo: Path) -> None:
+    plugin(repo)
+    universe = ledger.default_universe(repo)
+    assert isinstance(universe, ledger.Universe)
+    present = ledger.FileAnchor(ledger.RepoPath("docs/guide.md"))
+    absent = ledger.FileAnchor(ledger.RepoPath("docs/gone.md"))
+    skill = ledger.SkillAnchor("core", "tdd")
+    assert isinstance(ledger.resolve(present, universe), ledger.Exists)
+    assert isinstance(ledger.resolve(skill, universe), ledger.Exists)
+    missing = ledger.resolve(absent, universe)
+    assert isinstance(missing, ledger.Unresolved)
+    assert missing.reason is ledger.BrokenReason.MISSING
+    narrowed = ledger.Universe(universe.tree, ledger.PluginSet(()))
+    assert isinstance(ledger.resolve(skill, narrowed), ledger.Unresolved)
 
 
 # Implicit links and reachability

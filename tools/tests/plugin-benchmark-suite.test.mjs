@@ -81,6 +81,38 @@ test("scenario verifiers select benchmark commands with declared timeouts", (t) 
   }
 });
 
+test("scenario skills resolve against the target and its delivery companion", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "benchmark-provisioning-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const entry of ["source", "tools", "docs", ".github"]) {
+    fs.cpSync(path.join(repoRoot, entry), path.join(root, entry), { recursive: true,
+      filter: (item) => !item.split(path.sep).some((part) => ["__pycache__", "node_modules"].includes(part)) });
+  }
+  const relativePath = "source/evals/promptfoo/execution/kotlin-engineering.json";
+  const source = readJson(relativePath);
+  const validate = (mutate) => {
+    const benchmark = structuredClone(source);
+    mutate(benchmark.scenarios.find((scenario) => scenario.id === "kotlin-gradle-validation-natural-language"));
+    fs.writeFileSync(path.join(root, relativePath), JSON.stringify(benchmark));
+    const result = spawnSync(process.execPath, [path.join(repoRoot, "tools/validate-source-graph.mjs"), "--repo", root], { encoding: "utf8" });
+    return { status: result.status, output: result.stdout + result.stderr };
+  };
+  const accepted = validate(() => {});
+  assert.equal(accepted.status, 0, accepted.output);
+  for (const [mutate, message] of [
+    [(scenario) => { delete scenario.requires; }, /requires must be an array/u],
+    [(scenario) => { scenario.requires = ["kotlin-engineering:kotlin-gradle-validation"]; }, /expected skill tdd must appear in requires or absent/u],
+    [(scenario) => { scenario.requires.push("repository-knowledge:controlled-technical-writing"); }, /cannot be provisioned/u],
+    [(scenario) => { scenario.requires.push("software-engineering:absent-skill"); }, /names no skill/u],
+    [(scenario) => { scenario.requires.push("tdd"); }, /PLUGIN:SKILL/u],
+    [(scenario) => { scenario.absent = ["software-engineering:git-change-flow"]; }, /absent\[0\] .* is provisioned/u],
+  ]) {
+    const rejected = validate(mutate);
+    assert.equal(rejected.status, 1, rejected.output);
+    assert.match(rejected.output, message);
+  }
+});
+
 test("raw Plugin Eval artifacts cannot enter source control", () => {
   const ignoreLines = fs
     .readFileSync(path.join(repoRoot, ".gitignore"), "utf8")

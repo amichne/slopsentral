@@ -3,7 +3,7 @@
 
 claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyright, and pytest under the exact uv pin."
   in guidance/verification.md#python
-  pins lines tools/python_checks/gates.py#L66-L72
+  pins symbol tools/python_checks/gates.py::plan
   pins key pyproject.toml#/tool/pyright/typeCheckingMode
 
 claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl through `PKL_BIN`; projection itself never downloads a runtime or replaces an existing tree."
@@ -19,7 +19,7 @@ claim graph-identities "Keep identities unique; reject conflicting paths and cyc
 claim resource-shape "Resources exclude skill entry points, directories, symlinks, and destination aliases, and depend only on resources."
   in guidance/source-graph.md#resources
   requires file source/schemas/primitives/resource-reference.schema.json
-  pins lines tools/validate-source-graph.mjs#L287-L297
+  pins lines tools/validate-source-graph.mjs#L289-L299
 
 claim generated-publication "The Pkl projector publishes Codex output to `.agents/plugins` and GitHub Copilot output to `.github/plugin` on `main`, and to the `harness/codex` and `harness/github-copilot` branches."
   in guidance/source-graph.md#generated-output
