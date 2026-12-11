@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "0bc02a7ab33db939ec6e64f25ea6890d478a3feb",
-    "generatedAt": "2026-12-10T22:29:12Z"
+    "sourceDigest": "6a7100b0c69d13f56dbf6c6dd89cc523e2221069",
+    "generatedAt": "2026-12-11T00:41:50-05:00"
   },
   "plugins": [
     {
@@ -314,7 +314,7 @@
         "hooks/knowledge-overlay.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/code-knowledge-drift.hook.json": "sha256:34d251d25cea99f4855546aa05577d427f52d9b2fc70c947045b5c0240c99df4",
         "hooks/metadata/knowledge-overlay.hook.json": "sha256:02b5eb9458f50ff6570cb10ec6dfe65ed36aa89e9147546879ed5dd891c52435",
-        "skills/code-knowledge-base/SKILL.md": "sha256:1a08264f6097a08b50dbc1368f6b956e99cc2fd5b3d66aa899ef2f3676786b71",
+        "skills/code-knowledge-base/SKILL.md": "sha256:35811f689db7464ba9f6475c60ad59ef47fc72eea85542e93fa4ccf184208d78",
         "skills/code-knowledge-base/assets/example-bundle/datasets/sales.md": "sha256:8fc02ad8bd6bc23552b9247d0b2790ed37dac8ae6577593dd801fea76da16b2d",
         "skills/code-knowledge-base/assets/example-bundle/index.md": "sha256:e42f4b8c56b2deb9634056694bcf2ff8a981b4d389b7a0c0df65d6b8d0f384a8",
         "skills/code-knowledge-base/assets/example-bundle/log.md": "sha256:1f10db6a83d771d7cbd33ce2c5b4ce6058f1ce93f790f87fa515c32e9efa07b3",
@@ -368,6 +368,8 @@
         "skills/code-knowledge-base/scripts/code_kb.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/code-knowledge-base/scripts/documentation.py": "sha256:41acd097480468359d4bab1db2ccfae6628216bec08aa023e23cb3ce79b37e41",
         "skills/code-knowledge-base/scripts/documentation.py.lock": "sha256:d1472dd3869f8c267db72905e4cb62f0415cfe6a779c195e5439c8b3a1c2f791",
+        "skills/code-knowledge-base/scripts/knowledge_ledger.py": "sha256:a01f9d79c20f3c4f232df1110d51394a6a105dc9f1b530ae0fee741d3d9a742b",
+        "skills/code-knowledge-base/scripts/knowledge_ledger.py.lock": "sha256:d1472dd3869f8c267db72905e4cb62f0415cfe6a779c195e5439c8b3a1c2f791",
         "skills/code-knowledge-base/scripts/knowledge_overlay.py": "sha256:0dcc31df53bd20f135867f52f55bd97ee468c7fec320392fc78e37c74c8b178f",
         "skills/code-knowledge-base/scripts/okf_common.py": "sha256:4fa1ca6876855f432449cb1ca2e45838e0e732a29d905dfc052b5f428c30d62f",
         "skills/code-knowledge-base/scripts/tests/conftest.py": "sha256:7c0b342bdb91360fccbbee120897a13b6156777aed9ff83d0329166bdc39af5a",
@@ -511,6 +513,7 @@
       },
       "executables": [
         "skills/code-knowledge-base/scripts/documentation.py",
+        "skills/code-knowledge-base/scripts/knowledge_ledger.py",
         "skills/controlled-technical-writing/scripts/check_glossary.py",
         "skills/controlled-technical-writing/scripts/install_vale.py"
       ],
