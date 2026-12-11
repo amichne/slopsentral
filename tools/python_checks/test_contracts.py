@@ -96,6 +96,34 @@ def lock_hosts(*arguments: str, cwd: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
+def test_every_configured_check_path_exists() -> None:
+    # Ruff, Pyright, pytest, and tsc skip an include entry that matches nothing,
+    # so a deleted file leaves its entry behind without failing any check.
+    tool = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]
+    entries: dict[str, list[str]] = {
+        "pyright.include": tool["pyright"]["include"],
+        "pyright.extraPaths": tool["pyright"]["extraPaths"],
+        "ruff.include": tool["ruff"]["include"],
+        "pytest.pythonpath": tool["pytest"]["ini_options"]["pythonpath"],
+        "pytest.testpaths": tool["pytest"]["ini_options"]["testpaths"],
+    }
+    for config in ("tools/pi-tsconfig.json", "tools/promptfoo/tsconfig.json"):
+        directory = (ROOT / config).parent.relative_to(ROOT)
+        includes: list[str] = json.loads((ROOT / config).read_text())["include"]
+        entries[f"{config}.include"] = [os.path.normpath(directory / item) for item in includes]
+
+    def present(path: str) -> bool:
+        # Python 3.12's Path.glob rejects ".", so test literal paths directly.
+        return (ROOT / path).exists() or any(ROOT.glob(path))
+
+    missing = {
+        owner: absent
+        for owner, paths in entries.items()
+        if (absent := [path for path in paths if not present(path)])
+    }
+    assert missing == {}
+
+
 def test_committed_uv_locks_name_only_public_hosts() -> None:
     tracked = subprocess.run(
         ["git", "ls-files", "-z", "*.lock"], cwd=ROOT, capture_output=True, check=True
