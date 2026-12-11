@@ -122,3 +122,19 @@ def test_in_process_hosts_skip_the_user_file_without_the_plugin_opt_in(
     )
     assert text == POLICY.strip()
     assert warning is None
+
+
+def test_both_skip_user_instructions_that_would_pass_the_context_limit(
+    plugin: Path, tmp_path: Path
+) -> None:
+    # Each emoji is two UTF-16 code units: under the limit in code points, over it as hosts count.
+    policy = "# Agent Conduct\n\n" + "\N{GRINNING FACE}" * 3000
+    _ = (plugin / "instructions/agent-conduct.md").write_text(policy, encoding="utf-8")
+    user = tmp_path / "personal.md"
+    _ = user.write_text("x" * 3980)
+    env = environment(tmp_path, SLOPSENTRAL_USER_INSTRUCTIONS=str(user))
+    expected = python_context(plugin, env)
+    assert node_context(plugin, env) == expected
+    assert expected[0] == policy
+    assert expected[1] is not None
+    assert "CONTEXT_OVER_LIMIT" in expected[1]
