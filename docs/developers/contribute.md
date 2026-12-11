@@ -38,6 +38,7 @@ Host-managed worktrees keep their host lifecycle.
 | Evaluations | `npm run check:evals` |
 | Prose | `python3 tools/toolchain.py run -- slopsentral-prose changed` |
 | Documentation | `python3 tools/toolchain.py run -- slopsentral-knowledge check` |
+| Mintlify site | `npm run check:generated` and `npm run check:site` |
 
 [Verification](../../guidance/verification.md) defines the exact surface-specific commands; [repository instructions](../../AGENTS.md) route to it and to each owner's focused checks.
 `npm run verify` combines repository gates for integration.
@@ -49,6 +50,7 @@ Operational guides live in `docs/` and `guidance/`.
 The [documentation procedure](../documentation.md) owns claims, links, and source review.
 The [glossary](../GLOSSARY.md) owns canonical terms.
 The [engineering practice](../engineering-excellence.md) connects source changes to executable evidence.
+The [site runbook](../mintlify.md) publishes mapped guides through Mintlify.
 Keep the JSON report from the prose assessment.
 `ASSESSED` reports measurement, without proof of comprehension or factual accuracy.
 

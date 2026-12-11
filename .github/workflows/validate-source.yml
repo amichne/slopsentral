@@ -43,6 +43,14 @@ jobs:
         run: uv run --locked tools/generated.py
       - name: Validate source, Python, schemas, and retained contracts
         run: uv run --locked tools/ci.py validate
+      # The site checks must hold without the network, so they run where none exists:
+      # `unshare --net` leaves only loopback, then `setpriv` drops back to the runner user.
+      - name: Validate the Mintlify site input with no network
+        run: >-
+          sudo unshare --net -- sh -c 'ip link set lo up &&
+          exec setpriv --reuid="$1" --regid="$2" --clear-groups --
+          env PATH="$3" HOME="$4" UV_OFFLINE=1 uv run --locked tools/ci.py docs'
+          sh "$(id -u)" "$(id -g)" "$PATH" "$HOME"
       - name: Run offline skill eval controls
         run: npm run check:evals
       - name: Compile Kotlin concepts and forbidden calls
