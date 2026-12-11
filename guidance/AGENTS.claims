@@ -6,6 +6,28 @@ claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for
   pins symbol tools/python_checks/gates.py::plan
   pins key pyproject.toml#/tool/pyright/typeCheckingMode
 
+claim generated-command "Run `npm run check:generated` after changing `.gitattributes`, a generator, or its source."
+  in guidance/verification.md#generated-files
+  pins key package.json#/scripts/check:generated
+  pins symbol tools/generated.py::Artifact
+
+claim generated-proof "For each artifact, the checker runs the generator in a disposable worktree and passes only when it writes exactly the attributed files, byte for byte, and nothing else."
+  in guidance/verification.md#generated-files
+  pins symbol tools/generated.py::prove
+  pins symbol tools/generated.py::classify
+  pins symbol tools/generated.py::scratch
+
+claim generated-replay "The `marketplaces` artifact replays the publication that the last `Source-Commit` trailer names, because Publish Harnesses writes both trees after merge."
+  in guidance/verification.md#generated-files
+  pins symbol tools/generated.py::publication
+  pins symbol tools/generated.py::replay
+  pins key .github/workflows/publish-harnesses.yml#/jobs/publish-main
+
+claim generated-recorded "`generator=recorded` marks a lock or other capture that no generator reproduces; only the tool that wrote it replaces it."
+  in guidance/verification.md#generated-files
+  requires file .gitattributes
+  pins symbol tools/generated.py::run_checks
+
 claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl through `PKL_BIN`; projection itself never downloads a runtime or replaces an existing tree."
   in guidance/verification.md#source-graph
   pins key tools/toolchain.json#/tools/pkl/environment

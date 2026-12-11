@@ -28,6 +28,17 @@ through `PKL_BIN`; projection itself never downloads a runtime or replaces an
 existing tree. Each output path must not exist yet, so set a new `out` for every
 run.
 
+## Generated files
+
+[`.gitattributes`](../.gitattributes) is the only record of generated files.
+Each one carries `linguist-generated generator=<artifact>`, where the artifact is one of
+[the generated-file checker](../tools/generated.py)'s artifacts.
+Run `npm run check:generated` after changing `.gitattributes`, a generator, or its source.
+For each artifact, the checker runs the generator in a disposable worktree and passes only when it writes exactly the attributed files, byte for byte, and nothing else.
+Regenerate an artifact with `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write ARTIFACT`.
+The `marketplaces` artifact replays the publication that the last `Source-Commit` trailer names, because Publish Harnesses writes both trees after merge.
+`generator=recorded` marks a lock or other capture that no generator reproduces; only the tool that wrote it replaces it.
+
 ## Python
 
 Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyright, and pytest under the exact

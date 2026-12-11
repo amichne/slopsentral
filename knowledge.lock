@@ -217,10 +217,34 @@
         "sha256": "f67004edf189a1741c8ee8f58f793cddf0a73320e1846dc5b7f4e3efdf30549f"
       }
     },
+    "generated-command": {
+      "key package.json#/scripts/check:generated": {
+        "algorithm": "sha256",
+        "sha256": "6f2dd60b2f4037005fb7c67c21313028eb9d69d21a96c8ac9b6331884293b5e0"
+      },
+      "symbol tools/generated.py::Artifact": {
+        "algorithm": "sha256",
+        "sha256": "bafe90e88daec167fdb18b35f7887c25bd51843f37918634e887ff29344ac319"
+      }
+    },
     "generated-not-version-targets": {
       "key release-please-config.json#/packages/./exclude-paths": {
         "algorithm": "sha256",
         "sha256": "e67d8923c101349f9a967e77fc5aedcae0223417f8f4df1a0d01d69c85333d2c"
+      }
+    },
+    "generated-proof": {
+      "symbol tools/generated.py::classify": {
+        "algorithm": "sha256",
+        "sha256": "142ac2b5099783fe41518f99f6462bb75238f33fcdbdae1e1fbbb657dfca0c6b"
+      },
+      "symbol tools/generated.py::prove": {
+        "algorithm": "sha256",
+        "sha256": "c992b7bb3e415f0fb2ea8010a4c6bdae930b1f6b441879733ea07405f1409d10"
+      },
+      "symbol tools/generated.py::scratch": {
+        "algorithm": "sha256",
+        "sha256": "6a05bd9e8767f31a200f881a6accb83f283c6c69e854fbe3364bc82965e99b78"
       }
     },
     "generated-publication": {
@@ -238,19 +262,34 @@
         "followingContextHash": "14e3207d8a4fa211c43af6614cb5fb6e6c8510d1e4b54d398f6512a0a341f28b"
       }
     },
+    "generated-recorded": {
+      "symbol tools/generated.py::run_checks": {
+        "algorithm": "sha256",
+        "sha256": "93d808c9cedd8edccacb5c230b75e25dccfa7491fcf94e1c85fc175fc3b6d015"
+      }
+    },
+    "generated-replay": {
+      "key .github/workflows/publish-harnesses.yml#/jobs/publish-main": {
+        "algorithm": "sha256",
+        "sha256": "7a820335c8482210194f999e40293ac00f6a9a153e75755bc46f331d673f0e89"
+      },
+      "symbol tools/generated.py::publication": {
+        "algorithm": "sha256",
+        "sha256": "42d13da62f6c122bc3f9e71bcf2b8153aba6abb54f4a7d29005c4eea767d072c"
+      },
+      "symbol tools/generated.py::replay": {
+        "algorithm": "sha256",
+        "sha256": "47132d763deb6675c86d3c5e4336f1db7d4023e4c022586fd1c4cce5c5fee7e0"
+      }
+    },
     "generated-trees": {
-      "lines .gitattributes#L1-L5": {
-        "algorithm": "repo-lines-v1",
-        "start": 1,
-        "end": 5,
-        "contentHash": "12b92fc12b469b887b7254a0951f2b15919a3130726561dc9c20fd35b118832b",
-        "selectedLineCount": 5,
-        "firstSelectedLineHash": "46ac1f78c13d62d9cb98da148331bfaf93eda793664e827ca07c0a40fc349914",
-        "lastSelectedLineHash": "a3e4de43aed8591e29a37bd9530a521b8d682531ff0a5a80ef607787c03863ec",
-        "precedingContextLineCount": 0,
-        "precedingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "followingContextLineCount": 3,
-        "followingContextHash": "fa17d1135431ddca354946b7731911a8e92c5833da3ed201ea5595e22a8e93f2"
+      "symbol tools/generated.py::generator": {
+        "algorithm": "sha256",
+        "sha256": "1e1827c46d9be5b6201e060d8b353bddd085e64e26034ee899240fab6cbf2c26"
+      },
+      "symbol tools/generated.py::main": {
+        "algorithm": "sha256",
+        "sha256": "b9281d0ad8e398df73f34c6528677ae01bc63e0b407c19df2cd11a1f8eee10dd"
       }
     },
     "gh-curl-fallback": {
@@ -355,10 +394,10 @@
       }
     },
     "offline-controls-in-ci": {
-      "lines .github/workflows/validate-source.yml#L58-L59": {
+      "lines .github/workflows/validate-source.yml#L61-L62": {
         "algorithm": "repo-lines-v1",
-        "start": 58,
-        "end": 59,
+        "start": 61,
+        "end": 62,
         "contentHash": "8b56d508060f9d87ef092b7dbf2b08d0b0629c95336d272c6177e1dc62bac1e2",
         "selectedLineCount": 2,
         "firstSelectedLineHash": "3c8ba1f407357bf787caa54d3420a1e0851f6fb29656d0479270335299aeb6c7",
@@ -366,7 +405,7 @@
         "precedingContextLineCount": 3,
         "precedingContextHash": "1181a5f274c1aa86edb654001bb09a2cc3c50ef2b2b1034a20f19edf147253ed",
         "followingContextLineCount": 3,
-        "followingContextHash": "a8cc7487184a578b6da22bf11ce523c760e8ea091b5b58eb46a265bbfbda14ac"
+        "followingContextHash": "60b5abd44866882bc01ffd8406f0ca643c846575ba1547cf7f818d0edc7aab91"
       }
     },
     "pi-consumer-prerequisites": {

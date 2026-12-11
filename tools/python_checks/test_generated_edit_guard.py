@@ -16,7 +16,8 @@ from typing import cast
 
 import pytest
 
-HOOK = Path(__file__).resolve().parents[2] / "source/hooks/generated-edit-guard.py"
+ROOT = Path(__file__).resolve().parents[2]
+HOOK = ROOT / "source/hooks/generated-edit-guard.py"
 _loader = SourceFileLoader("generated_edit_guard", str(HOOK))
 _spec = importlib.util.spec_from_loader(_loader.name, _loader)
 assert _spec is not None
@@ -30,6 +31,7 @@ ATTRIBUTES = """\
 /vendor.js linguist-generated
 /off.txt linguist-generated=false generator=installer
 /odd.txt linguist-generated=maybe
+*.lock linguist-generated generator=recorded
 """
 
 
@@ -58,6 +60,39 @@ def test_an_attributed_file_is_denied_and_its_generator_named(repo: Path) -> Non
     assert "linguist-generated generator=installer" in denied
     nested = reason(guard.decide(event("Write", repo, file_path="docs/snippets/a/page.mdx")))
     assert "generator=docs-pages" in nested
+
+
+def test_a_recorded_capture_is_denied_as_a_capture(repo: Path) -> None:
+    denied = reason(guard.decide(event("Write", repo, file_path="scripts/tool.py.lock")))
+    assert "linguist-generated generator=recorded" in denied
+    assert "only the tool that captured it may replace it" in denied
+
+
+def test_every_file_this_repository_attributes_is_denied() -> None:
+    """One file per artifact tree, and every other attributed file, including recorded ones."""
+    listed = subprocess.run(
+        ("git", "ls-files", "-z"), cwd=ROOT, capture_output=True, check=True
+    ).stdout
+    attributes = subprocess.run(
+        ("git", "check-attr", "-z", "--stdin", "generator"),
+        cwd=ROOT,
+        input=listed,
+        capture_output=True,
+        check=True,
+    ).stdout.decode()
+    fields = attributes.split("\0")
+    owners = {fields[i]: fields[i + 2] for i in range(0, len(fields) - 2, 3)}
+    attributed = {path: owner for path, owner in owners.items() if owner != "unspecified"}
+    # Each published tree holds hundreds of files under one pattern; one file stands for each.
+    sampled: dict[str, tuple[str, str]] = {}
+    for path, owner in sorted(attributed.items()):
+        tree = path.startswith((".agents/plugins/", ".github/plugin/"))
+        _ = sampled.setdefault(path.split("/", 1)[0] if tree else path, (path, owner))
+    owners_sampled = {owner for _, owner in sampled.values()}
+    assert {"marketplaces", "catalogs", "glossary", "xchg-shadow", "recorded"} <= owners_sampled
+    for path, owner in sampled.values():
+        denied = reason(guard.decide(event("Edit", ROOT, file_path=path)))
+        assert f"generator={owner}" in denied, path
 
 
 def test_a_mark_without_a_generator_is_still_denied(repo: Path) -> None:
