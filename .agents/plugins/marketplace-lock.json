@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T01:42:32-05:00",
+  "generatedAt": "2026-12-11T01:58:58-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -360,6 +360,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "a1e88a08e1a2efba4adfcb8505a1ce69a56aa9d4",
+  "sourceSha": "c46e72dbc9f17cb33a194ea420fcec775dc2cb0e",
   "type": "HYDRATED_MARKETPLACE"
 }
