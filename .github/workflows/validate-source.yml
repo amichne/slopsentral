@@ -99,6 +99,9 @@ jobs:
         with:
           node-version: '24.21.0'
           cache: npm
+      # Publish Harnesses installs only production dependencies; prove that install here.
+      - name: Install the production dependencies that publication installs
+        run: npm ci --omit=dev --ignore-scripts
       - name: Install locked Node tools
         run: npm ci --ignore-scripts
       - name: Read the shared release version
