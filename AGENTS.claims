@@ -1,0 +1,18 @@
+# Claims hosted by AGENTS.md. `slopsentral-knowledge check` judges them in CI;
+# after re-reading changed evidence, record it with `slopsentral-knowledge confirm ID`.
+
+claim route-source-graph "| Skills, agents, hooks, plugins, profiles, resources, or the catalogs | [Source graph](guidance/source-graph.md) |"
+  in AGENTS.md#route-by-the-change
+  requires heading guidance/source-graph.md#source-graph
+  pins heading guidance/source-graph.md#checks
+
+claim task-catalog "To apply one of this repository's procedures to the work itself, such as TDD or Python tooling, select it in the [task catalog](source/CATALOG.md)."
+  in AGENTS.md#route-by-the-change
+  requires file source/CATALOG.md
+  requires skill software-engineering:tdd
+  requires skill software-engineering:python-tooling
+
+claim handoff-verification "Run the checks for the changed surface listed in [verification](guidance/verification.md)."
+  in AGENTS.md#before-handoff
+  requires heading guidance/verification.md#verification
+  pins heading guidance/verification.md#source-graph

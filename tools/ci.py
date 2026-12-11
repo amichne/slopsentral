@@ -288,6 +288,7 @@ def main() -> int:
                 (
                     ("npm", "run", "check:source"),
                     ("slopsentral-docs", "check"),
+                    ("slopsentral-knowledge", "check"),
                     ("slopsentral-site", "check"),
                     ("uv", "run", "--locked", "tools/check.py"),
                     ("node", "tools/run-routing-evals.mjs", "--require-all-fixtures"),

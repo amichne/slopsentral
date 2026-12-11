@@ -161,7 +161,7 @@ it adds no new skill, hook, execution framework, or persistent proof protocol.
 Engineering Baseline is versioned to `1.1.2`, with its marketplace reference kept
 in sync. Optional preflight and tracer detail lives in bundled references.
 
-The [benchmark definition](../source/evals/plugin-benchmarks/engineering-baseline.json)
+The benchmark definition (`source/evals/plugin-benchmarks/engineering-baseline.json`, since removed)
 now includes existing-capability, zero-selected-tests, and missing-check cases.
 They are candidate task rubrics. Source-graph validation and routing replay can
 validate their structure and ownership, not measure model behavior. No live
