@@ -72,6 +72,8 @@ Store these values through GitHub's private secret interface:
 | `RELEASE_PLEASE_APP_PRIVATE_KEY` | Complete PEM private key |
 
 The job creates a repository-scoped token and revokes it afterward.
+Publish Harnesses mints the same app's token, with Contents write only, to push the published trees to `main`.
+The `main` ruleset requires Validate Source and lets only this app bypass it, because a personal repository cannot make `GITHUB_TOKEN` a bypass actor.
 It does not reuse that token for release publication.
 The workflow has no fallback to `GITHUB_TOKEN` for version PR creation.
 Never put credentials in source, issues, or session text.
