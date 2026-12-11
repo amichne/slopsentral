@@ -340,12 +340,12 @@
       }
     },
     "ledger-in-ci": {
-      "lines tools/ci.py#L254-L287": {
+      "lines tools/ci.py#L254-L288": {
         "algorithm": "repo-lines-v1",
         "start": 254,
-        "end": 287,
-        "contentHash": "0701a09bc095722cefab047d8d60b94014043df607e6202a862507214cc88b62",
-        "selectedLineCount": 34,
+        "end": 288,
+        "contentHash": "139796078a50adb4c658f34a6130b59229283ee4eee1bb98940813345d03d378",
+        "selectedLineCount": 35,
         "firstSelectedLineHash": "f0a8a646afa3f72c02c11fd178675c6a47979e6e1cf0b91bd076dc53685f61c9",
         "lastSelectedLineHash": "55032e964d0932351e5d185269281b171a3a09b08b286e661ea470323c82eb4d",
         "precedingContextLineCount": 3,
@@ -759,7 +759,7 @@
     "toolchain-pins": {
       "keys tools/toolchain.json#/tools": {
         "algorithm": "sha256",
-        "sha256": "b43e4112ea32997e91695ce36461158e4a9dbc409469cc83728389ef60ddb66e"
+        "sha256": "5777912ceb461096b261c5218cd3bf9b47f37d34b586714b26dc76df737bf8bf"
       }
     },
     "uv-exact-version": {
