@@ -6,6 +6,13 @@ external tool; run commands outside npm scripts through
 `python3 tools/toolchain.py run --`. Missing tools or unassessed effects do not
 pass a gate.
 
+The manifest's `ci` key fixes the runner and `python3` for every CI job that
+uses [the toolchain action](../.github/actions/toolchain/action.yml). The action
+installs that Python, and `toolchain.py ci-preflight` stops the job with a
+`CI_RUNNER_MISMATCH` or `CI_PYTHON_MISMATCH` error on any other version. CI
+still takes `git` from the runner image. Local runs use the discovered
+`python3`, so a local pass does not show that CI passes.
+
 ## Source graph
 
 After changing primitives, references, hook metadata, plugin manifests, routing
