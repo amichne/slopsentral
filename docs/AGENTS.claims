@@ -6,7 +6,7 @@
 
 claim ledger-in-ci "CI runs `check` in the Validate Source workflow."
   in docs/documentation.md#check-and-confirm
-  pins lines tools/ci.py#L254-L287
+  pins lines tools/ci.py#L254-L288
 
 # Pi installation
 

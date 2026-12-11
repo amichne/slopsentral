@@ -1,18 +1,20 @@
 name: Prose
 
-# This job runs on pull_request, not pull_request_target. It needs no write
-# token and no secret: GitHub reads annotations from the job's workflow
-# commands, and the job's result is the check. A pull_request run for a fork
-# gets a read-only token and no secrets, so running the candidate's own tools
-# and policy exposes nothing. A candidate can change that policy, so review a
-# policy change as you review code; the policy's own fixtures run first.
+# GitHub's default Actions event policy blocks pull_request_target in public
+# repositories, and this job needs nothing that event grants: GitHub reads its
+# annotations from workflow commands, and the job result is the check, so it
+# needs no write token and no secret. A pull_request run for a fork gets a
+# read-only token and no secrets, so running the candidate's own tools exposes
+# nothing. Under pull_request the candidate also supplies this file, so a
+# checkout of the base revision would not stop a candidate from changing its
+# own run. The job therefore checks out the candidate and runs its policy,
+# whose rule fixtures run first. Review a policy or workflow change before merge.
 on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, edited]
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: prose-${{ github.event.pull_request.number }}
@@ -23,6 +25,8 @@ jobs:
     name: BLOCKING prose findings on changed lines
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:

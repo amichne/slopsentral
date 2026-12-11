@@ -125,7 +125,8 @@ It downloads pinned uv only when `uv` is absent from `PATH`.
 `cloud-setup.sh` owns cloud setup scripts. It calls `install.sh` and the command, and adds no host operations.
 It always exits with status 0 unless `SLOPSENTRAL_CLOUD_STRICT=1`.
 Keep its uv pin equal to the minimum uv version that `tools/slopsentral.py` requires.
-After changing it, run `shellcheck cloud-setup.sh` and the script as root in an Ubuntu 24.04 container.
+Validate Source runs the pinned `shellcheck cloud-setup.sh`; run it locally with `python3 tools/toolchain.py run --profile ci -- shellcheck cloud-setup.sh`.
+Running the script as root in an Ubuntu 24.04 container installs the latest release, so it is an on-request check: run it after changing the script and report it separately.
 `tools/slopsentral.py` owns the locked Python command and its installation, update, and removal operations.
 The checkout launcher for `slopsentral audit` uses `uv.toml` and `.python-version`.
 The installed launcher runs the audit with `uv run --no-project`.
