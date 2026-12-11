@@ -271,7 +271,7 @@
     "generated-replay": {
       "key .github/workflows/publish-harnesses.yml#/jobs/publish-main": {
         "algorithm": "sha256",
-        "sha256": "f4672c50b6e063174a0e5a6337e95f9b88a997c4e71cf195e12439c06c7dddc6"
+        "sha256": "34597f895129c07b53132d5d7c04ca63133a0efed0acd32b98da0407289cb071"
       },
       "symbol tools/generated.py::publication": {
         "algorithm": "sha256",
