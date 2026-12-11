@@ -52,7 +52,7 @@ An absent remote base or merge base fails that gate.
 
 Local hooks grant no remote merge, deployment, or deletion authority.
 Hosted CI still needs terminal results for the exact PR head.
-The [authoring workflow](../openwiki/workflows/authoring.md) connects local gates to delivery.
+The [verification guide](../guidance/verification.md) lists the local gates for each surface.
 
 The [lifecycle tests](../tools/tests/worktrunk-automation.test.mjs) use disposable repositories and real `wt` commands.
 Run them with `node --test tools/tests/worktrunk-automation.test.mjs`.

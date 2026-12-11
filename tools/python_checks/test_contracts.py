@@ -128,7 +128,8 @@ def test_committed_uv_locks_name_only_public_hosts() -> None:
     tracked = subprocess.run(
         ["git", "ls-files", "-z", "*.lock"], cwd=ROOT, capture_output=True, check=True
     ).stdout.decode()
-    locks = [path for path in tracked.split("\0") if path]
+    # The root knowledge.lock is the claim ledger's JSON attestation record, not a uv lock.
+    locks = [path for path in tracked.split("\0") if path and path != "knowledge.lock"]
     assert "uv.lock" in locks
     result = lock_hosts(*PUBLIC_HOSTS, *locks, cwd=ROOT)
     assert result.returncode == 0, result.stdout + result.stderr

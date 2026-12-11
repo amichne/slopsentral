@@ -1,0 +1,831 @@
+"""Behavior of the claim ledger checker against real temporary Git repositories."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
+import knowledge_ledger as ledger
+import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+ROOT = Path(__file__).resolve().parents[2]
+COMMAND = ROOT / "bin/slopsentral-knowledge"
+
+HOST = """\
+# Root
+
+## Rules
+
+Always run the gate before handoff.
+Read the [guide](docs/guide.md) for details.
+
+## Other
+
+Unrelated prose.
+"""
+
+GUIDE = """\
+# Guide
+
+## Steps
+
+Step one.
+
+### Detail
+
+Fine print.
+
+## Later
+
+Closing words.
+"""
+
+SECTION = "AGENTS.md#rules"
+STATEMENT = "Always run the gate before handoff."
+
+
+def write(root: Path, name: str, content: str) -> None:
+    target = root / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    _ = target.write_text(content, encoding="utf-8")
+
+
+def repository(root: Path) -> Path:
+    _ = subprocess.run(["git", "init", "--quiet", str(root)], check=True)
+    write(root, "AGENTS.md", HOST)
+    write(root, "docs/guide.md", GUIDE)
+    write(root, "evidence.txt", "alpha\n")
+    return root
+
+
+def claims(root: Path, text: str, name: str = "AGENTS.claims") -> None:
+    write(root, name, text)
+
+
+def claim(identifier: str, *edges: str, statement: str = STATEMENT, host: str = SECTION) -> str:
+    body = "".join(f"  {edge}\n" for edge in edges)
+    return f'claim {identifier} "{statement}"\n  in {host}\n{body}'
+
+
+type Document = dict[str, object]
+
+
+def invoke(root: Path, capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int, Document]:
+    status = ledger.main(["--repo", str(root), *arguments, "--json"])
+    return status, cast("Document", json.loads(capsys.readouterr().out))
+
+
+def verdicts(document: Document) -> Mapping[str, Mapping[str, object]]:
+    return cast("Mapping[str, Mapping[str, object]]", document["claims"])
+
+
+def state(document: Document, identifier: str) -> object:
+    return verdicts(document)[identifier]["state"]
+
+
+def causes(document: Document, identifier: str) -> list[Mapping[str, object]]:
+    return cast("list[Mapping[str, object]]", verdicts(document)[identifier]["causes"])
+
+
+def errors(document: Document) -> list[Mapping[str, object]]:
+    assert document["type"] == "INPUT_ERRORS"
+    assert "claims" not in document
+    return cast("list[Mapping[str, object]]", document["errors"])
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    return repository(tmp_path / "repo")
+
+
+# States
+
+
+def test_a_confirmed_claim_is_valid_and_check_never_writes_the_lock(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(repo, claim("gate", "pins file evidence.txt", "requires heading docs/guide.md#steps"))
+    assert invoke(repo, capsys, "confirm", "gate") == (0, {"type": "CONFIRMED", "claims": ["gate"]})
+    lock = (repo / "knowledge.lock").read_bytes()
+    status, report = invoke(repo, capsys, "check")
+    assert (status, report["ok"], state(report, "gate")) == (0, True, "VALID")
+    assert (repo / "knowledge.lock").read_bytes() == lock
+
+
+def test_an_unconfirmed_pin_is_stale(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    claims(repo, claim("gate", "pins file evidence.txt"))
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "gate")) == (1, "STALE")
+    assert causes(report, "gate") == [
+        {"state": "STALE", "target": "file evidence.txt", "reason": "UNCONFIRMED"}
+    ]
+
+
+def test_changed_evidence_is_stale_until_confirmed(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(repo, claim("gate", "pins file evidence.txt"))
+    _ = invoke(repo, capsys, "confirm", "gate")
+    write(repo, "evidence.txt", "beta\n")
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "gate")) == (1, "STALE")
+    assert causes(report, "gate")[0]["reason"] == "CHANGED"
+    assert invoke(repo, capsys, "confirm", "gate")[0] == 0
+    assert invoke(repo, capsys, "check")[0] == 0
+
+
+def test_an_edited_host_sentence_is_detached(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(repo, claim("gate", "requires file evidence.txt"))
+    assert invoke(repo, capsys, "check")[0] == 0
+    write(repo, "AGENTS.md", HOST.replace("Always run", "Usually run"))
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "gate")) == (1, "DETACHED")
+    assert causes(report, "gate") == [{"state": "DETACHED", "reason": "STATEMENT_ABSENT"}]
+
+
+def test_statement_matching_collapses_whitespace_and_keeps_markdown(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "AGENTS.md", HOST.replace(STATEMENT, "Always run the\n`gate`   before handoff."))
+    claims(
+        repo,
+        claim(
+            "gate", "requires file evidence.txt", statement="Always run the `gate` before handoff."
+        ),
+    )
+    assert invoke(repo, capsys, "check")[0] == 0
+
+
+def test_a_statement_in_another_section_is_detached(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(repo, claim("gate", "requires file evidence.txt", host="AGENTS.md#other"))
+    assert state(invoke(repo, capsys, "check")[1], "gate") == "DETACHED"
+
+
+def test_a_missing_host_section_is_detached(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    claims(repo, claim("gate", "requires file evidence.txt", host="AGENTS.md#absent"))
+    report = invoke(repo, capsys, "check")[1]
+    assert causes(report, "gate") == [{"state": "DETACHED", "reason": "SECTION_MISSING"}]
+
+
+@pytest.mark.parametrize(
+    ("edge", "reason"),
+    [
+        ("requires file absent.txt", "MISSING"),
+        ("pins file absent.txt", "MISSING"),
+        ("requires heading docs/guide.md#absent", "MISSING"),
+        ("requires lines evidence.txt#L1-L9", "MISSING"),
+        ("requires key evidence.txt#/a", "UNSUPPORTED"),
+        ("requires symbol tools/gates.py::plan", "UNSUPPORTED"),
+        ("requires skill core:absent", "MISSING"),
+    ],
+)
+def test_an_unresolved_anchor_is_broken(
+    repo: Path, capsys: pytest.CaptureFixture[str], edge: str, reason: str
+) -> None:
+    claims(repo, claim("gate", edge))
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "gate")) == (1, "BROKEN")
+    [cause] = causes(report, "gate")
+    assert (cause["state"], cause["reason"]) == ("BROKEN", reason)
+
+
+def test_every_cause_is_reported_and_detached_heads_them(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(
+        repo,
+        claim(
+            "base",
+            "pins file evidence.txt",
+            statement="Read the [guide](docs/guide.md) for details.",
+        )
+        + claim(
+            "gate",
+            "requires file absent.txt",
+            "pins file evidence.txt",
+            "depends-on claim base",
+            statement="Never written.",
+        ),
+    )
+    report = invoke(repo, capsys, "check")[1]
+    assert state(report, "gate") == "DETACHED"
+    assert [cause["state"] for cause in causes(report, "gate")] == [
+        "DETACHED",
+        "BROKEN",
+        "STALE",
+        "SUSPECT",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("present", "headline"),
+    [
+        ({"BROKEN", "STALE", "SUSPECT"}, "BROKEN"),
+        ({"STALE", "SUSPECT"}, "STALE"),
+        ({"SUSPECT"}, "SUSPECT"),
+    ],
+)
+def test_headline_precedence(
+    repo: Path, capsys: pytest.CaptureFixture[str], present: set[str], headline: str
+) -> None:
+    edges = [
+        *(["requires file absent.txt"] if "BROKEN" in present else []),
+        *(["pins file evidence.txt"] if "STALE" in present else []),
+        "depends-on claim base",
+    ]
+    claims(
+        repo,
+        claim(
+            "base",
+            "pins file docs/guide.md",
+            statement="Read the [guide](docs/guide.md) for details.",
+        )
+        + claim("gate", *edges),
+    )
+    assert state(invoke(repo, capsys, "check")[1], "gate") == headline
+
+
+def test_suspect_propagates_through_depends_on_and_why_names_the_root(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = "Read the [guide](docs/guide.md) for details."
+    claims(
+        repo,
+        claim("root", "pins file evidence.txt", statement=other)
+        + claim("middle", "depends-on claim root")
+        + claim(
+            "leaf", "depends-on claim middle", statement="Unrelated prose.", host="AGENTS.md#other"
+        ),
+    )
+    _ = invoke(repo, capsys, "confirm", "root")
+    assert invoke(repo, capsys, "check")[0] == 0
+    write(repo, "evidence.txt", "changed\n")
+    report = invoke(repo, capsys, "check")[1]
+    assert [state(report, name) for name in ("root", "middle", "leaf")] == [
+        "STALE",
+        "SUSPECT",
+        "SUSPECT",
+    ]
+    assert causes(report, "leaf") == [
+        {"state": "SUSPECT", "dependency": "middle", "dependencyState": "SUSPECT"}
+    ]
+    status, why = invoke(repo, capsys, "why", "leaf")
+    assert (status, why["state"]) == (0, "SUSPECT")
+    [root] = cast("list[Mapping[str, object]]", why["roots"])
+    assert (root["id"], root["state"], root["path"]) == (
+        "root",
+        "STALE",
+        ["leaf", "middle", "root"],
+    )
+
+
+def test_pins_on_a_claim_follow_its_statement(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = "Read the [guide](docs/guide.md) for details."
+    claims(
+        repo,
+        claim("base", "requires file evidence.txt", statement=other)
+        + claim("gate", "pins claim base"),
+    )
+    _ = invoke(repo, capsys, "confirm", "gate")
+    assert invoke(repo, capsys, "check")[0] == 0
+    claims(
+        repo,
+        claim("base", "requires file evidence.txt", statement="Read the [guide](docs/guide.md)")
+        + claim("gate", "pins claim base"),
+    )
+    assert state(invoke(repo, capsys, "check")[1], "gate") == "STALE"
+
+
+# Input errors
+
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [
+        ('claim gate "unterminated\n  in AGENTS.md#rules\n', "SYNTAX"),
+        ('claim gate "bad \\n escape"\n  in AGENTS.md#rules\n', "SYNTAX"),
+        ('claim gate "No host."\n  pins file evidence.txt\n', "SYNTAX"),
+        (claim("gate", "requires file ../outside.txt"), "SYNTAX"),
+        (claim("gate", "depends-on file evidence.txt"), "SYNTAX"),
+        (claim("gate", "requires lines evidence.txt#L3-L1"), "SYNTAX"),
+        (claim("gate", "observes file evidence.txt"), "SYNTAX"),
+        (claim("gate") + claim("gate"), "DUPLICATE_ID"),
+        (claim("gate", "depends-on claim absent"), "UNKNOWN_CLAIM"),
+        (claim("gate", "pins claim absent"), "UNKNOWN_CLAIM"),
+        (claim("a", "depends-on claim b") + claim("b", "depends-on claim a"), "CYCLE"),
+        (claim("gate", "depends-on claim gate"), "CYCLE"),
+        (claim("gate", "pins function tools/gates.py"), "UNKNOWN_ANCHOR_KIND"),
+    ],
+)
+def test_input_errors_stop_before_judging(
+    repo: Path, capsys: pytest.CaptureFixture[str], text: str, kind: str
+) -> None:
+    claims(repo, text)
+    status, report = invoke(repo, capsys, "check")
+    assert status == 2
+    assert kind in {error["kind"] for error in errors(report)}
+
+
+def test_duplicate_ids_across_ledgers_name_both_locations(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(repo, claim("gate"))
+    claims(repo, "# Nested ledger\n" + claim("gate"), "docs/AGENTS.claims")
+    [error] = errors(invoke(repo, capsys, "check")[1])
+    assert error["kind"] == "DUPLICATE_ID"
+    assert error["locations"] == [
+        {"path": "AGENTS.claims", "line": 1},
+        {"path": "docs/AGENTS.claims", "line": 2},
+    ]
+
+
+def test_a_malformed_lock_is_an_input_error(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    claims(repo, claim("gate", "pins file evidence.txt"))
+    write(repo, "knowledge.lock", '{"schemaVersion": 1, "claims": {"gate": []}}')
+    [error] = errors(invoke(repo, capsys, "check")[1])
+    assert (error["kind"], error["path"]) == ("SYNTAX", "knowledge.lock")
+
+
+def test_comments_escapes_and_fragments(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(repo, "AGENTS.md", HOST.replace(STATEMENT, 'Say "#1 \\ done" now.'))
+    claims(
+        repo,
+        "# A leading comment\n"
+        'claim gate "Say \\"#1 \\\\ done\\" now."   # trailing comment\n'
+        "  # an indented comment\n"
+        "  in AGENTS.md#rules  # the host\n"
+        "\n"
+        "  requires heading docs/guide.md#steps\n",
+    )
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "gate")) == (0, "VALID")
+
+
+# Lines
+
+
+LINES = "".join(f"a{number}\n" for number in range(1, 11))
+
+
+def lines_claim(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(repo, "code.txt", LINES)
+    claims(repo, claim("span", "pins lines code.txt#L4-L6"))
+    assert invoke(repo, capsys, "confirm", "span")[0] == 0
+
+
+def test_moved_lines_relocate_and_keep_the_attested_version(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines_claim(repo, capsys)
+    lock = (repo / "knowledge.lock").read_bytes()
+    write(repo, "code.txt", "new1\nnew2\n" + LINES)
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "span")) == (0, "VALID")
+    assert verdicts(report)["span"]["relocations"] == [
+        {"target": "lines code.txt#L4-L6", "start": 6, "end": 8}
+    ]
+    assert (repo / "knowledge.lock").read_bytes() == lock
+
+
+def test_a_unique_exact_match_relocates_into_new_surroundings(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines_claim(repo, capsys)
+    write(repo, "code.txt", "a1\na2\na3\na7\na8\na9\na10\na4\na5\na6\n")
+    report = invoke(repo, capsys, "check")[1]
+    assert (state(report, "span"), verdicts(report)["span"]["relocations"]) == (
+        "VALID",
+        [{"target": "lines code.txt#L4-L6", "start": 8, "end": 10}],
+    )
+
+
+def test_edited_lines_inside_unchanged_context_are_stale(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines_claim(repo, capsys)
+    write(repo, "code.txt", LINES.replace("a5\n", "a5 changed\nextra\n"))
+    report = invoke(repo, capsys, "check")[1]
+    assert causes(report, "span") == [
+        {"state": "STALE", "target": "lines code.txt#L4-L6", "reason": "CHANGED"}
+    ]
+
+
+def test_lines_without_a_unique_bracket_are_ambiguous(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines_claim(repo, capsys)
+    block = "a1\na2\na3\n{}\na7\na8\na9\n"
+    write(repo, "code.txt", block.format("x") + block.format("y"))
+    [cause] = causes(invoke(repo, capsys, "check")[1], "span")
+    assert (cause["state"], cause["reason"]) == ("BROKEN", "AMBIGUOUS")
+
+
+def test_lines_that_vanish_from_a_shrunken_file_are_broken(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines_claim(repo, capsys)
+    write(repo, "code.txt", "a1\na2\na3\n")
+    [cause] = causes(invoke(repo, capsys, "check")[1], "span")
+    assert (cause["state"], cause["reason"]) == ("BROKEN", "AMBIGUOUS")
+
+
+def test_lines_split_only_at_newlines(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(repo, "code.txt", "a1\na2\fstill a2\na3\n")
+    claims(repo, claim("span", "pins lines code.txt#L3-L3"))
+    _ = invoke(repo, capsys, "confirm", "span")
+    write(repo, "code.txt", "a1\na2\fstill a2\na3 changed\n")
+    assert state(invoke(repo, capsys, "check")[1], "span") == "STALE"
+
+
+def test_lines_relocate_after_confirm_records_the_new_span(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines_claim(repo, capsys)
+    write(repo, "code.txt", "new\n" + LINES.replace("a5\n", "a5 changed\n"))
+    assert invoke(repo, capsys, "confirm", "span")[0] == 0
+    report = invoke(repo, capsys, "check")[1]
+    assert (state(report, "span"), verdicts(report)["span"]["relocations"]) == ("VALID", [])
+
+
+# Structured keys
+
+
+SCRIPTS = {"test": "pytest", "lint": "ruff"}
+PACKAGE = {"name": "demo", "version": "1.0.0", "scripts": SCRIPTS}
+
+
+def test_key_pins_a_value_while_keys_pins_only_the_key_set(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "package.json", json.dumps(PACKAGE))
+    claims(
+        repo,
+        claim("version", "pins key package.json#/version")
+        + claim(
+            "shape",
+            "pins keys package.json#",
+            "pins keys package.json#/scripts",
+            statement="Read the [guide](docs/guide.md) for details.",
+        ),
+    )
+    _ = invoke(repo, capsys, "confirm", "version", "shape")
+    write(
+        repo,
+        "package.json",
+        json.dumps(
+            {**PACKAGE, "version": "1.0.1", "scripts": {"lint": "ruff check", "test": "pytest -q"}}
+        ),
+    )
+    report = invoke(repo, capsys, "check")[1]
+    assert (state(report, "version"), state(report, "shape")) == ("STALE", "VALID")
+    write(
+        repo,
+        "package.json",
+        json.dumps({**PACKAGE, "scripts": {**SCRIPTS, "docs": "mint"}}),
+    )
+    report = invoke(repo, capsys, "check")[1]
+    assert (state(report, "version"), state(report, "shape")) == ("VALID", "STALE")
+
+
+def test_key_ignores_formatting_and_order(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(repo, "package.json", json.dumps(PACKAGE))
+    claims(repo, claim("scripts", "pins key package.json#/scripts"))
+    _ = invoke(repo, capsys, "confirm", "scripts")
+    write(
+        repo, "package.json", json.dumps({"scripts": {"lint": "ruff", "test": "pytest"}}, indent=4)
+    )
+    assert invoke(repo, capsys, "check")[0] == 0
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        (
+            "pyproject.toml",
+            '[project]\nversion = "1"\n',
+            '[project]\nversion = "2"\n',
+            "/project/version",
+        ),
+        ("config.yaml", "service:\n  port: 80\n", "service:\n  port: 81\n", "/service/port"),
+        ("config.yml", "when: 2024-01-01\n", "when: 2024-01-02\n", "/when"),
+        ("data.json", '{"a/b": {"~": [1, 2]}}', '{"a/b": {"~": [1, 3]}}', "/a~1b/~0/1"),
+        ("spaced.json", '{"a key": 1}', '{"a key": 2}', "/a%20key"),
+    ],
+)
+def test_key_reads_json_toml_and_yaml_through_one_pointer(
+    repo: Path, capsys: pytest.CaptureFixture[str], case: tuple[str, str, str, str]
+) -> None:
+    name, before, after, pointer = case
+    write(repo, name, before)
+    claims(repo, claim("value", f"pins key {name}#{pointer}"))
+    assert invoke(repo, capsys, "confirm", "value")[0] == 0
+    assert invoke(repo, capsys, "check")[0] == 0
+    write(repo, name, after)
+    assert state(invoke(repo, capsys, "check")[1], "value") == "STALE"
+
+
+def test_keys_on_a_scalar_is_unsupported(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(repo, "package.json", json.dumps(PACKAGE))
+    claims(repo, claim("shape", "requires keys package.json#/version"))
+    [cause] = causes(invoke(repo, capsys, "check")[1], "shape")
+    assert cause["reason"] == "UNSUPPORTED"
+
+
+def test_a_missing_pointer_is_broken(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(repo, "package.json", json.dumps(PACKAGE))
+    claims(repo, claim("value", "requires key package.json#/scripts/docs"))
+    [cause] = causes(invoke(repo, capsys, "check")[1], "value")
+    assert cause["reason"] == "MISSING"
+
+
+# Headings and skills
+
+
+@pytest.mark.parametrize(
+    ("edit", "result"),
+    [
+        (("Fine print.", "Finer print."), "STALE"),
+        (("Step one.", "Step two."), "STALE"),
+        (("Closing words.", "Other words."), "VALID"),
+    ],
+)
+def test_heading_covers_its_section_through_nested_headings(
+    repo: Path, capsys: pytest.CaptureFixture[str], edit: tuple[str, str], result: str
+) -> None:
+    claims(repo, claim("steps", "pins heading docs/guide.md#steps"))
+    _ = invoke(repo, capsys, "confirm", "steps")
+    write(repo, "docs/guide.md", GUIDE.replace(*edit))
+    assert state(invoke(repo, capsys, "check")[1], "steps") == result
+
+
+def test_headings_after_frontmatter_cover_their_own_lines(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    document = "---\ntitle: Doc\nkind: guide\n---\n# Doc\nintro\n## Steps\nbody\n"
+    write(repo, "docs/fronted.md", document)
+    claims(repo, claim("steps", "pins heading docs/fronted.md#steps"))
+    _ = invoke(repo, capsys, "confirm", "steps")
+    write(repo, "docs/fronted.md", document.replace("intro", "outro"))
+    assert state(invoke(repo, capsys, "check")[1], "steps") == "VALID"
+    write(repo, "docs/fronted.md", document.replace("body", "changed"))
+    assert state(invoke(repo, capsys, "check")[1], "steps") == "STALE"
+
+
+def test_link_lines_count_frontmatter(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(repo, "docs/page.md", "---\ntitle: Page\n---\n# Page\n\n[Gone](absent.md)\n")
+    [finding] = cast("list[Mapping[str, object]]", invoke(repo, capsys, "check")[1]["links"])
+    assert finding["line"] == 6
+
+
+def test_heading_slugs_follow_github(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(
+        repo,
+        "docs/guide.md",
+        "# Guide\n\n## Run `uv`, then: check!\n\ntext\n\n## Twice\n\n## Twice\n",
+    )
+    claims(
+        repo,
+        claim(
+            "slug",
+            "requires heading docs/guide.md#run-uv-then-check",
+            "requires heading docs/guide.md#twice-1",
+        ),
+    )
+    assert invoke(repo, capsys, "check")[0] == 0
+
+
+def plugin(repo: Path) -> None:
+    write(
+        repo,
+        "source/plugins/core/plugin.json",
+        json.dumps(
+            {"name": "core", "skills": [{"type": "SKILL", "name": "tdd", "path": "skills/tdd"}]}
+        ),
+    )
+    write(repo, "source/skills/tdd/SKILL.md", "---\nname: tdd\n---\n# TDD\n")
+
+
+def test_skill_resolves_against_plugin_manifests(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plugin(repo)
+    claims(repo, claim("skill", "requires skill core:tdd", "pins skill core:tdd"))
+    _ = invoke(repo, capsys, "confirm", "skill")
+    assert invoke(repo, capsys, "check")[0] == 0
+    write(repo, "source/skills/tdd/SKILL.md", "---\nname: tdd\n---\n# TDD, revised\n")
+    assert state(invoke(repo, capsys, "check")[1], "skill") == "STALE"
+
+
+def test_the_universe_decides_skill_resolution(repo: Path) -> None:
+    plugin(repo)
+    claims(repo, claim("skill", "requires skill core:tdd"))
+    universe = ledger.default_universe(repo)
+    assert isinstance(universe, ledger.Universe)
+    narrowed = ledger.Universe(universe.tree, ledger.PluginSet(()))
+    loaded = ledger.load(universe)
+    assert isinstance(loaded, ledger.Loaded)
+    assert ledger.judge(loaded, universe).verdicts[0].state is ledger.State.VALID
+    assert ledger.judge(loaded, narrowed).verdicts[0].state is ledger.State.BROKEN
+
+
+# Implicit links and reachability
+
+
+@pytest.mark.parametrize(
+    ("page", "kind"),
+    [
+        ("[Gone](absent.md)\n", "MISSING_TARGET"),
+        ("[Gone](guide.md#absent)\n", "MISSING_ANCHOR"),
+        ("[Here](#absent)\n", "MISSING_ANCHOR"),
+        ("[Out](../../outside.md)\n", "OUTSIDE_REPOSITORY"),
+    ],
+)
+def test_each_broken_link_fails_check(
+    repo: Path, capsys: pytest.CaptureFixture[str], page: str, kind: str
+) -> None:
+    write(repo, "docs/page.md", "# Page\n\n" + page)
+    status, report = invoke(repo, capsys, "check")
+    assert status == 1
+    [finding] = cast("list[Mapping[str, object]]", report["links"])
+    assert (finding["kind"], finding["source"], finding["line"]) == (kind, "docs/page.md", 3)
+
+
+def test_valid_links_pass_without_any_ledger(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(
+        repo,
+        "docs/page.md",
+        "---\ntitle: Page\n---\n# Page\n\n[Guide](guide.md#steps) [Self](#page) [Dir](../docs/) "
+        "[Root](/evidence.txt) [Web](https://example.com/x.md) [Mail](mailto:a@b.c)\n\n"
+        "```md\n[Not a link](absent.md)\n```\n",
+    )
+    status, report = invoke(repo, capsys, "check")
+    assert (status, report["links"], report["claims"]) == (0, [], {})
+
+
+def test_generated_and_exempt_trees_are_not_link_checked(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(
+        repo,
+        ".gitattributes",
+        "gen/** linguist-generated\ngen/kept.md -linguist-generated\nbundle/** -knowledge-links\n",
+    )
+    write(repo, "gen/page.md", "[Gone](absent.md)\n")
+    write(repo, "bundle/page.md", "[Bundle root](/absent.md)\n")
+    write(repo, "gen/kept.md", "[Gone](absent.md)\n")
+    report = invoke(repo, capsys, "check")[1]
+    assert [
+        finding["source"] for finding in cast("list[Mapping[str, object]]", report["links"])
+    ] == ["gen/kept.md"]
+
+
+def test_an_unreachable_host_fails_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(repo, "docs/island.md", "# Island\n\nIsolated fact.\n")
+    claims(
+        repo,
+        claim(
+            "island",
+            "requires file evidence.txt",
+            statement="Isolated fact.",
+            host="docs/island.md#island",
+        ),
+    )
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "island")) == (1, "VALID")
+    assert report["unreachable"] == [{"host": "docs/island.md", "claims": ["island"]}]
+    write(repo, "docs/guide.md", GUIDE + "\n[Island](island.md)\n")
+    assert invoke(repo, capsys, "check")[0] == 0
+
+
+# Commands
+
+
+def test_confirm_refuses_detached_or_broken_claims_and_writes_nothing(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(
+        repo,
+        claim("good", "pins file evidence.txt")
+        + claim(
+            "bad", "pins file absent.txt", statement="Read the [guide](docs/guide.md) for details."
+        ),
+    )
+    status, report = invoke(repo, capsys, "confirm", "good", "bad")
+    assert (status, report["type"]) == (1, "REFUSED")
+    assert [
+        refusal["id"] for refusal in cast("list[Mapping[str, object]]", report["refusals"])
+    ] == ["bad"]
+    assert not (repo / "knowledge.lock").exists()
+
+
+def test_confirm_rejects_an_unknown_id(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    claims(repo, claim("gate"))
+    status, report = invoke(repo, capsys, "confirm", "absent")
+    assert status == 2
+    assert [error["kind"] for error in errors(report)] == ["UNKNOWN_CLAIM"]
+
+
+def test_confirm_prunes_entries_that_no_claim_pins(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = "Read the [guide](docs/guide.md) for details."
+    claims(
+        repo,
+        claim("gate", "pins file evidence.txt")
+        + claim("old", "pins file docs/guide.md", statement=other),
+    )
+    _ = invoke(repo, capsys, "confirm", "gate", "old")
+    claims(repo, claim("gate", "pins file evidence.txt"))
+    status, report = invoke(repo, capsys, "check")
+    assert (status, report["orphans"]) == (0, [{"claim": "old", "target": "file docs/guide.md"}])
+    _ = invoke(repo, capsys, "confirm", "gate")
+    assert invoke(repo, capsys, "check")[1]["orphans"] == []
+    assert list(json.loads((repo / "knowledge.lock").read_text())["claims"]) == ["gate"]
+
+
+def test_retract_removes_the_claim_and_names_the_sentence(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = "Read the [guide](docs/guide.md) for details."
+    claims(
+        repo,
+        "# Keep me\n"
+        + claim("gate", "requires file evidence.txt")
+        + "\n"
+        + claim("other", statement=other),
+    )
+    status, report = invoke(repo, capsys, "retract", "gate")
+    assert (status, report["claims"]) == (
+        0,
+        [{"id": "gate", "ledger": "AGENTS.claims", "host": SECTION, "statement": STATEMENT}],
+    )
+    assert (repo / "AGENTS.claims").read_text() == "# Keep me\n" + claim("other", statement=other)
+
+
+def test_retract_refuses_while_dependents_remain(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = "Read the [guide](docs/guide.md) for details."
+    text = claim("base", statement=other) + claim("gate", "depends-on claim base")
+    claims(repo, text)
+    status, report = invoke(repo, capsys, "retract", "base")
+    assert (status, report["refusals"]) == (1, [{"id": "base", "dependents": ["gate"]}])
+    assert (repo / "AGENTS.claims").read_text() == text
+    assert invoke(repo, capsys, "retract", "base", "gate")[0] == 0
+
+
+def test_impact_maps_paths_to_claims_and_dependents(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = "Read the [guide](docs/guide.md) for details."
+    claims(
+        repo,
+        claim("base", "pins heading docs/guide.md#steps", statement=other)
+        + claim("gate", "depends-on claim base", "requires file evidence.txt"),
+    )
+    status, report = invoke(repo, capsys, "impact", "./docs/guide.md")
+    assert status == 0
+    assert report["claims"] == [
+        {"id": "base", "relation": "pins", "target": "heading docs/guide.md#steps"}
+    ]
+    assert report["dependents"] == ["gate"]
+    hosts = invoke(repo, capsys, "impact", "AGENTS.md", "docs")[1]
+    assert {item["id"] for item in cast("list[Mapping[str, object]]", hosts["claims"])} == {
+        "base",
+        "gate",
+    }
+
+
+def test_the_public_command_runs_from_another_directory(tmp_path: Path) -> None:
+    root = repository(tmp_path / "project ; literal")
+    claims(root, claim("gate", "requires file evidence.txt"))
+    result = subprocess.run(
+        [sys.executable, str(COMMAND), "--repo", str(root), "check"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "VALID" in result.stdout
+    missing = subprocess.run(
+        [sys.executable, str(COMMAND), "--repo", str(tmp_path / "absent"), "check", "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (missing.returncode, json.loads(missing.stdout)["type"]) == (2, "UNAVAILABLE")

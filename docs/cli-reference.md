@@ -233,4 +233,3 @@ Installation proves neither new-session discovery nor instruction adherence.
 [Command implementation](../tools/slopsentral.py), [bootstrap](../install.sh), and
 [host-command tests](../tools/python_checks/test_slopsentral.py) own this interface.
 [Setup packaging](../tools/setup_assets.py) binds its release assets.
-The [installation concept](../openwiki/integrations/installation.md) connects host setup to source ownership and release qualification.
