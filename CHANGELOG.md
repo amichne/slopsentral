@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.48](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.47...slopsentral-v4.0.48) (2026-12-12)
+
+
+### Bug Fixes
+
+* **repository-knowledge:** accept embedded OKF claims in AGENTS.md ([#251](https://github.com/amichne/slopsentral/issues/251)) ([ca11557](https://github.com/amichne/slopsentral/commit/ca11557a5fa1c7eb84cc53d3ac1e61df13ad9368))
+
 ## [4.0.47](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.46...slopsentral-v4.0.47) (2026-12-12)
 
 
