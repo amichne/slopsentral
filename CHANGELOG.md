@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.47](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.46...slopsentral-v4.0.47) (2026-12-12)
+
+
+### Features
+
+* **repository-knowledge:** support OKF 0.2 frontmatter claims ([#249](https://github.com/amichne/slopsentral/issues/249)) ([6323f35](https://github.com/amichne/slopsentral/commit/6323f35d96f9e31460f46f4c1a6e41752a7f2d09))
+
 ## [4.0.46](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.45...slopsentral-v4.0.46) (2026-12-11)
 
 
