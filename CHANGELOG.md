@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.49](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.48...slopsentral-v4.0.49) (2026-12-12)
+
+
+### Features
+
+* **developer-tooling:** index bounded task reads and searchable section tags ([#253](https://github.com/amichne/slopsentral/issues/253)) ([13b2477](https://github.com/amichne/slopsentral/commit/13b2477abdb8c6e4a80eed6066dc3749e58a7ae9))
+
 ## [4.0.48](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.47...slopsentral-v4.0.48) (2026-12-12)
 
 
