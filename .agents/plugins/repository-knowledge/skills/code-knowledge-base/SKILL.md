@@ -1,13 +1,13 @@
 ---
 name: code-knowledge-base
-description: "Use for requested AGENTS.md claims pinned to source evidence: declare claims, run the claim ledger check, find claims a change affects, confirm a stale claim after re-reading, or retract one. An ordinary code task does not require new claims."
+description: "Use for requested AGENTS.md or Open Knowledge Format (OKF 0.2) frontmatter claims pinned to source evidence: declare claims, run the claim ledger check, find claims a change affects, confirm a stale claim after re-reading, or retract one. An ordinary code task does not require new claims."
 ---
 
 # Code Knowledge Base
 
 Keep each operating fact as one sentence in one Markdown host, AGENTS.md first.
-An `AGENTS.claims` ledger beside the host pins that sentence to the source evidence that makes it true.
-Other pages cite the claim with a reference, `[text](AGENTS.claims#ID)`, instead of restating it.
+Pin it to evidence in an `AGENTS.claims` ledger or an OKF concept's `x-slopsentral-claims` literal block.
+Use one declaration across both formats. Other pages cite its ID.
 The [ledger command](scripts/knowledge_ledger.py) judges every claim against the current tree.
 Code, schemas, manifests, tests, and workflow definitions are the authorities; a valid claim does not prove the sentence is correct.
 
@@ -33,7 +33,9 @@ Each command accepts `--json`.
 3. To declare a claim, find the fact's single owning host section.
    Cite the claim from other documents instead of restating the fact.
    Never add claim markup to an authored `AGENTS.md`; a reference is an ordinary link.
-   Write the ledger entry beside the host and choose the narrowest anchor
+   For OKF 0.2, follow [the concept example](references/claim-ledger.md#okf-02-concepts) for the embedded ledger and citation syntax.
+   Keep OKF verification metadata separate from claim review.
+   Choose the narrowest anchor
    from [the ledger reference](references/claim-ledger.md).
    Do not link the claim's evidence from a referencing passage; `check` reports `DUPLICATE_REFERENCE`.
 4. Run `check`. Act on each claim and mention by its state:
@@ -62,7 +64,7 @@ Each command accepts `--json`.
 
 ## Completion
 
-`check` exits 0 only when every claim and mention is `VALID`, no passage repeats evidence, every local link and anchor resolves, and the root `AGENTS.md` links to every host.
+`check` exits 0 only when every claim and mention is `VALID`, no passage repeats evidence, every local link and anchor resolves, and every host satisfies the reachability rules.
 Report each non-`VALID` claim with its state and the action taken.
 Review the `knowledge.lock` diff with the change.
 A `VALID` result establishes agreement with attested evidence versions, not the truth of the sentence.
