@@ -2,7 +2,7 @@
   "type": "PLUGIN",
   "schemaVersion": 1,
   "name": "repository-knowledge",
-  "version": "4.0.47",
+  "version": "4.0.48",
   "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
   "interface": {
     "websiteURL": "https://github.com/amichne/slopsentral",
