@@ -32,7 +32,8 @@ Each command accepts `--json`.
    Re-read each listed host sentence and referencing passage after the change.
 3. To declare a claim, find the fact's single owning host section.
    Cite the claim from other documents instead of restating the fact.
-   Never add claim markup to an authored `AGENTS.md`; a reference is an ordinary link.
+   Keep claims in the adjacent sidecar unless the repository opts into embedded OKF claims.
+   For an OKF `AGENTS.md`, keep declarations in frontmatter and ordinary Markdown in the body.
    For OKF 0.2, follow [the concept example](references/claim-ledger.md#okf-02-concepts) for the embedded ledger and citation syntax.
    Keep OKF verification metadata separate from claim review.
    Choose the narrowest anchor
