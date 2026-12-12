@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T08:25:34Z",
+  "generatedAt": "2026-12-12T03:33:50-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -328,7 +328,7 @@
         },
         {
           "name": "skill-primitive-authoring",
-          "sha256": "sha256:898e2f2cb36da3f2cc9db10838df0de24f690f2da0ef491ead7cb61457d392e6",
+          "sha256": "sha256:fc29474ddb552541dc56be4356b493e17b6096b1018ca064f51f4cd4f756bb40",
           "sourcePath": "source/skills/skill-primitive-authoring",
           "targetPath": "skills/skill-primitive-authoring",
           "type": "SKILL"
@@ -339,6 +339,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "69f47d884392f9efc64502d3aa20f5dfe1fa65a7",
+  "sourceSha": "16ca008555963243b91f1001728343e68d1b07da",
   "type": "HYDRATED_MARKETPLACE"
 }

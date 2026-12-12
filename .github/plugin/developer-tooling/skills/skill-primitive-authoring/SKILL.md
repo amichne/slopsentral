@@ -4,6 +4,7 @@ description: "Create, revise, consolidate, or assess reusable skills and agent p
 ---
 
 # Skill Primitive Authoring
+#surface/skill #topic/authoring
 
 Give each reusable workflow one owner, one trigger, and an explicit result.
 When changing the decisions expressed by instructions, use model-instruction-design.
@@ -29,6 +30,7 @@ the missing operation. Use `python-tooling` for its packaging, locks, and
 checks. Keep decisions pure and effect adapters explicit.
 
 ## Workflow
+#topic/authoring/ownership
 
 1. Name the consumer, accepted input, protected invariant, authorized scope, and result.
 2. Inspect overlapping skills or agents. Reuse an owner that already meets the
@@ -37,19 +39,23 @@ checks. Keep decisions pure and effect adapters explicit.
    existing scopes cannot own the requested workflow.
 3. Write realistic trigger cases, a nearest non-trigger, and the evidence that separates them.
 4. For agent profiles, define delegated ownership, excluded work, tool access, stop conditions, and returned evidence.
-5. Define a focused executable assertion or a recorded assessment with an explicit evidence limit.
+
+## Verify the workflow
+#topic/authoring/verification
+
+1. Define a focused executable assertion or a recorded assessment with an explicit evidence limit.
    Historical traces diagnose a candidate fix; they do not measure the edited
    instructions. Fresh model comparisons need their own applicable authority.
    Keep evidence-only notes and raw transcripts outside the distributed package.
-6. Keep one procedure for shared work. Put its trigger in discoverable metadata
+2. Keep one procedure for shared work. Put its trigger in discoverable metadata
    and its first decision in `SKILL.md`. Link case-specific details with the
    condition that makes each reference necessary.
-7. Examine frontmatter, links, scripts, schemas, provenance, and composition through the repository gates.
-8. Report the changed owner, passing assertions, remaining findings, and absent model evidence.
+3. Examine frontmatter, links, scripts, schemas, provenance, and composition through the repository gates.
+4. Report the changed owner, passing assertions, remaining findings, and absent model evidence.
 
 ## References
 
-- Read [layout](references/progressive-disclosure.md) to choose between the router, references, scripts, and assets.
+- Read [layout](references/progressive-disclosure.md) to split tasks into bounded sections or choose between the router, references, scripts, and assets.
 - When authoring or changing an agent profile, read
   [agent profiles](references/agent-profiles.md) for delegation prompts, tool scope, and trigger examples.
 - Read [routing evidence](references/routing-evidence.md) for missed, incorrect, or bypassed routes and durable eval cases.
