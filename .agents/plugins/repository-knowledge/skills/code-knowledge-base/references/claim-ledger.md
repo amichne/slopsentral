@@ -32,6 +32,46 @@ Then list edges, one per line:
 `pins claim ID` and `requires claim ID` also accept another claim as the target.
 A syntax error, a duplicate ID, an unknown claim ID, or a `depends-on` cycle stops the run before any claim is judged.
 
+## OKF 0.2 concepts
+
+[Open Knowledge Format 0.2 §4.1](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md#41-frontmatter) permits producer-defined keys.
+For a fact owned by an OKF concept, put the same ledger text under the optional Slopsentral key `x-slopsentral-claims`.
+For example, this is the entire file `knowledge/gates.md`:
+
+```markdown
+---
+type: Playbook
+title: Build checks
+x-slopsentral-claims: |
+  claim gate-command "Run the gate before handoff."
+    in knowledge/gates.md#checks
+    pins symbol tools/gates.py::plan
+    requires file pyproject.toml
+---
+
+# Checks
+
+Run the gate before handoff.
+```
+
+Use one YAML literal block (`|`) with one or more entries.
+Keep the `in` path relative to the Git root and point it at a section in this file.
+The host sentence belongs in the body. Frontmatter never counts as a binding.
+The command reads authored `.md` concepts with a nonempty string `type`.
+Keep the extension out of `index.md`, `log.md`, and `AGENTS.md`.
+`retract` removes only the selected ledger lines and leaves the literal block empty after its last claim.
+
+IDs, dependencies, evidence versions, and passage reviews share one namespace and lock with `AGENTS.claims`.
+Cite the example from the root with `[the gate](knowledge/gates.md?x-slopsentral-claim=gate-command#checks)`.
+Use a relative path from other pages. The query selects the claim and the optional fragment links to the heading.
+A plain heading link stays an ordinary link.
+When a sidecar already owns the fact, cite that entry instead of declaring another ID.
+The checker detects duplicate IDs and repeated evidence links. Review paraphrases yourself.
+
+These checks apply repository policy to claims. They do not certify bundle conformance or derive OKF trust or lifecycle status.
+Keep `sources`, `verified`, and other producer metadata intact. Confirming a claim only updates `knowledge.lock`.
+OKF permits broken cross-links, but the repository link check still reports them.
+
 ## Anchor kinds
 
 Prefer a `key`, `keys`, `heading`, or `symbol` anchor.
@@ -85,6 +125,7 @@ Every local link in a Markdown file that Git tracks, or that Git does not ignore
 A missing target or heading anchor is a link finding, and so is a link outside the repository.
 `check` skips links in files that `.gitattributes` marks `linguist-generated` or `-knowledge-links`.
 Every host must be reachable by Markdown links from the root `AGENTS.md`.
+In a standalone bundle without that file, embedded OKF claims need no entry point.
 `check` never uses the network.
 `links --external` probes external http(s) links over the network, so run it on a schedule or on request, not as a gate.
 
