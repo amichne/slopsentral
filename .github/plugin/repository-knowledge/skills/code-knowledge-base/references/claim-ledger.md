@@ -58,7 +58,11 @@ Use one YAML literal block (`|`) with one or more entries.
 Keep the `in` path relative to the Git root and point it at a section in this file.
 The host sentence belongs in the body. Frontmatter never counts as a binding.
 The command reads authored `.md` concepts with a nonempty string `type`.
-Keep the extension out of `index.md`, `log.md`, and `AGENTS.md`.
+Keep the extension out of the reserved files `index.md` and `log.md`.
+An `AGENTS.md` with OKF frontmatter can opt in like any other concept.
+When moving from a sidecar, keep the IDs, statements, host sections and evidence unchanged.
+Move each declaration once and update citations to point to the guide.
+Review changed passages before using `confirm --mention PATH ID`.
 `retract` removes only the selected ledger lines and leaves the literal block empty after its last claim.
 
 IDs, dependencies, evidence versions, and passage reviews share one namespace and lock with `AGENTS.claims`.
