@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "69f47d884392f9efc64502d3aa20f5dfe1fa65a7",
-    "generatedAt": "2026-12-12T08:25:34Z"
+    "sourceDigest": "16ca008555963243b91f1001728343e68d1b07da",
+    "generatedAt": "2026-12-12T03:33:50-05:00"
   },
   "plugins": [
     {
@@ -522,12 +522,12 @@
         "skills/python-tooling/scripts/python-scaffold": "sha256:cd963b9d47c116edbdaf73ef09c17b988d5567fead450ef5bb89f75b05f7c021",
         "skills/python-tooling/scripts/scaffold.py": "sha256:11440f75e150ddbf152e273f90e444214eca3b2a3914d5715883ae88da2ab766",
         "skills/python-tooling/scripts/scaffold.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "skills/skill-primitive-authoring/SKILL.md": "sha256:0bd14b5f5394a667f7b51952873cc8cfaec30230449777acd01d297727195894",
-        "skills/skill-primitive-authoring/references/agent-profiles.md": "sha256:686ae8503fb9c86bf230bdff590d3100eeff3dd427abd1357850864972beb334",
-        "skills/skill-primitive-authoring/references/evaluation-scaffold.md": "sha256:4e006d81b89f05ce1e60a15153d308c984cb91e1cdd5ebbecacf532a8744d1a0",
-        "skills/skill-primitive-authoring/references/interface-adapters.md": "sha256:0b57f934726792bd78d358a3bfce2a079dd5715029ad9c98687a3906b9ae3503",
-        "skills/skill-primitive-authoring/references/progressive-disclosure.md": "sha256:7ce9a13bc7b9e849826f76e887ffd617b9f8bcc20a58ab49a2078562429721ab",
-        "skills/skill-primitive-authoring/references/routing-evidence.md": "sha256:430f38347316cf418d1b077f91d1ddf2486d9c189d697ac9fc5fb7f3119f39da"
+        "skills/skill-primitive-authoring/SKILL.md": "sha256:4aed1767033881d74fd901fb0d1f1d5d47e2999669ce5b5c7ee9ddfb0b99fcc2",
+        "skills/skill-primitive-authoring/references/agent-profiles.md": "sha256:dd463cc18bd51278d4aa111a600f10266d4c6381fe5099ca0b86c494a1c4853a",
+        "skills/skill-primitive-authoring/references/evaluation-scaffold.md": "sha256:1d0fe55ee38ea1f5fa42cb805538d7babe1612c904ab5af36dc040f98aa9241a",
+        "skills/skill-primitive-authoring/references/interface-adapters.md": "sha256:3217b60501bd8b74bcf7a9a02952b8bcef7842afee63693674fa6122e711ac76",
+        "skills/skill-primitive-authoring/references/progressive-disclosure.md": "sha256:751fdaffe053e32562fbf9c7ebdb3496489006d5688265a94747b04f34bb3f6d",
+        "skills/skill-primitive-authoring/references/routing-evidence.md": "sha256:7ef867cc44768a358cc53026578ef3737748769cdd57a2ac7028a0f100e0c4f2"
       },
       "executables": [
         "skills/pkl-engineering/scripts/pkl_agent",
