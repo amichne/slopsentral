@@ -42,6 +42,38 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - A skill stands alone. Address other skills by name and link only its own
   bundled resources. Do not assume plugin instructions or other context loaded.
 
+## Look up a section
+
+Run the context map from a checkout with the locked Node dependencies.
+Start with the task list. Read a task by address or outline its branch to
+locate an example. Use tags when collecting a category across files.
+
+```sh
+node tools/context-map.mjs starter
+node tools/context-map.mjs --plugin developer-tooling starter
+node tools/context-map.mjs read source/skills/skill-primitive-authoring/SKILL.md#workflow
+node tools/context-map.mjs outline source/skills/skill-primitive-authoring/references/progressive-disclosure.md#structure-a-bounded-read
+node tools/context-map.mjs tags --limit 100
+node tools/context-map.mjs search topic/authoring/layout kind/example
+```
+
+Repeat `--plugin` to select multiple plugins. By default the starter covers all
+plugin closures, with a budget of 100 lines and 10,000 bytes. The map indexes
+the root guide, skill entry points, agents, injected instructions and the
+[authoring skill](../source/skills/skill-primitive-authoring/SKILL.md)'s references.
+Required host loading and guide scope still apply.
+
+The authoring skill pilots the [section limits](../source/skills/skill-primitive-authoring/references/progressive-disclosure.md#structure-a-bounded-read).
+A violation stops generation. Elsewhere an asterisk marks an oversized task.
+Use `outline FILE` to locate the original. Omit the asterisk from addresses.
+No read can return a partial section.
+
+Use `tags FILE#slug` for inherited and local tags. Use `tags` for exact counts.
+Search accepts any listed tag or parent path, ignores case and returns each
+address once. Omit the hash or quote it in the shell. The defaults allow 64
+distinct tags (`--max-tags`), eight effective tags per section (`--per-section`)
+and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
+
 ## Agents
 
 - Store provider-neutral profiles in Markdown; adapters project them later.
