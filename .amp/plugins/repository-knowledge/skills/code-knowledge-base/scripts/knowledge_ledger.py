@@ -12,7 +12,8 @@
 # ///
 """Judge repository claims against their evidence without network access or credentials.
 
-Each `AGENTS.claims` ledger declares claims: one sentence in one host section, plus
+An `AGENTS.claims` ledger or an OKF concept with `x-slopsentral-claims` declares
+claims. Each has one sentence in one host section, plus
 edges that pin evidence, require anchors, or depend on other claims. A page cites a
 claim by id with a link to its ledger, such as `[text](AGENTS.claims#ID)`; that
 reference binds a paraphrase in the host section, and anywhere else it is a mention.
@@ -58,6 +59,9 @@ if TYPE_CHECKING:
     from markdown_it.token import Token
 
 LEDGER_NAME = "AGENTS.claims"
+OKF_KEY = "x-slopsentral-claims"
+OKF_QUERY = "x-slopsentral-claim="
+FRONTMATTER = re.compile(r"\A---\r?\n(.*?)^---(?:\r?\n|\Z)", re.MULTILINE | re.DOTALL)
 LOCK_NAME = "knowledge.lock"
 ROOT_HOST = "AGENTS.md"
 PLUGIN_MANIFEST = re.compile(r"source/plugins/[^/]+/plugin\.json")
@@ -642,12 +646,84 @@ class LedgerParser:
                 self.fault(problem)
 
 
-def parse_ledger(path: RepoPath, text: str) -> tuple[list[Claim], list[InputError]]:
+def parse_ledger(
+    path: RepoPath, text: str, *, start: int = 1
+) -> tuple[list[Claim], list[InputError]]:
     parser = LedgerParser(path)
-    for number, line in enumerate(source_lines(text), start=1):
+    for number, line in enumerate(source_lines(text), start=start):
         parser.line(number, line)
     parser.close()
     return parser.found, parser.faults
+
+
+def concept_ledger(path: RepoPath, metadata: str) -> tuple[list[Claim], list[InputError]]:
+    """Compose only the YAML nodes. Never construct or rewrite producer-specific metadata."""
+    if re.search(r"\r(?!\n)|[\x85\u2028\u2029]", metadata):
+        return [], [SyntaxFault(Location(path, 2), "use LF or CRLF in OKF frontmatter")]
+    try:
+        document = yaml.compose(metadata, Loader=yaml.SafeLoader)
+    except (yaml.YAMLError, RecursionError) as exc:
+        return [], [SyntaxFault(Location(path, 2), f"invalid OKF frontmatter: {exc}")]
+    if not isinstance(document, yaml.MappingNode):
+        return [], [SyntaxFault(Location(path, 2), "expected an OKF frontmatter mapping")]
+    return concept_fields(path, document)
+
+
+def concept_fields(
+    path: RepoPath, document: yaml.MappingNode
+) -> tuple[list[Claim], list[InputError]]:
+    fields = [(key, value) for key, value in document.value if isinstance(key, yaml.ScalarNode)]
+    entries = [(key, value) for key, value in fields if key.value == OKF_KEY]
+    if not entries:
+        return [], []
+    key, block = entries[0]
+    location = Location(path, key.start_mark.line + 2)
+    types = [value for name, value in fields if name.value == "type"]
+    if PurePosixPath(path).name in {"index.md", "log.md", ROOT_HOST}:
+        return [], [SyntaxFault(location, f"{OKF_KEY} belongs on an OKF concept")]
+    if not (
+        len(types) == 1
+        and isinstance(types[0], yaml.ScalarNode)
+        and types[0].tag == "tag:yaml.org,2002:str"
+        and types[0].value.strip()
+    ):
+        return [], [SyntaxFault(location, "expected one non-empty OKF type string")]
+    # Only a literal scalar has a one-to-one mapping from ledger to physical lines.
+    # Restrict its header so an alias cannot redirect retract into another field.
+    if not (
+        len(entries) == 1
+        and isinstance(block, yaml.ScalarNode)
+        and block.style == "|"
+        and block.tag == "tag:yaml.org,2002:str"
+        and block.start_mark.line == key.start_mark.line
+        and block.start_mark.column > key.end_mark.column
+    ):
+        return [], [SyntaxFault(location, f"expected one literal block `{OKF_KEY}: |`")]
+    found, faults = parse_ledger(path, block.value, start=location.line + 1)
+    faults.extend(
+        SyntaxFault(claim.location, f"an embedded claim must use `in {path}#SLUG`")
+        for claim in found
+        if claim.host.path != path
+    )
+    return found, faults
+
+
+def embedded_ledger(path: RepoPath, data: bytes) -> tuple[list[Claim], list[InputError]]:
+    if not data.startswith(b"---") or OKF_KEY.encode() not in data:
+        return [], []
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return [], [SyntaxFault(Location(path, 1), "an OKF concept must be UTF-8")]
+    header = FRONTMATTER.match(text)
+    if header is None:
+        if re.search(rf"^{OKF_KEY}:", text, re.MULTILINE):
+            return [], [SyntaxFault(Location(path, 1), "missing OKF frontmatter fence")]
+        return [], []
+    metadata = header[1]
+    if OKF_KEY not in metadata:
+        return [], []
+    return concept_ledger(path, metadata)
 
 
 # Lock
@@ -1170,7 +1246,8 @@ def load(universe: Universe) -> Loaded | InputErrors:
     """Parse every ledger and the lock into owned values, or name every input error."""
     claims: list[Claim] = []
     problems: list[InputError] = []
-    for path in ledgers(universe.tree):
+    sidecars = ledgers(universe.tree)
+    for path in sidecars:
         data = universe.tree.read(path)
         try:
             text = "" if isinstance(data, Absent) else data.decode("utf-8")
@@ -1180,13 +1257,22 @@ def load(universe: Universe) -> Loaded | InputErrors:
         found, faults = parse_ledger(path, text)
         claims.extend(found)
         problems.extend(faults)
+    for path in sorted(universe.tree.files()):
+        if not path.endswith(".md") or universe.tree.generated(path):
+            continue
+        data = universe.tree.read(path)
+        if isinstance(data, Absent):
+            continue
+        found, faults = embedded_ledger(path, data)
+        claims.extend(found)
+        problems.extend(faults)
     lock = parse_lock(universe.tree.read(RepoPath(LOCK_NAME)))
     if isinstance(lock, SyntaxFault):
         problems.append(lock)
     problems.extend(validate(claims))
-    declared: dict[RepoPath, set[ClaimId]] = {path: set() for path in ledgers(universe.tree)}
+    declared: dict[RepoPath, set[ClaimId]] = {path: set() for path in sidecars}
     for claim in claims:
-        declared[claim.location.path].add(claim.identifier)
+        declared.setdefault(claim.location.path, set[ClaimId]()).add(claim.identifier)
     cited, unresolved = claim_references(universe.tree, declared)
     problems.extend(unresolved)
     if problems or isinstance(lock, SyntaxFault):
@@ -1222,15 +1308,20 @@ def sidecar_link(
     source: RepoPath, target: str, files: frozenset[RepoPath], folders: frozenset[str]
 ) -> SidecarLink | None:
     parts = urlsplit(target)
-    if parts.scheme or parts.netloc or not parts.fragment:
+    if parts.scheme or parts.netloc:
         return None
-    if PurePosixPath(unquote(parts.path)).name != LEDGER_NAME:
+    destination = unquote(parts.path)
+    if PurePosixPath(destination).name == LEDGER_NAME and parts.fragment:
+        identifier = unquote(parts.fragment)
+    elif (destination or source).endswith(".md") and parts.query.startswith(OKF_QUERY):
+        identifier = unquote(parts.query.removeprefix(OKF_QUERY))
+    else:
         return None
     match follow(source, target, files, folders):
-        case Found(path, fragment):
-            return SidecarLink(path, fragment)
+        case Found(path):
+            return SidecarLink(path, identifier)
         case Missing() | Outside() | External():
-            return SidecarLink(None, unquote(parts.fragment))
+            return SidecarLink(None, identifier)
 
 
 def claim_references(
@@ -1304,13 +1395,11 @@ class Page:
 
 
 def without_frontmatter(text: str) -> str:
-    if not text.startswith("---\n"):
-        return text
-    metadata, found, body = text[4:].partition("\n---\n")
-    if not found:
+    header = FRONTMATTER.match(text)
+    if header is None:
         return text
     # Blank lines replace both fences and the metadata, so line numbers stay true.
-    return "\n" * (metadata.count("\n") + 3) + body
+    return "\n" * header[0].count("\n") + text[header.end() :]
 
 
 def inline_text(token: Token) -> str:
@@ -2453,6 +2542,12 @@ def unreachable_hosts(resolver: Resolver, claims: Sequence[Claim]) -> tuple[Unre
     reached = reachable(resolver)
     hosts: dict[RepoPath, list[ClaimId]] = {}
     for claim in claims:
+        # A standalone OKF bundle does not require an AGENTS.md entry point.
+        if (
+            claim.location.path == claim.host.path
+            and RepoPath(ROOT_HOST) not in resolver.universe.tree.files()
+        ):
+            continue
         if claim.host.path not in reached:
             hosts.setdefault(claim.host.path, []).append(claim.identifier)
     return tuple(Unreachable(host, tuple(names)) for host, names in sorted(hosts.items()))
@@ -2659,6 +2754,8 @@ def write_atomic(path: Path, text: str) -> None:
     ) as handle:
         _ = handle.write(text)
         temporary = Path(handle.name)
+    if path.is_file():
+        temporary.chmod(path.stat().st_mode & 0o777)
     _ = temporary.replace(path)
 
 
@@ -2744,8 +2841,9 @@ def without_blocks(text: str, blocks: Sequence[Claim]) -> str:
     lines = source_lines(text)
     for block in sorted(blocks, key=lambda claim: claim.location.line, reverse=True):
         end = block.end_line
-        while end < len(lines) and not lines[end].strip():
-            end += 1
+        if PurePosixPath(block.location.path).name == LEDGER_NAME:
+            while end < len(lines) and not lines[end].strip():
+                end += 1
         del lines[block.location.line - 1 : end]
     return "".join(lines)
 
@@ -2765,7 +2863,7 @@ def retract(root: Path, loaded: Loaded, names: tuple[ClaimId, ...]) -> Outcome:
         by_ledger.setdefault(claim.location.path, []).append(claim)
     for ledger, blocks in sorted(by_ledger.items()):
         target_path = root / ledger
-        write_atomic(target_path, without_blocks(target_path.read_text(encoding="utf-8"), blocks))
+        write_atomic(target_path, without_blocks(target_path.read_bytes().decode("utf-8"), blocks))
     cited = tuple(reference for reference in loaded.references if reference.claim in names)
     return Retracted(chosen, cited)
 
