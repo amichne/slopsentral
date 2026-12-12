@@ -263,6 +263,32 @@ def test_invalid_okf_extension_fails_closed(
     assert not (repo / "knowledge.lock").exists()
 
 
+def test_okf_agent_guides_reuse_sidecar_pins_and_review_retargeted_mentions(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    entry = claim("gate", "pins file evidence.txt")
+    claims(repo, entry)
+    nested = "docs/AGENTS.md"
+    link = "[rule](../AGENTS.claims#gate)"
+    write(repo, nested, concept(STEP.replace("docs/guide.md", nested), GUIDE + link))
+    root = HOST + "\n[child](docs/AGENTS.md)\n"
+    write(repo, "AGENTS.md", root)
+    assert invoke(repo, capsys, "confirm", "step", "gate")[0] == 0
+    assert invoke(repo, capsys, "check")[0] == 0
+    (repo / "AGENTS.claims").unlink()
+    write(repo, "AGENTS.md", concept(entry, root))
+    cited = "[rule](../AGENTS.md?x-slopsentral-claim=gate#rules)"
+    write(repo, nested, concept(STEP.replace("docs/guide.md", nested), GUIDE + cited))
+    status, report = invoke(repo, capsys, "check")
+    assert (status, state(report, "gate"), mention(report, "gate")["state"]) == (
+        1,
+        "VALID",
+        "STALE",
+    )
+    assert invoke(repo, capsys, "confirm", "--mention", nested, "gate")[0] == 0
+    assert invoke(repo, capsys, "check")[0] == 0
+
+
 def test_only_authored_opted_in_concepts_declare_claims(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -273,7 +299,7 @@ def test_only_authored_opted_in_concepts_declare_claims(
     write(repo, "docs/guide.md", concept(STEP))
     assert invoke(repo, capsys, "confirm", "step")[0] == 0
     assert invoke(repo, capsys, "check")[0] == 0
-    for reserved in ("index.md", "log.md", "AGENTS.md"):
+    for reserved in ("index.md", "log.md"):
         write(repo, reserved, concept(STEP.replace("docs/guide.md", reserved)))
         assert errors(invoke(repo, capsys, "check")[1])[0]["kind"] == "SYNTAX"
         (repo / reserved).unlink()
