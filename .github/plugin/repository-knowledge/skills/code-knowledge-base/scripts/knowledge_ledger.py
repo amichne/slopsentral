@@ -679,7 +679,7 @@ def concept_fields(
     key, block = entries[0]
     location = Location(path, key.start_mark.line + 2)
     types = [value for name, value in fields if name.value == "type"]
-    if PurePosixPath(path).name in {"index.md", "log.md", ROOT_HOST}:
+    if PurePosixPath(path).name in {"index.md", "log.md"}:
         return [], [SyntaxFault(location, f"{OKF_KEY} belongs on an OKF concept")]
     if not (
         len(types) == 1
