@@ -1,4 +1,5 @@
 # Routing Evidence
+#surface/references #topic/authoring/routing
 
 Treat transcripts, exports, and tool traces as immutable evidence.
 Keep only sanitized, durable cases in the corpus.
@@ -24,12 +25,16 @@ A single case does not justify edits to every router and adapter.
 
 Durable cases live in `source/evals/routing/`.
 Their schema is `source/schemas/evals/routing-cases.schema.json`.
-Use the source graph and fixture runner:
+Check the graph and fixtures before recording a run.
+
+### Example — Check routing fixtures
 
 ```sh
 node tools/validate-source-graph.mjs
 node tools/run-routing-evals.mjs --require-all-fixtures
 ```
+
+## Record field evidence
 
 Record actual runs in `field-observations.json` under the v3 field observation schema.
 Keep these independent facts:
