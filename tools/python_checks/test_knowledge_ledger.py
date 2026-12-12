@@ -108,6 +108,177 @@ def repo(tmp_path: Path) -> Path:
     return repository(tmp_path / "repo")
 
 
+# OKF 0.2 concepts
+
+
+def concept(entries: str, body: str = GUIDE) -> str:
+    indented = "".join("  " + line for line in entries.splitlines(keepends=True))
+    return (
+        "---\ntype: Custom Guide\nverified: {by: 'human:lee'}\nx-slopsentral-claims: |\n"
+        + indented
+        + "vendor: [one, two] # preserve this\n---\n"
+        + body
+    )
+
+
+STEP: str = claim(
+    "step", "pins file evidence.txt", statement="Step one.", host="docs/guide.md#steps"
+)
+
+
+def test_okf_and_sidecars_share_evidence_and_dependencies(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/guide.md", concept(STEP))
+    claims(repo, claim("gate", "depends-on claim step"))
+    assert state(invoke(repo, capsys, "check")[1], "step") == "STALE"
+    assert invoke(repo, capsys, "confirm", "step", "gate")[0] == 0
+    assert invoke(repo, capsys, "check")[0] == 0
+    assert invoke(repo, capsys, "impact", "evidence.txt")[1]["dependents"] == ["gate"]
+    write(repo, "evidence.txt", "beta")
+    status, report = invoke(repo, capsys, "check")
+    assert status == 1
+    assert (state(report, "step"), state(report, "gate")) == ("STALE", "SUSPECT")
+    [root] = cast("list[Mapping[str, object]]", invoke(repo, capsys, "why", "gate")[1]["roots"])
+    assert root["path"] == ["gate", "step"]
+    assert invoke(repo, capsys, "retract", "step")[0] == 1
+    (repo / "evidence.txt").unlink()
+    assert state(invoke(repo, capsys, "check")[1], "step") == "BROKEN"
+    write(repo, "docs/guide.md", concept(STEP, GUIDE.replace("Step one.", "New step.")))
+    assert state(invoke(repo, capsys, "check")[1], "step") == "DETACHED"
+
+
+def test_okf_mixed_dependency_cycle_fails_before_confirmation(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(repo, claim("gate", "depends-on claim step"))
+    write(repo, "docs/guide.md", concept(STEP + "  depends-on claim gate\n"))
+    status, report = invoke(repo, capsys, "confirm", "step")
+    assert status == 2
+    assert errors(report)[0]["kind"] == "CYCLE"
+    assert not (repo / "knowledge.lock").exists()
+
+
+def test_okf_reference_must_name_a_claim_in_the_target_concept(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(repo, claim("gate"))
+    write(repo, "docs/guide.md", concept(STEP))
+    write(repo, "AGENTS.md", HOST + "[gate](docs/guide.md?x-slopsentral-claim=gate)\n")
+    status, report = invoke(repo, capsys, "check")
+    assert status == 2
+    assert errors(report)[0]["kind"] == "UNKNOWN_CLAIM"
+
+
+def test_okf_retract_cannot_follow_an_alias_into_unrelated_metadata(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    text = (
+        concept(STEP)
+        .replace("x-slopsentral-claims: |", "notes: &notes |")
+        .replace("vendor:", "x-slopsentral-claims: *notes\nvendor:")
+    )
+    write(repo, "docs/guide.md", text)
+    status, report = invoke(repo, capsys, "retract", "step")
+    assert status == 2
+    assert errors(report)[0]["kind"] == "SYNTAX"
+    assert (repo / "docs/guide.md").read_text() == text
+
+
+def test_okf_duplicate_ids_name_both_declarations(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/guide.md", concept(STEP))
+    claims(repo, claim("step"))
+    status, report = invoke(repo, capsys, "check")
+    assert status == 2
+    assert errors(report) == [
+        {
+            "kind": "DUPLICATE_ID",
+            "id": "step",
+            "locations": [
+                {"path": "AGENTS.claims", "line": 1},
+                {"path": "docs/guide.md", "line": 5},
+            ],
+        }
+    ]
+
+
+def test_okf_citations_bind_mentions_and_reject_duplicate_evidence(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/guide.md", concept(STEP))
+    citation = "[first step](docs/guide.md?x-slopsentral-claim=step#steps)"
+    write(repo, "AGENTS.md", HOST + f"\nSee the {citation}.\n")
+    assert invoke(repo, capsys, "confirm", "step")[0] == 0
+    assert invoke(repo, capsys, "check")[0] == 0
+    write(repo, "AGENTS.md", HOST + f"\nRead the {citation} and [proof](evidence.txt).\n")
+    status, report = invoke(repo, capsys, "check")
+    assert status == 1
+    assert mention(report, "step")["state"] == "STALE"
+    assert report["duplicates"] == [
+        {
+            "kind": "DUPLICATE_REFERENCE",
+            "claim": "step",
+            "source": "AGENTS.md",
+            "line": 12,
+            "target": "evidence.txt",
+        }
+    ]
+
+
+def test_okf_retraction_preserves_metadata_body_and_other_claims(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = claim("later", statement="Closing words.", host="docs/guide.md#later")
+    path = repo / "docs/guide.md"
+    _ = path.write_bytes(concept(STEP + other).replace("\n", "\r\n").encode())
+    for name, remaining in [("step", other), ("later", "")]:
+        assert invoke(repo, capsys, "retract", name)[0] == 0
+        assert path.read_bytes() == concept(remaining).replace("\n", "\r\n").encode()
+        assert invoke(repo, capsys, "check")[0] == 0
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("type: Custom Guide", "type: ''"),
+        ("type: Custom Guide", "type: []"),
+        ("type: Custom Guide", "title: Example"),
+        ("type: Custom Guide", "type: ["),
+        ("x-slopsentral-claims: |", "x-slopsentral-claims: >"),
+        ("x-slopsentral-claims: |", "x-slopsentral-claims: |\nx-slopsentral-claims: |"),
+        ("docs/guide.md#steps", "AGENTS.md#rules"),
+        ("pins file", "pin file"),
+        ("---\n# Guide", "# Guide"),
+    ],
+)
+def test_invalid_okf_extension_fails_closed(
+    repo: Path, capsys: pytest.CaptureFixture[str], before: str, after: str
+) -> None:
+    write(repo, "docs/guide.md", concept(STEP).replace(before, after))
+    status, report = invoke(repo, capsys, "confirm", "step")
+    assert status == 2
+    assert errors(report)[0]["kind"] == "SYNTAX"
+    assert not (repo / "knowledge.lock").exists()
+
+
+def test_only_authored_opted_in_concepts_declare_claims(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (repo / "AGENTS.md").unlink()
+    write(repo, ".gitattributes", "generated.md linguist-generated\n")
+    write(repo, "generated.md", concept(STEP))
+    write(repo, "other.md", "---\ntitle: Example\n---\n```md\n" + concept(STEP) + "```\n")
+    write(repo, "docs/guide.md", concept(STEP))
+    assert invoke(repo, capsys, "confirm", "step")[0] == 0
+    assert invoke(repo, capsys, "check")[0] == 0
+    for reserved in ("index.md", "log.md", "AGENTS.md"):
+        write(repo, reserved, concept(STEP.replace("docs/guide.md", reserved)))
+        assert errors(invoke(repo, capsys, "check")[1])[0]["kind"] == "SYNTAX"
+        (repo / reserved).unlink()
+
+
 # States
 
 

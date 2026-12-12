@@ -1,7 +1,7 @@
 # Maintain source-backed documentation
 
 The guides in `docs/` and `guidance/` and each `AGENTS.md` state the operating facts of this repository.
-An `AGENTS.claims` ledger pins each material fact to the source evidence that makes it true.
+An `AGENTS.claims` ledger or an embedded OKF ledger pins each material fact to the source evidence that makes it true.
 The [claim ledger command](../source/skills/code-knowledge-base/scripts/knowledge_ledger.py) judges every claim against the current tree.
 
 ## Choose the owner
@@ -38,9 +38,17 @@ It reads Python (`.py`), TypeScript (`.ts`, `.mts`), JavaScript (`.mjs`, `.js`),
 A missing name is `BROKEN` as missing, a repeated top-level name as ambiguous, and any other file type as unsupported.
 Every host must be reachable by Markdown links from the root `AGENTS.md`.
 
+## Embed a claim in an OKF concept
+
+For an Open Knowledge Format 0.2 concept, use the [optional frontmatter extension](../source/skills/code-knowledge-base/references/claim-ledger.md#okf-02-concepts).
+Put the same ledger text in a YAML literal block under `x-slopsentral-claims`.
+The `in` line names a section of the concept itself.
+Cite an embedded claim with `[the gate](knowledge/gates.md?x-slopsentral-claim=gate-command#checks)`.
+Both formats share the same IDs, checks, and `knowledge.lock`. Declare each fact once.
+
 ## Cite a claim
 
-A claim reference is a link to the declaring ledger with the claim ID as its fragment.
+A sidecar claim reference is a link to the declaring ledger with the claim ID as its fragment.
 Write it relative to the page, such as `[the version owner](../AGENTS.claims#version-owner)`.
 A reference in the host section binds a paraphrase of the claim.
 A reference in any other section is a mention, and the claim's state applies to it.

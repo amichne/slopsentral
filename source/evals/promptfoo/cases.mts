@@ -1222,6 +1222,20 @@ export const cases: readonly DecisionCase[] = [
     rationale: "The policy lints prose, not commit structure. A clean prose run says nothing about a commit convention, and a rule returns only with a measurement.",
   },
   {
+    id: "knowledge-okf-single-owner",
+    skill: "code-knowledge-base",
+    references: ["references/claim-ledger.md"],
+    scenario: "An OKF 0.2 concept needs to cite a gate already declared in AGENTS.claims and own a new rule backed by a Python function. Pick every justified action.",
+    choices: {
+      A: "Copy the gate declaration into the concept under a fresh ID.",
+      B: "Link the existing gate by its sidecar ID and declare only the new rule in x-slopsentral-claims with a symbol pin and a host in the concept body.",
+      C: "Run check and review the new rule against the function before confirming it in the shared lock.",
+      D: "Set verified to human-reviewed whenever confirm succeeds.",
+    },
+    expected: ["B", "C"],
+    rationale: "Each fact has one owner. Both formats share evidence review, which does not establish OKF human verification.",
+  },
+  {
     id: "knowledge-stale-claim-reread",
     skill: "code-knowledge-base",
     scenario: "A commit changed tools/python_checks/gates.py. The knowledge check now reports the python-gate claim STALE: it pins `symbol tools/python_checks/gates.py::plan`, and its host sentence in guidance/verification.md says the Python gate runs strict Pyright. The user asks for a passing check in the same change. Pick every justified action.",
