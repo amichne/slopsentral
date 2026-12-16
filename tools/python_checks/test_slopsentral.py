@@ -532,8 +532,10 @@ def release_fixture(home: Path, assets: dict[str, bytes]) -> Path:
                 "size": len(data),
                 "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
                 "browser_download_url": f"https://github.com/amichne/slopsentral/releases/download/slopsentral-v4.0.7/{name}",
+                "id": index,
+                "url": f"https://api.github.com/repos/amichne/slopsentral/releases/assets/{index}",
             }
-            for name, data in assets.items()
+            for index, (name, data) in enumerate(assets.items(), 1)
         ],
     }
     _ = (remote / "latest").write_text(json.dumps(metadata))
@@ -543,13 +545,16 @@ def release_fixture(home: Path, assets: dict[str, bytes]) -> Path:
     _ = gh.write_text(
         f"#!{sys.executable}\nimport os,sys\nfrom pathlib import Path\n"
         "assert os.environ['GH_PROMPT_DISABLED'] == '1' and sys.stdin.read() == ''\n"
+        f"names = {list(assets)!r}\n"
         "args = sys.argv[1:]\n"
-        "if args[:3] == ['api', '--hostname', 'github.com']:\n"
+        "assert args[:3] == ['api', '--hostname', 'github.com']\n"
+        "if len(args) == 4:\n"
         " assert args[3] in ('repos/amichne/slopsentral/releases/latest', 'repos/amichne/slopsentral/releases/tags/slopsentral-v4.0.7')\n"
         " name = 'latest'\n"
         "else:\n"
-        " assert args[:6] == ['release','download','slopsentral-v4.0.7','--repo','github.com/amichne/slopsentral','--pattern'] and args[7:] == ['--output','-']\n"
-        " name = args[6]\n"
+        " prefix = 'repos/amichne/slopsentral/releases/assets/'\n"
+        " assert args[3:5] == ['--header', 'Accept: application/octet-stream'] and args[5].startswith(prefix)\n"
+        " name = names[int(args[5].removeprefix(prefix)) - 1]\n"
         f"sys.stdout.buffer.write((Path({str(remote)!r}) / name).read_bytes())\n"
     )
     gh.chmod(0o755)
