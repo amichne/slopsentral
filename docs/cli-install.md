@@ -77,8 +77,20 @@ Self-removal preserves installed host plugins.
 
 Claude Code on the web and Codex cloud run a setup script before the agent starts.
 Plugins installed by that script are on disk when the host loads plugins.
-Paste the body of [`cloud-setup.sh`](../cloud-setup.sh) into the environment's setup script field.
-The script installs the `slopsentral` command and runs `slopsentral install` for each selected host.
+[`cloud-setup.sh`](../cloud-setup.sh) installs the `slopsentral` command and runs `slopsentral install` for each selected host.
+A Claude Code setup script holds at most 100 lines, and `cloud-setup.sh` is longer.
+Add these lines to the setup script. They download `cloud-setup.sh` from `main` and run it:
+
+```sh
+f=$(mktemp)
+if curl -fsSL https://raw.githubusercontent.com/amichne/slopsentral/main/cloud-setup.sh -o "$f"; then
+  SLOPSENTRAL_HOSTS=claude SLOPSENTRAL_PLUGINS="kotlin-engineering software-engineering" bash "$f"
+else
+  echo "slopsentral cloud setup: could not download cloud-setup.sh" >&2
+fi
+```
+
+A failed download prints a message and does not stop the session from starting.
 
 Choose hosts and plugins with these variables:
 
@@ -89,7 +101,7 @@ Choose hosts and plugins with these variables:
 | `SLOPSENTRAL_CLOUD_STRICT` | `0` | `1` exits with status 1 when a step fails |
 
 `auto` selects each host whose command is on `PATH`.
-Claude Code sets environment variables after the setup script, so edit the defaults at the top of the pasted script.
+Claude Code sets environment variables after the setup script, so put the variables on the command line that runs `cloud-setup.sh`.
 Codex cloud passes environment variables to the setup script, and its image lacks the `codex` command.
 For Codex, set `SLOPSENTRAL_HOSTS=codex`. The script then installs `@openai/codex` with npm.
 

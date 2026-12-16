@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Install Slopsentral plugins in a cloud agent environment before the agent starts.
 #
-# Paste this whole file into the environment's setup script field:
-#   Claude Code on the web: claude.ai/code -> environment settings -> Setup script
-#   Codex cloud:            Codex environment settings -> Setup script
+# Run it from the environment's setup script. A Claude Code setup script holds
+# at most 100 lines, so download this file and run it (docs/cli-install.md):
+#   f=$(mktemp)
+#   if curl -fsSL https://raw.githubusercontent.com/amichne/slopsentral/main/cloud-setup.sh -o "$f"; then
+#     SLOPSENTRAL_HOSTS=claude SLOPSENTRAL_PLUGINS=software-engineering bash "$f"
+#   fi
 # It also runs from a shell: bash cloud-setup.sh
 #
 # Settings. Claude Code sets environment variables only after the setup script,
-# so there you edit these defaults after pasting. Codex passes environment
-# variables to setup, so SLOPSENTRAL_HOSTS=codex can come from the environment.
+# so put the settings on the command line that runs this file. Codex passes
+# environment variables to setup, so SLOPSENTRAL_HOSTS=codex can come from there.
 #   SLOPSENTRAL_HOSTS    "auto" or a list of: claude codex. auto selects each host
 #                        whose CLI is already on PATH.
 #   SLOPSENTRAL_PLUGINS  "all" or a list of plugin names.

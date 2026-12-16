@@ -488,7 +488,13 @@ class _Release:
     def asset(self, name: str) -> Result[bytes]:
         matches = [item for item in self.assets if item.get("name") == name]
         url = f"{DOWNLOAD}/slopsentral-v{self.version}/{name}"
-        if len(matches) != 1 or matches[0].get("browser_download_url") != url:
+        identifier = matches[0].get("id") if len(matches) == 1 else None
+        route = f"/releases/assets/{identifier}"
+        if (
+            not isinstance(identifier, int)
+            or matches[0].get("browser_download_url") != url
+            or matches[0].get("url") != API + route
+        ):
             return Rejected(Reason.INVALID_RELEASE, f"Missing unique release asset: {name}")
         size, digest = matches[0].get("size"), matches[0].get("digest")
         found = DIGEST.fullmatch(digest) if isinstance(digest, str) else None
@@ -502,16 +508,15 @@ class _Release:
             return cached
         data = fetch_release(
             url,
+            # The REST asset route; `gh release download TAG` also queries GraphQL, which
+            # some proxies refuse, such as the one in Claude Code cloud sessions.
             [
-                "release",
-                "download",
-                f"slopsentral-v{self.version}",
-                "--repo",
-                f"github.com/{REPOSITORY}",
-                "--pattern",
-                name,
-                "--output",
-                "-",
+                "api",
+                "--hostname",
+                "github.com",
+                "--header",
+                "Accept: application/octet-stream",
+                f"repos/{REPOSITORY}{route}",
             ],
             f"download {name} ({max(1, round(size / 1024))} KiB)",
         )
