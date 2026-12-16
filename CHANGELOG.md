@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.50](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.49...slopsentral-v4.0.50) (2026-12-16)
+
+
+### Bug Fixes
+
+* **install:** download release assets without GraphQL; fetch cloud-setup.sh ([#255](https://github.com/amichne/slopsentral/issues/255)) ([6b1fda2](https://github.com/amichne/slopsentral/commit/6b1fda2b6d321831b4fccd42602601cccb0d5d3b))
+
 ## [4.0.49](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.48...slopsentral-v4.0.49) (2026-12-12)
 
 
