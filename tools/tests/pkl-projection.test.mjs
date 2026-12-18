@@ -120,7 +120,9 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
     const fixtureRepo = path.join(dir, 'pinned-fixtures');
     fs.mkdirSync(fixtureRepo);
     const fixturePath = 'tools/tests/fixtures/projection-v1/' + harness;
-    const fixtureArchive = execFileSync('git', ['archive', '--format=tar', baseline.fixtureRevision, '--', fixturePath],
+    // Git archives with tar.umask 0002 by default, and tar run as root keeps those modes.
+    // Pin the archive umask so the expected modes match a checkout for every user.
+    const fixtureArchive = execFileSync('git', ['-c', 'tar.umask=0022', 'archive', '--format=tar', baseline.fixtureRevision, '--', fixturePath],
       { cwd: root, maxBuffer: 4 * 1024 * 1024 });
     execFileSync('tar', ['-xf', '-', '-C', fixtureRepo], { input: fixtureArchive });
     const expected = tree(path.join(fixtureRepo, fixturePath));
