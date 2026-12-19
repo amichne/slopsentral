@@ -50,7 +50,7 @@ The [resource guide](../docs/workflow-resources.md) links the schemas and reject
 
 ## Guidance and runtime effects
 
-Software Engineering ships two session-wide instructions through its context hook: [agent conduct](instructions/agent-conduct.md) and [type-driven design](instructions/type-driven-design.md), which states the design principles every code change follows.
+Software Engineering ships two session-wide instructions through its context hook: [agent conduct](instructions/agent-conduct.md) and [type-driven design](instructions/type-driven-design.md), which summarizes the design principles every code change follows.
 [Type-Driven Design](skills/type-driven-design/SKILL.md) guides everyday design and review across languages.
 It covers domain values, legal states, exhaustive decisions, effects, and failure handling.
 [Semantic Ratchet](skills/semantic-ratchet/SKILL.md) traces established facts from their source to consumers that require them.

@@ -136,6 +136,7 @@ test("skill resources are skill-local and concepts stay deferred", () => {
 
 for (const [owner, references] of Object.entries({
   "type-driven-design": [
+    "principles.md",
     "total-functions.md",
     "api-boundaries.md",
     "domain-values.md",

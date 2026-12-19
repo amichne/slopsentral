@@ -195,11 +195,17 @@ test('a write failure restores the displayed choice without replacing the saved 
   fs.writeFileSync(settingsFile, original);
   const errors = await menu(list => {
     list.selectItem('scope/scope');
-    fs.chmodSync(path.dirname(settingsFile), 0o500);
+    // Root ignores directory permissions, so fail the temporary settings write itself.
+    const write = fs.writeFileSync;
+    const failing = t.mock.method(fs, 'writeFileSync', (file, ...rest) => {
+      if (String(file).startsWith(settingsFile + '.'))
+        throw Object.assign(new Error('EACCES: fixture write failure'), { code: 'EACCES' });
+      return write(file, ...rest);
+    });
     try {
       list.handleInput('\r');
       assert.match(list.render(150).join('\n'), /scope\/scope.*on/);
-    } finally { fs.chmodSync(path.dirname(settingsFile), 0o700); }
+    } finally { failing.mock.restore(); }
   });
   assert.match(errors[0].message, /HOOK_SETTINGS_WRITE_FAILED/);
   assert.equal(fs.readFileSync(settingsFile, 'utf8'), original);
