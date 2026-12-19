@@ -9,6 +9,9 @@ Start at the operation that could fail. Write a legal call and the closest
 illegal one. Work backward to the owner of each required fact. Keep reviews
 read-only.
 
+Apply the full rules in [principles](references/principles.md). The
+always-on instruction gives only their summary.
+
 ## Eliminate checks first
 
 Challenge every guard, assertion, conditional, and pattern match.
