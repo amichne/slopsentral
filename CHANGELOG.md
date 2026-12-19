@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.51](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.50...slopsentral-v4.0.51) (2026-12-19)
+
+
+### Bug Fixes
+
+* **software-engineering:** shorten the always-on type-driven design instruction ([#257](https://github.com/amichne/slopsentral/issues/257)) ([2cc9939](https://github.com/amichne/slopsentral/commit/2cc99397bfd5664273ab62a50d643497de0d5b50))
+
 ## [4.0.50](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.49...slopsentral-v4.0.50) (2026-12-16)
 
 
