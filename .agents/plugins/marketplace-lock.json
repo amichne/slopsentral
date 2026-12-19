@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T02:36:15Z",
+  "generatedAt": "2026-12-18T23:38:49-07:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -27,7 +27,7 @@
         },
         {
           "name": "type-driven-design",
-          "sha256": "sha256:ef20308f3e14bf1eee41809d281a6ec0eb02d1ac9c465fcfe6cb91c67a0e8066",
+          "sha256": "sha256:bcae0c36e9f4550e45afb661bf7da9c03168c7bbc7dbef64df4464d1cf70cfc1",
           "sourcePath": "source/instructions/type-driven-design.md",
           "targetPath": "instructions/type-driven-design.md",
           "type": "INSTRUCTION"
@@ -97,7 +97,7 @@
         },
         {
           "name": "type-driven-design",
-          "sha256": "sha256:ba92dbc454d8601bd01d4df86fe94d903358843e1830bfa7279ca21077882946",
+          "sha256": "sha256:f1a0a461c2afc1e6894089c0c3e9af662c21b1d49a0050ed27f71749f4905877",
           "sourcePath": "source/skills/type-driven-design",
           "targetPath": "skills/type-driven-design",
           "type": "SKILL"
@@ -339,6 +339,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "3a4583bd9d97ff87235a8e97fa096452ef85a436",
+  "sourceSha": "444650bce68b84ae5cd9aa575254c2f9d7e57ce0",
   "type": "HYDRATED_MARKETPLACE"
 }
