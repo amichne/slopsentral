@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "3a4583bd9d97ff87235a8e97fa096452ef85a436",
-    "generatedAt": "2026-12-16T02:36:15Z"
+    "sourceDigest": "444650bce68b84ae5cd9aa575254c2f9d7e57ce0",
+    "generatedAt": "2026-12-18T23:38:49-07:00"
   },
   "plugins": [
     {
@@ -23,7 +23,7 @@
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
         "instructions/agent-conduct.md": "sha256:94206c2a48d14183715425d3ae2fe5f252437dc5e1008899bef0ec9ee7237adf",
-        "instructions/type-driven-design.md": "sha256:ef20308f3e14bf1eee41809d281a6ec0eb02d1ac9c465fcfe6cb91c67a0e8066",
+        "instructions/type-driven-design.md": "sha256:bcae0c36e9f4550e45afb661bf7da9c03168c7bbc7dbef64df4464d1cf70cfc1",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/git-change-flow/SKILL.md": "sha256:9e93836e093c99cd3140948abfe6ec61c924e469fb526f78782026d952ff784f",
         "skills/git-change-flow/references/branch-and-commit.md": "sha256:2874fe93e27b86045960e4e6f9ea423a1f54eaafa0c83c95c7a2d12e79e9d0a4",
@@ -142,12 +142,13 @@
         "skills/tdd/references/runtime-performance.md": "sha256:2ba234f5161f506ef3f4d65363ad40c65dac041b87712798938a03a7a0b9b1d4",
         "skills/tdd/references/tests.md": "sha256:f94cbdedc16a940725688228975ea3d7f03d87731278820a715262a703c83c68",
         "skills/tdd/references/tracer-bullets.md": "sha256:63ead6a549adeb001d69ce674f0141e660e6fe24aeaaf3446ff26dc6fdd1c8c3",
-        "skills/type-driven-design/SKILL.md": "sha256:073e346b665432a2071dd767cad8ca42b6ee9c0d1bd2960cbd484f38e0aafcd5",
+        "skills/type-driven-design/SKILL.md": "sha256:3be9ebc602551659c13707d2e469bc11f1803dab9f22d438a3cc0c794302892f",
         "skills/type-driven-design/agents/openai.yaml": "sha256:8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935",
         "skills/type-driven-design/references/api-boundaries.md": "sha256:cb13eb2a6a243fdab3af4232db3023977672c745f0edd57eee0c716512ba1511",
         "skills/type-driven-design/references/closed-outcomes.md": "sha256:4a06ed25787bffac6b8da743eb190c516b8bd4ffe78aabf7b5879428bb55a9a4",
         "skills/type-driven-design/references/domain-values.md": "sha256:f94471ec698f2000086bc14863a2a8e689dbe3210ef99eb6bf562d5dd2a1a0b6",
         "skills/type-driven-design/references/module-boundaries.md": "sha256:854351df1587b7dcff9b0bddf70437eb353dc4dab186935ac36438471866756f",
+        "skills/type-driven-design/references/principles.md": "sha256:a3367639d77d53a127c6b9212824864ce4604e3c8651ef0b07dc95cca2644e72",
         "skills/type-driven-design/references/state-and-capability-modeling.md": "sha256:a07af30822c3b725309ff8a81e962cd2685b86273677ecbf718ef8e4d863aba6",
         "skills/type-driven-design/references/total-functions.md": "sha256:f75ee39f75455c325eba943ee15dec1ccbaf05cf849fb38d1aa53b084ce2aede"
       },
