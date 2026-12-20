@@ -194,3 +194,12 @@ def test_pi_skips_hooks_for_events_it_never_receives() -> None:
 def test_an_unknown_harness_is_rejected() -> None:
     with pytest.raises(ModelError):
         _ = emit("vscode", _model())
+
+
+def test_unknown_delegation_cannot_enable_writes() -> None:
+    model = _model()
+    agent = _agent()
+    agent["text"] = "---\nname: example\ndescription: Example\ndelegation: editor\n---\n"
+    _first_plugin(model)["references"] = [agent]
+    with pytest.raises(ModelError, match="Unknown delegation"):
+        _ = emit("claude", model)

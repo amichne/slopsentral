@@ -9,7 +9,7 @@ The [developer docs](developers/contribute.md) explain how to change those asset
 | --- | --- |
 | `source/adaptable.marketplace.json` | Marketplace entries and canonical primitive references |
 | `source/plugins/` and `source/profiles/` | Plugin composition and repeatable selections |
-| `source/skills/` and `source/agents/` | Task procedures, bundled resources, and review agents |
+| `source/skills/` and `source/agents/` | Task procedures, bundled resources, and agent profiles |
 | `source/instructions/` and `source/concepts/` | Shared policy and reusable semantic guidance |
 | `source/hooks/` | Event declarations, executable effects, and host adapters |
 | `source/schemas/` and `source/evals/` | External contracts and evaluation definitions |
@@ -36,11 +36,11 @@ See [plugins and profiles](developers/composition.md) and [hooks and resources](
 
 | Host | Package and capability limits |
 | --- | --- |
-| Codex | Native marketplace plugins, skills, agents, hooks, and explicit workflow profiles |
+| Codex | Native marketplace plugins, skills, agent profiles, hooks, and explicit workflow profiles |
 | Claude Code | Native marketplace plugins with skills, Markdown agents, a session instruction hook, and a generated edit guard. |
 | GitHub Copilot | Native plugin projection with provider-specific adapters |
 | Amp | Directory plugins with skills and turn-start instructions. Hooks, agents, and MCP configuration remain reference-only. Profiles are unsupported. |
-| Pi | Native packages, skills, review prompts, and event adapters. The shared command installs the aggregate. |
+| Pi | Native packages, skills, role prompts, optional child profiles, and event adapters. The shared command installs the aggregate. |
 
 The [projection guide](pkl-projection.md) owns exact provider details.
 A projected file establishes packaged content. A real host session establishes discovery and consumption.

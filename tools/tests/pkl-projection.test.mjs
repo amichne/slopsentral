@@ -60,6 +60,17 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
     }
     if (harness === 'codex') {
       const plugin = name => JSON.parse(files.get(prefix + '/' + name + '/.codex-plugin/plugin.json').bytes);
+      for (const role of ['impact-scout', 'proof-reviewer', 'slice-owner']) {
+        const base = prefix + '/software-engineering/agents/' + role + '.agent';
+        const source = fs.readFileSync(path.join(root, 'source/agents', role + '.agent.md'), 'utf8');
+        assert.equal(files.get(base + '.md').bytes.toString(), source);
+        const toml = files.get(base + '.toml').bytes;
+        const profile = JSON.parse(execFileSync('python3',
+          ['-c', 'import json, sys, tomllib; print(json.dumps(tomllib.load(sys.stdin.buffer)))'], { input: toml }));
+        assert.equal(profile.name, role);
+        assert.equal(profile.developer_instructions.trim(), source.split('\n---\n')[1].trim());
+        assert.deepEqual(profile.features, { apps: false });
+      }
       // Codex activates only automatic hooks; the opt-in guard ships as a reference file.
       assert.deepEqual(plugin('software-engineering').hooks, ['./hooks/agent-conduct-context.hooks.json']);
       assert.equal(plugin('repository-knowledge').hooks, undefined);
@@ -71,6 +82,10 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
         assert.ok(files.has(prefix + '/' + owner + '/hooks/' + name + '.py'), name);
         assert.equal(files.has(prefix + '/' + owner + '/hooks/hooks.json'), false, owner);
       }
+    }
+    if (harness === 'github-copilot') {
+      const profile = files.get(prefix + '/software-engineering/agents/impact-scout.agent.md').bytes.toString();
+      assert.doesNotMatch(profile, /^delegation:/m);
     }
     if (harness === 'codex' || harness === 'amp') {
       const lock = JSON.parse(files.get(prefix + '/marketplace-lock.json').bytes);
@@ -405,6 +420,7 @@ test('Pkl rejects impossible asset variants and unknown nested input fields', na
   const references = [
     { ...base, hook: {} },
     { ...base, type: 'AGENT' },
+    { ...base, type: 'AGENT', text: '---\nname: fixture\ndescription: Test\ndelegation: editor\n---\nBody' },
     { ...base, type: 'UNKNOWN' },
     { ...base, sourcePath: '../outside' },
     { ...base, type: 'RESOURCE', sourcePath: 'source/skills/fixture/SKILL.md' },

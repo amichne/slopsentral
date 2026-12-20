@@ -1,7 +1,18 @@
 // Dynamic values exist only at the JSON parsing boundary. Refine every nested value.
 module slopsentral.projection.Decode
 
+import "pkl:yaml"
+
 import "Schema.pkl"
+
+function agentHeader(r: Schema.AgentReference): Schema.AgentHeader =
+  checked(
+    (new yaml.Parser {}).parse(r.text.split("\n---").first.drop(4)) as Dynamic,
+    List("name", "description", "model", "delegation"),
+  ).toTyped(Schema.AgentHeader)
+
+function hasDelegates(p: Schema.Plugin): Boolean =
+  p.references.any((r) -> r is Schema.AgentReference && agentHeader(r).delegation != null)
 
 function checked(raw: Dynamic, keys: List<String>): Dynamic =
   if (raw.toMap().keys.every((k) -> keys.contains(k)))

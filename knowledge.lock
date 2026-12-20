@@ -184,6 +184,25 @@
         "sha256": "b2a2a23997e51175d415cc1a7361e8758298a6990e28352db15179280282528e"
       }
     },
+    "delegate-tools": {
+      "lines tools/projection/Pi.pkl#L96-L107": {
+        "algorithm": "repo-lines-v1",
+        "start": 96,
+        "end": 107,
+        "contentHash": "890533e5302fd94519b408e9cc5cb53bfaa4dff96d79259211f7644c83840b58",
+        "selectedLineCount": 12,
+        "firstSelectedLineHash": "294f8b4e718720392d3fcf35391d53004a916880723cf2c9faee856271c6529c",
+        "lastSelectedLineHash": "5bbbfe8f6dc877655e54c1228dde68dd4c2dab9d974d81961fd1f0c739a3d54d",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "9186afa985e07447b0273f92be52ce20890b66df19d9a94f7c8a3294a7d2fd03",
+        "followingContextLineCount": 3,
+        "followingContextHash": "73f9e401fc7f7bab41821247e0e16aa7efb8a3e81f1e14e9af60a84413636722"
+      },
+      "symbol tools/xchg_ir.py::child_profile": {
+        "algorithm": "sha256",
+        "sha256": "1bdc59b672224441750e15c49f619c90d136d4d42382c6a38513b2fceaefd06b"
+      }
+    },
     "execution-blocked-setup": {
       "lines tools/promptfoo/execution-runtime.mts#L279-L288": {
         "algorithm": "repo-lines-v1",
@@ -406,6 +425,38 @@
         "precedingContextHash": "1181a5f274c1aa86edb654001bb09a2cc3c50ef2b2b1034a20f19edf147253ed",
         "followingContextLineCount": 3,
         "followingContextHash": "60b5abd44866882bc01ffd8406f0ca643c846575ba1547cf7f818d0edc7aab91"
+      }
+    },
+    "pi-child-profiles": {
+      "key source/plugins/software-engineering/plugin.json#/agents": {
+        "algorithm": "sha256",
+        "sha256": "c687dfbf2d2b7ee067dca12aec40d80bee3bcdb3d37ed190afc383543b309e70"
+      },
+      "lines tools/projection/Pi.pkl#L109-L123": {
+        "algorithm": "repo-lines-v1",
+        "start": 109,
+        "end": 123,
+        "contentHash": "fb3038f26b70115e5004a257f5c0aa084b7720bb5e7b342fefb0d812ede45573",
+        "selectedLineCount": 15,
+        "firstSelectedLineHash": "51581e88ea7723b11434230a4a8c3cbc1a60977c5ea67b64b98f97c8b06b5471",
+        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "645a332b88bfdaac8e642493bc776b86dba3a1e6dadafb0e600cce1adba7ba29",
+        "followingContextLineCount": 3,
+        "followingContextHash": "bf3aaabe1935cf518ec7b744b5b719dd4de21bef8d6cc8311bc1b8a9f83f31f2"
+      },
+      "lines tools/projection/Pi.pkl#L86-L94": {
+        "algorithm": "repo-lines-v1",
+        "start": 86,
+        "end": 94,
+        "contentHash": "61191511f8e9c32a3b02df463397833e10ee74d021fb5b8f6878d169f946f334",
+        "selectedLineCount": 9,
+        "firstSelectedLineHash": "b4c17aa1db0c97882c8bec59adf1dcc5d3ce676ed0641b98db57d6bdeea02c52",
+        "lastSelectedLineHash": "9b62f60d8590a579cf46f8d67378c4c572b962ceccdb90c7a5f7b42b960782a4",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "9dcbe391696f6de17cffbe854e4542adbec048afb555744ba8285277adff3994",
+        "followingContextLineCount": 3,
+        "followingContextHash": "d3de84016648ce6270ffbecb00dba5d4f71d6b3402e158582fd351bdde0316cb"
       }
     },
     "pi-consumer-prerequisites": {

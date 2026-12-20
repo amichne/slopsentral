@@ -23,14 +23,54 @@ The [source graph guidance](../../guidance/source-graph.md#skills) defines local
 
 ## Agents
 
-`source/agents/` contains focused review agents and their supporting files.
+`source/agents/` contains profiles for investigation, implementation and review.
 Each agent declares its trigger, scope, exclusions, and returned evidence.
 For example, [Schema Type Enforcer](../../source/agents/schema-type-enforcer.agent.md) reviews external contracts and the types that consume them.
 
 Use an agent for a separate delegated result.
 Use a skill for a procedure that the current agent applies.
-A provider can project an agent as a review prompt instead of a separate agent process.
-Pi's review prompts use the current session and model.
+A profile can opt into child dispatch with `delegation: read-only` or `delegation: writer`.
+The projector maps those roles to tool lists in Claude Code and Pi.
+Omit the field for an existing review prompt that needs no child registration in Pi.
+
+## Dispatch parallel work
+
+Install [Software Engineering](../cli-install.md#install) on Codex or Claude Code, or the aggregate on Pi.
+Start a fresh session. Use the host's skill name followed by the assignment.
+
+| Host | Skill | How the parent dispatches |
+| --- | --- | --- |
+| Codex | `$software-engineering:parallel-tracks` | Choose an advertised role or send its instructions and brief to an ordinary subagent. |
+| Claude Code | `/software-engineering:parallel-tracks` | Select a plugin agent such as `software-engineering:impact-scout`. |
+| Pi | `/skill:parallel-tracks` | Use [pi-subagents](../pi-install.md#parallel-work) for child sessions. |
+
+Once you settle the contract, try an implementation request.
+
+> Implement the importer and launcher updates in parallel. Give each writer its own files and tests. Keep the shared schema and generation with the parent. Have a reviewer challenge the upgrade result on the combined tree. Report untested targets. Leave publication to me.
+
+Use [the handoff format](../../source/skills/parallel-tracks/references/handoff.md) for comparable returns.
+The optional [wave checker](../../source/skills/parallel-tracks/references/wave.md) flags overlapping grants and missing reports.
+It reads declarations. The parent must inspect actual changes. Use isolated working copies and host permissions when writes need enforcement.
+
+### Named Codex roles
+
+Some Codex clients discover plugin skills without registering plugin TOMLs as named roles.
+The skill works with ordinary subagents in those clients.
+To register the names in a local Codex client, locate the installed Software Engineering directory.
+With the Slopsentral marketplace configured, `codex plugin add software-engineering@slopsentral --json` reports it as `installedPath`.
+From that directory, review the three files and copy them into your personal agents directory.
+
+```sh
+dest="${CODEX_HOME:-$HOME/.codex}/agents"
+mkdir -p "$dest"
+for role in impact-scout slice-owner proof-reviewer; do
+  cp -n "agents/$role.agent.toml" "$dest/"
+done
+```
+
+The command preserves existing files. Check for existing definitions with the same role names before copying.
+Restart Codex. These copies inherit parent permissions and disable apps.
+You own the copies. Compare them after plugin upgrades and remove them separately if you stop using them.
 
 ## Instructions and concepts
 

@@ -273,6 +273,9 @@ function validatePrimitiveRef(ref, owner) {
     validateSkillDescription(skillFile, fields, owner);
   } else if (ref.type === "AGENT") {
     const fields = parseFrontmatter(relativePath);
+    if (fields.delegation !== undefined && !["read-only", "writer"].includes(fields.delegation)) {
+      fail(`${owner}: agent ${ref.name} has invalid delegation role`);
+    }
     if (fields.name !== ref.name) {
       fail(`${owner}: agent ${ref.name} path ${ref.path} has frontmatter name ${fields.name ?? "<missing>"}`);
     }

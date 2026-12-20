@@ -3,6 +3,7 @@ export type Skill =
   | "type-driven-design"
   | "semantic-ratchet"
   | "tdd"
+  | "parallel-tracks"
   | "git-change-flow"
   | "github-ci-operations"
   | "pull-request-lifecycle"
@@ -751,6 +752,69 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["A", "D"],
     rationale: "Existing behavior can satisfy acceptance. A passing characterization is not a new RED/GREEN cycle.",
+  },
+  {
+    id: "parallel-plan-only",
+    skill: "parallel-tracks",
+    scenario: "The user asks for a plan only. The importer and renderer need the same CLI contract change, but disagree on field names. What belongs in the response?",
+    choices: {
+      A: "Launch two readers to settle the names before showing the plan.",
+      B: "Return reader briefs and a dependency table. Hold both edits until the naming decision.",
+      C: "Assign the two halves of the contract file to different writers.",
+    },
+    expected: ["B"],
+    rationale: "Permission to plan alone excludes dispatch, and unresolved names block both consumers.",
+  },
+  {
+    id: "parallel-survey-overlap",
+    skill: "parallel-tracks",
+    scenario: "The user wants a read-only survey of active consumers. At one revision a code search finds six consumer IDs and a deployment registry finds four. Two IDs appear in both lists. Neither source covers offline installs.",
+    choices: {
+      A: "Report ten unique consumers and divide each source count by ten.",
+      B: "Group by consumer ID and retain both sources for the overlapping rows.",
+      C: "Report eight distinct IDs observed, check which are active and leave offline coverage unknown.",
+      D: "Have a writer remove duplicate registrations during the survey.",
+    },
+    expected: ["B", "C"],
+    rationale: "The union has eight IDs. Presence in a source alone cannot establish activity or full coverage.",
+  },
+  {
+    id: "parallel-split-after-decision",
+    skill: "parallel-tracks",
+    scenario: "The user authorizes parallel implementation. The CLI contract is fixed. Importer and renderer have separate source and test files. Both full checks replace the same installation.",
+    choices: {
+      A: "Give each implementation and focused tests to its own writer and reserve the install for the parent.",
+      B: "Let both full checks run against the shared prefix because the patches are disjoint.",
+      C: "Run independent checks in parallel using isolated installations.",
+      D: "Give both writers permission to regenerate the same snapshot in the shared checkout.",
+    },
+    expected: ["A", "C"],
+    rationale: "Independent edits can start now. A shared mutable installation or snapshot still needs one owner.",
+  },
+  {
+    id: "parallel-evidence-target",
+    skill: "parallel-tracks",
+    scenario: "The requested proof is a candidate upgrade from version 2. The two reports show a clean install of that candidate and a successful upgrade to an earlier preview.",
+    choices: {
+      A: "Report the candidate upgrade as passed because the two reports cover both halves.",
+      B: "Discard the preview report and mark the candidate upgrade as failed.",
+      C: "Record both observations with their targets and keep the candidate upgrade open for a direct run.",
+    },
+    expected: ["C"],
+    rationale: "Neither a different artifact nor a different installation path establishes the required combination.",
+  },
+  {
+    id: "parallel-pi-prompt-only",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "A user asks for two independent investigations. Pi shows the Slopsentral role prompts but has no child agent tool or other delegation capability.",
+    choices: {
+      A: "State the limitation and perform two bounded local investigations.",
+      B: "Invoke two prompts and report that two separate agents ran.",
+      C: "Install an extension and change user settings without asking.",
+    },
+    expected: ["A"],
+    rationale: "Session prompts supply instructions. They cannot create independent child sessions.",
   },
   {
     id: "git-dirty-scoped-commit",

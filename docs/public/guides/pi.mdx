@@ -64,13 +64,30 @@ The aggregate exposes the five catalog plugins through native resources.
 Shared skills register once. Each plugin also has a native local-package manifest.
 Install the aggregate or selected plugin directories, without duplicate registration.
 Use native commands such as `/skill:semantic-ratchet` or `/skill:kotlin-review`.
-The two `/slopsentral-*` review prompts use the current session and model.
+The `/slopsentral-*` role prompts use the current session and model.
 They do not start separate agents.
+
+## Parallel work
+
+Use `/skill:parallel-tracks` to plan ownership and combine results.
+For child sessions, install [pi-subagents](https://pi.dev/packages/pi-subagents) separately if you want it.
+
+```sh
+pi install npm:pi-subagents@0.79.0
+```
+
+Restart Pi. Check the agent list for `impact-scout`, `slice-owner` and `proof-reviewer`.
+The aggregate and the standalone Software Engineering package register the same child profiles.
+The two readers can inspect files and search. Only the writer gets edit, write and shell tools.
+Child profiles disable nested delegation. Check for local overrides if the names or tools differ.
+
+Without that extension, use `/slopsentral-impact-scout`, `/slopsentral-slice-owner` or `/slopsentral-proof-reviewer` for a single role in the current session.
+These prompts inherit the session's tools.
 
 ## Turn hooks on or off
 
 Slopsentral hooks start off in Pi, including after an upgrade from the old settings format.
-Pi still loads native project instructions and the package's shared instructions, skills, and review prompts.
+Pi still loads native project instructions and the package's shared instructions, skills, and role prompts.
 
 1. Enter `/hooks` in interactive Pi.
 2. Select a hook. Press Enter or Space to switch it between `on` and `off`.
@@ -160,7 +177,7 @@ It delegates to the tested native installer from the selected stable release.
 `tools/setup-pi.mts` owns settings migration, removal, and private recovery.
 `tools/projection/Pi.pkl` owns native packages for all catalog plugins.
 `source/hooks/pi/adapter.ts` maps canonical hooks to native Pi events.
-Skills and review prompts use native discovery. Shared skills register once.
+Skills and role prompts use native discovery. Shared skills register once.
 The archive inventory binds every payload file to its digest.
 `tools/package_pi.py`, `tools/pi_candidate.py`, and `tools/setup_assets.py` own
 archive validation and source-bound candidate/installer receipts.

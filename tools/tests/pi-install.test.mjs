@@ -8,7 +8,7 @@ import test from 'node:test';
 import { promisify } from 'node:util';
 import { createAgentSession, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager } from '@earendil-works/pi-coding-agent';
 
-import { composedSkillNames } from './fixtures/composed-skills.mjs';
+import { composedPromptNames, composedSkillNames } from './fixtures/composed-skills.mjs';
 
 const execute = promisify(execFile);
 const cli = path.resolve(import.meta.dirname, '../../node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
@@ -55,7 +55,7 @@ test('Pi installs a release archive and discovers native skills without registry
   assert.deepEqual(loader.getExtensions().errors, []);
   assert.equal(loader.getSkills().skills.some(skill => skill.name === 'openapi-contract-authoring'), true);
   assert.deepEqual(loader.getSkills().skills.map(skill => skill.name).sort(), composedSkillNames());
-  assert.equal(loader.getPrompts().prompts.length, 2);
+  assert.deepEqual(loader.getPrompts().prompts.map(p => p.name).sort(), composedPromptNames());
   assert.equal(loader.getExtensions().extensions.length, 1);
   // The archive is installed and discoverable without uv. It projects no Pi hook,
   // so its adapter starts no process and admits tools without a runtime.

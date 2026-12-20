@@ -31,6 +31,7 @@ class AgentHeader {
   name: Identity
   description: String(!isEmpty)
   model: String? = null
+  delegation: ("read-only" | "writer")? = null
 }
 
 class SkillReference extends Reference {
