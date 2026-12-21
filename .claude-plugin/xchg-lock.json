@@ -4,15 +4,18 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "946fb4f96fa2f7889a298d1e948ed49c74e8523b",
-    "generatedAt": "2026-12-19T06:53:00Z"
+    "sourceDigest": "35ad2ee8ceac05b0c0358115ab18f1395a7c3eda",
+    "generatedAt": "2026-12-21T13:55:16-05:00"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": "plugins/software-engineering",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:a16d1b06c0910ca74dce94f0ffa1d867ea989040e1a87548352b5a6ad8350c20",
+        ".claude-plugin/plugin.json": "sha256:eb634f19176478a465141ba2205c410246bbfa7e6b317dd5f9c7f838c77e1065",
+        "agents/impact-scout.md": "sha256:c4028fa515fa0b070bc02f8fec52d5a2a42d0899b6ce92e49c5d4aaf0913e002",
+        "agents/proof-reviewer.md": "sha256:80c3b5460223f5572eedaa1da29a5c89f3f25c05d5a810a914f73c1e6bfead12",
+        "agents/slice-owner.md": "sha256:e5ee450d2a4b0842cea4ad81acc187522648ad080dbc66ceb6736773e3ecd09b",
         "hooks/agent-conduct-context.hooks.json": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
         "hooks/generated-edit-guard.py": "sha256:a883a1128e9fd9e2f3168c60c55c3b51411608069fb2e82bf07d8b84d173e94a",
@@ -90,6 +93,10 @@
         "skills/mise-project-tooling/SKILL.md": "sha256:46801e8e10b8f948da2966febdd76aaec2773fbbfba3daf0a673203cfe1f971c",
         "skills/mise-project-tooling/references/environment-and-tasks.md": "sha256:d8065932fba444a231d46545cfd8e7b66a5843f6f3f49c8bc9c3b483201074a0",
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
+        "skills/parallel-tracks/SKILL.md": "sha256:722eaa4565404d08e480fe5e9d5cabcda8efb9780ebfa34457e1990c9b19592b",
+        "skills/parallel-tracks/references/handoff.md": "sha256:dc2544e0d75d4db54f1855cb07bf2ca29eccd58aadda27e0806d514ef14f655b",
+        "skills/parallel-tracks/references/wave.md": "sha256:2b59a446bece5653a23c3ce6e1c35af3b7ff3a93281236e8009c76cff5fa26da",
+        "skills/parallel-tracks/scripts/wave.mjs": "sha256:853203626b8cbf536dc0f54e5480322e0319c14350c18e20bf7f2bb78223a19c",
         "skills/pull-request-lifecycle/SKILL.md": "sha256:c714582f341102fbca1394e632ad58bcaed57115f0a4cf2fab145d7df4a373f9",
         "skills/pull-request-lifecycle/references/remote-stacks.md": "sha256:3e7c45ccc3b7644cc459d334212b591585563a9e8de53abf473fbc9cf3b7780b",
         "skills/python-tooling/SKILL.md": "sha256:f83113200d8f073b94e323135329a2d83e992bb025825c23c3e7ed1c9a541e52",
@@ -164,6 +171,9 @@
         "skills/python-tooling/scripts/scaffold.py"
       ],
       "sources": {
+        "agents/impact-scout.md": ".xchg/claude/software-engineering/agents/impact-scout.md",
+        "agents/proof-reviewer.md": ".xchg/claude/software-engineering/agents/proof-reviewer.md",
+        "agents/slice-owner.md": ".xchg/claude/software-engineering/agents/slice-owner.md",
         "hooks/agent-conduct-context.hooks.json": ".xchg/claude/software-engineering/hooks/agent-conduct-context.hooks.json",
         "hooks/generated-edit-guard.hooks.json": ".xchg/claude/software-engineering/hooks/generated-edit-guard.hooks.json",
         "hooks/generated-edit-guard.py": "source/hooks/generated-edit-guard.py",
@@ -180,6 +190,7 @@
         "skills/github-ci-operations": "source/skills/github-ci-operations",
         "skills/issue-tracker-operations": "source/skills/issue-tracker-operations",
         "skills/mise-project-tooling": "source/skills/mise-project-tooling",
+        "skills/parallel-tracks": "source/skills/parallel-tracks",
         "skills/pull-request-lifecycle": "source/skills/pull-request-lifecycle",
         "skills/python-tooling": "source/skills/python-tooling",
         "skills/semantic-ratchet": "source/skills/semantic-ratchet",
