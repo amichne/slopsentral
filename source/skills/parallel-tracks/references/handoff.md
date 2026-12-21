@@ -26,6 +26,10 @@ Return each child's `artifactPaths`. Look for `handoff.json` there or in the ret
 Check the base commit, changed files and referenced patch before integration.
 If the checkout is dirty or managed worktrees are unavailable, run one writer at a time.
 
+Pi can return `ok: true` even when it rejects the writer's evidence.
+Have the writer supply the requested `acceptance-report`. Check each step's `acceptance` in the run's `status.json`.
+Keep the track open for missing or rejected evidence and for `review-required` until the specified independent review passes.
+
 ## Brief
 
 ```text

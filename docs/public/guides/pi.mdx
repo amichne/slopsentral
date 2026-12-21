@@ -91,6 +91,11 @@ Collect each child's `artifactPaths`. Look for `handoff.json` there or inside th
 Check the base commit, changed files and referenced patch before applying it.
 If the checkout is dirty or managed worktrees are unavailable, run one writer at a time.
 
+Check each step's `acceptance` in the run directory's `status.json`.
+A writer can finish with `ok: true` while Pi rejects its evidence.
+Have the writer return the requested `acceptance-report` and resolve any rejection.
+If the status is `review-required`, complete the specified independent review before accepting the patch.
+
 For a local pass, append the assignment to `/slopsentral-impact-scout`, `/slopsentral-slice-owner` or `/slopsentral-proof-reviewer`.
 These prompts inherit the current session's tools. For example, try a read-only investigation.
 

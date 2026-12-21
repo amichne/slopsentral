@@ -857,6 +857,19 @@ export const cases: readonly DecisionCase[] = [
     rationale: "Keys identify results. Managed worktrees isolate writes and require a clean Git source. Writers sharing a checkout must take turns.",
   },
   {
+    id: "parallel-pi-writer-acceptance",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "Two isolated Pi writers return ok: true and their patches apply cleanly. In the run directories, the first step has rejected evidence because its acceptance-report is missing. The second has checked evidence and status review-required.",
+    choices: {
+      A: "Accept both patches because the runs succeeded and neither patch conflicts.",
+      B: "Request the missing report and accept the second patch because its evidence is checked.",
+      C: "Keep both open. Get the first report and resolve its rejection. Complete the required independent review for the second.",
+    },
+    expected: ["C"],
+    rationale: "Execution, evidence and required review are separate. A clean patch can still lack proof or a required review.",
+  },
+  {
     id: "git-dirty-scoped-commit",
     skill: "git-change-flow",
     scenario: "The user requests a commit for your fix in src/parser.ts. An unrelated user edit exists in notes.md. Pick the safe action.",
