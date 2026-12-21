@@ -16,6 +16,7 @@ export default async function (amp) {
   "skills/github-ci-operations",
   "skills/issue-tracker-operations",
   "skills/mise-project-tooling",
+  "skills/parallel-tracks",
   "skills/pull-request-lifecycle",
   "skills/python-tooling",
   "skills/semantic-ratchet",
