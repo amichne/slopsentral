@@ -60,6 +60,21 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
     }
     if (harness === 'codex') {
       const plugin = name => JSON.parse(files.get(prefix + '/' + name + '/.codex-plugin/plugin.json').bytes);
+      for (const role of ['impact-scout', 'proof-reviewer', 'slice-owner']) {
+        const base = prefix + '/software-engineering/agents/' + role + '.agent';
+        const source = fs.readFileSync(path.join(root, 'source/agents', role + '.agent.md'), 'utf8');
+        // pi-subagents scans .agents recursively. A second profile here would
+        // shadow the installed Pi child with an unrestricted project agent.
+        const reference = files.get(base + '.md').bytes.toString();
+        assert.doesNotMatch(reference, /^---\n/);
+        assert.equal(reference.trim(), source.split('\n---\n')[1].trim());
+        const toml = files.get(base + '.toml').bytes;
+        const profile = JSON.parse(execFileSync('python3',
+          ['-c', 'import json, sys, tomllib; print(json.dumps(tomllib.load(sys.stdin.buffer)))'], { input: toml }));
+        assert.equal(profile.name, role);
+        assert.equal(profile.developer_instructions, reference);
+        assert.deepEqual(profile.features, { apps: false });
+      }
       // Codex activates only automatic hooks; the opt-in guard ships as a reference file.
       assert.deepEqual(plugin('software-engineering').hooks, ['./hooks/agent-conduct-context.hooks.json']);
       assert.equal(plugin('repository-knowledge').hooks, undefined);
@@ -71,6 +86,10 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
         assert.ok(files.has(prefix + '/' + owner + '/hooks/' + name + '.py'), name);
         assert.equal(files.has(prefix + '/' + owner + '/hooks/hooks.json'), false, owner);
       }
+    }
+    if (harness === 'github-copilot') {
+      const profile = files.get(prefix + '/software-engineering/agents/impact-scout.agent.md').bytes.toString();
+      assert.doesNotMatch(profile, /^delegation:/m);
     }
     if (harness === 'codex' || harness === 'amp') {
       const lock = JSON.parse(files.get(prefix + '/marketplace-lock.json').bytes);
@@ -202,6 +221,18 @@ function sourceFixture(t) {
   execFileSync('git', ['-c', 'user.name=Projection', '-c', 'user.email=projection@example.invalid', 'commit', '--allow-empty', '-qm', 'projection source'], { cwd: repo });
   return { dir, repo };
 }
+test('agent headers reject ambiguous delegation before a host can inherit tools', t => {
+  const { repo } = sourceFixture(t);
+  const file = path.join(repo, 'source/agents/impact-scout.agent.md');
+  const original = fs.readFileSync(file, 'utf8');
+  for (const key of ['"delegation"', 'delegaton', 'delegation: writer\ndelegation', '---note: value\ndelegation']) {
+    fs.writeFileSync(file, original.replace('delegation:', key + ':'));
+    const check = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
+    assert.equal(check.status, 1, key);
+    assert.match(check.stdout + check.stderr, /invalid agent frontmatter/i);
+  }
+});
+
 function externalEvidencePaths(repo) {
   const directory = path.join(repo, 'source/evals');
   const references = new Set();
@@ -405,6 +436,7 @@ test('Pkl rejects impossible asset variants and unknown nested input fields', na
   const references = [
     { ...base, hook: {} },
     { ...base, type: 'AGENT' },
+    { ...base, type: 'AGENT', text: '---\nname: fixture\ndescription: Test\ndelegation: editor\n---\nBody' },
     { ...base, type: 'UNKNOWN' },
     { ...base, sourcePath: '../outside' },
     { ...base, type: 'RESOURCE', sourcePath: 'source/skills/fixture/SKILL.md' },

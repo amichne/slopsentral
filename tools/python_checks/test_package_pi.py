@@ -410,3 +410,34 @@ def test_native_inventory_rejects_damaged_or_unlisted_payload(
         _ = (root / "extra.ts").write_text("unlisted")
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize(
+    "roots",
+    [["../outside"], ["./other/subagents"], ["./owner/subagents"] * 2, []],
+)
+def test_registration_must_match_inventoried_child_directories(
+    tmp_path: Path, roots: list[str]
+) -> None:
+    root = native_fixture(tmp_path / "package")
+    profile = root / "owner/subagents/example.md"
+    profile.parent.mkdir()
+    _ = profile.write_text("Read only.\n")
+    manifest = root / "package.json"
+    inventory = root / "native-inventory.json"
+
+    def register(paths: list[str]) -> None:
+        value = json.loads(manifest.read_text())
+        value["pi-subagents"] = {"agents": paths}
+        _ = manifest.write_text(json.dumps(value))
+        records = json.loads(inventory.read_text())
+        for file in (profile, manifest):
+            records["files"][file.relative_to(root).as_posix()] = (
+                "sha256:" + hashlib.sha256(file.read_bytes()).hexdigest()
+            )
+        _ = inventory.write_text(json.dumps(records))
+
+    register(["./owner/subagents"])
+    assert isinstance(package(root, tmp_path / "valid"), Packed)
+    register(roots)
+    assert package(root, tmp_path / "invalid") == Rejected(Code.INVALID_PACKAGE)

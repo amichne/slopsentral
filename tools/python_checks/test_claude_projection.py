@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -51,7 +52,23 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
         assert manifest["name"] == name
         for agent in original["agents"]:
             authored = ROOT / "source" / agent["path"]
-            assert (bundle / "agents" / authored.name).read_bytes() == authored.read_bytes()
+            raw = authored.read_text()
+            _, header, body = raw.split("---\n", 2)
+            fields: dict[str, str] = yaml.safe_load(header)
+            if "delegation" not in fields:
+                assert (bundle / "agents" / authored.name).read_bytes() == authored.read_bytes()
+                continue
+            profile = bundle / "agents" / (agent["name"] + ".md")
+            _, actual, instructions = profile.read_text().split("---\n", 2)
+            tools = "Read, Grep, Glob"
+            if agent["name"] == "slice-owner":
+                tools += ", Edit, Write, Bash"
+            assert yaml.safe_load(actual) == {
+                "name": agent["name"],
+                "description": fields["description"],
+                "tools": tools,
+            }
+            assert instructions.strip() == body.strip()
         assert list(bundle.glob("skills/*/SKILL.md"))
         assert not list(bundle.glob("agents/*.toml"))
     registered = {

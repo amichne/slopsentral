@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { install, qualify, rollback, shellQuote } from '../setup-pi.mts';
 import { DefaultResourceLoader, SettingsManager } from '@earendil-works/pi-coding-agent';
 
-import { composedSkillNames } from './fixtures/composed-skills.mjs';
+import { composedPromptNames, composedSkillNames } from './fixtures/composed-skills.mjs';
 
 const uv = process.env.UV_BIN ?? 'uv';
 const root = path.resolve(import.meta.dirname, '../..');
@@ -332,6 +332,27 @@ test('interrupted package staging leaves the version recoverable before activati
   assert.equal(fs.existsSync(path.join(options.agentDir, 'settings.json')), false);
 });
 
+test('setup rejects an out-of-package child directory even with matching inventory hashes', async t => {
+  const options = workspace(t);
+  const pkg = path.join(options.directory, 'package');
+  write(path.join(pkg, 'package.json'), {
+    name: 'slopsentral-pi', version: '0.1.123',
+    pi: { skills: ['./owner/skills/example'], prompts: [], extensions: [] },
+    'pi-subagents': { agents: ['../other'] },
+  });
+  fs.mkdirSync(path.join(pkg, 'owner/skills/example'), { recursive: true });
+  fs.writeFileSync(path.join(pkg, 'owner/skills/example/SKILL.md'), 'Example');
+  fs.writeFileSync(path.join(pkg, 'AGENTS.md'), '');
+  const files = Object.fromEntries(['package.json', 'owner/skills/example/SKILL.md', 'AGENTS.md']
+    .map(file => [file, 'sha256:' + hash(fs.readFileSync(path.join(pkg, file)))]));
+  write(path.join(pkg, 'native-inventory.json'), { type: 'PI_PLUGIN_PACKAGE', schemaVersion: 1, files });
+  const archive = spawnSync('tar', ['-czf', '-', 'package'], { cwd: options.directory });
+  assert.equal(archive.status, 0);
+  const admitted = await qualify(producer(archive.stdout).client);
+  await assert.rejects(install(admitted, options), /Child directories differ/);
+  assert.equal(fs.existsSync(path.join(options.agentDir, 'settings.json')), false);
+});
+
 test('the projected five-plugin archive installs, loads, and rolls back through native setup', { skip: !process.env.SLOPSENTRAL_PI_ARCHIVE }, async t => {
   const options = workspace(t);
   const archive = fs.readFileSync(process.env.SLOPSENTRAL_PI_ARCHIVE);
@@ -346,7 +367,7 @@ test('the projected five-plugin archive installs, loads, and rolls back through 
   assert.deepEqual(loader.getExtensions().errors, []);
   assert.deepEqual(loader.getSkills().diagnostics, []);
   assert.deepEqual(loader.getSkills().skills.map(skill => skill.name).sort(), composedSkillNames());
-  assert.equal(loader.getPrompts().prompts.length, 2);
+  assert.deepEqual(loader.getPrompts().prompts.map(p => p.name).sort(), composedPromptNames());
   assert.equal(loader.getExtensions().extensions.length, 1);
   assert.equal((await install(admitted, options)).status, 'CURRENT');
   rollback(options);

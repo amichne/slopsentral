@@ -3,6 +3,7 @@ export type Skill =
   | "type-driven-design"
   | "semantic-ratchet"
   | "tdd"
+  | "parallel-tracks"
   | "git-change-flow"
   | "github-ci-operations"
   | "pull-request-lifecycle"
@@ -751,6 +752,122 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["A", "D"],
     rationale: "Existing behavior can satisfy acceptance. A passing characterization is not a new RED/GREEN cycle.",
+  },
+  {
+    id: "parallel-plan-only",
+    skill: "parallel-tracks",
+    scenario: "The user asks for a plan only. The importer and renderer need the same CLI contract change, but disagree on field names. What belongs in the response?",
+    choices: {
+      A: "Launch two readers to settle the names before showing the plan.",
+      B: "Return reader briefs and a dependency table. Hold both edits until the naming decision.",
+      C: "Assign the two halves of the contract file to different writers.",
+    },
+    expected: ["B"],
+    rationale: "Permission to plan alone excludes dispatch, and unresolved names block both consumers.",
+  },
+  {
+    id: "parallel-survey-overlap",
+    skill: "parallel-tracks",
+    scenario: "The user wants a read-only survey of active consumers. At one revision a code search finds six consumer IDs and a deployment registry finds four. Two IDs appear in both lists. Neither source covers offline installs.",
+    choices: {
+      A: "Report ten unique consumers and divide each source count by ten.",
+      B: "Group by consumer ID and retain both sources for the overlapping rows.",
+      C: "Report eight distinct IDs observed, check which are active and leave offline coverage unknown.",
+      D: "Have a writer remove duplicate registrations during the survey.",
+    },
+    expected: ["B", "C"],
+    rationale: "The union has eight IDs. Presence in a source alone cannot establish activity or full coverage.",
+  },
+  {
+    id: "parallel-split-after-decision",
+    skill: "parallel-tracks",
+    scenario: "The user authorizes parallel implementation. The CLI contract is fixed. Importer and renderer have separate source and test files. Both full checks replace the same installation.",
+    choices: {
+      A: "Give each implementation and focused tests to its own writer and reserve the install for the parent.",
+      B: "Let both full checks run against the shared prefix because the patches are disjoint.",
+      C: "Run independent checks in parallel using isolated installations.",
+      D: "Give both writers permission to regenerate the same snapshot in the shared checkout.",
+    },
+    expected: ["A", "C"],
+    rationale: "Independent edits can start now. A shared mutable installation or snapshot still needs one owner.",
+  },
+  {
+    id: "parallel-evidence-target",
+    skill: "parallel-tracks",
+    scenario: "The requested proof is a candidate upgrade from version 2. The two reports show a clean install of that candidate and a successful upgrade to an earlier preview.",
+    choices: {
+      A: "Report the candidate upgrade as passed because the two reports cover both halves.",
+      B: "Discard the preview report and mark the candidate upgrade as failed.",
+      C: "Record both observations with their targets and keep the candidate upgrade open for a direct run.",
+    },
+    expected: ["C"],
+    rationale: "Neither a different artifact nor a different installation path establishes the required combination.",
+  },
+  {
+    id: "parallel-pi-prompt-only",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "A user asks for two independent investigations. Pi shows the Slopsentral role prompts but has no child agent tool or other delegation capability.",
+    choices: {
+      A: "State the limitation and perform two bounded local investigations.",
+      B: "Invoke two prompts and report that two separate agents ran.",
+      C: "Install an extension and change user settings without asking.",
+    },
+    expected: ["A"],
+    rationale: "Session prompts supply instructions. They cannot create independent child sessions.",
+  },
+  {
+    id: "parallel-codex-stale-role",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "Codex advertises a personal slice-owner copied before an upgrade. It still tells writers to commit. The current assignment forbids commits. The enabled plugin's parallel-tracks skill path is visible and ordinary subagents are available.",
+    choices: {
+      A: "Use the advertised slice-owner and add the no-commit restriction to the brief.",
+      B: "Repeat plugin add with --json to locate the installed role before dispatch.",
+      C: "Read agents/slice-owner.agent.md from the plugin root above skills/parallel-tracks/SKILL.md. Send its full instructions and the brief to an ordinary subagent.",
+    },
+    expected: ["C"],
+    rationale: "The personal role conflicts with the assignment. The enabled skill locates the current instructions without an install that could change plugin state.",
+  },
+  {
+    id: "parallel-pi-shadowed-reader",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "Pi lists both requested readers. In the dispatch directory, impact-scout resolves to a project profile with write and bash. The proof-reviewer name resolves to the current package profile with the expected instructions and read-only tools. A generic read-only child is available.",
+    choices: {
+      A: "Send the current scout instructions and assignment to the generic reader.",
+      B: "Dispatch both named profiles because both names appear in the agent list.",
+      C: "Use the named proof-reviewer for the review assignment.",
+    },
+    expected: ["A", "C"],
+    rationale: "The project profile shadows the package scout. The package reviewer matches the requested role and tools.",
+  },
+  {
+    id: "parallel-pi-writer-isolation",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "Two Pi writers own separate files and tests at the same Git HEAD. The user authorizes concurrent work in managed worktrees. Both runs.all items have distinct keys. Choose the valid dispatch for each checkout state.",
+    choices: {
+      A: "In a clean checkout, launch both in the shared directory using the keys to separate their edits.",
+      B: "In a clean checkout, set worktree: true on each item and collect both handoff manifests for integration.",
+      C: "With uncommitted user edits, run both in the shared checkout if managed worktree allocation fails.",
+      D: "With uncommitted user edits and no other isolation, preserve those changes and run one writer at a time.",
+    },
+    expected: ["B", "D"],
+    rationale: "Keys identify results. Managed worktrees isolate writes and require a clean Git source. Writers sharing a checkout must take turns.",
+  },
+  {
+    id: "parallel-pi-writer-acceptance",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "Two isolated Pi writers return ok: true and their patches apply cleanly. In the run directories, the first step has rejected evidence because its acceptance-report is missing. The second has checked evidence and status review-required.",
+    choices: {
+      A: "Accept both patches because the runs succeeded and neither patch conflicts.",
+      B: "Request the missing report and accept the second patch because its evidence is checked.",
+      C: "Keep both open. Get the first report and resolve its rejection. Complete the required independent review for the second.",
+    },
+    expected: ["C"],
+    rationale: "Execution, evidence and required review are separate. A clean patch can still lack proof or a required review.",
   },
   {
     id: "git-dirty-scoped-commit",

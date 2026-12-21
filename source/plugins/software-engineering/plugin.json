@@ -61,6 +61,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/parallel-tracks",
+      "name": "parallel-tracks"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/git-change-flow",
       "name": "git-change-flow"
     },
@@ -101,7 +110,35 @@
       "name": "pull-request-lifecycle"
     }
   ],
-  "agents": [],
+  "agents": [
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/impact-scout.agent.md",
+      "name": "impact-scout"
+    },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/slice-owner.agent.md",
+      "name": "slice-owner"
+    },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/proof-reviewer.agent.md",
+      "name": "proof-reviewer"
+    }
+  ],
   "instructions": [],
   "hooks": [
     {
@@ -125,7 +162,7 @@
   ],
   "metadata": {
     "composition": "referential",
-    "dailyDriver": "Start here for typed design, invariant decomposition, Python automation, testing, refactoring, Git, PRs, and CI.",
+    "dailyDriver": "Start here for typed design, parallel agent work, Python automation, testing, refactoring, Git, PRs, and CI.",
     "notFor": "Language and platform syntax beyond the shared baseline; add the relevant specialty.",
     "owner": "software-engineering",
     "role": "default",

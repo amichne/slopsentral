@@ -23,14 +23,61 @@ The [source graph guidance](../../guidance/source-graph.md#skills) defines local
 
 ## Agents
 
-`source/agents/` contains focused review agents and their supporting files.
+`source/agents/` contains profiles for investigation, implementation and review.
 Each agent declares its trigger, scope, exclusions, and returned evidence.
 For example, [Schema Type Enforcer](../../source/agents/schema-type-enforcer.agent.md) reviews external contracts and the types that consume them.
 
 Use an agent for a separate delegated result.
 Use a skill for a procedure that the current agent applies.
-A provider can project an agent as a review prompt instead of a separate agent process.
-Pi's review prompts use the current session and model.
+Use one unquoted key per line. The projectors accept `name`, `description`, `model` and `delegation` once each.
+A profile can opt into child dispatch with `delegation: read-only` or `delegation: writer`.
+The projector maps those roles to tool lists in Claude Code and Pi.
+Omit the field for an existing review prompt that needs no child registration in Pi.
+
+## Dispatch parallel work
+
+Install [Software Engineering](../cli-install.md#install) on Codex or Claude Code, or the aggregate on Pi.
+Start a fresh session. Use the host's skill name followed by the assignment.
+Check the resolved profile's source, instructions and tools before using its name.
+If it conflicts with the current role or you cannot verify it, give an ordinary subagent the current role instructions and brief.
+If no suitable child is available, report that limit and do the work locally.
+
+| Host | Skill | How the parent dispatches |
+| --- | --- | --- |
+| Codex | `$software-engineering:parallel-tracks` | Use the [installed role instructions](#named-codex-roles) or a matching named role. |
+| Claude Code | `/software-engineering:parallel-tracks` | Select a verified plugin agent such as `software-engineering:impact-scout`. |
+| Pi | `/skill:parallel-tracks` | Use [pi-subagents](../pi-install.md#parallel-work) for child sessions. |
+
+Once you settle the contract, try an implementation request.
+
+> Implement the importer and launcher updates in parallel. Give each writer its own files and tests. Keep the shared schema and generation with the parent. Have a reviewer challenge the upgrade result on the combined tree. Report untested targets. Leave publication to me.
+
+Use [the handoff format](../../source/skills/parallel-tracks/references/handoff.md) for comparable returns.
+The optional [wave checker](../../source/skills/parallel-tracks/references/wave.md) flags overlapping grants and missing reports.
+It reads declarations. The parent must inspect actual changes. Use isolated working copies and host permissions when writes need enforcement.
+
+### Named Codex roles
+
+Some Codex clients discover plugin skills without registering plugin TOMLs as named roles.
+Find the enabled Software Engineering skill at `<plugin>/skills/parallel-tracks/SKILL.md` in the host's skill listing.
+A saved installation receipt's `installedPath` also works if it matches the enabled version.
+Do not reinstall for lookup. That can enable a disabled plugin.
+For an ordinary subagent, read the full instructions from `<plugin>/agents/<role>.agent.md` and send them with the brief.
+
+Personal registration is optional. Check for conflicting role names in personal and project configuration first.
+If all three names are free, review the TOMLs and run the following from the verified plugin directory.
+
+```sh
+dest="${CODEX_HOME:-$HOME/.codex}/agents"
+mkdir -p "$dest"
+for role in impact-scout slice-owner proof-reviewer; do
+  cp -n "agents/$role.agent.toml" "$dest/"
+done
+```
+
+The command preserves existing files.
+Restart Codex. These copies inherit parent permissions and disable apps.
+Compare them against the installed TOMLs after each upgrade. Skip stale copies and remove them separately if you stop using them.
 
 ## Instructions and concepts
 

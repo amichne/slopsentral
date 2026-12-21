@@ -207,6 +207,16 @@ function ownedInstruction(before: string, instruction: string): string {
   if (at >= 0) return before.slice(0, at) + block + before.slice(until + end.length);
   return block ? before + (before && !before.endsWith('\n') ? '\n' : '') + '\n' + block + '\n' : before;
 }
+function checkSubagents(manifest: ObjectValue, files: string[]): void {
+  const directories = new Set<string>();
+  for (const file of files) {
+    if (!/^[^/]+\/subagents\//.test(file)) continue;
+    if (!/^[a-z][a-z0-9-]*\/subagents\/[a-z][a-z0-9-]*\.md$/.test(file)) reject('ARCHIVE_REJECTED', 'Invalid child profile path.');
+    directories.add('./' + path.posix.dirname(file));
+  }
+  const expected = directories.size ? { agents: [...directories].sort() } : undefined;
+  if (JSON.stringify(manifest['pi-subagents']) !== JSON.stringify(expected)) reject('ARCHIVE_REJECTED', 'Child directories differ from the package inventory.');
+}
 function unpack(archive: Buffer, temporary: string): string {
   gunzipSync(archive, { maxOutputLength: maxBytes });
   const file = path.join(temporary, 'package.tgz'); fs.writeFileSync(file, archive);
@@ -232,6 +242,7 @@ function unpack(archive: Buffer, temporary: string): string {
     const actual = fs.readdirSync(root, { recursive: true }).filter((name): name is string => typeof name === 'string')
       .filter(name => fs.statSync(path.join(root, name)).isFile() && name !== 'native-inventory.json').sort();
     same(JSON.stringify(Object.keys(files).sort()), JSON.stringify(actual), 'Native inventory differs from archive files.');
+    checkSubagents(manifest, actual);
     for (const name of actual) same(files[name], 'sha256:' + hash(fs.readFileSync(path.join(root, name))), 'Native payload digest differs.');
     if (Object.keys(resources).sort().join() !== 'extensions,prompts,skills' || !list(resources.skills).length) reject('ARCHIVE_REJECTED', 'Invalid native resource selection.');
     for (const [kind, pattern] of [
@@ -245,7 +256,7 @@ function unpack(archive: Buffer, temporary: string): string {
     }
     same(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), '', 'Native instructions belong to plugin adapters.');
   } else {
-    if (Object.keys(resources).join() !== 'skills' || !list(resources.skills).length) reject('ARCHIVE_REJECTED', 'Only native content is supported.');
+    if ('pi-subagents' in manifest || Object.keys(resources).join() !== 'skills' || !list(resources.skills).length) reject('ARCHIVE_REJECTED', 'Only native content is supported.');
     for (const name of ['extensions', 'profiles.json', 'capabilities.json']) if (fs.existsSync(path.join(root, name))) reject('ARCHIVE_REJECTED', 'Legacy runtime payload.');
   }
   return root;

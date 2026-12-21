@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import TYPE_CHECKING, TypeGuard
+from typing import TYPE_CHECKING, Literal, TypeGuard
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -204,25 +204,86 @@ def adapter(ref: dict[str, object], *, root: bool = True) -> JsonObject:
     return {"hooks": events}
 
 
+def split_agent(text: str) -> tuple[str, str]:
+    header, separator, instructions = text.partition("\n---\n")
+    if not header.startswith("---\n") or not separator:
+        message = "Invalid agent frontmatter delimiters"
+        raise ModelError(message)
+    return header, instructions
+
+
 def frontmatter(text: str) -> dict[str, str]:
     """Read the plain YAML scalars in an agent's frontmatter."""
-    header = text.split("\n---")[0][4:]
+    header, _ = split_agent(text)
     values: dict[str, str] = {}
-    for line in header.splitlines():
-        key, separator, raw = line.partition(":")
-        if not separator or key.startswith((" ", "\t")):
+    for line in header.removeprefix("---\n").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
             continue
+        key, separator, raw = line.partition(":")
+        if (
+            not separator
+            or key not in {"name", "description", "model", "delegation"}
+            or key in values
+        ):
+            message = f"Invalid agent frontmatter field: {key}"
+            raise ModelError(message)
         value = raw.strip()
         if value.startswith('"'):
             value = string(json.loads(value))
         elif value.startswith("'") and value.endswith("'"):
             value = value[1:-1].replace("''", "'")
-        values[key.strip()] = value
+        values[key] = value
     return values
 
 
 def body(text: str) -> str:
-    return text[text.index("\n---") + 4 :].strip() + "\n"
+    _, instructions = split_agent(text)
+    return instructions.strip() + "\n"
+
+
+def delegation(ref: dict[str, object]) -> Literal["read-only", "writer"] | None:
+    role = frontmatter(string(ref["text"])).get("delegation")
+    if role is None or role in ("read-only", "writer"):
+        return role
+    message = f"Unknown delegation role: {role}"
+    raise ModelError(message)
+
+
+def has_children(plugin: dict[str, object]) -> bool:
+    return any(delegation(ref) is not None for ref in refs(plugin, "AGENT"))
+
+
+def pi_package(plugins: list[dict[str, object]], *, aggregate: bool) -> JsonObject:
+    package: JsonObject = {"engines": PI_ENGINES}
+    roots = sorted(
+        "./" + (string(plugin["name"]) + "/" if aggregate else "") + "subagents"
+        for plugin in plugins
+        if has_children(plugin)
+    )
+    if roots:
+        package["pi-subagents"] = {"agents": list[Json](roots)}
+    return package
+
+
+def child_profile(
+    ref: dict[str, object], role: Literal["read-only", "writer"], *, pi: bool
+) -> bytes:
+    text = string(ref["text"])
+    header = frontmatter(text)
+    writer = role == "writer"
+    if pi:
+        tools = "read, grep, find, ls" + (", edit, write, bash" if writer else "")
+        settings = (
+            f"acceptanceRole: {role}\nsystemPromptMode: append\nallowNestedSubagents: false\n"
+        )
+    else:
+        tools = "Read, Grep, Glob" + (", Edit, Write, Bash" if writer else "")
+        settings = ""
+    return (
+        f"---\nname: {header['name']}\n"
+        f"description: {json.dumps(header['description'], ensure_ascii=False)}\n"
+        f"tools: {tools}\n{settings}---\n" + body(text)
+    ).encode()
 
 
 def agent_toml(ref: dict[str, object]) -> bytes:
@@ -231,7 +292,10 @@ def agent_toml(ref: dict[str, object]) -> bytes:
     return (
         "name = " + json.dumps(header["name"], ensure_ascii=False) + "\n"
         "description = " + json.dumps(header["description"], ensure_ascii=False) + "\n"
-        "developer_instructions = " + json.dumps(body(text), ensure_ascii=False) + "\n"
+        "developer_instructions = "
+        + json.dumps(body(text), ensure_ascii=False)
+        + "\n"
+        + ("\n[features]\napps = false\n" if delegation(ref) else "")
     ).encode()
 
 
@@ -248,6 +312,11 @@ def section(plugin: dict[str, object], kind: str, heading: str) -> str:
 
 def agents_index(plugin: dict[str, object]) -> bytes:
     name = string(plugin["name"])
+    rule = (
+        "Use the assigned profile and respect its tools and write scope."
+        if has_children(plugin)
+        else "Treat bundled agent profiles as review criteria or focused review passes."
+    )
     text = (
         f"# {title(name)} Plugin Instructions\n\n"
         "## Scope\n\n"
@@ -263,7 +332,7 @@ def agents_index(plugin: dict[str, object]) -> bytes:
         "- Treat this file as an adapter, not a new source of truth.\n"
         "- Use bundled skills for step-by-step workflows.\n"
         "- Apply bundled instructions as normative guidance when their scope matches the task.\n"
-        "- Treat bundled agent profiles as review criteria or focused review passes.\n"
+        f"- {rule}\n"
         "- Keep hook behavior in bundled hook files and runtime adapter configs.\n"
         "- When guidance conflicts with the target repository's nearest `AGENTS.md`, follow the "
         "target repository unless the user explicitly chooses this plugin's rule.\n\n"
@@ -401,7 +470,8 @@ class Emitter:
             case "claude":
                 return {"claude": {"marketplace": {"description": description}}}
             case "pi":
-                return {"pi": {"package": {"engines": PI_ENGINES}}}
+                package = pi_package(records(self.model["plugins"]), aggregate=True)
+                return {"pi": {"package": package}}
             case _:
                 return {}
 
@@ -469,7 +539,37 @@ class Emitter:
         files: list[Json],
     ) -> None:
         name = string(plugin["name"])
-        add("AGENT", string(ref["name"]), target(ref), string(ref["sourcePath"]))
+        agent = string(ref["name"])
+        role = delegation(ref)
+        if role and self.harness == "claude":
+            path = f"agents/{agent}.md"
+            entry = self.policy(name, path, child_profile(ref, role, pi=False))
+            add("AGENT", agent, path, string(entry["source"]))
+            return
+        source = string(ref["sourcePath"])
+        if role and self.harness == "pi":
+            # A generic agent conversion drops inline assignments. Only the
+            # current-session prompt needs Pi's argument placeholder.
+            text = string(ref["text"])
+            description = json.dumps(frontmatter(text)["description"], ensure_ascii=False)
+            prompt = f"---\ndescription: {description}\n---\n{body(text)}\n$ARGUMENTS\n"
+            path = f"prompts/slopsentral-{agent}.md"
+            entry = self.policy(name, path, prompt.encode())
+            add("COMMAND", f"slopsentral-{agent}", path, string(entry["source"]))
+            files.append({"path": target(ref), "source": source})
+            files.append(
+                self.policy(name, f"subagents/{agent}.md", child_profile(ref, role, pi=True))
+            )
+            return
+        if role and self.harness == "codex":
+            entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
+            source = string(entry["source"])
+        elif role and self.harness == "github-copilot":
+            header, rest = split_agent(string(ref["text"]))
+            cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
+            entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
+            source = string(entry["source"])
+        add("AGENT", agent, target(ref), source)
         if self.harness in {"codex", "github-copilot"}:
             toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
             files.append(self.policy(name, toml, agent_toml(ref)))
@@ -582,7 +682,7 @@ class Emitter:
                     entrypoint["instructionLoader"] = INSTRUCTION_LOADER[1]
                 return {"amp": {"entrypoint": entrypoint}}
             case _:
-                extension: JsonObject = {"package": {"engines": PI_ENGINES}}
+                extension: JsonObject = {"package": pi_package([plugin], aggregate=False)}
                 if refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION"):
                     extension["entrypoint"] = {"runtime": "hooks/pi-adapter.ts"}
                 return {"pi": extension}

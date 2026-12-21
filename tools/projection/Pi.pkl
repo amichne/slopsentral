@@ -1,5 +1,6 @@
 module slopsentral.projection.Pi
 
+import "Decode.pkl"
 import "Schema.pkl"
 
 function checked(input: Schema.Input): List<Schema.Plugin> =
@@ -40,6 +41,7 @@ class Package {
   keywords: List<String> = List("pi-package")
   engines: Mapping<String, String> = new { ["node"] = ">=22.19.0" }
   pi: Resources
+  `pi-subagents`: Subagents? = null
 }
 
 function resources(plugins: List<Schema.Plugin>, prefix: Boolean): Resources = new {
@@ -76,11 +78,40 @@ function resources(plugins: List<Schema.Plugin>, prefix: Boolean): Resources = n
       .map((p) -> "./" + (if (prefix) p.name + "/" else "") + "native.ts")
 }
 
+// Pi itself reads prompts. Only explicit delegation profiles reach pi-subagents.
+class Subagents {
+  agents: List<String>(!isEmpty)
+}
+
+function children(plugins: List<Schema.Plugin>, prefix: Boolean): Subagents? =
+  let (owners = plugins.filter((p) -> Decode.hasDelegates(p)))
+    if (owners.isEmpty)
+      null
+    else
+      new Subagents {
+        agents =
+          owners.map((p) -> "./" + (if (prefix) p.name + "/" else "") + "subagents").sort()
+      }
+
+function child(header: Schema.AgentHeader, body: String): String =
+  """
+  ---
+  name: \(header.name)
+  description: \((new JsonRenderer {}).renderValue(header.description))
+  tools: read, grep, find, ls\(if (header.delegation == "writer") ", edit, write, bash" else "")
+  acceptanceRole: \(header.delegation!!)
+  systemPromptMode: append
+  allowNestedSubagents: false
+  ---
+
+  """ + body
+
 function manifest(input: Schema.Input): Package = new {
   name = "slopsentral-pi"
   version = checked(input).first.version
   description = input.description
   pi = resources(checked(input), true)
+  `pi-subagents` = children(checked(input), true)
 }
 
 function pluginManifest(p: Schema.Plugin): Package = new {
@@ -88,6 +119,7 @@ function pluginManifest(p: Schema.Plugin): Package = new {
   version = p.version
   description = p.description
   pi = resources(List(p), false)
+  `pi-subagents` = children(List(p), false)
 }
 
 class Link {

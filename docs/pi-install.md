@@ -59,13 +59,49 @@ The aggregate exposes the five catalog plugins through native resources.
 Shared skills register once. Each plugin also has a native local-package manifest.
 Install the aggregate or selected plugin directories, without duplicate registration.
 Use native commands such as `/skill:semantic-ratchet` or `/skill:kotlin-review`.
-The two `/slopsentral-*` review prompts use the current session and model.
+The `/slopsentral-*` role prompts use the current session and model.
 They do not start separate agents.
+
+## Parallel work
+
+Use `/skill:parallel-tracks` to plan ownership and combine results.
+For child sessions, install [pi-subagents](https://pi.dev/packages/pi-subagents) separately if you want it.
+
+```sh
+pi install npm:pi-subagents@0.79.0
+```
+
+Restart Pi. Inspect each role with the `subagent` tool's `get` action in the same directory and scope you will use for dispatch.
+For example, use `subagent({ action: "get", agent: "impact-scout" })`.
+The aggregate and the standalone Software Engineering package register the same child profiles.
+Compare the resolved path, instructions and tools with the current Software Engineering package's `subagents/<role>.md`.
+The readers `impact-scout` and `proof-reviewer` use `read, grep, find, ls`. Only `slice-owner` adds `edit, write, bash`.
+The extension can also give each child `contact_supervisor` to reach the parent.
+All three disable nested delegation. User and project definitions can override package names.
+If a profile differs or you cannot verify it, send the current role instructions and assignment to a compatible generic child or work locally.
+
+For concurrent writers, use a clean Git checkout at the agreed base and set `worktree: true` on each `runs.all` item.
+Distinct keys identify results but leave the checkout shared by default.
+Collect each child's `artifactPaths`. Look for `handoff.json` there or inside the returned run directory.
+Check the base commit, changed files and referenced patch before applying it.
+If the checkout is dirty or managed worktrees are unavailable, run one writer at a time.
+
+Check each step's `acceptance` in the run directory's `status.json`.
+A writer can finish with `ok: true` while Pi rejects its evidence.
+Have the writer return the requested `acceptance-report` and resolve any rejection.
+If the status is `review-required`, complete the specified independent review before accepting the patch.
+
+For a local pass, append the assignment to `/slopsentral-impact-scout`, `/slopsentral-slice-owner` or `/slopsentral-proof-reviewer`.
+These prompts inherit the current session's tools. For example, try a read-only investigation.
+
+```text
+/slopsentral-impact-scout At HEAD, trace slice-owner from its source to Pi registration. Cite paths. Do not edit or run checks.
+```
 
 ## Turn hooks on or off
 
 Slopsentral hooks start off in Pi, including after an upgrade from the old settings format.
-Pi still loads native project instructions and the package's shared instructions, skills, and review prompts.
+Pi still loads native project instructions and the package's shared instructions, skills, and role prompts.
 
 1. Enter `/hooks` in interactive Pi.
 2. Select a hook. Press Enter or Space to switch it between `on` and `off`.
@@ -155,7 +191,7 @@ It delegates to the tested native installer from the selected stable release.
 `tools/setup-pi.mts` owns settings migration, removal, and private recovery.
 `tools/projection/Pi.pkl` owns native packages for all catalog plugins.
 `source/hooks/pi/adapter.ts` maps canonical hooks to native Pi events.
-Skills and review prompts use native discovery. Shared skills register once.
+Skills and role prompts use native discovery. Shared skills register once.
 The archive inventory binds every payload file to its digest.
 `tools/package_pi.py`, `tools/pi_candidate.py`, and `tools/setup_assets.py` own
 archive validation and source-bound candidate/installer receipts.

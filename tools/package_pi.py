@@ -212,6 +212,20 @@ def content_selection(root: Path, manifest: dict[str, object], names: set[str]) 
     )
 
 
+def subagent_selection(manifest: dict[str, object], names: set[str]) -> bool:
+    """Only register directories containing inventoried child profiles."""
+    directories: set[str] = set()
+    for name in names:
+        if not re.match(r"^[^/]+/subagents/", name):
+            continue
+        if not re.fullmatch(r"[a-z][a-z0-9-]*/subagents/[a-z][a-z0-9-]*\.md", name):
+            return False
+        directories.add("./" + name.rsplit("/", 1)[0])
+    if not directories:
+        return "pi-subagents" not in manifest
+    return manifest.get("pi-subagents") == {"agents": sorted(directories)}
+
+
 def native_selection(root: Path, manifest: dict[str, object], names: set[str]) -> bool:
     inventory: object = json.loads((root / "native-inventory.json").read_bytes())
     if (
@@ -222,6 +236,7 @@ def native_selection(root: Path, manifest: dict[str, object], names: set[str]) -
         or inventory["schemaVersion"] != 1
         or not mapping(files := inventory["files"])
         or set(files) != names - {"native-inventory.json"}
+        or not subagent_selection(manifest, names)
         or not {"package.json", "marketplace.json", "marketplace-lock.json", "AGENTS.md"}.issubset(
             files
         )
@@ -272,6 +287,7 @@ def inspect(root: Path) -> _Package | Rejected:
         or value.get("dependencies")
         or value.get("optionalDependencies")
         or value.get("devDependencies")
+        or ("pi-subagents" in value and not (root / "native-inventory.json").is_file())
     ):
         return Rejected(Code.INVALID_PACKAGE)
     entries = tuple(sorted(root.rglob("*")))

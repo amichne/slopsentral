@@ -1,7 +1,6 @@
 module slopsentral.projection.Project
 
 import "pkl:json"
-import "pkl:yaml"
 
 import "Amp.pkl"
 import "Decode.pkl"
@@ -264,44 +263,46 @@ function agentsIndex(p: Schema.Plugin): String =
   - Treat this file as an adapter, not a new source of truth.
   - Use bundled skills for step-by-step workflows.
   - Apply bundled instructions as normative guidance when their scope matches the task.
-  - Treat bundled agent profiles as review criteria or focused review passes.
+  - \(if (Decode.hasDelegates(p)) "Use the assigned profile and respect its tools and write scope." else "Treat bundled agent profiles as review criteria or focused review passes.")
   - Keep hook behavior in bundled hook files and runtime adapter configs.
   - When guidance conflicts with the target repository's nearest `AGENTS.md`, follow the target repository unless the user explicitly chooses this plugin's rule.
 
   \(section(p, "INSTRUCTION", "Instruction Primitives"))\(section(p, "AGENT", "Agent Profile Primitives"))\(section(p, "SKILL", "Skill Primitives"))\(section(p, "HOOK", "Hook Primitives"))
   """.trimEnd() + "\n"
 
-function agentFrontmatter(r: Schema.AgentReference): Schema.AgentHeader =
-  Decode
-    .checked(
-      (new yaml.Parser {}).parse(r.text.split("\n---").first.drop(4)) as Dynamic,
-      List("name", "description", "model"),
-    )
-    .toTyped(Schema.AgentHeader)
 function agentBody(r: Schema.AgentReference): String =
-  r.text.drop(r.text.indexOf("\n---") + 4).trim() + "\n"
+  r.text.drop(r.text.indexOf("\n---\n") + 5).trim() + "\n"
+
+// pi-subagents scans a project's .agents tree for Markdown with a name and
+// description. Keep the Codex role instructions there as plain references.
+function renderAgent(r: Schema.Asset): Boolean =
+  r is Schema.AgentReference &&
+    (selectedHarness == "github-copilot" ||
+      (selectedHarness == "codex" && Decode.agentHeader(r).delegation != null))
+
 function agentToml(r: Schema.AgentReference): String =
   "name = "
-    + jsonText(agentFrontmatter(r).name).trim()
+    + jsonText(Decode.agentHeader(r).name).trim()
     + "\n"
     + "description = "
-    + jsonText(agentFrontmatter(r).description).trim()
+    + jsonText(Decode.agentHeader(r).description).trim()
     + "\n"
     + "developer_instructions = "
     + jsonText(agentBody(r)).trim()
     + "\n"
+    + (if (Decode.agentHeader(r).delegation != null) "\n[features]\napps = false\n" else "")
 function copilotAgent(r: Schema.AgentReference): String =
   "---\n"
     + r.text
-      .split("\n---")
+      .split("\n---\n")
       .first
       .drop(4)
       .split("\n")
-      .filter((line) -> !line.matches(Regex("\\s*model\\s*:.*")))
+      .filter((line) -> !line.matches(Regex("\\s*(model|delegation)\\s*:.*")))
       .join("\n")
       .trimEnd()
-    + "\n---"
-    + r.text.drop(r.text.indexOf("\n---") + 4).trimEnd()
+    + "\n---\n"
+    + r.text.drop(r.text.indexOf("\n---\n") + 5).trimEnd()
     + "\n"
 
 function digest(p: Schema.Plugin, r: Schema.Asset): Schema.Digest =
@@ -315,7 +316,7 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
   root = outputRoot + "/" + p.name
   copies =
     p.references
-      .filter((r) -> r.type != "HOOK" && !(selectedHarness == "github-copilot" && r.type == "AGENT"))
+      .filter((r) -> r.type != "HOOK" && !renderAgent(r))
       .map((r) -> new Schema.Copy {
         source = r.sourcePath
         target = referenceTarget(r)
@@ -363,12 +364,19 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
             textFile("native.ts", Pi.entrypoint(p))
           }
           for (r in agents(p)) {
+            when (Decode.agentHeader(r).delegation != null) {
+              textFile(
+                "subagents/" + r.name + ".md",
+                Pi.child(Decode.agentHeader(r), agentBody(r)),
+              )
+            }
             textFile(
               "prompts/slopsentral-" + r.name + ".md",
               "---\ndescription: "
-                + jsonText(agentFrontmatter(r).description).trim()
+                + jsonText(Decode.agentHeader(r).description).trim()
                 + "\n---\n"
-                + agentBody(r),
+                + agentBody(r)
+                + (if (Decode.agentHeader(r).delegation != null) "\n$ARGUMENTS\n" else ""),
             )
           }
         }
@@ -394,8 +402,8 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
           when (selectedHarness == "codex" || selectedHarness == "github-copilot") {
             textFile("agents/" + basename(r.sourcePath).replaceLast(".md", ".toml"), agentToml(r))
           }
-          when (selectedHarness == "github-copilot") {
-            textFile(referenceTarget(r), copilotAgent(r))
+          when (renderAgent(r)) {
+            textFile(referenceTarget(r), if (selectedHarness == "codex") agentBody(r) else copilotAgent(r))
           }
         }
         when (

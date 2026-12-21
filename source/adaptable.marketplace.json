@@ -48,6 +48,7 @@
         "mise",
         "onboarding",
         "optimization",
+        "parallel-agents",
         "pull-requests",
         "release",
         "schemas",
@@ -297,6 +298,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/parallel-tracks",
+      "name": "parallel-tracks"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/git-change-flow",
       "name": "git-change-flow"
     },
@@ -517,6 +527,33 @@
       },
       "path": "agents/openapi/openapi-contract-rater.agent.md",
       "name": "openapi-contract-rater"
+    },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/impact-scout.agent.md",
+      "name": "impact-scout"
+    },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/slice-owner.agent.md",
+      "name": "slice-owner"
+    },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/proof-reviewer.agent.md",
+      "name": "proof-reviewer"
     }
   ],
   "instructions": [
