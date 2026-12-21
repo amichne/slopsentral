@@ -52,6 +52,12 @@ def test_frontmatter_reads_plain_and_quoted_scalars() -> None:
     assert frontmatter(text) == {"name": "a", "description": "x: y", "model": "it's"}
 
 
+@pytest.mark.parametrize("text", ["name: a\n---\nbody\n", "---\nname: a\n---note: value\n"])
+def test_agent_requires_complete_delimiter_lines(text: str) -> None:
+    with pytest.raises(ModelError, match="Invalid agent frontmatter delimiters"):
+        _ = frontmatter(text)
+
+
 def test_agent_toml_matches_the_published_codex_file() -> None:
     published = ROOT / ".agents/plugins/developer-tooling/agents/schema-type-enforcer.agent.toml"
     assert agent_toml(_agent()) == published.read_bytes()
@@ -205,7 +211,10 @@ def test_unknown_delegation_cannot_enable_writes() -> None:
         _ = emit("claude", model)
 
 
-@pytest.mark.parametrize("key", ['"delegation"', "delegaton", "delegation: writer\ndelegation"])
+@pytest.mark.parametrize(
+    "key",
+    ['"delegation"', "delegaton", "delegation: writer\ndelegation", "---note: value\ndelegation"],
+)
 def test_ambiguous_agent_header_cannot_fall_back_to_inherited_tools(key: str) -> None:
     model = _model()
     agent = _agent()

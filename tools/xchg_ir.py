@@ -204,11 +204,19 @@ def adapter(ref: dict[str, object], *, root: bool = True) -> JsonObject:
     return {"hooks": events}
 
 
+def split_agent(text: str) -> tuple[str, str]:
+    header, separator, instructions = text.partition("\n---\n")
+    if not header.startswith("---\n") or not separator:
+        message = "Invalid agent frontmatter delimiters"
+        raise ModelError(message)
+    return header, instructions
+
+
 def frontmatter(text: str) -> dict[str, str]:
     """Read the plain YAML scalars in an agent's frontmatter."""
-    header = text.split("\n---")[0][4:]
+    header, _ = split_agent(text)
     values: dict[str, str] = {}
-    for line in header.splitlines():
+    for line in header.removeprefix("---\n").splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         key, separator, raw = line.partition(":")
@@ -229,7 +237,8 @@ def frontmatter(text: str) -> dict[str, str]:
 
 
 def body(text: str) -> str:
-    return text[text.index("\n---") + 4 :].strip() + "\n"
+    _, instructions = split_agent(text)
+    return instructions.strip() + "\n"
 
 
 def delegation(ref: dict[str, object]) -> Literal["read-only", "writer"] | None:
@@ -556,9 +565,9 @@ class Emitter:
             entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
             source = string(entry["source"])
         elif role and self.harness == "github-copilot":
-            header, rest = string(ref["text"]).split("\n---", 1)
+            header, rest = split_agent(string(ref["text"]))
             cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
-            entry = self.policy(name, target(ref), (cleaned + "\n---" + rest).encode())
+            entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
             source = string(entry["source"])
         add("AGENT", agent, target(ref), source)
         if self.harness in {"codex", "github-copilot"}:

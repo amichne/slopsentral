@@ -7,7 +7,7 @@ import "Schema.pkl"
 
 function agentHeader(r: Schema.AgentReference): Schema.AgentHeader =
   checked(
-    (new yaml.Parser {}).parse(r.text.split("\n---").first.drop(4)) as Dynamic,
+    (new yaml.Parser {}).parse(r.text.split("\n---\n").first.drop(4)) as Dynamic,
     List("name", "description", "model", "delegation"),
   ).toTyped(Schema.AgentHeader)
 

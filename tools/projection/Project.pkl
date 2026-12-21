@@ -271,7 +271,7 @@ function agentsIndex(p: Schema.Plugin): String =
   """.trimEnd() + "\n"
 
 function agentBody(r: Schema.AgentReference): String =
-  r.text.drop(r.text.indexOf("\n---") + 4).trim() + "\n"
+  r.text.drop(r.text.indexOf("\n---\n") + 5).trim() + "\n"
 
 // pi-subagents scans a project's .agents tree for Markdown with a name and
 // description. Keep the Codex role instructions there as plain references.
@@ -294,15 +294,15 @@ function agentToml(r: Schema.AgentReference): String =
 function copilotAgent(r: Schema.AgentReference): String =
   "---\n"
     + r.text
-      .split("\n---")
+      .split("\n---\n")
       .first
       .drop(4)
       .split("\n")
       .filter((line) -> !line.matches(Regex("\\s*(model|delegation)\\s*:.*")))
       .join("\n")
       .trimEnd()
-    + "\n---"
-    + r.text.drop(r.text.indexOf("\n---") + 4).trimEnd()
+    + "\n---\n"
+    + r.text.drop(r.text.indexOf("\n---\n") + 5).trimEnd()
     + "\n"
 
 function digest(p: Schema.Plugin, r: Schema.Asset): Schema.Digest =

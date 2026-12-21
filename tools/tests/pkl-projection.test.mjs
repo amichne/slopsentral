@@ -225,7 +225,7 @@ test('agent headers reject ambiguous delegation before a host can inherit tools'
   const { repo } = sourceFixture(t);
   const file = path.join(repo, 'source/agents/impact-scout.agent.md');
   const original = fs.readFileSync(file, 'utf8');
-  for (const key of ['"delegation"', 'delegaton', 'delegation: writer\ndelegation']) {
+  for (const key of ['"delegation"', 'delegaton', 'delegation: writer\ndelegation', '---note: value\ndelegation']) {
     fs.writeFileSync(file, original.replace('delegation:', key + ':'));
     const check = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
     assert.equal(check.status, 1, key);

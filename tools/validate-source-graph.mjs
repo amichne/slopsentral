@@ -202,7 +202,7 @@ function parseFrontmatter(relativePath, { agent = false } = {}) {
     fail(`${relativePath}: missing YAML frontmatter`);
     return {};
   }
-  const end = text.indexOf("\n---", 4);
+  const end = text.indexOf(agent ? "\n---\n" : "\n---", 4);
   if (end < 0) {
     fail(`${relativePath}: unterminated YAML frontmatter`);
     return {};
