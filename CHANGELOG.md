@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.52](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.51...slopsentral-v4.0.52) (2026-12-21)
+
+
+### Features
+
+* **software-engineering:** coordinate parallel work in Codex, Claude Code and Pi ([#259](https://github.com/amichne/slopsentral/issues/259)) ([10a9945](https://github.com/amichne/slopsentral/commit/10a99457d99371ba44f34193af89f9387acd58d1))
+
 ## [4.0.51](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.50...slopsentral-v4.0.51) (2026-12-19)
 
 
