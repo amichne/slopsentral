@@ -203,3 +203,13 @@ def test_unknown_delegation_cannot_enable_writes() -> None:
     _first_plugin(model)["references"] = [agent]
     with pytest.raises(ModelError, match="Unknown delegation"):
         _ = emit("claude", model)
+
+
+@pytest.mark.parametrize("key", ['"delegation"', "delegaton", "delegation: writer\ndelegation"])
+def test_ambiguous_agent_header_cannot_fall_back_to_inherited_tools(key: str) -> None:
+    model = _model()
+    agent = _agent()
+    agent["text"] = f"---\nname: example\ndescription: Example\n{key}: read-only\n---\nBody\n"
+    _first_plugin(model)["references"] = [agent]
+    with pytest.raises(ModelError, match="Invalid agent frontmatter"):
+        _ = emit("claude", model)

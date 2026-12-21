@@ -32,7 +32,8 @@ Never split a file by line range.
 
 ## Dispatch ready work
 
-For each ready track use [the role and handoff guide](references/handoff.md).
+Before dispatch, use [the role and handoff guide](references/handoff.md) to verify the active profile, its tools and any required workspace isolation.
+If the host cannot isolate concurrent writers when needed, run one writer at a time.
 Pass only that assignment and its inputs. Respect the host limits. Keep delegation one level deep.
 When several independent tracks are ready, dispatch them together.
 If the host cannot delegate, say so and perform the bounded passes locally.

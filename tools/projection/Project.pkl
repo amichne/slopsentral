@@ -272,6 +272,14 @@ function agentsIndex(p: Schema.Plugin): String =
 
 function agentBody(r: Schema.AgentReference): String =
   r.text.drop(r.text.indexOf("\n---") + 4).trim() + "\n"
+
+// pi-subagents scans a project's .agents tree for Markdown with a name and
+// description. Keep the Codex role instructions there as plain references.
+function renderAgent(r: Schema.Asset): Boolean =
+  r is Schema.AgentReference &&
+    (selectedHarness == "github-copilot" ||
+      (selectedHarness == "codex" && Decode.agentHeader(r).delegation != null))
+
 function agentToml(r: Schema.AgentReference): String =
   "name = "
     + jsonText(Decode.agentHeader(r).name).trim()
@@ -308,7 +316,7 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
   root = outputRoot + "/" + p.name
   copies =
     p.references
-      .filter((r) -> r.type != "HOOK" && !(selectedHarness == "github-copilot" && r.type == "AGENT"))
+      .filter((r) -> r.type != "HOOK" && !renderAgent(r))
       .map((r) -> new Schema.Copy {
         source = r.sourcePath
         target = referenceTarget(r)
@@ -367,7 +375,8 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
               "---\ndescription: "
                 + jsonText(Decode.agentHeader(r).description).trim()
                 + "\n---\n"
-                + agentBody(r),
+                + agentBody(r)
+                + (if (Decode.agentHeader(r).delegation != null) "\n$ARGUMENTS\n" else ""),
             )
           }
         }
@@ -393,8 +402,8 @@ function pluginPlan(p: Schema.Plugin): Schema.PluginPlan = new {
           when (selectedHarness == "codex" || selectedHarness == "github-copilot") {
             textFile("agents/" + basename(r.sourcePath).replaceLast(".md", ".toml"), agentToml(r))
           }
-          when (selectedHarness == "github-copilot") {
-            textFile(referenceTarget(r), copilotAgent(r))
+          when (renderAgent(r)) {
+            textFile(referenceTarget(r), if (selectedHarness == "codex") agentBody(r) else copilotAgent(r))
           }
         }
         when (

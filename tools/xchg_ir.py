@@ -209,15 +209,22 @@ def frontmatter(text: str) -> dict[str, str]:
     header = text.split("\n---")[0][4:]
     values: dict[str, str] = {}
     for line in header.splitlines():
-        key, separator, raw = line.partition(":")
-        if not separator or key.startswith((" ", "\t")):
+        if not line.strip() or line.lstrip().startswith("#"):
             continue
+        key, separator, raw = line.partition(":")
+        if (
+            not separator
+            or key not in {"name", "description", "model", "delegation"}
+            or key in values
+        ):
+            message = f"Invalid agent frontmatter field: {key}"
+            raise ModelError(message)
         value = raw.strip()
         if value.startswith('"'):
             value = string(json.loads(value))
         elif value.startswith("'") and value.endswith("'"):
             value = value[1:-1].replace("''", "'")
-        values[key.strip()] = value
+        values[key] = value
     return values
 
 
@@ -531,16 +538,29 @@ class Emitter:
             add("AGENT", agent, path, string(entry["source"]))
             return
         source = string(ref["sourcePath"])
-        if role and self.harness == "github-copilot":
+        if role and self.harness == "pi":
+            # A generic agent conversion drops inline assignments. Only the
+            # current-session prompt needs Pi's argument placeholder.
+            text = string(ref["text"])
+            description = json.dumps(frontmatter(text)["description"], ensure_ascii=False)
+            prompt = f"---\ndescription: {description}\n---\n{body(text)}\n$ARGUMENTS\n"
+            path = f"prompts/slopsentral-{agent}.md"
+            entry = self.policy(name, path, prompt.encode())
+            add("COMMAND", f"slopsentral-{agent}", path, string(entry["source"]))
+            files.append({"path": target(ref), "source": source})
+            files.append(
+                self.policy(name, f"subagents/{agent}.md", child_profile(ref, role, pi=True))
+            )
+            return
+        if role and self.harness == "codex":
+            entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
+            source = string(entry["source"])
+        elif role and self.harness == "github-copilot":
             header, rest = string(ref["text"]).split("\n---", 1)
             cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
             entry = self.policy(name, target(ref), (cleaned + "\n---" + rest).encode())
             source = string(entry["source"])
         add("AGENT", agent, target(ref), source)
-        if role and self.harness == "pi":
-            files.append(
-                self.policy(name, f"subagents/{agent}.md", child_profile(ref, role, pi=True))
-            )
         if self.harness in {"codex", "github-copilot"}:
             toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
             files.append(self.policy(name, toml, agent_toml(ref)))

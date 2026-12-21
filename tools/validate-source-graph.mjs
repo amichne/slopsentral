@@ -189,7 +189,9 @@ for (const root of ["bin", "source", "tools"]) {
   }
 }
 
-function parseFrontmatter(relativePath) {
+const agentFields = new Set(["name", "description", "model", "delegation"]);
+
+function parseFrontmatter(relativePath, { agent = false } = {}) {
   const absolutePath = path.join(repoRoot, relativePath);
   if (!fs.existsSync(absolutePath)) {
     fail(`${relativePath}: missing frontmatter file`);
@@ -207,7 +209,12 @@ function parseFrontmatter(relativePath) {
   }
   const fields = {};
   for (const line of text.slice(4, end).split(/\r?\n/)) {
+    if (!line.trim() || line.trimStart().startsWith("#")) continue;
     const match = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    if (agent && (!match || !agentFields.has(match[1]) || Object.hasOwn(fields, match[1]))) {
+      fail(`${relativePath}: invalid agent frontmatter, use unique plain keys`);
+      continue;
+    }
     if (!match) continue;
     fields[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
   }
@@ -272,7 +279,7 @@ function validatePrimitiveRef(ref, owner) {
     }
     validateSkillDescription(skillFile, fields, owner);
   } else if (ref.type === "AGENT") {
-    const fields = parseFrontmatter(relativePath);
+    const fields = parseFrontmatter(relativePath, { agent: true });
     if (fields.delegation !== undefined && !["read-only", "writer"].includes(fields.delegation)) {
       fail(`${owner}: agent ${ref.name} has invalid delegation role`);
     }
@@ -672,7 +679,7 @@ function buildPrimitiveIndex() {
     if (fields.name) index.SKILL.add(fields.name);
   }
   for (const agentPath of listFiles("source/agents", (file) => file.endsWith(".agent.md") || file.endsWith("/AGENT.md"))) {
-    const fields = parseFrontmatter(relativeToRepo(agentPath));
+    const fields = parseFrontmatter(relativeToRepo(agentPath), { agent: true });
     if (fields.name) index.AGENT.add(fields.name);
   }
   for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.json"))) {

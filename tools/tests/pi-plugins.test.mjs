@@ -31,7 +31,9 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
   for (const role of roles) {
     const profile = fs.readFileSync(path.join(software, 'subagents', role + '.md'), 'utf8');
     const prompt = fs.readFileSync(path.join(software, 'prompts', 'slopsentral-' + role + '.md'), 'utf8');
-    assert.equal(profile.split('\n---\n')[1], prompt.split('\n---\n')[1]);
+    const body = profile.split('\n---\n')[1];
+    assert.ok(prompt.split('\n---\n')[1].startsWith(body));
+    assert.doesNotMatch(body, /\$ARGUMENTS/);
     assert.ok(profile.includes('\nname: ' + role + '\n'));
     assert.match(profile, /^allowNestedSubagents: false$/m);
     if (role === 'slice-owner') {
@@ -51,6 +53,19 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
   assert.deepEqual(loader.getExtensions().errors, []);
   assert.deepEqual(loader.getSkills().skills.map(skill => skill.name).sort(), composedSkillNames());
   assert.deepEqual(loader.getPrompts().prompts.map(p => p.name).sort(), composedPromptNames());
+  // Exercise the pinned CLI's expansion. The public SDK exposes the loader
+  // but not the expansion step, and a listed prompt can still drop its input.
+  const { expandPromptTemplate } = await import(new URL('./core/prompt-templates.js',
+    import.meta.resolve('@earendil-works/pi-coding-agent')));
+  for (const role of roles) {
+    const command = '/slopsentral-' + role;
+    const brief = 'Track T7 at revision a1b2c3. Only inspect src/main.';
+    const prompts = loader.getPrompts().prompts;
+    const expanded = expandPromptTemplate(command + ' ' + brief, prompts);
+    assert.equal(expanded.split(brief).length, 2, role);
+    assert.equal(expanded.replace(brief, ''), expandPromptTemplate(command, prompts));
+    assert.ok(expanded.includes('track ID'), role);
+  }
   assert.equal(loader.getExtensions().extensions.length, 1);
   for (const [name, extensions] of [
     ['software-engineering', 1], ['kotlin-engineering', 0],

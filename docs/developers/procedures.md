@@ -29,6 +29,7 @@ For example, [Schema Type Enforcer](../../source/agents/schema-type-enforcer.age
 
 Use an agent for a separate delegated result.
 Use a skill for a procedure that the current agent applies.
+Use one unquoted key per line. The projectors accept `name`, `description`, `model` and `delegation` once each.
 A profile can opt into child dispatch with `delegation: read-only` or `delegation: writer`.
 The projector maps those roles to tool lists in Claude Code and Pi.
 Omit the field for an existing review prompt that needs no child registration in Pi.
@@ -37,11 +38,14 @@ Omit the field for an existing review prompt that needs no child registration in
 
 Install [Software Engineering](../cli-install.md#install) on Codex or Claude Code, or the aggregate on Pi.
 Start a fresh session. Use the host's skill name followed by the assignment.
+Check the resolved profile's source, instructions and tools before using its name.
+If it conflicts with the current role or you cannot verify it, give an ordinary subagent the current role instructions and brief.
+If no suitable child is available, report that limit and do the work locally.
 
 | Host | Skill | How the parent dispatches |
 | --- | --- | --- |
-| Codex | `$software-engineering:parallel-tracks` | Choose an advertised role or send its instructions and brief to an ordinary subagent. |
-| Claude Code | `/software-engineering:parallel-tracks` | Select a plugin agent such as `software-engineering:impact-scout`. |
+| Codex | `$software-engineering:parallel-tracks` | Use the [installed role instructions](#named-codex-roles) or a matching named role. |
+| Claude Code | `/software-engineering:parallel-tracks` | Select a verified plugin agent such as `software-engineering:impact-scout`. |
 | Pi | `/skill:parallel-tracks` | Use [pi-subagents](../pi-install.md#parallel-work) for child sessions. |
 
 Once you settle the contract, try an implementation request.
@@ -55,10 +59,13 @@ It reads declarations. The parent must inspect actual changes. Use isolated work
 ### Named Codex roles
 
 Some Codex clients discover plugin skills without registering plugin TOMLs as named roles.
-The skill works with ordinary subagents in those clients.
-To register the names in a local Codex client, locate the installed Software Engineering directory.
-With the Slopsentral marketplace configured, `codex plugin add software-engineering@slopsentral --json` reports it as `installedPath`.
-From that directory, review the three files and copy them into your personal agents directory.
+Find the enabled Software Engineering skill at `<plugin>/skills/parallel-tracks/SKILL.md` in the host's skill listing.
+A saved installation receipt's `installedPath` also works if it matches the enabled version.
+Do not reinstall for lookup. That can enable a disabled plugin.
+For an ordinary subagent, read the full instructions from `<plugin>/agents/<role>.agent.md` and send them with the brief.
+
+Personal registration is optional. Check for conflicting role names in personal and project configuration first.
+If all three names are free, review the TOMLs and run the following from the verified plugin directory.
 
 ```sh
 dest="${CODEX_HOME:-$HOME/.codex}/agents"
@@ -68,9 +75,9 @@ for role in impact-scout slice-owner proof-reviewer; do
 done
 ```
 
-The command preserves existing files. Check for existing definitions with the same role names before copying.
+The command preserves existing files.
 Restart Codex. These copies inherit parent permissions and disable apps.
-You own the copies. Compare them after plugin upgrades and remove them separately if you stop using them.
+Compare them against the installed TOMLs after each upgrade. Skip stale copies and remove them separately if you stop using them.
 
 ## Instructions and concepts
 

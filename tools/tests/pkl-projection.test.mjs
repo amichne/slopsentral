@@ -63,12 +63,16 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
       for (const role of ['impact-scout', 'proof-reviewer', 'slice-owner']) {
         const base = prefix + '/software-engineering/agents/' + role + '.agent';
         const source = fs.readFileSync(path.join(root, 'source/agents', role + '.agent.md'), 'utf8');
-        assert.equal(files.get(base + '.md').bytes.toString(), source);
+        // pi-subagents scans .agents recursively. A second profile here would
+        // shadow the installed Pi child with an unrestricted project agent.
+        const reference = files.get(base + '.md').bytes.toString();
+        assert.doesNotMatch(reference, /^---\n/);
+        assert.equal(reference.trim(), source.split('\n---\n')[1].trim());
         const toml = files.get(base + '.toml').bytes;
         const profile = JSON.parse(execFileSync('python3',
           ['-c', 'import json, sys, tomllib; print(json.dumps(tomllib.load(sys.stdin.buffer)))'], { input: toml }));
         assert.equal(profile.name, role);
-        assert.equal(profile.developer_instructions.trim(), source.split('\n---\n')[1].trim());
+        assert.equal(profile.developer_instructions, reference);
         assert.deepEqual(profile.features, { apps: false });
       }
       // Codex activates only automatic hooks; the opt-in guard ships as a reference file.
@@ -217,6 +221,18 @@ function sourceFixture(t) {
   execFileSync('git', ['-c', 'user.name=Projection', '-c', 'user.email=projection@example.invalid', 'commit', '--allow-empty', '-qm', 'projection source'], { cwd: repo });
   return { dir, repo };
 }
+test('agent headers reject ambiguous delegation before a host can inherit tools', t => {
+  const { repo } = sourceFixture(t);
+  const file = path.join(repo, 'source/agents/impact-scout.agent.md');
+  const original = fs.readFileSync(file, 'utf8');
+  for (const key of ['"delegation"', 'delegaton', 'delegation: writer\ndelegation']) {
+    fs.writeFileSync(file, original.replace('delegation:', key + ':'));
+    const check = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
+    assert.equal(check.status, 1, key);
+    assert.match(check.stdout + check.stderr, /invalid agent frontmatter/i);
+  }
+});
+
 function externalEvidencePaths(repo) {
   const directory = path.join(repo, 'source/evals');
   const references = new Set();

@@ -14,6 +14,14 @@ function strings(values) {
   return Array.isArray(values) && values.every(text);
 }
 
+function list(values, empty = 'none') {
+  return values.map(value => JSON.stringify(value)).join(', ') || empty;
+}
+
+function escapeBreaks(value) {
+  return value.replace(/[\u0085\u2028\u2029]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
 function checkPath(file) {
   requireThat(text(file) && !/[\\:*?\[\]]/.test(file) &&
     file.split('/').every(part => part && part !== '.' && part !== '..' && part.toLowerCase() !== '.git'),
@@ -31,8 +39,8 @@ function assignments({ base, decision, reserved, reservedResources = [], tracks 
   const paths = new Map(), resources = new Set(reservedResources), byId = new Map();
   function grant(file, id) {
     checkPath(file);
-    // Flag possible collisions on case-insensitive filesystems. Never expand an actual grant.
-    const key = file.normalize('NFC').toLowerCase();
+    // Fold final sigma and other case variants for collisions only. Grants stay literal.
+    const key = file.normalize('NFD').toLowerCase().toUpperCase().normalize('NFC');
     for (const [path, owner] of paths) {
       requireThat(!covers(path, key) && !covers(key, path), 'Overlap ' + file + ' between ' + owner + ' and ' + id);
     }
@@ -77,13 +85,13 @@ export function wave(plan, reports = []) {
   const tracks = assignments(plan);
   const seen = collect(tracks, reports);
   const open = [];
-  const lines = ['Base ' + plan.base, plan.decision, 'Parent reserves ' + (plan.reserved.join(', ') || 'no additional paths')];
-  if (plan.reservedResources?.length) lines.push('Parent resources — ' + plan.reservedResources.join(', '));
+  const lines = ['Base ' + plan.base, plan.decision, 'Parent reserves ' + list(plan.reserved, 'no additional paths')];
+  if (plan.reservedResources?.length) lines.push('Parent resources — ' + list(plan.reservedResources));
   for (const track of tracks.values()) {
     const report = seen.get(track.id);
-    lines.push('', '## ' + track.id + ' / ' + track.role, track.result, 'Target ' + track.target,
-      'May write ' + (track.write.join(', ') || 'nothing'),
-      'Exclusive resources ' + (track.resources.join(', ') || 'none'), track.check);
+    lines.push('', '## ' + JSON.stringify(track.id) + ' / ' + track.role, track.result, 'Target ' + track.target,
+      'May write ' + list(track.write, 'nothing'),
+      'Exclusive resources ' + list(track.resources), track.check);
     if (!report) {
       open.push(track.id);
       lines.push('OPEN — awaiting report');
@@ -93,10 +101,10 @@ export function wave(plan, reports = []) {
     if (mismatch || report.status !== 'passed') open.push(track.id);
     if (mismatch) lines.push('OPEN — base or target differs');
     lines.push(report.status + ' on ' + report.target + ' from ' + report.base, report.evidence,
-      'Reported changes ' + (report.changed.join(', ') || 'none'));
+      'Reported changes ' + list(report.changed));
   }
-  lines.push('', 'Open tracks — ' + (open.join(', ') || 'none'));
-  return { open: open.length > 0, text: lines.join('\n') };
+  lines.push('', 'Open tracks — ' + list(open));
+  return { open: open.length > 0, text: escapeBreaks(lines.join('\n')) };
 }
 
 if (existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -108,7 +116,7 @@ if (existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPa
     console.log(result.text);
     if (reports.length && result.open) process.exitCode = 1;
   } catch (error) {
-    console.error(error.message);
+    console.error(escapeBreaks(error.message));
     process.exitCode = 2;
   }
 }

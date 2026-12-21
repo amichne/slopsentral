@@ -29,7 +29,7 @@ test('the parent receives one result per ID in plan order with stale or missing 
   const done = wave(plan, [checked, source]);
   assert.equal(done.open, false);
   assert.match(done.text, /client.js load\(\).*Upgrade from v1 passed/s);
-  assert.match(wave(plan, [checked]).text, /Open tracks — reader/);
+  assert.match(wave(plan, [checked]).text, /Open tracks — "reader"/);
   for (const delta of [{ base: 'older' }, { target: 'preview' },
     ...['failed', 'skipped', 'not run', 'blocked'].map(status => ({ status }))]) {
     assert.equal(wave(plan, [source, { ...checked, ...delta }]).open, true);
@@ -37,6 +37,36 @@ test('the parent receives one result per ID in plan order with stale or missing 
   assert.throws(() => wave(plan, [source, source]), /duplicate report/);
   assert.throws(() => wave(plan, [{ ...checked, id: 'old' }]), /Unknown/);
   assert.throws(() => wave(plan, [{ ...source, evidence: '' }]), /Incomplete report/);
+});
+
+test('briefs and reports distinguish literal list items from separators and empty labels', () => {
+  const write = ['src/a, src/b'];
+  const assignment = { ...plan, reserved: ['common, shared'], reservedResources: ['db, cache'],
+    tracks: [{ ...reader, id: 'none' }, { ...writer, write, resources: ['one "host", two'] }] };
+  const { text, open } = wave(assignment, [{ ...checked, changed: write }]);
+  assert.equal(open, true);
+  assert.match(text, /Open tracks — "none"$/);
+  assert.ok(text.includes('Parent reserves "common, shared"'));
+  assert.ok(text.includes('Parent resources — "db, cache"'));
+  assert.ok(text.includes('Exclusive resources "one \\"host\\", two"'));
+  assert.ok(text.includes('May write "src/a, src/b"'));
+  assert.ok(text.includes('Reported changes "src/a, src/b"'));
+  const split = wave({ ...plan, tracks: [{ ...writer, write: ['src/a', 'src/b'] }] });
+  assert.ok(split.text.includes('May write "src/a", "src/b"'));
+  assert.match(wave(plan, [source, checked]).text, /Open tracks — none$/);
+});
+
+test('Unicode line separators stay inside their fields', () => {
+  const brief = wave({ ...plan, tracks: [{ ...reader, id: 'A\u2028B', result: 'C\u2029D', check: 'E\u0085F' }] });
+  assert.doesNotMatch(brief.text, /[\u0085\u2028\u2029]/);
+  assert.ok(brief.text.includes('Open tracks — "A\\u2028B"'));
+});
+
+test('caseless collisions include final sigma without expanding report grants', () => {
+  const assignment = { ...plan, tracks: [{ ...writer, write: ['src/Σ'] }] };
+  assert.throws(() => wave({ ...assignment, reserved: ['src/ς/x'] }), /Overlap/);
+  assert.throws(() => wave(assignment, [{ ...checked, changed: ['src/ς/x'] }]), /Outside grant/);
+  assert.equal(wave(assignment, [{ ...checked, changed: ['src/Σ/x'] }]).open, false);
 });
 
 test('reject shared resources, parent paths and overlapping writer grants in either order', () => {

@@ -1,6 +1,6 @@
 # Dispatch one track
 
-Use the host's advertised roles and actual tool restrictions. Select the narrowest role that can return the result.
+Select the narrowest role that can return the result.
 
 | Role | Send one assignment | Return |
 | --- | --- | --- |
@@ -10,13 +10,21 @@ Use the host's advertised roles and actual tool restrictions. Select the narrowe
 
 ## Choose a dispatch mechanism
 
-- **Codex** — Use a named role if advertised. Otherwise send an ordinary subagent the role duties and brief. When the installed plugin is readable, take the full role body from `agents/<role>.agent.md` at the plugin root. Codex inherits parent permissions. Check the resulting changes.
-- **Claude Code** — Use the advertised plugin agent, such as `software-engineering:impact-scout`. Give readers the diff and logs because they lack shell access.
-- **Pi** — With pi-subagents, check the available profiles and dispatch the named roles through the subagent tool. Use the workflow's `runs.all` for independent assignments with distinct keys. If only local scout, worker and reviewer roles are available, check their tools before assigning the corresponding brief. A `/slopsentral-*` prompt runs in the current session. It cannot launch a child by itself.
+Use a named profile only if you can verify its source, its instructions match the current role and its tools fit the assignment.
+If the name is missing, stale, ambiguous or incompatible, give an ordinary subagent the current role instructions and brief.
+Use the duties above if no role file is readable.
+If no suitable child is available, state the limitation and do the bounded pass locally.
+Require no edits from readers. Only host permissions enforce tool access.
 
-If only a generic worker is available, include the duties above and require no edits for readers.
-Treat instructions as limits on behavior. Only host permissions enforce tool access.
-Give new agents the decision and examples directly. Keep each worker out of other tracks.
+- **Codex** — Locate the enabled plugin from `<plugin>/skills/parallel-tracks/SKILL.md` or a matching saved `installedPath`. Never reinstall to locate it. Read the full role body from `<plugin>/agents/<role>.agent.md` when available. Check the diff because children inherit parent permissions.
+- **Claude Code** — Check the plugin agent, such as `software-engineering:impact-scout`. Give readers the diff and logs because they lack shell access.
+- **Pi** — Inspect each name in the dispatch directory and scope, for example with `subagent({ action: "get", agent: "impact-scout" })` from pi-subagents. Check the resolved path and tools against the installed package's `subagents/<role>.md`. A local profile can override the package. A `/slopsentral-*` prompt runs in the current session.
+
+In Pi workflows, give independent `runs.all` items distinct keys. Keys identify results and do not isolate writes.
+For concurrent writers, start from a clean Git checkout at the agreed base and set `worktree: true` on each writer.
+Return each child's `artifactPaths`. Look for `handoff.json` there or in the returned run directory.
+Check the base commit, changed files and referenced patch before integration.
+If the checkout is dirty or managed worktrees are unavailable, run one writer at a time.
 
 ## Brief
 
