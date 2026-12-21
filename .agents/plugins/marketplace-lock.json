@@ -1,9 +1,30 @@
 {
-  "generatedAt": "2026-12-19T06:53:00Z",
+  "generatedAt": "2026-12-21T13:55:16-05:00",
   "plugins": [
     {
       "name": "software-engineering",
       "references": [
+        {
+          "name": "impact-scout",
+          "sha256": "sha256:f247f27aa77895204f4ae1c37b7413e71ff6fcd6b8476bfc0ad9b198d7a2d281",
+          "sourcePath": "source/agents/impact-scout.agent.md",
+          "targetPath": "agents/impact-scout.agent.md",
+          "type": "AGENT"
+        },
+        {
+          "name": "proof-reviewer",
+          "sha256": "sha256:7c64403f30c57c4a546ac5e5b2bde080478f99f4741f5e5b990885230d5da604",
+          "sourcePath": "source/agents/proof-reviewer.agent.md",
+          "targetPath": "agents/proof-reviewer.agent.md",
+          "type": "AGENT"
+        },
+        {
+          "name": "slice-owner",
+          "sha256": "sha256:cb444e2d80be58af812a8e63459fada6f079894ec65361a675b83cd949eeda9e",
+          "sourcePath": "source/agents/slice-owner.agent.md",
+          "targetPath": "agents/slice-owner.agent.md",
+          "type": "AGENT"
+        },
         {
           "name": "agent-conduct-context",
           "sha256": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
@@ -65,6 +86,13 @@
           "sha256": "sha256:91f07d88cf90026a27cd8f7b1438743e99241f29d397d5cc8ac772ebd96f36e6",
           "sourcePath": "source/skills/mise-project-tooling",
           "targetPath": "skills/mise-project-tooling",
+          "type": "SKILL"
+        },
+        {
+          "name": "parallel-tracks",
+          "sha256": "sha256:5b1f043f4724d527482838a0a36c448320e8beb9a0361d20bf3561cc321a76d1",
+          "sourcePath": "source/skills/parallel-tracks",
+          "targetPath": "skills/parallel-tracks",
           "type": "SKILL"
         },
         {
@@ -339,6 +367,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "946fb4f96fa2f7889a298d1e948ed49c74e8523b",
+  "sourceSha": "35ad2ee8ceac05b0c0358115ab18f1395a7c3eda",
   "type": "HYDRATED_MARKETPLACE"
 }
