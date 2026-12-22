@@ -88,7 +88,8 @@ the cause in `reason`:
 | `SPECIFICATION_CHANGED`, `ASSERTION_SOURCE_CHANGED` | The check is not the one that gave RED. Take RED again. |
 | `ASSERTION_SOURCE_CHANGED_DURING_RUN` | The command edited its own assertion source. Make the check observational. |
 
-You still have to exclude two causes. A flaky failure can carry the declared message.
+You still have to exclude three causes. A command can restore an old report that has no
+timestamp, as the Node.js reporter writes it. Use a command that runs the test. A flaky failure can carry the declared message.
 So can a network, permission, or service failure when the message is too general.
 
 Repair or isolate an invalid RED, then rerun before touching the implementation.

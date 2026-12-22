@@ -16,7 +16,8 @@ RED: the declared test ran and failed with the declared kind and message.
 GREEN: the same specification and assertion sources gave RED before, and the test now passes.
 
 This does NOT establish that the check covers the requested behavior, or that the declared
-assertion sources are complete. A record is evidence from an honest runner. It is not signed,
+assertion sources are complete. A command that restores an old report without a timestamp
+looks like a new run; the Node.js reporter writes none. A record is evidence from an honest runner. It is not signed,
 and anyone who can write the file can forge it.
 """
 
@@ -30,7 +31,7 @@ import sys
 import xml.etree.ElementTree as ET
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import NoReturn, TypeGuard, assert_never, override
@@ -324,7 +325,7 @@ class Report:
     """The cases of one JUnit XML file, and when its suites say that they ran."""
 
     cases: tuple[Case, ...]
-    ran_at: tuple[datetime, ...]
+    ran_at: tuple[tuple[datetime, ...], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -359,7 +360,8 @@ def parse_case(element: ET.Element) -> Case:
         detail = "a testcase has no name"
         raise ReportError(detail)
     test = Test(element.get("classname", ""), name)
-    if element.find("skipped") is not None:
+    # CTest marks a disabled test, and GoogleTest an unselected one, only with this attribute.
+    if element.find("skipped") is not None or element.get("status") in {"disabled", "notrun"}:
         return Case(test, Skipped())
     found = problems(element)
     return Case(test, Broken(found) if found else Passed())
@@ -377,12 +379,24 @@ def check_counts(suite: ET.Element) -> None:
         raise ReportError(detail)
 
 
-def instant(text: str) -> datetime:
-    """Read a suite timestamp. Without a zone it is UTC or local time, so take the later one."""
+def instants(text: str) -> tuple[datetime, ...]:
+    """Read a suite timestamp. Without a zone it can be UTC or local time."""
     stamp = datetime.fromisoformat(text)
     if stamp.tzinfo is not None:
-        return stamp
-    return max(stamp.replace(tzinfo=UTC), stamp.astimezone())
+        return (stamp,)
+    return (stamp.replace(tzinfo=UTC), stamp.astimezone())
+
+
+@dataclass(frozen=True, slots=True)
+class Window:
+    """The time of this run, widened to whole seconds because many writers round."""
+
+    start: datetime
+    end: datetime
+
+    def holds(self, moments: tuple[datetime, ...]) -> bool:
+        first, last = self.start.replace(microsecond=0), self.end + timedelta(seconds=1)
+        return any(first <= moment <= last for moment in moments)
 
 
 def parse_report(content: bytes) -> Report:
@@ -399,12 +413,12 @@ def parse_report(content: bytes) -> Report:
                 *(parse_case(element) for element in root.iter("testcase")),
                 *(
                     Case(Test(suite.get("name", ""), ""), Broken(found))
-                    for suite in suites
+                    for suite in dict.fromkeys((root, *suites))
                     if (found := problems(suite))
                 ),
             ),
             ran_at=tuple(
-                instant(text) for suite in suites if (text := suite.get("timestamp")) is not None
+                instants(text) for suite in suites if (text := suite.get("timestamp")) is not None
             ),
         )
     except (ET.ParseError, ValueError, OverflowError) as error:
@@ -421,14 +435,14 @@ def snapshot(directory: Path, pattern: str) -> dict[str, tuple[Stamp, bytes]]:
 
 
 def collect(
-    before: Mapping[str, Stamp], after: Mapping[str, tuple[Stamp, bytes]], started: datetime
+    before: Mapping[str, Stamp], after: Mapping[str, tuple[Stamp, bytes]], window: Window
 ) -> Reports:
     """Separate this run's reports from earlier ones.
 
-    An untouched file is stale. A rewritten file is stale too when a suite in it ran before the
-    start: Gradle restores such a report from its build cache with a new modification time.
+    An untouched file is stale. A rewritten file is stale too when a suite in it did not run in
+    this window: Gradle restores such a report from its build cache with a new modification time.
+    A rewritten report without a timestamp counts as fresh, because nothing in it shows its age.
     """
-    earliest = started.replace(microsecond=0)
     fresh: dict[str, tuple[Case, ...]] = {}
     stale: dict[str, tuple[Case, ...]] = {}
     for path, (stamp, content) in after.items():
@@ -441,7 +455,7 @@ def collect(
                 continue
             detail = f"{path}: {error}"
             raise ReportError(detail) from error
-        old = untouched or any(moment < earliest for moment in report.ran_at)
+        old = untouched or not all(map(window.holds, report.ran_at))
         (stale if old else fresh)[path] = report.cases
     return Reports(
         fresh=tuple(case for cases in fresh.values() for case in cases),
@@ -645,6 +659,7 @@ def observe(
     started = datetime.now(UTC)
     process = execute(specification, directory)
     finished = datetime.now(UTC)
+    window = Window(started, finished)
 
     def ended(verdict: Verdict, status: int | None, reports: Reports | None) -> Observation:
         return Observation(
@@ -674,7 +689,7 @@ def observe(
                 reason = Reason.ASSERTION_SOURCE_CHANGED_DURING_RUN
                 return ended(Invalid(reason, detail), status, None)
             try:
-                reports = collect(before, snapshot(directory, specification.reports), started)
+                reports = collect(before, snapshot(directory, specification.reports), window)
             except (ReportError, OSError) as error:
                 return ended(Invalid(Reason.MALFORMED_REPORT, str(error)), status, None)
             return ended(judge(specification, status, reports, red), status, reports)

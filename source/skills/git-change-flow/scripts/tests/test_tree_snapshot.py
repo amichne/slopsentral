@@ -272,6 +272,55 @@ def test_a_dirty_submodule_and_a_nested_repository_are_compared_by_state(repo: P
     assert verdict(repo, "src") == ("OUTSIDE_GRANT", 1, expected)
 
 
+def with_submodule(repo: Path) -> Path:
+    library = new_repository(repo.parent / "library")
+    _ = git(repo, "submodule", "add", "-q", str(library), "vendor")
+    commit_all(repo)
+    return repo / "vendor"
+
+
+def test_a_file_in_an_uninitialized_submodule_is_a_change(repo: Path) -> None:
+    _ = with_submodule(repo)
+    linked = repo.parent / "linked"
+    _ = git(repo, "worktree", "add", "-q", str(linked))
+    start(linked)
+    assert verdict(linked) == ("UNCHANGED", 0, {})
+    write(linked, "vendor/agent.txt", "agent\n")
+    expected = {"vendor": "HIDDEN_FROM_GIT"}
+    assert verdict(linked, "src") == ("OUTSIDE_GRANT", 1, expected)
+
+
+def test_a_submodule_without_its_repository_is_compared_by_content(repo: Path) -> None:
+    vendor = with_submodule(repo)
+    (vendor / ".git").unlink()
+    start(repo)
+    assert verdict(repo) == ("UNCHANGED", 0, {})
+    write(vendor, "src/a.txt", "agent\n")
+    assert verdict(repo, "src") == ("OUTSIDE_GRANT", 1, {"vendor": "MODIFIED"})
+
+
+@pytest.mark.parametrize("flag", ["--assume-unchanged", "--skip-worktree"])
+def test_index_flags_inside_a_submodule_do_not_hide_a_change(repo: Path, flag: str) -> None:
+    vendor = with_submodule(repo)
+    start(repo)
+    _ = git(vendor, "update-index", flag, "other.txt")
+    write(vendor, "other.txt", "agent\n")
+    assert verdict(repo, "src") == ("OUTSIDE_GRANT", 1, {"vendor": "HIDDEN_FROM_GIT"})
+    start_again = repo.parent / "before.json"
+    start_again.unlink()
+    start(repo)
+    write(vendor, "other.txt", "agent again\n")
+    assert verdict(repo, "src") == ("OUTSIDE_GRANT", 1, {"vendor": "MODIFIED"})
+
+
+def test_a_replacement_object_does_not_hide_a_commit(repo: Path) -> None:
+    start(repo)
+    write(repo, "other.txt", "agent\n")
+    commit_all(repo)
+    _ = git(repo, "replace", "HEAD~1", "HEAD")
+    assert verdict(repo, "src") == ("OUTSIDE_GRANT", 1, {"other.txt": "MODIFIED"})
+
+
 @pytest.mark.parametrize("flag", ["--assume-unchanged", "--skip-worktree"])
 def test_index_flags_do_not_hide_a_change(repo: Path, flag: str) -> None:
     _ = git(repo, "update-index", flag, "other.txt")

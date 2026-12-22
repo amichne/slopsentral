@@ -425,6 +425,32 @@ def test_second_page_of_reviews(capsys: Capture) -> None:
     assert (kind, problem_names(document)) == ("CHANGES_REQUESTED", ["deleted-user-101"])
 
 
+def test_a_short_page_with_a_next_link_is_not_the_last(capsys: Capture) -> None:
+    hub = mergeable()
+    hub.set_reviews(("ana", "COMMENTED"))
+    first = hub.responses[hub.reviews_path][1]
+    second = hub.reviews_path.replace("&page=1", "&page=2")
+    hub.answer(hub.reviews_path, first, link='<https://api.github.com/x?page=2>; rel="next"')
+    objection = {**rows(first)[0], "id": 7, "state": "CHANGES_REQUESTED"}
+    hub.answer(second, [objection], link='<https://api.github.com/x?page=1>; rel="prev"')
+    assert verdict(capsys, hub, VALIDATE)[0] == "CHANGES_REQUESTED"
+
+
+def test_a_named_check_covers_every_app(capsys: Capture) -> None:
+    hub = mergeable()
+    hub.require(VALIDATE)
+    foreign = {
+        **hub.run(VALIDATE),
+        "id": 1,
+        "app": {"id": OTHER_APP},
+        "check_suite": {"id": 1},
+        "conclusion": "failure",
+    }
+    hub.set_runs([*hub.runs(), foreign])
+    assert verdict(capsys, hub)[0] == "READY"
+    assert verdict(capsys, hub, VALIDATE)[0] == "CHECKS_FAILED"
+
+
 def forbidden(hub: GitHub) -> None:
     hub.answer(PROTECTION, {"message": "Resource not accessible by integration"}, 403)
 

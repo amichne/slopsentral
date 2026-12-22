@@ -15,6 +15,7 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from importlib.machinery import ModuleSpec
 from pathlib import Path
 from types import ModuleType
@@ -35,14 +36,15 @@ main: Final[Callable[[Sequence[str]], int]] = MODULE.main
 RED: Final = "pytest-red.xml"
 GREEN: Final = "pytest-green.xml"
 MESSAGE = "page lost an identity"
-LATER = "2999-01-01T00:00:00Z"
 
 # Stands in for a test runner: it publishes the prepared report and exits as told.
 RUNNER = """
-import pathlib, sys
+import datetime, pathlib, sys
 plan = pathlib.Path("plan")
 if (plan / "report.xml").exists():
-    pathlib.Path("out/report.xml").write_bytes((plan / "report.xml").read_bytes())
+    now = datetime.datetime.now(datetime.UTC).isoformat()
+    text = (plan / "report.xml").read_text().replace("RUN_TIME", now)
+    pathlib.Path("out/report.xml").write_text(text)
 if (plan / "rewrite").exists():
     pathlib.Path("test_page.py").write_text("weaker")
 sys.exit(int((plan / "status").read_text()))
@@ -59,8 +61,8 @@ time.sleep(60)
 
 
 def report(name: str) -> str:
-    """Read a fixture as if a run that is still to come had written it."""
-    return re.sub(r'timestamp="[^"]*"', f'timestamp="{LATER}"', (FIXTURES / name).read_text())
+    """Read a fixture that the runner stamps with the time of its run."""
+    return re.sub(r'timestamp="[^"]*"', 'timestamp="RUN_TIME"', (FIXTURES / name).read_text())
 
 
 @dataclass
@@ -179,7 +181,22 @@ def edited(name: str, *changes: tuple[str, str]) -> str:
             "ANOTHER_TEST_FAILED",
             id="suite-level-error",
         ),
+        pytest.param(
+            edited(GREEN, ("</testsuites>", '<error message="crash" /></testsuites>')),
+            0,
+            "ANOTHER_TEST_FAILED",
+            id="root-level-error",
+        ),
         pytest.param(edited(RED, (CASE, CASE + "<skipped />")), 0, "SKIPPED", id="skipped"),
+        *(
+            pytest.param(
+                edited(GREEN, (CASE[:-1], f'{CASE[:-1]} status="{status}"')),
+                0,
+                "SKIPPED",
+                id=status,
+            )
+            for status in ("disabled", "notrun")
+        ),
         pytest.param(
             edited(GREEN, (OTHER, OTHER.replace("test_keeps_size", "test_resumes_in_order"))),
             0,
@@ -233,9 +250,36 @@ def test_untouched_report_is_not_evidence(workspace: Workspace, status: int, exp
     assert (execution["fresh_reports"], execution["stale_reports"]) == ([], ["out/report.xml"])
 
 
+@pytest.mark.parametrize("zone", ["America/New_York", "Europe/Berlin", "UTC"])
+@pytest.mark.parametrize("written_in", ["local", "utc"])
+@pytest.mark.parametrize("case", [(timedelta(), "GREEN"), (timedelta(minutes=50), "STALE_REPORT")])
+def test_a_timestamp_without_a_zone_must_match_this_run(
+    workspace: Workspace,
+    monkeypatch: pytest.MonkeyPatch,
+    zone: str,
+    written_in: str,
+    case: tuple[timedelta, str],
+) -> None:
+    age, expected = case
+    red = workspace.take_red()
+    with monkeypatch.context() as patch:
+        patch.setenv("TZ", zone)
+        time.tzset()
+        ran = datetime.now(UTC) - age
+        naive = (ran.astimezone() if written_in == "local" else ran).replace(
+            tzinfo=None, microsecond=0
+        )
+        # The prepared report is written before the run, so allow for the time in between.
+        stamp = (naive + timedelta(seconds=int(not age))).isoformat()
+        workspace.plan(report(GREEN).replace("RUN_TIME", stamp), 0)
+        observed = verdict(workspace.check("green", "--red", red)[1])
+    time.tzset()
+    assert observed == expected
+
+
 def test_only_a_stale_report_names_the_test(workspace: Workspace) -> None:
     red = workspace.take_red()
-    _ = (workspace.root / "out/earlier.xml").write_text(report(GREEN))
+    _ = (workspace.root / "out/earlier.xml").write_text((FIXTURES / GREEN).read_text())
     workspace.plan(edited(GREEN, ("test_resumes_in_order", "test_renamed")), 0)
     assert verdict(workspace.check("green", "--red", red)[1]) == "STALE_REPORT"
 

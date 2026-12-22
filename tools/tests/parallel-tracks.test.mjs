@@ -202,6 +202,23 @@ test('a changed submodule is listed by its own path', t => {
   assert.throws(() => check(['src']), /Outside grant in Git: writer "vendor"/);
 });
 
+test('a submodule cannot conceal a change from the observation', t => {
+  const { cwd, root, git, write } = repository(t);
+  git('clone', '-q', '--bare', cwd, path.join(root, 'library'));
+  git('submodule', 'add', '-q', path.join(root, 'library'), 'vendor');
+  git('commit', '-q', '-am', 'submodule');
+  const base = git('rev-parse', 'HEAD');
+  const check = worktree => wave({ ...plan, base, tracks: [{ ...writer, worktree }] }, [{ ...checked, base, changed: [] }]);
+  const linked = path.join(root, 'linked');
+  git('worktree', 'add', '-q', linked);
+  assert.equal(check(linked).open, false);
+  fs.writeFileSync(path.join(linked, 'vendor/hidden.txt'), 'x');
+  assert.throws(() => check(linked), /hide paths from Git in .*: "vendor"/);
+  git('-C', 'vendor', 'update-index', '--assume-unchanged', 'schema/model');
+  write('vendor/schema/model', 'x');
+  assert.throws(() => check(cwd), /hide paths from Git in .*: "vendor\/schema\/model"/);
+});
+
 test('a worktree that cannot be observed is an error, not a pass', t => {
   const { cwd, root, base, git, plan: observed, check } = repository(t);
   const report = { ...checked, changed: [] };
@@ -218,7 +235,7 @@ test('a worktree that cannot be observed is an error, not a pass', t => {
   assert.throws(() => wave({ ...observed, tracks: [...observed.tracks, other] }), /Shared worktree/);
   for (const flag of ['assume-unchanged', 'skip-worktree']) {
     git('update-index', '--' + flag, 'schema/model');
-    assert.throws(() => check(), /Index flags hide paths .*"schema\/model"/);
+    assert.throws(() => check(), /Index flags .* hide paths .*"schema\/model"/);
     git('update-index', '--no-' + flag, 'schema/model');
   }
   git('commit', '-q', '--amend', '-m', 'rewritten');

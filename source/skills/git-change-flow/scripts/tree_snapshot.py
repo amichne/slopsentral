@@ -14,8 +14,11 @@
 
 The script reads Git and the files. It never writes the index, the worktree, or a ref.
 It does not establish who made a change or whether a change is correct. It does not cover
-files that Git ignored at the capture, work on other branches, or a change that was undone
-before the comparison. A permitted path is a literal prefix, not proof of authorization.
+files that Git ignored at the capture or ignores now, work on other branches, or a change that
+was undone before the comparison. On a path that matched HEAD, it also misses what Git's own
+configuration calls equal: line endings that `text` or `eol` normalizes, content that a clean
+filter removes, a mode with `core.fileMode=false`, and a new name that differs only in case with
+`core.ignoreCase=true`. A permitted path is a literal prefix, not proof of authorization.
 """
 
 from __future__ import annotations
@@ -174,7 +177,8 @@ type Request = CaptureRequest | CompareRequest
 
 def git(root: Path, *arguments: str, accept: tuple[int, ...] = (0,)) -> tuple[int, str]:
     environment = {key: value for key, value in os.environ.items() if key not in LOCATION_VARIABLES}
-    environment |= {"GIT_OPTIONAL_LOCKS": "0", "LC_ALL": "C"}
+    # A replacement object would show another commit than the one that the ID names.
+    environment |= {"GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1", "LC_ALL": "C"}
     try:
         result = subprocess.run(
             ["git", "-c", "core.fsmonitor=false", *arguments],
@@ -275,6 +279,49 @@ def hidden_paths(root: Path) -> list[str]:
     ]
 
 
+def directory_item(root: Path) -> Item | None:
+    """Identify the files below a directory that no repository describes. Empty is None."""
+
+    def refuse(error: OSError) -> NoReturn:
+        raise EvidenceError(Outcome.PATH_UNREADABLE, str(error)) from error
+
+    if root.is_symlink() or not root.is_dir():
+        return None
+    names = sorted(
+        (directory / name).relative_to(root).as_posix()
+        for directory, _, files in root.walk(on_error=refuse)
+        for name in files
+    )
+    if not names:
+        return None
+    state = [
+        (name, asdict(found) if (found := worktree_item(root, name)) else None) for name in names
+    ]
+    return Item("040000", hashlib.sha256(json.dumps(state).encode()).hexdigest())
+
+
+def concealed_submodules(root: Path) -> dict[str, Item]:
+    """Find submodules whose changes `git status` of the outer repository cannot show.
+
+    Git says nothing about a submodule directory without a repository, or about a path that an
+    index flag hides at any depth inside a submodule.
+    """
+    _, output = git(root, "ls-files", "-s", "-z")
+    links = {line.split("\t", 1)[1] for line in output.split("\0") if line.startswith("160000 ")}
+    found: dict[str, Item] = {}
+    for name in sorted(links):
+        path = root / name
+        if not (path / ".git").exists():
+            state = directory_item(path)
+        elif any(entry.status == HIDDEN for entry in observe(path).entries.values()):
+            state = worktree_item(root, name)
+        else:
+            state = None
+        if state is not None:
+            found[name] = state
+    return found
+
+
 def observe(root: Path) -> Observation:
     _, output = git(
         root,
@@ -301,6 +348,12 @@ def observe(root: Path) -> Observation:
         staged = changed.get(path)
         # A staged deletion that left its file behind has a tracked and an untracked record.
         changed[path] = replace(staged, status=f"{staged.status[0]}?") if staged else entry
+    for path, state in concealed_submodules(root).items():
+        reported = changed.get(path)
+        if reported is None:
+            hidden[path] = Entry(HIDDEN, None, None, state)
+        else:
+            changed[path] = replace(reported, worktree=state)
     commit, branch = headers["branch.oid"], headers["branch.head"]
     return Observation(
         None if commit == "(initial)" else commit,

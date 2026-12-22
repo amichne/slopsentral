@@ -33,4 +33,5 @@ Decide these points yourself:
 
 - Which paths the request permits. Never widen `--permit` to make the result pass.
 - Who made a change. The user can edit the tree while you work.
-- Whether ignored files matter. The script does not compare them.
+- Whether ignored files matter. The script does not compare them, also if a new ignore rule hides them.
+- Whether line endings, clean filters, file modes, or letter case matter where Git's configuration ignores them.

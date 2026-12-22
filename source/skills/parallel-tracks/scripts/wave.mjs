@@ -1,7 +1,7 @@
 // Check one independent wave. This reads declarations and, for a track with a worktree, the changed
 // paths in Git. It never runs a supplied command and never writes to a repository.
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,7 +40,7 @@ const locationVariables = ['GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR',
   'GIT_NAMESPACE', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_WORK_TREE'];
 
 function git(cwd, args, accept = [0]) {
-  const env = { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' };
+  const env = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_NO_REPLACE_OBJECTS: '1', LC_ALL: 'C' };
   for (const name of locationVariables) delete env[name];
   const { error, status, stdout, stderr } = spawnSync('git', ['-c', 'core.fsmonitor=false', ...args],
     { cwd, env, maxBuffer: 2 ** 30 });
@@ -59,6 +59,23 @@ function onDisk(file) {
   return lstatSync(file, { throwIfNoEntry: false }) !== undefined;
 }
 
+// Return each path whose changes `git status` cannot show, also inside submodules.
+function concealed(directory) {
+  const lines = (...args) => git(directory, ['ls-files', ...args, '-z']).output.split('\0').filter(Boolean);
+  // Lowercase means assume-unchanged. S means skip-worktree, which a sparse checkout sets on absent files.
+  const flagged = lines('-v').filter(line => /^[a-z]/.test(line) ||
+    (line.startsWith('S') && onDisk(join(directory, line.slice(2))))).map(line => line.slice(2));
+  const links = new Set(lines('-s').filter(line => line.startsWith('160000 ')).map(line => line.slice(line.indexOf('\t') + 1)));
+  const nested = [...links].flatMap(name => {
+    const file = join(directory, name);
+    if (!lstatSync(file, { throwIfNoEntry: false })?.isDirectory()) return [];
+    if (onDisk(join(file, '.git'))) return concealed(file).map(path => name + '/' + path);
+    // Without a repository, Git reports nothing about the files in this directory.
+    return readdirSync(file).length ? [name] : [];
+  });
+  return [...flagged, ...nested];
+}
+
 // Return each path that differs from the base in a commit, the index or the worktree, or null when
 // HEAD does not descend from the base.
 function observe(worktree, base) {
@@ -73,10 +90,8 @@ function observe(worktree, base) {
   const commit = /^[0-9a-f]{7,64}$/.test(base) &&
     git(worktree, ['rev-parse', '--verify', '--quiet', base + '^{commit}'], [0, 1, 128]).output.trim();
   requireThat(commit && commit.startsWith(base), 'Base is not a commit ID in ' + worktree + ': ' + base);
-  // Lowercase means assume-unchanged. S means skip-worktree, which a sparse checkout sets on absent files.
-  const hidden = paths('ls-files', '-v', '-z').filter(line => /^[a-z]/.test(line) ||
-    (line.startsWith('S') && onDisk(join(worktree, line.slice(2))))).map(line => line.slice(2));
-  requireThat(!hidden.length, 'Index flags hide paths from Git in ' + worktree + ': ' + list(hidden));
+  const hidden = concealed(worktree);
+  requireThat(!hidden.length, 'Index flags or a missing submodule repository hide paths from Git in ' + worktree + ': ' + list(hidden));
   if (git(worktree, ['merge-base', '--is-ancestor', commit, 'HEAD'], [0, 1]).status) return null;
   // Without rename detection, Git lists the old and the new path. Do not use `git diff` here: it
   // refreshes the index file even without optional locks.

@@ -337,13 +337,19 @@ def one(read: Reader, path: str) -> Node:
 
 
 def listed(read: Reader, path: str) -> list[Node]:
-    """Read every page of an endpoint that returns a bare array. Only a short page ends it."""
+    """Read every page of an endpoint that returns a bare array.
+
+    Only a short page without a link to a next page ends it.
+    """
     items: list[Node] = []
     page = 0
-    while len(items) == page * PAGE_SIZE:
+    linked = False
+    while linked or len(items) == page * PAGE_SIZE:
         page += 1
         url = f"{path}?per_page={PAGE_SIZE}&page={page}"
-        document = accepted(url, read(url))
+        response = read(url)
+        document = accepted(url, response)
+        linked = 'rel="next"' in response.headers.get("link", "")
         if not is_sequence(document):
             raise EvidenceError(Outcome.MALFORMED_RESPONSE, f"{url}: expected an array")
         items.extend(Node.of(url, item) for item in document)
@@ -832,9 +838,8 @@ def judge(read: Reader, target: Target) -> Verdict:
     if pull.base != first.base:
         detail = f"the base changed from {first.base} to {pull.base} during the reads"
         raise EvidenceError(Outcome.SNAPSHOT_CHANGED, detail)
-    # A name that a rule already binds to an app needs no second, unbound entry.
-    known = {item.name for item in rules.requirements}
-    named = {Requirement(name, None) for name in target.named_checks if name not in known}
+    # A name from the caller covers every app, even when a rule binds that name to one app.
+    named = {Requirement(name, None) for name in target.named_checks}
     requirements = sorted(rules.requirements | named, key=lambda item: (item.name, item.app or 0))
     required = tuple(evaluate(item, checks) for item in requirements)
     used = {check for item in required for check in item.observed}
