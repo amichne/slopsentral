@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.53](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.52...slopsentral-v4.0.53) (2026-12-22)
+
+
+### Features
+
+* decide workflow claims with tested scripts and run CI in parallel ([#261](https://github.com/amichne/slopsentral/issues/261)) ([aa9c603](https://github.com/amichne/slopsentral/commit/aa9c6036b24ba571fd1953fa39a3335fbeea6eaf))
+
 ## [4.0.52](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.51...slopsentral-v4.0.52) (2026-12-21)
 
 
