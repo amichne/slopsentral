@@ -1,0 +1,165 @@
+# Copy this file to `.github/workflows/kotlin-quality.yml`. `references/quality-in-ci.md` in the
+# kotlin-design-practices skill explains each choice and says which job to require.
+name: Kotlin quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kotlin-quality-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Set this to a reviewed commit of amichne/slopsentral. It supplies the two scripts.
+  TOOLKIT_COMMIT: ''
+  # Kast rejects an unknown variable whose name starts with KAST_, so these names do not.
+  # One preview build of Kast that answers public contract 24, and the digest of its installer.
+  PINNED_KAST: c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59
+  INSTALLER_SHA256: a14cf462a50a327d231b40ddb6b77ddaad678bdeb12824ec8fd2383b9d8ee413
+  # Each rule names one forbidden edge.
+  REFERENCE_RULES: kotlin-reference-edges.json
+
+jobs:
+  syntax:
+    name: Kotlin syntax lint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require a pinned toolkit
+        run: |
+          [[ "$TOOLKIT_COMMIT" =~ ^[0-9a-f]{40}$ ]] || {
+            echo '::error::MISSING_ENV: set TOOLKIT_COMMIT to a full commit of amichne/slopsentral'
+            exit 2
+          }
+      # The lint compares the change with its merge base, so it needs the history.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: amichne/slopsentral
+          ref: ${{ env.TOOLKIT_COMMIT }}
+          path: .kotlin-quality
+          sparse-checkout: source/skills/kotlin-design-practices
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.12.9'
+          enable-cache: false
+      - name: Lint the added lines
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          status=0
+          uv run --locked --script \
+            .kotlin-quality/source/skills/kotlin-design-practices/scripts/kotlin_syntax_lint.py \
+            --changed-since "$BASE_SHA" > "$RUNNER_TEMP/syntax.json" || status=$?
+          jq . "$RUNNER_TEMP/syntax.json"
+          jq -r '"Kotlin syntax lint: \(.type)"' "$RUNNER_TEMP/syntax.json" >> "$GITHUB_STEP_SUMMARY"
+          # A change without Kotlin leaves nothing to lint. Any other exit 2 is a failure.
+          if jq -e '.type == "NO_KOTLIN_FILES" and .paths == []' "$RUNNER_TEMP/syntax.json" > /dev/null; then
+            exit 0
+          fi
+          exit "$status"
+
+  references:
+    name: Kotlin reference edges
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Require a pinned toolkit
+        run: |
+          [[ "$TOOLKIT_COMMIT" =~ ^[0-9a-f]{40}$ ]] || {
+            echo '::error::MISSING_ENV: set TOOLKIT_COMMIT to a full commit of amichne/slopsentral'
+            exit 2
+          }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Kast refuses state that others can read. A restore would create these with mode 755.
+      - name: Create the private Kast directories
+        run: |
+          state="$HOME/.local/share/kast-workspaces"
+          mkdir -p "$HOME/.local/share"
+          mkdir -m 700 "$state" "$state/shared" "$state/shared/gradle"
+      # Read only. A pull request starts from the seed of `main` and never replaces it.
+      - name: Restore the Kast seed
+        id: seed
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/kast-seed
+            ~/.local/share/kast-workspaces/shared/jdks
+            ~/.local/share/kast-workspaces/shared/gradle/wrapper
+            ~/.local/share/kast-workspaces/shared/gradle/kast-read-only
+            ~/.local/share/kast-workspaces/shared/gradle/caches/modules-2
+            ~/.local/share/kast-workspaces/shared/gradle/caches/*/generated-gradle-jars
+          key: kast-seed-${{ runner.os }}-${{ runner.arch }}-${{ env.PINNED_KAST }}-${{ hashFiles('**/*.gradle.kts', '**/*.gradle', '**/gradle.properties', 'gradle/*.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            kast-seed-${{ runner.os }}-${{ runner.arch }}-${{ env.PINNED_KAST }}-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: amichne/slopsentral
+          ref: ${{ env.TOOLKIT_COMMIT }}
+          path: .kotlin-quality
+          sparse-checkout: source/skills/kotlin-design-practices
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.12.9'
+          enable-cache: false
+      - name: Install the pinned Kast build
+        run: |
+          installer="$RUNNER_TEMP/kast-install.sh"
+          curl --fail --silent --show-error --location --proto '=https' --output "$installer" \
+            "https://raw.githubusercontent.com/amichne/kast/$PINNED_KAST/install.sh"
+          echo "$INSTALLER_SHA256  $installer" | sha256sum --check --strict
+          bash "$installer" --commit "$PINNED_KAST" --json
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Start from the seed
+        if: steps.seed.outputs.cache-matched-key != ''
+        run: |
+          kast index import --input "$HOME/kast-seed/index.zip" ||
+            echo '::warning::Kast refused the seed, so it indexes this workspace from the start.'
+      - name: Import the build and index the sources
+        id: workspace
+        run: kast workspace wait --wait 2700000
+      - name: Check the forbidden reference edges
+        run: |
+          status=0
+          uv run --locked --script \
+            .kotlin-quality/source/skills/kotlin-design-practices/scripts/kotlin_reference_edges.py \
+            "$REFERENCE_RULES" > "$RUNNER_TEMP/edges.json" || status=$?
+          jq . "$RUNNER_TEMP/edges.json"
+          jq -r '"Kotlin reference edges: \(.type)", (.edges[]? | "- \(.id): \(.type)")' \
+            "$RUNNER_TEMP/edges.json" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      # Only a push to `main` writes. An exact hit means that this seed exists already.
+      - name: Export the seed
+        id: export
+        if: >-
+          !cancelled() && github.event_name == 'push' && steps.workspace.outcome == 'success' &&
+          steps.seed.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/kast-seed"
+          rm -f "$HOME/kast-seed/index.zip"
+          kast index export --output "$HOME/kast-seed/index.zip"
+      - name: Save the seed
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.export.outcome == 'success' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/kast-seed
+            ~/.local/share/kast-workspaces/shared/jdks
+            ~/.local/share/kast-workspaces/shared/gradle/wrapper
+            ~/.local/share/kast-workspaces/shared/gradle/kast-read-only
+            ~/.local/share/kast-workspaces/shared/gradle/caches/modules-2
+            ~/.local/share/kast-workspaces/shared/gradle/caches/*/generated-gradle-jars
+          key: ${{ steps.seed.outputs.cache-primary-key }}

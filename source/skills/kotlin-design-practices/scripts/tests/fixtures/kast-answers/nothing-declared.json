@@ -1,0 +1,12 @@
+{
+  "type": "REJECTED_DOCUMENT",
+  "document": {
+    "operation": "query.run",
+    "status": "REJECTED",
+    "rejection": {
+      "type": "EXECUTION_REJECTED",
+      "reason": "RELATION_SEED_EMPTY"
+    },
+    "next_action": "CORRECT_REQUEST"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "completeness": {
+    "state": "COMPLETE",
+    "failures": 0,
+    "omissions": 0,
+    "total": 3,
+    "excluded_callback_calls": 0,
+    "proof_model": {
+      "id": "COMPILER_RESOLVED_STATIC_V1"
+    },
+    "gaps": []
+  },
+  "result": "result:v1:db7e0d0e-ba8d-4942-918a-dd4207da4c77",
+  "items": [
+    {
+      "target": "demo.legacy.LegacyClient",
+      "file": "app/src/main/kotlin/demo/app/Bad.kt",
+      "context": "IMPORT",
+      "owner": null
+    },
+    {
+      "target": "demo.legacy.LegacyClient",
+      "file": "app/src/main/kotlin/demo/app/Bad.kt",
+      "context": "CODE",
+      "owner": "demo.app.leak"
+    },
+    {
+      "target": "demo.legacy.LegacyClient.send",
+      "file": "app/src/main/kotlin/demo/app/Bad.kt",
+      "context": "CODE",
+      "owner": "demo.app.leak"
+    }
+  ]
+}

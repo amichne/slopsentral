@@ -1,0 +1,88 @@
+{
+  "type": "REJECTED_DOCUMENT",
+  "document": {
+    "operation": "query.run",
+    "status": "REJECTED",
+    "rejection": {
+      "type": "COMPLETION_UNPROVEN",
+      "detail": {
+        "header": {
+          "stop": "TERMINAL_INCOMPLETE",
+          "coverage": "PARTIAL",
+          "confirmed_rows": {
+            "type": "RETAINED",
+            "count": 3
+          },
+          "absence": "NOT_PROVEN",
+          "text": "Stopped: TERMINAL_INCOMPLETE. Coverage: PARTIAL. Confirmed rows: 3. Absence is not proven."
+        },
+        "model": "COMPILER_RESOLVED_STATIC_V1",
+        "cause": {
+          "type": "INCOMPLETE_EXECUTION"
+        },
+        "original_coverage": {
+          "type": "PARTIAL",
+          "known_minimum": 3,
+          "limitations": [
+            "RELATION_INCOMPLETE"
+          ],
+          "progress": {
+            "type": "TERMINAL_INCOMPLETE",
+            "reason": "UPSTREAM_INCOMPLETE"
+          }
+        },
+        "stop": "TERMINAL_INCOMPLETE",
+        "evidence": {
+          "type": "RETAINED",
+          "result": "result:v1:ebaa305c-56a3-45be-82fe-64933400b860",
+          "confirmed_rows": 3,
+          "question": {
+            "proof_model": {
+              "id": "COMPILER_RESOLVED_STATIC_V1"
+            }
+          },
+          "next_query": {
+            "request": {
+              "result": "result:v1:ebaa305c-56a3-45be-82fe-64933400b860",
+              "output": {
+                "type": "OCCURRENCES"
+              },
+              "type": "READ_RESULT",
+              "cursor": 0
+            }
+          },
+          "original_evidence_summary_state": {
+            "type": "CAPTURED",
+            "summary": {
+              "failure_count": 0,
+              "omission_count": 1,
+              "evidence_count": 4,
+              "omission_reasons": [
+                "UNRESOLVED_TARGET"
+              ],
+              "omission_samples": {
+                "limit": 5,
+                "listed": [
+                  {
+                    "file": "app/src/main/kotlin/demo/app/Mixed.kt",
+                    "start": 122,
+                    "end": 126,
+                    "reason": "UNRESOLVED_TARGET"
+                  }
+                ],
+                "remaining": 0
+              }
+            }
+          },
+          "instruction": "Retained output is available. Use next_query to read it without another semantic read. Report these rows as an incomplete answer. Inspect omission_samples in the original evidence summary for where rows can be missing."
+        },
+        "policy_progress": {
+          "type": "EVIDENCE_ONLY"
+        },
+        "diagnostic_read_id": "2210e631-ba00-47ba-a0a4-c327a0f26ce9",
+        "explanation": "The query did not establish every requested relationship. Inspect the original limitations and omissions. This does not establish that the requested data is absent."
+      }
+    },
+    "next_action": "READ_RETAINED_RESULT"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "forbidden_references": [
+    {
+      "id": "app-does-not-use-legacy",
+      "reason": "The app moved to the domain API. Name the owner and the decision here.",
+      "declared_in": "legacy",
+      "used_in": "app",
+      "source_set": "main"
+    }
+  ]
+}

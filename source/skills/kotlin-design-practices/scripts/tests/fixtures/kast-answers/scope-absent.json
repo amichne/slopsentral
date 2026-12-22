@@ -1,0 +1,79 @@
+{
+  "type": "REJECTED_DOCUMENT",
+  "document": {
+    "operation": "query.run",
+    "status": "REJECTED",
+    "rejection": {
+      "type": "COMPLETION_UNPROVEN",
+      "detail": {
+        "header": {
+          "stop": "TERMINAL_INCOMPLETE",
+          "coverage": "PARTIAL",
+          "confirmed_rows": {
+            "type": "RETAINED",
+            "count": 0
+          },
+          "absence": "NOT_PROVEN",
+          "text": "Stopped: TERMINAL_INCOMPLETE. Coverage: PARTIAL. Confirmed rows: 0. Absence is not proven."
+        },
+        "model": "COMPILER_RESOLVED_STATIC_V1",
+        "cause": {
+          "type": "INCOMPLETE_EXECUTION"
+        },
+        "original_coverage": {
+          "type": "PARTIAL",
+          "known_minimum": 0,
+          "limitations": [
+            "RELATION_INCOMPLETE"
+          ],
+          "progress": {
+            "type": "TERMINAL_INCOMPLETE",
+            "reason": "UPSTREAM_INCOMPLETE"
+          }
+        },
+        "stop": "TERMINAL_INCOMPLETE",
+        "evidence": {
+          "type": "RETAINED",
+          "result": "result:v1:488451da-2121-4f2f-a956-941364eebd36",
+          "confirmed_rows": 0,
+          "question": {
+            "proof_model": {
+              "id": "COMPILER_RESOLVED_STATIC_V1"
+            }
+          },
+          "next_query": {
+            "request": {
+              "result": "result:v1:488451da-2121-4f2f-a956-941364eebd36",
+              "output": {
+                "type": "OCCURRENCES"
+              },
+              "type": "READ_RESULT",
+              "cursor": 0
+            }
+          },
+          "original_evidence_summary_state": {
+            "type": "CAPTURED",
+            "summary": {
+              "failure_count": 2,
+              "omission_count": 0,
+              "evidence_count": 3,
+              "failure_kinds": [
+                "RELATION"
+              ],
+              "relation_reasons": [
+                "SCOPE_DIRECTORY_ABSENT"
+              ]
+            }
+          },
+          "instruction": "Retained output is available. Use next_query to read it without another semantic read. Report these rows as an incomplete answer. Inspect omission_samples in the original evidence summary for where rows can be missing."
+        },
+        "policy_progress": {
+          "type": "EVIDENCE_ONLY"
+        },
+        "diagnostic_read_id": "d1befb12-e2c3-4ac1-8e9a-07a294a61116",
+        "explanation": "The query did not establish every requested relationship. Inspect the original limitations and omissions. This does not establish that the requested data is absent."
+      }
+    },
+    "next_action": "CORRECT_REQUEST"
+  }
+}

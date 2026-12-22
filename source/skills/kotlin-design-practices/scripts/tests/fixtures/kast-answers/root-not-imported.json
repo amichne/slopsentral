@@ -1,0 +1,16 @@
+{
+  "type": "REJECTED_DOCUMENT",
+  "document": {
+    "operation": "query.run",
+    "status": "REJECTED",
+    "rejection": {
+      "type": "EXECUTION_REJECTED",
+      "reason": "DISCOVERY_SOURCE_ROOT_NOT_IMPORTED",
+      "unimported_source_roots": [
+        "legacy/src/main/java"
+      ],
+      "recovery_command": "kast stop --workspace /workspace"
+    },
+    "next_action": "REIMPORT_WORKSPACE"
+  }
+}

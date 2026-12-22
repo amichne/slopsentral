@@ -15,8 +15,11 @@ visibility, nullability, and exhaustiveness rules to the resulting contracts.
    Identify the module group and its single primitive boundary owner. Read
    [boundary enforcement](references/boundary-enforcement.md) when changing
    construction, raw extraction, nullability, or module edges.
-2. Resolve uncertain symbol identity or caller coverage with available semantic tools.
-   Do not claim complete caller coverage from an ambiguous text search.
+2. Resolve uncertain symbol identity or caller coverage with a semantic tool that
+   reports whether its answer is complete. For Gradle projects, read
+   [find callers](references/quality-contract.md#find-callers).
+   Claim "all callers" or "no use" only from an answer that the tool reports as
+   complete. A partial answer supports "at least these". Text search supports neither.
 3. Use Kotlin types to eliminate repeated predicates and impossible branches.
    For a remaining finite choice, use an exhaustive subject `when` expression
    with no `else`. Preserve smart casts, predicate order, effects, and cleanup.
@@ -28,7 +31,8 @@ visibility, nullability, and exhaustiveness rules to the resulting contracts.
 5. Expand evidence only across affected owners and direct consumers.
    Compile each affected source set. Run focused tests for changed interop, serialization, branches, and legal transitions.
 6. After you change Kotlin source, run [the syntax lint](#syntax-lint) on the change.
-7. Report exact commands, outcomes, changed contracts, and evidence limits.
+7. Judge the change against [the quality contract](references/quality-contract.md).
+   Report exact commands, outcomes, changed contracts, and evidence limits.
    Use `kotlin-review` for read-only review. Read `kotlin-gradle-validation` only when the user explicitly selects that skill.
    Its explicit-only policy does not prevent necessary repository-native compiler or Gradle commands.
 
@@ -132,6 +136,10 @@ Pass `--rules DIR` to run the script with the project's copy.
 
 ## Reference Routing
 
+- When asked whether Kotlin code is good, healthy, or ready to merge, or to forbid
+  the use of one module's declarations in another, read
+  [the quality contract](references/quality-contract.md).
+  To run those checks on GitHub Actions, read [quality in CI](references/quality-in-ci.md).
 - Before changing Gradle scripts, catalogs, convention plugins, generators, or
   module edges, read [the build-logic contract](references/build-logic-contract.md).
   These correctness rules apply without selecting the explicit-only Gradle

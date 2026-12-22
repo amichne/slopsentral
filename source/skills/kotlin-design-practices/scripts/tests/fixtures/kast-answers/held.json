@@ -1,0 +1,15 @@
+{
+  "completeness": {
+    "state": "COMPLETE",
+    "failures": 0,
+    "omissions": 0,
+    "total": 0,
+    "excluded_callback_calls": 0,
+    "proof_model": {
+      "id": "COMPILER_RESOLVED_STATIC_V1"
+    },
+    "gaps": []
+  },
+  "result": "result:v1:fab17bfb-53c1-4d4b-8699-c213ce1ea86b",
+  "items": []
+}

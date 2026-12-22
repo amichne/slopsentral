@@ -55,7 +55,9 @@ Kotlin compiler enforces for the changed declarations and their callers.
    call path, branch case, test, compiler diagnostic, or focused executable
    check. Prefer a fix that makes the old misuse stop compiling or makes every
    outcome require exhaustive handling. For review-only work, do not run broad
-   validation without a concrete need.
+   validation without a concrete need. When a finding depends on callers outside
+   the diff and Kast is available, run `kast affected --base REV`. Its list is all
+   of the uses only when the answer is complete. Otherwise report "at least these".
 
 6. **Synthesize by root cause.** Merge symptoms when one invariant owner,
    parser, sealed outcome, state-specific type, or branch correction resolves

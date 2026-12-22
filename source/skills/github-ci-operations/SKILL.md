@@ -114,6 +114,8 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
   selection, measured latency/runner consumption, and CI/CD handoff. Use
   `gradle-performance-engineering` for build-internal diagnosis and experiments
   when installed; otherwise report build-internal causes as unassessed.
+- Load [analysis index seeds](references/analysis-index-seeds.md) when a CI job
+  builds, stores, or restores an index for a code analysis tool such as Kast.
 - Load [release-flow.md](references/release-flow.md) for GitHub releases, tags,
   generated notes, artifacts, or release automation.
 
