@@ -6,7 +6,7 @@ Use this reference when writing an OpenAPI rating or review result.
 
 Prefer evidence in this order:
 
-1. failing or passing local validation command;
+1. failing or passing local validation command, and the contract lint;
 2. generator test, generated client/server compilation, docs build, or lint
    output;
 3. changed spec diff plus local repo rules;

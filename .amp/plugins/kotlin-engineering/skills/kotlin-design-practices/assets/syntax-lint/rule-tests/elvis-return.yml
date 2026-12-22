@@ -1,0 +1,28 @@
+id: elvis-return
+valid:
+  - 'fun f(x: Int?): Int = x ?: 3'
+  - 'fun f(x: Int?): Int { return x ?: 3 }'
+  - 'fun f(x: Int?): Int = x ?: error("absent")'
+  - 'fun f(x: Int?): Int = x ?: throw Absent()'
+  - 'fun f(x: Int?): Int = x ?: returnCode'
+  - 'fun f(xs: List<Int?>) = xs.forEach { x -> x ?: 0; return@forEach }'
+  - |
+    // x ?: return
+    /* x ?: return */
+    /** Never write `x ?: return`. */
+    val text = "x ?: return"
+  - |
+    val text = """
+      x ?: return
+    """
+invalid:
+  - 'fun f(x: Int?) { val y = x ?: return }'
+  - 'fun f(x: Int?): Int { val y = x ?: return 0; return y }'
+  - 'fun f(xs: List<Int?>) = xs.forEach { x -> val y = x ?: return@forEach }'
+  - 'fun f(a: Int?, b: Int?) { val y = a ?: b ?: return }'
+  - |
+    fun f(x: Int?) {
+      val y = x
+        ?: /* absent */ return
+    }
+  - 'fun f(x: Int?) { val text = "${x ?: return}" }'

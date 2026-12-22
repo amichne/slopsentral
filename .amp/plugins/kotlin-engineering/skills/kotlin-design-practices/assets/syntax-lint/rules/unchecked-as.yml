@@ -1,0 +1,9 @@
+id: unchecked-as
+language: Kotlin
+severity: error
+message: 'Prove the type with a parser, a smart cast, or `as?` instead of an unsafe `as`.'
+note: 'The rule reads syntax. It also reports an `as` that the compiler could prove safe.'
+rule:
+  kind: as_expression
+  has:
+    regex: '^as$'
