@@ -12,142 +12,359 @@
 # ///
 """Project JUnit XML into complete evidence or an explicit incomplete outcome.
 
-`ok` means report parsing completed, not that the tests passed. Exit 1 means
-missing or rejected evidence; test failures remain data in a parsed result.
+`ok` and exit 0 mean that report parsing completed, not that the tests passed. `verdict`
+states the test result: PASSED, FAILED, NO_TESTS, ALL_SKIPPED, NO_REPORTS, STALE_REPORTS, or
+INCOMPLETE. With `--require-pass`, exit 0 means PASSED and exit 1 means any other verdict.
+Without it, exit 1 means missing or rejected evidence. Exit 2 means invalid arguments.
+
+`--since` excludes each report whose suite started before that instant, or that has no start
+time, and lists it in `staleReports`. Every retry counts as one execution, so a test that
+failed and then passed is FAILED.
+
+This does not establish that every intended test task ran, or that the Gradle command
+succeeded. Compare `suites` with the request and check the Gradle exit status.
 """
-from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
-from enum import Enum
 import json
 import math
-from pathlib import Path
 import sys
-import xml.etree.ElementTree as ET
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from enum import StrEnum
+from pathlib import Path
+from typing import assert_never
+from xml.etree import ElementTree as ET
+
+FAILURE_TAGS = ("failure", "rerunFailure", "flakyFailure")
+ERROR_TAGS = ("error", "rerunError", "flakyError")
+RERUN_TAGS = ("rerunFailure", "flakyFailure", "rerunError", "flakyError")
 
 
-class ReportFailure(str, Enum):
+class Verdict(StrEnum):
+    PASSED = "PASSED"
+    FAILED = "FAILED"
+    NO_TESTS = "NO_TESTS"
+    ALL_SKIPPED = "ALL_SKIPPED"
+    NO_REPORTS = "NO_REPORTS"
+    STALE_REPORTS = "STALE_REPORTS"
+    INCOMPLETE = "INCOMPLETE"
+
+
+class ReportFailure(StrEnum):
     MISSING = "missing-reports"
+    STALE = "stale-report"
     UNREADABLE = "unreadable-report"
     MALFORMED = "malformed-xml"
     UNSUPPORTED = "unsupported-root"
     INVALID_DATA = "invalid-data"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
+class Counts:
+    tests: int
+    failures: int
+    errors: int
+    skipped: int
+
+
+@dataclass(frozen=True, slots=True)
+class Suite:
+    name: str
+    module: str
+    counts: Counts
+    duration: float
+    started: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class Failure:
+    class_name: str
+    method: str
+    module: str
+    message: str
+    type: str
+    stacktrace_head: str
+
+
+@dataclass(frozen=True, slots=True)
 class ParsedReport:
-    suites: tuple[dict, ...]
-    failures: tuple[dict, ...]
+    path: str
+    suites: tuple[Suite, ...]
+    failures: tuple[Failure, ...]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class RejectedReport:
     kind: ReportFailure
+    path: str
 
 
-def find_junit_xml_files(project_root: Path, module_filter: str | None):
-    for xml_file in sorted(project_root.rglob("build/test-results/**/TEST-*.xml")):
-        parts = xml_file.relative_to(project_root).parts
-        module = ":" + ":".join(parts[:parts.index("build")])
-        if module_filter is None or module == module_filter:
+@dataclass(frozen=True, slots=True)
+class Request:
+    root: Path
+    module: str | None
+    since: datetime | None
+    require_pass: bool
+
+
+def find_junit_xml_files(request: Request) -> Iterator[tuple[Path, str]]:
+    for xml_file in sorted(request.root.rglob("build/test-results/**/TEST-*.xml")):
+        parts = xml_file.relative_to(request.root).parts
+        module = ":" + ":".join(parts[: parts.index("build")])
+        if request.module in (None, module):
             yield xml_file, module
 
 
-def parse_junit_xml(xml_path: Path, module: str) -> ParsedReport | RejectedReport:
+def count(cases: Iterable[ET.Element]) -> Counts:
+    """Count executions as Gradle does: a merged rerun is one more execution of its case."""
+    tests = failures = errors = skipped = 0
+    for case in cases:
+        tests += 1 + sum(len(case.findall(tag)) for tag in RERUN_TAGS)
+        failures += (case.find("failure") is not None) + sum(
+            len(case.findall(tag)) for tag in FAILURE_TAGS[1:]
+        )
+        errors += (case.find("error") is not None) + sum(
+            len(case.findall(tag)) for tag in ERROR_TAGS[1:]
+        )
+        skipped += case.find("skipped") is not None
+    return Counts(tests, failures, errors, skipped)
+
+
+def contradicts(element: ET.Element) -> bool:
+    """Compare each declared total with the test cases that the element contains."""
+    counted = count(element.iter("testcase"))
+    declared = {
+        "tests": counted.tests,
+        "failures": counted.failures,
+        "errors": counted.errors,
+        "skipped": counted.skipped,
+    }
+    if counted.failures + counted.errors + counted.skipped > counted.tests:
+        return True
+    return any(int(element.get(name, value)) != value for name, value in declared.items())
+
+
+def instant(text: str) -> datetime | None:
+    """Older Gradle versions write the UTC start time without a zone."""
     try:
-        root = ET.parse(xml_path).getroot()
-    except ET.ParseError:
-        return RejectedReport(ReportFailure.MALFORMED)
-    except OSError:
-        return RejectedReport(ReportFailure.UNREADABLE)
-    if root.tag not in ("testsuite", "testsuites"):
-        return RejectedReport(ReportFailure.UNSUPPORTED)
-    suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
-    parsed_suites, all_failures = [], []
-    for suite in suites:
-        # Container suites have no direct test results; count their leaves once.
-        if suite.find("testsuite") is not None:
-            continue
-        try:
-            tests, failures, errors, skipped = (
-                int(suite.get(key, "0")) for key in ("tests", "failures", "errors", "skipped")
+        value = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def read_suite(suite: ET.Element, module: str) -> Suite:
+    duration = float(suite.get("time", "0"))
+    if not math.isfinite(duration) or duration < 0:
+        raise ValueError(duration)
+    return Suite(
+        suite.get("name", "unknown"),
+        module,
+        count(suite.findall("testcase")),
+        duration,
+        instant(suite.get("timestamp", "")),
+    )
+
+
+def read_failures(suite: ET.Element, module: str) -> Iterator[Failure]:
+    for case in suite.findall("testcase"):
+        found = (case.find(tag) for tag in (*FAILURE_TAGS, *ERROR_TAGS))
+        failure = next((element for element in found if element is not None), None)
+        if failure is not None:
+            trace = "".join(failure.itertext()).strip().splitlines()
+            yield Failure(
+                case.get("classname", "unknown"),
+                case.get("name", "unknown"),
+                module,
+                failure.get("message", "")[:300],
+                failure.get("type", "unknown"),
+                "\n".join(trace[:5])[:500],
             )
-            duration = float(suite.get("time", "0"))
-        except (ValueError, OverflowError):
-            return RejectedReport(ReportFailure.INVALID_DATA)
-        if (min(tests, failures, errors, skipped) < 0 or failures + errors + skipped > tests
-                or not math.isfinite(duration) or duration < 0):
-            return RejectedReport(ReportFailure.INVALID_DATA)
-        for case in suite.findall("testcase"):
-            failure = case.find("failure")
-            if failure is None:
-                failure = case.find("error")
-            if failure is not None:
-                all_failures.append({
-                    "class": case.get("classname", "unknown"),
-                    "method": case.get("name", "unknown"),
-                    "module": module,
-                    "message": failure.get("message", "")[:300],
-                    "type": failure.get("type", "unknown"),
-                    "stacktrace_head": "\n".join((failure.text or "").strip().splitlines()[:5])[:500],
-                })
-        parsed_suites.append({
-            "name": suite.get("name", "unknown"), "module": module,
-            "tests": tests, "failures": failures + errors, "skipped": skipped,
-            "duration_seconds": round(duration, 3),
-        })
-    return ParsedReport(tuple(parsed_suites), tuple(all_failures))
 
 
-def summarize(reports: list[ParsedReport]) -> dict:
+def parse_junit_xml(xml_path: Path, module: str, path: str) -> ParsedReport | RejectedReport:
+    try:
+        root = ET.parse(xml_path).getroot()  # noqa: S314 -- the local build wrote this file
+    except ET.ParseError:
+        return RejectedReport(ReportFailure.MALFORMED, path)
+    except OSError:
+        return RejectedReport(ReportFailure.UNREADABLE, path)
+    if root.tag not in ("testsuite", "testsuites"):
+        return RejectedReport(ReportFailure.UNSUPPORTED, path)
+    suites = list(root.iter("testsuite"))
+    try:
+        if any(contradicts(element) for element in {root, *suites}):
+            return RejectedReport(ReportFailure.INVALID_DATA, path)
+        # A container suite without its own test cases only repeats the totals of its children.
+        results = [
+            suite
+            for suite in suites
+            if suite.find("testcase") is not None or suite.find("testsuite") is None
+        ]
+        return ParsedReport(
+            path,
+            tuple(read_suite(suite, module) for suite in results),
+            tuple(failure for suite in results for failure in read_failures(suite, module)),
+        )
+    except (ValueError, OverflowError):
+        return RejectedReport(ReportFailure.INVALID_DATA, path)
+
+
+def is_stale(report: ParsedReport, since: datetime | None) -> bool:
+    """Compare whole seconds, because older Gradle versions drop the fraction."""
+    return since is not None and any(
+        suite.started is None or suite.started < since.replace(microsecond=0)
+        for suite in report.suites
+    )
+
+
+def total(suites: list[Suite]) -> Counts:
+    return Counts(
+        sum(suite.counts.tests for suite in suites),
+        sum(suite.counts.failures for suite in suites),
+        sum(suite.counts.errors for suite in suites),
+        sum(suite.counts.skipped for suite in suites),
+    )
+
+
+def summarize(reports: list[ParsedReport]) -> dict[str, object]:
     suites = [suite for report in reports for suite in report.suites]
-    total = sum(suite["tests"] for suite in suites)
-    failed = sum(suite["failures"] for suite in suites)
-    skipped = sum(suite["skipped"] for suite in suites)
+    counts = total(suites)
+    failed = counts.failures + counts.errors
     return {
-        "total": total, "passed": total - failed - skipped, "failed": failed,
-        "skipped": skipped,
-        "duration_seconds": round(sum(suite["duration_seconds"] for suite in suites), 3),
-        "suites": suites,
-        "failures": [failure for report in reports for failure in report.failures],
+        "total": counts.tests,
+        "passed": counts.tests - failed - counts.skipped,
+        "failed": failed,
+        "skipped": counts.skipped,
+        "duration_seconds": round(sum(suite.duration for suite in suites), 3),
+        "suites": [
+            {
+                "name": suite.name,
+                "module": suite.module,
+                "tests": suite.counts.tests,
+                "failures": suite.counts.failures + suite.counts.errors,
+                "skipped": suite.counts.skipped,
+                "duration_seconds": round(suite.duration, 3),
+            }
+            for suite in suites
+        ],
+        "failures": [
+            {
+                "class": failure.class_name,
+                "method": failure.method,
+                "module": failure.module,
+                "message": failure.message,
+                "type": failure.type,
+                "stacktrace_head": failure.stacktrace_head,
+            }
+            for report in reports
+            for failure in report.failures
+        ],
     }
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("project_root", type=Path)
-    parser.add_argument("--module")
-    args = parser.parse_args()
-    root = args.project_root.resolve()
-    reports, issues = [], []
+def judge_tests(counts: Counts) -> Verdict:
+    if counts.failures + counts.errors:
+        return Verdict.FAILED
+    if not counts.tests:
+        return Verdict.NO_TESTS
+    return Verdict.ALL_SKIPPED if counts.skipped == counts.tests else Verdict.PASSED
+
+
+def judge_issue(kind: ReportFailure) -> Verdict:
+    match kind:
+        case ReportFailure.MISSING:
+            return Verdict.NO_REPORTS
+        case ReportFailure.STALE:
+            return Verdict.STALE_REPORTS
+        case (
+            ReportFailure.UNREADABLE
+            | ReportFailure.MALFORMED
+            | ReportFailure.UNSUPPORTED
+            | ReportFailure.INVALID_DATA
+        ):
+            return Verdict.INCOMPLETE
+        case _:
+            assert_never(kind)
+
+
+def moment(text: str) -> datetime:
     try:
-        if not root.is_dir():
-            raise FileNotFoundError(root)
-        files = list(find_junit_xml_files(root, args.module))
-    except OSError:
-        files = []
-        issues.append({"kind": ReportFailure.UNREADABLE.value, "path": "."})
+        value = datetime.fromisoformat(text)
+    except ValueError:
+        value = None
+    if value is None or value.tzinfo is None:
+        message = "expected an ISO 8601 time with a zone, such as 2026-01-31T09:30:00Z"
+        raise argparse.ArgumentTypeError(message)
+    return value
+
+
+def parse_arguments(argv: list[str]) -> Request:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    _ = parser.add_argument("project_root", type=Path)
+    _ = parser.add_argument("--module", help="Gradle module path, such as :app")
+    _ = parser.add_argument(
+        "--since", type=moment, help="exclude reports of suites that started earlier"
+    )
+    _ = parser.add_argument(
+        "--require-pass", action="store_true", help="exit 1 unless the verdict is PASSED"
+    )
+    args = parser.parse_args(argv)
+    return Request(args.project_root.resolve(), args.module, args.since, args.require_pass)
+
+
+def examine(request: Request) -> tuple[Verdict, dict[str, object]]:
+    files: list[tuple[Path, str]] = []
+    issues: list[RejectedReport] = []
+    if not request.root.is_dir():
+        issues.append(RejectedReport(ReportFailure.UNREADABLE, "."))
+    else:
+        files.extend(find_junit_xml_files(request))
+        if not files:
+            issues.append(RejectedReport(ReportFailure.MISSING, "."))
+    reports: list[ParsedReport] = []
+    stale: list[RejectedReport] = []
     for xml_path, module in files:
-        result = parse_junit_xml(xml_path, module)
+        result = parse_junit_xml(xml_path, module, xml_path.relative_to(request.root).as_posix())
         match result:
             case ParsedReport():
-                reports.append(result)
-            case RejectedReport(kind):
-                issues.append({"kind": kind.value, "path": xml_path.relative_to(root).as_posix()})
-    if not files and not issues:
-        issues.append({"kind": ReportFailure.MISSING.value, "path": "."})
+                if is_stale(result, request.since):
+                    stale.append(RejectedReport(ReportFailure.STALE, result.path))
+                else:
+                    reports.append(result)
+            case RejectedReport():
+                issues.append(result)
+            case _:
+                assert_never(result)
+    if not reports and not issues:
+        issues = stale
+    evidence: dict[str, object] = {"parsedReportCount": len(reports)}
+    if request.since is not None:
+        evidence["staleReports"] = [report.path for report in stale]
     if issues:
-        payload = {
-            "ok": False, "status": "incomplete" if files else "unavailable",
-            "errors": issues, "parsedReportCount": len(reports),
+        return judge_issue(issues[0].kind), {
+            "status": "incomplete" if files else "unavailable",
+            "errors": [{"kind": issue.kind, "path": issue.path} for issue in issues],
+            **evidence,
             "partial": summarize(reports),
         }
-    else:
-        payload = {"ok": True, "status": "parsed", "parsedReportCount": len(reports), **summarize(reports)}
-    print(json.dumps(payload, indent=2, allow_nan=False))
-    return 1 if issues else 0
+    suites = [suite for report in reports for suite in report.suites]
+    return judge_tests(total(suites)), {"status": "parsed", **evidence, **summarize(reports)}
+
+
+def main() -> int:
+    request = parse_arguments(sys.argv[1:])
+    verdict, evidence = examine(request)
+    parsed = evidence["status"] == "parsed"
+    print(json.dumps({"ok": parsed, "verdict": verdict, **evidence}, indent=2, allow_nan=False))
+    if request.require_pass:
+        return int(verdict is not Verdict.PASSED)
+    return int(not parsed)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

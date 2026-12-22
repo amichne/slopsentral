@@ -301,11 +301,11 @@ def test_every_job_using_the_toolchain_action_runs_on_the_pinned_runner() -> Non
     assert "uses: ./.github/actions/toolchain\n" in tools
 
 
-def setup_node_versions() -> dict[str, str]:
-    """The Node version that each setup-node step in a workflow or a local action names."""
+def setup_node_versions() -> list[tuple[str, str]]:
+    """The owner and the Node version of each setup-node step in a workflow or a local action."""
     files = sorted((toolchain.ROOT / ".github").glob("workflows/*.yml"))
     files += sorted((toolchain.ROOT / ".github/actions").glob("*/action.yml"))
-    versions: dict[str, str] = {}
+    versions: list[tuple[str, str]] = []
     for file in files:
         document = cast("dict[str, object]", yaml.safe_load(file.read_text()))
         jobs = cast("dict[str, dict[str, object]]", document.get("jobs", {}))
@@ -314,15 +314,14 @@ def setup_node_versions() -> dict[str, str]:
             for step in cast("list[dict[str, object]]", job.get("steps", [])):
                 if str(step.get("uses", "")).startswith("actions/setup-node@"):
                     options = cast("dict[str, object]", step.get("with", {}))
-                    versions[f"{file.relative_to(toolchain.ROOT)}:{name}"] = str(
-                        options.get("node-version", "")
-                    )
+                    owner = f"{file.relative_to(toolchain.ROOT)}:{name}"
+                    versions.append((owner, str(options.get("node-version", ""))))
     return versions
 
 
 def test_every_setup_node_step_names_an_exact_version() -> None:
     # Without a version, setup-node keeps the runner image's Node, which changes with the image.
     versions = setup_node_versions()
-    for owner, version in versions.items():
+    for owner, version in versions:
         assert re.fullmatch(r"\d+\.\d+\.\d+", version), owner
     assert len(versions) >= 5

@@ -1,0 +1,37 @@
+Gradle start parameters:
+  tasks = [compileKotlin]
+  excluded tasks = []
+  current dir = /project
+  project properties args = []
+
+Time metrics:
+  Total Gradle task time: 0.27 s
+
+No Kotlin task was run
+Task ':lib:compileKotlin' finished in 0.17 s
+Time metrics:
+  Total Gradle task time: 0.17 s
+
+Task ':app:compileKotlin' finished in 0.09 s
+Time metrics:
+  Total Gradle task time: 0.09 s
+
+Task ':lib:jar' finished in 0.00 s
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':app:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:compileJava' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:processResources' was skipped: NO-SOURCE
+
+Task ':lib:classes' finished in 0.00 s

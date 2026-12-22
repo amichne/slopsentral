@@ -8,6 +8,7 @@ import yaml
 
 from tools import release_assets
 from tools.pi_candidate import CandidateError, Failure, mapping, sequence
+from tools.release_version import REQUIRED_JOBS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,6 +31,12 @@ def commands(job: object) -> str:
     steps = field(job, "steps")
     assert sequence(steps)
     return "\n".join(str(step.get("run", "")) for step in steps if mapping(step))
+
+
+def test_version_pr_admission_requires_every_validation_job() -> None:
+    jobs = field(workflow("validate-source.yml"), "jobs")
+    assert mapping(jobs)
+    assert sorted(str(field(job, "name")) for job in jobs.values()) == sorted(REQUIRED_JOBS)
 
 
 def test_release_only_promotes_a_successful_main_push_without_rebuilding() -> None:

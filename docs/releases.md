@@ -102,6 +102,8 @@ The publisher completes the original version PR even when the released source in
 
 Interrupted publication can leave a tag or draft.
 Inspect that state before retry and preserve conflicting existing bytes.
+After a failed Validate Source run on main, re-run all jobs, not only the failed ones.
+A partial re-run keeps the Pi candidate of the failed attempt, and the publisher rejects it with `EARLIER_ATTEMPT`.
 If publication succeeds but labels fail, examine downloads before the idempotent label-finalization operation.
 Do not remove a pending label to imply publication success.
 

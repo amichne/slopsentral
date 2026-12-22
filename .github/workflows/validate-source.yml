@@ -19,8 +19,8 @@ concurrency:
 
 # The jobs do not wait for each other. A release admits a candidate only from a run whose
 # conclusion is success, so a failure in any job withholds every candidate of that run.
-# `tools/release_version.py` and `tools/setup-pi.mts` read the names of `validate`,
-# `pi-candidate`, and some of their steps.
+# `tools/release_version.py` reads the name of each job. `tools/setup-pi.mts` reads the names
+# of `validate`, `pi-candidate`, and some of their steps.
 jobs:
   source:
     name: Check source, generated files, and site

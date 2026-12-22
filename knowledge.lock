@@ -870,7 +870,7 @@
       },
       "symbol tools/release_version.py::admit_pr": {
         "algorithm": "sha256",
-        "sha256": "ccd3482b9fb9ae87fa4f903afbcdaf134567a2ce1ba85cf4773b67dbf671c855"
+        "sha256": "ebcb7e4b6571e7f30f3995bc4c3d505a38a56aeb6a049730f8eb6d5df0c48619"
       }
     }
   },

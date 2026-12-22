@@ -75,7 +75,10 @@ process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); proc
     cite(ref);
     assert.throws(() => evidence(repo, repo), { message: 'Invalid current evidence' }, JSON.stringify(ref));
   }
-  for (const ref of [invalidPaths[0], '/README.md', wrappedPaths[0], effectControlReferences[0], 'docs/\nREADME.md']) {
+  const classes = ['./README.md', '/README.md', 'C:README.md', 'C:\\README.md', '//server/share/README.md',
+    'docs\\README.md', 'docs//README.md', 'docs/../README.md', 'docs/README.md/'];
+  for (const ref of classes) assert.ok(invalidPaths.includes(ref), ref);
+  for (const ref of [...classes, wrappedPaths[0], effectControlReferences[0], 'docs/\nREADME.md']) {
     cite(ref);
     const out = path.join(dir, 'output');
     assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: executable }),

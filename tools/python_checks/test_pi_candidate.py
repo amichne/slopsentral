@@ -446,3 +446,26 @@ process.stdout.write(JSON.stringify(cases.map(value => validate(value))));"""
         check=True,
     )
     assert json.loads(result.stdout) == [True, False, False, False]
+
+
+@pytest.mark.parametrize(
+    ("names", "attempt", "expected"),
+    [
+        (("setup-candidate-R-1", "setup-candidate-R-2"), 2, "setup-candidate-R-2"),
+        (("setup-candidate-R-1",), 2, candidate.Failure.EARLIER_ATTEMPT),
+        (("setup-candidate-R-3",), 2, candidate.Failure.INVALID_RECORD),
+        (("setup-candidate-R-2", "setup-candidate-R-2"), 2, candidate.Failure.INVALID_RECORD),
+        ((), 1, candidate.Failure.INVALID_RECORD),
+    ],
+)
+def test_only_the_successful_attempt_supplies_an_artifact(
+    names: tuple[str, ...], attempt: int, expected: str | candidate.Failure
+) -> None:
+    artifacts: list[dict[str, object]] = [{"name": name, "expired": False} for name in names]
+    if isinstance(expected, candidate.Failure):
+        with pytest.raises(candidate.CandidateError) as rejected:
+            _ = candidate.attempt_artifact(artifacts, "setup-candidate", "R", attempt)
+        assert rejected.value.failure is expected
+    else:
+        found = candidate.attempt_artifact(artifacts, "setup-candidate", "R", attempt)
+        assert found["name"] == expected

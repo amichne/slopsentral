@@ -78,18 +78,10 @@ def documents(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
             "actor": {"login": AUTHOR},
         },
         JOBS: {
-            "total_count": 2,
+            "total_count": len(release_version.REQUIRED_JOBS),
             "jobs": [
-                {
-                    "name": "Validate marketplace source",
-                    "status": "completed",
-                    "conclusion": "success",
-                },
-                {
-                    "name": "Retain tested Pi candidate",
-                    "status": "completed",
-                    "conclusion": "success",
-                },
+                {"name": name, "status": "completed", "conclusion": "success"}
+                for name in release_version.REQUIRED_JOBS
             ],
         },
         ASSOCIATED: [dict(pull)],
@@ -108,7 +100,7 @@ def documents(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     return values
 
 
-def test_exact_app_authored_patch_with_both_successful_jobs_is_admitted(
+def test_exact_app_authored_patch_with_every_successful_job_is_admitted(
     documents: dict[str, object],
 ) -> None:
     assert documents
@@ -188,15 +180,20 @@ def test_only_the_next_patch_is_a_version_pr(documents: dict[str, object], versi
         _ = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
 
 
+@pytest.mark.parametrize("rejected", release_version.REQUIRED_JOBS)
 @pytest.mark.parametrize("conclusion", ["failure", "skipped"])
 def test_workflow_success_does_not_replace_required_job_success(
-    documents: dict[str, object], conclusion: str
+    documents: dict[str, object], conclusion: str, rejected: str
 ) -> None:
     documents[JOBS] = {
-        "total_count": 2,
+        "total_count": len(release_version.REQUIRED_JOBS),
         "jobs": [
-            {"name": "Validate marketplace source", "status": "completed", "conclusion": "success"},
-            {"name": "Retain tested Pi candidate", "status": "completed", "conclusion": conclusion},
+            {
+                "name": name,
+                "status": "completed",
+                "conclusion": conclusion if name == rejected else "success",
+            }
+            for name in release_version.REQUIRED_JOBS
         ],
     }
     with pytest.raises(CandidateError):
