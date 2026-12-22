@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T00:48:21Z",
+  "generatedAt": "2026-12-22T00:53:29Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -132,7 +132,7 @@
         }
       ],
       "sourceManifest": "source/plugins/software-engineering/plugin.json",
-      "version": "4.0.52"
+      "version": "4.0.53"
     },
     {
       "name": "kotlin-engineering",
@@ -188,7 +188,7 @@
         }
       ],
       "sourceManifest": "source/plugins/kotlin-engineering/plugin.json",
-      "version": "4.0.52"
+      "version": "4.0.53"
     },
     {
       "name": "intellij-plugin-development",
@@ -216,7 +216,7 @@
         }
       ],
       "sourceManifest": "source/plugins/intellij-plugin-development/plugin.json",
-      "version": "4.0.52"
+      "version": "4.0.53"
     },
     {
       "name": "repository-knowledge",
@@ -258,7 +258,7 @@
         }
       ],
       "sourceManifest": "source/plugins/repository-knowledge/plugin.json",
-      "version": "4.0.52"
+      "version": "4.0.53"
     },
     {
       "name": "developer-tooling",
@@ -363,10 +363,10 @@
         }
       ],
       "sourceManifest": "source/plugins/developer-tooling/plugin.json",
-      "version": "4.0.52"
+      "version": "4.0.53"
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "0ac0d694585b75e6ac2b4362599520d11d9e8d86",
+  "sourceSha": "9a85a84b8cefef9339488af7c0f706644e2b7770",
   "type": "HYDRATED_MARKETPLACE"
 }
