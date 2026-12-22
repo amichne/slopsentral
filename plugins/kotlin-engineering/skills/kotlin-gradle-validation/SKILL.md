@@ -61,13 +61,15 @@ Gradle commands remain available without this skill.
    interruption or cross-process handoff. Use `--stacktrace` only when native
    reports are insufficient.
 
-4. Read structured artifacts when diagnosis needs them.
+4. Read structured artifacts when diagnosis or a claim needs them.
 
-   - `<skill-dir>/scripts/parse/junit_results .` summarizes JUnit XML failures.
-   - `<skill-dir>/scripts/parse/jacoco_report .` summarizes JaCoCo XML.
-   - `<skill-dir>/scripts/parse/kotlin_build_report .` summarizes incremental compilation
-     causes.
+   - Tests: `<skill-dir>/scripts/parse/junit_results . --require-pass`.
+   - Coverage: `<skill-dir>/scripts/parse/jacoco_report . --threshold 80`.
+   - Incremental compilation: `<skill-dir>/scripts/parse/kotlin_build_report .`.
    - Gradle problem reports own configuration and deprecation details.
+
+   Take the result from `verdict` and the exit code. [Report verdicts](#report-verdicts)
+   gives the next action for each one.
 
    Parser stdout is enough for an uninterrupted turn; do not persist another
    JSON file unless a caller requires one.
@@ -105,16 +107,78 @@ runner JSON and copied logs are optional transport, not stronger proof.
 
 ## Script Map
 
-- `scripts/parse/junit_results`: JUnit XML failure summary. `status: parsed`
-  and exit 0 prove parsing completed, not passing tests; inspect `failed`.
-  Missing reports return `unavailable`; malformed, unsupported, unreadable, or
-  invalid reports return `incomplete` when files were found. Both exit 1 with
-  typed error kinds. Valid evidence from a mixed set stays under `partial` and
-  must not be treated as a complete aggregate.
-- `scripts/parse/jacoco_report`: JaCoCo XML coverage summary.
-- `scripts/parse/kotlin_build_report`: Kotlin build report summary.
+- `scripts/parse/junit_results`: JUnit XML test verdict and failure details.
+- `scripts/parse/jacoco_report`: JaCoCo XML line coverage verdict.
+- `scripts/parse/kotlin_build_report`: Kotlin incremental compilation verdict.
 - `scripts/run_gradle_task.py`: optional durable capture for a long-running or
   transferred Gradle command.
+
+## Report Verdicts
+
+Each parser prints one JSON object with a closed `verdict`. Exit 0 supports the
+claim. Any other exit code does not. No parser proves that a report belongs to
+the current checkout, so run the Gradle task first.
+
+No parser follows a linked directory. `errors` names each unreadable directory
+and each link that could lead to reports. Correct the access or the link, or
+select one part with `--module` or `--report`.
+
+### Tests
+
+Record the start time, run the Gradle task, then select its reports:
+
+```bash
+started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+./gradlew :app:test
+<skill-dir>/scripts/parse/junit_results . --module :app --since "$started" --require-pass
+```
+
+With `--require-pass`, exit 0 means `PASSED` and exit 1 means any other verdict.
+Without it, exit 0 means only that parsing completed, even when tests failed.
+`--since` excludes older and undated reports and lists them in `staleReports`.
+
+| Verdict | Meaning | Next action |
+| --- | --- | --- |
+| `PASSED` | At least one test passed and none failed | Compare `suites` with the request |
+| `FAILED` | At least one execution failed, including a failed retry | Read `failures` |
+| `NO_TESTS` | The reports contain no test | Correct the filter or the task |
+| `ALL_SKIPPED` | Every test was skipped | Find the skip condition |
+| `NO_REPORTS` | No report matches | Run the test task |
+| `STALE_REPORTS` | Every report predates `--since` | Rerun with Gradle's `--rerun` option |
+| `INCOMPLETE` | A report is unusable, or a directory was not searched | Read `errors`; do not use `partial` as a total |
+
+### Coverage
+
+| Verdict | Exit | Meaning | Next action |
+| --- | --- | --- | --- |
+| `COVERAGE_REPORTED` | 0 | All reports parsed; no threshold was given | Read `aggregate` |
+| `THRESHOLD_MET` | 0 | Line coverage reaches the threshold | Compare `modules` with the build |
+| `BELOW_THRESHOLD` | 1 | Line coverage is lower | Read `lowest_coverage_classes` |
+| `NO_REPORTS` | 2 | No report matches | Enable the XML report and run `jacocoTestReport` |
+| `NO_LINE_DATA` | 2 | The reports contain no lines | Select a module with classes |
+| `INCOMPLETE` | 2 | A report is unusable, or a directory was not searched | Read `errors` |
+| `OVERLAPPING_REPORTS` | 2 | Two reports count the same class | Select one set with `--report` |
+| `INVALID_ARGUMENTS` | 2 | For example, the threshold is `90%` | Give a number from 0 to 100 |
+
+### Incremental compilation
+
+Set `kotlin.build.report.output=file` in `gradle.properties` before the build.
+The parser judges only the newest build. Use `--report FILE` for another build.
+
+| Verdict | Exit | Meaning | Next action |
+| --- | --- | --- | --- |
+| `INCREMENTAL` | 0 | Every Kotlin compilation that ran was incremental | Check that `compilations` lists the edited module |
+| `NON_INCREMENTAL` | 1 | At least one compilation was not incremental | Read its `reason`; a first build is expected here |
+| `NO_COMPILATION` | 1 | No Kotlin compilation ran | Edit a source file and rebuild |
+| `BUILD_FAILED` | 1 | The recorded build failed | Correct the build first |
+| `UNRECOGNIZED` | 2 | A task or report has no known evidence | Read the report itself |
+| `NO_REPORTS` | 2 | No report was found | Enable the report and rebuild |
+| `UNREADABLE_REPORT` | 2 | The newest report cannot be read | Rebuild |
+| `INCOMPLETE` | 2 | A directory that can hold a newer report was not searched | Read `errors`, then select a file with `--report` |
+| `INVALID_ARGUMENTS` | 2 | The command line is wrong | Read `error` |
+
+The reader still decides whether the tested tasks cover the claim, whether a
+module lacks a report, and whether a non-incremental reason is acceptable.
 
 ## Standalone Hook Primitives
 

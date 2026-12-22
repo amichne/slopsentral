@@ -1,0 +1,94 @@
+Gradle start parameters:
+  tasks = [compileKotlin]
+  excluded tasks = []
+  current dir = /project
+  project properties args = [kotlin.incremental: false]
+
+Time metrics:
+  Total Gradle task time: 1.62 s
+  Spent time before task action: 0.44 s
+  Task action before worker execution: 0.03 s
+  Run compilation in Gradle worker: 1.08 s
+    Connect to Kotlin daemon: 0.05 s
+    Non incremental compilation in daemon: 1.03 s
+  Start gradle worker: 0.02 s
+
+Build attributes:
+  REBUILD_REASON: Incremental compilation is not enabled
+
+Total time for Kotlin tasks: 1.58 s (97.6 % of all tasks time)
+Time  |% of Kotlin time|Task
+0.82 s|51.8 %          |:lib:compileKotlin
+0.76 s|48.2 %          |:app:compileKotlin
+
+Task ':lib:compileKotlin' finished in 0.82 s
+Task info:
+  Kotlin language version: 2.2
+Compilation log for task ':lib:compileKotlin':
+  Kotlin to JVM compiler performance report
+                INIT      57 ms
+             ANALYZE     238 ms      25.182 loc/s
+   TRANSLATION to IR      71 ms      84.166 loc/s
+         IR LOWERING      71 ms      83.918 loc/s
+             BACKEND      14 ms     413.623 loc/s
+Binary class from Kotlin file performed 279 times, total time 96 ms
+GC time for PS MarkSweep is 0 ms, 0 collections
+GC time for PS Scavenge is 18 ms, 1 collections
+JIT time is 237 ms
+
+Time metrics:
+  Total Gradle task time: 0.82 s
+  Spent time before task action: 0.18 s
+  Task action before worker execution: 0.01 s
+  Run compilation in Gradle worker: 0.62 s
+    Connect to Kotlin daemon: 0.03 s
+    Non incremental compilation in daemon: 0.58 s
+  Start gradle worker: 0.01 s
+Build attributes:
+  REBUILD_REASON: Incremental compilation is not enabled
+
+Task ':app:compileKotlin' finished in 0.76 s
+Task info:
+  Kotlin language version: 2.2
+Compilation log for task ':app:compileKotlin':
+  Kotlin to JVM compiler performance report
+                INIT      71 ms
+             ANALYZE     111 ms      35.895 loc/s
+   TRANSLATION to IR      60 ms      66.323 loc/s
+         IR LOWERING      80 ms      49.879 loc/s
+             BACKEND      11 ms     336.356 loc/s
+Binary class from Kotlin file performed 273 times, total time 85 ms
+GC time for PS MarkSweep is 0 ms, 0 collections
+GC time for PS Scavenge is 0 ms, 0 collections
+JIT time is 186 ms
+
+Time metrics:
+  Total Gradle task time: 0.76 s
+  Spent time before task action: 0.26 s
+  Task action before worker execution: 0.02 s
+  Run compilation in Gradle worker: 0.47 s
+    Connect to Kotlin daemon: 0.02 s
+    Non incremental compilation in daemon: 0.45 s
+  Start gradle worker: 0.01 s
+Build attributes:
+  REBUILD_REASON: Incremental compilation is not enabled
+
+Task ':lib:jar' finished in 0.03 s
+Time metrics:
+  Total Gradle task time: 0.03 s
+
+Task ':lib:processResources' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.01 s
+
+Task ':app:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:compileJava' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+
+Task ':lib:classes' finished in 0.00 s

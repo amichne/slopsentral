@@ -1,0 +1,176 @@
+Gradle start parameters:
+  tasks = [compileKotlin, compileTestKotlin]
+  excluded tasks = []
+  current dir = /project
+  project properties args = []
+
+Time metrics:
+  Total Gradle task time: 8.19 s
+  Spent time before task action: 2.58 s
+  Task action before worker execution: 0.36 s
+  Run compilation in Gradle worker: 5.09 s
+    Clear jar cache: 0.00 s
+    Clear output: 0.00 s
+    Connect to Kotlin daemon: 0.56 s
+    Calculate output size: 0.00 s
+    Run compilation: 4.49 s
+      Incremental compilation in daemon: 4.29 s
+        Update caches: 0.01 s
+        Sources compilation round: 3.92 s
+          Compiler initialization time: 0.67 s
+          Compiler code analysis: 1.70 s
+          Compiler translation to IR: 0.59 s
+          Compiler code generation: 0.54 s
+            Compiler IR lowering: 0.32 s
+            Compiler backend: 0.22 s
+        Shrink and save current classpath snapshot after compilation: 0.06 s
+          Shrink current classpath snapshot non-incrementally: 0.01 s
+            Load current classpath snapshot: 0.04 s
+  Start gradle worker: 0.04 s
+
+Build attributes:
+  REBUILD_REASON: Unknown Gradle changes
+
+Total time for Kotlin tasks: 8.09 s (98.8 % of all tasks time)
+Time  |% of Kotlin time|Task
+4.39 s|54.2 %          |:lib:compileKotlin
+2.93 s|36.2 %          |:app:compileTestKotlin
+0.78 s|9.6 %           |:app:compileKotlin
+
+Task ':lib:compileKotlin' finished in 4.39 s
+Task info:
+  Kotlin language version: 2.2
+Compilation log for task ':lib:compileKotlin':
+  Source changes: Unknown
+  Non-incremental compilation will be performed: UNKNOWN_CHANGES_IN_GRADLE_INPUTS
+  Cleaning 3 output directories
+  [ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = NonIncremental), retained 0 / 839 classes
+Time metrics:
+  Total Gradle task time: 4.39 s
+  Spent time before task action: 0.18 s
+  Task action before worker execution: 0.33 s
+  Run compilation in Gradle worker: 3.84 s
+    Clear jar cache: 0.00 s
+    Clear output: 0.00 s
+    Connect to Kotlin daemon: 0.53 s
+    Run compilation: 3.28 s
+      Incremental compilation in daemon: 3.12 s
+        Update caches: 0.01 s
+        Sources compilation round: 2.91 s
+          Compiler initialization time: 0.57 s
+          Compiler code analysis: 1.29 s
+          Compiler translation to IR: 0.40 s
+          Compiler code generation: 0.35 s
+            Compiler IR lowering: 0.21 s
+            Compiler backend: 0.13 s
+        Shrink and save current classpath snapshot after compilation: 0.04 s
+          Shrink current classpath snapshot non-incrementally: 0.01 s
+            Load current classpath snapshot: 0.03 s
+  Start gradle worker: 0.03 s
+Build attributes:
+  REBUILD_REASON: Unknown Gradle changes
+
+Task ':app:compileTestKotlin' finished in 2.93 s
+Task info:
+  Kotlin language version: 2.2
+Compilation log for task ':app:compileTestKotlin':
+  Source changes: Unknown
+  Non-incremental compilation will be performed: UNKNOWN_CHANGES_IN_GRADLE_INPUTS
+  Cleaning 3 output directories
+  [ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = NonIncremental), retained 6 / 1398 classes
+Time metrics:
+  Total Gradle task time: 2.93 s
+  Spent time before task action: 2.12 s
+  Task action before worker execution: 0.02 s
+  Run compilation in Gradle worker: 0.78 s
+    Connect to Kotlin daemon: 0.02 s
+    Calculate output size: 0.00 s
+    Run compilation: 0.76 s
+      Incremental compilation in daemon: 0.73 s
+        Update caches: 0.00 s
+        Sources compilation round: 0.63 s
+          Compiler initialization time: 0.05 s
+          Compiler code analysis: 0.31 s
+          Compiler translation to IR: 0.09 s
+          Compiler code generation: 0.12 s
+            Compiler IR lowering: 0.04 s
+            Compiler backend: 0.08 s
+        Shrink and save current classpath snapshot after compilation: 0.02 s
+          Shrink current classpath snapshot non-incrementally: 0.00 s
+            Load current classpath snapshot: 0.01 s
+  Start gradle worker: 0.00 s
+Build attributes:
+  REBUILD_REASON: Unknown Gradle changes
+
+Task ':app:compileKotlin' finished in 0.78 s
+Task info:
+  Kotlin language version: 2.2
+Compilation log for task ':app:compileKotlin':
+  Source changes: Unknown
+  Non-incremental compilation will be performed: UNKNOWN_CHANGES_IN_GRADLE_INPUTS
+  Cleaning 3 output directories
+  [ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = NonIncremental), retained 1 / 841 classes
+Time metrics:
+  Total Gradle task time: 0.78 s
+  Spent time before task action: 0.28 s
+  Task action before worker execution: 0.01 s
+  Run compilation in Gradle worker: 0.47 s
+    Connect to Kotlin daemon: 0.01 s
+    Run compilation: 0.46 s
+      Incremental compilation in daemon: 0.44 s
+        Update caches: 0.00 s
+        Sources compilation round: 0.37 s
+          Compiler initialization time: 0.05 s
+          Compiler code analysis: 0.11 s
+          Compiler translation to IR: 0.10 s
+          Compiler code generation: 0.08 s
+            Compiler IR lowering: 0.07 s
+            Compiler backend: 0.01 s
+        Shrink and save current classpath snapshot after compilation: 0.00 s
+          Shrink current classpath snapshot non-incrementally: 0.00 s
+            Load current classpath snapshot: 0.00 s
+  Start gradle worker: 0.00 s
+Build attributes:
+  REBUILD_REASON: Unknown Gradle changes
+
+Task ':lib:jar' finished in 0.06 s
+Time metrics:
+  Total Gradle task time: 0.06 s
+
+Task ':app:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+Time metrics:
+  Total Gradle task time: 0.01 s
+
+Task ':app:jar' finished in 0.01 s
+Time metrics:
+  Total Gradle task time: 0.01 s
+
+Task ':lib:processResources' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.01 s
+
+Task ':lib:compileTestKotlin' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:compileJava' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':app:processResources' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':app:compileJava' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:classes' finished in 0.00 s
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':app:classes' finished in 0.00 s

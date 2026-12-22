@@ -10,78 +10,447 @@
 # url = "https://pypi.org/simple"
 # default = true
 # ///
-"""Parse Kotlin build reports to diagnose incremental compilation health.
-Usage: uv run --locked --script kotlin_build_report <project_root>
+"""Judge whether the newest Kotlin build report shows incremental compilation.
+
+Reads the text reports of `kotlin.build.report.output=file` and the JSON reports of
+`kotlin.build.report.output=json`. One build is judged: the newest report by the time stamp
+in its file name, or the file given with `--report`. JSON wins when a build wrote both.
+
+Exit 0: INCREMENTAL. Exit 1: NON_INCREMENTAL, NO_COMPILATION, or BUILD_FAILED.
+Exit 2: UNRECOGNIZED, NO_REPORTS, UNREADABLE_REPORT, INCOMPLETE, or INVALID_ARGUMENTS.
+
+Report directories come from `gradle.properties` and `local.properties` in the project root.
+A directory set with `-P` or in the Gradle user home is not seen; select its file with `--report`.
+A directory that cannot be read, or a link that could lead to reports, gives INCOMPLETE and is
+named in `errors`; `build_tree.py` states which links count. `.git`, `.gradle`, and
+`node_modules` are not searched.
+So is a configured report directory that does not exist while other reports do.
+
+This does not establish that the report belongs to the current checkout, that the
+incremental output is correct, or that a task missing from the report was up to date.
 """
-import json, os, re, sys
+
+import argparse
+import json
+import os
+import re
+import sys
+from collections import Counter
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
+from typing import NoReturn, TypeGuard, assert_never, override
 
-def find_build_reports(project_root):
-    root = Path(project_root); reports = []; seen = set()
-    gp = root / "gradle.properties"
-    if gp.exists():
-        for line in gp.read_text().splitlines():
-            line = line.strip()
-            if line.startswith("kotlin.build.report.file="):
-                rp = root / line.split("=",1)[1].strip()
-                if rp.exists() and rp not in seen: reports.append(rp); seen.add(rp)
-    for pat in ["build/reports/kotlin-build-report*.txt","build/kotlin/compile*/**/*build-report*.txt",
-                "**/build/reports/kotlin-build/*.txt"]:
-        for f in root.rglob(pat):
-            if f not in seen: reports.append(f); seen.add(f)
-    return reports
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_tree import (
+    Obstacle,
+    ObstacleKind,
+    search,
+)
 
-def parse_report(report_path):
-    content = report_path.read_text(errors="replace")
-    compilations = []; reasons = {}
-    tp = re.compile(r"Task info:\s*Gradle task:\s*:?([\w:.-]+):(\w+)")
-    ip = re.compile(r"Compilation\s+(?:is|was)\s+(incremental|non-incremental)")
-    rp = re.compile(r"Non-incremental\s+compilation\s+because[:\s]+(.+)", re.IGNORECASE)
-    fp = re.compile(r"Compiled\s+(\d+)\s+(?:of\s+)?(\d+)?\s*(?:Kotlin)?\s*(?:source)?\s*files?")
-    dp = re.compile(r"Total\s+Kotlin\s+compilation\s+time:\s*([\d.]+)\s*(ms|s)", re.IGNORECASE)
-    for section in re.split(r"(?=Task info:)", content):
-        tm = tp.search(section)
-        if not tm: continue
-        raw = tm.group(1)
-        module = ":" + raw if not raw.startswith(":") else raw
-        im = ip.search(section)
-        is_inc = True
-        if im: is_inc = im.group(1) == "incremental"
-        reason = None
-        if not is_inc:
-            rm = rp.search(section)
-            if rm: reason = rm.group(1).strip(); reasons[reason] = reasons.get(reason,0)+1
-        fc, tf = None, None
-        fm = fp.search(section)
-        if fm:
-            fc = int(fm.group(1))
-            if fm.group(2): tf = int(fm.group(2))
-        dur = None
-        dm = dp.search(section)
-        if dm:
-            v = float(dm.group(1)); u = dm.group(2).lower()
-            dur = int(v) if u == "ms" else int(v*1000)
-        compilations.append({"module":module,"incremental":is_inc,"reason":reason,
-                             "files_compiled":fc,"total_files":tf,"duration_ms":dur})
-    return compilations, reasons
+ROUTE = ("build", "reports", "kotlin-build")
+REPORT_NAME = re.compile(r".+-build-(\d{4}(?:-\d{2}){5})-(\d+)\.(json|txt)")
+TASK_HEADER = re.compile(r"Task '(.+)' (?:finished in (.+)|was skipped: .+)")
+TIME_TABLE_ROW = re.compile(r"[^|]+\|[^|]+\|(:.+)")
+SECONDS = re.compile(r"(\d+)[.,](\d{1,3}) s")
+REBUILD_REASON = re.compile(r"^  REBUILD_REASON:(?: (.+)|((?:\n {4}.+)+))", re.MULTILINE)
+COMPILE_TASK = re.compile(r"compile\w*Kotlin\w*")
+NON_INCREMENTAL_LINE = "Non-incremental compilation will be performed: "
+INCREMENTAL_LINE = "Incremental compilation completed"
+# Kotlin 2.5 lists each project's configuration time among its Kotlin tasks.
+CONFIGURATION_EVENT = "org.gradle.internal.operations.OperationFinishEvent"
+CONFIGURATION_LINE = "Gradle configuration time: "
+PROPERTY = re.compile(r"((?:[^\\=: \t\f]|\\.)*)[ \t\f]*[=:]?[ \t\f]*(.*)", re.DOTALL)
+PROPERTY_ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|.)", re.DOTALL)
+CONTROL_ESCAPES = {"t": "\t", "n": "\n", "r": "\r", "f": "\f"}
 
-def main():
-    if len(sys.argv)<2:
-        json.dump({"ok":False,"error":"Usage: kotlin_build_report <project_root>"}, sys.stdout); sys.exit(1)
-    pr = os.path.abspath(sys.argv[1])
-    reports = find_build_reports(pr)
+
+class Verdict(StrEnum):
+    INCREMENTAL = "INCREMENTAL"
+    NON_INCREMENTAL = "NON_INCREMENTAL"
+    NO_COMPILATION = "NO_COMPILATION"
+    BUILD_FAILED = "BUILD_FAILED"
+    UNRECOGNIZED = "UNRECOGNIZED"
+    NO_REPORTS = "NO_REPORTS"
+    UNREADABLE_REPORT = "UNREADABLE_REPORT"
+    INCOMPLETE = "INCOMPLETE"
+    INVALID_ARGUMENTS = "INVALID_ARGUMENTS"
+
+
+class InvalidArgumentsError(ValueError):
+    """The command line does not name a legal request."""
+
+
+class ReportShapeError(ValueError):
+    """The report lacks the structure that Kotlin writes."""
+
+
+class Parser(argparse.ArgumentParser):
+    @override
+    def error(self, message: str) -> NoReturn:
+        raise InvalidArgumentsError(message)
+
+
+@dataclass(frozen=True, slots=True)
+class Incremental:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class NonIncremental:
+    reason: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Unrecognized:
+    pass
+
+
+type Result = Incremental | NonIncremental | Unrecognized
+
+
+@dataclass(frozen=True, slots=True)
+class Compilation:
+    task: str
+    duration_ms: int | None
+    result: Result
+
+
+@dataclass(frozen=True, slots=True)
+class BuildReport:
+    failures: tuple[str, ...]
+    compilations: tuple[Compilation, ...]
+    not_compiled: tuple[str, ...]
+
+
+def classify(log: Iterable[str], rebuild_reasons: Iterable[str]) -> Result:
+    """Any non-incremental evidence wins: Kotlin can fall back after an incremental attempt."""
+    lines = tuple(line.strip() for line in log)
+    stated = [
+        *(
+            line.removeprefix(NON_INCREMENTAL_LINE)
+            for line in lines
+            if line.startswith(NON_INCREMENTAL_LINE)
+        ),
+        *rebuild_reasons,
+    ]
+    if stated:
+        return NonIncremental(stated[0])
+    if any(
+        line.startswith("Options for KOTLIN ") and "compilerMode=NON_INCREMENTAL_COMPILER" in line
+        for line in lines
+    ):
+        return NonIncremental(None)
+    return Incremental() if INCREMENTAL_LINE in lines else Unrecognized()
+
+
+def is_compile_task(path: str) -> bool:
+    return COMPILE_TASK.fullmatch(path.rpartition(":")[2]) is not None
+
+
+def milliseconds(text: str | None) -> int | None:
+    match = SECONDS.fullmatch((text or "").strip())
+    return int(match[1]) * 1000 + int(match[2].ljust(3, "0")) if match else None
+
+
+def ran_tasks(head: list[str]) -> set[str]:
+    """Read Kotlin's own list of the tasks that ran, so a lost section cannot pass unnoticed."""
+    if "No Kotlin task was run" in head:
+        return set()
+    if not any(line.startswith("Total time for Kotlin tasks: ") for line in head):
+        raise ReportShapeError
+    rows = {row[1] for line in head if (row := TIME_TABLE_ROW.fullmatch(line.rstrip()))}
+    if not rows:
+        raise ReportShapeError
+    return rows
+
+
+def rebuild_reasons(section: str) -> Iterator[str]:
+    for match in REBUILD_REASON.finditer(section):
+        inline, block = match.groups()
+        yield from [inline] if inline else [line.strip() for line in block.strip().split("\n")]
+
+
+def is_complete(section: str, *, last: bool) -> bool:
+    """Kotlin ends each section with a blank line; a cut section lacks that line."""
+    _, metrics, tail = section.rpartition("\nTime metrics:\n")
+    return bool(metrics) and (not last or tail.endswith("\n\n"))
+
+
+def parse_text(text: str) -> BuildReport:
+    head, *sections = re.split(r"^(?=Task ')", text, flags=re.MULTILINE)
+    head_lines = head.split("\n")
+    ran = ran_tasks(head_lines)
+    seen: set[str] = set()
+    compilations: list[Compilation] = []
+    not_compiled: list[str] = []
+    for number, section in enumerate(sections, start=1):
+        lines = section.split("\n")
+        header = TASK_HEADER.fullmatch(lines[0].rstrip())
+        if header is None:
+            raise ReportShapeError
+        task, compiled = header[1], "Task info:" in lines
+        if task in seen or (compiled and task not in ran):
+            raise ReportShapeError
+        seen.add(task)
+        if task in ran:
+            if compiled or not any(line.strip().startswith(CONFIGURATION_LINE) for line in lines):
+                result = (
+                    classify(lines, rebuild_reasons(section))
+                    if is_complete(section, last=number == len(sections))
+                    else Unrecognized()
+                )
+                compilations.append(Compilation(task, milliseconds(header[2]), result))
+        elif is_compile_task(task):
+            not_compiled.append(task)
+    compilations.extend(Compilation(task, None, Unrecognized()) for task in sorted(ran - seen))
+    failures = tuple(
+        line.removeprefix("Build failed: ")
+        for line in head_lines
+        if line.startswith("Build failed: ")
+    )
+    return BuildReport(failures, tuple(compilations), tuple(not_compiled))
+
+
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def fields(value: object) -> dict[str, object]:
+    if not is_object(value):
+        raise ReportShapeError
+    return value
+
+
+def items(value: object) -> list[object]:
+    if not is_list(value):
+        raise ReportShapeError
+    return value
+
+
+def text_of(value: object) -> str:
+    if not isinstance(value, str):
+        raise ReportShapeError
+    return value
+
+
+def unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    document = dict(pairs)
+    if len(document) != len(pairs):
+        raise ReportShapeError
+    return document
+
+
+def parse_json(text: str) -> BuildReport:
+    document = fields(json.loads(text, object_pairs_hook=unique_keys))
+    seen: set[str] = set()
+    compilations: list[Compilation] = []
+    not_compiled: list[str] = []
+    for item in items(document.get("buildOperationRecord")):
+        record = fields(item)
+        task, ran, duration = (
+            text_of(record.get("path")),
+            record.get("isFromKotlinPlugin"),
+            record.get("totalTimeMs"),
+        )
+        if not isinstance(ran, bool) or not isinstance(duration, int):
+            raise ReportShapeError
+        # Kotlin 1.9 also records artifact transforms, whose names are not task paths.
+        if not task.startswith(":") or record.get("classFqName") == CONFIGURATION_EVENT:
+            continue
+        log = [text_of(line) for line in items(record.get("icLogLines"))]
+        if task in seen or (log and not ran):
+            raise ReportShapeError
+        seen.add(task)
+        if ran:
+            attributes = fields(fields(record.get("buildMetrics")).get("buildAttributes"))
+            result = classify(log, fields(attributes.get("myAttributes")))
+            compilations.append(Compilation(task, duration, result))
+        elif is_compile_task(task):
+            not_compiled.append(task)
+    failures = tuple(text_of(message) for message in items(document.get("failureMessages")))
+    return BuildReport(failures, tuple(compilations), tuple(not_compiled))
+
+
+def judge(report: BuildReport) -> Verdict:
+    results = [compilation.result for compilation in report.compilations]
+    if report.failures:
+        return Verdict.BUILD_FAILED
+    if any(isinstance(result, Unrecognized) for result in results):
+        return Verdict.UNRECOGNIZED
+    if any(isinstance(result, NonIncremental) for result in results):
+        return Verdict.NON_INCREMENTAL
+    return Verdict.INCREMENTAL if results else Verdict.NO_COMPILATION
+
+
+def exit_code(verdict: Verdict) -> int:
+    match verdict:
+        case Verdict.INCREMENTAL:
+            return 0
+        case Verdict.NON_INCREMENTAL | Verdict.NO_COMPILATION | Verdict.BUILD_FAILED:
+            return 1
+        case (
+            Verdict.UNRECOGNIZED
+            | Verdict.NO_REPORTS
+            | Verdict.UNREADABLE_REPORT
+            | Verdict.INCOMPLETE
+            | Verdict.INVALID_ARGUMENTS
+        ):
+            return 2
+        case _:
+            assert_never(verdict)
+
+
+def unescape(text: str) -> str:
+    def replace(match: re.Match[str]) -> str:
+        code = match[1]
+        return chr(int(code[1:], 16)) if len(code) > 1 else CONTROL_ESCAPES.get(code, code)
+
+    return PROPERTY_ESCAPE.sub(replace, text)
+
+
+def read_properties(path: Path) -> dict[str, str]:
+    """Read the Java format: `=`, `:`, or blank separators, line continuation, and escapes."""
+    lines = iter(path.read_text(encoding="latin-1").split("\n"))
+    properties: dict[str, str] = {}
+    for first in lines:
+        line = first.lstrip(" \t\f")
+        if not line or line[0] in "#!":
+            continue
+        while (len(line) - len(line.rstrip("\\"))) % 2:
+            line = line[:-1] + next(lines, "").lstrip(" \t\f")
+        if match := PROPERTY.fullmatch(line):
+            properties[unescape(match[1])] = unescape(match[2])
+    return properties
+
+
+def configured_directories(root: Path) -> set[Path]:
+    return {
+        root / directory
+        for name in ("gradle.properties", "local.properties")
+        if os.path.lexists(root / name)
+        for key, directory in read_properties(root / name).items()
+        if directory
+        and key in {"kotlin.build.report.file.output_dir", "kotlin.build.report.json.directory"}
+    }
+
+
+def find_reports(root: Path) -> tuple[list[Path], list[Obstacle]]:
+    """Return the reports with Kotlin's file name, oldest build first and JSON after text."""
+    found = search(root, None, ROUTE)
+    paths = {path for path in found.files if path.parent.parts[-len(ROUTE) :] == ROUTE}
+    obstacles = list(found.obstacles)
+    for directory in sorted(configured_directories(root)):
+        try:
+            paths.update(directory.iterdir())
+        except FileNotFoundError:
+            obstacles.append(Obstacle(ObstacleKind.MISSING, directory))
+        except OSError:
+            obstacles.append(Obstacle(ObstacleKind.UNREADABLE, directory))
+    named = [
+        ((match[1], int(match[2]), match[3] == "json", path.as_posix()), path)
+        for path in paths
+        if (match := REPORT_NAME.fullmatch(path.name))
+    ]
+    return [path for _, path in sorted(named)], obstacles
+
+
+def shown(path: Path, root: Path) -> str:
+    return (path.relative_to(root) if path.is_relative_to(root) else path).as_posix()
+
+
+def compilation_fields(compilation: Compilation) -> dict[str, object]:
+    module = compilation.task.rpartition(":")[0] or ":"
+    match compilation.result:
+        case Incremental():
+            result, reason = "INCREMENTAL", None
+        case NonIncremental(reason):
+            result = "NON_INCREMENTAL"
+        case Unrecognized():
+            result, reason = "UNRECOGNIZED", None
+        case _:
+            assert_never(compilation.result)
+    return {
+        "module": module,
+        "task": compilation.task,
+        "result": result,
+        "reason": reason,
+        "duration_ms": compilation.duration_ms,
+    }
+
+
+def report_fields(report: BuildReport) -> dict[str, object]:
+    non_incremental = [
+        (compilation.task.rpartition(":")[0] or ":", compilation.result.reason)
+        for compilation in report.compilations
+        if isinstance(compilation.result, NonIncremental)
+    ]
+    return {
+        "build_failures": report.failures,
+        "compilations": [compilation_fields(item) for item in report.compilations],
+        "not_compiled": report.not_compiled,
+        "non_incremental_modules": sorted({module for module, _ in non_incremental}),
+        "non_incremental_reasons": Counter(
+            reason for _, reason in non_incremental if reason is not None
+        ),
+    }
+
+
+def examine_report(path: Path) -> tuple[Verdict, dict[str, object]]:
+    try:
+        content = path.read_text(encoding="utf-8")
+        report = parse_json(content) if path.suffix == ".json" else parse_text(content)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        return Verdict.UNREADABLE_REPORT, {"error": type(error).__name__}
+    except ReportShapeError:
+        return Verdict.UNRECOGNIZED, {"error": "not a known Kotlin build report shape"}
+    return judge(report), report_fields(report)
+
+
+def examine(argv: list[str]) -> tuple[Verdict, dict[str, object]]:
+    parser = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    _ = parser.add_argument("project_root", type=Path)
+    _ = parser.add_argument("--report", type=Path, help="judge this report file only")
+    try:
+        args = parser.parse_args(argv)
+        root: Path = args.project_root.resolve()
+        chosen: Path | None = args.report
+    except InvalidArgumentsError as error:
+        return Verdict.INVALID_ARGUMENTS, {"error": str(error)}
+    if not root.is_dir():
+        return Verdict.INVALID_ARGUMENTS, {"error": "project_root is not a directory"}
+    try:
+        reports, obstacles = find_reports(root) if chosen is None else ([chosen.resolve()], [])
+    except OSError as error:
+        return Verdict.UNREADABLE_REPORT, {"error": type(error).__name__}
+    evidence: dict[str, object] = {"reports_found": len(reports)}
+    if any(reports or obstacle.kind is not ObstacleKind.MISSING for obstacle in obstacles):
+        return Verdict.INCOMPLETE, evidence | {
+            "errors": [
+                {"kind": obstacle.kind, "path": shown(obstacle.path, root)}
+                for obstacle in obstacles
+            ],
+            "note": "Another report can be newer. Select one with --report.",
+        }
     if not reports:
-        json.dump({"ok":True,"reports_found":0,"compilations":[],"non_incremental_modules":[],
-                   "non_incremental_reasons":{},
-                   "note":"No Kotlin build reports found. Enable with kotlin.build.report.output=file in gradle.properties."},
-                  sys.stdout, indent=2); return
-    ac = []; ar = {}
-    for r in reports:
-        c, rs = parse_report(r); ac.extend(c)
-        for k,v in rs.items(): ar[k] = ar.get(k,0)+v
-    ni = sorted({c["module"] for c in ac if not c["incremental"]})
-    json.dump({"ok":True,"reports_found":len(reports),"compilations":ac,
-               "non_incremental_modules":ni,"non_incremental_reasons":ar}, sys.stdout, indent=2)
+        return Verdict.NO_REPORTS, evidence | {
+            "note": "Set kotlin.build.report.output=file in gradle.properties and rebuild."
+        }
+    verdict, findings = examine_report(reports[-1])
+    return verdict, evidence | {"report": shown(reports[-1], root)} | findings
+
+
+def main() -> int:
+    verdict, evidence = examine(sys.argv[1:])
+    code = exit_code(verdict)
+    print(json.dumps({"ok": code == 0, "verdict": verdict, **evidence}, indent=2))
+    return code
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

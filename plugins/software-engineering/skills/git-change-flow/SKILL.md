@@ -43,6 +43,8 @@ Git repository. Worktrunk steps apply only when Worktrunk is installed.
    Local-only work does not require creating a remote or publishing a branch.
 
 3. Make and validate changes.
+   Before the first edit, capture the starting state with
+   [the tree snapshot](references/tree-snapshot.md).
    Run the smallest meaningful checks for the edited surface. Broaden checks
    when shared contracts, generated outputs, or workflow files changed. When
    asked to automate repeated setup or checks, put the repository's existing
@@ -54,6 +56,8 @@ Git repository. Worktrunk steps apply only when Worktrunk is installed.
    staging. Confirm generated manifests are current when the repo owns them.
 
 5. Stage intentionally.
+   Before staging, compare the tree with the snapshot. Stage only after
+   `WITHIN_GRANT` or `UNCHANGED`.
    When the requested end state includes staging or a commit, stage only files
    that belong to the requested change. Use pathspecs for a
    mixed worktree. Use `git add -A` only when the whole dirty tree is in scope.
@@ -67,6 +71,8 @@ Git repository. Worktrunk steps apply only when Worktrunk is installed.
 
 - Load [branch-and-commit.md](references/branch-and-commit.md) when the task
   includes branching, staging, or committing.
+- Load [tree-snapshot.md](references/tree-snapshot.md) before the first edit
+  and before staging.
 - Load [recovery.md](references/recovery.md) before resolving merge conflicts,
   undoing a local mistake, recovering lost commits, or touching stash/reflog.
 - Load [Worktrunk automation](references/worktrunk-automation.md) for worktree
@@ -77,7 +83,8 @@ Git repository. Worktrunk steps apply only when Worktrunk is installed.
 
 - The final state matches the requested scope: edited, staged, committed,
   pushed, or left uncommitted as requested.
-- User-owned unrelated changes were preserved.
+- User-owned unrelated changes were preserved. The snapshot comparison reports
+  `UNCHANGED` or `WITHIN_GRANT`, or the handoff names each other path.
 - Diff hygiene and relevant validation were run or residual gaps are stated.
 - Any published branch or PR handoff includes the branch name, commit, and
   validation evidence.
