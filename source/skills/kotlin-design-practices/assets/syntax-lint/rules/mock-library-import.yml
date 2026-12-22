@@ -1,0 +1,9 @@
+id: mock-library-import
+language: Kotlin
+severity: error
+message: 'Test with the real component and explicit inputs instead of a mock library.'
+rule:
+  kind: import_header
+  has:
+    kind: identifier
+    regex: '^(io\.mockk|io\.mockative|dev\.mokkery|org\.(mockito|easymock|powermock|jmock|kodein\.mock)|com\.nhaarman\.(mockitokotlin2|mockito_kotlin)|com\.ninjasquad\.springmockk|org\.springframework\.boot\.test\.mock\.mockito|org\.springframework\.test\.context\.bean\.override\.mockito)(\.|$)'

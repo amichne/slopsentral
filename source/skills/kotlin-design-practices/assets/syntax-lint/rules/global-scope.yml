@@ -1,0 +1,19 @@
+id: global-scope
+language: Kotlin
+severity: error
+message: 'Give the coroutine an explicit lifetime owner instead of `GlobalScope`.'
+rule:
+  any:
+    - kind: simple_identifier
+      regex: '^GlobalScope$'
+      not:
+        inside:
+          any:
+            - kind: identifier
+            - kind: navigation_suffix
+            - kind: variable_declaration
+            - kind: enum_entry
+    - kind: navigation_expression
+      regex: '^kotlinx\.coroutines\.GlobalScope$'
+    - kind: import_header
+      regex: '^import\s+kotlinx\.coroutines\.GlobalScope\s+as\s'

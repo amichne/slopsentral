@@ -1,0 +1,61 @@
+# Reduced from publish-harnesses.yml at f0b0433. It keeps every job key and each artifact step.
+name: Publish Harnesses
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-harnesses-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate marketplace source
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+  publish:
+    name: Publish ${{ matrix.harness }}
+    needs: validate
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - harness: codex
+            branch: harness/codex
+          - harness: github-copilot
+            branch: harness/github-copilot
+          - harness: amp
+            branch: harness/amp
+          - harness: claude
+            branch: harness/claude
+    steps:
+      - name: Upload projection archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: marketplace-${{ matrix.harness }}
+          path: ${{ runner.temp }}/marketplace-${{ matrix.harness }}.tar
+
+  publish-main:
+    name: Publish both marketplaces to main
+    needs: publish
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download this run's projections
+        uses: actions/download-artifact@v4
+        with:
+          pattern: marketplace-*
+          path: ${{ runner.temp }}/marketplace-archives

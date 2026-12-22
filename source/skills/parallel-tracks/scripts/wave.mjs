@@ -1,5 +1,8 @@
-// Check one independent wave. This reads declarations and never runs a supplied command.
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+// Check one independent wave. This reads declarations and, for a track with a worktree, the changed
+// paths in Git. It never runs a supplied command and never writes to a repository.
+import { spawnSync } from 'node:child_process';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 function requireThat(ok, message) {
@@ -32,11 +35,63 @@ function covers(root, file) {
   return root === file || file.startsWith(root + '/');
 }
 
+// These variables point Git at another repository or index, for example inside a hook.
+const locationVariables = ['GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_DIR', 'GIT_INDEX_FILE',
+  'GIT_NAMESPACE', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_WORK_TREE'];
+
+function git(cwd, args, accept = [0]) {
+  const env = { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' };
+  for (const name of locationVariables) delete env[name];
+  const { error, status, stdout, stderr } = spawnSync('git', ['-c', 'core.fsmonitor=false', ...args],
+    { cwd, env, maxBuffer: 2 ** 30 });
+  requireThat(!error, 'Cannot run git in ' + cwd + ': ' + error?.message);
+  // Git exits 0 after it skips a directory that it cannot read.
+  requireThat(accept.includes(status) && !stderr.includes('could not open directory'),
+    'git ' + args[0] + ' failed in ' + cwd + ': ' + stderr.toString().trim());
+  try {
+    return { status, output: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(stdout) };
+  } catch {
+    throw new Error('A path in ' + cwd + ' is not UTF-8');
+  }
+}
+
+function onDisk(file) {
+  return lstatSync(file, { throwIfNoEntry: false }) !== undefined;
+}
+
+// Return each path that differs from the base in a commit, the index or the worktree, or null when
+// HEAD does not descend from the base.
+function observe(worktree, base) {
+  const read = (...args) => git(worktree, args).output;
+  const paths = (...args) => read(...args).split('\0').filter(Boolean);
+  requireThat(existsSync(worktree), 'Missing worktree ' + worktree);
+  requireThat(realpathSync(read('rev-parse', '--show-toplevel').replace(/\n$/, '')) === realpathSync(worktree),
+    'Not the top of a worktree: ' + worktree);
+  requireThat(git(worktree, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], [0, 1]).status === 0,
+    'Unborn HEAD in ' + worktree);
+  // A symbolic base such as HEAD would move with the worker and hide its commits.
+  const commit = /^[0-9a-f]{7,64}$/.test(base) &&
+    git(worktree, ['rev-parse', '--verify', '--quiet', base + '^{commit}'], [0, 1, 128]).output.trim();
+  requireThat(commit && commit.startsWith(base), 'Base is not a commit ID in ' + worktree + ': ' + base);
+  // Lowercase means assume-unchanged. S means skip-worktree, which a sparse checkout sets on absent files.
+  const hidden = paths('ls-files', '-v', '-z').filter(line => /^[a-z]/.test(line) ||
+    (line.startsWith('S') && onDisk(join(worktree, line.slice(2))))).map(line => line.slice(2));
+  requireThat(!hidden.length, 'Index flags hide paths from Git in ' + worktree + ': ' + list(hidden));
+  if (git(worktree, ['merge-base', '--is-ancestor', commit, 'HEAD'], [0, 1]).status) return null;
+  // Without rename detection, Git lists the old and the new path. Do not use `git diff` here: it
+  // refreshes the index file even without optional locks.
+  const committed = paths('diff-tree', '-r', '-z', '--name-only', '--no-renames', '--ignore-submodules=none', commit, 'HEAD');
+  const uncommitted = paths('status', '--porcelain', '-z', '--no-renames', '--untracked-files=all', '--ignore-submodules=none')
+    // Drop the two status letters. A nested repository ends with a slash.
+    .map(line => line.slice(3).replace(/\/$/, ''));
+  return [...new Set([...committed, ...uncommitted])].sort();
+}
+
 function assignments({ base, decision, reserved, reservedResources = [], tracks }) {
   requireThat(text(base) && text(decision) && strings(reserved) &&
     Array.isArray(tracks) && tracks.length, 'Need base, decision, reserved and tracks');
   requireThat(strings(reservedResources), 'Use a list of labels for reservedResources');
-  const paths = new Map(), resources = new Set(reservedResources), byId = new Map();
+  const paths = new Map(), resources = new Set(reservedResources), byId = new Map(), worktrees = new Set();
   function grant(file, id) {
     checkPath(file);
     // Fold final sigma and other case variants for collisions only. Grants stay literal.
@@ -54,6 +109,14 @@ function assignments({ base, decision, reserved, reservedResources = [], tracks 
       text(result) && text(target) && text(check) && strings(write) && strings(track.resources),
     'Incomplete brief ' + id);
     requireThat((role === 'slice-owner') === (write.length > 0), 'Invalid write grant ' + id);
+    if (track.worktree !== undefined) {
+      const { worktree } = track;
+      requireThat(text(worktree) && isAbsolute(worktree), 'Use an absolute worktree path for ' + id);
+      const key = existsSync(worktree) ? realpathSync(worktree) : worktree;
+      // Git cannot tell which of two tracks made a change.
+      requireThat(!worktrees.has(key), 'Shared worktree ' + worktree);
+      worktrees.add(key);
+    }
     for (const file of write) grant(file, id);
     for (const resource of track.resources) {
       requireThat(!resources.has(resource), 'Shared exclusive resource ' + resource);
@@ -64,8 +127,8 @@ function assignments({ base, decision, reserved, reservedResources = [], tracks 
   return byId;
 }
 
-function collect(tracks, reports) {
-  const seen = new Map();
+function collect(tracks, reports, planBase) {
+  const seen = new Map(), outside = [];
   for (const report of reports) {
     const { id, changed, evidence, target, base, status } = report;
     const track = tracks.get(id);
@@ -76,14 +139,21 @@ function collect(tracks, reports) {
       checkPath(file);
       requireThat(track.write.some(path => covers(path, file)), 'Outside grant ' + id + ' ' + file);
     }
-    seen.set(id, report);
+    const observed = track.worktree === undefined ? undefined : observe(track.worktree, planBase);
+    for (const file of observed ?? []) {
+      if (!track.write.some(path => covers(path, file))) {
+        outside.push(id + ' ' + JSON.stringify(file) + (changed.includes(file) ? '' : ' (undeclared)'));
+      }
+    }
+    seen.set(id, { ...report, observed });
   }
+  requireThat(!outside.length, 'Outside grant in Git: ' + outside.join(', '));
   return seen;
 }
 
 export function wave(plan, reports = []) {
   const tracks = assignments(plan);
-  const seen = collect(tracks, reports);
+  const seen = collect(tracks, reports, plan.base);
   const open = [];
   const lines = ['Base ' + plan.base, plan.decision, 'Parent reserves ' + list(plan.reserved, 'no additional paths')];
   if (plan.reservedResources?.length) lines.push('Parent resources — ' + list(plan.reservedResources));
@@ -92,16 +162,26 @@ export function wave(plan, reports = []) {
     lines.push('', '## ' + JSON.stringify(track.id) + ' / ' + track.role, track.result, 'Target ' + track.target,
       'May write ' + list(track.write, 'nothing'),
       'Exclusive resources ' + list(track.resources), track.check);
+    if (track.worktree !== undefined) lines.push('Worktree ' + JSON.stringify(track.worktree));
     if (!report) {
       open.push(track.id);
       lines.push('OPEN — awaiting report');
       continue;
     }
+    const { changed, observed } = report;
     const mismatch = report.base !== plan.base || report.target !== track.target;
-    if (mismatch || report.status !== 'passed') open.push(track.id);
+    const undeclared = observed?.filter(file => !changed.includes(file)) ?? [];
+    const unseen = observed ? changed.filter(file => !observed.includes(file)) : [];
+    const contradicted = observed === null || undeclared.length > 0 || unseen.length > 0;
+    if (mismatch || contradicted || report.status !== 'passed') open.push(track.id);
     if (mismatch) lines.push('OPEN — base or target differs');
     lines.push(report.status + ' on ' + report.target + ' from ' + report.base, report.evidence,
-      'Reported changes ' + list(report.changed));
+      'Reported changes ' + list(changed));
+    if (observed === undefined) lines.push('Change list declared by the worker, not observed in Git');
+    else if (observed === null) lines.push('OPEN — worktree HEAD does not descend from the base, changes not compared');
+    else lines.push('Observed changes in Git ' + list(observed));
+    if (undeclared.length) lines.push('OPEN — undeclared changes ' + list(undeclared));
+    if (unseen.length) lines.push('OPEN — declared changes that Git does not show ' + list(unseen));
   }
   lines.push('', 'Open tracks — ' + list(open));
   return { open: open.length > 0, text: escapeBreaks(lines.join('\n')) };

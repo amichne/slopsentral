@@ -5,22 +5,59 @@ shape, repeated setup, cache reuse, artifact flow, or expected duration.
 
 ## Model Proof Before Runner Proof
 
-Represent the workflow as an expanded directed acyclic graph. One model task is
-one actual execution: expand matrix cells and reusable-workflow invocations
-instead of treating their YAML declaration as a single node. Give every task:
+Derive the graph from the workflow file and its run records. Do not write it by hand.
+Save the jobs of each comparable run, then run the command:
 
-- only the causal producers in `needs`;
-- stable proof-output identifiers;
-- observed duration samples from comparable successful runs;
-- an execution class such as `static`, `gradle-cache`, `oci`, or
-  `artifact-consumer`.
+```sh
+gh api "repos/OWNER/REPO/actions/runs/RUN_ID/jobs?per_page=100" > jobs-RUN_ID.json
+uv run --locked --script "<path-to-skill>/scripts/workflow_graph.py" \
+  --workflow .github/workflows/NAME.yml --jobs jobs-*.json > graph.json
+```
+
+| Outcome | Exit | Meaning | Next action |
+| --- | --- | --- | --- |
+| `GRAPH_COMPLETE` | 0 | The file settles the graph, and each task has a duration. | Read `critical_path`. Give `model` to the checker. |
+| `GRAPH_UNMEASURED` | 1 | A task or the full workflow has no usable sample. | Save another run that succeeded. Read `unmeasured` and `runs`. |
+| `GRAPH_PARTIAL` | 1 | The file leaves a fact to GitHub, such as a `fromJSON` matrix or a called workflow. | Settle each entry in `unresolved`. |
+| `INVALID_WORKFLOW` | 1 | The file has a duplicate key, a cycle, an unknown need, or another named fault. | Correct the workflow. |
+| `UNMATCHED_RUN` | 2 | The run has jobs that this file does not declare. | Save a run of this version of the file. |
+| `UNUSABLE_INPUT` | 2 | An input is missing, incomplete, or not a jobs response. | Save the input again. |
+
+One model task is one execution, so each matrix cell is a task.
+A duration is the median of the jobs that succeeded. A job without a sample stays unmeasured.
+`critical_path` gives the path, its duration, and the slack of each task.
+It assumes that every job runs and that no job waits for a runner.
+
+If `model_gaps` is empty, the checker accepts `model` as it is.
+Otherwise, add by hand only the facts that `model_gaps` lists, then copy `baseline` to `candidate`.
+The checker rejects the model until you fill every gap.
+`observed_names` holds the durations of jobs that the file does not name, such as the cells of a dynamic matrix.
+
+These judgments stay with you:
+
+- whether the runs are comparable, and whether `runs[].head_sha` used this version of the file;
+- whether each `needs` edge is causal;
+- which proof each output ID stands for, because the command names only job checks and uploads;
+- the `executionClass` of a task that the command marks `other`;
+- the budgets in `expectations`, which start as a provisional comparison of the workflow with itself.
+
+To compare a change, derive one graph from each version of the file.
+Put the `baseline` plan of the changed version in `candidate`:
+
+```sh
+jq -n --slurpfile old old.json --slurpfile new new.json \
+  '$old[0].model | .candidate = $new[0].model.baseline' > workflow-model.json
+```
+
+A new or changed job has no sample before its first run.
+Enter an estimate for it, and keep `timingEvidenceMode` at `provisional`.
 
 Use medians to schedule the deterministic graph. Report means to expose skew,
 but do not let an outlier-heavy mean decide a blocking duration check. Treat a
 model with fewer than five comparable samples per changed task as provisional;
 keep it report-only until the sample floor is met.
 
-Run the bundled checker:
+Run the bundled checker on the model. For one graph, get it with `jq .model graph.json`.
 
 ```sh
 uv run --locked --script "<path-to-skill>/scripts/ci_workflow_model.py" workflow-model.json

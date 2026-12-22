@@ -1,0 +1,16 @@
+id: global-scope
+valid:
+  - 'val job = applicationScope.launch { work() }'
+  - 'val job = GlobalScopeOwner.launch { work() }'
+  - 'val level = Level.GlobalScope'
+  - 'enum class Level { GlobalScope, Local }'
+  - |
+    // GlobalScope.launch { work() }
+    /** Never use [GlobalScope]. */
+    val text = "GlobalScope.launch"
+invalid:
+  - 'val job = GlobalScope.launch { work() }'
+  - 'val flow = source.shareIn(GlobalScope, started)'
+  - 'val job = kotlinx.coroutines.GlobalScope.launch { work() }'
+  - 'val job = with(GlobalScope) { launch { work() } }'
+  - 'import kotlinx.coroutines.GlobalScope as Everywhere'

@@ -1,0 +1,9 @@
+id: dispatchers-set-main
+language: Kotlin
+severity: error
+message: 'Pass a test-owned dispatcher to the component instead of calling `Dispatchers.setMain`.'
+rule:
+  kind: navigation_expression
+  regex: '^(kotlinx\.coroutines\.)?Dispatchers\s*\.\s*setMain$'
+  inside:
+    kind: call_expression

@@ -1,0 +1,14 @@
+id: dispatchers-set-main
+valid:
+  - 'val a = Subject(StandardTestDispatcher(testScheduler))'
+  - 'fun f() { withContext(Dispatchers.Main) { work() } }'
+  - 'fun f() { window.setMain(panel) }'
+  - 'fun f() { MyDispatchers.setMain(dispatcher) }'
+  - |
+    // Dispatchers.setMain(dispatcher)
+    /** Never call `Dispatchers.setMain(dispatcher)`. */
+    val text = "Dispatchers.setMain(dispatcher)"
+invalid:
+  - 'fun f() { Dispatchers.setMain(dispatcher) }'
+  - 'fun f() { kotlinx.coroutines.Dispatchers.setMain(dispatcher) }'
+  - 'fun f() { Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler)) }'

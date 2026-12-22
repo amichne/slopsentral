@@ -1,0 +1,50 @@
+# Reduced from validate-source.yml at f0b0433. It keeps every job key and each artifact step.
+name: Validate Source
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '.agents/plugins/**'
+      - '.github/plugin/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-source-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate marketplace source
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retain qualified provider archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: marketplace-candidate-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/marketplace-candidate/
+
+  pi-candidate:
+    name: Retain tested Pi candidate
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Retain the tested setup installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: setup-candidate-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/setup-candidate/
+      - name: Retain the immutable tested archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: pi-candidate-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pi-candidate/
