@@ -119,6 +119,10 @@ Each parser prints one JSON object with a closed `verdict`. Exit 0 supports the
 claim. Any other exit code does not. No parser proves that a report belongs to
 the current checkout, so run the Gradle task first.
 
+No parser follows a linked directory. `errors` names each unreadable directory
+and each link that could lead to reports. Correct the access or the link, or
+select one part with `--module` or `--report`.
+
 ### Tests
 
 Record the start time, run the Gradle task, then select its reports:
@@ -141,7 +145,7 @@ Without it, exit 0 means only that parsing completed, even when tests failed.
 | `ALL_SKIPPED` | Every test was skipped | Find the skip condition |
 | `NO_REPORTS` | No report matches | Run the test task |
 | `STALE_REPORTS` | Every report predates `--since` | Rerun with Gradle's `--rerun` option |
-| `INCOMPLETE` | A report is malformed, unreadable, or contradicts its own totals | Read `errors`; do not use `partial` as a total |
+| `INCOMPLETE` | A report is unusable, or a directory was not searched | Read `errors`; do not use `partial` as a total |
 
 ### Coverage
 
@@ -152,7 +156,7 @@ Without it, exit 0 means only that parsing completed, even when tests failed.
 | `BELOW_THRESHOLD` | 1 | Line coverage is lower | Read `lowest_coverage_classes` |
 | `NO_REPORTS` | 2 | No report matches | Enable the XML report and run `jacocoTestReport` |
 | `NO_LINE_DATA` | 2 | The reports contain no lines | Select a module with classes |
-| `INCOMPLETE` | 2 | At least one report is unusable | Read `errors` and regenerate that report |
+| `INCOMPLETE` | 2 | A report is unusable, or a directory was not searched | Read `errors` |
 | `OVERLAPPING_REPORTS` | 2 | Two reports count the same class | Select one set with `--report` |
 | `INVALID_ARGUMENTS` | 2 | For example, the threshold is `90%` | Give a number from 0 to 100 |
 
@@ -170,6 +174,7 @@ The parser judges only the newest build. Use `--report FILE` for another build.
 | `UNRECOGNIZED` | 2 | A task or report has no known evidence | Read the report itself |
 | `NO_REPORTS` | 2 | No report was found | Enable the report and rebuild |
 | `UNREADABLE_REPORT` | 2 | The newest report cannot be read | Rebuild |
+| `INCOMPLETE` | 2 | A directory that can hold a newer report was not searched | Read `errors`, then select a file with `--report` |
 | `INVALID_ARGUMENTS` | 2 | The command line is wrong | Read `error` |
 
 The reader still decides whether the tested tasks cover the claim, whether a

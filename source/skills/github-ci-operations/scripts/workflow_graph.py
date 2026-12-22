@@ -16,7 +16,8 @@ The output holds the declared facts, the measured durations, and a model for
 ci_workflow_model.py. This command does not establish:
 - that a run used this version of the file (compare `runs[].head_sha`);
 - which jobs an `if` condition selects, because the model schedules every job;
-- queue time, runner capacity, or the inside of a called workflow;
+- the cause of a wait: `runs[].longest_wait` includes the queue time of the runner;
+- runner capacity or the inside of a called workflow;
 - artifacts that a script or a composite action transfers;
 - that a job proves a behavior. The output IDs in the model name jobs and uploads only.
 """
@@ -40,6 +41,7 @@ from workflow_source import JsonValue
 
 SCHEMA_VERSION: Final = 1
 GATE_DEPENDENTS: Final = 2
+WORKFLOW_FOLDER: Final = ".github/workflows/"
 LONG_NAME: Final = 100
 NAME_LIST_LIMIT: Final = 20
 
@@ -66,22 +68,28 @@ def exit_code(outcome: Outcome) -> int:
 
 
 class Gap(StrEnum):
-    """A fact that the YAML text does not settle."""
+    """A fact that the inputs do not settle."""
 
     DYNAMIC_NEEDS = "DYNAMIC_NEEDS"
     DYNAMIC_MATRIX = "DYNAMIC_MATRIX"
     MATRIX_PARALLEL_LIMIT = "MATRIX_PARALLEL_LIMIT"
     CALLED_WORKFLOW = "CALLED_WORKFLOW"
+    JOB_CONCURRENCY = "JOB_CONCURRENCY"
     DYNAMIC_RUNNER = "DYNAMIC_RUNNER"
+    RUN_IDENTITY = "RUN_IDENTITY"
 
 
 def changes_graph(gap: Gap) -> bool:
     match gap:
         case (
-            Gap.DYNAMIC_NEEDS | Gap.DYNAMIC_MATRIX | Gap.MATRIX_PARALLEL_LIMIT | Gap.CALLED_WORKFLOW
+            Gap.DYNAMIC_NEEDS
+            | Gap.DYNAMIC_MATRIX
+            | Gap.MATRIX_PARALLEL_LIMIT
+            | Gap.CALLED_WORKFLOW
+            | Gap.JOB_CONCURRENCY
         ):
             return True
-        case Gap.DYNAMIC_RUNNER:
+        case Gap.DYNAMIC_RUNNER | Gap.RUN_IDENTITY:
             return False
         case _ as unreachable:
             assert_never(unreachable)
@@ -91,6 +99,8 @@ class Mismatch(StrEnum):
     WORKFLOW_NAME = "WORKFLOW_NAME"
     UNKNOWN_JOB = "UNKNOWN_JOB"
     AMBIGUOUS_JOB = "AMBIGUOUS_JOB"
+    REPEATED_JOB = "REPEATED_JOB"
+    NEEDS_ORDER = "NEEDS_ORDER"
 
 
 class RunExclusion(StrEnum):
@@ -117,7 +127,7 @@ class UnmatchedRunError(Exception):
 @dataclass(frozen=True, slots=True)
 class Unresolved:
     gap: Gap
-    job: str
+    job: str | None
     text: str
 
 
@@ -155,7 +165,17 @@ class Graph:
 
     @property
     def open_jobs(self) -> frozenset[str]:
-        return frozenset(item.job for item in self.unresolved if changes_graph(item.gap))
+        return frozenset(
+            item.job for item in self.unresolved if item.job is not None and changes_graph(item.gap)
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Wait:
+    """The time between the end of the last need of a job and the start of the job."""
+
+    name: str
+    seconds: float
 
 
 @dataclass(slots=True)
@@ -164,6 +184,8 @@ class Measurements:
     names: dict[str, dict[str, Tally]]
     workflow: list[float] = field(default_factory=list)
     excluded_runs: dict[int, RunExclusion] = field(default_factory=dict)
+    waits: dict[int, Wait | None] = field(default_factory=dict)
+    unresolved: list[Unresolved] = field(default_factory=list)
 
 
 def _matrix_gaps(job: source.Job) -> list[Unresolved]:
@@ -185,6 +207,10 @@ def _gaps(job: source.Job, executions: Iterable[Execution]) -> list[Unresolved]:
     gaps = _matrix_gaps(job)
     if isinstance(job.needs, source.Dynamic):
         gaps.append(Unresolved(Gap.DYNAMIC_NEEDS, job.key, job.needs.text))
+    if job.concurrency is not None:
+        # A shared group runs jobs one at a time in an order that the file does not give.
+        text = source.text_of(job.concurrency)
+        gaps.append(Unresolved(Gap.JOB_CONCURRENCY, job.key, text))
     match job.work:
         case source.CalledWorkflow(uses):
             gaps.append(Unresolved(Gap.CALLED_WORKFLOW, job.key, uses))
@@ -348,13 +374,39 @@ class Matcher:
         return Mismatch.UNKNOWN_JOB
 
 
-def _match_run(
-    graph: Graph, matcher: Matcher, run: runs.Run
-) -> list[tuple[Target, runs.ObservedJob]]:
-    expected = graph.workflow.name
+def _located_name(path: Path) -> str | None:
+    """Return the path in the repository, which GitHub shows for a workflow without a name."""
+    resolved = path.resolve()
+    folder = resolved.parent
+    if (folder.parent.name, folder.name) == (".github", "workflows"):
+        return f"{WORKFLOW_FOLDER}{resolved.name}"
+    return None
+
+
+def _check_identity(workflow: source.Workflow, path: Path, run: runs.Run) -> Unresolved | None:
+    """Reject a run of another workflow. Return a gap when the names cannot settle it."""
+    expected = workflow.name or _located_name(path)
     names = {job.workflow_name for job in run.jobs if job.workflow_name is not None}
-    if expected is not None and names - {expected}:
-        raise UnmatchedRunError(run.run_id, Mismatch.WORKFLOW_NAME, sorted(names), [expected])
+    foreign = (
+        {name for name in names if not name.startswith(WORKFLOW_FOLDER)}
+        if expected is None
+        else names - {expected}
+    )
+    if foreign or len(names) > 1:
+        declared = [expected or f"{WORKFLOW_FOLDER}*"]
+        raise UnmatchedRunError(run.run_id, Mismatch.WORKFLOW_NAME, sorted(names), declared)
+    if expected is not None and all(job.workflow_name is not None for job in run.jobs):
+        return None
+    observed = ", ".join(sorted(names)) or "no workflow name"
+    declared_name = expected or "a workflow without a name, outside .github/workflows"
+    text = f"run {run.run_id} has {observed}; the file is {declared_name}"
+    return Unresolved(Gap.RUN_IDENTITY, None, text)
+
+
+type Matched = Sequence[tuple[Target, runs.ObservedJob]]
+
+
+def _match_run(graph: Graph, matcher: Matcher, run: runs.Run) -> Matched:
     matched: list[tuple[Target, runs.ObservedJob]] = []
     failed: dict[Mismatch, list[str]] = {}
     for job in run.jobs:
@@ -367,12 +419,51 @@ def _match_run(
         if reason in failed:
             declared = [job.name for job in graph.workflow.jobs]
             raise UnmatchedRunError(run.run_id, reason, sorted(set(failed[reason])), declared)
+    seen = Counter((target, job.attempt) for target, job in matched)
+    repeated = {
+        job.name
+        for target, job in matched
+        if isinstance(target, TaskTarget) and seen[target, job.attempt] > 1
+    }
+    if repeated:
+        declared = [job.name for job in graph.workflow.jobs]
+        raise UnmatchedRunError(run.run_id, Mismatch.REPEATED_JOB, sorted(repeated), declared)
     return matched
 
 
-def _workflow_seconds(
-    graph: Graph, matched: Sequence[tuple[Target, runs.ObservedJob]]
-) -> float | RunExclusion:
+def _longest_wait(graph: Graph, run_id: int, matched: Matched) -> Wait | None:
+    """Compare a full first attempt with the declared needs.
+
+    A job that starts before its need ends contradicts the file. A late start does not,
+    because the records do not separate a wait for a runner from another cause.
+    """
+    jobs = {job.key: job for job in graph.workflow.jobs}
+    timed = [
+        (target.job, observed.name, observed.timing)
+        for target, observed in matched
+        if isinstance(observed.timing, runs.Interval)
+    ]
+    first = min(timing.started for _, _, timing in timed)
+    ends = {
+        key: max(timing.completed for owner, _, timing in timed if owner == key)
+        for key in {owner for owner, _, _ in timed}
+    }
+    waits: list[Wait] = []
+    for key, name, timing in timed:
+        job = jobs[key]
+        # The jobs inside a called workflow can have needs that this file does not show.
+        if isinstance(job.needs, source.Dynamic) or isinstance(job.work, source.CalledWorkflow):
+            continue
+        ready = max((ends[need] for need in job.needs.jobs), default=first)
+        wait = Wait(name, (timing.started - ready).total_seconds())
+        if wait.seconds < 0:
+            needs = [jobs[need].name for need in job.needs.jobs]
+            raise UnmatchedRunError(run_id, Mismatch.NEEDS_ORDER, [name], needs)
+        waits.append(wait)
+    return max(waits, key=lambda wait: wait.seconds, default=None)
+
+
+def _workflow_seconds(graph: Graph, matched: Matched) -> float | RunExclusion:
     """Return the time from the first job start to the last job end of a full, first attempt."""
     if any(job.attempt > 1 for _, job in matched):
         return RunExclusion.RERUN
@@ -390,10 +481,13 @@ def _workflow_seconds(
     ).total_seconds()
 
 
-def measure(graph: Graph, observed: Sequence[runs.Run]) -> Measurements:
+def measure(graph: Graph, path: Path, observed: Sequence[runs.Run]) -> Measurements:
     matcher = Matcher(graph)
     result = Measurements({item.task_id: Tally() for item in graph.executions}, {})
     for run in observed:
+        gap = _check_identity(graph.workflow, path, run)
+        if gap is not None:
+            result.unresolved.append(gap)
         matched = _match_run(graph, matcher, run)
         for target, job in matched:
             match target:
@@ -410,6 +504,7 @@ def measure(graph: Graph, observed: Sequence[runs.Run]) -> Measurements:
                 result.excluded_runs[run.run_id] = seconds
             case float():
                 result.workflow.append(seconds)
+                result.waits[run.run_id] = _longest_wait(graph, run.run_id, matched)
             case _ as unreachable:
                 assert_never(unreachable)
     return result
@@ -561,13 +656,13 @@ def _model_gaps(graph: Graph, plan: model.Plan, schedule: model.Schedule | None)
     gaps: list[str] = []
     for item in graph.unresolved:
         match item.gap:
-            case Gap.DYNAMIC_NEEDS:
+            case Gap.DYNAMIC_NEEDS | Gap.JOB_CONCURRENCY:
                 gaps.append(f"baseline.tasks[{item.job}].needs")
             case Gap.DYNAMIC_MATRIX | Gap.CALLED_WORKFLOW:
                 gaps.append(f"baseline.tasks[{item.job}]")
             case Gap.MATRIX_PARALLEL_LIMIT:
                 gaps.append(f"baseline.tasks[{item.job}/*].needs")
-            case Gap.DYNAMIC_RUNNER:
+            case Gap.DYNAMIC_RUNNER | Gap.RUN_IDENTITY:
                 pass
             case _ as unreachable:
                 assert_never(unreachable)
@@ -647,6 +742,10 @@ def _job_document(graph: Graph, measured: Measurements, job: source.Job) -> dict
     }
 
 
+def _wait_document(wait: Wait | None) -> dict[str, object] | None:
+    return None if wait is None else {"name": wait.name, "seconds": wait.seconds}
+
+
 def _critical_path(plan: model.Plan, schedule: model.Schedule) -> dict[str, object]:
     return {
         "task_ids": list(schedule.critical_path_task_ids),
@@ -656,10 +755,11 @@ def _critical_path(plan: model.Plan, schedule: model.Schedule) -> dict[str, obje
 
 
 def describe(
-    workflow: source.Workflow, digest: str, observed: Sequence[runs.Run]
+    workflow: source.Workflow, path: Path, digest: str, observed: Sequence[runs.Run]
 ) -> tuple[Outcome, dict[str, object]]:
     graph = build_graph(workflow)
-    measured = measure(graph, observed)
+    measured = measure(graph, path, observed)
+    unresolved = (*graph.unresolved, *measured.unresolved)
     plan = _plan(graph, measured)
     unmeasured = [
         item.task_id
@@ -668,7 +768,7 @@ def describe(
     ]
     timed = not graph.open_jobs and not unmeasured
     schedule = model.schedule_plan(plan) if timed else None
-    if graph.unresolved:
+    if unresolved:
         outcome = Outcome.GRAPH_PARTIAL
     elif unmeasured or not measured.workflow:
         outcome = Outcome.GRAPH_UNMEASURED
@@ -684,8 +784,7 @@ def describe(
             "concurrency": workflow.concurrency,
         },
         "unresolved": [
-            {"kind": item.gap.value, "job": item.job, "text": item.text}
-            for item in graph.unresolved
+            {"kind": item.gap.value, "job": item.job, "text": item.text} for item in unresolved
         ],
         "unmeasured": unmeasured,
         "critical_path": None if schedule is None else _critical_path(plan, schedule),
@@ -695,6 +794,7 @@ def describe(
                 "run_id": run.run_id,
                 "head_sha": run.head_sha,
                 "workflow_duration_excluded": measured.excluded_runs.get(run.run_id),
+                "longest_wait": _wait_document(measured.waits.get(run.run_id)),
             }
             for run in observed
         ],
@@ -709,7 +809,7 @@ def examine(workflow: Path, jobs: Sequence[Path]) -> tuple[Outcome, dict[str, ob
         text = runs.read_text(workflow)
         parsed = source.parse_workflow(text)
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-        return describe(parsed, digest, runs.read_runs(jobs))
+        return describe(parsed, workflow, digest, runs.read_runs(jobs))
     except source.InvalidWorkflowError as error:
         return Outcome.INVALID_WORKFLOW, {"reason": error.reason.value, "detail": error.detail}
     except UnmatchedRunError as error:

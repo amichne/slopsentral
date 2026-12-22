@@ -18,10 +18,14 @@ design compares the two intervals. A paired design uses the interval of the per-
 (candidate - baseline). A verdict needs separated uncertainty and a median effect that
 reaches the declared minimum.
 
+Cancellation usually removes slow runs, so the runs that survive look better. A cohort that
+looks better but has a higher cancellation rate (cancelled / all attempts) proves nothing.
+
 This command does not establish that the declared identities are true, that the runs were
 independent or in a fair order, that runners, toolchains, and caches matched, that the minimum
 effect was chosen before measurement, that the outputs are correct, or that tail latency and
-cost are acceptable. In an independent design, the stated confidence applies to each interval,
+cost are acceptable. It does not correct the bias when both cohorts lose runs at the same rate,
+or when a baseline that fails more often looks better. In an independent design, the stated confidence applies to each interval,
 not to both together.
 """
 
@@ -68,6 +72,8 @@ class Doubt(StrEnum):
     UNCERTAINTY_OVERLAPS = "UNCERTAINTY_OVERLAPS"
     BELOW_MINIMUM_EFFECT = "BELOW_MINIMUM_EFFECT"
     CANDIDATE_FAILS_MORE_OFTEN = "CANDIDATE_FAILS_MORE_OFTEN"
+    CANDIDATE_CANCELLED_MORE_OFTEN = "CANDIDATE_CANCELLED_MORE_OFTEN"
+    BASELINE_CANCELLED_MORE_OFTEN = "BASELINE_CANCELLED_MORE_OFTEN"
 
 
 class Gap(StrEnum):
@@ -601,6 +607,12 @@ def failure_rate(cohort: Cohort) -> Fraction | None:
     return Fraction(failed, finished) if finished else None
 
 
+def cancellation_rate(cohort: Cohort) -> Fraction | None:
+    """Return cancelled / all attempts, or None when there was no attempt."""
+    cancelled = sum(isinstance(run, Cancelled) for run in cohort.runs)
+    return Fraction(cancelled, len(cohort.runs)) if cohort.runs else None
+
+
 # Decide.
 
 
@@ -706,9 +718,24 @@ def position(comparison: Comparison) -> Position | TooFew:
     return Position.ABOVE if precedes(before, after) else Position.OVERLAPS
 
 
-def fails_more(experiment: Experiment) -> bool:
-    before, after = failure_rate(experiment.baseline), failure_rate(experiment.candidate)
-    return before is not None and after is not None and after > before
+def exceeds(left: Fraction | None, right: Fraction | None) -> bool:
+    return left is not None and right is not None and left > right
+
+
+def claim_improvement(experiment: Experiment) -> Verdict:
+    before, after = experiment.baseline, experiment.candidate
+    # A failure is an observed defect, so its reason precedes the missing evidence.
+    if exceeds(failure_rate(after), failure_rate(before)):
+        return Inconclusive(Doubt.CANDIDATE_FAILS_MORE_OFTEN)
+    if exceeds(cancellation_rate(after), cancellation_rate(before)):
+        return Inconclusive(Doubt.CANDIDATE_CANCELLED_MORE_OFTEN)
+    return Improvement()
+
+
+def claim_regression(experiment: Experiment) -> Verdict:
+    if exceeds(cancellation_rate(experiment.baseline), cancellation_rate(experiment.candidate)):
+        return Inconclusive(Doubt.BASELINE_CANCELLED_MORE_OFTEN)
+    return Regression()
 
 
 def decide(experiment: Experiment, comparison: Comparison, minimum: Fraction) -> Verdict:
@@ -731,11 +758,7 @@ def decide(experiment: Experiment, comparison: Comparison, minimum: Fraction) ->
             better = place is Position.ABOVE
         case _:
             assert_never(experiment.direction)
-    if not better:
-        return Regression()
-    if fails_more(experiment):
-        return Inconclusive(Doubt.CANDIDATE_FAILS_MORE_OFTEN)
-    return Improvement()
+    return claim_improvement(experiment) if better else claim_regression(experiment)
 
 
 # Render.
@@ -758,7 +781,7 @@ def render_source(source: Source) -> Json:
 
 
 def render_cohort(cohort: Cohort) -> dict[str, Json]:
-    rate = failure_rate(cohort)
+    rate, cancelled_rate = failure_rate(cohort), cancellation_rate(cohort)
     return {
         "identity": {
             "revision": cohort.identity.revision,
@@ -771,6 +794,7 @@ def render_cohort(cohort: Cohort) -> dict[str, Json]:
         "failed": [run.label for run in cohort.runs if isinstance(run, Failed)],
         "cancelled": [run.label for run in cohort.runs if isinstance(run, Cancelled)],
         "failure_rate": None if rate is None else float(rate),
+        "cancellation_rate": None if cancelled_rate is None else float(cancelled_rate),
     }
 
 

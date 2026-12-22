@@ -19,7 +19,9 @@ class InputProblem(StrEnum):
     UNREADABLE = "UNREADABLE"
     NOT_UTF8 = "NOT_UTF8"
     NOT_JSON = "NOT_JSON"
+    DUPLICATE_KEY = "DUPLICATE_KEY"
     NOT_JOBS_RESPONSE = "NOT_JOBS_RESPONSE"
+    INCONSISTENT = "INCONSISTENT"
     NO_JOBS = "NO_JOBS"
     TRUNCATED = "TRUNCATED"
 
@@ -87,19 +89,44 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
 
 
+class _DuplicateKeyError(Exception):
+    pass
+
+
+def _unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise _DuplicateKeyError(key)
+        result[key] = value
+    return result
+
+
 def _documents(path: Path, text: str) -> list[object]:
     """Read one response, the pages of `--paginate`, or the array of `--slurp`."""
-    decoder = json.JSONDecoder()
+    decoder = json.JSONDecoder(object_pairs_hook=_unique_keys)
     documents: list[object] = []
     rest = text.strip()
     while rest:
         try:
             document, end = decoder.raw_decode(rest)
+        except _DuplicateKeyError as error:
+            raise UnusableInputError(
+                path, InputProblem.DUPLICATE_KEY, f"one object repeats the key {error}"
+            ) from error
         except (ValueError, RecursionError) as error:
             raise UnusableInputError(path, InputProblem.NOT_JSON, str(error)) from error
         documents.extend(document if _is_list(document) else [document])
         rest = rest[end:].lstrip()
     return documents
+
+
+def _instant(text: str) -> datetime:
+    value = datetime.fromisoformat(text)
+    if value.tzinfo is None:
+        message = "the timestamp has no time zone"
+        raise ValueError(message)
+    return value
 
 
 def _timing(record: dict[str, object]) -> Interval | Exclusion:
@@ -112,7 +139,7 @@ def _timing(record: dict[str, object]) -> Interval | Exclusion:
         return Exclusion.NOT_COMPLETED
     if record.get("conclusion") != "success":
         return Exclusion.NOT_SUCCESSFUL
-    interval = Interval(datetime.fromisoformat(started), datetime.fromisoformat(completed))
+    interval = Interval(_instant(started), _instant(completed))
     return interval if interval.seconds > 0 else Exclusion.NO_POSITIVE_INTERVAL
 
 
@@ -131,7 +158,7 @@ def _job(path: Path, record: object) -> ObservedJob:
         ):
             try:
                 timing = _timing(record)
-            except (ValueError, TypeError) as error:
+            except ValueError as error:
                 raise UnusableInputError(
                     path, InputProblem.NOT_JOBS_RESPONSE, f"{name} has an unusable timestamp"
                 ) from error
@@ -174,6 +201,15 @@ def read_runs(paths: Sequence[Path]) -> tuple[Run, ...]:
         if found < total:
             raise UnusableInputError(
                 path, InputProblem.TRUNCATED, f"the file holds {found} of {total} jobs"
+            )
+        if found > total:
+            raise UnusableInputError(
+                path, InputProblem.INCONSISTENT, f"the file holds {found} jobs but counts {total}"
+            )
+        known = runs.get(jobs[0].run_id, {}).values()
+        if len({job.head_sha for job in (*known, *jobs)}) > 1:
+            raise UnusableInputError(
+                path, InputProblem.INCONSISTENT, "one run has more than one head SHA"
             )
         # A partial rerun lists an earlier success again with a new ID and the same times.
         for job in jobs:

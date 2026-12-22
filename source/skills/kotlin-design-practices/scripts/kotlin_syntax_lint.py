@@ -15,8 +15,14 @@
 This is a syntax lint. It does not resolve types, symbols, aliases, or callers, and it is not
 compiler enforcement. CLEAN means that no loaded rule matched the scanned lines. It does not
 establish that the design is sound, that a `when` is exhaustive, that a cast is safe, or that a
-nullable or primitive boundary holds. A directory scan skips the files that Git ignores.
-`--changed-since` compares one Git work tree and does not enter its submodules.
+nullable or primitive boundary holds.
+
+A directory scan skips the files that Git ignores and submodules that are not checked out. It
+does not follow links: a link that leaves the selected paths and holds Kotlin is
+UNREADABLE_SOURCE, unless you also select its target. Any Git warning means that Git may have
+omitted a file, so it is never CLEAN. `--changed-since` compares one Git work tree. It misses
+updates inside a submodule and edits that `assume-unchanged` or `skip-worktree` hides from Git.
+A file with a lone carriage return is refused, because the parser does not end a line there.
 The pinned Kotlin grammar lags the language, so UNPARSED_SOURCE can name a file that compiles.
 """
 
@@ -26,6 +32,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import subprocess
 from collections import Counter
 from dataclasses import asdict, dataclass
@@ -144,6 +151,7 @@ type Scope = AllLines | AddedLines
 class Selection:
     base: str | None
     files: dict[Path, Scope]
+    without_kotlin: tuple[Path, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -319,19 +327,23 @@ def scan(path: str, source: str, rules: Sequence[LintRule], scope: Scope) -> Fil
 
 
 def git(directory: Path, *arguments: str) -> str:
+    # The conversion warning says nothing about an omitted file, so it must not stop the scan.
+    options = ("--literal-pathspecs", "-c", "core.safecrlf=false", "-C", str(directory))
     environment = {key: value for key, value in os.environ.items() if key not in HOOK_VARIABLES}
     try:
         result = subprocess.run(
-            ["git", "--literal-pathspecs", "-C", directory, *arguments],
-            capture_output=True,
-            check=False,
-            env=environment,
+            ["git", *options, *arguments], capture_output=True, check=False, env=environment
         )
     except OSError as error:
         raise UnusableError(Outcome.GIT_FAILED, f"cannot start git: {error}") from error
+    diagnostic = f"git {arguments[0]}: {result.stderr.decode(errors='replace').strip()}"
     if result.returncode:
-        detail = result.stderr.decode(errors="replace").strip()
-        raise UnusableError(Outcome.GIT_FAILED, f"git {arguments[0]}: {detail}")
+        raise UnusableError(Outcome.GIT_FAILED, diagnostic)
+    if result.stderr:
+        # Git warns about a path that it cannot read, omits it, and still exits 0.
+        lists_source = arguments[0] in {"ls-files", "diff"}
+        outcome = Outcome.UNREADABLE_SOURCE if lists_source else Outcome.GIT_FAILED
+        raise UnusableError(outcome, diagnostic)
     return os.fsdecode(result.stdout)
 
 
@@ -343,28 +355,83 @@ def is_kotlin(path: Path) -> bool:
     return path.suffix in KOTLIN_SUFFIXES
 
 
-def kotlin_files(path: Path) -> Iterator[Path]:
-    if path.is_file():
-        if is_kotlin(path):
-            yield path
-    elif any((parent / ".git").exists() for parent in (path, *path.parents)):
-        listed = git(path, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-        for name in nul_separated(listed):
-            entry = path / name
-            # Git lists a submodule or a nested repository as one directory entry.
-            nested = entry.is_dir() and (entry / ".git").exists()
-            if nested or (entry.is_file() and is_kotlin(entry)):
-                yield from kotlin_files(entry)
-    else:
-        for directory, _, names in path.walk(on_error=unreadable_directory):
-            yield from (directory / name for name in names if is_kotlin(directory / name))
+def file_mode(path: Path, *, follow: bool = True) -> int | None:
+    """Return the mode, or None for an absent path. An inaccessible path stops the scan."""
+    try:
+        return path.stat(follow_symlinks=follow).st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError as error:
+        raise UnusableError(Outcome.UNREADABLE_SOURCE, str(error)) from error
+
+
+def is_link(path: Path) -> bool:
+    return stat.S_ISLNK(file_mode(path, follow=False) or 0)
+
+
+def resolved(path: Path) -> Path:
+    try:
+        return path.resolve()
+    except (OSError, RuntimeError) as error:
+        raise UnusableError(Outcome.UNREADABLE_SOURCE, str(error)) from error
+
+
+def candidates(path: Path) -> Iterator[Path]:
+    """Yield each Kotlin file and each link at or below the path. Do not follow a link."""
+    mode = file_mode(path, follow=False) or 0
+    if stat.S_ISLNK(mode) or (stat.S_ISREG(mode) and is_kotlin(path)):
+        yield path
+    elif stat.S_ISDIR(mode):
+        if any(file_mode(parent / ".git") is not None for parent in (path, *path.parents)):
+            listed = git(path, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+            for name in nul_separated(listed):
+                yield from git_entry(path / name)
+        else:
+            for directory, _, names in path.walk(on_error=unreadable_directory):
+                for name in names:
+                    yield from candidates(directory / name)
+
+
+def git_entry(path: Path) -> Iterator[Path]:
+    # Git lists a submodule or a nested repository as one directory entry.
+    is_directory = stat.S_ISDIR(file_mode(path, follow=False) or 0)
+    if not is_directory or file_mode(path / ".git") is not None:
+        yield from candidates(path)
+
+
+def inside(path: Path, selected: Sequence[Path]) -> bool:
+    return any(path.is_relative_to(root) for root in selected)
+
+
+def leads_to_unread_kotlin(
+    link: Path, selected: Sequence[Path], seen: frozenset[Path] = frozenset()
+) -> bool:
+    target = resolved(link)
+    if is_kotlin(link) and not is_kotlin(target) and stat.S_ISREG(file_mode(target) or 0):
+        return True
+    if target in seen or inside(target, selected):
+        return False
+    return any(
+        not is_link(item) or leads_to_unread_kotlin(item, selected, seen | {target})
+        for item in candidates(target)
+    )
+
+
+def without_links(files: dict[Path, Scope], selected: Sequence[Path]) -> dict[Path, Scope]:
+    links = [path for path in files if is_link(path)]
+    unread = [str(link) for link in links if leads_to_unread_kotlin(link, selected)]
+    if unread:
+        detail = f"links to Kotlin outside the selected paths; select the target too: {unread}"
+        raise UnusableError(Outcome.UNREADABLE_SOURCE, detail)
+    return {path: files[path] for path in sorted(files.keys() - links)}
 
 
 def unreadable_directory(error: OSError) -> Never:
     raise UnusableError(Outcome.UNREADABLE_SOURCE, str(error)) from error
 
 
-DIFF = ("diff", "-M", "--no-ext-diff", "--no-textconv", "--no-color")
+# `-l0` lifts the rename limit. Past the limit, Git warns and reports a rename as new lines.
+DIFF = ("diff", "-M", "-l0", "--no-ext-diff", "--no-textconv", "--no-color")
 
 
 def added_lines(root: Path, base: str, *names: str) -> AddedLines:
@@ -377,55 +444,72 @@ def added_lines(root: Path, base: str, *names: str) -> AddedLines:
 
 
 def changed_files(root: Path, base: str) -> Iterator[tuple[Path, Scope]]:
+    whole: list[str] = []
     entries = iter(nul_separated(git(root, *DIFF, "--name-status", "-z", base)))
     for status in entries:
-        name = next(entries)
+        names = [next(entries)]
         match status[0]:
-            case "R":
-                target = next(entries)
-                if is_kotlin(Path(target)):
-                    yield root / target, added_lines(root, base, name, target)
-            case "M" | "T" if is_kotlin(Path(name)):
-                yield root / name, added_lines(root, base, name)
+            case "R" | "M" | "T":
+                if status[0] == "R":
+                    names.append(next(entries))
+                path = root / names[-1]
+                if is_link(path):
+                    yield path, AllLines()
+                elif is_kotlin(path):
+                    yield path, added_lines(root, base, *names)
             case "A" | "U":
-                yield root / name, AllLines()
-            case "D" | "M" | "T":
-                pass
+                whole.extend(names)
+            case "D":
+                # Git also reports a file as deleted when it cannot access the directory.
+                _ = file_mode(root / names[0], follow=False)
             case _:
                 raise UnusableError(Outcome.GIT_FAILED, f"unexpected diff status {status}")
-    untracked = git(root, "ls-files", "-z", "--others", "--exclude-standard")
-    yield from ((root / name, AllLines()) for name in nul_separated(untracked))
+    whole.extend(nul_separated(git(root, "ls-files", "-z", "--others", "--exclude-standard")))
+    for name in whole:
+        yield from ((path, AllLines()) for path in git_entry(root / name))
 
 
 def select(arguments: Arguments) -> Selection:
-    missing = [str(path) for path in arguments.paths if not path.exists()]
+    missing = [str(path) for path in arguments.paths if file_mode(path) is None]
     if missing:
         raise UnusableError(Outcome.MISSING_INPUT, f"no such path: {missing}")
-    paths = [path.resolve() for path in arguments.paths]
-    revision = arguments.changed_since
-    if revision is None:
-        files = sorted({file for path in paths for file in kotlin_files(path)})
-        return Selection(None, dict.fromkeys(files, AllLines()))
+    paths = [resolved(path) for path in arguments.paths]
+    base = None
+    if arguments.changed_since is None:
+        found: dict[Path, Scope] = {file: AllLines() for path in paths for file in candidates(path)}
+    else:
+        root, base = work_tree(paths, arguments.changed_since)
+        changed = changed_files(root, base)
+        found = {file: scope for file, scope in changed if inside(file, paths)}
+    files = without_links(found, paths)
+    empty = tuple(path for path in paths if all(map(is_link, candidates(path))))
+    return Selection(base, files, empty)
+
+
+def work_tree(paths: Sequence[Path], revision: str) -> tuple[Path, str]:
+    """Return the root of the one work tree that holds the paths, and the merge base."""
     start = paths[0] if paths[0].is_dir() else paths[0].parent
     root = Path(git(start, "rev-parse", "--show-toplevel").removesuffix("\n"))
     outside = [str(path) for path in paths if not path.is_relative_to(root)]
     if outside:
         raise UnusableError(Outcome.GIT_FAILED, f"outside the Git work tree: {outside}")
     commit = git(root, "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}")
-    base = git(root, "merge-base", commit.strip(), "HEAD").strip()
-    changed = {
-        file: scope
-        for file, scope in changed_files(root, base)
-        if is_kotlin(file) and file.is_file() and any(file.is_relative_to(path) for path in paths)
-    }
-    return Selection(base, dict(sorted(changed.items())))
+    return root, git(root, "merge-base", commit.strip(), "HEAD").strip()
 
 
 def read_source(path: Path) -> str:
     try:
-        return path.read_bytes().decode("utf-8-sig")
+        source = path.read_bytes().decode("utf-8-sig")
     except (OSError, UnicodeDecodeError) as error:
-        raise UnusableError(Outcome.UNREADABLE_SOURCE, f"{path.name}: {error}") from error
+        detail = f"{display(path)}: {error}"
+        raise UnusableError(Outcome.UNREADABLE_SOURCE, detail) from error
+    # Kotlin ends a line here. The parser and Git do not, so a comment would hide the next line.
+    lone = re.search(r"\r(?!\n)", source)
+    if lone:
+        line = source.count("\n", 0, lone.start()) + 1
+        detail = f"{display(path)}: lone carriage return at line {line}; use LF or CRLF"
+        raise UnusableError(Outcome.UNREADABLE_SOURCE, detail)
+    return source
 
 
 def display(path: Path) -> str:
@@ -449,8 +533,12 @@ def counts(findings: Iterable[Finding]) -> dict[str, int]:
 def lint(arguments: Arguments) -> tuple[Outcome, dict[str, object]]:
     rules = load_rules(arguments.rules)
     selection = select(arguments)
-    if not selection.files:
-        return Outcome.NO_KOTLIN_FILES, {"base": selection.base}
+    if selection.without_kotlin or not selection.files:
+        # An empty tuple means that every input holds Kotlin and none of it changed.
+        return Outcome.NO_KOTLIN_FILES, {
+            "base": selection.base,
+            "paths": [display(path) for path in selection.without_kotlin],
+        }
     reports = [
         scan(display(path), read_source(path), rules, scope)
         for path, scope in selection.files.items()

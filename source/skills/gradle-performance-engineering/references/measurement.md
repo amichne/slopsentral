@@ -95,11 +95,23 @@ the identities that you declare.
 | `UNCERTAINTY_OVERLAPS` | Plan a larger sample count, then measure both variants again |
 | `BELOW_MINIMUM_EFFECT` | Report the effect as real but too small; do not lower the minimum |
 | `CANDIDATE_FAILS_MORE_OFTEN` | Find the cause of the failures first |
+| `CANDIDATE_CANCELLED_MORE_OFTEN` | The candidate looks better only among surviving runs; find the cause of the cancellations, then measure both variants again |
+| `BASELINE_CANCELLED_MORE_OFTEN` | The baseline looks better only among surviving runs; take the same action |
+
+A cancelled run is usually a slow run, so the runs that survive look better. The
+cancellation rate is cancelled / all attempts, including failed attempts. The
+failure rate is failed / (successful + failed). When both rates block an
+improvement, the command reports the failure reason. A paired design drops a pair
+that loses either run, but each lost run still counts in the rate of its cohort.
+
+Some bias remains. The command accepts equal cancellation rates, even high ones.
+It also accepts a regression when the baseline fails more often. Before you
+report a verdict, read `attempts` and `compared`, and explain every lost run.
 
 Do not add runs one at a time until the outcome changes. Repeated looks at the
 data make a false verdict more likely.
 
-The output gives the count, median, MAD, failure rate, and exact median interval
+The output gives the count, median, MAD, both rates, and exact median interval
 of each cohort. The interval comes from binomial order statistics, with a
 confidence of at least 95%. An independent design compares the two cohort
 intervals. A paired design compares the interval of the paired deltas with zero.

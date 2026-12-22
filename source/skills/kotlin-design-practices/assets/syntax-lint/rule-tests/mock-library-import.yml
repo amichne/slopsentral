@@ -1,5 +1,7 @@
 id: mock-library-import
 valid:
+  - 'import io./* mockk */pottery.Clay'
+  - 'import org.springframework.boot.web.Mockito'
   - 'import kotlin.test.Test'
   - 'import io.mockkery.Pottery'
   - 'import com.acme.org.mockito.Archive'
@@ -19,3 +21,13 @@ invalid:
   - 'import dev.mokkery.mock'
   - 'import com.ninjasquad.springmockk.MockkBean'
   - 'import org.springframework.test.context.bean.override.mockito.MockitoBean'
+  - 'import com.nhaarman.mockito_kotlin.mock'
+  - 'import org.kodein.mock.Mock'
+  - 'import io.mockative.any'
+  - 'import org.springframework.boot.test.mock.mockito.MockBean'
+  - 'import org . mockito . Mockito'
+  - 'import io./* a.b */mockk.mockk'
+  - 'import `io`.mockk.mockk'
+  - |
+    import org
+      .mockito.Mockito

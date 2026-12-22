@@ -19,6 +19,16 @@ is usable and no class occurs twice; otherwise the usable modules stay under `pa
 Exit 0: COVERAGE_REPORTED (no threshold given) or THRESHOLD_MET. Exit 1: BELOW_THRESHOLD.
 Exit 2: NO_REPORTS, NO_LINE_DATA, INCOMPLETE, OVERLAPPING_REPORTS, or INVALID_ARGUMENTS.
 
+A directory that cannot be read, or a link that could lead to reports, gives INCOMPLETE and is
+named in `errors`; `build_tree.py` states which links count. `.git`, `.gradle`, and
+`node_modules` are not searched.
+Select `--module` or `--report` to avoid obstacles elsewhere.
+
+Within one module, a class name may occur in one report only. Across modules, equal names with
+different bytecode sizes count as different classes, so a stale aggregate report can pass.
+`classes_without_lines` lists coroutine classes that Kotlin copies from inline library functions
+without line numbers. Any other class with instructions but no lines makes the report unusable.
+
 This does not establish that the tests passed, that the reports belong to the current
 checkout, or that every module produced a report. Compare `modules` with the build.
 """
@@ -34,6 +44,11 @@ from pathlib import Path
 from typing import NoReturn, assert_never, override
 from xml.etree import ElementTree as ET
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_tree import ObstacleKind, search
+
+ROUTE = ("build", "reports", "jacoco")
+KOTLIN_INLINED_COPY = "$$inlined$"
 LOWEST_CLASS_LIMIT = 20
 LOWEST_CLASS_MINIMUM_LINES = 10
 
@@ -118,6 +133,10 @@ class ClassCoverage:
     instructions: int
     line: Counter
 
+    @property
+    def without_lines(self) -> bool:
+        return bool(self.instructions) and not self.line.total
+
 
 @dataclass(frozen=True, slots=True)
 class Source:
@@ -135,7 +154,8 @@ class ModuleReport:
 @dataclass(frozen=True, slots=True)
 class RejectedReport:
     source: Source
-    kind: ReportFailure
+    kind: ReportFailure | ObstacleKind
+    classes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,21 +199,30 @@ def source_of(path: Path, root: Path) -> Source:
     return Source(path, ":" + ":".join(parts[: parts.index("build")] if "build" in parts else ()))
 
 
-def find_reports(request: Request) -> list[Source]:
-    paths = request.reports or sorted(request.root.rglob("build/reports/jacoco/**/*.xml"))
-    sources = [source_of(path, request.root) for path in paths]
-    return [source for source in sources if request.module in (None, source.module)]
+def find_reports(request: Request) -> tuple[list[Source], list[RejectedReport]]:
+    if request.reports:
+        return [source_of(path, request.root) for path in request.reports], []
+    found = search(request.root, request.module, ROUTE)
+    sources = [source_of(path, request.root) for path in found.files if path.suffix == ".xml"]
+    return (
+        [source for source in sources if request.module in (None, source.module)],
+        [
+            RejectedReport(source_of(obstacle.path, request.root), obstacle.kind)
+            for obstacle in found.obstacles
+        ],
+    )
 
 
 def read_counter(element: ET.Element, kind: str) -> Counter:
     """JaCoCo omits a counter whose total is zero."""
-    for counter in element.findall("counter"):
-        if counter.get("type") == kind:
-            missed, covered = int(counter.get("missed", "")), int(counter.get("covered", ""))
-            if missed < 0 or covered < 0:
-                raise ValueError(kind)
-            return Counter(missed, covered)
-    return Counter()
+    counters = [
+        Counter(int(counter.get("missed", "")), int(counter.get("covered", "")))
+        for counter in element.findall("counter")
+        if counter.get("type") == kind
+    ]
+    if len(counters) > 1 or any(min(item.missed, item.covered) < 0 for item in counters):
+        raise ValueError(kind)
+    return counters[0] if counters else Counter()
 
 
 def read_coverage(element: ET.Element) -> Coverage:
@@ -235,20 +264,25 @@ def parse_report(source: Source) -> ModuleReport | RejectedReport:
     except ValueError:
         return RejectedReport(source, ReportFailure.INVALID_DATA)
     # Classes compiled without debug information have instructions but no lines to count.
-    if any(item.instructions for item in classes) and not coverage.line.total:
-        return RejectedReport(source, ReportFailure.NO_LINE_COUNTER)
+    unknown = tuple(
+        item.name for item in classes if item.without_lines and KOTLIN_INLINED_COPY not in item.name
+    )
+    if unknown:
+        return RejectedReport(source, ReportFailure.NO_LINE_COUNTER, unknown)
     return ModuleReport(source, coverage, classes)
 
 
 def overlaps(reports: list[ModuleReport]) -> list[str]:
-    """Name classes counted twice; equal bytecode size separates them from mere namesakes."""
-    seen: set[tuple[str, int]] = set()
+    """Name classes counted twice, by name in one module and also by size across modules."""
+    seen: set[tuple[str, str | int]] = set()
     repeated: set[str] = set()
-    for item in (item for report in reports for item in report.classes if item.instructions):
-        key = (item.name, item.instructions)
-        if key in seen:
-            repeated.add(item.name)
-        seen.add(key)
+    for report in reports:
+        for item in report.classes:
+            if item.instructions:
+                keys = {(item.name, report.source.module), (item.name, item.instructions)}
+                if keys & seen:
+                    repeated.add(item.name)
+                seen |= keys
     return sorted(repeated)
 
 
@@ -331,7 +365,8 @@ def examine(argv: list[str]) -> tuple[Verdict, dict[str, object]]:
         request = parse_arguments(argv)
     except InvalidArgumentsError as error:
         return Verdict.INVALID_ARGUMENTS, {"error": str(error)}
-    results = [parse_report(source) for source in find_reports(request)]
+    sources, obstacles = find_reports(request)
+    results = [*obstacles, *(parse_report(source) for source in sources)]
     if not results:
         return Verdict.NO_REPORTS, {
             "note": "No JaCoCo XML report matches. Enable reports.xml and run jacocoTestReport."
@@ -339,6 +374,7 @@ def examine(argv: list[str]) -> tuple[Verdict, dict[str, object]]:
     reports = [result for result in results if isinstance(result, ModuleReport)]
     errors = [
         {"kind": result.kind, "path": shown(result.source, request.root)}
+        | ({"classes": result.classes[:LOWEST_CLASS_LIMIT]} if result.classes else {})
         for result in results
         if isinstance(result, RejectedReport)
     ]
@@ -357,6 +393,9 @@ def examine(argv: list[str]) -> tuple[Verdict, dict[str, object]]:
         "aggregate": aggregate_fields(total),
         "modules": modules,
         "lowest_coverage_classes": list(lowest_classes(reports)),
+        "classes_without_lines": sorted(
+            item.name for report in reports for item in report.classes if item.without_lines
+        ),
     }
     if request.threshold is not None:
         evidence["meets_threshold"] = verdict is Verdict.THRESHOLD_MET

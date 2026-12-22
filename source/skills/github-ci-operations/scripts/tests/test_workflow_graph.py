@@ -282,7 +282,8 @@ def test_a_file_without_triggers_is_not_a_workflow(inline: Derive) -> None:
 
 def test_anchors_share_values(inline: Derive) -> None:
     jobs = "  a: {runs-on: &os ubuntu, permissions: {}}\n  b: {runs-on: *os, needs: a}\n"
-    result = inline(jobs, record("a"), record("b", 20))
+    second = {**record("b", 20), "started_at": "2026-12-21T00:00:12Z"}
+    result = inline(jobs, record("a"), second)
     assert result.verdict == (0, "GRAPH_COMPLETE")
     assert result.at("jobs", 1, "runs_on") == "ubuntu"
 
@@ -385,6 +386,73 @@ def test_matrix_expansion_follows_include_and_exclude(inline: Derive) -> None:
     assert result.at("jobs", 0, "tasks", 3, "runs_on") == "windows"
 
 
+UNNAMED = "on: push\njobs: {a: {runs-on: x}}\n"
+
+
+@pytest.mark.parametrize(
+    ("folder", "observed", "expected"),
+    [
+        (".github/workflows", ".github/workflows/ci.yml", (0, "GRAPH_COMPLETE")),
+        (".github/workflows", ".github/workflows/other.yml", (2, "UNMATCHED_RUN")),
+        (".github/workflows", "Deploy", (2, "UNMATCHED_RUN")),
+        ("copy", "Deploy", (2, "UNMATCHED_RUN")),
+        ("copy", ".github/workflows/ci.yml", (1, "GRAPH_PARTIAL")),
+        ("copy", None, (1, "GRAPH_PARTIAL")),
+    ],
+)
+def test_an_unnamed_workflow_takes_the_name_of_its_path(
+    tmp_path: Path, folder: str, observed: str | None, expected: tuple[int, str]
+) -> None:
+    workflow, jobs = tmp_path / folder / "ci.yml", tmp_path / "jobs.json"
+    workflow.parent.mkdir(parents=True)
+    _ = workflow.write_text(UNNAMED)
+    page = {"total_count": 1, "jobs": [record("a", workflow_name=observed)]}
+    _ = jobs.write_text(json.dumps(page))
+    result = derive(workflow, jobs)
+    assert result.verdict == expected
+    if expected[1] == "GRAPH_PARTIAL":
+        assert result.at("unresolved", 0, "kind") == "RUN_IDENTITY"
+
+
+def test_a_named_workflow_needs_a_named_run(inline: Derive) -> None:
+    result = inline(ONE, record("a", workflow_name=None))
+    assert result.verdict == (1, "GRAPH_PARTIAL")
+    assert result.at("unresolved", 0, "kind") == "RUN_IDENTITY"
+
+
+def test_job_concurrency_leaves_the_order_open(inline: Derive) -> None:
+    later = {"started_at": "2026-12-21T00:00:40Z", "completed_at": "2026-12-21T00:00:50Z"}
+    records = (record("a"), {**record("b"), **later})
+    grouped = "  a: {runs-on: x, concurrency: g}\n  b: {runs-on: x, concurrency: {group: g}}\n"
+    result = inline(grouped, *records)
+    assert result.verdict == (1, "GRAPH_PARTIAL")
+    assert result.at("unresolved") == [
+        {"kind": "JOB_CONCURRENCY", "job": "a", "text": "g"},
+        {"kind": "JOB_CONCURRENCY", "job": "b", "text": '{"group": "g"}'},
+    ]
+    assert result.at("critical_path") is None
+    # The same times without a group are legal, because b can wait for a runner.
+    free = inline("  a: {runs-on: x}\n  b: {runs-on: x}\n", *records)
+    assert free.verdict == (0, "GRAPH_COMPLETE")
+    assert free.at("runs", 0, "longest_wait") == {"name": "b", "seconds": 40}
+
+
+@pytest.mark.parametrize(("start", "code"), [("09", 2), ("10", 0)])
+def test_a_job_that_starts_before_its_need_ends(inline: Derive, start: str, code: int) -> None:
+    second = {**record("b", 20), "started_at": f"2026-12-21T00:00:{start}Z"}
+    result = inline("  a: {runs-on: x}\n  b: {runs-on: x, needs: a}\n", record("a"), second)
+    assert result.code == code
+    if code:
+        assert result.at("reason") == "NEEDS_ORDER"
+        assert result.at("observed_names") == ["b"]
+
+
+def test_one_attempt_cannot_hold_a_task_twice(inline: Derive) -> None:
+    result = inline(ONE, record("a"), {**record("a", 20), "id": 5})
+    assert result.verdict == (2, "UNMATCHED_RUN")
+    assert result.at("reason") == "REPEATED_JOB"
+
+
 def test_a_missing_cell_is_unmeasured(inline: Derive) -> None:
     jobs = "  a: {runs-on: x, strategy: {matrix: {v: [1, 2]}}}\n"
     result = inline(jobs, record("a (1)"))
@@ -426,6 +494,10 @@ def test_a_repeated_capture_counts_once() -> None:
 PAGE: str = json.dumps({"total_count": 1, "jobs": [record("a")]})
 HALF: str = json.dumps({"total_count": 2, "jobs": [record("a")]})
 
+MIXED: str = json.dumps(
+    {"total_count": 2, "jobs": [record("a"), {**record("b"), "head_sha": "b" * 40}]}
+)
+
 
 @pytest.mark.parametrize(
     ("content", "reason"),
@@ -436,7 +508,11 @@ HALF: str = json.dumps({"total_count": 2, "jobs": [record("a")]})
         (b'{"total_count": 0, "jobs": []}', "NO_JOBS"),
         (b'{"jobs": [{"name": "a", "startedAt": "2026-12-21T00:00:00Z"}]}', "NOT_JOBS_RESPONSE"),
         (PAGE.replace("2026-12-21T00:00:00Z", "soon").encode(), "NOT_JOBS_RESPONSE"),
+        (PAGE.replace("00:00:00Z", "00:00:00").encode(), "NOT_JOBS_RESPONSE"),
         (HALF.encode(), "TRUNCATED"),
+        (PAGE.replace('"id"', '"name": "b", "id"').encode(), "DUPLICATE_KEY"),
+        (PAGE.replace('"total_count": 1', '"total_count": 0').encode(), "INCONSISTENT"),
+        (MIXED.encode(), "INCONSISTENT"),
     ],
 )
 def test_unusable_jobs_file(tmp_path: Path, content: bytes, reason: str) -> None:

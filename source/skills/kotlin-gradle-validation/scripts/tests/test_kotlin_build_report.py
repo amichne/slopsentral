@@ -176,6 +176,66 @@ def test_configured_json_directory_wins_for_the_same_build(tmp_path: Path, run: 
     assert (status, output["report"]) == (0, f"reports/json/{chosen.name}")
 
 
+def test_cut_task_section(tmp_path: Path, run: Run) -> None:
+    whole = fixture("2.2.20-first.txt").replace(
+        "  Non-incremental compilation will be performed: " + UNKNOWN,
+        "  Incremental compilation completed",
+    )
+    end = whole.rindex("Build attributes:\n")
+    report = add_report(tmp_path, whole[:end])
+    status, output = run(SCRIPT, tmp_path)
+    assert (status, output["verdict"]) == (2, "UNRECOGNIZED")
+    # With the blank line that Kotlin writes after a section, the same section is complete.
+    _ = report.write_text(whole[: whole.index("\n\n", end) + 2])
+    status, output = run(SCRIPT, tmp_path)
+    assert (status, output["verdict"]) == (1, "NON_INCREMENTAL")
+
+
+def test_repeated_evidence(tmp_path: Path, run: Run) -> None:
+    text = fixture("2.2.20-edit.txt")
+    record = json.loads(fixture("2.2.20-edit.json"))
+    record["buildOperationRecord"] *= 2
+    repeats = {
+        "a.txt": text + text[text.index("Task ':lib:compileKotlin'") :],
+        "key.json": '{"failureMessages": ["x"],' + fixture("2.2.20-edit.json").lstrip()[1:],
+        "record.json": json.dumps(record),
+    }
+    for name, content in repeats.items():
+        report = add_report(tmp_path, content, name)
+        status, output = run(SCRIPT, tmp_path, "--report", report)
+        assert (status, output["verdict"]) == (2, "UNRECOGNIZED")
+
+
+@pytest.mark.parametrize("file", ["gradle.properties", "local.properties"])
+@pytest.mark.parametrize(
+    "line", ["{} = kr", "{}: kr", "{} kr", " {}=\\\n   kr", "{}=k\\u0072", "{}=old\n{}=kr"]
+)
+def test_property_syntax(tmp_path: Path, run: Run, file: str, line: str) -> None:
+    key = "kotlin.build.report.file.output_dir"
+    _ = (tmp_path / file).write_text("# " + key + "=other\n" + line.replace("{}", key) + "\n")
+    _ = add_report(tmp_path, fixture("2.2.20-edit.txt"), "a-build-2026-12-21-00-00-00-0.txt")
+    status, output = run(SCRIPT, tmp_path)
+    assert (status, output["verdict"]) == (2, "INCOMPLETE")
+    assert output["errors"] == [{"kind": "missing-directory", "path": "kr"}]
+    newest = tmp_path / "kr/a-build-2026-12-22-00-00-00-0.txt"
+    newest.parent.mkdir()
+    _ = newest.write_text(fixture("2.2.20-first.txt"))
+    status, output = run(SCRIPT, tmp_path)
+    assert (status, output["verdict"]) == (1, "NON_INCREMENTAL")
+
+
+def test_linked_project(tmp_path: Path, run: Run) -> None:
+    root, other = tmp_path / "root", tmp_path / "other"
+    report = add_report(root, fixture("2.2.20-edit.txt"))
+    other.mkdir()
+    (root / "included").symlink_to(other)
+    status, output = run(SCRIPT, root)
+    assert (status, output["verdict"]) == (2, "INCOMPLETE")
+    assert output["errors"] == [{"kind": "unsearched-link", "path": "included"}]
+    status, output = run(SCRIPT, root, "--report", report)
+    assert (status, output["verdict"]) == (0, "INCREMENTAL")
+
+
 def test_published_command(tmp_path: Path, run_published: Run) -> None:
     root = tmp_path / "projet é; x"
     _ = add_report(root, fixture("2.2.20-edit.txt"))

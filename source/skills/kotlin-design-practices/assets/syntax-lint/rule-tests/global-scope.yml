@@ -1,5 +1,7 @@
 id: global-scope
 valid:
+  - 'val a = com.acme.coroutines.GlobalScope'
+  - 'import com.acme.GlobalScope as Everywhere'
   - 'val job = applicationScope.launch { work() }'
   - 'val job = GlobalScopeOwner.launch { work() }'
   - 'val level = Level.GlobalScope'
@@ -14,3 +16,11 @@ invalid:
   - 'val job = kotlinx.coroutines.GlobalScope.launch { work() }'
   - 'val job = with(GlobalScope) { launch { work() } }'
   - 'import kotlinx.coroutines.GlobalScope as Everywhere'
+  - 'val job = `GlobalScope`.launch { work() }'
+  - |
+    val job = kotlinx.coroutines
+      .GlobalScope.launch { work() }
+  - |
+    val job = kotlinx /* a */ . coroutines // b
+      . /* c */ GlobalScope
+  - 'import kotlinx . /* a.b */ coroutines.GlobalScope as Everywhere'

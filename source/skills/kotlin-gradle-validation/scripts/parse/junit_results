@@ -21,6 +21,13 @@ Without it, exit 1 means missing or rejected evidence. Exit 2 means invalid argu
 time, and lists it in `staleReports`. Every retry counts as one execution, so a test that
 failed and then passed is FAILED.
 
+A directory that cannot be read, or a link that could lead to reports, gives INCOMPLETE and is
+named in `errors`; `build_tree.py` states which links count. `.git`, `.gradle`, and
+`node_modules` are not searched.
+A narrower `--module` avoids obstacles elsewhere.
+
+A case that runners mark as disabled or not run counts as skipped.
+
 This does not establish that every intended test task ran, or that the Gradle command
 succeeded. Compare `suites` with the request and check the Gradle exit status.
 """
@@ -37,9 +44,16 @@ from pathlib import Path
 from typing import assert_never
 from xml.etree import ElementTree as ET
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_tree import ObstacleKind, search
+
 FAILURE_TAGS = ("failure", "rerunFailure", "flakyFailure")
 ERROR_TAGS = ("error", "rerunError", "flakyError")
+ROUTE = ("build", "test-results")
 RERUN_TAGS = ("rerunFailure", "flakyFailure", "rerunError", "flakyError")
+# CTest and GoogleTest state these outcomes without a child element.
+SKIPPED_STATUS = frozenset({"disabled", "notrun", "skipped", "ignored"})
+FAILED_STATUS = frozenset({"fail", "failed", "failure", "error"})
 
 
 class Verdict(StrEnum):
@@ -97,7 +111,7 @@ class ParsedReport:
 
 @dataclass(frozen=True, slots=True)
 class RejectedReport:
-    kind: ReportFailure
+    kind: ReportFailure | ObstacleKind
     path: str
 
 
@@ -109,12 +123,13 @@ class Request:
     require_pass: bool
 
 
-def find_junit_xml_files(request: Request) -> Iterator[tuple[Path, str]]:
-    for xml_file in sorted(request.root.rglob("build/test-results/**/TEST-*.xml")):
-        parts = xml_file.relative_to(request.root).parts
-        module = ":" + ":".join(parts[: parts.index("build")])
-        if request.module in (None, module):
-            yield xml_file, module
+def module_of(xml_file: Path, root: Path) -> str:
+    parts = xml_file.relative_to(root).parts
+    return ":" + ":".join(parts[: parts.index("build")])
+
+
+def status_in(case: ET.Element, statuses: frozenset[str]) -> bool:
+    return any(case.get(name, "").lower() in statuses for name in ("status", "result"))
 
 
 def count(cases: Iterable[ET.Element]) -> Counts:
@@ -122,13 +137,14 @@ def count(cases: Iterable[ET.Element]) -> Counts:
     tests = failures = errors = skipped = 0
     for case in cases:
         tests += 1 + sum(len(case.findall(tag)) for tag in RERUN_TAGS)
-        failures += (case.find("failure") is not None) + sum(
-            len(case.findall(tag)) for tag in FAILURE_TAGS[1:]
+        failed = case.find("failure") is not None or (
+            status_in(case, FAILED_STATUS) and case.find("error") is None
         )
+        failures += failed + sum(len(case.findall(tag)) for tag in FAILURE_TAGS[1:])
         errors += (case.find("error") is not None) + sum(
             len(case.findall(tag)) for tag in ERROR_TAGS[1:]
         )
-        skipped += case.find("skipped") is not None
+        skipped += case.find("skipped") is not None or status_in(case, SKIPPED_STATUS)
     return Counts(tests, failures, errors, skipped)
 
 
@@ -139,11 +155,21 @@ def contradicts(element: ET.Element) -> bool:
         "tests": counted.tests,
         "failures": counted.failures,
         "errors": counted.errors,
-        "skipped": counted.skipped,
+        # CTest and GoogleTest declare disabled tests apart from the skipped ones.
+        "skipped": counted.skipped - int(element.get("disabled", "0")),
     }
+    if "skipped" not in element.attrib:
+        del declared["skipped"]
     if counted.failures + counted.errors + counted.skipped > counted.tests:
         return True
     return any(int(element.get(name, value)) != value for name, value in declared.items())
+
+
+def misplaced(root: ET.Element, suites: list[ET.Element]) -> bool:
+    """Find a test case or a failure in a place that no total or summary covers."""
+    return sum(len(suite.findall("testcase")) for suite in suites) != sum(
+        1 for _ in root.iter("testcase")
+    ) or any(suite.find(tag) is not None for suite in suites for tag in ("failure", "error"))
 
 
 def instant(text: str) -> datetime | None:
@@ -172,6 +198,8 @@ def read_failures(suite: ET.Element, module: str) -> Iterator[Failure]:
     for case in suite.findall("testcase"):
         found = (case.find(tag) for tag in (*FAILURE_TAGS, *ERROR_TAGS))
         failure = next((element for element in found if element is not None), None)
+        if failure is None and status_in(case, FAILED_STATUS):
+            failure = ET.Element("failure")
         if failure is not None:
             trace = "".join(failure.itertext()).strip().splitlines()
             yield Failure(
@@ -193,15 +221,16 @@ def parse_junit_xml(xml_path: Path, module: str, path: str) -> ParsedReport | Re
         return RejectedReport(ReportFailure.UNREADABLE, path)
     if root.tag not in ("testsuite", "testsuites"):
         return RejectedReport(ReportFailure.UNSUPPORTED, path)
-    suites = list(root.iter("testsuite"))
+    suites = [root, *(suite for suite in root.iter("testsuite") if suite is not root)]
     try:
-        if any(contradicts(element) for element in {root, *suites}):
+        if misplaced(root, suites) or any(contradicts(suite) for suite in suites):
             return RejectedReport(ReportFailure.INVALID_DATA, path)
         # A container suite without its own test cases only repeats the totals of its children.
         results = [
             suite
             for suite in suites
-            if suite.find("testcase") is not None or suite.find("testsuite") is None
+            if suite.find("testcase") is not None
+            or (suite.tag == "testsuite" and suite.find("testsuite") is None)
         ]
         return ParsedReport(
             path,
@@ -273,7 +302,7 @@ def judge_tests(counts: Counts) -> Verdict:
     return Verdict.ALL_SKIPPED if counts.skipped == counts.tests else Verdict.PASSED
 
 
-def judge_issue(kind: ReportFailure) -> Verdict:
+def judge_issue(kind: ReportFailure | ObstacleKind) -> Verdict:
     match kind:
         case ReportFailure.MISSING:
             return Verdict.NO_REPORTS
@@ -284,6 +313,9 @@ def judge_issue(kind: ReportFailure) -> Verdict:
             | ReportFailure.MALFORMED
             | ReportFailure.UNSUPPORTED
             | ReportFailure.INVALID_DATA
+            | ObstacleKind.UNREADABLE
+            | ObstacleKind.LINKED
+            | ObstacleKind.MISSING
         ):
             return Verdict.INCOMPLETE
         case _:
@@ -323,8 +355,18 @@ def examine(request: Request) -> tuple[Verdict, dict[str, object]]:
     if not request.root.is_dir():
         issues.append(RejectedReport(ReportFailure.UNREADABLE, "."))
     else:
-        files.extend(find_junit_xml_files(request))
-        if not files:
+        found = search(request.root, request.module, ROUTE)
+        files.extend(
+            (path, module)
+            for path in found.files
+            if path.match("TEST-*.xml")
+            and (module := module_of(path, request.root)) == (request.module or module)
+        )
+        issues.extend(
+            RejectedReport(obstacle.kind, obstacle.path.relative_to(request.root).as_posix())
+            for obstacle in found.obstacles
+        )
+        if not files and not issues:
             issues.append(RejectedReport(ReportFailure.MISSING, "."))
     reports: list[ParsedReport] = []
     stale: list[RejectedReport] = []

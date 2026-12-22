@@ -27,6 +27,7 @@ FAST = [90, 91, 92, 93, 94, 95]
 IMPROVED = (0, "IMPROVEMENT_DEMONSTRATED", None)
 REGRESSED = (1, "REGRESSION_DEMONSTRATED", None)
 FAILED: dict[str, object] = {"outcome": "failed"}
+CANCELLED: dict[str, object] = {"outcome": "cancelled"}
 
 
 def load_main() -> Callable[[Sequence[str]], int]:
@@ -280,8 +281,7 @@ def test_zero_baseline_has_no_percent_change(command: Command) -> None:
 
 
 def test_candidate_that_fails_more_is_no_improvement(command: Command) -> None:
-    cancelled = {"outcome": "cancelled"}
-    result = command.compare([*runs(SLOW), cancelled], [*runs(FAST), FAILED, FAILED, cancelled])
+    result = command.compare([*runs(SLOW), CANCELLED], [*runs(FAST), FAILED, FAILED, CANCELLED])
     assert result.verdict == (1, "INCONCLUSIVE", "CANDIDATE_FAILS_MORE_OFTEN")
     assert result.at("baseline", "failure_rate") == 0
     assert result.at("candidate", "failure_rate") == 0.25
@@ -292,6 +292,57 @@ def test_candidate_that_fails_more_is_no_improvement(command: Command) -> None:
     assert equal.verdict == IMPROVED
     slower = command.compare(runs(FAST), [*runs(SLOW), FAILED])
     assert slower.verdict == REGRESSED
+
+
+def test_faster_cohort_that_is_cancelled_more_proves_nothing(command: Command) -> None:
+    # A timeout removes slow runs, so the surviving runs of either cohort look faster.
+    candidate = (1, "INCONCLUSIVE", "CANDIDATE_CANCELLED_MORE_OFTEN")
+    baseline = (1, "INCONCLUSIVE", "BASELINE_CANCELLED_MORE_OFTEN")
+    result = command.compare([*runs(SLOW), CANCELLED], [*runs(FAST), CANCELLED, CANCELLED])
+    assert result.verdict == candidate
+    assert result.at("baseline", "cancellation_rate") == 1 / 7
+    assert result.at("candidate", "cancellation_rate") == 0.25
+    assert command.compare([*runs(FAST), CANCELLED], runs(SLOW)).verdict == baseline
+    throughput = command.compare([*runs(SLOW), CANCELLED], runs(FAST), direction="higher")
+    assert throughput.verdict == baseline
+
+
+def test_equal_or_opposite_cancellation_keeps_the_verdict(command: Command) -> None:
+    assert command.compare([*runs(SLOW), CANCELLED], [*runs(FAST), CANCELLED]).verdict == IMPROVED
+    assert command.compare([*runs(SLOW), CANCELLED], runs(FAST)).verdict == IMPROVED
+    assert command.compare(runs(FAST), [*runs(SLOW), CANCELLED]).verdict == REGRESSED
+    # The denominator is every attempt. Without the failed run, both rates would be 1/7.
+    diluted = command.compare([*runs(SLOW), FAILED, CANCELLED], [*runs(FAST), CANCELLED])
+    assert diluted.verdict == (1, "INCONCLUSIVE", "CANDIDATE_CANCELLED_MORE_OFTEN")
+
+
+def test_failure_reason_precedes_cancellation(command: Command) -> None:
+    result = command.compare(runs(SLOW), [*runs(FAST), FAILED, CANCELLED])
+    assert result.verdict == (1, "INCONCLUSIVE", "CANDIDATE_FAILS_MORE_OFTEN")
+
+
+@pytest.mark.parametrize(
+    ("lost_before", "lost_after", "verdict"),
+    [
+        ((), (6,), (1, "INCONCLUSIVE", "CANDIDATE_CANCELLED_MORE_OFTEN")),
+        ((6,), (), IMPROVED),
+        ((6,), (7,), IMPROVED),
+    ],
+)
+def test_cancelled_run_removes_its_pair(
+    command: Command, lost_before: tuple[int, ...], lost_after: tuple[int, ...], verdict: object
+) -> None:
+    before, after = pairs([*SLOW, 1, 1]), pairs([*FAST, 1, 1])
+    for index in lost_before:
+        before[index] = CANCELLED | {"pair": f"p{index}"}
+    for index in lost_after:
+        after[index] = CANCELLED | {"pair": f"p{index}"}
+    kept = [index for index in range(8) if index < 6 or index in lost_before + lost_after]
+    result = command.compare(
+        [before[index] for index in kept], [after[index] for index in kept], design="paired"
+    )
+    assert result.verdict == verdict
+    assert result.at("effect", "paired_deltas", "compared") == 6
 
 
 def test_failed_run_removes_its_pair(command: Command) -> None:

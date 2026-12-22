@@ -103,8 +103,9 @@ The script prints one JSON object. Its `type` names the outcome:
 | `CLEAN` | 0 | No rule matched the scanned lines | Judge the design rules that syntax cannot show |
 | `FINDINGS` | 1 | A rule matched, or a suppression does not hold | Fix each line in `findings` |
 | `UNPARSED_SOURCE` | 2 | The parser did not read a whole file | Compile the file, then review it by hand if it is valid Kotlin |
-| `NO_KOTLIN_FILES` | 2 | The selection has no `.kt` or `.kts` file | Correct the selection, or report that the lint does not apply |
-| `MISSING_INPUT`, `UNREADABLE_SOURCE`, `INVALID_ARGUMENTS` | 2 | An input cannot be used | Correct the input that `detail` names |
+| `NO_KOTLIN_FILES` | 2 | An input in `paths` holds no `.kt` or `.kts` file. When `paths` is empty, no Kotlin file changed | Correct the selection, or report that the lint does not apply |
+| `UNREADABLE_SOURCE` | 2 | Some source was not read: a permission, an encoding, a lone carriage return, or a link that leaves the selected paths | Correct what `detail` names. For a link, select its target too |
+| `MISSING_INPUT`, `INVALID_ARGUMENTS` | 2 | An argument cannot be used | Correct the argument that `detail` names |
 | `INVALID_RULES` | 2 | A rule file is absent or wrong | Correct the rule that `detail` names |
 | `GIT_FAILED` | 2 | Git gave no usable answer | Correct the revision or fetch its history |
 

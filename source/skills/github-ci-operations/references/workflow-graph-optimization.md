@@ -18,15 +18,18 @@ uv run --locked --script "<path-to-skill>/scripts/workflow_graph.py" \
 | --- | --- | --- | --- |
 | `GRAPH_COMPLETE` | 0 | The file settles the graph, and each task has a duration. | Read `critical_path`. Give `model` to the checker. |
 | `GRAPH_UNMEASURED` | 1 | A task or the full workflow has no usable sample. | Save another run that succeeded. Read `unmeasured` and `runs`. |
-| `GRAPH_PARTIAL` | 1 | The file leaves a fact to GitHub, such as a `fromJSON` matrix or a called workflow. | Settle each entry in `unresolved`. |
+| `GRAPH_PARTIAL` | 1 | The file leaves a fact to GitHub, such as a `fromJSON` matrix, a job `concurrency` group, or a run whose workflow name cannot be confirmed. | Settle each entry in `unresolved`. |
 | `INVALID_WORKFLOW` | 1 | The file has a duplicate key, a cycle, an unknown need, or another named fault. | Correct the workflow. |
-| `UNMATCHED_RUN` | 2 | The run has jobs that this file does not declare. | Save a run of this version of the file. |
-| `UNUSABLE_INPUT` | 2 | An input is missing, incomplete, or not a jobs response. | Save the input again. |
+| `UNMATCHED_RUN` | 2 | The run contradicts this file: another workflow name, other jobs, or a job that started before its need ended. | Save a run of this version of the file. |
+| `UNUSABLE_INPUT` | 2 | An input is missing, incomplete, contradictory, or not a jobs response. | Save the input again. |
 
 One model task is one execution, so each matrix cell is a task.
 A duration is the median of the jobs that succeeded. A job without a sample stays unmeasured.
 `critical_path` gives the path, its duration, and the slack of each task.
 It assumes that every job runs and that no job waits for a runner.
+`runs[].longest_wait` names the job that started latest after its last need ended.
+The command gives no verdict on that wait, because the records do not separate a busy runner from a hidden order.
+Compare it with the queue time that you expect. If it is much longer, look for an order that `needs` does not show.
 
 If `model_gaps` is empty, the checker accepts `model` as it is.
 Otherwise, add by hand only the facts that `model_gaps` lists, then copy `baseline` to `candidate`.
@@ -36,6 +39,7 @@ The checker rejects the model until you fill every gap.
 These judgments stay with you:
 
 - whether the runs are comparable, and whether `runs[].head_sha` used this version of the file;
+- whether a run in a `RUN_IDENTITY` entry belongs to this workflow;
 - whether each `needs` edge is causal;
 - which proof each output ID stands for, because the command names only job checks and uploads;
 - the `executionClass` of a task that the command marks `other`;

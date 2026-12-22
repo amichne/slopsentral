@@ -2,9 +2,10 @@
 
 `merged` files have `mergeReruns = true`; `separate` files have the default `false`. `CT` has
 a constant failure and a disabled test; `Flaky` passes on its second run. Host names were
-replaced and stack frames removed. `tools/tests/junit-results.test.mjs` covers the parse contract.
+replaced and stack frames removed. `ctest` is from CTest 3.28.3. `tools/tests/junit-results.test.mjs` covers the parse contract.
 """
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -119,6 +120,76 @@ def test_since_excludes_undated_and_older_reports(tmp_path: Path, run: Run) -> N
     )
     assert (status, output["verdict"], output["total"]) == (0, "PASSED", 1)
     assert output["staleReports"] == ["app/build/test-results/test/TEST-1.xml"]
+
+
+def test_failure_outside_every_suite(tmp_path: Path, run: Run) -> None:
+    loose = f'<testsuites>{PASSED}<testcase name="b"><failure/></testcase></testsuites>'
+    status, output = run(SCRIPT, project(tmp_path, loose), "--require-pass")
+    assert (status, output["verdict"], output["failed"]) == (1, "FAILED", 1)
+
+
+@pytest.mark.parametrize(
+    "report",
+    [
+        f'<testsuites>{PASSED}<group><testcase name="b"><failure/></testcase></group></testsuites>',
+        f'<testsuites>{PASSED}<testsuite name="B"><error message="setup"/></testsuite></testsuites>',
+    ],
+)
+def test_evidence_that_no_summary_covers(tmp_path: Path, run: Run, report: str) -> None:
+    status, output = run(SCRIPT, project(tmp_path, report))
+    assert (status, output["verdict"]) == (1, "INCOMPLETE")
+
+
+@pytest.mark.parametrize(
+    ("case", "verdict"),
+    [
+        ('<testcase name="a" status="run"/>', "PASSED"),
+        ('<testcase name="a" status="disabled"/>', "ALL_SKIPPED"),
+        ('<testcase name="a" status="notrun" result="suppressed"/>', "ALL_SKIPPED"),
+        ('<testcase name="a" status="fail"/>', "FAILED"),
+    ],
+)
+def test_status_attribute(tmp_path: Path, run: Run, case: str, verdict: str) -> None:
+    _, output = run(SCRIPT, project(tmp_path, f'<testsuite tests="1">{case}</testsuite>'))
+    assert output["verdict"] == verdict
+
+
+def test_real_ctest_report(tmp_path: Path, run: Run) -> None:
+    report = (FIXTURES / "ctest.xml").read_text(encoding="utf-8")
+    _, output = run(SCRIPT, project(tmp_path, report))
+    assert (output["verdict"], output["passed"], output["failed"], output["skipped"]) == (
+        "FAILED",
+        1,
+        1,
+        3,
+    )
+
+
+def test_unsearched_directories(tmp_path: Path, run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = project(tmp_path / "root", PASSED)
+    hidden = root / "core/build/test-results"
+    hidden.mkdir(parents=True)
+    scan = os.scandir
+
+    def guarded(path: Path) -> Any:  # noqa: ANN401 -- os.scandir has no public iterator type
+        if Path(path) == hidden:
+            raise PermissionError
+        return scan(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "scandir", guarded)
+        status, output = run(SCRIPT, root, "--require-pass")
+        assert (status, output["verdict"]) == (1, "INCOMPLETE")
+        assert output["errors"] == [
+            {"kind": "unreadable-directory", "path": "core/build/test-results"}
+        ]
+        status, output = run(SCRIPT, root, "--require-pass", "--module", ":app")
+        assert (status, output["verdict"]) == (0, "PASSED")
+    (tmp_path / "elsewhere").mkdir()
+    (root / "linked").symlink_to(tmp_path / "elsewhere")
+    status, output = run(SCRIPT, root, "--require-pass")
+    assert (status, output["verdict"]) == (1, "INCOMPLETE")
+    assert output["errors"] == [{"kind": "unsearched-link", "path": "linked"}]
 
 
 def test_published_command(tmp_path: Path, run_published: Run) -> None:

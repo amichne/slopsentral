@@ -2,14 +2,18 @@
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 SKILL = Path(__file__).resolve().parents[2]
 SCRIPT = SKILL / "scripts/kotlin_syntax_lint.py"
@@ -127,6 +131,7 @@ def test_directory_without_kotlin_is_not_clean(tmp_path: Path, capsys: Capture) 
     for argument in (tmp_path, java):
         code, evidence = run(capsys, argument)
         assert (code, evidence["type"]) == (2, "NO_KOTLIN_FILES")
+        assert evidence["paths"] == [argument.as_posix()]
     _ = write(tmp_path / "nested/A.kt", "class A\n")
     assert run(capsys, tmp_path)[0] == 0
 
@@ -312,6 +317,22 @@ def test_rename_and_deletion_add_no_line(repository: Path, capsys: Capture) -> N
     assert rows(run(capsys, "--changed-since", "HEAD", repository)[1], "findings", "line") == [(9,)]
 
 
+def test_rename_limit_does_not_turn_old_lines_into_new_ones(
+    repository: Path, capsys: Capture
+) -> None:
+    git(repository, "config", "diff.renameLimit", "1")
+    names = ("One", "Two", "Three")
+    texts = {name: f"val {name} = b!!\nval c = 1\nval d = 2\nval e = 3\n" for name in names}
+    for name, text in texts.items():
+        _ = write(repository / f"src/{name}.kt", text)
+    commit(repository)
+    for name, text in texts.items():
+        git(repository, "mv", f"src/{name}.kt", f"src/{name}Moved.kt")
+        _ = write(repository / f"src/{name}Moved.kt", text + "val f = 4\n")
+    _, evidence = run(capsys, "--changed-since", "HEAD", repository)
+    assert (evidence["type"], evidence["files"]) == ("CLEAN", 3)
+
+
 def test_user_git_configuration_does_not_hide_a_line(repository: Path, capsys: Capture) -> None:
     for name, value in (
         ("diff.external", "true"),
@@ -375,3 +396,145 @@ def test_hook_environment_does_not_redirect_git(
     monkeypatch.setenv("GIT_DIR", ".git")
     monkeypatch.setenv("GIT_INDEX_FILE", ".git/index")
     assert run(capsys, repository / "src")[1]["type"] == "FINDINGS"
+
+
+def test_every_named_input_must_hold_kotlin(repository: Path, capsys: Capture) -> None:
+    source, java = repository / "src/Old.kt", write(repository / "B.java", "class B {}\n")
+    empty = repository / "empty"
+    empty.mkdir()
+    for options in ((), ("--changed-since", "HEAD")):
+        code, evidence = run(capsys, *options, source, empty, java)
+        assert (code, evidence["type"]) == (2, "NO_KOTLIN_FILES")
+        assert evidence["paths"] == [empty.as_posix(), java.as_posix()]
+
+
+def test_unchanged_kotlin_input_does_not_hide_a_changed_one(
+    repository: Path, capsys: Capture
+) -> None:
+    _ = write(repository / "other/New.kt", "val a = b!!\n")
+    arguments = ("--changed-since", "HEAD", repository / "src", repository / "other")
+    assert run(capsys, *arguments)[1]["counts"] == {"not-null-assert": 1}
+
+
+UNREAD = "warning: could not open directory 'noread/': Permission denied\n"
+
+
+@pytest.mark.parametrize("command", ["ls-files", "diff"])
+@pytest.mark.parametrize("options", [(), ("--changed-since", "HEAD")])
+def test_git_warning_means_that_source_was_not_read(
+    repository: Path,
+    capsys: Capture,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+    options: tuple[str, ...],
+) -> None:
+    """Git 2 warns about an unreadable directory, omits its files, and exits 0."""
+    real: Callable[..., subprocess.CompletedProcess[bytes]] = subprocess.run
+
+    def warn(arguments: list[str], **settings: object) -> subprocess.CompletedProcess[bytes]:
+        result = real(arguments, **settings)
+        return subprocess.CompletedProcess(
+            arguments, 0, result.stdout, UNREAD.encode() if command in arguments else b""
+        )
+
+    _ = write(repository / "src/Old.kt", "val a = 1\n")
+    assert run(capsys, *options, repository)[0] == 0
+    monkeypatch.setattr(subprocess, "run", warn)
+    code, evidence = run(capsys, *options, repository)
+    if command == "diff" and not options:
+        assert code == 0
+        return
+    assert (code, evidence["type"]) == (2, "UNREADABLE_SOURCE")
+    assert "noread" in str(evidence["detail"])
+
+
+def test_line_ending_conversion_is_not_an_unread_file(repository: Path, capsys: Capture) -> None:
+    git(repository, "config", "core.autocrlf", "true")
+    git(repository, "config", "core.safecrlf", "warn")
+    _ = write(repository / "src/Old.kt", "val a = b!!\nval c = 2\n")
+    assert run(capsys, "--changed-since", "HEAD", repository)[1]["type"] == "CLEAN"
+
+
+@pytest.mark.parametrize("options", [(), ("--changed-since", "HEAD")])
+def test_link_out_of_the_scanned_tree(
+    tmp_path: Path, repository: Path, capsys: Capture, options: tuple[str, ...]
+) -> None:
+    outside = tmp_path / "outside"
+    _ = write(outside / "deep/notes.txt", "no Kotlin\n")
+    _ = write(repository / "src/Old.kt", "val a = 1\n")
+    (repository / "linked").symlink_to(outside, target_is_directory=True)
+    (repository / "inside").symlink_to(repository / "src", target_is_directory=True)
+    (repository / "Broken.kt").symlink_to(tmp_path / "absent.kt")
+    code, evidence = run(capsys, *options, repository)
+    assert (code, evidence["type"], evidence["files"]) == (0, "CLEAN", 1)
+    source = write(outside / "deep/B.kt", "val a = b!!\n")
+    code, evidence = run(capsys, *options, repository)
+    assert (code, evidence["type"]) == (2, "UNREADABLE_SOURCE")
+    assert "linked" in str(evidence["detail"])
+    (repository / "linked").unlink()
+    (repository / "Linked.kt").symlink_to(source)
+    assert run(capsys, *options, repository)[1]["type"] == "UNREADABLE_SOURCE"
+
+
+def test_link_outside_git_and_named_target(tmp_path: Path, capsys: Capture) -> None:
+    shared, tree = tmp_path / "shared", tmp_path / "tree"
+    _ = write(shared / "B.kt", "val a = b!!\n")
+    _ = write(tree / "A.kt", "val a = 1\n")
+    (tree / "link").symlink_to(shared, target_is_directory=True)
+    assert run(capsys, tree)[1]["type"] == "UNREADABLE_SOURCE"
+    for arguments in ((tree, shared), (tree / "link",)):
+        assert run(capsys, *arguments)[1]["counts"] == {"not-null-assert": 1}
+
+
+def test_unchanged_link_does_not_block_a_change(
+    tmp_path: Path, repository: Path, capsys: Capture
+) -> None:
+    _ = write(tmp_path / "outside/B.kt", "val a = b!!\n")
+    (repository / "linked").symlink_to(tmp_path / "outside", target_is_directory=True)
+    commit(repository)
+    _ = write(repository / "src/New.kt", "val a = 1\n")
+    assert run(capsys, "--changed-since", "HEAD", repository)[1]["type"] == "CLEAN"
+
+
+def test_unreadable_tracked_file_is_named(
+    repository: Path, capsys: Capture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = Path.stat
+
+    def refuse(path: Path, *, follow_symlinks: bool = True) -> os.stat_result:
+        if path.name == "Old.kt":
+            raise PermissionError(13, "Permission denied", str(path))
+        return real(path, follow_symlinks=follow_symlinks)
+
+    _ = write(repository / "src/New.kt", "val a = 1\n")
+    (repository / "src/Old.kt").unlink()
+    assert run(capsys, "--changed-since", "HEAD", repository)[1]["type"] == "CLEAN"
+    monkeypatch.setattr(Path, "stat", refuse)
+    # Git reports an inaccessible tracked file as deleted, without a warning.
+    for options in ((), ("--changed-since", "HEAD")):
+        code, evidence = run(capsys, *options, repository)
+        assert (code, evidence["type"]) == (2, "UNREADABLE_SOURCE")
+
+
+def test_untracked_nested_repository_is_a_change(repository: Path, capsys: Capture) -> None:
+    nested = repository / "nested"
+    nested.mkdir()
+    git(nested, "init", "--quiet")
+    _ = write(nested / "Inner.kt", "val a = b as C\n")
+    _, evidence = run(capsys, "--changed-since", "HEAD", repository)
+    assert evidence["counts"] == {"unchecked-as": 1}
+
+
+@pytest.mark.parametrize("text", ["val a = 1 // c\rval b = c!!\n", "val a = 1\r\r\nval b = 1\r\n"])
+def test_lone_carriage_return_is_refused(tmp_path: Path, capsys: Capture, text: str) -> None:
+    source = tmp_path / "A.kt"
+    _ = source.write_bytes(text.encode())
+    code, evidence = run(capsys, source)
+    assert (code, evidence["type"]) == (2, "UNREADABLE_SOURCE")
+    assert "line 1" in str(evidence["detail"])
+
+
+def test_qualified_name_is_reported_at_its_own_line(tmp_path: Path, capsys: Capture) -> None:
+    text = "val a = kotlinx.coroutines\n  // why\n  .GlobalScope\n"
+    _, evidence = run(capsys, write(tmp_path / "A.kt", text))
+    assert rows(evidence, "findings", "rule", "line") == [("global-scope", 3)]
