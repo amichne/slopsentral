@@ -436,10 +436,18 @@ SCHEMA_SLOTS_3_1 = (
     *slots(Shape.LIST, Kind.SCHEMA, "prefixItems"),
     *slots(Shape.ONE, Kind.SCHEMA, "if", "then", "else", "contains", "propertyNames"),
     *slots(Shape.ONE, Kind.SCHEMA, "unevaluatedItems", "unevaluatedProperties", "contentSchema"),
-    *slots(Shape.MAP, Kind.SCHEMA, "patternProperties", "dependentSchemas", "$defs"),
+    *slots(Shape.MAP, Kind.SCHEMA, "patternProperties", "dependentSchemas"),
+    # The 2020-12 meta-schema still gives `definitions` the meaning of `$defs`.
+    *slots(Shape.MAP, Kind.SCHEMA, "$defs", "definitions"),
 )
 PREDICATES = frozenset({"not", "if", "contains"})
+CHOICES = frozenset({"oneOf", "anyOf"})
 BRANCHES = PREDICATES | {"allOf", "then", "else", "dependentSchemas"}
+IN_PLACE = (BRANCHES | CHOICES) - {"contains"}
+"""Keywords whose subschemas apply to the same value, so that a cycle of them never ends."""
+REFERENCEABLE = frozenset(Kind) - {
+    *(Kind.ROOT, Kind.COMPONENTS, Kind.OPERATION, Kind.MEDIA_TYPE, Kind.ENCODING),
+}
 EXTRAS = ("additionalProperties", "unevaluatedProperties")
 TYPES = frozenset({"string", "number", "integer", "boolean", "object", "array", "null"})
 
@@ -451,6 +459,8 @@ class Site:
     node: Fields
     via: str
     """The keyword or map that holds this object."""
+    holder: Pointer
+    """The object that has this keyword or map."""
     predicate: bool
     """True inside `not`, `if`, or `contains`, which test a value and do not describe it."""
 
@@ -502,13 +512,12 @@ class Indexer:
     waiting: list[tuple[Site, str]] = field(default_factory=list)
 
     def index(self, version: str) -> Contract:
-        self.pending.append(Site(ROOT, Kind.ROOT, self.root, "", predicate=False))
+        self.pending.append(Site(ROOT, Kind.ROOT, self.root, "", ROOT, predicate=False))
         self.walk()
-        # Each known position has its kind before a reference may add an unknown one.
-        while self.waiting:
-            self.local_reference(*self.waiting.pop())
-            self.walk()
-        self.find_circular_aliases()
+        # Only the walk assigns a kind, so a target must be an object that it found.
+        for site, text in self.waiting:
+            self.local_reference(site, text)
+        self.drop_circular_references()
         if self.problems:
             raise RejectedError(
                 Outcome.MALFORMED_INPUT, *sorted(self.problems, key=lambda item: item.line or 0)
@@ -574,15 +583,16 @@ class Indexer:
         if slot.kind is Kind.SCHEMA and (is_true(value) or is_false(value)):
             if self.profile is Profile.V3_0 and slot.key != "additionalProperties":
                 self.problem(pointer, "is a boolean schema, which OpenAPI 3.0 lacks", value.line)
-            if slot.key in EXTRAS or is_false(value):
+            if self.profile is Profile.V3_0:
                 return
-            # A `true` schema is the empty schema.
-            value = Fields({}, value.line)
+            # JSON Schema defines `true` as the empty schema and `false` as its negation.
+            empty = Fields({}, value.line)
+            value = empty if is_true(value) else Fields({"not": empty}, value.line)
         if not isinstance(value, Fields):
             self.problem(pointer, "must be a mapping", value.line)
             return
         predicate = slot.kind is Kind.SCHEMA and (parent.predicate or slot.key in PREDICATES)
-        self.pending.append(Site(pointer, slot.kind, value, slot.key, predicate))
+        self.pending.append(Site(pointer, slot.kind, value, slot.key, parent.pointer, predicate))
 
     def problem(self, pointer: Pointer, detail: str, line: int) -> None:
         self.problems.append(Problem(f"{pointer} {detail}", line))
@@ -629,6 +639,9 @@ class Indexer:
         text = string(node)
         if text is None:
             self.problem(child(site.pointer, "$ref"), "must be a string", node.line)
+        elif site.kind not in REFERENCEABLE:
+            self.miss(UnresolvedReason.UNSUPPORTED_FORM, site, text)
+            return False
         elif not text.startswith("#"):
             self.miss(UnresolvedReason.REMOTE_DOCUMENT, site, text)
         elif text != "#" and not text.startswith("#/"):
@@ -640,31 +653,49 @@ class Indexer:
 
     def local_reference(self, site: Site, text: str) -> None:
         pointer, target = locate(self.root, text)
+        known = self.sites.get(pointer)
         if target is None:
             self.miss(UnresolvedReason.MISSING_TARGET, site, text)
-            return
-        known = self.sites.get(pointer)
-        if not isinstance(target, Fields) or (known and known.kind is not site.kind):
+        elif known is None or known.kind is not site.kind:
             self.miss(UnresolvedReason.WRONG_KIND, site, text)
-            return
-        self.references[site.pointer] = pointer
-        if known is None:
-            via = tokens_of(pointer)[-2:-1]
-            self.pending.append(
-                Site(pointer, site.kind, target, via[0] if via else "", predicate=False)
-            )
+        else:
+            self.references[site.pointer] = pointer
 
-    def find_circular_aliases(self) -> None:
-        for start in tuple(self.references):
-            seen: set[Pointer] = set()
-            current: Pointer | None = start
-            while current is not None and current not in seen:
-                seen.add(current)
-                alone = len(self.sites[current].node.entries) == 1
-                current = self.references.get(current) if alone else None
-            if current == start:
-                site = self.sites[start]
-                self.miss(UnresolvedReason.CIRCULAR_ALIAS, site, self.references.pop(start))
+    def drop_circular_references(self) -> None:
+        """Remove each reference in a cycle that reads no nested value, so later walks end."""
+        following: defaultdict[Pointer, set[Pointer]] = defaultdict(set)
+        leading: defaultdict[Pointer, set[Pointer]] = defaultdict(set)
+        nested = (
+            (site.holder, pointer)
+            for pointer, site in self.sites.items()
+            if site.kind is Kind.SCHEMA and site.via in IN_PLACE
+        )
+        for source, target in (*self.references.items(), *nested):
+            following[source].add(target)
+            leading[target].add(source)
+        ending = acyclic(following, leading) | acyclic(leading, following)
+        for source, target in tuple(self.references.items()):
+            if source not in ending and target not in ending:
+                self.miss(
+                    UnresolvedReason.CIRCULAR_ALIAS, self.sites[source], self.references.pop(source)
+                )
+
+
+def acyclic(
+    following: Mapping[Pointer, set[Pointer]], leading: Mapping[Pointer, set[Pointer]]
+) -> set[Pointer]:
+    """Find each position from which every path ends."""
+    left = {pointer: len(targets) for pointer, targets in following.items()}
+    ended: set[Pointer] = set()
+    stack = [pointer for pointer in leading if pointer not in left]
+    while stack:
+        pointer = stack.pop()
+        ended.add(pointer)
+        for source in leading.get(pointer, ()):
+            left[source] -= 1
+            if not left[source]:
+                stack.append(source)
+    return ended
 
 
 def locate(root: Fields, reference: str) -> tuple[Pointer, Node | None]:
@@ -746,7 +777,7 @@ ANNOTATIONS = frozenset(
     {
         *("title", "description", "default", "example", "examples", "deprecated"),
         *("readOnly", "writeOnly", "externalDocs", "xml", "nullable", "$comment"),
-        *("$schema", "$anchor", "$defs"),
+        *("$schema", "$anchor", "$defs", "definitions"),
     }
 )
 STRING_KEYS = {
@@ -784,6 +815,7 @@ class SchemaRules:
     visited: set[tuple[Pointer, frozenset[Settled]]] = field(default_factory=set)
     grouped: set[Pointer] = field(default_factory=set)
     pending: list[tuple[Pointer, frozenset[Settled]]] = field(default_factory=list)
+    answers: dict[tuple[Pointer, Callable[[Site], bool]], bool] = field(default_factory=dict)
 
     # Composition
 
@@ -839,22 +871,22 @@ class SchemaRules:
         self.groups[pointer] = found
         return found
 
-    def holds(
-        self,
-        pointer: Pointer,
-        test: Callable[[Site], bool],
-        seen: frozenset[Pointer] = frozenset(),
-    ) -> bool:
+    def holds(self, pointer: Pointer, test: Callable[[Site], bool]) -> bool:
         """Test one member, or all alternatives. An unresolved part gets no finding."""
-        if pointer in seen:
-            return False
+        known = self.answers.get((pointer, test))
+        if known is not None:
+            return known
         group = self.group(pointer)
-        if not group.complete or any(test(site) for site in group.members):
-            return True
-        return any(
-            all(self.holds(branch, test, seen | {pointer}) for branch in branches)
-            for branches in group.alternatives("oneOf", "anyOf")
+        answer = (
+            not group.complete
+            or any(test(site) for site in group.members)
+            or any(
+                all(self.holds(branch, test) for branch in branches)
+                for branches in group.alternatives("oneOf", "anyOf")
+            )
         )
+        self.answers[pointer, test] = answer
+        return answer
 
     def accepts_anything(self, pointer: Pointer) -> bool:
         group = self.group(pointer)
@@ -1146,6 +1178,15 @@ def says_object(site: Site) -> bool:
 
 
 @dataclass(frozen=True, slots=True)
+class Tag:
+    """What the schemas above and in one variant say about the discriminator property."""
+
+    declared: bool = False
+    required: bool = False
+    values: frozenset[str] | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class UnionRules:
     """Check the variants and the discriminator that one schema declares."""
 
@@ -1166,7 +1207,7 @@ class UnionRules:
         branches = tuple(branch for found in own.alternatives("oneOf", "anyOf") for branch in found)
         targets = self.targets(mapping, branches)
         if not branches:
-            _ = self.presence(self.site, name, self.schemas.group(self.site.pointer).members)
+            _ = self.presence(self.site, name, self.tag(Tag(), name, self.site.pointer))
         for branch in branches:
             if branch in self.schemas.contract.sites and not self.only_null(branch):
                 self.variant(branch, name, targets)
@@ -1205,6 +1246,7 @@ class UnionRules:
                 Kind.SCHEMA,
                 Fields({}, node.line),
                 "mapping",
+                self.site.pointer,
                 predicate=False,
             )
             if is_remote(text):
@@ -1232,56 +1274,65 @@ class UnionRules:
                 stack.extend(branch for group in nested for branch in group)
         return found
 
-    def leaves(
-        self, pointer: Pointer, outer: tuple[Site, ...], seen: frozenset[Pointer]
-    ) -> Iterator[tuple[Site, ...] | None]:
-        """Yield the members of each final variant, or None for one with an unresolved part."""
+    def tag(self, outer: Tag, name: str, pointer: Pointer) -> Tag:
         group = self.schemas.group(pointer)
-        if not group.complete:
-            yield None
-            return
-        members = (*outer, *group.members)
-        nested = [branch for found in group.alternatives("oneOf", "anyOf") for branch in found]
-        if not nested:
-            yield members
-        for branch in nested:
-            if branch not in seen:
-                yield from self.leaves(branch, members, seen | {branch})
+        values = outer.values if outer.values is not None else self.values(name, group.members)
+        return Tag(
+            outer.declared or name in names_of(group),
+            outer.required or group.requires(name),
+            values,
+        )
 
-    def presence(self, reported: Site, name: str, members: tuple[Site, ...]) -> bool:
-        group = Group(members, complete=True)
-        if name not in names_of(group):
+    def leaves(self, branch: Pointer, name: str) -> Iterator[Tag | None]:
+        """Yield what each final variant says, or None for one with an unresolved part."""
+        stack = [(branch, self.tag(Tag(), name, self.site.pointer))]
+        seen: set[tuple[Pointer, Tag]] = set()
+        while stack:
+            pointer, outer = stack.pop()
+            if (pointer, outer) in seen:
+                continue
+            seen.add((pointer, outer))
+            group = self.schemas.group(pointer)
+            if not group.complete:
+                yield None
+                continue
+            tag = self.tag(outer, name, pointer)
+            nested = [item for found in group.alternatives("oneOf", "anyOf") for item in found]
+            if not nested:
+                yield tag
+            stack.extend((item, tag) for item in nested)
+
+    def presence(self, reported: Site, name: str, tag: Tag) -> bool:
+        if not tag.declared:
             rule, detail = Rule.DISCRIMINATOR_PROPERTY_MISSING, "does not declare"
-        elif not group.requires(name):
+        elif not tag.required:
             rule, detail = Rule.DISCRIMINATOR_PROPERTY_OPTIONAL, "does not require"
         else:
             return True
         subject = self.schemas.alias(reported.pointer)
         self.schemas.report(rule, reported, f"{subject} {detail} the discriminator {name!r}")
-        return name in names_of(group)
+        return tag.declared
 
     def variant(
         self, branch: Pointer, name: str, targets: Mapping[Pointer, AbstractSet[str]]
     ) -> None:
         reported = self.schemas.contract.sites[branch]
         subject = self.schemas.alias(branch)
-        shared = self.schemas.group(self.site.pointer).members
-        leaves = tuple(self.leaves(branch, shared, frozenset({branch})))
-        for members in leaves:
-            if members is None or not self.presence(reported, name, members):
+        leaves = tuple(self.leaves(branch, name))
+        for tag in leaves:
+            if tag is None or not self.presence(reported, name, tag):
                 continue
-            values = self.values(name, members)
-            if values is None:
+            if tag.values is None:
                 self.schemas.report(
                     Rule.DISCRIMINATOR_VALUE_OPEN,
                     reported,
                     f"{subject} does not fix {name!r} with `const` or `enum`",
                 )
             elif len(leaves) == 1:
-                self.compare(reported, subject, values, targets.get(subject, NO_NAMES))
+                self.compare(reported, subject, tag.values, targets.get(subject, NO_NAMES))
 
     def compare(
-        self, reported: Site, subject: Pointer, values: set[str], mapped: AbstractSet[str]
+        self, reported: Site, subject: Pointer, values: AbstractSet[str], mapped: AbstractSet[str]
     ) -> None:
         path = tokens_of(subject)
         if path[:-1] != ["components", "schemas"]:
@@ -1296,7 +1347,7 @@ class UnionRules:
                 f"{sorted(expected)}",
             )
 
-    def values(self, name: str, members: tuple[Site, ...]) -> set[str] | None:
+    def values(self, name: str, members: tuple[Site, ...]) -> frozenset[str] | None:
         """Return the finite values, or None when a schema leaves the value open."""
         for site in members:
             if name not in entries(site.get("properties")):
@@ -1305,9 +1356,9 @@ class UnionRules:
             for declared in group.members:
                 constant = declared.get("const")
                 if constant is not None and self.schemas.contract.profile is Profile.V3_1:
-                    return set(texts(constant))
+                    return frozenset(texts(constant))
                 if isinstance(declared.get("enum"), Items):
-                    return set(texts(declared.get("enum")))
+                    return frozenset(texts(declared.get("enum")))
         return None
 
 
@@ -1685,6 +1736,9 @@ def run(argv: Sequence[str] | None) -> tuple[Outcome, dict[str, object]]:
     except RejectedError as error:
         problems = [{"detail": item.detail, "line": item.line} for item in error.problems]
         return error.outcome, {"problems": problems}
+    except RecursionError:
+        problem = {"detail": "The schemas nest too deeply to read", "line": None}
+        return Outcome.MALFORMED_INPUT, {"problems": [problem]}
     return examination.outcome, examination_json(examination)
 
 

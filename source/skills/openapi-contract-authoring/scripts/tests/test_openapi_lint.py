@@ -252,14 +252,13 @@ CLOSED_BASE = OPEN_BASE + "      additionalProperties: false\n"
             [("OPEN_OBJECT", f"{SCHEMAS}/Composed")],
         ),
         case(
-            "schemas that only compose each other",
+            "component used only by an unread definition",
             PRIMITIVES,
             extra(
-                OPEN_BASE
-                + '      allOf:\n        - $ref: "#/components/schemas/Mixin"\n'
-                + '    Mixin:\n      allOf:\n        - $ref: "#/components/schemas/Base"\n'
+                "    Raw:\n      type: string\n    Holder:\n      type: boolean\n      $defs:\n"
+                '        Code:\n          allOf:\n            - $ref: "#/components/schemas/Raw"\n'
             ),
-            [("OPEN_OBJECT", f"{SCHEMAS}/Base")],
+            [("UNCONSTRAINED_STRING", f"{SCHEMAS}/Raw")],
         ),
         case(
             "alternatives inside a closed parent stay open",
@@ -649,6 +648,231 @@ def test_unread_part_is_never_clean(run: Run, reference: str, reason: str) -> No
     assert [
         (item["reason"], item["pointer"], item["reference"]) for item in report["unresolved"]
     ] == [(reason, f"{SCHEMAS}/Alias", reference)]
+
+
+REFERENCES = {
+    "schemas": ("paths/~1a/get/parameters/0/schema", "Name", "Name/properties"),
+    "parameters": ("paths/~1a/get/parameters/1", "Page", "Page/schema"),
+    "requestBodies": ("paths/~1a/get/requestBody", "Body", "Body/content"),
+    "responses": ("paths/~1a/get/responses/default", "Error", "Error/content"),
+    "headers": ("components/responses/Error/headers/X-Id", "Id", "Id/schema"),
+    "links": ("components/responses/Error/links/next", "Next", "Next/parameters"),
+    "examples": ("components/parameters/Page/examples/one", "One", "One/value"),
+    "callbacks": ("paths/~1a/get/callbacks/done", "Done", "Done/{$url}/post"),
+    "pathItems": ("paths/~1b", "Shared", "Shared/get"),
+    "securitySchemes": ("components/securitySchemes/alias", "key", "key/flows"),
+}
+
+
+def referencing(section: str, target: str) -> tuple[str, str]:
+    """Build a contract with one reference of each kind, and change the one for `section`."""
+    link = {key: f"#/components/{key}/{names[1]}" for key, names in REFERENCES.items()}
+    link[section] = f"#/{target}"
+    string: dict[str, object] = {"type": "string", "maxLength": 9}
+    empty: dict[str, object] = {}
+    responses = {"default": {"$ref": "#/components/responses/Error"}}
+    contract = {
+        "openapi": "3.1.0",
+        "info": {"title": "References", "version": "1"},
+        "paths": {
+            "/a": {
+                "get": {
+                    "operationId": "a",
+                    "parameters": [
+                        {"name": "id", "in": "query", "schema": {"$ref": link["schemas"]}},
+                        {"$ref": link["parameters"]},
+                    ],
+                    "requestBody": {"$ref": link["requestBodies"]},
+                    "responses": {"default": {"$ref": link["responses"]}},
+                    "callbacks": {"done": {"$ref": link["callbacks"]}},
+                }
+            },
+            "/b": {"$ref": link["pathItems"]},
+        },
+        "components": {
+            "schemas": {"Name": {**string, "properties": empty}},
+            "parameters": {
+                "Page": {
+                    "name": "page",
+                    "in": "query",
+                    "schema": string,
+                    "examples": {"one": {"$ref": link["examples"]}},
+                }
+            },
+            "requestBodies": {"Body": {"content": {"application/json": {"schema": string}}}},
+            "responses": {
+                "Error": {
+                    "description": "Error.",
+                    "content": {"application/json": {"schema": string}},
+                    "headers": {"X-Id": {"$ref": link["headers"]}},
+                    "links": {"next": {"$ref": link["links"]}},
+                }
+            },
+            "headers": {"Id": {"schema": string}},
+            "links": {"Next": {"operationId": "a", "parameters": empty}},
+            "examples": {"One": {"value": {"id": 3}}},
+            "callbacks": {
+                "Done": {"{$url}": {"post": {"operationId": "done", "responses": responses}}}
+            },
+            "pathItems": {"Shared": {"get": {"operationId": "b", "responses": responses}}},
+            "securitySchemes": {
+                "key": {"type": "oauth2", "flows": empty},
+                "alias": {"$ref": link["securitySchemes"]},
+            },
+        },
+    }
+    return json.dumps(contract), link[section]
+
+
+@pytest.mark.parametrize("section", REFERENCES)
+def test_reference_target_is_an_object_of_its_kind(run: Run, section: str) -> None:
+    site, name, inside = REFERENCES[section]
+    accepted, _ = referencing(section, f"components/{section}/{name}")
+    assert run(accepted)["type"] == "CLEAN"
+    other = "components/headers/Id" if section != "headers" else "components/examples/One"
+    for target in (f"components/{section}", f"components/{section}/{inside}", "info", other):
+        text, reference = referencing(section, target)
+        report = run(text)
+        assert report["type"] == "UNRESOLVED_REFERENCES", target
+        assert [
+            (item["reason"], item["pointer"], item["reference"]) for item in report["unresolved"]
+        ] == [("WRONG_KIND", f"#/{site}", reference)]
+
+
+@pytest.mark.parametrize("value", ["true", "false"])
+def test_reference_to_a_boolean_schema(run: Run, value: str) -> None:
+    schema = f'    Any: {value}\n    Alias:\n      $ref: "#/components/schemas/Any"\n'
+    expected = {("CATCH_ALL_SCHEMA", f"{SCHEMAS}/Any")} if value == "true" else set()
+    report = run(mutate(PRIMITIVES, extra(schema)))
+    assert (report["unresolved"], found(report)) == ([], expected)
+
+
+@pytest.mark.parametrize(
+    ("keyword", "outcome"),
+    [("$defs", "CLEAN"), ("definitions", "CLEAN"), ("x-defs", "UNRESOLVED_REFERENCES")],
+)
+def test_reference_to_a_nested_definition(run: Run, keyword: str, outcome: str) -> None:
+    schema = (
+        f"    Code:\n      $ref: '{SCHEMAS}/Holder/{keyword}/Code'\n"
+        f"    Holder:\n      type: boolean\n      {keyword}:\n        Code: {{enum: [A1]}}\n"
+    )
+    assert run(mutate(PRIMITIVES, extra(schema)))["type"] == outcome
+
+
+def test_reference_on_an_object_that_permits_none(run: Run) -> None:
+    media = '                $ref: "#/components/schemas/OrderPage"\n'
+    moved = '              $ref: "#/components/schemas/OrderPage"\n'
+    report = run(mutate(ERRORS, ("              schema:\n" + media, moved)))
+    assert [item["reason"] for item in report["unresolved"]] == ["UNSUPPORTED_FORM"]
+
+
+def ended(path: Path) -> Report:
+    """Run in a process, because a lost cycle check never returns."""
+    result = subprocess.run(
+        [sys.executable, SCRIPT, path], capture_output=True, text=True, check=False, timeout=10
+    )
+    return cast("Report", json.loads(result.stdout))
+
+
+SIBLING = ', "summary": "x", "description": "x"'
+
+
+@pytest.mark.parametrize(
+    ("version", "components", "circular"),
+    [
+        *(
+            (
+                "3.1.0",
+                f'{{"{kind}": {{"A": {{"$ref": "#/components/{kind}/B"{SIBLING}}}, '
+                f'"B": {{"$ref": "#/components/{kind}/A"{SIBLING}}}}}}}',
+                {f"#/components/{kind}/A", f"#/components/{kind}/B"},
+            )
+            for kind in REFERENCES
+        ),
+        (
+            "3.0.3",
+            '{"schemas": {"A": {"$ref": "#/components/schemas/A", "type": "boolean"}}}',
+            {f"{SCHEMAS}/A"},
+        ),
+        *(
+            (
+                "3.1.0",
+                f'{{"schemas": {{"A": {{"{key}": {value}}}}}}}',
+                {f"{SCHEMAS}/A/{key}/{place}".rstrip("/")},
+            )
+            for key, value, place in (
+                ("allOf", '[{"$ref": "#/components/schemas/A"}]', "0"),
+                ("oneOf", '[{"$ref": "#/components/schemas/A"}]', "0"),
+                ("anyOf", '[{"$ref": "#/components/schemas/A"}]', "0"),
+                ("not", '{"$ref": "#/components/schemas/A"}', ""),
+                ("then", '{"$ref": "#/components/schemas/A"}', ""),
+                ("dependentSchemas", '{"x": {"$ref": "#/components/schemas/A"}}', "x"),
+            )
+        ),
+    ],
+)
+def test_circular_reference_ends_unresolved(
+    tmp_path: Path, version: str, components: str, circular: set[str]
+) -> None:
+    path = tmp_path / "cycle.json"
+    used = ""
+    if '"pathItems"' in components:
+        used = '"/a": {"$ref": "#/components/pathItems/A"}'
+    elif '"responses"' in components:
+        used = '"/a": {"get": {"responses": {"default": {"$ref": "#/components/responses/A"}}}}'
+    _ = path.write_text(
+        f'{{"openapi": "{version}", "paths": {{{used}}}, "components": {components}}}'
+    )
+    report = ended(path)
+    assert report["type"] == "UNRESOLVED_REFERENCES"
+    assert {(item["reason"], item["pointer"]) for item in report["unresolved"]} == {
+        ("CIRCULAR_ALIAS", pointer) for pointer in circular
+    }
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        '{type: object, additionalProperties: false, properties: {next: {$ref: "%s"}}}',
+        '{type: array, items: {$ref: "%s"}}',
+        '{type: array, prefixItems: [{$ref: "%s"}]}',
+        '{type: object, propertyNames: {maxLength: 9}, additionalProperties: {$ref: "%s"}}',
+        '{oneOf: [{type: boolean}, {type: array, items: {$ref: "%s"}}]}',
+        '{allOf: [{type: array, items: {anyOf: [{$ref: "%s"}, {type: boolean}]}}]}',
+    ],
+)
+def test_recursive_data_is_legal(run: Run, schema: str) -> None:
+    text = f"    Tree: {schema % f'{SCHEMAS}/Tree'}\n"
+    assert run(mutate(PRIMITIVES, extra(text)))["type"] == "CLEAN"
+
+
+def test_shared_alternatives_do_not_multiply(tmp_path: Path) -> None:
+    """Forty levels that each use the next one twice have 2**40 paths."""
+    schemas: dict[str, object] = {
+        f"L{level}": {
+            "type": "string",
+            "oneOf": [{"$ref": f"{SCHEMAS}/L{level + 1}"}, {"$ref": f"{SCHEMAS}/L{level + 1}"}],
+            "discriminator": {"propertyName": "type"},
+        }
+        for level in range(40)
+    }
+    schemas["L40"] = {"type": "string"}
+    path = tmp_path / "shared.json"
+    _ = path.write_text(json.dumps({"openapi": "3.1.0", "components": {"schemas": schemas}}))
+    report = ended(path)
+    assert report["type"] == "FINDINGS"
+    assert ("UNCONSTRAINED_STRING", f"{SCHEMAS}/L0") in found(report)
+
+
+def test_too_deep_composition_is_named(tmp_path: Path) -> None:
+    schemas: dict[str, object] = {
+        f"L{level}": {"oneOf": [{"$ref": f"{SCHEMAS}/L{level + 1}"}]} for level in range(3000)
+    }
+    schemas["L3000"] = {"type": "boolean"}
+    schemas["L0"] = {"type": "string", "oneOf": [{"$ref": f"{SCHEMAS}/L1"}]}
+    path = tmp_path / "deep.json"
+    _ = path.write_text(json.dumps({"openapi": "3.1.0", "components": {"schemas": schemas}}))
+    assert ended(path)["type"] == "MALFORMED_INPUT"
 
 
 def test_remote_mapping_is_unread(run: Run) -> None:
