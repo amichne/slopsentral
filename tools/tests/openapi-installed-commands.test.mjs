@@ -70,3 +70,19 @@ test('the installed OpenAPI helper rejects a nullable fixture through its docume
   assert.match(result.stderr, /type unions cannot include null/u);
   assert.equal(result.stdout, '');
 });
+
+test('the installed contract lint runs through its documented command', t => {
+  const { skill } = installedSkill(t);
+  const documented = /`(uv run --locked --script scripts\/openapi_lint\.py) \[--accept FILE\] DOCUMENT`/u
+    .exec(fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8'));
+  assert.ok(documented, 'SKILL.md must document the contract lint.');
+  const lint = document => {
+    const result = runDocumented(skill, `${documented[1]} ${document}`);
+    assert.notEqual(result.stdout, '', result.stderr);
+    return { status: result.status, type: JSON.parse(result.stdout).type };
+  };
+  assert.deepEqual(lint('references/typed-errors-and-collections.openapi.yaml'), { status: 0, type: 'CLEAN' });
+  fs.writeFileSync(path.join(skill, 'open.yaml'),
+    'openapi: 3.1.0\ninfo: {title: Open, version: "1"}\npaths: {}\ncomponents:\n  schemas:\n    Order:\n      type: object\n');
+  assert.deepEqual(lint('open.yaml'), { status: 1, type: 'FINDINGS' });
+});

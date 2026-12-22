@@ -109,6 +109,168 @@ test('literal path boundaries hold for both plans and reports', () => {
   }
 });
 
+// A real repository, exercised with git 2.43.0.
+function repository(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wave tree é-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const cwd = path.join(root, 'work');
+  fs.mkdirSync(cwd);
+  const git = (...args) => {
+    const result = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
+      '-c', 'commit.gpgSign=false', '-c', 'protocol.file.allow=always', ...args], { cwd, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  const write = (name, content) => {
+    fs.mkdirSync(path.dirname(path.join(cwd, name)), { recursive: true });
+    fs.writeFileSync(path.join(cwd, name), content);
+  };
+  git('init', '-q', '-b', 'main');
+  write('.gitignore', 'ignored/\n');
+  for (const name of ['src/import/a.js', 'src/importer/b.js', 'schema/model']) write(name, 'base\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  const base = git('rev-parse', 'HEAD');
+  const observed = { ...plan, base, tracks: [{ ...writer, worktree: cwd }] };
+  const check = (...changed) => wave(observed, [{ ...checked, base, changed }]);
+  return { root, cwd, base, git, write, check, plan: observed };
+}
+
+test('a worker that omits a changed path does not pass', t => {
+  const { git, write, check } = repository(t);
+  assert.equal(check().open, false);
+  write('src/import/a.js', 'committed\n');
+  git('commit', '-q', '-am', 'work');
+  write('src/import/staged é.js', 'x');
+  git('add', '-A');
+  write('test/import/new file.js', 'x');
+  write('ignored/output', 'x');
+  const all = ['src/import/a.js', 'src/import/staged é.js', 'test/import/new file.js'];
+  const complete = check(...all);
+  assert.equal(complete.open, false);
+  assert.ok(complete.text.includes('Observed changes in Git ' + all.map(file => JSON.stringify(file)).join(', ')));
+  assert.doesNotMatch(complete.text, /not observed/);
+  for (const omitted of all) {
+    const partial = check(...all.filter(file => file !== omitted));
+    assert.equal(partial.open, true);
+    assert.ok(partial.text.includes('OPEN — undeclared changes ' + JSON.stringify(omitted) + '\n'));
+    assert.match(partial.text, /Open tracks — "writer"$/);
+  }
+  assert.match(check(...all, 'src/import/b.js').text, /OPEN — declared changes that Git does not show "src\/import\/b.js"/);
+});
+
+test('each change outside the grant fails, wherever Git records it', async t => {
+  const cases = {
+    unstaged: ({ write }) => write('schema/model', 'x'),
+    untracked: ({ write }) => write('src/importer/new', 'x'),
+    'staged, then restored': ({ write, git }) => {
+      write('schema/model', 'x');
+      git('add', '-A');
+      write('schema/model', 'base\n');
+    },
+    'committed, then restored': ({ write, git }) => {
+      write('schema/model', 'x');
+      git('commit', '-q', '-am', 'x');
+      write('schema/model', 'base\n');
+    },
+    'mode only': ({ cwd }) => fs.chmodSync(path.join(cwd, 'schema/model'), 0o755),
+    'renamed out': ({ git }) => git('mv', 'src/import/a.js', 'schema/a.js'),
+    'renamed in': ({ git }) => git('mv', 'schema/model', 'src/import/model'),
+    symlink: ({ cwd }) => fs.symlinkSync('import', path.join(cwd, 'src/link')),
+    'nested repository': ({ root, git }) => git('clone', '-q', path.join(root, 'work'), 'nested'),
+  };
+  for (const [name, change] of Object.entries(cases)) {
+    await t.test(name, t => {
+      const tree = repository(t);
+      change(tree);
+      assert.throws(() => tree.check(), /Outside grant in Git: writer .*\(undeclared\)/);
+    });
+  }
+});
+
+test('a changed submodule is listed by its own path', t => {
+  const { cwd, root, git, write } = repository(t);
+  git('clone', '-q', '--bare', cwd, path.join(root, 'library'));
+  git('submodule', 'add', '-q', path.join(root, 'library'), 'vendor');
+  git('commit', '-q', '-am', 'submodule');
+  const base = git('rev-parse', 'HEAD');
+  const check = grant => wave({ ...plan, base, tracks: [{ ...writer, write: grant, worktree: cwd }] },
+    [{ ...checked, base, changed: [] }]);
+  assert.equal(check(['src']).open, false);
+  write('vendor/schema/model', 'x');
+  assert.match(check(['vendor']).text, /undeclared changes "vendor"/);
+  assert.throws(() => check(['src']), /Outside grant in Git: writer "vendor"/);
+});
+
+test('a submodule cannot conceal a change from the observation', t => {
+  const { cwd, root, git, write } = repository(t);
+  git('clone', '-q', '--bare', cwd, path.join(root, 'library'));
+  git('submodule', 'add', '-q', path.join(root, 'library'), 'vendor');
+  git('commit', '-q', '-am', 'submodule');
+  const base = git('rev-parse', 'HEAD');
+  const check = worktree => wave({ ...plan, base, tracks: [{ ...writer, worktree }] }, [{ ...checked, base, changed: [] }]);
+  const linked = path.join(root, 'linked');
+  git('worktree', 'add', '-q', linked);
+  assert.equal(check(linked).open, false);
+  fs.writeFileSync(path.join(linked, 'vendor/hidden.txt'), 'x');
+  assert.throws(() => check(linked), /hide paths from Git in .*: "vendor"/);
+  git('-C', 'vendor', 'update-index', '--assume-unchanged', 'schema/model');
+  write('vendor/schema/model', 'x');
+  assert.throws(() => check(cwd), /hide paths from Git in .*: "vendor\/schema\/model"/);
+});
+
+test('a worktree that cannot be observed is an error, not a pass', t => {
+  const { cwd, root, base, git, plan: observed, check } = repository(t);
+  const report = { ...checked, changed: [] };
+  const at = (delta, track = {}) => wave({ ...observed, ...delta, tracks: [{ ...writer, worktree: cwd, ...track }] },
+    [{ ...report, base: delta.base ?? base }]);
+  assert.throws(() => at({ base: 'HEAD' }), /Base is not a commit ID/);
+  assert.throws(() => at({ base: '0'.repeat(40) }), /Base is not a commit ID/);
+  assert.equal(at({ base: base.slice(0, 12) }).open, false);
+  assert.throws(() => at({}, { worktree: 'work' }), /absolute worktree/);
+  assert.throws(() => at({}, { worktree: path.join(cwd, 'src') }), /Not the top of a worktree/);
+  assert.throws(() => at({}, { worktree: path.join(root, 'absent') }), /Missing worktree/);
+  assert.throws(() => at({}, { worktree: root }), /git rev-parse failed/);
+  const other = { ...writer, id: 'other', write: ['docs'], resources: [], worktree: cwd };
+  assert.throws(() => wave({ ...observed, tracks: [...observed.tracks, other] }), /Shared worktree/);
+  for (const flag of ['assume-unchanged', 'skip-worktree']) {
+    git('update-index', '--' + flag, 'schema/model');
+    assert.throws(() => check(), /Index flags .* hide paths .*"schema\/model"/);
+    git('update-index', '--no-' + flag, 'schema/model');
+  }
+  git('commit', '-q', '--amend', '-m', 'rewritten');
+  assert.match(check().text, /OPEN — worktree HEAD does not descend from the base/);
+  assert.equal(check().open, true);
+  git('switch', '-q', '--orphan', 'empty');
+  assert.throws(() => check(), /Unborn HEAD/);
+});
+
+test('a track without a worktree states that its change list was only declared', () => {
+  const { text, open } = wave(plan, [source, checked]);
+  assert.equal(open, false);
+  assert.equal(text.match(/Change list declared by the worker, not observed in Git/g).length, 2);
+});
+
+test('observation leaves the index unchanged and ignores the Git variables of a hook', t => {
+  const { cwd, root, base, plan: observed } = repository(t);
+  fs.utimesSync(path.join(cwd, 'schema/model'), 1, 1);
+  const index = path.join(cwd, '.git/index');
+  const before = fs.readFileSync(index);
+  const inputs = { 'plan.json': observed, 'report.json': { ...checked, base, changed: [] } };
+  for (const [name, value] of Object.entries(inputs)) fs.writeFileSync(path.join(root, name), JSON.stringify(value));
+  const run = () => spawnSync(process.execPath, [script, ...Object.keys(inputs)],
+    { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_DIR: '/nonexistent', GIT_INDEX_FILE: '/nonexistent' } });
+  const clean = run();
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.ok(fs.readFileSync(index).equals(before), 'the observation wrote the index');
+  fs.writeFileSync(path.join(cwd, 'src/import/a.js'), 'x');
+  assert.equal(run().status, 1);
+  fs.writeFileSync(path.join(cwd, 'schema/model'), 'x');
+  const outside = run();
+  assert.equal(outside.status, 2);
+  assert.match(outside.stderr, /Outside grant in Git: writer "schema\/model" \(undeclared\)/);
+});
+
 test('command distinguishes planning, open reports, complete reports and invalid inputs', t => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'wave-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));

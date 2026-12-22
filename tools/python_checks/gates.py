@@ -73,5 +73,9 @@ def plan() -> tuple[Command, ...]:
             "uv",
             ("run", "--locked", "pyrefly", "coverage", "check", "--strict", "--fail-under", "100"),
         ),
-        Command(Stage.TESTS, "uv", ("run", "--locked", "pytest")),
+        Command(
+            Stage.TESTS,
+            "uv",
+            ("run", "--locked", "pytest", "--numprocesses", "auto", "--dist", "worksteal"),
+        ),
     )

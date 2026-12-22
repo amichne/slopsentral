@@ -32,7 +32,7 @@ An empty commit cannot start a release because path filtering removes it.
 
 Release Please version PRs have a separate admission rule.
 The PR must come from the configured App and advance one patch.
-Its exact head must pass both validation jobs.
+Its exact head must pass a complete `Validate Source` run.
 It can change only declared version files and `CHANGELOG.md`.
 Forks, drafts, stale heads, and mixed source changes fail admission.
 Ordinary code PRs keep their normal merge process.
@@ -68,7 +68,8 @@ Store these values through GitHub's private secret interface:
 
 The job creates a repository-scoped token and revokes it afterward.
 Publish Harnesses mints the same app's token, with Contents write only, to push the published trees to `main`.
-The `main` ruleset requires Validate Source and lets only this app bypass it, because a personal repository cannot make `GITHUB_TOKEN` a bypass actor.
+A ruleset can then require Validate Source on `main` and let only this app bypass it, because a personal repository cannot make `GITHUB_TOKEN` a bypass actor.
+No ruleset is active on `main` now, so GitHub itself does not block a merge.
 It does not reuse that token for release publication.
 The workflow has no fallback to `GITHUB_TOKEN` for version PR creation.
 Never put credentials in source, issues, or session text.
@@ -101,6 +102,8 @@ The publisher completes the original version PR even when the released source in
 
 Interrupted publication can leave a tag or draft.
 Inspect that state before retry and preserve conflicting existing bytes.
+After a failed Validate Source run on main, re-run all jobs, not only the failed ones.
+A partial re-run keeps the Pi candidate of the failed attempt, and the publisher rejects it with `EARLIER_ATTEMPT`.
 If publication succeeds but labels fail, examine downloads before the idempotent label-finalization operation.
 Do not remove a pending label to imply publication success.
 

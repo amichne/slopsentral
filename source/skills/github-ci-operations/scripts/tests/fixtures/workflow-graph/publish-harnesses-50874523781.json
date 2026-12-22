@@ -1,0 +1,77 @@
+{
+  "total_count": 6,
+  "jobs": [
+    {
+      "id": 157029792784,
+      "run_id": 50874523781,
+      "run_attempt": 1,
+      "head_sha": "10a99457d99371ba44f34193af89f9387acd58d1",
+      "workflow_name": "Publish Harnesses",
+      "name": "Validate marketplace source",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-21T18:55:22Z",
+      "completed_at": "2026-12-21T18:55:39Z"
+    },
+    {
+      "id": 157029999726,
+      "run_id": 50874523781,
+      "run_attempt": 1,
+      "head_sha": "10a99457d99371ba44f34193af89f9387acd58d1",
+      "workflow_name": "Publish Harnesses",
+      "name": "Publish amp",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-21T18:55:42Z",
+      "completed_at": "2026-12-21T18:56:07Z"
+    },
+    {
+      "id": 157029999774,
+      "run_id": 50874523781,
+      "run_attempt": 1,
+      "head_sha": "10a99457d99371ba44f34193af89f9387acd58d1",
+      "workflow_name": "Publish Harnesses",
+      "name": "Publish codex",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-21T18:55:42Z",
+      "completed_at": "2026-12-21T18:56:12Z"
+    },
+    {
+      "id": 157029999778,
+      "run_id": 50874523781,
+      "run_attempt": 1,
+      "head_sha": "10a99457d99371ba44f34193af89f9387acd58d1",
+      "workflow_name": "Publish Harnesses",
+      "name": "Publish github-copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-21T18:55:41Z",
+      "completed_at": "2026-12-21T18:55:58Z"
+    },
+    {
+      "id": 157029999817,
+      "run_id": 50874523781,
+      "run_attempt": 1,
+      "head_sha": "10a99457d99371ba44f34193af89f9387acd58d1",
+      "workflow_name": "Publish Harnesses",
+      "name": "Publish claude",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-21T18:55:42Z",
+      "completed_at": "2026-12-21T18:56:05Z"
+    },
+    {
+      "id": 157030351971,
+      "run_id": 50874523781,
+      "run_attempt": 1,
+      "head_sha": "10a99457d99371ba44f34193af89f9387acd58d1",
+      "workflow_name": "Publish Harnesses",
+      "name": "Publish both marketplaces to main",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-21T18:56:14Z",
+      "completed_at": "2026-12-21T18:56:29Z"
+    }
+  ]
+}

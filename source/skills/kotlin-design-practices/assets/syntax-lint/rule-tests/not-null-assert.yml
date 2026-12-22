@@ -1,0 +1,22 @@
+id: not-null-assert
+valid:
+  - 'val a = !!ready'
+  - 'val a = b?.c'
+  - 'val a = b !== c'
+  - 'val a = !b'
+  - 'var a = b++'
+  - |
+    // b!!
+    /** Never write `b!!`. */
+    val text = "b!! is loud"
+invalid:
+  - 'val a = b!!'
+  - 'val a = b!!.c'
+  - 'val a = b.c()!!.d'
+  - 'val text = "${b!!}"'
+  - 'fun f() { b!!.c = 1 }'
+  - 'fun f() { b.c!! += 1 }'
+  - 'fun f() { b[c!!] = 1 }'
+  - |
+    val a = b()
+      .c()!!

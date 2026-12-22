@@ -92,6 +92,15 @@ class Model:
 
 
 @dataclass(frozen=True)
+class Schedule:
+    order: tuple[str, ...]
+    starts: Mapping[str, float]
+    finishes: Mapping[str, float]
+    critical_path_task_ids: tuple[str, ...]
+    critical_path_seconds: float
+
+
+@dataclass(frozen=True)
 class PlanAnalysis:
     task_count: int
     edge_count: int
@@ -444,12 +453,12 @@ def maximum_parallel_tasks(starts: Mapping[str, float], finishes: Mapping[str, f
     return maximum
 
 
-def analyze_plan(plan: Plan) -> PlanAnalysis:
+def schedule_plan(plan: Plan) -> Schedule:
+    """Start each task when its last need finishes, with the median duration of each task."""
     order = topological_order(plan)
     starts: dict[str, float] = {}
     finishes: dict[str, float] = {}
     predecessor: dict[str, str | None] = {}
-    task_durations = {task_id: plan.tasks[task_id].duration for task_id in plan.tasks}
 
     for task_id in order:
         task = plan.tasks[task_id]
@@ -460,7 +469,7 @@ def analyze_plan(plan: Plan) -> PlanAnalysis:
         else:
             starts[task_id] = 0.0
             predecessor[task_id] = None
-        finishes[task_id] = starts[task_id] + task_durations[task_id].median_seconds
+        finishes[task_id] = starts[task_id] + task.duration.median_seconds
 
     terminal = max(order, key=lambda task_id: (finishes[task_id], task_id))
     critical_path: list[str] = []
@@ -469,9 +478,35 @@ def analyze_plan(plan: Plan) -> PlanAnalysis:
         critical_path.append(cursor)
         cursor = predecessor[cursor]
     critical_path.reverse()
+    return Schedule(
+        order=order,
+        starts=starts,
+        finishes=finishes,
+        critical_path_task_ids=tuple(critical_path),
+        critical_path_seconds=finishes[terminal],
+    )
+
+
+def slack_seconds(plan: Plan, schedule: Schedule) -> dict[str, float]:
+    """Return how much longer each task can run before the critical path grows."""
+    latest_finish = dict.fromkeys(schedule.order, schedule.critical_path_seconds)
+    for task_id in reversed(schedule.order):
+        task = plan.tasks[task_id]
+        latest_start = latest_finish[task_id] - task.duration.median_seconds
+        for need in task.needs:
+            latest_finish[need] = min(latest_finish[need], latest_start)
+    return {
+        task_id: latest_finish[task_id] - schedule.finishes[task_id]
+        for task_id in schedule.order
+    }
+
+
+def analyze_plan(plan: Plan) -> PlanAnalysis:
+    schedule = schedule_plan(plan)
+    task_durations = {task_id: plan.tasks[task_id].duration for task_id in plan.tasks}
 
     observed = duration_stats(plan.observed_workflow_duration_samples_seconds)
-    modeled = finishes[terminal]
+    modeled = schedule.critical_path_seconds
     drift = abs(modeled - observed.median_seconds) / observed.median_seconds
     output_ids = tuple(sorted(output for task in plan.tasks.values() for output in task.outputs))
     execution_counts: dict[str, int] = {}
@@ -482,10 +517,10 @@ def analyze_plan(plan: Plan) -> PlanAnalysis:
         task_count=len(plan.tasks),
         edge_count=sum(len(task.needs) for task in plan.tasks.values()),
         output_ids=output_ids,
-        critical_path_task_ids=tuple(critical_path),
+        critical_path_task_ids=schedule.critical_path_task_ids,
         critical_path_seconds=modeled,
-        fanout_gate_seconds=max(finishes[task_id] for task_id in plan.fanout_gate_task_ids),
-        maximum_parallel_tasks=maximum_parallel_tasks(starts, finishes),
+        fanout_gate_seconds=max(schedule.finishes[task_id] for task_id in plan.fanout_gate_task_ids),
+        maximum_parallel_tasks=maximum_parallel_tasks(schedule.starts, schedule.finishes),
         observed_workflow_duration=observed,
         median_model_drift_ratio=drift,
         execution_class_counts=dict(sorted(execution_counts.items())),

@@ -10,17 +10,21 @@ function read(relativePath) {
 }
 
 const validateWorkflow = read(".github/workflows/validate-source.yml");
+const validationTools = read(".github/actions/validation-tools/action.yml");
 const publicationWorkflow = read(".github/workflows/publish-harnesses.yml");
 
 test("source validation projects both harnesses through pinned local Pkl", () => {
   assert.match(validateWorkflow, /uv run --locked tools\/verify_marketplaces.py/);
-  assert.match(validateWorkflow, /uv run --locked tools\/ci.py native/);
+  assert.match(validationTools, /uv run --locked tools\/ci.py native/);
+  const jobs = validateWorkflow.slice(validateWorkflow.indexOf('\njobs:')).split(/\n {2}(?=[\w-]+:\n)/).slice(1);
+  const checking = jobs.filter(job => /tools\/(?:ci|generated|verify_marketplaces)\.py/.test(job));
+  assert.equal(checking.length, 4);
+  for (const job of checking)
+    assert.ok(job.indexOf('uses: ./.github/actions/validation-tools') < job.search(/tools\/(?:ci|generated|verify_marketplaces)\.py/), job);
   const verifier = read("tools/verify_marketplaces.py");
   assert.match(verifier, /"codex", "github-copilot"/);
   assert.match(verifier, /tools\/project_marketplaces\.py/);
   assert.match(read("tools/ci.py"), /"tools\/toolchain\.py", "fetch", "--profile", "ci"/);
-  assert.ok(validateWorkflow.indexOf('Install checksum-verified native tools') < validateWorkflow.indexOf('Validate source, Python'));
-
 });
 
 test("publication projects a harness matrix through the same local Pkl boundary", () => {

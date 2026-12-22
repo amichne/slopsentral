@@ -398,33 +398,19 @@
       }
     },
     "ledger-in-ci": {
-      "lines tools/ci.py#L254-L288": {
-        "algorithm": "repo-lines-v1",
-        "start": 254,
-        "end": 288,
-        "contentHash": "139796078a50adb4c658f34a6130b59229283ee4eee1bb98940813345d03d378",
-        "selectedLineCount": 35,
-        "firstSelectedLineHash": "f0a8a646afa3f72c02c11fd178675c6a47979e6e1cf0b91bd076dc53685f61c9",
-        "lastSelectedLineHash": "55032e964d0932351e5d185269281b171a3a09b08b286e661ea470323c82eb4d",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "d61ff328be35155b3f6aece7c9025d35a38e7e5f2715c150e343797ff70df3e9",
-        "followingContextLineCount": 3,
-        "followingContextHash": "44788a1ba2feff4191992ab00bd00fed60e384ad31b409d84b265ede01d4f28d"
+      "key .github/workflows/validate-source.yml#/jobs/source": {
+        "algorithm": "sha256",
+        "sha256": "d1c3e0a236661d2e0ce3a121f341b3592d26624cc0d57ec2fc06d761aee2dfa1"
+      },
+      "symbol tools/ci.py::source_checks": {
+        "algorithm": "sha256",
+        "sha256": "ca51b6b2a9ca2d8b1ea2b6e71fbc36bd487c98a7dd1daaddd4f5940191aea6bf"
       }
     },
     "offline-controls-in-ci": {
-      "lines .github/workflows/validate-source.yml#L61-L62": {
-        "algorithm": "repo-lines-v1",
-        "start": 61,
-        "end": 62,
-        "contentHash": "8b56d508060f9d87ef092b7dbf2b08d0b0629c95336d272c6177e1dc62bac1e2",
-        "selectedLineCount": 2,
-        "firstSelectedLineHash": "3c8ba1f407357bf787caa54d3420a1e0851f6fb29656d0479270335299aeb6c7",
-        "lastSelectedLineHash": "3299657e9ca0610ccff1963a347ac743cf3fea75b16f762b74cc0addefa1429c",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "1181a5f274c1aa86edb654001bb09a2cc3c50ef2b2b1034a20f19edf147253ed",
-        "followingContextLineCount": 3,
-        "followingContextHash": "60b5abd44866882bc01ffd8406f0ca643c846575ba1547cf7f818d0edc7aab91"
+      "key .github/workflows/validate-source.yml#/jobs/source": {
+        "algorithm": "sha256",
+        "sha256": "d1c3e0a236661d2e0ce3a121f341b3592d26624cc0d57ec2fc06d761aee2dfa1"
       }
     },
     "pi-child-profiles": {
@@ -745,7 +731,7 @@
       },
       "symbol tools/python_checks/gates.py::plan": {
         "algorithm": "sha256",
-        "sha256": "d3f5cbe5aec035fd2eeae3240416a84b1e688e407a53d4416269374967c967ce"
+        "sha256": "bab7e88d2ed8b808b7ee90f3a460d070d9757c983e344346a78dc89e0f2515a7"
       }
     },
     "release-app-token": {
@@ -884,7 +870,7 @@
       },
       "symbol tools/release_version.py::admit_pr": {
         "algorithm": "sha256",
-        "sha256": "ccd3482b9fb9ae87fa4f903afbcdaf134567a2ce1ba85cf4773b67dbf671c855"
+        "sha256": "ebcb7e4b6571e7f30f3995bc4c3d505a38a56aeb6a049730f8eb6d5df0c48619"
       }
     }
   },

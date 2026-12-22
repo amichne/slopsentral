@@ -17,9 +17,32 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from itertools import repeat
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
+# These compilations end before the optimizing JIT pays for itself; the first tier alone uses less CPU.
+SHORT_LIVED_JVM = "-XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+
+
+def compiler_environment(compiler: str) -> dict[str, str]:
+    inherited = os.environ.get("JAVA_OPTS", "")
+    return {
+        **os.environ,
+        "JAVA_OPTS": f"{SHORT_LIVED_JVM} {inherited}".strip(),
+        "PATH": str(Path(compiler).parent) + os.pathsep + os.environ.get("PATH", ""),
+    }
+
+
+def compile_concept(compiler: str, source: Path, output: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [compiler, str(source), "-d", str(output)],
+        env=compiler_environment(compiler),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 def main() -> int:
@@ -31,37 +54,30 @@ def main() -> int:
     if not sources:
         msg = "compile-kotlin-concepts: no Kotlin concepts found"
         raise SystemExit(msg)
-    with tempfile.TemporaryDirectory() as temporary:
-        for index, source in enumerate(sources):
-            result = subprocess.run(
-                [compiler, str(source), "-d", f"{temporary}/concept-{index}.jar"], check=False
-            )
-            if result.returncode:
-                raise SystemExit(result.returncode)
-        rejected = subprocess.run(
-            [
-                compiler,
-                str(root / "tools/fixtures/kotlin-concepts/non-exhaustive-sealed-when.fail.kt"),
-                "-d",
-                f"{temporary}/unexpected.jar",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
+    forbidden = root / "tools/fixtures/kotlin-concepts/non-exhaustive-sealed-when.fail.kt"
+    # Each compilation is its own process with its own output, so they can run side by side.
+    with tempfile.TemporaryDirectory() as temporary, ThreadPoolExecutor(os.cpu_count()) as pool:
+        rejection = pool.submit(
+            compile_concept, compiler, forbidden, Path(temporary, "unexpected.jar")
         )
+        outputs = (Path(temporary, f"concept-{index}.jar") for index in range(len(sources)))
+        compiled = pool.map(compile_concept, repeat(compiler), sources, outputs)
+        for source, result in zip(sources, compiled, strict=True):
+            print(result.stdout + result.stderr, end="", file=sys.stderr)
+            if result.returncode:
+                print(f"compile-kotlin-concepts: rejected {source.relative_to(root)}")
+                raise SystemExit(result.returncode)
+        rejected = rejection.result()
         if rejected.returncode != 1 or "must be exhaustive" not in rejected.stderr:
             msg = "compile-kotlin-concepts: expected exhaustive-when diagnostic missing"
             raise SystemExit(msg)
-        environment = dict(
-            os.environ, PATH=str(Path(compiler).parent) + os.pathsep + os.environ.get("PATH", "")
-        )
-        result = subprocess.run(
-            ["node", str(root / "source/skills/semantic-ratchet/scripts/check-proof-examples.mjs")],
-            env=environment,
-            check=False,
-        )
-        if result.returncode:
-            raise SystemExit(result.returncode)
+    result = subprocess.run(
+        ["node", str(root / "source/skills/semantic-ratchet/scripts/check-proof-examples.mjs")],
+        env=compiler_environment(compiler),
+        check=False,
+    )
+    if result.returncode:
+        raise SystemExit(result.returncode)
     print(f"OK Kotlin concepts: {len(sources)} compiled; sealed-when misuse rejected")
     return 0
 

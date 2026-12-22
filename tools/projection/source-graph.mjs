@@ -8,7 +8,7 @@ import { currentSourceEvidenceFindings, currentSourceLocalPaths } from '../routi
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 class UnsupportedSource extends Error {}
 
-function evidence(frozen, repository) {
+export function evidence(frozen, repository) {
   const directory = path.join(frozen, 'source/evals');
   const paths = new Set();
   for (const name of fs.readdirSync(directory, { recursive: true })) {
@@ -55,9 +55,11 @@ function graph(frozen) {
   return {name:market.name, description:market.description, owner:market.owner, plugins};
 }
 
-try {
-  const [operation, frozen, repository] = process.argv.slice(2);
-  console.log(JSON.stringify(operation === 'evidence' ? evidence(frozen, repository) : graph(frozen)));
-} catch (error) {
-  process.exitCode = error instanceof UnsupportedSource ? 2 : 1;
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
+  try {
+    const [operation, frozen, repository] = process.argv.slice(2);
+    console.log(JSON.stringify(operation === 'evidence' ? evidence(frozen, repository) : graph(frozen)));
+  } catch (error) {
+    process.exitCode = error instanceof UnsupportedSource ? 2 : 1;
+  }
 }

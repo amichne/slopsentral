@@ -241,6 +241,16 @@ def _validated_pr(repository: str, revision: str, author: str, number: int) -> _
     return _ValidatedReleasePr(number, revision, version)
 
 
+# Each job of Validate Source. The run conclusion alone would accept a job that was skipped.
+REQUIRED_JOBS = (
+    "Check source, generated files, and site",
+    "Check Python",
+    "Test Node contracts",
+    "Validate marketplace source",
+    "Retain tested Pi candidate",
+)
+
+
 def admit_pr(repository: str, revision: str, run_id: int, author: str) -> _ValidatedReleasePr:
     require_identity(repository, revision)
     if not positive(run_id) or not re.fullmatch(r"[a-z0-9-]+\[bot\]", author):
@@ -265,7 +275,7 @@ def admit_pr(repository: str, revision: str, run_id: int, author: str) -> _Valid
         observe(f"repos/{repository}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"),
         "jobs",
     )
-    for name in ("Validate marketplace source", "Retain tested Pi candidate"):
+    for name in REQUIRED_JOBS:
         matches = [job for job in jobs if job.get("name") == name]
         if (
             len(matches) != 1

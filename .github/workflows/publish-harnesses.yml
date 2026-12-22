@@ -139,8 +139,8 @@ jobs:
       contents: read
     runs-on: ubuntu-24.04
     steps:
-      # The main ruleset requires Validate Source, and a personal repository cannot let
-      # GITHUB_TOKEN bypass it. The release app is the ruleset's bypass actor, so it pushes.
+      # A main ruleset can require Validate Source, and a personal repository cannot let
+      # GITHUB_TOKEN bypass one. The release app can be the bypass actor, so it pushes.
       # Its push triggers workflows, unlike GITHUB_TOKEN's: Publish Harnesses and Validate
       # Source ignore pushes that change only the two published trees, so neither reruns.
       - name: Create repository-scoped publication token

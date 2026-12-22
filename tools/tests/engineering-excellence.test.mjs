@@ -33,8 +33,8 @@ test('code profiles include proof-preservation capability and only the agent con
     .plugins.includes('software-engineering'), false);
 });
 
-test('bundled contracts reject illegal payloads', () => {
-  const evidence = checkProofExamples({ contractsOnly: true });
+test('bundled contracts reject illegal payloads', async () => {
+  const evidence = await checkProofExamples({ contractsOnly: true });
   assert.equal(evidence.type, 'PROOF_EXAMPLES_CHECKED');
   assert.equal(evidence.mode, 'CONTRACTS_ONLY');
   assert.ok(evidence.schema_cases > 0);

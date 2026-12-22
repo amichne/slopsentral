@@ -1,0 +1,65 @@
+Gradle start parameters:
+  tasks = [compileKotlin]
+  excluded tasks = []
+  current dir = /project
+  project properties args = []
+
+Build failed: [Execution failed for task ':lib:compileKotlin'.]
+
+Time metrics:
+  Total Gradle task time: 0.30 s
+  Spent time before task action: 0.07 s
+  Task action before worker execution: 0.01 s
+    Backup output: 0.00 s
+  Run compilation in Gradle worker: 0.20 s
+    Connect to Kotlin daemon: 0.02 s
+    Run compilation: 0.19 s
+      Incremental compilation in daemon: 0.17 s
+        Calculate initial dirty sources set: 0.02 s
+          Detect removed classes: 0.01 s
+        Sources compilation round: 0.12 s
+          Compiler initialization time: 0.03 s
+          Compiler code analysis: 0.07 s
+  Start gradle worker: 0.01 s
+
+Total time for Kotlin tasks: 0.30 s (99.0 % of all tasks time)
+Time  |% of Kotlin time|Task
+0.30 s|100.0 %         |:lib:compileKotlin
+
+Task ':lib:compileKotlin' finished in 0.30 s
+Task info:
+  Kotlin language version: 2.2
+Compilation log for task ':lib:compileKotlin':
+  Source changes: Known(modified=[/project/lib/src/main/kotlin/B.kt], removed=[], forDependencies=false)
+  Classpath changes info passed from Gradle task: NoChanges
+  Process SignatureChanged(fqName = .kotlin_module)
+  Compile iteration:
+    lib/src/main/kotlin/B.kt <- was modified since last time
+  Reverting changes
+  Cleaning up stash
+  Incremental compilation completed
+Time metrics:
+  Total Gradle task time: 0.30 s
+  Spent time before task action: 0.07 s
+  Task action before worker execution: 0.01 s
+    Backup output: 0.00 s
+  Run compilation in Gradle worker: 0.20 s
+    Connect to Kotlin daemon: 0.02 s
+    Run compilation: 0.19 s
+      Incremental compilation in daemon: 0.17 s
+        Calculate initial dirty sources set: 0.02 s
+          Detect removed classes: 0.01 s
+        Sources compilation round: 0.12 s
+          Compiler initialization time: 0.03 s
+          Compiler code analysis: 0.07 s
+  Start gradle worker: 0.01 s
+
+Task ':lib:processResources' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':app:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED

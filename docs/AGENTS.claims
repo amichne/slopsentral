@@ -6,7 +6,8 @@
 
 claim ledger-in-ci "CI runs `check` in the Validate Source workflow."
   in docs/documentation.md#check-and-confirm
-  pins lines tools/ci.py#L254-L288
+  pins symbol tools/ci.py::source_checks
+  pins key .github/workflows/validate-source.yml#/jobs/source
 
 # Pi installation
 
@@ -204,7 +205,7 @@ claim decision-paired-supply "In the default `paired` mode, the prompt supplies 
 
 claim offline-controls-in-ci "Normal CI uses these controls without credentials or model calls."
   in docs/skill-evals.md#add-a-decision-regression
-  pins lines .github/workflows/validate-source.yml#L61-L62
+  pins key .github/workflows/validate-source.yml#/jobs/source
 
 claim amp-fixture-tool "The Amp fixture tool runs only the literal commands in the registry."
   in docs/skill-evals.md#compare-the-same-fixtures-in-amp-and-codex
@@ -252,7 +253,7 @@ claim release-downloads-before-current "It examines actual downloads before the 
   in docs/releases.md#version-prs-and-publication
   pins lines .github/workflows/release-pi.yml#L158-L171
 
-claim version-pr-admission "Its exact head must pass both validation jobs."
+claim version-pr-admission "Its exact head must pass a complete `Validate Source` run."
   in docs/releases.md#version-prs-and-publication
   pins symbol tools/release_version.py::_validated_pr
   pins symbol tools/release_version.py::admit_pr
