@@ -31,7 +31,6 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Thread
-from typing import assert_never
 
 ROOT = Path(__file__).resolve().parents[1]
 # Debian trixie zsh-static 5.9-8+b24 for amd64.
@@ -41,7 +40,9 @@ ZSH_SHA256 = "ca5ea751bcbf805759b335743776ebd05ce8f2ab02459e9ef3ffd08c4b7c2800"
 
 class Task(StrEnum):
     NATIVE = "native"
-    VALIDATE = "validate"
+    SOURCE = "source"
+    PYTHON = "python"
+    NODE = "node"
     KOTLIN = "kotlin"
     PKL = "pkl"
     DOCS = "docs"
@@ -263,6 +264,42 @@ def documentation(task: Task) -> int:
     )
 
 
+def source_checks() -> int:
+    """Every contract that needs neither pytest nor the Node test runner."""
+    schemas = (
+        "source/schemas/catalog/catalog.schema.json",
+        "source/schemas/primitives/resource-reference.schema.json",
+        "source/schemas/evals/routing-field-observations.schema.json",
+        "source/skills/issue-tracker-operations/references/issue-backend-result.schema.json",
+        "source/skills/controlled-technical-writing/references/glossary.schema.json",
+    )
+    return commands(
+        (
+            ("npm", "run", "check:source"),
+            ("slopsentral-knowledge", "check"),
+            ("shellcheck", "cloud-setup.sh"),
+            ("node", "tools/run-routing-evals.mjs", "--require-all-fixtures"),
+            *(
+                (
+                    "node",
+                    "source/skills/manage-json-schemas/scripts/schema-contracts.js",
+                    "policy",
+                    "--schema",
+                    schema,
+                )
+                for schema in schemas
+            ),
+            (
+                "node",
+                "source/skills/manage-json-schemas/scripts/schema-contracts.js",
+                "profile",
+                "--schema",
+                "source/schemas/evals/routing-cases.schema.json",
+            ),
+        )
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("task", type=Task, choices=list(Task))
@@ -271,49 +308,20 @@ def main() -> int:
     temporary.mkdir(exist_ok=True)
     match task:
         case Task.DOCS | Task.SITE_LINKS:
-            return documentation(task)
+            status = documentation(task)
         case Task.NATIVE:
-            return native(temporary)
+            status = native(temporary)
         case Task.KOTLIN:
-            return commands((("uv", "run", "--locked", "tools/compile_kotlin_concepts.py"),))
+            status = commands((("uv", "run", "--locked", "tools/compile_kotlin_concepts.py"),))
         case Task.PKL:
-            return pkl_smoke(temporary)
-        case Task.VALIDATE:
-            schemas = (
-                "source/schemas/catalog/catalog.schema.json",
-                "source/schemas/primitives/resource-reference.schema.json",
-                "source/schemas/evals/routing-field-observations.schema.json",
-                "source/skills/issue-tracker-operations/references/issue-backend-result.schema.json",
-                "source/skills/controlled-technical-writing/references/glossary.schema.json",
-            )
-            return commands(
-                (
-                    ("npm", "run", "check:source"),
-                    ("slopsentral-knowledge", "check"),
-                    ("shellcheck", "cloud-setup.sh"),
-                    ("uv", "run", "--locked", "tools/check.py"),
-                    ("node", "tools/run-routing-evals.mjs", "--require-all-fixtures"),
-                    *(
-                        (
-                            "node",
-                            "source/skills/manage-json-schemas/scripts/schema-contracts.js",
-                            "policy",
-                            "--schema",
-                            schema,
-                        )
-                        for schema in schemas
-                    ),
-                    (
-                        "node",
-                        "source/skills/manage-json-schemas/scripts/schema-contracts.js",
-                        "profile",
-                        "--schema",
-                        "source/schemas/evals/routing-cases.schema.json",
-                    ),
-                    ("npm", "test"),
-                )
-            )
-    assert_never(task)
+            status = pkl_smoke(temporary)
+        case Task.PYTHON:
+            status = commands((("uv", "run", "--locked", "tools/check.py"),))
+        case Task.NODE:
+            status = commands((("npm", "test"),))
+        case Task.SOURCE:
+            status = source_checks()
+    return status
 
 
 if __name__ == "__main__":

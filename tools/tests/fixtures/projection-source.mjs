@@ -1,0 +1,53 @@
+// Shared fixtures for the projection tests: the checkout, a disposable source tree, and a fake evaluator.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { currentSourceLocalPaths } from '../../routing-source-evidence.mjs';
+
+export const root = path.resolve(import.meta.dirname, '../../..');
+export const pkl = process.env.PKL_BIN;
+export const native = { skip: !pkl };
+export function temporary(t) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral projection ')));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+export function tree(directory) {
+  return new Map(fs.readdirSync(directory, { recursive: true }).filter(f => fs.statSync(path.join(directory, f)).isFile())
+    .sort().map(f => [f, { bytes: fs.readFileSync(path.join(directory, f)), mode: fs.statSync(path.join(directory, f)).mode & 0o777 }]));
+}
+export function fake(t, behavior) {
+  const dir = temporary(t);
+  const executable = path.join(dir, 'fake-pkl');
+  fs.writeFileSync(executable, `#!${process.execPath}\nif(process.argv.includes('--version')) { console.log('Pkl 0.32.0 (test boundary)'); process.exit(0); }\n${behavior}\n`, { mode: 0o755 });
+  return { dir, executable };
+}
+export function sourceFixture(t) {
+  const dir = temporary(t);
+  const repo = path.join(dir, 'repo');
+  fs.mkdirSync(repo);
+  fs.cpSync(path.join(root, 'source'), path.join(repo, 'source'), { recursive: true,
+    filter: p => !p.split(path.sep).some(part => part === '__pycache__') });
+  for (const relative of externalEvidencePaths(repo)) {
+    const destination = path.join(repo, relative);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(path.join(root, relative), destination);
+    fs.chmodSync(destination, fs.statSync(path.join(root, relative)).mode & 0o777);
+  }
+  execFileSync('git', ['init', '-q'], { cwd: repo });
+  execFileSync('git', ['-c', 'user.name=Projection', '-c', 'user.email=projection@example.invalid', 'commit', '--allow-empty', '-qm', 'projection source'], { cwd: repo });
+  return { dir, repo };
+}
+export function externalEvidencePaths(repo) {
+  const directory = path.join(repo, 'source/evals');
+  const references = new Set();
+  for (const relative of fs.readdirSync(directory, { recursive: true }).filter(name => name.endsWith('.json'))) {
+    const payload = JSON.parse(fs.readFileSync(path.join(directory, relative), 'utf8'));
+    if (payload.type !== 'ROUTING_CASE_SET') continue;
+    for (const entry of payload.cases)
+      for (const ref of currentSourceLocalPaths(entry.source))
+        if (!ref.startsWith('source/')) references.add(ref);
+  }
+  return [...references].sort();
+}

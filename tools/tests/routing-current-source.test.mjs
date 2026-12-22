@@ -61,6 +61,7 @@ for (const script of ['validate-source-graph.mjs', 'run-routing-evals.mjs']) {
     }
     const file = path.join(root, 'source/evals/routing/pkl-engineering-workflows.json');
     const corpus = read(file);
+    const original = structuredClone(corpus);
     corpus.cases[0].source.evidenceRefs = rootEvidence;
     fs.writeFileSync(file, JSON.stringify(corpus));
     for (const ref of rootEvidence) {
@@ -71,20 +72,38 @@ for (const script of ['validate-source-graph.mjs', 'run-routing-evals.mjs']) {
       [path.join(repo, 'tools', script), '--repo', root], { encoding: 'utf8' });
     const baseline = run();
     assert.equal(baseline.status, 0, baseline.stdout + baseline.stderr);
-    for (const ref of rootEvidence) {
-      fs.unlinkSync(path.join(root, ref));
-      const rejected = run();
-      assert.equal(rejected.status, 1, `${ref}: ${rejected.stdout}${rejected.stderr}`);
-      assert.ok((rejected.stdout + rejected.stderr).includes(`CURRENT_SOURCE evidence file is unavailable: ${ref}`));
-      fs.writeFileSync(path.join(root, ref), 'current evidence\n');
+    // One case for each path: one run must name a rejection for every case, so no path can hide behind another.
+    const cite = references => {
+      const [template] = original.cases;
+      const added = references.map((ref, index) => ({ ...template, id: `matrix-${index}`,
+        source: { ...template.source, evidenceRefs: [ref] } }));
+      fs.writeFileSync(file, JSON.stringify({ ...original, cases: [...original.cases, ...added] }));
+      return references.map((ref, index) => ({ ref, owner: script === 'validate-source-graph.mjs'
+        ? `cases[${original.cases.length + index}]: ` : `:matrix-${index}: ` }));
+    };
+    const cases = cite(rootEvidence);
+    for (const ref of rootEvidence) fs.unlinkSync(path.join(root, ref));
+    const unavailable = run();
+    assert.equal(unavailable.status, 1, unavailable.stdout + unavailable.stderr);
+    for (const { ref, owner } of cases)
+      assert.ok((unavailable.stdout + unavailable.stderr)
+        .includes(`${owner}CURRENT_SOURCE evidence file is unavailable: ${ref}\n`), ref);
+    for (const ref of rootEvidence) fs.writeFileSync(path.join(root, ref), 'current evidence\n');
+    const invalid = cite(invalidEvidence);
+    const rejected = run();
+    assert.equal(rejected.status, 1, rejected.stdout + rejected.stderr);
+    for (const { ref, owner } of invalid) {
+      const output = rejected.stdout + rejected.stderr;
+      assert.ok(output.includes(`${owner}CURRENT_SOURCE evidence path is invalid: ${ref}\n`)
+        || output.includes(`${owner}CURRENT_SOURCE evidence reference has unsupported control characters: `),
+      `${JSON.stringify(ref)} must have its own rejection`);
     }
-    for (const ref of invalidEvidence) {
-      corpus.cases[0].source.evidenceRefs = [ref];
-      fs.writeFileSync(file, JSON.stringify(corpus));
-      const rejected = run();
-      assert.equal(rejected.status, 1, `${ref}: ${rejected.stdout}${rejected.stderr}`);
-      assert.match(rejected.stdout + rejected.stderr, /CURRENT_SOURCE evidence (?:path is invalid|reference has unsupported control characters)/);
-    }
+    // A single invalid path must fail the command without help from the other cases.
+    corpus.cases[0].source.evidenceRefs = [invalidEvidence[0]];
+    fs.writeFileSync(file, JSON.stringify(corpus));
+    const single = run();
+    assert.equal(single.status, 1, single.stdout + single.stderr);
+    assert.ok((single.stdout + single.stderr).includes(`CURRENT_SOURCE evidence path is invalid: ${invalidEvidence[0]}\n`));
     fs.writeFileSync(path.join(root, 'docs/\nREADME.md'), 'existing newline filename\n');
     corpus.cases[0].source.evidenceRefs = [...controlReferences, 'docs/\nREADME.md'];
     fs.writeFileSync(file, JSON.stringify(corpus));

@@ -83,7 +83,9 @@ def test_release_only_promotes_a_successful_main_push_without_rebuilding() -> No
 
 def test_pi_candidate_is_source_bound_and_installed_before_sealing() -> None:
     candidate = field(workflow("validate-source.yml"), "jobs", "pi-candidate")
-    assert field(candidate, "needs") == "validate"
+    # A candidate needs no other job, because every admission path requires a successful run.
+    assert mapping(candidate)
+    assert "needs" not in candidate
     assert field(candidate, "permissions") == {"contents": "read", "actions": "read"}
     assert "github.event.pull_request.head.sha || github.sha" in str(candidate)
     script = commands(candidate)

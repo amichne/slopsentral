@@ -282,6 +282,10 @@ def test_local_commands_never_check_the_ci_interpreter(tmp_path: Path) -> None:
     assert cli("ci-pins").stdout.splitlines() == ["runner=ubuntu-24.04", "python=0.0.1"]
 
 
+# `validation-tools` wraps `toolchain`, so its jobs need the pinned runner too.
+TOOLCHAIN_ACTIONS = ("./.github/actions/toolchain", "./.github/actions/validation-tools")
+
+
 def test_every_job_using_the_toolchain_action_runs_on_the_pinned_runner() -> None:
     runner = ci_runtime().runner
     jobs = 0
@@ -289,22 +293,36 @@ def test_every_job_using_the_toolchain_action_runs_on_the_pinned_runner() -> Non
         document = cast("dict[str, object]", yaml.safe_load(workflow.read_text()))
         for name, job in cast("dict[str, dict[str, object]]", document["jobs"]).items():
             steps = cast("list[dict[str, object]]", job.get("steps", []))
-            if any(step.get("uses") == "./.github/actions/toolchain" for step in steps):
+            if any(step.get("uses") in TOOLCHAIN_ACTIONS for step in steps):
                 jobs += 1
                 assert job["runs-on"] == runner, f"{workflow.name}:{name}"
-    assert jobs >= 6
+    assert jobs >= 9
+    tools = (toolchain.ROOT / ".github/actions/validation-tools/action.yml").read_text()
+    assert "uses: ./.github/actions/toolchain\n" in tools
+
+
+def setup_node_versions() -> dict[str, str]:
+    """The Node version that each setup-node step in a workflow or a local action names."""
+    files = sorted((toolchain.ROOT / ".github").glob("workflows/*.yml"))
+    files += sorted((toolchain.ROOT / ".github/actions").glob("*/action.yml"))
+    versions: dict[str, str] = {}
+    for file in files:
+        document = cast("dict[str, object]", yaml.safe_load(file.read_text()))
+        jobs = cast("dict[str, dict[str, object]]", document.get("jobs", {}))
+        jobs = jobs or {"runs": cast("dict[str, object]", document["runs"])}
+        for name, job in jobs.items():
+            for step in cast("list[dict[str, object]]", job.get("steps", [])):
+                if str(step.get("uses", "")).startswith("actions/setup-node@"):
+                    options = cast("dict[str, object]", step.get("with", {}))
+                    versions[f"{file.relative_to(toolchain.ROOT)}:{name}"] = str(
+                        options.get("node-version", "")
+                    )
+    return versions
 
 
 def test_every_setup_node_step_names_an_exact_version() -> None:
     # Without a version, setup-node keeps the runner image's Node, which changes with the image.
-    found = 0
-    for workflow in sorted((toolchain.ROOT / ".github/workflows").glob("*.yml")):
-        document = cast("dict[str, object]", yaml.safe_load(workflow.read_text()))
-        for name, job in cast("dict[str, dict[str, object]]", document["jobs"]).items():
-            for step in cast("list[dict[str, object]]", job.get("steps", [])):
-                if str(step.get("uses", "")).startswith("actions/setup-node@"):
-                    found += 1
-                    options = cast("dict[str, object]", step.get("with", {}))
-                    version = str(options.get("node-version", ""))
-                    assert re.fullmatch(r"\d+\.\d+\.\d+", version), f"{workflow.name}:{name}"
-    assert found >= 4
+    versions = setup_node_versions()
+    for owner, version in versions.items():
+        assert re.fullmatch(r"\d+\.\d+\.\d+", version), owner
+    assert len(versions) >= 5

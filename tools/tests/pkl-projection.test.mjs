@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -8,12 +7,8 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { project } from '../project-marketplaces.mjs';
 import { loadCatalog, pluginClosure } from '../catalog.mjs';
-import { currentSourceLocalPaths } from '../routing-source-evidence.mjs';
-import { validPaths, invalidPaths, wrappedPaths, nonlocalReferences, effectControlReferences } from './fixtures/current-source-paths.mjs';
+import { externalEvidencePaths, fake, native, pkl, root, sourceFixture, temporary, tree } from './fixtures/projection-source.mjs';
 
-const root = path.resolve(import.meta.dirname, '../..');
-const pkl = process.env.PKL_BIN;
-const native = { skip: !pkl };
 const compatibilityBaselines = [
   // PROVENANCE.md names the original source. The first fixture commit preserves those exact provider bytes.
   { name: 'original provider compatibility', sourceRevision: '33b2581eb6758bd39f2b51e4b6b517e79d402da7',
@@ -22,15 +17,6 @@ const compatibilityBaselines = [
   { name: 'uv provider regression', sourceRevision: '774716ce2cdee28133d463ae865f4c67bef68fb4',
     fixtureRevision: '774716ce2cdee28133d463ae865f4c67bef68fb4' },
 ];
-function temporary(t) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral projection ')));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return dir;
-}
-function tree(directory) {
-  return new Map(fs.readdirSync(directory, { recursive: true }).filter(f => fs.statSync(path.join(directory, f)).isFile())
-    .sort().map(f => [f, { bytes: fs.readFileSync(path.join(directory, f)), mode: fs.statSync(path.join(directory, f)).mode & 0o777 }]));
-}
 function checksum(files, prefix) {
   const hash = crypto.createHash('sha256');
   if (files.has(prefix)) hash.update(files.get(prefix).bytes);
@@ -172,12 +158,6 @@ test('unsupported harness and existing or repository output fail before writing'
   assert.equal(fs.readFileSync(path.join(existing, 'sentinel'), 'utf8'), 'preserved');
 });
 
-function fake(t, behavior) {
-  const dir = temporary(t);
-  const executable = path.join(dir, 'fake-pkl');
-  fs.writeFileSync(executable, `#!${process.execPath}\nif(process.argv.includes('--version')) { console.log('Pkl 0.32.0 (test boundary)'); process.exit(0); }\n${behavior}\n`, { mode: 0o755 });
-  return { dir, executable };
-}
 test('malformed evaluation and incomplete plans cannot create output; diagnostics exclude source text', t => {
   for (const behavior of [
     "process.stderr.write('PRIVATE SOURCE PAYLOAD'); process.exit(3);",
@@ -205,22 +185,6 @@ test('a noisy evaluator is stopped at the diagnostic size limit before publicati
   assert.equal(fs.existsSync(executable + '.exceeded'), false);
 });
 
-function sourceFixture(t) {
-  const dir = temporary(t);
-  const repo = path.join(dir, 'repo');
-  fs.mkdirSync(repo);
-  fs.cpSync(path.join(root, 'source'), path.join(repo, 'source'), { recursive: true,
-    filter: p => !p.split(path.sep).some(part => part === '__pycache__') });
-  for (const relative of externalEvidencePaths(repo)) {
-    const destination = path.join(repo, relative);
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.copyFileSync(path.join(root, relative), destination);
-    fs.chmodSync(destination, fs.statSync(path.join(root, relative)).mode & 0o777);
-  }
-  execFileSync('git', ['init', '-q'], { cwd: repo });
-  execFileSync('git', ['-c', 'user.name=Projection', '-c', 'user.email=projection@example.invalid', 'commit', '--allow-empty', '-qm', 'projection source'], { cwd: repo });
-  return { dir, repo };
-}
 test('agent headers reject ambiguous delegation before a host can inherit tools', t => {
   const { repo } = sourceFixture(t);
   const file = path.join(repo, 'source/agents/impact-scout.agent.md');
@@ -231,163 +195,6 @@ test('agent headers reject ambiguous delegation before a host can inherit tools'
     assert.equal(check.status, 1, key);
     assert.match(check.stdout + check.stderr, /invalid agent frontmatter/i);
   }
-});
-
-function externalEvidencePaths(repo) {
-  const directory = path.join(repo, 'source/evals');
-  const references = new Set();
-  for (const relative of fs.readdirSync(directory, { recursive: true }).filter(name => name.endsWith('.json'))) {
-    const payload = JSON.parse(fs.readFileSync(path.join(directory, relative), 'utf8'));
-    if (payload.type !== 'ROUTING_CASE_SET') continue;
-    for (const entry of payload.cases)
-      for (const ref of currentSourceLocalPaths(entry.source))
-        if (!ref.startsWith('source/')) references.add(ref);
-  }
-  return [...references].sort();
-}
-
-for (const harness of ['codex', 'github-copilot']) {
-  test(`${harness}: local caches cannot enter published bytes or source identity`, native, t => {
-    const { dir, repo } = sourceFixture(t);
-    const caches = ['.ruff_cache', '.pytest_cache'].map(name =>
-      path.join(repo, 'source/skills/python-tooling/assets', name, 'private-probe'));
-    for (const cache of caches) {
-      fs.mkdirSync(path.dirname(cache), { recursive: true });
-      fs.writeFileSync(cache, 'PRIVATE LOCAL CACHE');
-    }
-    const first = project({ source: repo, harness, out: path.join(dir, 'first'), pkl });
-    for (const cache of caches) fs.writeFileSync(cache, 'CHANGED PRIVATE LOCAL CACHE');
-    const second = project({ source: repo, harness, out: path.join(dir, 'second'), pkl });
-    assert.equal(first.sourceSha, second.sourceSha);
-    assert.deepEqual(tree(first.out), tree(second.out));
-    assert.ok([...tree(first.out).keys()].every(file =>
-      !file.split('/').some(part => ['.ruff_cache', '.pytest_cache'].includes(part))));
-  });
-}
-
-function externalEvidenceFixture(t, references) {
-  const fixture = sourceFixture(t);
-  for (const relative of references) {
-    const file = path.join(fixture.repo, relative);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, 'PRIVATE EXTERNAL EVIDENCE\n', { mode: 0o640 });
-  }
-  const casesPath = path.join(fixture.repo, 'source/evals/routing/pkl-engineering-workflows.json');
-  const payload = JSON.parse(fs.readFileSync(casesPath, 'utf8'));
-  payload.cases[0].source.evidenceRefs = [...references, ...nonlocalReferences];
-  payload.cases[1].source = { type: 'LOCAL_VALIDATION', capturedAt: '2026-10-13',
-    evidenceRefs: ['docs/historical-missing.txt', 'historical-missing.txt'] };
-  fs.writeFileSync(casesPath, JSON.stringify(payload));
-  // Unreferenced repository files must not enlarge the frozen input.
-  fs.symlinkSync('/etc/passwd', path.join(fixture.repo, 'docs/unreferenced-secret'));
-  const check = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', fixture.repo], { encoding: 'utf8' });
-  assert.equal(check.status, 0, check.stdout + check.stderr);
-  return { ...fixture, references };
-}
-
-test('the complete invalid current path matrix rejects before evaluation or publication', native, t => {
-  const { dir, repo } = sourceFixture(t);
-  const marker = path.join(dir, 'evaluator-invoked');
-  const { executable } = fake(t, `
-const fs=require('node:fs');
-const cp=require('node:child_process');
-fs.writeFileSync(${JSON.stringify(marker)}, 'INVOKED');
-const r=cp.spawnSync(${JSON.stringify(pkl)},process.argv.slice(2),{encoding:'utf8',maxBuffer:32*1024*1024});
-process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); process.exitCode=r.status ?? 9;
-`);
-  fs.writeFileSync(path.join(repo, 'README.md'), 'current evidence\n');
-  const casesPath = path.join(repo, 'source/evals/routing/pkl-engineering-workflows.json');
-  const payload = JSON.parse(fs.readFileSync(casesPath, 'utf8'));
-  for (const ref of [...invalidPaths, ...wrappedPaths]) {
-    payload.cases[0].source.evidenceRefs = [ref];
-    fs.writeFileSync(casesPath, JSON.stringify(payload));
-    const out = path.join(dir, 'output');
-    assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: executable }),
-      e => { assert.equal(e.outcome?.code, 'SOURCE_REJECTED', `${JSON.stringify(ref)}: ${e}`); return true; });
-    assert.equal(fs.existsSync(out), false);
-    assert.equal(fs.existsSync(marker), false, `${JSON.stringify(ref)} must not reach the evaluator`);
-  }
-  fs.mkdirSync(path.join(repo, 'docs'), { recursive: true });
-  fs.writeFileSync(path.join(repo, 'docs/\nREADME.md'), 'existing newline filename\n');
-  for (const ref of [...effectControlReferences, 'docs/\nREADME.md']) {
-    payload.cases[0].source.evidenceRefs = [ref];
-    fs.writeFileSync(casesPath, JSON.stringify(payload));
-    const out = path.join(dir, 'controls-output');
-    assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: executable }),
-      e => e.outcome?.code === 'SOURCE_REJECTED');
-    assert.equal(fs.existsSync(marker), false);
-    assert.equal(fs.existsSync(out), false);
-  }
-});
-
-for (const [location, evidencePaths] of [
-  ['nested', ['docs/projection-evidence.txt', 'tools/projection-evidence.txt', '.github/projection-evidence.txt']],
-  ['root', validPaths],
-]) {
-for (const harness of ['codex', 'github-copilot']) {
-  test(`${harness}: ${location} current evidence validates frozen source without entering payloads`, native, t => {
-    const { dir, repo, references } = externalEvidenceFixture(t, evidencePaths);
-    const result = project({ source: repo, harness, out: path.join(dir, 'output'), pkl });
-    assert.equal(result.type, 'PROJECTED');
-    const projected = tree(result.out);
-    for (const ref of references) assert.equal(projected.has(ref), false, `evidence entered payload: ${ref}`);
-    for (const [name, file] of projected) {
-      assert.equal(file.bytes.includes(Buffer.from('PRIVATE EXTERNAL EVIDENCE')), false, name);
-    }
-  });
-}
-
-test(`missing ${location} current evidence rejects before evaluation or publication`, t => {
-  const { dir, repo, references } = externalEvidenceFixture(t, evidencePaths);
-  fs.unlinkSync(path.join(repo, references[0]));
-  const out = path.join(dir, 'output');
-  assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: '/absent/evaluator' }),
-    e => e.outcome?.code === 'SOURCE_REJECTED');
-  assert.equal(fs.existsSync(out), false);
-});
-
-for (const mutation of ['bytes', 'mode', 'removal']) {
-  test(`${location} current evidence ${mutation} mutation rejects the frozen result`, native, t => {
-    const { dir, repo, references } = externalEvidenceFixture(t, evidencePaths);
-    const target = path.join(repo, references[0]);
-    const change = mutation === 'bytes' ? `fs.appendFileSync(target, 'changed');`
-      : mutation === 'mode' ? `fs.chmodSync(target, 0o600);`
-        : `if(fs.existsSync(target)) fs.unlinkSync(target);`;
-    const { executable } = fake(t, `
-const fs=require('node:fs');
-const cp=require('node:child_process');
-const target=${JSON.stringify(target)};
-${change}
-const r=cp.spawnSync(${JSON.stringify(pkl)},process.argv.slice(2),{encoding:'utf8',maxBuffer:32*1024*1024});
-process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); process.exitCode=r.status ?? 9;
-`);
-    const out = path.join(dir, 'output');
-    assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: executable }),
-      e => { assert.equal(e.outcome?.code, 'INPUT_CHANGED', JSON.stringify(e.outcome)); return true; });
-    assert.equal(fs.existsSync(out), false);
-  });
-}
-}
-
-test('symbolic source fails closed before publication', t => {
-  const { dir, repo } = sourceFixture(t);
-  fs.symlinkSync('/etc/passwd', path.join(repo, 'source', 'escape'));
-  assert.throws(() => project({ source: repo, harness: 'codex', out: path.join(dir, 'output') }), e => e.outcome?.code === 'UNSAFE_PATH');
-  assert.equal(fs.existsSync(path.join(dir, 'output')), false);
-});
-
-test('source mutation during evaluation rejects the frozen result', native, t => {
-  const { dir, repo } = sourceFixture(t);
-  const { executable } = fake(t, `
-const fs=require('node:fs');
-const cp=require('node:child_process');
-fs.appendFileSync(${JSON.stringify(path.join(repo, 'source/skills/python-tooling/SKILL.md'))}, '\\nchanged during evaluation\\n');
-const r=cp.spawnSync(${JSON.stringify(pkl)},process.argv.slice(2),{encoding:'utf8',maxBuffer:32*1024*1024});
-process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); process.exitCode=r.status ?? 9;
-`);
-  assert.throws(() => project({ source: repo, harness: 'codex', out: path.join(dir, 'output'), pkl: executable }),
-    e => { assert.equal(e.outcome?.code, 'INPUT_CHANGED', JSON.stringify(e.outcome)); return true; });
-  assert.equal(fs.existsSync(path.join(dir, 'output')), false);
 });
 
 test('CLI emits a finite rejected outcome for invalid invocation', () => {

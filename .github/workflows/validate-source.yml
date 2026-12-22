@@ -17,36 +17,26 @@ concurrency:
   group: validate-source-${{ github.ref }}
   cancel-in-progress: true
 
+# The jobs do not wait for each other. A release admits a candidate only from a run whose
+# conclusion is success, so a failure in any job withholds every candidate of that run.
+# `tools/release_version.py` and `tools/setup-pi.mts` read the names of `validate`,
+# `pi-candidate`, and some of their steps.
 jobs:
-  validate:
-    name: Validate marketplace source
+  source:
+    name: Check source, generated files, and site
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.21.0'
-          cache: npm
-      - uses: ./.github/actions/toolchain
-      - name: Set up locked Python and schema tools
-        run: slopsentral-setup
-      - name: Check the unified release version
-        id: version
-        run: uv run --locked python -m tools.release_version check --github-output "$GITHUB_OUTPUT"
-      - name: Install checksum-verified native tools
-        run: uv run --locked tools/ci.py native
+      - uses: ./.github/actions/validation-tools
       # Also proves the xchg shadow baseline, so no separate shadow step runs.
       - name: Prove generated files are attributed and current
         run: uv run --locked tools/generated.py
-      - name: Validate source, Python, schemas, and retained contracts
-        run: uv run --locked tools/ci.py validate
+      - name: Validate source, schemas, and retained contracts
+        run: uv run --locked tools/ci.py source
       # The site checks must hold without the network, so they run where none exists:
       # `unshare --net` leaves only loopback, then `setpriv` drops back to the runner user.
       - name: Validate the Mintlify site input with no network
@@ -57,6 +47,46 @@ jobs:
           sh "$(id -u)" "$(id -g)" "$PATH" "$HOME"
       - name: Run offline skill eval controls
         run: npm run check:evals
+
+  python:
+    name: Check Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/validation-tools
+      - name: Run Ruff, strict Pyrefly, and pytest
+        run: uv run --locked tools/ci.py python
+
+  node:
+    name: Test Node contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/validation-tools
+      - name: Run the Node tests
+        run: uv run --locked tools/ci.py node
+
+  validate:
+    name: Validate marketplace source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/validation-tools
+      - name: Check the unified release version
+        id: version
+        run: uv run --locked python -m tools.release_version check --github-output "$GITHUB_OUTPUT"
       - name: Compile Kotlin concepts and forbidden calls
         run: uv run --locked tools/ci.py kotlin
       - name: Validate Pkl facade against native Pkl
@@ -83,7 +113,6 @@ jobs:
 
   pi-candidate:
     name: Retain tested Pi candidate
-    needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

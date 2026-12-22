@@ -13,6 +13,19 @@ installs that Python, and `toolchain.py ci-preflight` stops the job with a
 still takes `git` from the runner image. Local runs use the discovered
 `python3`, so a local pass does not show that CI passes.
 
+[Validate Source](../.github/workflows/validate-source.yml) runs its jobs side by
+side. Each job gets its tools from [one action](../.github/actions/validation-tools/action.yml).
+
+| Job | Local command |
+| --- | --- |
+| Check source, generated files, and site | `npm run check:generated`, `tools/ci.py source`, `npm run check:site`, `npm run check:evals` |
+| Check Python | `tools/ci.py python` |
+| Test Node contracts | `tools/ci.py node` |
+| Validate marketplace source | `tools/ci.py kotlin`, `tools/ci.py pkl`, `npm run verify:marketplaces` |
+| Retain tested Pi candidate | `npm run check:pi`, then the Pi tests in the workflow |
+
+Run a `tools/ci.py` task through `python3 tools/toolchain.py run --profile ci -- uv run --locked`.
+
 ## Source graph
 
 After changing primitives, references, hook metadata, plugin manifests, routing
