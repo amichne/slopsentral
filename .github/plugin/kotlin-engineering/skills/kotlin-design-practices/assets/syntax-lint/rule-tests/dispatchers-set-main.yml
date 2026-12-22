@@ -1,0 +1,26 @@
+id: dispatchers-set-main
+valid:
+  - 'fun f() { com.acme.Dispatchers.setMain(dispatcher) }'
+  - 'val a = Subject(StandardTestDispatcher(testScheduler))'
+  - 'fun f() { withContext(Dispatchers.Main) { work() } }'
+  - 'fun f() { window.setMain(panel) }'
+  - 'fun f() { MyDispatchers.setMain(dispatcher) }'
+  - |
+    // Dispatchers.setMain(dispatcher)
+    /** Never call `Dispatchers.setMain(dispatcher)`. */
+    val text = "Dispatchers.setMain(dispatcher)"
+invalid:
+  - 'fun f() { Dispatchers.setMain(dispatcher) }'
+  - 'fun f() { kotlinx.coroutines.Dispatchers.setMain(dispatcher) }'
+  - 'fun f() { Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler)) }'
+  - |
+    fun f() {
+      Dispatchers // a
+        .setMain(dispatcher)
+    }
+  - |
+    fun f() {
+      kotlinx
+        .coroutines./* a */Dispatchers
+        .setMain(dispatcher)
+    }

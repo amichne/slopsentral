@@ -73,7 +73,9 @@ For unstable keys, repeated transforms, or suspected false hits, use the [cache 
 5. When evaluating an intervention, run matched baseline and candidate experiments.
    Keep runner class, task set, toolchain, resource limits, and cache scenario
    fixed except for the named intervention. Verify required build outputs and
-   tests, then compare medians, tails, dispersion, failures, and CI cost.
+   tests. Get the verdict from `scripts/compare_samples.py`, as
+   [measurement.md](references/measurement.md#get-the-verdict) describes. Then
+   compare tails and CI cost, which the command does not assess.
    Measure both fresh configuration and actual configuration-cache reuse when
    changing configuration behavior.
 
@@ -81,15 +83,17 @@ For unstable keys, repeated transforms, or suspected false hits, use the [cache 
    For a diagnosis, report evidence links, observed costs, and unresolved causes.
    For an experiment, report baseline/candidate evidence links, cohort counts, measured values and
    units, absolute and relative deltas, uncertainty, exclusions, correctness
-   evidence, and the next decision. Use exactly one conclusion: improvement
-   demonstrated, regression demonstrated, inconclusive, or evidence unavailable.
+   evidence, and the next decision. State the command's outcome and reason as the
+   one conclusion; do not replace them with your own reading of the samples:
+   `IMPROVEMENT_DEMONSTRATED`, `REGRESSION_DEMONSTRATED`, `INCONCLUSIVE`, or
+   `EVIDENCE_UNAVAILABLE`.
    Revert an unsuccessful experiment within the authorized change scope; keep
    useful diagnosis and describe unresolved limits without claiming a speedup.
 
 ## Completion Criteria
 
-- Every performance claim has comparable scan or native report evidence and
-  explicit denominators.
+- Every performance claim has comparable scan or native report evidence,
+  explicit denominators, and the `scripts/compare_samples.py` outcome.
 - Required correctness checks pass; missing evidence cannot produce acceptance.
 - CI end-to-end latency and runner consumption accompany a CI speedup claim.
 - Baseline, experiment, outcome, and remaining uncertainty are reproducible.

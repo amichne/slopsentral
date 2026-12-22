@@ -16,7 +16,8 @@ Use this reference when creating or editing `.github/workflows/*.yml`.
 
 - Give each workflow a narrow purpose: CI, release, docs, deploy, or scheduled
   maintenance.
-- Draw the expanded task graph before editing YAML. Treat every matrix cell and
+- Derive the expanded task graph before editing YAML, as
+  [workflow-graph-optimization.md](workflow-graph-optimization.md) describes. Treat every matrix cell and
   reusable-workflow invocation as a separate execution node, and make each
   `needs` edge name a proof or artifact the consumer actually requires.
 - Fan out after the cheapest deterministic preflight. Keep toolchain installs,

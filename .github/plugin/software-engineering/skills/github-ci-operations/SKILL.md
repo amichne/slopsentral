@@ -82,8 +82,9 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
 5. Validate.
    For an implemented change, run the local equivalent and `actionlint` for
    workflow changes when present.
-   For dependency, matrix, cache, or startup-latency changes, run the deterministic
-   workflow graph model and preserve the baseline proof-output set.
+   For dependency, matrix, cache, or startup-latency changes, derive the graph with
+   `scripts/workflow_graph.py`. Add by hand only the facts that it lists as unresolved.
+   Then run the deterministic workflow graph model and preserve the baseline proof-output set.
    Re-read the PR head with `gh pr view`. For pending checks, use the local
    observer when available, or read `gh pr checks` JSON at meaningful transitions.
 
@@ -104,7 +105,8 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
   editing `.github/workflows/*.yml`.
 - Load [workflow-graph-optimization.md](references/workflow-graph-optimization.md)
   when changing `needs`, matrices, fan-out gates, Gradle/cache grouping, OCI
-  image validation, or workflow/task cardinality.
+  image validation, or workflow/task cardinality. It derives the critical path
+  and the slack of each job from the workflow file and saved run records.
 - For partial retries, use the [artifact retry fixture](references/artifact-retry.md).
 - For a PR performance report, use the [attempt signals](references/attempt-signals.md).
 - Load [Gradle CI performance](references/gradle-ci-performance.md) for
