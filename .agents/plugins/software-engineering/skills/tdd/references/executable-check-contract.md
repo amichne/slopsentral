@@ -1,29 +1,51 @@
 # Executable Check Contract
 
-Use this contract when RED and GREEN are proved by a shell command rather than
-an assumed test-runner convention.
+Use this contract when a command proves RED and GREEN.
+[check_record.py](../scripts/check_record.py) applies it to every runner that writes
+JUnit XML. Apply it yourself to a compiler, a linter, or another check.
 
 ## Check Specification
 
-Treat a check as one value with these fields:
+Treat a check as one value. The script reads it from a JSON file:
 
-```text
-Working directory:
-Command:
-Controlled inputs and environment:
-Assertion source and fixture revision:
-Expected RED failure:
-GREEN success criterion:
+```json
+{
+  "schema_version": 1,
+  "working_directory": ".",
+  "argv": ["uv", "run", "--locked", "pytest", "--junitxml=build/check.xml", "tests/test_page.py"],
+  "environment": {"PAGE_SIZE": "3"},
+  "timeout_seconds": 120,
+  "reports": "build/check.xml",
+  "test": {"classname": "tests.test_page", "name": "test_resumes_in_order"},
+  "assertion_sources": ["tests/test_page.py", "tests/fixtures/pages.json"],
+  "expected_red": {"kind": "failure", "message": "page lost an identity"}
+}
 ```
 
-The command alone is not its identity. Changing the working directory,
-fixtures, meaningful environment variables, or arguments creates a different
-check specification and breaks the direct RED-to-GREEN comparison.
-Changing an assertion or expected result does too. A command string that stays
-the same while its tests change does not preserve the original evidence.
+- `working_directory` and `assertion_sources` are relative to `--root`. The default root
+  is the Git root that holds the specification file.
+- `argv` is a list of arguments. The script starts no shell.
+- `environment` is optional. It adds variables to the inherited environment.
+- `reports` is a glob relative to `working_directory`. Name only reports that this
+  command writes.
+- `test` is the exact identity in the report. After `EMPTY_SELECTION`, `reported_tests`
+  lists the identities that the run did report.
+- `assertion_sources` names every test and fixture file that decides the result.
+  The script cannot find one that you omit.
+- `message` is a literal part of the failure message. Choose text that only the intended
+  gap produces. `kind` is `failure` or `error`, as the runner reports it. For example,
+  pytest reports a broken fixture as `error`.
 
-Do not record secrets or an indiscriminate environment dump. Name only the
+A changed argument, working directory, declared variable, assertion source, or
+expected result makes a different check. It breaks the RED-to-GREEN comparison.
+Take RED again after such a change. Name each inherited variable that affects the
+result in `environment`.
+
+The record holds the full specification, so put no secret in it. Name only the
 inputs that can affect the result.
+
+The script never replaces a record. Give each run a new `--record` path outside
+the source tree, unless the repository has a place for such evidence.
 
 ## Qualifying A Check
 
@@ -43,27 +65,40 @@ wrapper a checked-in repository script rather than a fragile shell one-liner.
 
 ## Valid And Invalid RED
 
-Valid RED proves the intended gap. Examples include a focused test assertion,
-compiler diagnostic, schema rejection, linter finding, or comparison mismatch
-that names the behavior being added.
+Valid RED proves the intended gap. A focused assertion, compiler diagnostic, schema
+rejection, or linter finding names the behavior being added.
 
-Invalid RED proves only that the check cannot yet be trusted. Examples include:
+Invalid RED proves only that the check cannot yet be trusted. The script names
+the cause in `reason`:
 
-- command, runtime, dependency, fixture, or configuration not found;
-- malformed check syntax or a wrapper that crashes before asserting;
-- timeout, permission, network, authentication, or resource exhaustion;
-- a pre-existing unrelated failure hidden inside a broad command;
-- flaky output that does not reproduce with controlled inputs.
+| Reason | Meaning and repair |
+| --- | --- |
+| `NOT_STARTED` | The process could not start. Repair the tool or `argv`. |
+| `TIMEOUT` | The time limit ended the process group. Find the hang before you raise the limit. |
+| `NO_REPORT` | No report came from this run, as after a compile error. Read the console output. |
+| `NOT_COLLECTED` | The test is absent and another entry failed, as after an import error. Repair collection. |
+| `STALE_REPORT` | Only an earlier run or a build cache supplied the result. Add the runner's rerun option to `argv` and take RED again. |
+| `MALFORMED_REPORT` | A report is incomplete or is not JUnit XML. Repair the reporter. |
+| `AMBIGUOUS_TEST` | Several results have the declared identity. Select one. |
+| `SKIPPED` | The runner skipped the test. Enable it. |
+| `EXIT_CONTRADICTS_REPORT` | The exit status and the report disagree, or a signal ended the command. Find the other cause. |
+| `WRONG_FAILURE_KIND`, `WRONG_FAILURE_MESSAGE` | The test failed for another cause. Investigate it before you implement. |
+| `ANOTHER_TEST_FAILED` | The declared test passed and another one failed. Repair or isolate it. |
+| `PASSED_WITHOUT_RED` | The test passes and no RED record exists. Report it as baseline or reuse evidence. |
+| `SPECIFICATION_CHANGED`, `ASSERTION_SOURCE_CHANGED` | The check is not the one that gave RED. Take RED again. |
+| `ASSERTION_SOURCE_CHANGED_DURING_RUN` | The command edited its own assertion source. Make the check observational. |
+
+You still have to exclude three causes. A command can restore an old report that has no
+timestamp, as the Node.js reporter writes it. Use a command that runs the test. A flaky failure can carry the declared message.
+So can a network, permission, or service failure when the message is too general.
 
 Repair or isolate an invalid RED, then rerun before touching the implementation.
 Never weaken the check merely to obtain GREEN.
 
 ## Qualifying GREEN And Reuse
 
-Inspect the result for the selected assertion, test count, and relevant skips.
-Exit zero with no selected tests, a disabled assertion, or `NO-SOURCE` does not
-prove the behavior. Use native machine-readable reports when the console omits
-that distinction.
+For a check without JUnit XML, inspect the result for the selected assertion and
+relevant skips. Exit zero from a check that examined nothing does not prove the behavior.
 
 A cache hit may reuse prior verification only when the runner's input tracking
 covers the changed implementation and the relevant assertion/fixture. For the

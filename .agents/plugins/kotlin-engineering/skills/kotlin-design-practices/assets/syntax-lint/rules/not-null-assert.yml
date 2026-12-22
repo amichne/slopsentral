@@ -1,0 +1,10 @@
+id: not-null-assert
+language: Kotlin
+severity: error
+message: 'Normalize the null at the boundary instead of asserting it away with `!!`.'
+rule:
+  any:
+    - kind: postfix_expression
+    - kind: directly_assignable_expression
+  has:
+    regex: '^!!$'

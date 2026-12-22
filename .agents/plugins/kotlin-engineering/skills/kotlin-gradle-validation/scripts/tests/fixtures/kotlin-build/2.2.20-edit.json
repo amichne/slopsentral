@@ -1,0 +1,141 @@
+{
+  "failureMessages": [],
+  "buildOperationRecord": [
+    {
+      "path": ":app:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 937,
+      "icLogLines": [
+        "Source changes: Known(modified=[/project/lib/src/main/kotlin/A.kt], removed=[], forDependencies=false)",
+        "Classpath changes info passed from Gradle task: NoChanges",
+        "Process SignatureChanged(fqName = .kotlin_module)",
+        "Compile iteration:",
+        "  lib/src/main/kotlin/A.kt <- was modified since last time",
+        "Process MembersChanged(fqName = lib.A, names = [f])",
+        "Compile iteration:",
+        "  lib/src/main/kotlin/B.kt <- dirty member lib.A#f",
+        "  lib/src/main/kotlin/A.kt",
+        "Process MembersChanged(fqName = lib.B, names = [g])",
+        "[ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = ChangedLookupsUnchangedClasspath), retained 0 / 839 classes",
+        "Cleaning up stash",
+        "Incremental compilation completed"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:processResources",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileJava",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:classes",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:jar",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 14,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 685,
+      "icLogLines": [
+        "Source changes: Known(modified=[/gradle-home/caches/8.14.3/transforms/c6025fdce9831b79d2e524699a587dd0/transformed/lib_jar-snapshot.bin], removed=[/gradle-home/caches/8.14.3/transforms/e7d942381177b3594af2d520a3cb96ba/transformed/lib_jar-snapshot.bin], forDependencies=false)",
+        "Classpath changes info passed from Gradle task: ToBeComputedByIncrementalCompiler",
+        "[ClasspathSnapshot] Shrunk current classpath snapshot for diffing, retained 1 / 841 classes",
+        "[ClasspathSnapshot] Loaded shrunk previous classpath snapshot for diffing, found 1 classes",
+        "[ClasspathSnapshot] Changed set = ProgramSymbolSet(classes = [], classMembers = {lib/A=[f, <SAM-CONSTRUCTOR>]}, packageMembers = {})",
+        "[ClasspathSnapshot] Impacted classes = []",
+        "Process MembersChanged(fqName = lib.A, names = [f, <SAM-CONSTRUCTOR>])",
+        "Compile iteration:",
+        "  app/src/main/kotlin/C.kt <- dirty member lib.A#f",
+        "Process MembersChanged(fqName = app.C, names = [h])",
+        "[ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = UnchangedLookupsChangedClasspath), retained 1 / 841 classes",
+        "Cleaning up stash",
+        "Incremental compilation completed"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "total_count": 2,
+  "jobs": [
+    {
+      "id": 156560454896,
+      "run_id": 50736054495,
+      "run_attempt": 1,
+      "head_sha": "cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1",
+      "workflow_name": "Validate Source",
+      "name": "Validate marketplace source",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-21T05:32:53Z",
+      "completed_at": "2026-12-21T05:39:47Z"
+    },
+    {
+      "id": 156563185136,
+      "run_id": 50736054495,
+      "run_attempt": 1,
+      "head_sha": "cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1",
+      "workflow_name": "Validate Source",
+      "name": "Retain tested Pi candidate",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-21T05:39:50Z",
+      "completed_at": "2026-12-21T05:40:53Z"
+    }
+  ]
+}

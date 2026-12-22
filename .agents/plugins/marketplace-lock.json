@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T19:11:53Z",
+  "generatedAt": "2026-12-22T00:48:21Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -62,14 +62,14 @@
         },
         {
           "name": "git-change-flow",
-          "sha256": "sha256:83dcdcc6bbaa8d793d607441cd810cfe7dfed1f36ca9ff98aeac4e8960887eff",
+          "sha256": "sha256:52e672bcbc38a572eca69b4c5868c5bb9afe89c5331f155147ece6c8db53cf20",
           "sourcePath": "source/skills/git-change-flow",
           "targetPath": "skills/git-change-flow",
           "type": "SKILL"
         },
         {
           "name": "github-ci-operations",
-          "sha256": "sha256:317e5a7a969479939fa89259f844df6bd9b024e29dc41b2285a0f8543ec9b9fc",
+          "sha256": "sha256:0bed1c6ccca8df9524c131671b01a15a5c402d22580dd0725d96917a3fa886bd",
           "sourcePath": "source/skills/github-ci-operations",
           "targetPath": "skills/github-ci-operations",
           "type": "SKILL"
@@ -90,14 +90,14 @@
         },
         {
           "name": "parallel-tracks",
-          "sha256": "sha256:5b1f043f4724d527482838a0a36c448320e8beb9a0361d20bf3561cc321a76d1",
+          "sha256": "sha256:0b966aff6f7cbcc6cc406fbd8f2f87202835925ad7fee1305bee395bff7f176d",
           "sourcePath": "source/skills/parallel-tracks",
           "targetPath": "skills/parallel-tracks",
           "type": "SKILL"
         },
         {
           "name": "pull-request-lifecycle",
-          "sha256": "sha256:3d78e4634303b251606b8f110a985f8d02ddb21b5bca7b881b76bb848804335d",
+          "sha256": "sha256:c3a6ea57bab267ac051f9d4e08f20175f62139842a803a6d08ffe0a226ab3771",
           "sourcePath": "source/skills/pull-request-lifecycle",
           "targetPath": "skills/pull-request-lifecycle",
           "type": "SKILL"
@@ -111,14 +111,14 @@
         },
         {
           "name": "semantic-ratchet",
-          "sha256": "sha256:c8d68d2664752598c661fd73c3c22fa7162769e24d4201f1601d6c51193c8184",
+          "sha256": "sha256:827fb6fcc2e06b6e4e26f64df852bfcf73f6e3341e2890addd9ddeb010c49e93",
           "sourcePath": "source/skills/semantic-ratchet",
           "targetPath": "skills/semantic-ratchet",
           "type": "SKILL"
         },
         {
           "name": "tdd",
-          "sha256": "sha256:cfa57db852f06b132486b5a8a83bb44bef213aecf492ba429d7526da73c80c09",
+          "sha256": "sha256:f345bf69f1b5502d503f6b31c542ac50b0f9d9d48b62162c6b264c83609fcab1",
           "sourcePath": "source/skills/tdd",
           "targetPath": "skills/tdd",
           "type": "SKILL"
@@ -146,7 +146,7 @@
         },
         {
           "name": "gradle-performance-engineering",
-          "sha256": "sha256:8daeb1e7a3633dea32f6cfe085ca9ff50342d1dc27235865aa289415d5b6cec9",
+          "sha256": "sha256:2836fd0beff0334176fd3ecc41c9c8f077c81d3e5859d6f9f7c0878c9bd95626",
           "sourcePath": "source/skills/gradle-performance-engineering",
           "targetPath": "skills/gradle-performance-engineering",
           "type": "SKILL"
@@ -160,14 +160,14 @@
         },
         {
           "name": "kotlin-design-practices",
-          "sha256": "sha256:8fd50d54798de1762be9bc82186a68f3df3df5bc597ac5f7e86eb3a66eec047f",
+          "sha256": "sha256:f62fd2ce8f04599a79376e3ab03b5a0596a6d1efc207f36857a8a690d451421a",
           "sourcePath": "source/skills/kotlin-design-practices",
           "targetPath": "skills/kotlin-design-practices",
           "type": "SKILL"
         },
         {
           "name": "kotlin-gradle-validation",
-          "sha256": "sha256:8633c551b819ccda9a30179b61efa8ebc75fcac912e0cc97ca9c37cde9b8bf61",
+          "sha256": "sha256:ea5cee5cbed04490e8c938f48f7e557f2586fe833a43d29f5cd37d295b883744",
           "sourcePath": "source/skills/kotlin-gradle-validation",
           "targetPath": "skills/kotlin-gradle-validation",
           "type": "SKILL"
@@ -265,7 +265,7 @@
       "references": [
         {
           "name": "openapi-contract-rater",
-          "sha256": "sha256:d3e2c3f8b9f7554e6ff6b9339c2f305b0cf84eb1d28911c2d9be9bb6c38a8d6f",
+          "sha256": "sha256:84256bf3ea85a55891addf99b9d95463f5281ad6b68449e433953dce5acd2c54",
           "sourcePath": "source/agents/openapi/openapi-contract-rater.agent.md",
           "targetPath": "agents/openapi-contract-rater.agent.md",
           "type": "AGENT"
@@ -314,7 +314,7 @@
         },
         {
           "name": "openapi-contract-authoring",
-          "sha256": "sha256:cd51e5397698a901006ecba68dc5cc58b5eddcc963f3bda6447191eb98e5f194",
+          "sha256": "sha256:b562d6deed77180d4e794d56510eeb6f938d1dc7be9e0f3f4b6afa244c0537ae",
           "sourcePath": "source/skills/openapi-contract-authoring",
           "targetPath": "skills/openapi-contract-authoring",
           "type": "SKILL"
@@ -367,6 +367,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "d09f380dcedf1ed29258765195486d3f0e678e1e",
+  "sourceSha": "0ac0d694585b75e6ac2b4362599520d11d9e8d86",
   "type": "HYDRATED_MARKETPLACE"
 }
