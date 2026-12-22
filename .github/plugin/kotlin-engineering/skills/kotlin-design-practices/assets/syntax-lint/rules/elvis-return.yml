@@ -1,0 +1,9 @@
+id: elvis-return
+language: Kotlin
+severity: error
+message: 'Produce a value for the absent case instead of `?: return`.'
+rule:
+  kind: jump_expression
+  regex: '^return'
+  inside:
+    kind: elvis_expression

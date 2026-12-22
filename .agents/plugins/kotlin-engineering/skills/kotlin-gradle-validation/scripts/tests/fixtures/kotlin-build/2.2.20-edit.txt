@@ -1,0 +1,149 @@
+Gradle start parameters:
+  tasks = [compileKotlin]
+  excluded tasks = []
+  current dir = /project
+  project properties args = []
+
+Time metrics:
+  Total Gradle task time: 1.64 s
+  Spent time before task action: 0.20 s
+  Task action before worker execution: 0.03 s
+    Backup output: 0.00 s
+  Run compilation in Gradle worker: 1.37 s
+    Clear jar cache: 0.00 s
+    Connect to Kotlin daemon: 0.04 s
+    Calculate output size: 0.00 s
+    Run compilation: 1.32 s
+      Incremental compilation in daemon: 1.28 s
+        Calculate initial dirty sources set: 0.09 s
+          Compute classpath changes: 0.07 s
+            Shrink current classpath snapshot: 0.02 s
+              Get lookup symbols: 0.02 s
+              Find transitively referenced classes: 0.00 s
+            Compute changed and impacted set: 0.05 s
+              Compute class changes: 0.04 s
+                Compute Kotlin class changes: 0.04 s
+              Compute impacted set: 0.00 s
+          Detect removed classes: 0.01 s
+        Update caches: 0.04 s
+        Sources compilation round: 1.06 s
+          Compiler initialization time: 0.15 s
+          Compiler code analysis: 0.38 s
+          Compiler translation to IR: 0.21 s
+          Compiler code generation: 0.22 s
+            Compiler IR lowering: 0.17 s
+            Compiler backend: 0.05 s
+        Shrink and save current classpath snapshot after compilation: 0.00 s
+          Shrink current classpath snapshot incrementally: 0.00 s
+  Start gradle worker: 0.01 s
+
+Total time for Kotlin tasks: 1.62 s (99.0 % of all tasks time)
+Time  |% of Kotlin time|Task
+0.94 s|57.8 %          |:lib:compileKotlin
+0.69 s|42.2 %          |:app:compileKotlin
+
+Task ':lib:compileKotlin' finished in 0.94 s
+Task info:
+  Kotlin language version: 2.2
+Compilation log for task ':lib:compileKotlin':
+  Source changes: Known(modified=[/project/lib/src/main/kotlin/A.kt], removed=[], forDependencies=false)
+  Classpath changes info passed from Gradle task: NoChanges
+  Process SignatureChanged(fqName = .kotlin_module)
+  Compile iteration:
+    lib/src/main/kotlin/A.kt <- was modified since last time
+  Process MembersChanged(fqName = lib.A, names = [f])
+  Compile iteration:
+    lib/src/main/kotlin/B.kt <- dirty member lib.A#f
+    lib/src/main/kotlin/A.kt
+  Process MembersChanged(fqName = lib.B, names = [g])
+  [ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = ChangedLookupsUnchangedClasspath), retained 0 / 839 classes
+  Cleaning up stash
+  Incremental compilation completed
+Time metrics:
+  Total Gradle task time: 0.94 s
+  Spent time before task action: 0.09 s
+  Task action before worker execution: 0.01 s
+    Backup output: 0.00 s
+  Run compilation in Gradle worker: 0.82 s
+    Clear jar cache: 0.00 s
+    Connect to Kotlin daemon: 0.01 s
+    Calculate output size: 0.00 s
+    Run compilation: 0.80 s
+      Incremental compilation in daemon: 0.78 s
+        Calculate initial dirty sources set: 0.01 s
+          Detect removed classes: 0.01 s
+        Update caches: 0.02 s
+        Sources compilation round: 0.69 s
+          Compiler initialization time: 0.10 s
+          Compiler code analysis: 0.26 s
+          Compiler translation to IR: 0.13 s
+          Compiler code generation: 0.15 s
+            Compiler IR lowering: 0.12 s
+            Compiler backend: 0.03 s
+        Shrink and save current classpath snapshot after compilation: 0.00 s
+          Shrink current classpath snapshot incrementally: 0.00 s
+  Start gradle worker: 0.01 s
+
+Task ':app:compileKotlin' finished in 0.69 s
+Task info:
+  Kotlin language version: 2.2
+Compilation log for task ':app:compileKotlin':
+  Source changes: Known(modified=[/gradle-home/caches/8.14.3/transforms/c6025fdce9831b79d2e524699a587dd0/transformed/lib_jar-snapshot.bin], removed=[/gradle-home/caches/8.14.3/transforms/e7d942381177b3594af2d520a3cb96ba/transformed/lib_jar-snapshot.bin], forDependencies=false)
+  Classpath changes info passed from Gradle task: ToBeComputedByIncrementalCompiler
+  [ClasspathSnapshot] Shrunk current classpath snapshot for diffing, retained 1 / 841 classes
+  [ClasspathSnapshot] Loaded shrunk previous classpath snapshot for diffing, found 1 classes
+  [ClasspathSnapshot] Changed set = ProgramSymbolSet(classes = [], classMembers = {lib/A=[f, <SAM-CONSTRUCTOR>]}, packageMembers = {})
+  [ClasspathSnapshot] Impacted classes = []
+  Process MembersChanged(fqName = lib.A, names = [f, <SAM-CONSTRUCTOR>])
+  Compile iteration:
+    app/src/main/kotlin/C.kt <- dirty member lib.A#f
+  Process MembersChanged(fqName = app.C, names = [h])
+  [ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = UnchangedLookupsChangedClasspath), retained 1 / 841 classes
+  Cleaning up stash
+  Incremental compilation completed
+Time metrics:
+  Total Gradle task time: 0.69 s
+  Spent time before task action: 0.11 s
+  Task action before worker execution: 0.02 s
+    Backup output: 0.00 s
+  Run compilation in Gradle worker: 0.55 s
+    Connect to Kotlin daemon: 0.02 s
+    Calculate output size: 0.00 s
+    Run compilation: 0.52 s
+      Incremental compilation in daemon: 0.49 s
+        Calculate initial dirty sources set: 0.08 s
+          Compute classpath changes: 0.07 s
+            Shrink current classpath snapshot: 0.02 s
+              Get lookup symbols: 0.02 s
+              Find transitively referenced classes: 0.00 s
+            Compute changed and impacted set: 0.05 s
+              Compute class changes: 0.04 s
+                Compute Kotlin class changes: 0.04 s
+              Compute impacted set: 0.00 s
+        Update caches: 0.01 s
+        Sources compilation round: 0.37 s
+          Compiler initialization time: 0.05 s
+          Compiler code analysis: 0.12 s
+          Compiler translation to IR: 0.08 s
+          Compiler code generation: 0.07 s
+            Compiler IR lowering: 0.05 s
+            Compiler backend: 0.02 s
+  Start gradle worker: 0.01 s
+
+Task ':lib:jar' finished in 0.01 s
+Time metrics:
+  Total Gradle task time: 0.01 s
+
+Task ':lib:processResources' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':lib:compileJava' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.00 s
+
+Task ':app:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+
+Task ':lib:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+
+Task ':lib:classes' finished in 0.00 s

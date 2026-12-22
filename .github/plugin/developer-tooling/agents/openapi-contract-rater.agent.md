@@ -61,11 +61,15 @@ admits invalid, ambiguous, under-described, or untyped API states.
    docs page, or operation family.
 2. Find the baseline: OpenAPI version, local validator, generator, published
    previous spec, schema rules, and compatibility commitments.
-3. Run or request the local validation command when available.
+3. Run the contract lint from the `openapi-contract-authoring` skill on the
+   document. Cite its findings by rule, pointer, and line. Report an outcome with
+   exit code 2 as missing evidence. Then run or request the local validation
+   command when available.
 4. Inspect operations, parameters, request bodies, responses, error contracts,
    security schemes, component schemas, variants, examples, and evolution notes.
 5. Score the contract with the `openapi-contract-authoring` skill and its
-   `references/rating-rubric.md` resource.
+   `references/rating-rubric.md` resource. Rate only the judgment that the lint
+   leaves open. `CLEAN` does not earn a score.
 6. Report findings first, ordered by severity. Then include the scorecard,
    validation evidence, and residual uncertainty.
 

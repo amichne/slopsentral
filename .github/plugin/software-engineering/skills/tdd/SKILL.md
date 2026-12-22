@@ -29,22 +29,20 @@ changing the contract. Test any remaining decisions among legal values.
    invariant is proved. A validation-only request skips implementation.
 2. Specify the working directory, exact command, fixtures, meaningful
    environment, assertion source, expected failure, and passing criterion.
-   Check tooling readiness separately. Zero selected tests and infrastructure
-   failures do not prove the product behavior.
+   Check tooling readiness separately.
 3. Select the proof path from the current behavior.
    When the requirement already holds, run its existing check and report reuse.
    For a behavior-preserving refactor, establish passing characterization.
    For a behavior change, add or tighten the focused check and run it before
-   implementation. Accept RED only when the intended missing invariant causes
-   the failure. If the cause is unresolved, investigate before implementing.
+   implementation. Qualify it as [RED or GREEN](#record-red-and-green) from evidence.
+   If the cause is unresolved, investigate before implementing.
 4. When an implementation change is required and authorized, build the smallest
    real path that satisfies the claim. Keep effects explicit and preserve
    refined domain values and finite expected failures. Validation-only work
    continues with the existing implementation.
    Do not refactor while red or add behavior outside the acceptance boundary.
-5. After an implementation change, run the same check specification. Accept GREEN only when the relevant
-   assertion executed and passed. Explain skips and cached evidence. Refactor
-   while green and rerun the affected check after meaningful changes.
+5. After an implementation change, run the same check specification with the RED
+   record. Refactor while green and rerun the affected check after meaningful changes.
 6. Run the checks that the repository needs. Name the consumer or behavior
    that each optional wider check exercises.
    Repeat or broaden only for changed inputs, failures, or a named unresolved
@@ -56,10 +54,36 @@ changing the contract. Test any remaining decisions among legal values.
    applicable repository policy authorizes publication. Do not request again
    for authority already supplied. A local TDD loop does not require a remote.
 
-A timeout, missing command, broken fixture, permission error, or unrelated
-failure requires readiness repair or isolation; it is not product RED. A passing
-aggregate without a relevant assertion is not GREEN. Remaining required work
-prevents completion.
+Remaining required work prevents completion.
+
+## Record RED and GREEN
+
+When the runner can write JUnit XML, take each RED or GREEN claim from this command.
+Do not read it from console text. `<skill-dir>` is this skill's installed directory.
+
+```bash
+<skill-dir>/scripts/check_record.py run --spec check.json --record red.json --expect red
+<skill-dir>/scripts/check_record.py run --spec check.json --record green.json --expect green --red red.json
+```
+
+[The check contract](references/executable-check-contract.md) shows the specification file.
+Exit 0 means that the outcome is the expected one. Exit 1 means another outcome.
+Exit 2 means that an input is unusable.
+
+| Outcome | Meaning | Next action |
+| --- | --- | --- |
+| `RED` | The declared test failed with the declared kind and message. | Implement the smallest change. |
+| `GREEN` | The same check gave `RED` before. It passes now, and no other test failed. | Refactor or widen the checks. |
+| `INVALID` | The run proves neither. `reason` names the cause. | Repair that cause, then run again. |
+| `EMPTY_SELECTION` | The run ended without the declared test. | Correct the test identity or the selection. |
+| `UNUSABLE_INPUT` | An argument, the specification, or a file is unusable. | Correct the named `subject`. |
+
+You still decide whether the check covers the requested behavior. The script proves only
+that the declared test failed with the declared message and then passed with the same
+declared assertion sources. A record is evidence from an honest runner. It is not
+tamper-proof.
+
+For a compiler, linter, or other check without JUnit XML, apply the check contract yourself.
 
 ## Reference Routing
 

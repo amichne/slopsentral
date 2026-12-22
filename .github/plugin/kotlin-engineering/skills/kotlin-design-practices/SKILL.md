@@ -27,7 +27,8 @@ visibility, nullability, and exhaustiveness rules to the resulting contracts.
    Start behavior-preserving changes from a passed characterization test.
 5. Expand evidence only across affected owners and direct consumers.
    Compile each affected source set. Run focused tests for changed interop, serialization, branches, and legal transitions.
-6. Report exact commands, outcomes, changed contracts, and evidence limits.
+6. After you change Kotlin source, run [the syntax lint](#syntax-lint) on the change.
+7. Report exact commands, outcomes, changed contracts, and evidence limits.
    Use `kotlin-review` for read-only review. Read `kotlin-gradle-validation` only when the user explicitly selects that skill.
    Its explicit-only policy does not prevent necessary repository-native compiler or Gradle commands.
 
@@ -57,9 +58,9 @@ visibility, nullability, and exhaustiveness rules to the resulting contracts.
 - Preserve `use`, `finally`, cancellation, transactions, and exception behavior.
   Do not bypass compiler rejection with `!!`, unchecked casts, or mutable staging.
 - Prefer expression-body functions with explicit result types for public contracts.
-  Prohibit `?: return`, including labeled returns. Produce a value for each branch instead.
+  Produce a value for the absent case instead of `?: return`.
   Choose `let`, `run`, `apply`, or `also` by receiver and result semantics.
-  Avoid nested scopes, non-local lambda returns, and effects hidden inside value transformations.
+  Avoid nested scopes and effects hidden inside value transformations.
 - Give each coroutine and Flow collector an explicit lifetime owner.
   Preserve cancellation and define completion, failure, buffering, and replay behavior.
 - Keep unit-test state inside each test invocation. Use real components and explicit inputs.
@@ -71,6 +72,63 @@ visibility, nullability, and exhaustiveness rules to the resulting contracts.
 - Use `tdd` for an executable-check contract and interrupted-work handoff.
   When `tdd` is not installed, workflow step 4 is the acceptance contract.
   Use `negative-capability-proof` when the claim concerns forbidden construction or calls.
+
+## Syntax Lint
+
+Run the lint from the target repository. Replace `<skill-dir>` with this skill's
+installed directory and `REV` with the base branch or commit:
+
+```sh
+uv run --locked --script <skill-dir>/scripts/kotlin_syntax_lint.py --changed-since REV
+```
+
+This form reports only the lines added since the merge base of `REV` and `HEAD`,
+including uncommitted and untracked files.
+To scan whole files, replace the option with paths.
+
+| Rule | Prohibited syntax |
+| --- | --- |
+| `elvis-return` | `?: return`, including `?: return@label` |
+| `scope-function-return` | An unlabeled `return` inside a `let`, `run`, `with`, `apply`, or `also` lambda |
+| `not-null-assert` | `!!` |
+| `unchecked-as` | `as`; `as?` stays legal |
+| `global-scope` | `GlobalScope` |
+| `dispatchers-set-main` | `Dispatchers.setMain` |
+| `mock-library-import` | An import from a known mock library |
+
+The script prints one JSON object. Its `type` names the outcome:
+
+| Outcome | Exit | Meaning | Next action |
+| --- | --- | --- | --- |
+| `CLEAN` | 0 | No rule matched the scanned lines | Judge the design rules that syntax cannot show |
+| `FINDINGS` | 1 | A rule matched, or a suppression does not hold | Fix each line in `findings` |
+| `UNPARSED_SOURCE` | 2 | The parser did not read a whole file | Compile the file, then review it by hand if it is valid Kotlin |
+| `NO_KOTLIN_FILES` | 2 | An input in `paths` holds no `.kt` or `.kts` file. When `paths` is empty, no Kotlin file changed | Correct the selection, or report that the lint does not apply |
+| `UNREADABLE_SOURCE` | 2 | Some source was not read: a permission, an encoding, a lone carriage return, or a link that leaves the selected paths | Correct what `detail` names. For a link, select its target too |
+| `MISSING_INPUT`, `INVALID_ARGUMENTS` | 2 | An argument cannot be used | Correct the argument that `detail` names |
+| `INVALID_RULES` | 2 | A rule file is absent or wrong | Correct the rule that `detail` names |
+| `GIT_FAILED` | 2 | Git gave no usable answer | Correct the revision or fetch its history |
+
+When an external contract forces one of these forms, suppress that rule on that line:
+
+```kotlin
+// kotlin-syntax-lint: allow unchecked-as -- The plugin API returns Any.
+val service = lookup(key) as Service
+```
+
+Put the comment on the same line or directly above it. The lint reports a
+suppression that is unused, gives no reason, or names an unknown rule.
+
+The lint reads syntax. It is not compiler enforcement and it resolves no types.
+`unchecked-as` therefore also reports a cast that is safe, and it misses an
+unchecked generic `as?`. The reader still judges broad catches, `runCatching`
+around suspending work, `else` over a closed type, nullable core state,
+hand-written fakes, and test state that outlives one test.
+
+A project can copy [the lint directory](assets/syntax-lint/sgconfig.yml) with its
+`rules` and `rule-tests`. The `ast-grep` CLI runs the same rules with
+`ast-grep scan --config`, but it does not read these suppressions.
+Pass `--rules DIR` to run the script with the project's copy.
 
 ## Reference Routing
 

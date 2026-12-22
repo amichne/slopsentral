@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -19,6 +19,16 @@ function run(command, args, options = {}) {
   assert.ifError(result.error);
   assert.equal(result.signal, null, `${command} terminated: ${result.signal}`);
   return result;
+}
+
+// Resolve with the exit status, so that a compiler rejection is a result and not an exception.
+function runAsync(command, args) {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, { encoding: 'utf8', timeout: 90_000 }, (error, stdout, stderr) => {
+      if (error && (error.killed || typeof error.code !== 'number')) reject(error);
+      else resolve({ status: error ? error.code : 0, stdout, stderr });
+    });
+  });
 }
 
 function commandPath(command) {
@@ -64,7 +74,7 @@ function checkSchema() {
   return checked;
 }
 
-function checkKotlin(directory) {
+async function checkKotlin(directory) {
   const compiler = commandPath('kotlinc');
   const java = commandPath('java');
   const version = run(compiler, ['-version']);
@@ -75,21 +85,23 @@ function checkKotlin(directory) {
   const compiled = run(compiler, [path.join(assets, 'kotlin/ArtifactProof.kt'),
     path.join(assets, 'kotlin/ArtifactOutputAdapters.kt'), '-d', library]);
   assert.equal(compiled.status, 0, compiled.stderr);
-  const legalJar = path.join(directory, 'legal.jar');
-  const legal = run(compiler, [path.join(assets, 'kotlin/Legal.kt'), '-classpath', library, '-include-runtime', '-d', legalJar]);
-  assert.equal(legal.status, 0, legal.stderr);
-  const executed = run(java, ['-classpath', `${legalJar}${path.delimiter}${library}`, 'proof.consumer.LegalKt']);
-  assert.equal(executed.status, 0, executed.stderr);
-  assert.equal(executed.stdout.trim(), 'KOTLIN_PROOFS_OK', 'Legal-path assertions must execute');
   const forbidden = [
     ['ForgeVerified.kt', [/cannot access/u, /private/u, /VerifiedArtifact/u]],
     ['ForgeMismatch.kt', [/interface/u, /does not have constructors/u, /ChecksumMismatch/u]],
     ['PublishUnverified.kt', [/type mismatch/u, /UnverifiedArtifact/u, /VerifiedArtifact/u]],
     ['ForgetFailure.kt', [/when/u, /must be exhaustive/u, /\bis Mismatch\b/u]],
   ];
-  for (const [fixture, diagnostics] of forbidden) {
-    const result = run(compiler, [path.join(assets, 'kotlin', fixture), '-classpath', library,
-      '-d', path.join(directory, `${fixture}.jar`)]);
+  const legalJar = path.join(directory, 'legal.jar');
+  // Each compilation reads the same finished library and writes its own output, so they run side by side.
+  const compileLegal = runAsync(compiler, [path.join(assets, 'kotlin/Legal.kt'), '-classpath', library, '-include-runtime', '-d', legalJar]);
+  const [legal, ...rejections] = await Promise.all([compileLegal, ...forbidden.map(([fixture]) =>
+    runAsync(compiler, [path.join(assets, 'kotlin', fixture), '-classpath', library, '-d', path.join(directory, `${fixture}.jar`)]))]);
+  assert.equal(legal.status, 0, legal.stderr);
+  const executed = run(java, ['-classpath', `${legalJar}${path.delimiter}${library}`, 'proof.consumer.LegalKt']);
+  assert.equal(executed.status, 0, executed.stderr);
+  assert.equal(executed.stdout.trim(), 'KOTLIN_PROOFS_OK', 'Legal-path assertions must execute');
+  for (const [index, [fixture, diagnostics]] of forbidden.entries()) {
+    const result = rejections[index];
     assert.equal(result.status, 1, `${fixture}: expected a compilation rejection, got ${result.stderr}`);
     assert.ok(result.stderr.includes(fixture), `${fixture}: diagnostic must name the fixture`);
     for (const diagnostic of diagnostics) assert.match(result.stderr, diagnostic, fixture);
@@ -97,11 +109,11 @@ function checkKotlin(directory) {
   return { type: 'CHECKED', legal_programs: 1, compile_rejections: forbidden.length, compiler: identity[0] };
 }
 
-export function checkProofExamples({ contractsOnly = false } = {}) {
+export async function checkProofExamples({ contractsOnly = false } = {}) {
   const directory = mkdtempSync(path.join(tmpdir(), 'semantic-ratchet-proof-'));
   try {
     const schemaCases = checkSchema();
-    const kotlin = contractsOnly ? { type: 'NOT_RUN', reason: 'CONTRACTS_ONLY' } : checkKotlin(directory);
+    const kotlin = contractsOnly ? { type: 'NOT_RUN', reason: 'CONTRACTS_ONLY' } : await checkKotlin(directory);
     return { type: 'PROOF_EXAMPLES_CHECKED', mode: contractsOnly ? 'CONTRACTS_ONLY' : 'ALL',
       schema_cases: schemaCases, kotlin };
   } finally {
@@ -113,5 +125,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const args = process.argv.slice(2);
   assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--contracts-only'),
     'Usage: node check-proof-examples.mjs [--contracts-only]');
-  console.log(JSON.stringify(checkProofExamples({ contractsOnly: args.length === 1 })));
+  console.log(JSON.stringify(await checkProofExamples({ contractsOnly: args.length === 1 })));
 }
