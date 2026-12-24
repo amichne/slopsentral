@@ -56,7 +56,8 @@ freeCompilerArgs.addAll(layout.settingsDirectory.file("config/build-rules/compil
 - Merge `kotlin/config/detekt.yml`. Put `detektMain`, `detektTest` and the task of
   each other compilation in `check`. The plain `detekt` task has no types, so it
   skips these rules and passes.
-- Run the syntax lint of the `kotlin-design-practices` skill for downcasts with `as`.
+- Run the syntax lint of the `kotlin-design-practices` skill. Only it rejects a
+  downcast with `as`, and a `@Suppress` that names a group such as `"all"`.
 
 ### TypeScript
 
