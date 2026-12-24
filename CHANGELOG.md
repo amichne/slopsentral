@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.55](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.54...slopsentral-v4.0.55) (2026-12-24)
+
+
+### Features
+
+* **repository-knowledge:** add the technical-writing skill from pstack ([#265](https://github.com/amichne/slopsentral/issues/265)) ([3ff15c2](https://github.com/amichne/slopsentral/commit/3ff15c2514accdeb637ffbb70bbf99ef720a925b))
+
 ## [4.0.54](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.53...slopsentral-v4.0.54) (2026-12-24)
 
 
