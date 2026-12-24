@@ -125,25 +125,25 @@ def test_a_changed_record_does_not_hide_a_weaker_check(capsys: pytest.CaptureFix
 
 
 @pytest.mark.usefixtures("project")
-def test_a_deleted_program_does_not_hide_a_weaker_check(
+def test_a_program_cannot_be_deleted_while_its_check_still_works(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    _ = Path("types.cfg").write_text("")
+    # After such a change, the next comparison would no longer have the program.
     Path(RULES, "text/reject/cast.txt").unlink()
     write_cases("jump", "gap")
     edit('"cast.txt": "TYPES",', "")
-    assert check(capsys)[2] == [("MOVED_RIGHT", "src/cast.txt")]
+    assert check(capsys)[2] == [("PROGRAM_CHANGED", "src/cast.txt")]
 
 
 @pytest.mark.usefixtures("project")
-def test_a_rewritten_program_does_not_hide_a_weaker_check(
+def test_a_program_cannot_be_rewritten_while_its_check_still_works(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    _ = Path("types.cfg").write_text("easy")
+    _ = Path("types.cfg").write_text("cast easy")
     _ = Path(RULES, "text/reject/cast.txt").write_text("easy")
     cases = Path(RULES, "rules.json")
     _ = cases.write_text(cases.read_text().replace('"reason": "cast"', '"reason": "easy"'))
-    assert check(capsys)[2] == [("MOVED_RIGHT", "src/cast.txt")]
+    assert check(capsys)[2] == [("PROGRAM_CHANGED", "src/cast.txt")]
 
 
 @pytest.mark.usefixtures("project")
@@ -153,6 +153,16 @@ def test_a_check_that_starts_to_catch_a_gap_must_be_recorded(
     _ = Path("static.cfg").write_text("jump gap")
     assert check(capsys)[2] == [("WRONG_RECORD", "src/gap.txt")]
     edit('"gap.txt": "NEVER"', '"gap.txt": "STATIC"')
+    assert check(capsys) == (0, "HELD", [])
+
+
+@pytest.mark.usefixtures("project")
+def test_an_earlier_stage_must_be_recorded_while_the_later_stage_still_works(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _ = Path("types.cfg").write_text("cast jump")
+    assert check(capsys)[2] == [("WRONG_RECORD", "src/jump.txt")]
+    edit('"jump.txt": "STATIC"', '"jump.txt": "TYPES"')
     assert check(capsys) == (0, "HELD", [])
 
 

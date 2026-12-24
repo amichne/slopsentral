@@ -12,9 +12,10 @@
 # ///
 """Fail when a build catches a known mistake later than the target branch did, or misses it.
 
-`gates.json` records the stage that catches each prohibited program. `check` runs the programs of
-the target branch through the commands of the current checkout, so that a change cannot delete a
-program to hide a weaker check. `adopt` measures the stages and writes the first record of a gate.
+`gates.json` records the stage that catches each prohibited program. `check` runs the programs
+through the commands of the current checkout and compares the stages with the target branch. Each
+program of that branch must stay as it is, so that a change cannot remove the evidence of a weaker
+check. `adopt` measures the stages and writes the first record of a gate.
 
 The commands run in the current directory, which must be the repository root. `build_rules.py`, in
 the same directory as this script, runs the programs. The record trusts the name of each stage: a
@@ -63,6 +64,7 @@ class Outcome(StrEnum):
 
 class Kind(StrEnum):
     MOVED_RIGHT = "MOVED_RIGHT"
+    PROGRAM_CHANGED = "PROGRAM_CHANGED"
     GATE_REMOVED = "GATE_REMOVED"
     ROOT_CHANGED = "ROOT_CHANGED"
     NOT_READ = "NOT_READ"
@@ -218,14 +220,18 @@ def probe(gate: Gate, step: Step, suite: Suite, cases: Sequence[Case]) -> set[st
 
 
 def measure(gate: Gate, suite: Suite, expected: Mapping[str, Stage]) -> dict[str, Stage]:
-    """Find the stage of each program. Try the expected stage first, then each stage in order."""
+    """Find the first stage that catches each program.
+
+    The expected stage runs first, and then each earlier stage. A check that starts to catch a
+    program earlier is a gain that the record must hold.
+    """
     measured: dict[str, Stage] = {}
     for step in gate.steps:
         likely = [case for case in suite.cases if expected.get(case.file) == step.stage]
         measured |= dict.fromkeys(probe(gate, step, suite, likely), step.stage)
     for step in gate.steps:
-        remaining = [case for case in suite.cases if case.file not in measured]
-        measured |= dict.fromkeys(probe(gate, step, suite, remaining), step.stage)
+        later = [c for c in suite.cases if measured.get(c.file, Stage.NEVER) > step.stage]
+        measured |= dict.fromkeys(probe(gate, step, suite, later), step.stage)
     return {case.file: measured.get(case.file, Stage.NEVER) for case in suite.cases}
 
 
@@ -253,14 +259,14 @@ def compare_gate(
         detail = f"{before.source_root} still exists, but the gate reads {gate.source_root}"
         problems.append(Problem(Kind.ROOT_CHANGED, gate.name, detail))
     kept = [case for case in old.cases if case.file not in gate.withdrawn]
-    gone = [case for case in kept if not same_program(case, old, suite)]
-    stages = dict(now)
-    if gone:
-        # A deleted or changed program still runs, from the copy of the target branch.
-        stages |= measure(gate, replace(old, cases=tuple(gone)), before.caught)
     for case in kept:
+        if not same_program(case, old, suite):
+            # The next comparison would not have this program, so no later change could fail on it.
+            detail = "restore this program; put a new form in a new file"
+            problems.append(Problem(Kind.PROGRAM_CHANGED, f"{gate.name}/{case.file}", detail))
+            continue
         # A program without a row was not caught as far as the target branch knew.
-        was, found = before.caught.get(case.file, Stage.NEVER), stages[case.file]
+        was, found = before.caught.get(case.file, Stage.NEVER), now[case.file]
         if found > was:
             detail = f"{was.name} -> {found.name}"
             problems.append(Problem(Kind.MOVED_RIGHT, f"{gate.name}/{case.file}", detail))

@@ -64,18 +64,22 @@ new gate has no `caught`, so run `adopt` again for it.
 | Problem | Cause | Next action |
 | --- | --- | --- |
 | `MOVED_RIGHT` | A program is caught later, or never | Restore the check. A new record does not remove this problem |
+| `PROGRAM_CHANGED` | A program of the target branch is deleted or different | Restore it. Put a new form in a new file |
 | `WRONG_RECORD` | The record differs from the measurement | Write the stage that `detail` gives |
 | `GATE_REMOVED`, `ROOT_CHANGED` | A gate is absent or reads another root | Restore the gate |
 | `NOT_READ` | A new file is outside every gate | Add its root to a gate |
 | `UNREAD_GROWTH`, `STALE_UNREAD` | `unread` has a new or old entry | Remove the entry |
 | `NO_EVIDENCE` | A withdrawn rule has no proof | Give a new legal program |
 
-The check runs the programs of the target branch. A change that deletes or
-rewrites a program gets the same `MOVED_RIGHT` as a change that keeps it.
+The programs of the target branch must stay as they are, also when the checks
+still catch them. Without a program, no later change can fail on it. The check
+also tries each stage before the recorded one. When an earlier stage starts to
+catch a program, record that stage, so that a later change cannot lose the gain.
 
 ## Withdraw a rule
 
-Withdraw a rule only when it rejects legal code. Add that code to the `accept`
+This is the only way to remove a program. Withdraw a rule only when it rejects
+legal code. Add that code to the `accept`
 directory. In the gate, map the prohibited program to it:
 `"withdrawn": {"CatchAll.kt": "LegalElse.kt"}`. The build must now accept the
 legal program, and the target branch must not have it.
