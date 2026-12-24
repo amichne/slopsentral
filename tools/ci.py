@@ -44,6 +44,7 @@ class Task(StrEnum):
     PYTHON = "python"
     NODE = "node"
     KOTLIN = "kotlin"
+    BUILD_RULES = "build-rules"
     PKL = "pkl"
     DOCS = "docs"
     SITE_LINKS = "site-links"
@@ -313,6 +314,8 @@ def main() -> int:
             status = native(temporary)
         case Task.KOTLIN:
             status = commands((("uv", "run", "--locked", "tools/compile_kotlin_concepts.py"),))
+        case Task.BUILD_RULES:
+            status = commands((("uv", "run", "--locked", "tools/prove_build_rules.py"),))
         case Task.PKL:
             status = pkl_smoke(temporary)
         case Task.PYTHON:

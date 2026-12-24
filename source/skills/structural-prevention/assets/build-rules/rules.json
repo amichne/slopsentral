@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "rules": {
+    "one-way-in": "Only its parser creates a checked value.",
+    "distinct-meanings": "Different meanings have different types.",
+    "failure-in-type": "A failure is part of the return type.",
+    "every-case": "Code names every case of a closed type.",
+    "no-catch-all": "No branch hides a case that somebody adds later.",
+    "no-dropped-outcome": "Code uses every outcome.",
+    "no-type-escape": "Source cannot cast around a type or silence a check."
+  },
+  "languages": {
+    "kotlin": [
+      {"file": "OneWayIn.kt", "rule": "one-way-in", "reason": "(?i)cannot access '.*' ?: it is private|INVISIBLE_"},
+      {"file": "DistinctMeanings.kt", "rule": "distinct-meanings", "reason": "(?i)argument type mismatch"},
+      {"file": "FailureInType.kt", "rule": "failure-in-type", "reason": "(?i)unresolved reference"},
+      {"file": "MissingCase.kt", "rule": "every-case", "reason": "must be exhaustive"},
+      {"file": "CatchAll.kt", "rule": "no-catch-all", "reason": "ElseCaseInsteadOfExhaustiveWhen"},
+      {"file": "DroppedOutcome.kt", "rule": "no-dropped-outcome", "reason": "(?i)unused return value"},
+      {"file": "DroppedOutcomeVariable.kt", "rule": "no-dropped-outcome", "reason": "(?i)variable is unused|variable '.*' is never used|UnusedVariable"},
+      {"file": "EscapeCast.kt", "rule": "no-type-escape", "reason": "unchecked-as"},
+      {"file": "EscapeNotNull.kt", "rule": "no-type-escape", "reason": "UnsafeCallOnNullableType|not-null-assert"},
+      {"file": "EscapeSuppression.kt", "rule": "no-type-escape", "reason": "ForbiddenSuppress"},
+      {"file": "EscapeUncheckedCast.kt", "rule": "no-type-escape", "reason": "(?i)unchecked cast"}
+    ],
+    "typescript": [
+      {"file": "one-way-in.ts", "rule": "one-way-in", "reason": "TS2673"},
+      {"file": "distinct-meanings.ts", "rule": "distinct-meanings", "reason": "TS2345"},
+      {"file": "failure-in-type.ts", "rule": "failure-in-type", "reason": "TS2339"},
+      {"file": "missing-case.ts", "rule": "every-case", "reason": "TS2366"},
+      {"file": "catch-all.ts", "rule": "no-catch-all", "reason": "switch-exhaustiveness-check"},
+      {"file": "dropped-outcome.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
+      {"file": "dropped-outcome-void.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
+      {"file": "escape-any.ts", "rule": "no-type-escape", "reason": "no-explicit-any"},
+      {"file": "escape-assertion.ts", "rule": "no-type-escape", "reason": "consistent-type-assertions"},
+      {"file": "escape-not-null.ts", "rule": "no-type-escape", "reason": "no-non-null-assertion"},
+      {"file": "escape-suppression.ts", "rule": "no-type-escape", "reason": "ban-ts-comment"}
+    ],
+    "python": [
+      {"file": "one_way_in.py", "rule": "one-way-in", "reason": "reportPrivateUsage"},
+      {"file": "one_way_in_alias.py", "rule": "one-way-in", "reason": "reportCallIssue|TypeAliasType"},
+      {"file": "distinct_meanings.py", "rule": "distinct-meanings", "reason": "reportArgumentType"},
+      {"file": "failure_in_type.py", "rule": "failure-in-type", "reason": "reportAttributeAccessIssue"},
+      {"file": "missing_case.py", "rule": "every-case", "reason": "reportMatchNotExhaustive"},
+      {"file": "catch_all.py", "rule": "no-catch-all", "reason": "no-catch-all"},
+      {"file": "dropped_outcome.py", "rule": "no-dropped-outcome", "reason": "reportUnusedCallResult"},
+      {"file": "escape_any.py", "rule": "no-type-escape", "reason": "no-type-escape"},
+      {"file": "escape_cast.py", "rule": "no-type-escape", "reason": "no-type-escape"},
+      {"file": "escape_suppression.py", "rule": "no-type-escape", "reason": "no-type-escape"}
+    ]
+  }
+}

@@ -835,7 +835,7 @@
     "toolchain-pins": {
       "keys tools/toolchain.json#/tools": {
         "algorithm": "sha256",
-        "sha256": "5777912ceb461096b261c5218cd3bf9b47f37d34b586714b26dc76df737bf8bf"
+        "sha256": "84cfca80ef032f880b1dfbf24001c6df92af639fcfd46ef238bc0e5349e7a7d3"
       }
     },
     "uv-exact-version": {

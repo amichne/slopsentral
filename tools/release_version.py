@@ -246,6 +246,7 @@ REQUIRED_JOBS = (
     "Check source, generated files, and site",
     "Check Python",
     "Test Node contracts",
+    "Prove build rules",
     "Validate marketplace source",
     "Retain tested Pi candidate",
 )

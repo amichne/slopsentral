@@ -21,6 +21,7 @@ side. Each job gets its tools from [one action](../.github/actions/validation-to
 | Check source, generated files, and site | `npm run check:generated`, `tools/ci.py source`, `npm run check:site`, `npm run check:evals` |
 | Check Python | `tools/ci.py python` |
 | Test Node contracts | `tools/ci.py node` |
+| Prove build rules | `tools/ci.py build-rules` |
 | Validate marketplace source | `tools/ci.py kotlin`, `tools/ci.py pkl`, `npm run verify:marketplaces` |
 | Retain tested Pi candidate | `npm run check:pi`, then the Pi tests in the workflow |
 
