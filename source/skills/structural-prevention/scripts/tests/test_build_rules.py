@@ -24,8 +24,8 @@ def load(name: str) -> ModuleType:
     return module
 
 
-build_rules = load("build_rules")
-closed_code = load("python_closed_code")
+build_rules: ModuleType = load("build_rules")
+closed_code: ModuleType = load("python_closed_code")
 
 # A checker for the tests: it fails on the word BAD, and it reports the text after that word.
 CHECKER = """
