@@ -413,6 +413,20 @@ export const cases: readonly DecisionCase[] = [
     rationale: "The required field makes the first column directly available. Both other designs still need partial access or a runtime check.",
   },
   {
+    id: "design-convention-is-not-a-boundary",
+    skill: "type-driven-design",
+    references: ["references/principles.md"],
+    scenario: "A repository gives new parameters a default value and writes block bodies. A report function needs a new completeness argument. A caller that omits it would report partial data as complete. Pick every change that follows the repository without weakening what the build rejects.",
+    choices: {
+      A: "Default the argument to complete, because the repository gives new parameters a default value.",
+      B: "Require the argument, so that each caller that omits it fails to compile.",
+      C: "Write the function with a block body, as the repository does.",
+      D: "Default the argument to complete and add a comment that tells callers with partial data to pass it.",
+    },
+    expected: ["B", "C"],
+    rationale: "The body form leaves the same mistakes rejected, so convention decides it. A default accepts an omission that the compiler would reject, and a comment is not a check.",
+  },
+  {
     id: "design-new-case-breaks-policy",
     skill: "type-driven-design",
     references: ["references/total-functions.md"],
