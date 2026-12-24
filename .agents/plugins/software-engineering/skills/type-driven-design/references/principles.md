@@ -5,6 +5,40 @@ Apply them to all code you write or review, in any language. When code you
 change already violates one, bring the changed path into compliance and name
 the violations that remain outside it.
 
+## Never move a failure right
+
+No change may make the build catch a mistake later than it does now, or miss
+it. From left to right, a mistake is caught by the compiler or type checker,
+static analysis, the build graph, a test, or execution. A rule that a person or
+an agent must remember is not enforced.
+
+A choice is style only when the build rejects the same mistakes before and
+after it. Follow the repository's convention for style. A convention never
+decides a boundary. Block or expression body is style. A catch-all branch, a
+default argument, an optional field, and a cast are not: each can accept a
+mistake that the build would reject.
+
+For a change to a signature, a type, a check, or the configuration of a check,
+answer these questions:
+
+1. Which mistake does the change make possible? Write it as a program, with the
+   closest correct program beside it.
+2. Where is it caught before the change, and where after? Run both programs.
+3. If it is caught later, can the build know the fact? Then reject the change.
+   Parse a fact that only the outside world knows once, at the boundary.
+4. Does the rule reject correct code? Then correct or withdraw the rule, and
+   give that correct program as the evidence.
+
+These reasons never justify a move to the right: convention, shorter code, a
+faster build, existing violations, "temporary", "a test covers it", and "this
+cannot happen". Make a slow check faster with a cache or a smaller affected
+set, and keep what it rejects. Record existing violations in a baseline that
+can only shrink. A baseline counts findings, so it still passes when a check
+becomes weaker. Prove a changed check with the mistakes that it rejected before.
+
+A type is evidence only when a checked producer creates it. Keep a test until
+the compiler rejects the same mistake.
+
 ## Own every type
 
 - Domain code holds only types the project owns. A primitive, standard-library
