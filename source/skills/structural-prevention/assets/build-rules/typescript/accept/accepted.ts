@@ -12,3 +12,10 @@ export function everyCaseNamed(parsed: Parsed): number {
       return Millis.zero.value;
   }
 }
+
+export function resultsNoReaderNeeds(seen: Map<string, number>, raws: number[], sink?: (raw: number) => number): Parsed[] {
+  seen.set("first", 1);
+  sink?.(1);
+  raws.forEach((raw) => raws.push(raw));
+  return raws.map((raw) => Limit.parse(raw));
+}

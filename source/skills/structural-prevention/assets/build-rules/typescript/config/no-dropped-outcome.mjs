@@ -1,19 +1,32 @@
 import ts from "typescript";
 
 /**
- * Reports a statement that ignores a discriminated union, such as `Limit.parse(1);`, also after `void`.
- * The compiler accepts that statement, so an unhandled failure stays invisible.
+ * Reports code that ignores a discriminated union, such as `Limit.parse(1);` or `ready && Limit.parse(1);`.
+ * The compiler accepts that code, so an unhandled failure stays invisible.
  * An ignored `Map.set` or `Array.push` result is not a discriminated union, so it stays legal.
  */
 const CALLS = new Set(["CallExpression", "NewExpression", "TaggedTemplateExpression"]);
-const TRANSPARENT = new Set(["AwaitExpression", "ChainExpression", "TSNonNullExpression"]);
 
-/** The call whose result the statement ignores, or `undefined` when the statement uses it. */
-function ignoredCall(expression) {
-  if (CALLS.has(expression.type)) return expression;
-  const discards = expression.type === "UnaryExpression" && expression.operator === "void";
-  if (!discards && !TRANSPARENT.has(expression.type)) return undefined;
-  return ignoredCall(expression.argument ?? expression.expression);
+/** The calls whose results are ignored when the value of `expression` is ignored. */
+function ignoredCalls(expression) {
+  if (CALLS.has(expression.type)) return [expression];
+  switch (expression.type) {
+    case "UnaryExpression":
+    case "AwaitExpression":
+      return ignoredCalls(expression.argument);
+    case "ChainExpression":
+    case "TSNonNullExpression":
+    case "TSSatisfiesExpression":
+      return ignoredCalls(expression.expression);
+    case "LogicalExpression":
+      return ignoredCalls(expression.right);
+    case "ConditionalExpression":
+      return [expression.consequent, expression.alternate].flatMap(ignoredCalls);
+    case "SequenceExpression":
+      return expression.expressions.slice(-1).flatMap(ignoredCalls);
+    default:
+      return [];
+  }
 }
 
 /** Some property has one unit type in each member, such as a string literal or an enum member, and not always the same. */
@@ -39,15 +52,29 @@ export default {
     const services = context.sourceCode.parserServices;
     if (!services?.program) throw new Error("no-dropped-outcome needs types: set parserOptions.projectService");
     const checker = services.program.getTypeChecker();
-    return {
-      ExpressionStatement(node) {
-        const ignored = ignoredCall(node.expression);
-        if (!ignored) return;
-        const target = services.esTreeNodeToTSNodeMap.get(ignored);
+
+    function ignore(expression) {
+      for (const node of ignoredCalls(expression)) {
+        const target = services.esTreeNodeToTSNodeMap.get(node);
         const result = checker.getTypeAtLocation(target);
-        if (isDiscriminated(checker, checker.getAwaitedType(result) ?? result, target)) {
-          context.report({ node, messageId: "dropped" });
-        }
+        const outcome = checker.getNonNullableType(checker.getAwaitedType(result) ?? result);
+        if (isDiscriminated(checker, outcome, target)) context.report({ node, messageId: "dropped" });
+      }
+    }
+
+    /** The caller of a `() => void` callback cannot see what the callback returns. */
+    function returnsVoid(arrow) {
+      const expected = checker.getContextualType(services.esTreeNodeToTSNodeMap.get(arrow));
+      const signatures = expected ? checker.getNonNullableType(expected).getCallSignatures() : [];
+      return signatures.some((signature) => (signature.getReturnType().flags & ts.TypeFlags.Void) !== 0);
+    }
+
+    return {
+      ExpressionStatement: ({ expression }) => ignore(expression),
+      SequenceExpression: ({ expressions }) => expressions.slice(0, -1).forEach(ignore),
+      ForStatement: ({ init, update }) => [init, update].filter(Boolean).forEach(ignore),
+      ArrowFunctionExpression(arrow) {
+        if (arrow.body.type !== "BlockStatement" && returnsVoid(arrow)) ignore(arrow.body);
       },
     };
   },
