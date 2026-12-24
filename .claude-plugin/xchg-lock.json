@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "7aa35bb361d276090848833906d6295df70ee5b4",
-    "generatedAt": "2026-12-24T22:38:10Z"
+    "sourceDigest": "895150a98662bd85dcd782f071ca5bd46ccafc47",
+    "generatedAt": "2026-12-24T22:55:06Z"
   },
   "plugins": [
     {
@@ -155,7 +155,7 @@
         "skills/semantic-ratchet/references/proof-discipline.md": "sha256:d09410dea7f34bc4cf3a7d3aa9b931283949d4ac232776395c44ddb49a31e5f7",
         "skills/semantic-ratchet/references/refactor-playbook.md": "sha256:97ff63dc1d8d3f2da0945cc1f665bc465fade4b58c0abd9cdd80b235534a1bf1",
         "skills/semantic-ratchet/scripts/check-proof-examples.mjs": "sha256:a31ad5df8f134e0ab39c08ae8e9fc46056582779a7a322787482467bd28ec20d",
-        "skills/structural-prevention/SKILL.md": "sha256:d1b48124ee2e4e3e59a1299b98b4abfd904246b739e9e717c784af38c4597a02",
+        "skills/structural-prevention/SKILL.md": "sha256:788b35c46ad1894c84ee354b291534c5901329c94b5194186f5a9cd70e5e33c7",
         "skills/structural-prevention/assets/build-rules/kotlin/accept/Accepted.kt": "sha256:992ed4d1f2e62d226e2a4f050a47dcf5eed13e8a04e1d6b6262697a1281ab7f8",
         "skills/structural-prevention/assets/build-rules/kotlin/accept/Limits.kt": "sha256:a053c1b934257830faf0723c8d17ea72641c144daa756479e64ad62e9fb4ceaf",
         "skills/structural-prevention/assets/build-rules/kotlin/config/compiler.args": "sha256:a794d4da99a103303e606a2bdbfd5e1afff950c443b10e1723e70e3804a1cd6d",
@@ -213,16 +213,20 @@
         "skills/structural-prevention/assets/build-rules/typescript/reject/missing-case.ts": "sha256:482c7d3fdefcf4075a16818e94721f4de724050a7bb36d042a59165629a53424",
         "skills/structural-prevention/assets/build-rules/typescript/reject/one-way-in.ts": "sha256:53b9a5470eeb46a18d0a359e67d4d45af9325525115ec3e0561ced9fddbff4bf",
         "skills/structural-prevention/references/build-rules.md": "sha256:c3abde421205d4869938ada2951f1621b3b690f5a7d32422a7f1600293b53a03",
-        "skills/structural-prevention/references/finding-baseline.md": "sha256:7132dcd595b1b498addae2a0f824c14275b10a1aa56f4cf28722477099aa7c77",
+        "skills/structural-prevention/references/finding-baseline.md": "sha256:7384783c484d0324486aa2a8080a489830b310008cdbc7c4b410265d9d7dbf3b",
+        "skills/structural-prevention/references/gate-ratchet.md": "sha256:a1b11aabc960a2cb3a46460b939460c4730870bc59cbe6520aa5231c291b15b8",
         "skills/structural-prevention/references/shared-shapes.md": "sha256:1dbc67518b17b2f94c86c4d317ed3a123336a18a64a7598c066b27cdb88dea5b",
-        "skills/structural-prevention/scripts/build_rules.py": "sha256:bb5ce560f6cbc72368ee0de87376bfd4d8e0ae7f433a1a76bdc7a5ed972db77b",
+        "skills/structural-prevention/scripts/build_rules.py": "sha256:59a391267e456199047ea7e86d499cfc909ec3b7f4257d50897570ecc9796de6",
         "skills/structural-prevention/scripts/build_rules.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/structural-prevention/scripts/finding_baseline.py": "sha256:19a169c9c95ec72cd9663f65cdbad48ded9d8326742dbce92b85fef88d601435",
         "skills/structural-prevention/scripts/finding_baseline.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
+        "skills/structural-prevention/scripts/gate_ratchet.py": "sha256:fa3ca62e2c035efba68aa138193de8bc7654fa1d5e8ea3803e15f837e813f5b6",
+        "skills/structural-prevention/scripts/gate_ratchet.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/structural-prevention/scripts/python_closed_code.py": "sha256:3435f4ae6acfe36bd9e373aaea3bdbe7c713e2e05141ea3b0e7f43f162142126",
         "skills/structural-prevention/scripts/python_closed_code.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "skills/structural-prevention/scripts/tests/test_build_rules.py": "sha256:1e8ac06b6b87b94ce105be1af45ba9174626149f92b971ccfc71813b30938665",
+        "skills/structural-prevention/scripts/tests/test_build_rules.py": "sha256:8ab30238bf6411863a60e6090401b4227859d13d68a4d0ecdb716476db44b0d2",
         "skills/structural-prevention/scripts/tests/test_finding_baseline.py": "sha256:419f43a7d5181b5c5bec18efbcc5b52eb19aa0f9316959e28263fc5dde007e9b",
+        "skills/structural-prevention/scripts/tests/test_gate_ratchet.py": "sha256:673920eac010c895fc68791fbf9710405a0a3391de146bc9c5b478762a952fee",
         "skills/tdd/SKILL.md": "sha256:483ae32c0a3f7a1db531229033d85f179fdae0d5fab16549417199126db0f2ed",
         "skills/tdd/define-goal-LICENSE.txt": "sha256:4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
         "skills/tdd/references/codebase-preflight.md": "sha256:c7b35da9ae2cb49edbbb75a067af709c1eb1b2b8de68506fd645d025571a437f",
@@ -275,6 +279,7 @@
         "skills/python-tooling/scripts/scaffold.py",
         "skills/structural-prevention/scripts/build_rules.py",
         "skills/structural-prevention/scripts/finding_baseline.py",
+        "skills/structural-prevention/scripts/gate_ratchet.py",
         "skills/structural-prevention/scripts/python_closed_code.py",
         "skills/tdd/scripts/check_record.py"
       ],
