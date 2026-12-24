@@ -225,7 +225,7 @@ def probe(arguments: Arguments, suite: Suite) -> tuple[Result, ...]:
     results: list[Result] = []
     for case in suite.cases:
         verdict = judge(case, Run(together.passed, found[case.file]))
-        if verdict is not Verdict.REJECTED:
+        if verdict is not Verdict.REJECTED and not together.passed:
             # The control passed, so a failure of this run comes from this one program.
             verdict = judge(case, attempt(arguments, suite, (case,)))
         results.append(Result(case.rule, case.file, verdict, case.reason.pattern))
