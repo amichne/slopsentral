@@ -15,9 +15,10 @@
 `check` compares one detector report with the baseline. More findings than a row permits fail,
 and so do fewer: a stale row would let a repaired finding return unnoticed. With `--since REV`,
 the baseline must also permit no more findings of a rule than it did at the merge base of REV
-and HEAD. `adopt` writes the first baseline, and never replaces one.
+and HEAD, and must still name each rule. `adopt` writes the first baseline, and never replaces one.
 
-A row is PATH, RULE, and COUNT, separated by tabs. A count does not say which finding is new. A
+A row is PATH, RULE, and COUNT, separated by tabs. A rule without findings keeps the row RULE and
+0, so that a repaired rule is never taken for a new one. A count does not say which finding is new. A
 change that repairs one finding and adds another of the same rule in the same file is HELD.
 
 The report is one JSON object with `schema_version` 1, the number of scanned `files`, every
@@ -41,7 +42,6 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 HEADER = "# path\trule\tcount\n"
-COLUMNS = 3
 
 
 class Outcome(StrEnum):
@@ -73,7 +73,12 @@ class Key:
     rule: str
 
 
-type Baseline = Mapping[Key, int]
+@dataclass(frozen=True, slots=True)
+class Baseline:
+    """`cleared` holds the rules that permit no finding. No rule is in both parts."""
+
+    rows: Mapping[Key, int]
+    cleared: frozenset[str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,7 +99,10 @@ class Added:
 
 @dataclass(frozen=True, slots=True)
 class Stale:
-    """Fewer findings than the row permits. `row` replaces it; an empty `row` deletes it."""
+    """Fewer findings than the row permits. `row` replaces it; an empty `row` deletes it.
+
+    One row of a rule that has no findings left becomes the zero row of that rule.
+    """
 
     path: str
     rule: str
@@ -110,6 +118,23 @@ class Raised:
     rule: str
     before: int
     after: int
+
+
+@dataclass(frozen=True, slots=True)
+class Dropped:
+    """The baseline at the merge base names this rule, and the current one does not. Add `row`."""
+
+    rule: str
+    row: str
+
+
+@dataclass(frozen=True, slots=True)
+class Change:
+    """What the baseline permits now, compared with the merge base."""
+
+    raised: tuple[Raised, ...]
+    dropped: tuple[Dropped, ...]
+    adopted: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,72 +251,134 @@ def parse_report(text: str) -> Report:
     return Report(files, {key: tuple(sorted(found)) for key, found in lines.items()})
 
 
+@dataclass(frozen=True, slots=True)
+class Permitted:
+    key: Key
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class Cleared:
+    rule: str
+
+
+@dataclass(frozen=True, slots=True)
+class Malformed:
+    reason: str
+
+
+def parse_permitted(path: str, rule: str, count: str) -> Permitted | Malformed:
+    if not portable(path):
+        return Malformed("the path must be relative to the repository root, with `/`")
+    if not token(rule):
+        return Malformed("the rule must be printable text")
+    if not (count.isascii() and count.isdigit()) or count.startswith("0"):
+        return Malformed("the count must be 1 or more, without leading zeros")
+    return Permitted(Key(path, rule), int(count))
+
+
+def parse_cleared(rule: str, count: str) -> Cleared | Malformed:
+    if not token(rule):
+        return Malformed("the rule must be printable text")
+    if count != "0":
+        return Malformed("a row without a path must have the count 0")
+    return Cleared(rule)
+
+
+def parse_row(line: str) -> Permitted | Cleared | Malformed:
+    match line.split("\t"):
+        case [path, rule, count]:
+            return parse_permitted(path, rule, count)
+        case [rule, count]:
+            return parse_cleared(rule, count)
+        case _:
+            return Malformed("a row is PATH, RULE, and COUNT, or RULE and 0, separated by tabs")
+
+
 def parse_baseline(text: str, source: str) -> Baseline:
     rows: dict[Key, int] = {}
+    cleared: set[str] = set()
     for number, line in enumerate(text.splitlines(), start=1):
         if not line or line.startswith("#"):
             continue
-        cells = line.split("\t")
-        if len(cells) != COLUMNS:
-            reason = "a row is PATH, RULE, and COUNT, separated by tabs"
-        elif not portable(cells[0]):
-            reason = "the path must be relative to the repository root, with `/`"
-        elif not token(cells[1]):
-            reason = "the rule must be printable text"
-        elif not (cells[2].isascii() and cells[2].isdigit()) or cells[2].startswith("0"):
-            reason = "the count must be 1 or more, without leading zeros"
-        elif Key(cells[0], cells[1]) in rows:
-            reason = "another row has the same path and rule"
-        else:
-            rows[Key(cells[0], cells[1])] = int(cells[2])
-            continue
+        match parse_row(line):
+            case Permitted(key=key, count=count) if key not in rows:
+                rows[key] = count
+                continue
+            case Cleared(rule=rule) if rule not in cleared:
+                cleared.add(rule)
+                continue
+            case Permitted() | Cleared():
+                reason = "another row has the same path and rule, or the same cleared rule"
+            case Malformed(reason=reason):
+                pass
         raise UnusableError(Outcome.INVALID_BASELINE, f"{source}:{number}: {reason}")
-    return rows
+    if both := sorted(cleared & {key.rule for key in rows}):
+        detail = f"{source}: {both[0]} has a zero row and rows with findings"
+        raise UnusableError(Outcome.INVALID_BASELINE, detail)
+    return Baseline(rows, frozenset(cleared))
 
 
 def render_row(key: Key, count: int) -> str:
     return f"{key.path}\t{key.rule}\t{count}"
 
 
+def render_cleared(rule: str) -> str:
+    return f"{rule}\t0"
+
+
 def compare(baseline: Baseline, report: Report) -> tuple[list[Added], list[Stale]]:
     added: list[Added] = []
     stale: list[Stale] = []
-    for key in sorted(baseline.keys() | report.lines.keys()):
-        allowed, lines = baseline.get(key, 0), report.lines.get(key, ())
+    named = {key.rule for key in report.lines}
+    for key in sorted(baseline.rows.keys() | report.lines.keys()):
+        allowed, lines = baseline.rows.get(key, 0), report.lines.get(key, ())
         if len(lines) > allowed:
             added.append(Added(key.path, key.rule, allowed, lines))
         elif len(lines) < allowed:
-            row = render_row(key, len(lines)) if lines else ""
+            if lines:
+                row = render_row(key, len(lines))
+            elif key.rule in named:
+                row = ""
+            else:
+                row = render_cleared(key.rule)
+                named.add(key.rule)
             stale.append(Stale(key.path, key.rule, allowed, len(lines), row))
     return added, stale
 
 
-def totals(baseline: Baseline) -> Counter[str]:
-    result: Counter[str] = Counter()
-    for key, count in baseline.items():
+def totals(baseline: Baseline) -> dict[str, int]:
+    """Count the permitted findings of each rule that the baseline names."""
+    result = Counter(dict.fromkeys(baseline.cleared, 0))
+    for key, count in baseline.rows.items():
         result[key.rule] += count
-    return result
+    return dict(sorted(result.items()))
 
 
-def raised(earlier: Earlier, current: Baseline) -> tuple[list[Raised], list[str]]:
-    """Return the rules that grew, and the rules that this change adopts.
+def change(earlier: Earlier, current: Baseline) -> Change:
+    """Return how the permitted findings of each rule changed.
 
     Totals per rule let a moved or split file keep its rows under a new path.
     """
     after = totals(current)
     match earlier:
         case NotCompared():
-            return [], []
+            return Change((), (), ())
         case NoEarlierBaseline():
-            return [], sorted(after)
+            return Change((), (), tuple(after))
         case EarlierBaseline(baseline=baseline):
             before = totals(baseline)
-            grown = [
-                Raised(rule, before[rule], count)
-                for rule, count in sorted(after.items())
-                if rule in before and count > before[rule]
-            ]
-            return grown, sorted(after.keys() - before.keys())
+            return Change(
+                raised=tuple(
+                    Raised(rule, before[rule], count)
+                    for rule, count in after.items()
+                    if rule in before and count > before[rule]
+                ),
+                dropped=tuple(
+                    Dropped(rule, render_cleared(rule)) for rule in before if rule not in after
+                ),
+                adopted=tuple(rule for rule in after if rule not in before),
+            )
         case _:
             assert_never(earlier)
 
@@ -347,15 +434,17 @@ def check(command: Check) -> tuple[Outcome, dict[str, object]]:
     report = parse_report(read(command.report))
     earlier = read_earlier(command.baseline, command.since)
     added, stale = compare(baseline, report)
-    grown, adopted = raised(earlier, baseline)
-    return Outcome.VIOLATIONS if added or stale or grown else Outcome.HELD, {
+    changed = change(earlier, baseline)
+    violated = added or stale or changed.raised or changed.dropped
+    return Outcome.VIOLATIONS if violated else Outcome.HELD, {
         "files": report.files,
         "base": base_commit(earlier),
-        "totals": dict(sorted(totals(baseline).items())),
-        "adopted_rules": adopted,
+        "totals": totals(baseline),
+        "adopted_rules": changed.adopted,
         "added": [asdict(item) for item in added],
         "stale": [asdict(item) for item in stale],
-        "raised": [asdict(item) for item in grown],
+        "raised": [asdict(item) for item in changed.raised],
+        "dropped": [asdict(item) for item in changed.dropped],
     }
 
 
@@ -374,7 +463,7 @@ def adopt(command: Adopt) -> tuple[Outcome, dict[str, object]]:
     return Outcome.ADOPTED, {
         "files": report.files,
         "rows": len(rows),
-        "totals": dict(sorted(totals(rows).items())),
+        "totals": totals(Baseline(rows, frozenset())),
     }
 
 
@@ -422,7 +511,7 @@ def parse_arguments(argv: Sequence[str] | None) -> Command:
         _ = command.add_argument("--baseline", type=Path, required=True)
         _ = command.add_argument("--report", type=Path, required=True, help="the detector's JSON")
     _ = checker.add_argument(
-        "--since", metavar="REV", help="reject a rule total above the one at the merge base of REV"
+        "--since", metavar="REV", help="reject a rule that grew or left the baseline since REV"
     )
     values = parser.parse_args(argv, Values())
     if values.command == "adopt":

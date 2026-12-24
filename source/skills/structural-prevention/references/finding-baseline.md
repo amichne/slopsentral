@@ -18,10 +18,19 @@ uv run --locked --script <skill-dir>/scripts/finding_baseline.py check \
 
 `adopt` writes the first baseline and never replaces one. `check` is the gate.
 Use `--since` with the target branch in CI. Without it, a person can raise a row
-by hand and pass. CI needs enough Git history to find the merge base.
+by hand, or delete the record of a repaired rule, and pass. CI needs enough Git
+history to find the merge base.
 
 In CI, run a pinned copy of the command. An installed plugin on a developer's
 computer does not make a check in CI.
+
+## Rows
+
+A row is `PATH`, `RULE` and `COUNT`, separated by tabs. A rule with no findings
+has one row, `RULE` and `0`. Keep that row permanently. It shows that the rule
+is enforced, so that a returned finding counts as growth and not as a new rule.
+`adopt` sees only rules with findings. Add a zero row by hand for each other
+rule of the detector.
 
 ## Report
 
@@ -45,7 +54,7 @@ without that evidence.
 | --- | --- | --- |
 | `HELD` | 0 | Continue. Report `adopted_rules`: they had no earlier total |
 | `ADOPTED` | 0 | Commit the file with the change that adds the gate |
-| `VIOLATIONS` | 1 | Repair each `added` finding. Replace each `stale` row with its `row`, or delete it when that is empty. Never raise a row for new code |
+| `VIOLATIONS` | 1 | Repair each `added` finding. Replace each `stale` row with its `row`, or delete it when that is empty. Add the `row` of each `dropped` rule. Never raise a row for new code |
 | `INCOMPLETE_REPORT` | 2 | Scan every file, or repair the parser. This is not a pass |
 | `INVALID_REPORT`, `INVALID_BASELINE` | 2 | Correct the entry that `detail` names |
 | `BASELINE_EXISTS` | 2 | Edit the rows that `check` names |
@@ -58,5 +67,6 @@ each rule, so a move does not count as growth.
 ## Limits
 
 A count does not say which finding is new. A change that repairs one finding and
-adds another of the same rule in the same file passes. A renamed rule appears in
-`adopted_rules`, not as growth. Review the baseline's difference in each change.
+adds another of the same rule in the same file passes. The new name of a rule
+appears in `adopted_rules`, not as growth. So does a rule that never had a row.
+Review the baseline's difference in each change.

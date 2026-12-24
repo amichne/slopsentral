@@ -197,6 +197,18 @@ def test_a_repeated_row_is_refused(tmp_path: Path, capsys: Capture) -> None:
     assert (code, evidence["type"]) == (2, "INVALID_BASELINE")
 
 
+@pytest.mark.parametrize(
+    "rows",
+    [("raw\t1",), ("raw\t00",), ("\t0",), ("raw\t0", "raw\t0"), ("raw\t0", "a.ts\traw\t1")],
+)
+def test_a_malformed_zero_row_is_refused(
+    rows: tuple[str, ...], tmp_path: Path, capsys: Capture
+) -> None:
+    path = report(tmp_path, [])
+    code, evidence = run(capsys, "check", "--baseline", baseline(tmp_path, *rows), "--report", path)
+    assert (code, evidence["type"]) == (2, "INVALID_BASELINE")
+
+
 def test_adoption_round_trips_and_never_replaces(tmp_path: Path, capsys: Capture) -> None:
     path = report(tmp_path, [finding("b.ts", 1), finding("a.ts", 2), finding("a.ts", 5)])
     arguments = ("--baseline", tmp_path / "new.tsv", "--report", path)
@@ -218,6 +230,40 @@ def test_a_raised_row_fails_although_the_report_matches(repository: Path, capsys
     code, evidence = run(capsys, *arguments, "--since", "main")
     assert code == 1
     assert evidence["raised"] == [{"rule": "raw-json", "before": 1, "after": 2}]
+
+
+def test_a_rule_at_zero_cannot_be_adopted_again(repository: Path, capsys: Capture) -> None:
+    _ = baseline(repository / "config", "raw-json\t0")
+    commit(repository)
+    rows = baseline(repository / "config", "a.ts\traw-json\t1")
+    path = report(repository, [finding("a.ts", 1)])
+    code, evidence = run(capsys, "check", "--baseline", rows, "--report", path, "--since", "main")
+    assert (code, evidence["adopted_rules"]) == (1, [])
+    assert evidence["raised"] == [{"rule": "raw-json", "before": 0, "after": 1}]
+
+
+@pytest.mark.parametrize("row", ["a.ts\traw-json\t1", "raw-json\t0"])
+def test_a_rule_cannot_leave_the_baseline(row: str, repository: Path, capsys: Capture) -> None:
+    _ = baseline(repository / "config", row)
+    commit(repository)
+    path = report(repository, [])
+    arguments = ("check", "--baseline", repository / "config/baseline.tsv", "--report", path)
+    _ = baseline(repository / "config")
+    code, evidence = run(capsys, *arguments, "--since", "main")
+    assert (code, evidence["dropped"]) == (1, [{"rule": "raw-json", "row": "raw-json\t0"}])
+    _ = baseline(repository / "config", "raw-json\t0")
+    assert run(capsys, *arguments, "--since", "main")[0] == 0
+
+
+def test_the_last_repair_keeps_the_rule_at_zero(tmp_path: Path, capsys: Capture) -> None:
+    rows = baseline(tmp_path, "a.ts\traw-json\t2", "b.ts\traw-json\t1", "b.ts\tcast\t1")
+    path = report(tmp_path, [finding("c.ts", 1, "cast")])
+    evidence = run(capsys, "check", "--baseline", rows, "--report", path)[1]
+    stale = cast("list[dict[str, object]]", evidence["stale"])
+    assert [item["row"] for item in stale] == ["raw-json\t0", "", ""]
+    rows = baseline(tmp_path, "raw-json\t0", "c.ts\tcast\t1")
+    code, evidence = run(capsys, "check", "--baseline", rows, "--report", path)
+    assert (code, evidence["totals"]) == (0, {"cast": 1, "raw-json": 0})
 
 
 def test_a_moved_file_keeps_its_rows(repository: Path, capsys: Capture) -> None:
