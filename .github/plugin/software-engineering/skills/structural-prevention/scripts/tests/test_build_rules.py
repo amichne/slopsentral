@@ -33,6 +33,8 @@ import pathlib, sys
 failed = False
 for path in sorted(pathlib.Path("src").rglob("*.txt")):
     for line in path.read_text().splitlines():
+        if line.startswith("WARN "):
+            print(f"{path}:1: {line.removeprefix('WARN ')}")
         if line.startswith("BAD "):
             failed = True
             print(f"{path}:1: {line.removeprefix('BAD ')}")
@@ -92,6 +94,17 @@ def test_an_accepted_program_is_a_gap(project: Path, capsys: pytest.CaptureFixtu
     _ = (project / "rules/text/reject/two.txt").write_text("the checker does not see this\n")
     status, report = probe(capsys, *check())
     assert (status, report["outcome"], report["proved"]) == (1, "GAPS", ["one"])
+    assert report["gaps"] == [
+        {"rule": "two", "file": "two.txt", "verdict": "ACCEPTED", "expected": "second-reason"}
+    ]
+
+
+def test_a_warning_beside_a_failure_is_a_gap(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _ = (project / "rules/text/reject/two.txt").write_text("WARN second-reason\n")
+    status, report = probe(capsys, *check())
+    assert (status, report["proved"]) == (1, ["one"])
     assert report["gaps"] == [
         {"rule": "two", "file": "two.txt", "verdict": "ACCEPTED", "expected": "second-reason"}
     ]
