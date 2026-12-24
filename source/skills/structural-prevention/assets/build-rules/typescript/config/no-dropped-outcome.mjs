@@ -7,6 +7,14 @@ import ts from "typescript";
  */
 const CALLS = new Set(["CallExpression", "NewExpression", "TaggedTemplateExpression"]);
 
+const CALLBACKS = new Set(["ArrowFunctionExpression", "FunctionExpression"]);
+const FUNCTIONS = new Set([...CALLBACKS, "FunctionDeclaration"]);
+
+/** A `return` is legal only in a function, so the search ends. */
+function enclosingFunction(node) {
+  return FUNCTIONS.has(node.type) ? node : enclosingFunction(node.parent);
+}
+
 /** The calls whose results are ignored when the value of `expression` is ignored. */
 function ignoredCalls(expression) {
   if (CALLS.has(expression.type)) return [expression];
@@ -62,9 +70,20 @@ export default {
       }
     }
 
+    /** The type that the context of a callback, or of a method in an object literal, declares for it. */
+    function expectedType(target) {
+      if (ts.isExpression(target)) return checker.getContextualType(target);
+      if (!ts.isMethodDeclaration(target) || !ts.isObjectLiteralExpression(target.parent)) return undefined;
+      const owner = checker.getContextualType(target.parent);
+      const method = owner && checker.getNonNullableType(owner).getProperty(target.name.getText());
+      return method && checker.getTypeOfSymbolAtLocation(method, target);
+    }
+
     /** The caller of a `() => void` callback cannot see what the callback returns. */
-    function returnsVoid(arrow) {
-      const expected = checker.getContextualType(services.esTreeNodeToTSNodeMap.get(arrow));
+    function isVoidCallback(callback) {
+      if (!CALLBACKS.has(callback.type)) return false;
+      const target = services.esTreeNodeToTSNodeMap.get(callback);
+      const expected = expectedType(target);
       const signatures = expected ? checker.getNonNullableType(expected).getCallSignatures() : [];
       return signatures.some((signature) => (signature.getReturnType().flags & ts.TypeFlags.Void) !== 0);
     }
@@ -74,7 +93,10 @@ export default {
       SequenceExpression: ({ expressions }) => expressions.slice(0, -1).forEach(ignore),
       ForStatement: ({ init, update }) => [init, update].filter(Boolean).forEach(ignore),
       ArrowFunctionExpression(arrow) {
-        if (arrow.body.type !== "BlockStatement" && returnsVoid(arrow)) ignore(arrow.body);
+        if (arrow.body.type !== "BlockStatement" && isVoidCallback(arrow)) ignore(arrow.body);
+      },
+      ReturnStatement(node) {
+        if (node.argument && isVoidCallback(enclosingFunction(node))) ignore(node.argument);
       },
     };
   },

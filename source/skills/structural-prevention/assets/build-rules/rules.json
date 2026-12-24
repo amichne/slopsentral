@@ -36,6 +36,7 @@
       {"file": "dropped-outcome-optional.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
       {"file": "dropped-outcome-branch.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
       {"file": "dropped-outcome-callback.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
+      {"file": "dropped-outcome-return.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
       {"file": "dropped-outcome-void.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
       {"file": "escape-any.ts", "rule": "no-type-escape", "reason": "no-explicit-any"},
       {"file": "escape-assertion.ts", "rule": "no-type-escape", "reason": "consistent-type-assertions"},
