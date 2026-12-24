@@ -155,7 +155,27 @@ detached. Pull the metadata back to the authoritative boundary definition.
 
 ---
 
-## Principle 7: Evolution is part of the model
+## Principle 7: Each shape has one author
+
+Two hand-written declarations of one serialized shape can disagree, and each
+side still compiles. A shape must have one declaration: the one that the writer
+of the bytes uses. Every other representation must be generated from it.
+
+- The writer decides which fields are required. A reader's convenience must not
+  change that decision.
+- The build must reject a generated copy that does not match its source.
+- The build must reject a new hand-written copy of an owned shape.
+- When writer and reader come from one build, their agreement must be proved
+  before execution. A run-time check there reports the drift too late.
+- When a reader accepts bytes from another build or an external producer, it
+  must parse them at its boundary, under Principle 1.
+
+**Rule:** If a field can be renamed in the writer while the reader still builds,
+the shape has two authors.
+
+---
+
+## Principle 8: Evolution is part of the model
 
 A schema-driven system must make change shape visible:
 
@@ -184,6 +204,7 @@ not preserve a schema name while silently changing the state space it represents
 | 5 | One schema that accepts every lifecycle state | Split legal states into variants with required fields per state |
 | 6 | Fixture-derived schemas left as final contracts | Replace incidental sample shape with explicit domain constraints |
 | 7 | Runtime-only assertions in handlers | Promote the assertion to the boundary model |
+| 8 | A second hand-written copy of an owned shape | Generate the copy, and reject a stale one in the build |
 
 ---
 
@@ -198,6 +219,8 @@ Before accepting a schema or boundary model, verify:
 - Are raw primitives replaced with named constrained definitions where misuse is
   possible?
 - Does validation produce a typed representation instead of a validated blob?
+- Does each shape have one author, and does the build reject a stale or
+  hand-written copy?
 - Can static tools inspect the variants, required fields, nullability, and
   compatibility impact?
 - Do invalid fixtures exist for missing required fields, wrong discriminators,

@@ -20,7 +20,7 @@ Start here for typed design, parallel agent work, Python automation, testing, re
 
 Outside this plugin: Language and platform syntax beyond the shared baseline; add the relevant specialty.
 
-**Skills:** [`directory-design`](skills/directory-design/SKILL.md), [`git-change-flow`](skills/git-change-flow/SKILL.md), [`github-ci-operations`](skills/github-ci-operations/SKILL.md), [`issue-tracker-operations`](skills/issue-tracker-operations/SKILL.md), [`mise-project-tooling`](skills/mise-project-tooling/SKILL.md), [`parallel-tracks`](skills/parallel-tracks/SKILL.md), [`pull-request-lifecycle`](skills/pull-request-lifecycle/SKILL.md), [`python-tooling`](skills/python-tooling/SKILL.md), [`semantic-ratchet`](skills/semantic-ratchet/SKILL.md), [`tdd`](skills/tdd/SKILL.md), [`type-driven-design`](skills/type-driven-design/SKILL.md).
+**Skills:** [`directory-design`](skills/directory-design/SKILL.md), [`git-change-flow`](skills/git-change-flow/SKILL.md), [`github-ci-operations`](skills/github-ci-operations/SKILL.md), [`issue-tracker-operations`](skills/issue-tracker-operations/SKILL.md), [`mise-project-tooling`](skills/mise-project-tooling/SKILL.md), [`parallel-tracks`](skills/parallel-tracks/SKILL.md), [`pull-request-lifecycle`](skills/pull-request-lifecycle/SKILL.md), [`python-tooling`](skills/python-tooling/SKILL.md), [`semantic-ratchet`](skills/semantic-ratchet/SKILL.md), [`structural-prevention`](skills/structural-prevention/SKILL.md), [`tdd`](skills/tdd/SKILL.md), [`type-driven-design`](skills/type-driven-design/SKILL.md).
 
 **Agents:** [`impact-scout`](agents/impact-scout.agent.md), [`proof-reviewer`](agents/proof-reviewer.agent.md), [`slice-owner`](agents/slice-owner.agent.md).
 
@@ -78,23 +78,23 @@ No plugin has the `advanced` role.
 
 ## Profiles
 
-- [`agent-authoring-default`](profiles/agent-authoring-default.json): software-engineering + developer-tooling. 650 instruction words.
+- [`agent-authoring-default`](profiles/agent-authoring-default.json): software-engineering + developer-tooling. 674 instruction words.
 
-- [`developer-tooling-default`](profiles/developer-tooling-default.json): software-engineering + developer-tooling. 650 instruction words.
+- [`developer-tooling-default`](profiles/developer-tooling-default.json): software-engineering + developer-tooling. 674 instruction words.
 
 - [`documentation-default`](profiles/documentation-default.json): repository-knowledge. 0 instruction words.
 
-- [`intellij-plugin-default`](profiles/intellij-plugin-default.json): software-engineering + kotlin-engineering + intellij-plugin-development. 650 instruction words.
+- [`intellij-plugin-default`](profiles/intellij-plugin-default.json): software-engineering + kotlin-engineering + intellij-plugin-development. 674 instruction words.
 
-- [`kotlin-repo-default`](profiles/kotlin-repo-default.json): software-engineering + kotlin-engineering. 650 instruction words.
+- [`kotlin-repo-default`](profiles/kotlin-repo-default.json): software-engineering + kotlin-engineering. 674 instruction words.
 
-- [`local-development-default`](profiles/local-development-default.json): software-engineering. 650 instruction words.
+- [`local-development-default`](profiles/local-development-default.json): software-engineering. 674 instruction words.
 
 - [`personal-configuration-default`](profiles/personal-configuration-default.json): developer-tooling. 0 instruction words.
 
-- [`pkl-checked-repository`](profiles/pkl-checked-repository.json): software-engineering + developer-tooling. 650 instruction words.
+- [`pkl-checked-repository`](profiles/pkl-checked-repository.json): software-engineering + developer-tooling. 674 instruction words.
 
-- [`pkl-workflow-default`](profiles/pkl-workflow-default.json): software-engineering + developer-tooling. 650 instruction words.
+- [`pkl-workflow-default`](profiles/pkl-workflow-default.json): software-engineering + developer-tooling. 674 instruction words.
 
 ## Reused assets
 

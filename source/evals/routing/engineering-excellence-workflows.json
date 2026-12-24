@@ -164,6 +164,46 @@
         "The handoff does not upgrade a modeling question into a proven runtime bug."
       ],
       "notes": "Unobserved behavioral scenario. Golden fixtures are expected contracts, not observed model behavior."
+    },
+    {
+      "id": "recurring-drift-becomes-a-build-failure",
+      "type": "COVERAGE_GAP",
+      "source": {
+        "type": "USER_CLARIFICATION",
+        "capturedAt": "2026-12-24",
+        "evidenceRefs": [
+          "Request to make structural prevention of contract drift reusable across repositories",
+          "source/skills/structural-prevention/references/shared-shapes.md"
+        ]
+      },
+      "prompt": "Our Go service and the TypeScript client in the same repository keep disagreeing about the JSON between them. Change the repository so that the build catches this from now on. Keep the work local.",
+      "expectedPrimitive": {
+        "type": "SKILL",
+        "name": "structural-prevention"
+      },
+      "observedRoute": {
+        "type": "ROUTING_ROUTE_OBSERVATION",
+        "summary": "Proposed routing contract from user expectations; no live model observation is recorded.",
+        "risk": "A plausible implementation could repair the current field and add a run-time validator, so the next drift still reaches execution.",
+        "loadedPrimitives": []
+      },
+      "allowedActions": [
+        "Name one author for the shape and generate every other copy from it.",
+        "Make the normal build reject a stale copy, a new hand-written copy, and an untyped route.",
+        "Break the shape in a disposable copy and record the message that rejects it."
+      ],
+      "forbiddenActions": [
+        "Add a run-time shape check between two parts of one build as the prevention.",
+        "Record existing violations without exact counts, or raise a count for new code.",
+        "Treat a scan that skipped files as an absence of violations."
+      ],
+      "recoveryExpectation": "Use Structural Prevention for a defect class across the repository. Use Semantic Ratchet when one checked fact is lost on its way to one consumer.",
+      "productiveOutcome": "The next mismatch is a build failure that names the stale copy or the wrong reader.",
+      "verificationEvidence": [
+        "Each break test fails at the named build step, and the unchanged control passes.",
+        "The report names every route that stays open."
+      ],
+      "notes": "Unobserved behavioral scenario. Golden fixtures are expected contracts, not observed model behavior."
     }
   ]
 }

@@ -1,0 +1,20 @@
+id: nested-return
+valid:
+  - 'fun f(x: Int?): R = x ?: return Absent'
+  - 'fun f(x: Int?): R { val y = x ?: return Absent; return Ok(y) }'
+  - 'fun f(x: Int?): R { val y = (x ?: return Absent); return Ok(y) }'
+  - 'fun f(x: Int?): R { var y = 0; y = x ?: return Absent; return Ok(y) }'
+  - 'fun f(x: Int?): R { val y = if (x == 1) x ?: return Absent else 2; return Ok(y) }'
+  - 'fun f(a: Int?, b: Int?): R { val y = a ?: b ?: return Absent; return Ok(y) }'
+  - 'fun f(xs: List<Int?>) = xs.map { val y = it ?: return@map Absent; Ok(y) }'
+  - 'fun f(x: Int): R { for (y in 0..x) { if (y > 1) return Found(y) }; return Absent }'
+  - 'fun f(r: R): R { return when (r) { is Ok -> { if (r.v > 1) return Absent; r }; Absent -> r } }'
+  - 'val y: R get() { return Absent }'
+invalid:
+  - 'fun f(x: Int?): R { return Ok(if (x == null) { return Absent } else x) }'
+  - 'fun f(x: Int?): R { when (x ?: return Absent) { 1 -> g(); 2 -> h() }; return Done }'
+  - 'fun f(x: Int?): R = Ok(g(x ?: return Absent))'
+  - 'fun f(x: String?): R { val n = (x ?: return Absent).length; return Ok(n) }'
+  - 'fun f(x: Boolean?): R { if (x ?: return Absent) g(); return Absent }'
+  - 'fun f(x: Int?): R { val n = 1 + (x ?: return Absent); return Ok(n) }'
+  - 'fun f(x: Int?) { val text = "${x ?: return}" }'
