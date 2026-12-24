@@ -1,0 +1,37 @@
+id: broad-suppress
+valid:
+  - '@Suppress("LongMethod") fun f() = 1'
+  - '@Suppress("UNCHECKED_CAST", "PLATFORM_CLASS_MAPPED_TO_KOTLIN",) fun f() = 1'
+  - '@file:Suppress("MagicNumber")'
+  - |
+    @file:Suppress("MagicNumber") // Protocol constants.
+
+    package a
+  - 'class A { @get:Suppress("unused") val b = 1 }'
+  - '@SuppressLint("all") fun f() = 1'
+  - 'val text = "@Suppress(all)"'
+  - |
+    @Suppress(
+      "unused",
+      "MagicNumber",
+    )
+    fun f() = 1
+invalid:
+  - '@Suppress("all") fun f() = 1'
+  - '@Suppress("ALL") fun f() = 1'
+  - '@Suppress("LongMethod", "warnings") fun f() = 1'
+  - '@Suppress("potential-bugs") fun f() = 1'
+  - '@Suppress("detekt:potential-bugs:UnsafeCallOnNullableType") fun f() = 1'
+  - '@Suppress("detekt.UnsafeCallOnNullableType") fun f() = 1'
+  - '@Suppress(ID) fun f() = 1'
+  - '@Suppress(names = ["style"]) fun f() = 1'
+  - '@[Suppress("all")] fun f() = 1'
+  - '@kotlin.Suppress("all") fun f() = 1'
+  - '@SuppressWarnings("all") fun f() = 1'
+  - '@file:Suppress("all")'
+  - |
+    @file:Suppress("all") // Protocol constants.
+
+    package a
+  - 'import kotlin.Suppress as Hide'
+  - 'typealias Hide = kotlin.Suppress'
