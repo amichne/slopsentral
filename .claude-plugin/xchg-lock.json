@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "9be4f1082b1804dac1cb396e2779bfa2bbb34911",
-    "generatedAt": "2026-12-24T22:59:59Z"
+    "sourceDigest": "e11d018a7b2e3dbb6984386b8236740aabad2dce",
+    "generatedAt": "2026-12-24T23:59:07Z"
   },
   "plugins": [
     {
@@ -167,6 +167,7 @@
         "skills/structural-prevention/assets/build-rules/kotlin/reject/EscapeCast.kt": "sha256:06563c2daa2b42ffd3e46fa27fe10eb5f158e9b9617220aad41ee093b4f7459e",
         "skills/structural-prevention/assets/build-rules/kotlin/reject/EscapeNotNull.kt": "sha256:d47bd777e78f917c8940ac6dc16cc77beeb2b435bde6e92602b29633ed9842df",
         "skills/structural-prevention/assets/build-rules/kotlin/reject/EscapeSuppression.kt": "sha256:4ddc8e1d216a5b04febb591ad9611ded80257544cbf96ee784a104c2b6a465b6",
+        "skills/structural-prevention/assets/build-rules/kotlin/reject/EscapeSuppressionCase.kt": "sha256:e70f4e67c3a784a7a4ccbd8c9075a11f99511dfb4673fee8755f3c623edfd991",
         "skills/structural-prevention/assets/build-rules/kotlin/reject/EscapeSuppressionGroup.kt": "sha256:7d91e9f5e8b1cf76a16029d821e3ccd17263443f510c8bdc91d5b5ec6971a0fa",
         "skills/structural-prevention/assets/build-rules/kotlin/reject/EscapeUncheckedCast.kt": "sha256:5a53c14187fa9964b16f300aec66b897246fdd924982fb456b0b0aea251d8ab0",
         "skills/structural-prevention/assets/build-rules/kotlin/reject/FailureInType.kt": "sha256:69a3b81dee1335e3a5c18a958f2edda00f8fe4d6eec218e947a6f334c97cb9a1",
@@ -187,7 +188,7 @@
         "skills/structural-prevention/assets/build-rules/python/reject/missing_case.py": "sha256:ee0243bd3bd2808aec047bd84c622ed337de7aae5f5a29be8c371b46f715ac4c",
         "skills/structural-prevention/assets/build-rules/python/reject/one_way_in.py": "sha256:dbf269fdc11f6a05c92e9992e8ce32a569480fd61eb8fd665f08a8c69372e720",
         "skills/structural-prevention/assets/build-rules/python/reject/one_way_in_alias.py": "sha256:7a8f24cea2f5a2e18da9856c9cf28144b602263a50c35510a241803de4d9c5c0",
-        "skills/structural-prevention/assets/build-rules/rules.json": "sha256:0f757fd9304196f85346345d80fe45513759355aa7bb2e5011393f0b59d1aef9",
+        "skills/structural-prevention/assets/build-rules/rules.json": "sha256:f82a6f850eab142e53daee293b4e0a0167d0de1b895b857137568e7f6c32cdc4",
         "skills/structural-prevention/assets/build-rules/typescript/accept/accepted.ts": "sha256:cbe175bef0084c88a9f4b20745d4a1377d0424379ea7ecec0d399dbfc62c9eac",
         "skills/structural-prevention/assets/build-rules/typescript/accept/limits.ts": "sha256:13af9f40e31bf70a7fe2ff38777b2360fdaea63fb0103e4287a1671426a186d0",
         "skills/structural-prevention/assets/build-rules/typescript/config/eslint.config.mjs": "sha256:3674a61026d7b9a0fdcb8b49ab81500ece8c5f543528132b2655b64d2c6dabda",
@@ -341,8 +342,8 @@
         "skills/kotlin-application-stack/references/semantic-conventions.md": "sha256:d4c23d3d8197ff5b3960fbb352ec023ccc8bf9039bb376976bbfb0aecaa6a4a2",
         "skills/kotlin-application-stack/references/telemetry-signals.md": "sha256:6bd8e8c4fa00b19fc422466b9168eed9a7532fb2766accba4f9f92504849339c",
         "skills/kotlin-application-stack/references/telemetry-sources.md": "sha256:9f3b466d561a51a0514ae4bdede099a35426e3956ff24725d310e8b328d9a806",
-        "skills/kotlin-design-practices/SKILL.md": "sha256:95f99727a3c05ae85b9930f41adfb693299c194b7a34d4a96d6c4672d8ba7b1d",
-        "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/broad-suppress.yml": "sha256:e86996593477a50103533c3f09b45dc0a8dc201857964b1b305d202f1dd707f2",
+        "skills/kotlin-design-practices/SKILL.md": "sha256:de58b125b4a79a7f0fa286f1fa2f77fd4a4fa847fe49f041acc35a20ffe033b0",
+        "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/broad-suppress.yml": "sha256:5d2d80512a163c85046c0dc483080d842ea61b54b92ae9195af435a39ed8b92d",
         "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/dispatchers-set-main.yml": "sha256:7295eaad975508ea9e14e68551f9310749d39ae9cf2410f8874fe0134423ceac",
         "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/elvis-return.yml": "sha256:dd04173b7c8b4bdf586e245853b424852d3597e3611cde668889c1190be418fc",
         "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/global-scope.yml": "sha256:af1b6cfd9b74f4ff0f858c33800a9bdfb603fdd31a3631cb3f53b3666ef175ac",
@@ -351,7 +352,7 @@
         "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/nested-return.yml": "sha256:a20ea0c283f1d2d7dd28c827b9f9e435b3e26613e26776ff729303a68b25e10a",
         "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/not-null-assert.yml": "sha256:e02f2d9440eee1390dae57c3e630a4ea84f3481c998bd1666fa4423bcae9b2ba",
         "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/unchecked-as.yml": "sha256:f5e29353b895b855c1c4b59636db10ef39884fe1729140c8701d67055aa1dd94",
-        "skills/kotlin-design-practices/assets/syntax-lint/rules/broad-suppress.yml": "sha256:51e7b755e9db89c74cbb8fc76e0844b62936774db879ae0e2135dfa29e4a3e89",
+        "skills/kotlin-design-practices/assets/syntax-lint/rules/broad-suppress.yml": "sha256:ef3ae52b42a1b257e4bbb779d92baab064baaf5aafd2d3f22fe1a48542dbf358",
         "skills/kotlin-design-practices/assets/syntax-lint/rules/dispatchers-set-main.yml": "sha256:01262f05079bc7cb1ae64ab3703a13afbeba405524f343cff6768c5f355b6445",
         "skills/kotlin-design-practices/assets/syntax-lint/rules/elvis-return.yml": "sha256:849b13ba8c837ff9b788c126681854a2a55ffcd7e85c3b1fa6643fae479347ea",
         "skills/kotlin-design-practices/assets/syntax-lint/rules/global-scope.yml": "sha256:b9ac120b1a0958d3df4e8eea5fbab1e876466f6258b0078af8eadca3cbffd04a",
