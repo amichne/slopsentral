@@ -13,9 +13,10 @@
 """Prove that a build rejects each prohibited program, and rejects it for the correct reason.
 
 `probe` writes small programs into one source root and runs the check command that you give.
-First it adds only legal programs, and the command must pass. Then it adds the prohibited programs,
-and the command must fail with the reason that each one names. A program that did not get its reason
-beside the others runs again alone, because a build can stop at its first failed stage.
+First it adds only legal programs, and the command must pass. Then it adds all prohibited programs.
+When the command still passes, it catches none of them. Otherwise each program runs alone, and the
+command must fail with the reason that the program names. A failure beside other programs proves
+nothing about one program, because a warning can print the same message without a failure.
 
 A PROVED result covers this command, this source root, and these programs. It does not show that
 the rest of the source obeys the rules, or that CI runs the command. The command runs in the current
@@ -195,41 +196,35 @@ def attempt(arguments: Arguments, suite: Suite, cases: Sequence[Case]) -> Run:
         shutil.rmtree(destination)
 
 
-def messages(output: str, cases: Sequence[Case]) -> Mapping[str, str]:
-    """Give each program the lines from its own name to the name of the next program."""
-    names = re.compile("|".join(rf"(?<![\w-]){re.escape(case.file)}" for case in cases))
-    found = {case.file: "" for case in cases}
-    current: str | None = None
-    for line in output.splitlines():
-        named = names.search(line)
-        current = named.group() if named else current
-        if current is not None:
-            found[current] += line + "\n"
-    return found
-
-
 def judge(case: Case, run: Run) -> Verdict:
     if run.passed:
         return Verdict.ACCEPTED
     return Verdict.REJECTED if case.reason.search(run.output) else Verdict.OTHER_REASON
 
 
-def probe(arguments: Arguments, suite: Suite) -> tuple[Result, ...]:
+def require_control(arguments: Arguments, suite: Suite) -> None:
+    """The command must pass with only the legal programs."""
     control = attempt(arguments, suite, ())
     if not control.passed:
         tail = "\n".join(control.output.splitlines()[-OUTPUT_LINES:])
         detail = f"the command must pass before a rejection proves anything:\n{tail}"
         raise UnusableError(Outcome.CONTROL_FAILED, detail)
+
+
+def judge_cases(arguments: Arguments, suite: Suite) -> tuple[Result, ...]:
+    """Judge each program. The caller must run `require_control` first."""
     together = attempt(arguments, suite, suite.cases)
-    found = messages(together.output, suite.cases)
     results: list[Result] = []
     for case in suite.cases:
-        verdict = judge(case, Run(together.passed, found[case.file]))
-        if verdict is not Verdict.REJECTED:
-            # The control passed, so a failure of this run comes from this one program.
-            verdict = judge(case, attempt(arguments, suite, (case,)))
-        results.append(Result(case.rule, case.file, verdict, case.reason.pattern))
+        # The control passed, so a failure with one program comes from that program.
+        run = together if together.passed else attempt(arguments, suite, (case,))
+        results.append(Result(case.rule, case.file, judge(case, run), case.reason.pattern))
     return tuple(results)
+
+
+def probe(arguments: Arguments, suite: Suite) -> tuple[Result, ...]:
+    require_control(arguments, suite)
+    return judge_cases(arguments, suite)
 
 
 class Parser(argparse.ArgumentParser):

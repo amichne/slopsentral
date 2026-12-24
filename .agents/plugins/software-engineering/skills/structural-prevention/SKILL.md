@@ -33,7 +33,7 @@ outside the build still needs one parser at its boundary.
 
 ## Make it hold
 
-Each prevention needs these five parts. Name the file or command for each one.
+Each prevention needs these six parts. Name the file or command for each one.
 
 - **Authority:** one declaration owns the rule or the shape.
 - **Detector:** a command in the normal build fails on a violation. It must also
@@ -43,6 +43,9 @@ Each prevention needs these five parts. Name the file or command for each one.
 - **Existing violations:** repair them all in the same change when you can. When
   you cannot, record exact counts with
   [the baseline command](references/finding-baseline.md).
+- **Ratchet:** a baseline still passes when a check becomes weaker. Before you
+  change a check, its configuration, or the files that it reads, hold it with
+  [the gate ratchet](references/gate-ratchet.md).
 - **Break test:** make each wrong change in a disposable copy and require the
   build to reject it. Include a stale copy, a renamed field, a new variant, and
   each bypass. An unchanged control must pass.
@@ -53,6 +56,6 @@ rule. Do not record false findings in a baseline.
 
 ## Completion
 
-Report the mechanism, the five parts, and each break test with the message that
+Report the mechanism, the six parts, and each break test with the message that
 rejected it. Name every open bypass, and each claim that rests on the detector
 and not on a compiler. A detector that no required build runs prevents nothing.
