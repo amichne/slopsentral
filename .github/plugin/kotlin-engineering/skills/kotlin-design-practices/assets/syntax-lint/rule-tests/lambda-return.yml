@@ -1,14 +1,11 @@
-id: scope-function-return
+id: lambda-return
 valid:
   - 'fun f(x: Int?): Int { return x?.let { it + 1 } ?: 0 }'
   - 'fun f(x: Int) { x.let { return@let it + 1 } }'
-  - 'fun f(xs: List<Int>) { xs.forEach { return } }'
-  - 'fun f(x: Int) { x.let(parse { return }) }'
   - 'fun f(x: Int) { x.also { fun g(): Int { return 1 } } }'
   - 'fun f(x: Int) { x.also { val g = fun(): Int { return 1 } } }'
   - 'fun f(x: Int) { x.also { object : G { override fun g(): Int { return 1 } } } }'
   - 'fun f(x: Int) { x.also { object : G { val h: Int get() { return 1 } } } }'
-  - 'fun f(x: Int) { x.apply.each { return } }'
   - |
     fun f(x: Int) = x.let {
       // return it
@@ -22,3 +19,6 @@ invalid:
   - 'fun f(x: Foo) { x.apply { if (done) return } }'
   - 'fun f(x: Foo) { x.also outer@{ return } }'
   - 'fun f(xs: List<Int>) { xs.let { all -> all.forEach { return } } }'
+  - 'fun f(xs: List<Int>) { xs.forEach { return } }'
+  - 'fun f(x: Int) { x.let(parse { return }) }'
+  - 'fun f(x: Int) { x.apply.each { return } }'

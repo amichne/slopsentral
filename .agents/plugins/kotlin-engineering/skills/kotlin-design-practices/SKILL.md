@@ -58,7 +58,8 @@ visibility, nullability, and exhaustiveness rules to the resulting contracts.
 - Preserve `use`, `finally`, cancellation, transactions, and exception behavior.
   Do not bypass compiler rejection with `!!`, unchecked casts, or mutable staging.
 - Prefer expression-body functions with explicit result types for public contracts.
-  Produce a value for the absent case instead of `?: return`.
+  Keep each function, lambda, and expression one closed value. `val x = y ?: return Rejected(reason)`
+  is legal; a fallback that returns no reason, or a return out of a lambda or an argument, is not.
   Choose `let`, `run`, `apply`, or `also` by receiver and result semantics.
   Avoid nested scopes and effects hidden inside value transformations.
 - Give each coroutine and Flow collector an explicit lifetime owner.
@@ -88,8 +89,9 @@ To scan whole files, replace the option with paths.
 
 | Rule | Prohibited syntax |
 | --- | --- |
-| `elvis-return` | `?: return`, including `?: return@label` |
-| `scope-function-return` | An unlabeled `return` inside a `let`, `run`, `with`, `apply`, or `also` lambda |
+| `elvis-return` | A binding or assignment with a branch that returns no reason: no value, `null`, a constant, `Unit`, or an empty string or collection |
+| `lambda-return` | An unlabeled `return` inside any lambda, including `forEach` |
+| `nested-return` | A `return` in an argument, operand, condition, receiver, or string template |
 | `not-null-assert` | `!!` |
 | `unchecked-as` | `as`; `as?` stays legal |
 | `global-scope` | `GlobalScope` |
@@ -120,6 +122,7 @@ Put the comment on the same line or directly above it. The lint reports a
 suppression that is unused, gives no reason, or names an unknown rule.
 
 The lint reads syntax. It is not compiler enforcement and it resolves no types.
+It misses `return@label`, `break`, and `continue` that leave a nearer lambda.
 `unchecked-as` therefore also reports a cast that is safe, and it misses an
 unchecked generic `as?`. The reader still judges broad catches, `runCatching`
 around suspending work, `else` over a closed type, nullable core state,

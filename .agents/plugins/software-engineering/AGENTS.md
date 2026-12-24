@@ -43,6 +43,7 @@ Design proof-preserving boundaries and implement, verify, and deliver software w
 - `pull-request-lifecycle`: `skills/pull-request-lifecycle` (source: `source/skills/pull-request-lifecycle`)
 - `python-tooling`: `skills/python-tooling` (source: `source/skills/python-tooling`)
 - `semantic-ratchet`: `skills/semantic-ratchet` (source: `source/skills/semantic-ratchet`)
+- `structural-prevention`: `skills/structural-prevention` (source: `source/skills/structural-prevention`)
 - `tdd`: `skills/tdd` (source: `source/skills/tdd`)
 - `type-driven-design`: `skills/type-driven-design` (source: `source/skills/type-driven-design`)
 
