@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.56](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.55...slopsentral-v4.0.56) (2026-12-24)
+
+
+### Features
+
+* **structural-prevention:** add portable build rules for Kotlin, TypeScript and Python ([#267](https://github.com/amichne/slopsentral/issues/267)) ([94fc056](https://github.com/amichne/slopsentral/commit/94fc056455c9494db980738a77dc29e3a5c0cba0))
+
 ## [4.0.55](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.54...slopsentral-v4.0.55) (2026-12-24)
 
 
