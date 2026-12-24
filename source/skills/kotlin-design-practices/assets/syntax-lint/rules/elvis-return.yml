@@ -29,5 +29,6 @@ utils:
             matches: bound
 rule:
   kind: jump_expression
-  regex: '^return(@\w+)?(\s+(null|true|false|Unit|-?[0-9][\w.]*|""|(empty[A-Z]\w*|(list|set|map|sequence|array)Of|buildList)(<.*>)?\(\)))?$'
+  # A comment can stand between `return` and its value, and between empty parentheses.
+  regex: '^return(@\w+)?((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*)+(null|true|false|Unit|-?[0-9][\w.]*|""|(empty[A-Z]\w*|(list|set|map|sequence|array)Of|buildList)(<.*>)?\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*)*\)))?(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*)*$'
   matches: bound
