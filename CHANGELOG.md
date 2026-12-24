@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.59](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.58...slopsentral-v4.0.59) (2026-12-24)
+
+
+### Features
+
+* **structural-prevention:** add a ratchet that keeps checks from becoming weaker ([#270](https://github.com/amichne/slopsentral/issues/270)) ([5b5c0ac](https://github.com/amichne/slopsentral/commit/5b5c0accf34a2e13a508a78cfe25691e24875f0c))
+
 ## [4.0.58](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.57...slopsentral-v4.0.58) (2026-12-24)
 
 
