@@ -221,13 +221,16 @@ def earlier(directory: Path, since: str, destination: Path) -> Record | None:
     return parse(destination / directory)
 
 
-def probe(gate: Gate, step: Step, suite: Suite, cases: Sequence[Case]) -> set[str]:
+def run_of(gate: Gate, step: Step, suite: Suite) -> build_rules.Arguments:
+    root = Path(gate.source_root)
+    return build_rules.Arguments(gate.language, root, suite.accept, step.command)
+
+
+def rejected(gate: Gate, step: Step, suite: Suite, cases: Sequence[Case]) -> set[str]:
     """The programs that one command rejects for their own reasons."""
     if not cases:
         return set()
-    root = Path(gate.source_root)
-    arguments = build_rules.Arguments(gate.language, root, suite.accept, step.command)
-    results = build_rules.probe(arguments, replace(suite, cases=tuple(cases)))
+    results = build_rules.judge_cases(run_of(gate, step, suite), replace(suite, cases=tuple(cases)))
     return {result.file for result in results if result.verdict is Verdict.REJECTED}
 
 
@@ -235,15 +238,17 @@ def measure(gate: Gate, suite: Suite, expected: Mapping[str, Stage]) -> dict[str
     """Find the first stage that catches each program.
 
     The expected stage runs first, and then each earlier stage. A check that starts to catch a
-    program earlier is a gain that the record must hold.
+    program earlier is a gain that the record must hold. Each stage must accept the legal programs,
+    also when no prohibited program is left for it.
     """
     measured: dict[str, Stage] = {}
     for step in gate.steps:
+        build_rules.require_control(run_of(gate, step, suite), suite)
         likely = [case for case in suite.cases if expected.get(case.file) == step.stage]
-        measured |= dict.fromkeys(probe(gate, step, suite, likely), step.stage)
+        measured |= dict.fromkeys(rejected(gate, step, suite, likely), step.stage)
     for step in gate.steps:
         later = [c for c in suite.cases if measured.get(c.file, Stage.NEVER) > step.stage]
-        measured |= dict.fromkeys(probe(gate, step, suite, later), step.stage)
+        measured |= dict.fromkeys(rejected(gate, step, suite, later), step.stage)
     return {case.file: measured.get(case.file, Stage.NEVER) for case in suite.cases}
 
 
@@ -255,11 +260,12 @@ def same_program(case: Case, suite: Suite, other: Suite) -> bool:
 
 def withdrawal(gate: Gate, program: str, suite: Suite, old: Suite) -> Problem | None:
     """A withdrawn rule needs a legal program that the target branch did not accept already."""
-    legal = suite.accept / gate.withdrawn[program]
+    name = gate.withdrawn[program]
+    legal = {path.name: path for path in suite.accept.iterdir() if path.is_file()}
     accepted = {path.read_bytes() for path in old.accept.iterdir() if path.is_file()}
-    if legal.is_file() and legal.read_bytes() not in accepted:
+    if name in legal and legal[name].read_bytes() not in accepted:
         return None
-    detail = f"{gate.withdrawn[program]} must be a new legal program that the rule rejected"
+    detail = f"{name} must be a new legal program that the rule rejected"
     return Problem(Kind.NO_EVIDENCE, f"{gate.name}/{program}", detail)
 
 
@@ -333,7 +339,11 @@ def unread_files(record: Record, suites: Mapping[str, Suite]) -> set[str]:
     }
     known = set[str]().union(*suffixes.values())
     outside = tracked(known, ["**"]) - tracked(known, record.not_source)
-    own = PurePosixPath(record.directory.as_posix())
+    programs = {
+        PurePosixPath(directory.as_posix())
+        for suite in suites.values()
+        for directory in (suite.accept, suite.reject)
+    }
     for gate in record.gates.values():
         outside -= tracked(suffixes[gate.name], gate.same_build)
         root, own_suffixes = gate.source_root, suffixes[gate.name]
@@ -343,7 +353,7 @@ def unread_files(record: Record, suites: Mapping[str, Suite]) -> set[str]:
             if PurePosixPath(name).suffix in own_suffixes
             and PurePosixPath(name).is_relative_to(root)
         }
-    return {name for name in outside if not PurePosixPath(name).is_relative_to(own)}
+    return {name for name in outside if PurePosixPath(name).parent not in programs}
 
 
 def check_unread(record: Record, before: Record | None, outside: set[str]) -> list[Problem]:

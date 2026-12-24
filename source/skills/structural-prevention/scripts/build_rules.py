@@ -202,12 +202,17 @@ def judge(case: Case, run: Run) -> Verdict:
     return Verdict.REJECTED if case.reason.search(run.output) else Verdict.OTHER_REASON
 
 
-def probe(arguments: Arguments, suite: Suite) -> tuple[Result, ...]:
+def require_control(arguments: Arguments, suite: Suite) -> None:
+    """The command must pass with only the legal programs."""
     control = attempt(arguments, suite, ())
     if not control.passed:
         tail = "\n".join(control.output.splitlines()[-OUTPUT_LINES:])
         detail = f"the command must pass before a rejection proves anything:\n{tail}"
         raise UnusableError(Outcome.CONTROL_FAILED, detail)
+
+
+def judge_cases(arguments: Arguments, suite: Suite) -> tuple[Result, ...]:
+    """Judge each program. The caller must run `require_control` first."""
     together = attempt(arguments, suite, suite.cases)
     results: list[Result] = []
     for case in suite.cases:
@@ -215,6 +220,11 @@ def probe(arguments: Arguments, suite: Suite) -> tuple[Result, ...]:
         run = together if together.passed else attempt(arguments, suite, (case,))
         results.append(Result(case.rule, case.file, judge(case, run), case.reason.pattern))
     return tuple(results)
+
+
+def probe(arguments: Arguments, suite: Suite) -> tuple[Result, ...]:
+    require_control(arguments, suite)
+    return judge_cases(arguments, suite)
 
 
 class Parser(argparse.ArgumentParser):

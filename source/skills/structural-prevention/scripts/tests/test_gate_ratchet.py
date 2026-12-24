@@ -221,6 +221,46 @@ def test_a_withdrawal_needs_a_new_legal_program(capsys: pytest.CaptureFixture[st
 
 
 @pytest.mark.usefixtures("project")
+def test_a_withdrawal_must_name_a_legal_program(capsys: pytest.CaptureFixture[str]) -> None:
+    _ = Path("static.cfg").write_text("")
+    Path(RULES, "text/reject/jump.txt").unlink()
+    write_cases("cast", "gap")
+    edit('"jump.txt": "STATIC",', "")
+    edit('"language"', '"withdrawn": {"jump.txt": "../reject/cast.txt"}, "language"')
+    assert check(capsys)[2] == [("NO_EVIDENCE", "src/jump.txt")]
+
+
+@pytest.mark.usefixtures("project")
+def test_each_stage_must_accept_the_program_of_a_withdrawal(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # No prohibited program is left for STATIC, which still rejects the legal program.
+    _ = Path("types.cfg").write_text("cast gap")
+    for name in ("jump", "gap"):
+        Path(RULES, f"text/reject/{name}.txt").unlink()
+    write_cases("cast")
+    _ = Path(RULES, "text/accept/legal-jump.txt").write_text("a legal use of jump")
+    edit('"jump.txt": "STATIC",', "")
+    edit('"language"', '"withdrawn": {"jump.txt": "legal-jump.txt"}, "language"')
+    assert check(capsys)[:2] == (2, "CONTROL_FAILED")
+
+
+def test_a_record_at_the_root_still_reports_unread_files(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("gates.json", "rules.json", "text"):
+        _ = Path(RULES, name).rename(project / name)
+    commit("move")
+    status = gate_ratchet.main(["check", "--directory", ".", "--since", "change"])
+    assert (status, json.loads(capsys.readouterr().out)["outcome"]) == (0, "HELD")
+    _ = Path("other/new.txt").write_text("legal")
+    commit("unread")
+    assert gate_ratchet.main(["check", "--directory", ".", "--since", "change"]) == 1
+    problems = json.loads(capsys.readouterr().out)["problems"]
+    assert [problem["subject"] for problem in problems] == ["other/new.txt"]
+
+
+@pytest.mark.usefixtures("project")
 def test_a_build_that_fails_on_legal_source_is_not_a_verdict(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
