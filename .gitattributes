@@ -19,6 +19,7 @@
 # catalogs
 /source/CATALOG.md linguist-generated generator=catalogs
 /source/INSTALLATION.md linguist-generated generator=catalogs
+/.claude-plugin/marketplace.json linguist-generated generator=catalogs
 
 # docs-site: Mintlify publishes this tree from `main`; `slopsentral-site sync` writes it.
 /docs/public/** linguist-generated generator=docs-site

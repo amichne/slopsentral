@@ -327,6 +327,26 @@ export function renderInstallationCatalog(catalog) {
   return lines.join('\n');
 }
 
+/**
+ * Claude reads `.claude-plugin/marketplace.json` from the default branch when a person adds
+ * `amichne/slopsentral` without a ref. Publish Harnesses puts the bundles on `harness/claude`,
+ * so each entry fetches its bundle from that branch. The bundle manifest owns the version.
+ */
+export function renderClaudeMarketplace(catalog) {
+  const { name, owner, description, plugins } = catalog.marketplace;
+  return JSON.stringify({
+    name, owner, description,
+    plugins: plugins.map(entry => ({
+      name: entry.name,
+      description: entry.description,
+      source: {
+        source: 'git-subdir', url: 'https://github.com/amichne/slopsentral.git',
+        path: `plugins/${entry.name}`, ref: 'harness/claude',
+      },
+    })),
+  }, null, 2) + '\n';
+}
+
 function main() {
   const args = process.argv.slice(2);
   const value = flag => {
@@ -347,15 +367,19 @@ function main() {
     const outputs = [
       ['source/CATALOG.md', renderCatalog(catalog)],
       ['source/INSTALLATION.md', renderInstallationCatalog(catalog)],
+      ['.claude-plugin/marketplace.json', renderClaudeMarketplace(catalog)],
     ];
     for (const [relative, rendered] of outputs) {
       const output = path.join(root, relative);
-      if (args.includes('--write')) fs.writeFileSync(output, rendered);
+      if (args.includes('--write')) {
+        fs.mkdirSync(path.dirname(output), { recursive: true });
+        fs.writeFileSync(output, rendered);
+      }
       else if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== rendered) {
         throw new Error(`${relative} is stale; run node tools/catalog.mjs --write`);
       }
     }
-    if (!args.includes('--write')) console.log('OK generated task catalog and installation catalog');
+    if (!args.includes('--write')) console.log('OK generated task catalog, installation catalog, and Claude marketplace');
   } else if (args.includes('--json') || args.includes('--profile')) console.log(JSON.stringify(catalogReport(catalog, value('--profile')), null, 2));
   else process.stdout.write(renderCatalog(catalog));
 }

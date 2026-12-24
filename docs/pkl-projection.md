@@ -120,6 +120,7 @@ Historical projector comparisons remain in Git history rather than current quali
 [Publish Harnesses](../.github/workflows/publish-harnesses.yml) updates Codex and Copilot trees together on `main` and their provider branches.
 Amp publishes only to `harness/amp`.
 Claude Code publishes to `harness/claude`.
+`node tools/catalog.mjs --write` writes the `main` catalog that points to those bundles.
 [Stable releases](releases.md) keep immutable provider archives.
 Local projection grants no publication authority.
 

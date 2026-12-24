@@ -177,6 +177,7 @@ def test_every_tracked_file_has_its_intended_owner() -> None:
             expected = RECORDED
         else:
             expected = {
+                ".claude-plugin/marketplace.json": Artifact.CATALOGS.value,
                 "source/CATALOG.md": Artifact.CATALOGS.value,
                 "source/INSTALLATION.md": Artifact.CATALOGS.value,
                 "docs/GLOSSARY.md": Artifact.GLOSSARY.value,

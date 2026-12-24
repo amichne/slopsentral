@@ -13,6 +13,7 @@ The [source graph guide](../guidance/source-graph.md) defines that ownership.
 | Amp | Stable release archive or `harness/amp` | Complete `.amp/plugins/<plugin>/` directories |
 | Pi | Qualified stable release | Native aggregate package |
 | Claude Code | `amichne/slopsentral`, `harness/claude` | `.claude-plugin/marketplace.json` |
+| Claude account | `amichne/slopsentral` | `.claude-plugin/marketplace.json` on `main` |
 | Codex with Worktrunk | `max-sixty/worktrunk` | Upstream `.agents/plugins/marketplace.json` |
 
 The [Slopsentral command](cli-install.md) preserves recognized Codex, Copilot, and Claude Code sources.
@@ -36,6 +37,19 @@ slopsentral install --host copilot --plugin software-engineering
 These commands change the selected host configuration. They need an authorized installation task.
 Use the [command guide](cli-install.md) for prerequisites, updates, and removal.
 
+## Add the marketplace in Claude
+
+Claude on the web, Claude Desktop, and Claude Code accept the repository name as a marketplace.
+The [default-branch catalog](../.claude-plugin/marketplace.json) lists the plugins and gets each bundle from `harness/claude`.
+
+1. Open [Customize](https://claude.ai/customize) and select the **Plugins** tab.
+2. Select **Add**, then **Add marketplace**.
+3. Select **Add from a repository** and enter `amichne/slopsentral`.
+4. Add the plugins you need.
+
+Plugins that you add to your Claude account also sync to Claude Code.
+If Claude Code already has a Slopsentral registration, use one of the two sources to avoid duplicate plugins.
+
 ## Install in Claude Code
 
 Use the Slopsentral command:
@@ -54,6 +68,8 @@ claude plugin list
 ```
 
 If you use a previous marketplace, verify the replacement before removing the former registration.
+The short form `claude plugin marketplace add amichne/slopsentral` installs the same bundles.
+The Slopsentral command rejects that registration, because it manages only `harness/claude`.
 Start a fresh Claude Code session to load the plugin.
 
 ## Qualify an APM installation
