@@ -68,6 +68,9 @@ each rule, so a move does not count as growth.
 
 ## Limits
 
+A weaker detector reports fewer findings. When each rule has zero findings,
+this command cannot see the change. The [gate ratchet](gate-ratchet.md) can.
+
 A count does not say which finding is new. A change that repairs one finding and
 adds another of the same rule in the same file passes. The new name of a rule
 appears in `adopted_rules`, not as growth. So does a rule that never had a row.
