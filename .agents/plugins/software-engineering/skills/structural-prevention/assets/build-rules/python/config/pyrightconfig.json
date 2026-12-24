@@ -1,0 +1,7 @@
+{
+  "typeCheckingMode": "strict",
+  "enableTypeIgnoreComments": false,
+  "reportMatchNotExhaustive": "error",
+  "reportPrivateUsage": "error",
+  "reportUnusedCallResult": "error"
+}
