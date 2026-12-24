@@ -12,6 +12,21 @@ Local changes:
 - Snippets follow the repository's indentation. Upstream requires tabs.
 - Words that the text tells writers to avoid are in code spans, so the prose policy does not flag them.
 
+## Comparison with controlled-technical-writing
+
+Measured 2026-12-24. Neither comparison supports replacing `controlled-technical-writing`.
+
+The revision eval ran gpt-6.1-sol, gpt-6.1-terra, and claude-sonnet-5-5 at low effort, with two repetitions.
+`controlled-technical-writing` passed 45 of 48 revisions, this skill passed 44, and no skill passed 41.
+That eval checks facts and unsupported claims, not structure or readability.
+
+In a blind drafting test, claude-sonnet-5-6 wrote four documents twice with each skill.
+claude-opus-5-6 judged each pair in both orders. Each skill won 8 of 16 judgments.
+This skill won the how-to guide and the pull request description.
+`controlled-technical-writing` won the explanation page and the README rewrite.
+In both explanation drafts, this skill added an opinion that the supplied facts did not state.
+Four tasks and one judge are too few to rank the skills.
+
 ## License
 
 ```text
