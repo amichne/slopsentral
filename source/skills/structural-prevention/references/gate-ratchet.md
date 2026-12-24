@@ -11,6 +11,7 @@ the probe of the [build rules](build-rules.md).
 1. Copy `rules.json` and the directory of your language from
    [the assets](../assets/build-rules/rules.json) into one directory, such as
    `config/build-rules`. Add a prohibited program for each defect that you fix.
+   When a check scans the whole repository, exclude only the `reject` directory from it.
 2. Write `gates.json` in that directory. A gate is one source root and the
    commands that read it. Give the stages from left to right: `TYPES`, `STATIC`,
    `BUILD_GRAPH`, `TEST`.
@@ -31,6 +32,11 @@ the probe of the [build rules](build-rules.md).
 }
 ```
 
+   When many modules use one build configuration, probe one of them. Add
+   `"same_build": ["modules/**/src/main/**"]` to its gate, with a Git glob for the
+   others. For files that no build compiles, such as test data, add
+   `"not_source": ["fixtures/**"]` beside `gates`.
+
 3. From the repository root, write the first record and commit it. Replace
    `<skill-dir>` with this skill's installed directory.
 
@@ -48,7 +54,7 @@ uv run --locked --script <skill-dir>/scripts/gate_ratchet.py check \
 ```
 
 `adopt` adds `caught`, the stage of each program, and `unread`, the tracked files
-of the language that are outside every source root. `NEVER` marks a known gap. A
+of the language that no source root or glob contains. `NEVER` marks a known gap. A
 new gate has no `caught`, so run `adopt` again for it.
 
 ## Outcomes
@@ -67,7 +73,7 @@ new gate has no `caught`, so run `adopt` again for it.
 | `PROGRAM_CHANGED` | A program of the target branch is deleted or different | Restore it. Put a new form in a new file |
 | `WRONG_RECORD` | The record differs from the measurement | Write the stage that `detail` gives |
 | `GATE_REMOVED`, `ROOT_CHANGED` | A gate is absent or reads another root | Restore the gate |
-| `NOT_READ` | A new file is outside every gate | Add its root to a gate |
+| `NOT_READ` | A new file is outside every gate | Add its root to a gate, or a glob for it |
 | `UNREAD_GROWTH`, `STALE_UNREAD` | `unread` has a new or old entry | Remove the entry |
 | `NO_EVIDENCE` | A withdrawn rule has no proof | Give a new legal program |
 
@@ -88,6 +94,9 @@ legal program, and the target branch must not have it.
 
 - The command trusts the name of a stage. A test command with the name `TYPES`
   passes. Review each change to `gates.json`.
+- It trusts `same_build` and `not_source`. A module that these globs contain can
+  have weaker settings. Give each module its settings from one place, and review
+  each change to a glob.
 - It trusts the reason in `rules.json` when the program is the same, because a
   tool can change its messages. Review each change to a reason.
 - It does not confirm that the old build rejected the legal program of a

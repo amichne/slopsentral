@@ -176,6 +176,27 @@ def test_unread_files_cannot_increase(capsys: pytest.CaptureFixture[str]) -> Non
 
 
 @pytest.mark.usefixtures("project")
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ('"language"', '"same_build": ["**/more/*.txt"], "language"'),
+        ('"schema_version": 1', '"schema_version": 1, "not_source": ["other/more/**"]'),
+    ],
+)
+def test_a_glob_accepts_a_new_file_until_it_becomes_narrower(
+    old: str, new: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Path("other/more").mkdir()
+    _ = Path("other/more/new.txt").write_text("legal")
+    commit("module")
+    assert check(capsys)[2] == [("NOT_READ", "other/more/new.txt")]
+    edit(old, new)
+    assert check(capsys) == (0, "HELD", [])
+    edit("more/", "less/")
+    assert check(capsys)[2] == [("NOT_READ", "other/more/new.txt")]
+
+
+@pytest.mark.usefixtures("project")
 def test_a_removed_or_narrowed_gate_is_reported(capsys: pytest.CaptureFixture[str]) -> None:
     edit('"src": {', '"renamed": {')
     assert check(capsys)[2] == [("GATE_REMOVED", "src")]

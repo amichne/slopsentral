@@ -91,7 +91,11 @@ class Step:
 
 @dataclass(frozen=True, slots=True)
 class Gate:
-    """One source root, the commands that read it, and the stage that catches each program."""
+    """One source root, the commands that read it, and the stage that catches each program.
+
+    `same_build` holds Git globs of other files that the same configuration checks. Nothing here
+    proves that claim; it lets one probe stand for many modules.
+    """
 
     name: str
     language: str
@@ -99,12 +103,14 @@ class Gate:
     steps: tuple[Step, ...]
     caught: Mapping[str, Stage]
     withdrawn: Mapping[str, str]
+    same_build: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class Record:
     directory: Path
     gates: Mapping[str, Gate]
+    not_source: tuple[str, ...]
     unread: frozenset[str]
 
 
@@ -137,6 +143,10 @@ def entries(value: object, name: str) -> dict[str, str]:
     return {text(key, name): text(entry, name) for key, entry in value.items()}
 
 
+def globs(value: object, name: str) -> tuple[str, ...]:
+    return tuple(text(pattern, name) for pattern in items(value, name))
+
+
 def parse_stage(name: str) -> Stage:
     if name not in Stage.__members__:
         invalid(f"{name} is not one of {list(Stage.__members__)}")
@@ -167,6 +177,7 @@ def parse_gate(name: str, value: object) -> Gate:
         steps=steps,
         caught={program: parse_stage(stage) for program, stage in caught.items()},
         withdrawn=entries(value.get("withdrawn", {}), f"{name}: withdrawn"),
+        same_build=globs(value.get("same_build", []), f"{name}: same_build"),
     )
 
 
@@ -182,7 +193,8 @@ def parse(directory: Path) -> Record:
         invalid(f"{RECORD} needs an object `gates` with one or more gates")
     gates = {text(name, "gate"): parse_gate(str(name), value) for name, value in found.items()}
     unread = items(document.get("unread", []), "unread")
-    return Record(directory, gates, frozenset(text(path, "unread") for path in unread))
+    not_source = globs(document.get("not_source", []), "not_source")
+    return Record(directory, gates, not_source, frozenset(text(path, "unread") for path in unread))
 
 
 def git(*arguments: str) -> bytes:
@@ -304,24 +316,34 @@ def check_record(gate: Gate, now: Mapping[str, Stage]) -> list[Problem]:
     return problems
 
 
+def tracked(suffixes: set[str], patterns: Sequence[str]) -> set[str]:
+    """The tracked files with one of these suffixes that match one of these Git globs."""
+    if not patterns:
+        return set()
+    output = git("ls-files", "-z", "--", *(f":(top,glob){pattern}" for pattern in patterns))
+    names = output.decode("utf-8", errors="surrogateescape").split("\0")
+    return {name for name in names if PurePosixPath(name).suffix in suffixes}
+
+
 def unread_files(record: Record, suites: Mapping[str, Suite]) -> set[str]:
-    """Tracked files of a gated language that are outside every source root."""
-    tracked = git("ls-files", "-z").decode("utf-8", errors="surrogateescape").split("\0")
-    roots = {
-        (path.suffix, gate.source_root)
+    """Tracked files of a gated language that no gate reads and no glob names."""
+    suffixes = {
+        gate.name: {path.suffix for path in suites[gate.name].reject.iterdir()} - {""}
         for gate in record.gates.values()
-        for path in suites[gate.name].reject.iterdir()
     }
-    suffixes = {suffix for suffix, _ in roots}
+    known = set[str]().union(*suffixes.values())
+    outside = tracked(known, ["**"]) - tracked(known, record.not_source)
     own = PurePosixPath(record.directory.as_posix())
-    outside: set[str] = set()
-    for name in filter(None, tracked):
-        path = PurePosixPath(name)
-        if path.suffix not in suffixes or path.is_relative_to(own):
-            continue
-        if not any(path.suffix == suffix and path.is_relative_to(root) for suffix, root in roots):
-            outside.add(name)
-    return outside
+    for gate in record.gates.values():
+        outside -= tracked(suffixes[gate.name], gate.same_build)
+        root, own_suffixes = gate.source_root, suffixes[gate.name]
+        outside -= {
+            name
+            for name in outside
+            if PurePosixPath(name).suffix in own_suffixes
+            and PurePosixPath(name).is_relative_to(root)
+        }
+    return {name for name in outside if not PurePosixPath(name).is_relative_to(own)}
 
 
 def check_unread(record: Record, before: Record | None, outside: set[str]) -> list[Problem]:
