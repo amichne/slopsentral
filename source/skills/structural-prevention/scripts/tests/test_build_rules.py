@@ -182,6 +182,11 @@ CLASS_MATCH = "match value:\n    case Accepted():\n        pass\n    case {last}
         ("import ctypes\nctypes.cast\n", []),
         ("take(1)  # type: ignore\n", ["no-type-escape"]),
         ("take(1)  # pyrefly: ignore[bad]\n", ["no-type-escape"]),
+        ("# pyright: reportArgumentType=false\n", ["no-type-escape"]),
+        ("# pyright: strict, reportArgumentType=false\n", ["no-type-escape"]),
+        ("# pyright: standard\n", ["no-type-escape"]),
+        ("# mypy: ignore-errors\n", ["no-type-escape"]),
+        ("# pyright: strict\n", []),
         ("text = '# type: ignore'\n", []),
     ],
 )

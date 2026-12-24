@@ -46,6 +46,7 @@
       {"file": "dropped_outcome.py", "rule": "no-dropped-outcome", "reason": "reportUnusedCallResult"},
       {"file": "escape_any.py", "rule": "no-type-escape", "reason": "no-type-escape"},
       {"file": "escape_cast.py", "rule": "no-type-escape", "reason": "no-type-escape"},
+      {"file": "escape_override.py", "rule": "no-type-escape", "reason": "no-type-escape"},
       {"file": "escape_suppression.py", "rule": "no-type-escape", "reason": "no-type-escape"}
     ]
   }

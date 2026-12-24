@@ -43,7 +43,10 @@ CATCH_ALL = "no-catch-all"
 ESCAPE = "no-type-escape"
 TYPING = frozenset({"typing", "typing_extensions"})
 ESCAPES = frozenset({"Any", "cast"})
-SILENCER = re.compile(r"#\s*(type|pyright|pyrefly|mypy|ty)\s*:\s*(ignore|basic|off|disable|allow)")
+# Only `pyright: strict` strengthens a file. Every other checker directive can weaken it.
+SILENCER = re.compile(
+    r"#\s*(?:type\s*:\s*ignore|(?:pyright|pyrefly|mypy|ty)\s*:(?!\s*strict\s*(?:#|$)))"
+)
 
 
 @dataclass(frozen=True, slots=True, order=True)
