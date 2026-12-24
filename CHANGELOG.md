@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.58](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.57...slopsentral-v4.0.58) (2026-12-24)
+
+
+### Features
+
+* publish the Claude marketplace from the default branch ([#272](https://github.com/amichne/slopsentral/issues/272)) ([9f55a12](https://github.com/amichne/slopsentral/commit/9f55a12aa2e319140066b6cbf31c7be7a02ee831))
+
 ## [4.0.57](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.56...slopsentral-v4.0.57) (2026-12-24)
 
 
