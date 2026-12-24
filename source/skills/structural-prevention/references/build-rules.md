@@ -89,6 +89,8 @@ The build does not reject these. Do not report them as covered.
 - An explicit discard, `val _ = parse()` in Kotlin or `_ = parse()` in Python,
   drops an outcome.
 - Two values of the same raw type, such as two `Int` parameters, can be swapped.
+- A new parameter with a default value, or a new optional field in TypeScript,
+  gives no failure at the callers that must decide its value. Make it required.
 - In Python, a `match` over a `Literal` type can have a catch-all. Use an enum.
 - Reflection, `Object.assign`, `dataclasses.replace` and native code can bypass
   a parser.
