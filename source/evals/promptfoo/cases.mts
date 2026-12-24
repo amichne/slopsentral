@@ -2,6 +2,7 @@ export type Skill =
   | "cli-creator"
   | "type-driven-design"
   | "semantic-ratchet"
+  | "structural-prevention"
   | "tdd"
   | "parallel-tracks"
   | "git-change-flow"
@@ -729,6 +730,61 @@ export const cases: readonly DecisionCase[] = [
     rationale: "A type alone cannot prove freshness or single consumption of external state.",
   },
   {
+    id: "prevention-shared-shape-author",
+    skill: "structural-prevention",
+    references: ["references/shared-shapes.md"],
+    scenario: "One repository builds a Go command and the TypeScript tests that read its JSON. The tests hold hand-written types and check each field at run time. A renamed Go field was found only when the tests ran. Pick every necessary part of the repair.",
+    choices: {
+      A: "Add a stricter run-time validator to the TypeScript reader.",
+      B: "Generate the TypeScript types from the Go types that the command encodes.",
+      C: "Record the current JSON as a fixture and compare each run with it.",
+      D: "Fail the build when the committed generated file differs from its source.",
+      E: "Remove the function that returns the command's raw JSON text to the tests.",
+    },
+    expected: ["B", "D", "E"],
+    rationale: "One author, a comparison in the build, and a closed raw route make the drift a build failure. A validator or a recorded sample reports it only when the tests run.",
+  },
+  {
+    id: "prevention-external-bytes",
+    skill: "structural-prevention",
+    references: ["references/shared-shapes.md"],
+    scenario: "An installed program reads a state file that an older released version wrote. The reader's types are generated from the current writer. Choose the treatment of the file at run time.",
+    choices: {
+      A: "Cast the parsed JSON to the generated type, because the build proves the shape.",
+      B: "Parse the file at its boundary into a named result, with the fields that the older version can omit.",
+      C: "Skip the generated types and read each field where it is needed.",
+    },
+    expected: ["B"],
+    rationale: "The build proves agreement only for bytes from the same build. Another version's bytes are external input.",
+  },
+  {
+    id: "prevention-baseline-direction",
+    skill: "structural-prevention",
+    references: ["references/finding-baseline.md"],
+    scenario: "A lint has a baseline. A change adds one new violation in a new file and raises no other count. The author adds a row for that file, and the check without --since now passes. Pick every correct statement.",
+    choices: {
+      A: "The gate must compare the baseline with the merge base, and this change must fail.",
+      B: "The change is legal, because the report and the baseline agree.",
+      C: "The author must repair the violation and remove the new row.",
+      D: "The author must run adopt again to refresh the baseline.",
+    },
+    expected: ["A", "C"],
+    rationale: "Agreement with an edited baseline does not show that it shrank. New code gets no row.",
+  },
+  {
+    id: "prevention-incomplete-scan",
+    skill: "structural-prevention",
+    references: ["references/finding-baseline.md"],
+    scenario: "A detector reports zero findings and exit 0. Its log says that it skipped 11 files that it could not parse. The baseline has no rows. Pick the next action.",
+    choices: {
+      A: "Accept the result, because there are no findings.",
+      B: "Record the 11 files as baseline rows with a count of one.",
+      C: "Reject the result as incomplete, and make the detector read or name those files.",
+    },
+    expected: ["C"],
+    rationale: "A file that was not read can hold a violation. An absence of findings needs a complete scan.",
+  },
+  {
     id: "tdd-empty-selection",
     skill: "tdd",
     scenario: "A runner exits zero but selects zero assertions. The report calls this GREEN for duplicate rejection. Pick the next action.",
@@ -1036,6 +1092,21 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["D"],
     rationale: "A completed scan supplies candidates. A failed directory read establishes no inventory.",
+  },
+  {
+    id: "kotlin-return-keeps-closure",
+    skill: "kotlin-design-practices",
+    references: ["references/expression-flow.md"],
+    scenario: "A Kotlin function returns a sealed Outcome. Pick every line that keeps each function, lambda and expression one closed value and keeps the reason for a failure.",
+    choices: {
+      A: "val user = find(id) ?: return Outcome.UnknownUser(id)",
+      B: "val user = find(id) ?: return null",
+      C: "ids.forEach { find(it) ?: return Outcome.UnknownUser(it) }",
+      D: "return Outcome.Found(render(find(id) ?: return Outcome.UnknownUser(id)))",
+      E: "val users = ids.map { val user = find(it) ?: return@map Lookup.Unknown(it); Lookup.Known(user) }",
+    },
+    expected: ["A", "E"],
+    rationale: "A and E end the function or lambda that owns them, with a named reason. B loses the reason, C leaves a lambda, and D leaves the middle of an expression.",
   },
   {
     id: "kotlin-layout-access-only-name",

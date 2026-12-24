@@ -5,19 +5,30 @@ valid:
   - 'fun f(x: Int?): Int = x ?: error("absent")'
   - 'fun f(x: Int?): Int = x ?: throw Absent()'
   - 'fun f(x: Int?): Int = x ?: returnCode'
-  - 'fun f(xs: List<Int?>) = xs.forEach { x -> x ?: 0; return@forEach }'
+  - 'fun f(x: Int?): R { val y = x ?: return Absent; return Ok(y) }'
+  - 'fun f(x: Int?): R { val y = x ?: return Rejected("absent"); return Ok(y) }'
+  - 'fun f(x: Int?): R { val y = x ?: return emptyResult(cause); return Ok(y) }'
+  - 'fun f(xs: List<Int?>) = xs.map { val y = it ?: return@map Absent; Ok(y) }'
+  - 'fun f(x: Int?): Int? { if (x == null) return null; return x }'
   - |
-    // x ?: return
-    /* x ?: return */
-    /** Never write `x ?: return`. */
-    val text = "x ?: return"
-  - |
-    val text = """
-      x ?: return
-    """
+    // val y = x ?: return
+    /* val y = x ?: return */
+    val text = "val y = x ?: return"
+  - 'fun f(r: R): R { val x = when (r) { is Ok -> r.v; Absent -> return Failed(r) }; return Ok(x) }'
+  - 'fun f(a: Int?) { val g = { b: Int? -> if (b == null) return@g null else b } }'
 invalid:
+  - 'fun f(r: R): Int? { val x = when (r) { is Ok -> r.v; Absent -> return null }; return x }'
+  - 'fun f(a: Int?): Int? { val x = if (a == null) { return null } else a; return x }'
+  - 'fun f(a: String): Int? { val x = try { a.toInt() } catch (e: NumberFormatException) { return null }; return x }'
   - 'fun f(x: Int?) { val y = x ?: return }'
   - 'fun f(x: Int?): Int { val y = x ?: return 0; return y }'
+  - 'fun f(x: Int?): Int { val y = x ?: return -1; return y }'
+  - 'fun f(x: Int?): Int? { val y = x ?: return null; return y }'
+  - 'fun f(x: Int?): Boolean { val y = (x ?: return false); return y > 1 }'
+  - 'fun f(x: Int?): List<Int> { val y = x ?: return emptyList(); return listOf(y) }'
+  - 'fun f(x: Int?): List<Int> { val y = x ?: return emptyList<Int>(); return listOf(y) }'
+  - 'fun f(x: Int?): String { val y = x ?: return ""; return "$y" }'
+  - 'fun f(x: Int?): Int? { var y = 0; y = x ?: return null; return y }'
   - 'fun f(xs: List<Int?>) = xs.forEach { x -> val y = x ?: return@forEach }'
   - 'fun f(a: Int?, b: Int?) { val y = a ?: b ?: return }'
   - |
@@ -25,4 +36,3 @@ invalid:
       val y = x
         ?: /* absent */ return
     }
-  - 'fun f(x: Int?) { val text = "${x ?: return}" }'

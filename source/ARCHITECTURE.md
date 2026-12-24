@@ -54,6 +54,7 @@ Software Engineering ships two session-wide instructions through its context hoo
 [Type-Driven Design](skills/type-driven-design/SKILL.md) guides everyday design and review across languages.
 It covers domain values, legal states, exhaustive decisions, effects, and failure handling.
 [Semantic Ratchet](skills/semantic-ratchet/SKILL.md) traces established facts from their source to consumers that require them.
+[Structural Prevention](skills/structural-prevention/SKILL.md) makes the build reject a class of defect across a repository.
 TDD owns the executable oracle and its evidence limits.
 Language and platform skills own their syntax and local mechanisms.
 

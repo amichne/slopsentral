@@ -48,6 +48,10 @@ Use [Semantic Ratchet](https://github.com/amichne/slopsentral/blob/main/source/s
 Parse input once into constrained values or closed failures.
 Make consumer contracts accept those values. Keep unchecked construction under the invariant owner.
 
+Use [Structural Prevention](https://github.com/amichne/slopsentral/blob/main/source/skills/structural-prevention/SKILL.md) when a class of defect keeps returning.
+Give each serialized shape one author and generate the other copies.
+Make the build reject the wrong form, and prove this with a deliberate break.
+
 Give sequencing, cancellation, state transitions, and completion one coordinator when they belong to one operation.
 Keep domain decisions deterministic. Pass effect results through explicit adapters.
 Preserve expected failure identities and unknown failures.

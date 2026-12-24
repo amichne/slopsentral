@@ -244,6 +244,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/structural-prevention",
+      "name": "structural-prevention"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/directory-design",
       "name": "directory-design"
     },
