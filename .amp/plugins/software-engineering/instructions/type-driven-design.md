@@ -6,6 +6,11 @@ Apply these rules to all code you write or review, in any language. Use the
 already violates a rule, bring the changed path into compliance and name the
 violations that remain outside it.
 
+- **Never move a failure right.** No change may make the build catch a mistake
+  later, or miss it: compiler, static analysis, build graph, test, execution.
+  Convention decides style only: a choice that leaves the build rejecting the
+  same mistakes. A convention, a faster build, or "this cannot happen" never
+  justifies a weaker type or check.
 - **Own every type.** Parse each raw or library value into an owned type in one
   ingress function, and convert it back in one egress function. Give each
   meaning its own type, named for the concept. Convert library failures at the
