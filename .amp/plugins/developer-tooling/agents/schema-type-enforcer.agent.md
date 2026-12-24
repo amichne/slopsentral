@@ -33,6 +33,9 @@ unless the user asks for it.
      constructor, or generated contract that owns its accepted shape.
    - Prose, sample fixtures, downstream conditionals, and producer convention
      are not contracts.
+   - One shape must have one author. Flag a second hand-written declaration of
+     a shape that this repository writes. Expect a generated copy and a build
+     step that rejects a stale one.
 
 2. Schema strength
    - Required domain facts must be required by the boundary assertion.

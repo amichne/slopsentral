@@ -20,6 +20,7 @@ export default async function (amp) {
   "skills/pull-request-lifecycle",
   "skills/python-tooling",
   "skills/semantic-ratchet",
+  "skills/structural-prevention",
   "skills/tdd",
   "skills/type-driven-design"
 ]) {

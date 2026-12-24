@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T00:53:29Z",
+  "generatedAt": "2026-12-24T02:45:30Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -48,7 +48,7 @@
         },
         {
           "name": "type-driven-design",
-          "sha256": "sha256:bcae0c36e9f4550e45afb661bf7da9c03168c7bbc7dbef64df4464d1cf70cfc1",
+          "sha256": "sha256:0e6d6e89493266cd25e5d152892c59235df140d26f515f851e118733fe9cf077",
           "sourcePath": "source/instructions/type-driven-design.md",
           "targetPath": "instructions/type-driven-design.md",
           "type": "INSTRUCTION"
@@ -117,6 +117,13 @@
           "type": "SKILL"
         },
         {
+          "name": "structural-prevention",
+          "sha256": "sha256:f2ad182cced52700794357d7d0b8f0ac12c16e087ba2e528811a914118cadfe6",
+          "sourcePath": "source/skills/structural-prevention",
+          "targetPath": "skills/structural-prevention",
+          "type": "SKILL"
+        },
+        {
           "name": "tdd",
           "sha256": "sha256:f345bf69f1b5502d503f6b31c542ac50b0f9d9d48b62162c6b264c83609fcab1",
           "sourcePath": "source/skills/tdd",
@@ -125,7 +132,7 @@
         },
         {
           "name": "type-driven-design",
-          "sha256": "sha256:f1a0a461c2afc1e6894089c0c3e9af662c21b1d49a0050ed27f71749f4905877",
+          "sha256": "sha256:7995c6bf5b7c3de37a668cd4cd271f974e4cae677eeb1f4b97b2e26198403655",
           "sourcePath": "source/skills/type-driven-design",
           "targetPath": "skills/type-driven-design",
           "type": "SKILL"
@@ -160,7 +167,7 @@
         },
         {
           "name": "kotlin-design-practices",
-          "sha256": "sha256:f62fd2ce8f04599a79376e3ab03b5a0596a6d1efc207f36857a8a690d451421a",
+          "sha256": "sha256:e7440954a8919c7cfe473e4fb9cb9a65c600082d1dc4ada4596be52629309100",
           "sourcePath": "source/skills/kotlin-design-practices",
           "targetPath": "skills/kotlin-design-practices",
           "type": "SKILL"
@@ -272,7 +279,7 @@
         },
         {
           "name": "schema-type-enforcer",
-          "sha256": "sha256:974ddd3536854ee6722896bd16fc04138a6d90b02d52f8e8b09a770628f7a28c",
+          "sha256": "sha256:893e37370dcc8d84f3bc482ced083b8d8bc0e4900aab98b4136a11c898258769",
           "sourcePath": "source/agents/schema-type-enforcer.agent.md",
           "targetPath": "agents/schema-type-enforcer.agent.md",
           "type": "AGENT"
@@ -367,6 +374,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "9a85a84b8cefef9339488af7c0f706644e2b7770",
+  "sourceSha": "443bf4c0111e209bb9df80400bf2833c1a32ab89",
   "type": "HYDRATED_MARKETPLACE"
 }
