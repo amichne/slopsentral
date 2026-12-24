@@ -9,7 +9,8 @@ violations that remain outside it.
 - **Own every type.** Parse each raw or library value into an owned type in one
   ingress function, and convert it back in one egress function. Give each
   meaning its own type, named for the concept. Convert library failures at the
-  same boundary. Express invariants in types, not comments.
+  same boundary. Express invariants in types, not comments. Give each
+  serialized shape one author; the build generates every other copy.
 - **Verify at the edges.** Validate only at boundaries, then pass parsed values.
   Remove avoidable runtime checks through construction and stronger inputs.
   Catch each expected exception in one boundary function that returns an
@@ -20,4 +21,5 @@ violations that remain outside it.
   function.
 - **Compose without loss.** Chain fallible steps with `map` and `flatMap`. Map
   each failure outward into a type with at least as many states. Never reduce a
-  failure to a string, boolean, `null`, or generic error.
+  failure to a string, boolean, `null`, or generic error. Never jump out of a
+  lambda or the middle of an expression.
