@@ -38,6 +38,7 @@
     "@types/node": "26.6.5",
     "js-tiktoken": "1.0.21",
     "promptfoo": "0.126.0",
+    "pyright": "1.1.414",
     "release-please": "17.3.0",
     "typescript": "7.0.2"
   },

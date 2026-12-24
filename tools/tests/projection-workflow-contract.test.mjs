@@ -18,7 +18,7 @@ test("source validation projects both harnesses through pinned local Pkl", () =>
   assert.match(validationTools, /uv run --locked tools\/ci.py native/);
   const jobs = validateWorkflow.slice(validateWorkflow.indexOf('\njobs:')).split(/\n {2}(?=[\w-]+:\n)/).slice(1);
   const checking = jobs.filter(job => /tools\/(?:ci|generated|verify_marketplaces)\.py/.test(job));
-  assert.equal(checking.length, 4);
+  assert.equal(checking.length, 5);
   for (const job of checking)
     assert.ok(job.indexOf('uses: ./.github/actions/validation-tools') < job.search(/tools\/(?:ci|generated|verify_marketplaces)\.py/), job);
   const verifier = read("tools/verify_marketplaces.py");

@@ -13,6 +13,7 @@
 *.lock linguist-generated generator=recorded
 /package-lock.json linguist-generated generator=recorded
 /docs/tooling/package-lock.json linguist-generated generator=recorded
+/source/skills/structural-prevention/assets/build-rules/typescript/config/package-lock.json linguist-generated generator=recorded
 /tools/tests/fixtures/projection-v1/** linguist-generated generator=recorded
 
 # catalogs

@@ -67,7 +67,16 @@ def write_binary(_url: str, path: Path) -> None:
 def test_project_pins_match_all_bootstraps() -> None:
     manifest = toolchain.load_manifest(toolchain.MANIFEST.read_text())
     assert isinstance(manifest, dict)
-    assert set(manifest) == {"gum", "kotlin", "pkl", "shellcheck", "uv", "vale", "worktrunk"}
+    assert set(manifest) == {
+        "detekt",
+        "gum",
+        "kotlin",
+        "pkl",
+        "shellcheck",
+        "uv",
+        "vale",
+        "worktrunk",
+    }
     for name in ("gum", "uv", "pkl", "vale"):
         assert "core" in manifest[name].profiles
         assert set(manifest[name].assets) == {

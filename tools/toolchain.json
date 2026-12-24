@@ -195,6 +195,21 @@
           "executable": "shellcheck-v0.12.0/shellcheck"
         }
       }
+    },
+    "detekt": {
+      "version": "2.0.0-alpha.6",
+      "profiles": [
+        "ci"
+      ],
+      "environment": "DETEKT_JAR",
+      "assets": {
+        "any": {
+          "url": "https://github.com/detekt/detekt/releases/download/v2.0.0-alpha.6/detekt-cli-2.0.0-alpha.6-all.jar",
+          "sha256": "d46ca62ea4d62769b5d5c3ba94d49fa9b80ba11c7dba74ddb6df7fcc2c19c5fd",
+          "format": "binary",
+          "executable": "detekt-cli.jar"
+        }
+      }
     }
   },
   "ci": {

@@ -1,6 +1,6 @@
 ---
 name: structural-prevention
-description: "Use when a class of defect keeps returning and the build must reject it: JSON or serialized shapes that drift between languages, hand-written copies of one contract, a new lint over code with existing violations, or a baseline that must only shrink."
+description: "Use when a class of defect keeps returning and the build must reject it: JSON or serialized shapes that drift between languages, hand-written copies of one contract, compiler and lint settings that must reject casts, catch-all branches or ignored outcomes, a new lint over code with existing violations, or a baseline that must only shrink."
 ---
 
 # Structural Prevention
@@ -22,6 +22,12 @@ Take the first one that can exclude the defect:
 3. **Reject the syntax.** When a type cannot express the rule, write a static
    rule. Use `ast-grep` or the parser of the language's own compiler.
 
+For Kotlin, TypeScript or Python, start with the [build rules](references/build-rules.md).
+They give compiler and linter settings, and a command that shows which
+violations a repository's build accepts today.
+
+A convention never justifies a weaker mechanism. Challenge each design that moves
+a failure from the compiler to run time, or that a person or agent must remember.
 Do not add a run-time check for a fact that the build can know. Data from
 outside the build still needs one parser at its boundary.
 

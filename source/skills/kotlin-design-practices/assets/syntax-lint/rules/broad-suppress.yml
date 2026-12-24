@@ -1,0 +1,20 @@
+id: broad-suppress
+language: Kotlin
+severity: error
+message: 'Name each suppressed rule as a plain literal, such as `@Suppress("LongMethod")`.'
+note: 'A group, a qualified name, a constant or an alias hides rules that a list of forbidden names cannot see.'
+rule:
+  any:
+    - all:
+        - any:
+            - kind: annotation
+            - kind: file_annotation
+        - regex: '\bSuppress(Warnings)?\b'
+        - any:
+            - not:
+                regex: '^@(\w+:\s*)?Suppress(Warnings)?\(\s*"\w+"(\s*,\s*"\w+")*\s*,?\s*\)\s*(//[^\n]*\s*)?$'
+            - regex: '(?i)"(all|warnings|detekt|comments|complexity|coroutines|exceptions|formatting|ktlint|libraries|naming|performance|ruleauthors|style)"'
+    - kind: import_header
+      regex: '\bSuppress(Warnings)?\s+as\b'
+    - kind: type_alias
+      regex: '=\s*([\w.]+\.)?Suppress(Warnings)?\s*$'

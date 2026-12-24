@@ -74,6 +74,18 @@ jobs:
       - name: Run the Node tests
         run: uv run --locked tools/ci.py node
 
+  build-rules:
+    name: Prove build rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/validation-tools
+      - name: Reject each prohibited program with the real compilers and linters
+        run: uv run --locked tools/ci.py build-rules
+
   validate:
     name: Validate marketplace source
     runs-on: ubuntu-24.04
