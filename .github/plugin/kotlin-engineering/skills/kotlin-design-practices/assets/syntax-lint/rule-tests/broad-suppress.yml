@@ -17,6 +17,9 @@ valid:
     )
     fun f() = 1
 invalid:
+  - '@Suppress("unchecked_cast") fun f() = 1'
+  - '@Suppress("Unchecked_Cast") fun f() = 1'
+  - '@Suppress("LongMethod", "unsafeCallOnNullableType") fun f() = 1'
   - '@Suppress("all") fun f() = 1'
   - '@Suppress("ALL") fun f() = 1'
   - '@Suppress("LongMethod", "warnings") fun f() = 1'
