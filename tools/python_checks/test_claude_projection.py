@@ -146,7 +146,8 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
     assert "deny" in json.dumps(run("PreToolUse", edit))
 
 
-def test_native_install(marketplace: Path, tmp_path: Path) -> None:
+@pytest.mark.parametrize("ref", ["", "#harness/claude"], ids=["default-branch", "harness-branch"])
+def test_native_install(marketplace: Path, tmp_path: Path, ref: str) -> None:
     cli = shutil.which("claude")
     if cli is None:
         pytest.skip("Claude Code CLI unavailable")
@@ -169,8 +170,13 @@ def test_native_install(marketplace: Path, tmp_path: Path) -> None:
             args, cwd=cwd, env=env, check=True, text=True, capture_output=True
         ).stdout.strip()
 
-    _ = execute(tmp_path, "git", "init", "-q", "--bare", str(remote))
+    _ = execute(tmp_path, "git", "init", "-q", "--bare", "-b", "main", str(remote))
     _ = execute(tmp_path, "git", "init", "-q", "-b", "main", str(repo))
+    # The default branch holds only the catalog, whose entries fetch bundles from harness/claude.
+    catalog = repo / ".claude-plugin/marketplace.json"
+    catalog.parent.mkdir()
+    _ = shutil.copyfile(ROOT / ".claude-plugin/marketplace.json", catalog)
+    _ = execute(repo, "git", "add", "--", ".claude-plugin/marketplace.json")
     _ = execute(
         repo,
         "git",
@@ -179,7 +185,6 @@ def test_native_install(marketplace: Path, tmp_path: Path) -> None:
         "-c",
         "user.email=test@example.org",
         "commit",
-        "--allow-empty",
         "-qm",
         "source",
     )
@@ -213,7 +218,8 @@ def test_native_install(marketplace: Path, tmp_path: Path) -> None:
         return execute(tmp_path, claude, "plugin", *args)
 
     _ = run("validate", str(marketplace), "--strict")
-    _ = run("marketplace", "add", release_url + "#harness/claude")
+    _ = run("validate", str(catalog), "--strict")
+    _ = run("marketplace", "add", release_url + ref)
     expected: set[str] = set()
     for bundle in sorted((marketplace / "plugins").iterdir()):
         _ = run("validate", str(bundle), "--strict")
