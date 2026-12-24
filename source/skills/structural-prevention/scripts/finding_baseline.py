@@ -18,8 +18,9 @@ the baseline must also permit no more findings of a rule than it did at the merg
 and HEAD, and must still name each rule. `adopt` writes the first baseline, and never replaces one.
 
 A row is PATH, RULE, and COUNT, separated by tabs. A rule without findings keeps the row RULE and
-0, so that a repaired rule is never taken for a new one. A count does not say which finding is new. A
-change that repairs one finding and adds another of the same rule in the same file is HELD.
+0, so that a repaired rule is never taken for a new one. A line that starts with # is a comment.
+A count does not say which finding is new. A change that repairs one finding and adds another of
+the same rule in the same file is HELD.
 
 The report is one JSON object with `schema_version` 1, the number of scanned `files`, every
 `findings` entry with `path`, `line`, and `rule`, and every `unparsed` file. This command trusts
@@ -267,7 +268,17 @@ class Malformed:
     reason: str
 
 
-def parse_permitted(path: str, rule: str, count: str) -> Permitted | Malformed:
+def render_path(path: str) -> str:
+    """Write `./` before a leading `#`, because a line that starts with `#` is a comment."""
+    return f"./{path}" if path.startswith("#") else path
+
+
+def parse_path(cell: str) -> str:
+    return cell.removeprefix("./") if cell.startswith("./#") else cell
+
+
+def parse_permitted(cell: str, rule: str, count: str) -> Permitted | Malformed:
+    path = parse_path(cell)
     if not portable(path):
         return Malformed("the path must be relative to the repository root, with `/`")
     if not token(rule):
@@ -320,7 +331,7 @@ def parse_baseline(text: str, source: str) -> Baseline:
 
 
 def render_row(key: Key, count: int) -> str:
-    return f"{key.path}\t{key.rule}\t{count}"
+    return f"{render_path(key.path)}\t{key.rule}\t{count}"
 
 
 def render_cleared(rule: str) -> str:

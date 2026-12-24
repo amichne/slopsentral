@@ -219,6 +219,15 @@ def test_adoption_round_trips_and_never_replaces(tmp_path: Path, capsys: Capture
     assert run(capsys, "adopt", *arguments)[1]["type"] == "BASELINE_EXISTS"
 
 
+@pytest.mark.parametrize("name", ["#legacy.kt", "# a b.kt", "#/a.kt", "a#.kt"])
+def test_a_path_with_a_hash_round_trips(name: str, tmp_path: Path, capsys: Capture) -> None:
+    path = report(tmp_path, [finding(name, 1)])
+    arguments = ("--baseline", tmp_path / "new.tsv", "--report", path)
+    assert run(capsys, "adopt", *arguments)[0] == 0
+    code, evidence = run(capsys, "check", *arguments)
+    assert (code, evidence["totals"]) == (0, {"raw-json": 1})
+
+
 def test_a_raised_row_fails_although_the_report_matches(repository: Path, capsys: Capture) -> None:
     rows = baseline(repository / "config", "a.ts\traw-json\t1")
     commit(repository)

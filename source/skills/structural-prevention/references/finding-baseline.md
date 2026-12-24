@@ -26,11 +26,13 @@ computer does not make a check in CI.
 
 ## Rows
 
-A row is `PATH`, `RULE` and `COUNT`, separated by tabs. A rule with no findings
-has one row, `RULE` and `0`. Keep that row permanently. It shows that the rule
-is enforced, so that a returned finding counts as growth and not as a new rule.
-`adopt` sees only rules with findings. Add a zero row by hand for each other
-rule of the detector.
+A row is `PATH`, `RULE` and `COUNT`, separated by tabs. A line that starts with
+`#` is a comment, so a path that starts with `#` gets the prefix `./`.
+
+A rule with no findings has one row, `RULE` and `0`. Keep that row permanently.
+It shows that the rule is enforced, so that a returned finding counts as growth
+and not as a new rule. `adopt` sees only rules with findings. Add a zero row by
+hand for each other rule of the detector.
 
 ## Report
 
