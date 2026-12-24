@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "3cf88ab75cce0fd9066c9c3f560306b36908119a",
-    "generatedAt": "2026-12-24T02:50:32Z"
+    "sourceDigest": "248aa19e33929268c87d8f121a66b1ef61e12ad6",
+    "generatedAt": "2026-12-24T11:54:14-05:00"
   },
   "plugins": [
     {
@@ -494,7 +494,11 @@
         "skills/technical-documentation/references/page-structures.md": "sha256:d93019d4bf103a6b2ee6e8038a7176ca55b02c25951373390f03dd273e7a145a",
         "skills/technical-documentation/references/prose-structure.md": "sha256:c6f61f7ce07160122ccf6782c3ccb6d070a126467d08d8de6d5cf703a85894dc",
         "skills/technical-documentation/references/provenance.md": "sha256:4ca9711e34b8694ba6f4ce3f37241fe758284f11a2ffec1905ac38e1b54cb730",
-        "skills/technical-documentation/references/reader-testing.md": "sha256:dafba4d7d04fb610ad0126b8c7a306b71e873df99598eeec077d1fac8547fef0"
+        "skills/technical-documentation/references/reader-testing.md": "sha256:dafba4d7d04fb610ad0126b8c7a306b71e873df99598eeec077d1fac8547fef0",
+        "skills/technical-writing/SKILL.md": "sha256:4f5bdb9df61d58b1589799d458260b54c2ee693c7b4478884a9f485603eedcf2",
+        "skills/technical-writing/agents/openai.yaml": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+        "skills/technical-writing/references/provenance.md": "sha256:81c1636d3fdff493a4f44454f45d17ee53289c86f8e572217301db38e67468ee",
+        "skills/technical-writing/references/unslop.md": "sha256:bcb65f1df2f63f6904cf73839921715d0eb02f37044ff0fa84310d25b3111204"
       },
       "executables": [
         "skills/code-knowledge-base/scripts/knowledge_ledger.py",
@@ -506,7 +510,8 @@
         "skills/controlled-technical-writing": "source/skills/controlled-technical-writing",
         "skills/interactive-views": "source/skills/interactive-views",
         "skills/reviewable-artifacts": "source/skills/reviewable-artifacts",
-        "skills/technical-documentation": "source/skills/technical-documentation"
+        "skills/technical-documentation": "source/skills/technical-documentation",
+        "skills/technical-writing": "source/skills/technical-writing"
       }
     },
     {
