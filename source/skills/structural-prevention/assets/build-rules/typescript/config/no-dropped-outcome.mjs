@@ -1,3 +1,5 @@
+import ts from "typescript";
+
 /**
  * Reports a statement that ignores a discriminated union, such as `Limit.parse(1);`, also after `void`.
  * The compiler accepts that statement, so an unhandled failure stays invisible.
@@ -14,15 +16,16 @@ function ignoredCall(expression) {
   return ignoredCall(expression.argument ?? expression.expression);
 }
 
+/** Some property has one unit type in each member, such as a string literal or an enum member, and not always the same. */
 function isDiscriminated(checker, type, node) {
   if (!type.isUnion()) return false;
-  const [first, ...rest] = type.types;
+  const [first] = type.types;
   return checker.getPropertiesOfType(first).some(({ name }) => {
-    const tags = [first, ...rest].map((member) => {
+    const tags = type.types.map((member) => {
       const property = member.getProperty(name);
-      return property && checker.typeToString(checker.getTypeOfSymbolAtLocation(property, node));
+      return property && checker.getTypeOfSymbolAtLocation(property, node);
     });
-    return new Set(tags).size === tags.length && tags.every((tag) => /^(".*"|-?\d+|true|false)$/.test(tag ?? ""));
+    return new Set(tags).size > 1 && tags.every((tag) => tag && (tag.flags & ts.TypeFlags.Unit) !== 0);
   });
 }
 

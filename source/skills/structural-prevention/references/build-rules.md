@@ -93,5 +93,7 @@ The build does not reject these. Do not report them as covered.
 - A new parameter with a default value, or a new optional field in TypeScript,
   gives no failure at the callers that must decide its value. Make it required.
 - In Python, a `match` over a `Literal` type can have a catch-all. Use an enum.
+- A wrong type predicate, such as `x is T` or `TypeGuard`, and a declaration or
+  stub that does not match its code are believed.
 - Reflection, `Object.assign`, `dataclasses.replace` and native code can bypass
   a parser.

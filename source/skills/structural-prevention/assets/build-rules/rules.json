@@ -31,6 +31,8 @@
       {"file": "missing-case.ts", "rule": "every-case", "reason": "TS2366"},
       {"file": "catch-all.ts", "rule": "no-catch-all", "reason": "switch-exhaustiveness-check"},
       {"file": "dropped-outcome.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
+      {"file": "dropped-outcome-enum.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
+      {"file": "dropped-outcome-shared-tag.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
       {"file": "dropped-outcome-void.ts", "rule": "no-dropped-outcome", "reason": "no-dropped-outcome"},
       {"file": "escape-any.ts", "rule": "no-type-escape", "reason": "no-explicit-any"},
       {"file": "escape-assertion.ts", "rule": "no-type-escape", "reason": "consistent-type-assertions"},
