@@ -16,7 +16,7 @@ const expected = {
     'manage-json-schemas', 'openapi-contract-authoring', 'personal-setup-management', 'pkl-engineering',
     'lsp-management', 'ast-grep'],
   'repository-knowledge': ['code-knowledge-base',
-    'controlled-technical-writing', 'technical-documentation', 'interactive-views', 'reviewable-artifacts'],
+    'controlled-technical-writing', 'technical-documentation', 'technical-writing', 'interactive-views', 'reviewable-artifacts'],
 };
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 

@@ -54,6 +54,15 @@
       },
       "path": "skills/technical-documentation",
       "name": "technical-documentation"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "skills/technical-writing",
+      "name": "technical-writing"
     }
   ],
   "agents": [],

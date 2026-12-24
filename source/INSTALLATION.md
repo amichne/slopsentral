@@ -70,7 +70,7 @@ Choose for documentation, reviewable HTML artifacts, interactive visualizations,
 
 Outside this plugin: Automatic knowledge generation during ordinary code tasks or treating documentation as source authority.
 
-**Skills:** [`code-knowledge-base`](skills/code-knowledge-base/SKILL.md), [`controlled-technical-writing`](skills/controlled-technical-writing/SKILL.md), [`interactive-views`](skills/interactive-views/SKILL.md), [`reviewable-artifacts`](skills/reviewable-artifacts/SKILL.md), [`technical-documentation`](skills/technical-documentation/SKILL.md).
+**Skills:** [`code-knowledge-base`](skills/code-knowledge-base/SKILL.md), [`controlled-technical-writing`](skills/controlled-technical-writing/SKILL.md), [`interactive-views`](skills/interactive-views/SKILL.md), [`reviewable-artifacts`](skills/reviewable-artifacts/SKILL.md), [`technical-documentation`](skills/technical-documentation/SKILL.md), [`technical-writing`](skills/technical-writing/SKILL.md).
 
 ## Advanced repository policy
 
