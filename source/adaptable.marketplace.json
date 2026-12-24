@@ -496,6 +496,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/technical-writing",
+      "name": "technical-writing"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/gradle-performance-engineering",
       "name": "gradle-performance-engineering"
     },
