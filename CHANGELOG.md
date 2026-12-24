@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.54](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.53...slopsentral-v4.0.54) (2026-12-24)
+
+
+### Features
+
+* **software-engineering:** make the build reject a defect class with structural-prevention ([#263](https://github.com/amichne/slopsentral/issues/263)) ([8ffb8ab](https://github.com/amichne/slopsentral/commit/8ffb8ab7499d37bf0525af0a79198c2fb180810b))
+
 ## [4.0.53](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.52...slopsentral-v4.0.53) (2026-12-22)
 
 
