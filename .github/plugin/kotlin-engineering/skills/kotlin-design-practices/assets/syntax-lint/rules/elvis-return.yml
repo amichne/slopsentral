@@ -1,9 +1,34 @@
 id: elvis-return
 language: Kotlin
 severity: error
-message: 'Produce a value for the absent case instead of `?: return`.'
+message: 'This fallback returns no reason. Return an outcome that names why the value is absent.'
+utils:
+  # The jump is one alternative of a binding or an assignment, directly or as a branch.
+  bound:
+    any:
+      - inside:
+          any:
+            - kind: property_declaration
+            - kind: assignment
+      - inside:
+          any:
+            - kind: elvis_expression
+            - kind: parenthesized_expression
+            - kind: statements
+            - kind: control_structure_body
+            - kind: when_entry
+            - kind: when_expression
+            - kind: try_expression
+            - kind: catch_block
+            - kind: finally_block
+          matches: bound
+      - inside:
+          kind: control_structure_body
+          inside:
+            kind: if_expression
+            matches: bound
 rule:
   kind: jump_expression
-  regex: '^return'
-  inside:
-    kind: elvis_expression
+  # A comment can stand between `return` and its value, and between empty parentheses.
+  regex: '^return(@\w+)?((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*)+(null|true|false|Unit|-?[0-9][\w.]*|""|(empty[A-Z]\w*|(list|set|map|sequence|array)Of|buildList)(<.*>)?\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*)*\)))?(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*)*$'
+  matches: bound

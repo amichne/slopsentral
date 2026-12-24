@@ -21,6 +21,12 @@ the violations that remain outside it.
   with different meanings keep distinct types even on the same carrier: a
   `BankDepositId` is never a `CorrelationId`, though both hold a UUID. If
   swapping two values would be a bug, they need distinct types.
+- Give each serialized shape one author: the declaration that writes the bytes.
+  When code in another language or build reads the shape, generate the reader's
+  type from that declaration. Make the build fail when the generated copy is
+  stale. A second hand-written copy, or a run-time shape check between two parts
+  of one build, hides the drift until execution. Data from outside the build
+  still needs one parser at its boundary.
 - Express an invariant in a type, not a comment. A comment may explain why; it
   never states a rule that a type could enforce.
 
@@ -58,6 +64,10 @@ the violations that remain outside it.
 - Prefer pure functions over immutable values. Chain fallible steps through the
   result type's `map` and `flatMap`, or the language's equivalent, instead of
   flags, sentinel values, or exceptions.
+- Keep each function, lambda, and expression one closed value, so that a reader
+  can move or extract it without a change of control flow. A jump ends only the
+  function, lambda, or loop that owns it, and never leaves the middle of an
+  expression. An early return names its reason.
 - As a failure moves outward, map it into a type with at least as many
   distinguishable states. Each inner case maps to its own outer case and keeps
   the inner value. Never merge two failures into one or reduce a failure to a

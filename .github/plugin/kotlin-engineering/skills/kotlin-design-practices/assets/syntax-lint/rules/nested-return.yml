@@ -1,0 +1,47 @@
+id: nested-return
+language: Kotlin
+severity: error
+message: 'This return leaves the middle of an expression. Bind the value first, or combine the outcomes.'
+utils:
+  # Control passes unchanged from the jump to the end of a function, a lambda, or a loop body.
+  whole:
+    any:
+      - inside:
+          any:
+            - kind: function_body
+            - kind: lambda_literal
+            - kind: anonymous_initializer
+            - kind: secondary_constructor
+            - kind: source_file
+      - inside:
+          kind: control_structure_body
+          inside:
+            any:
+              - kind: for_statement
+              - kind: while_statement
+              - kind: do_while_statement
+      - inside:
+          any:
+            - kind: property_declaration
+            - kind: assignment
+            - kind: jump_expression
+            - kind: elvis_expression
+            - kind: parenthesized_expression
+            - kind: statements
+            - kind: control_structure_body
+            - kind: when_entry
+            - kind: when_expression
+            - kind: try_expression
+            - kind: catch_block
+            - kind: finally_block
+          matches: whole
+      - inside:
+          kind: control_structure_body
+          inside:
+            kind: if_expression
+            matches: whole
+rule:
+  kind: jump_expression
+  regex: '^return'
+  not:
+    matches: whole
