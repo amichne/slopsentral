@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T22:59:59Z",
+  "generatedAt": "2026-12-24T23:59:07Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -118,7 +118,7 @@
         },
         {
           "name": "structural-prevention",
-          "sha256": "sha256:cd09d06ca4a69e3b82de4be478dc4030a99e99741e16d4db33a149803f4669e1",
+          "sha256": "sha256:de7758cc6689535eb9359f0e5862f5ee8f1a165a8a9a0faab3d02dc1e84edfdb",
           "sourcePath": "source/skills/structural-prevention",
           "targetPath": "skills/structural-prevention",
           "type": "SKILL"
@@ -167,7 +167,7 @@
         },
         {
           "name": "kotlin-design-practices",
-          "sha256": "sha256:cdfa7d7eadaacb9f87937b4bde3f706adf5301e1f97b9f421fdf1ab7984ecc07",
+          "sha256": "sha256:2f5d2c959d3f0c3fd75c6c86a3a8a5ef44845f6f0d06d881956eedab96e791ec",
           "sourcePath": "source/skills/kotlin-design-practices",
           "targetPath": "skills/kotlin-design-practices",
           "type": "SKILL"
@@ -381,6 +381,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "9be4f1082b1804dac1cb396e2779bfa2bbb34911",
+  "sourceSha": "e11d018a7b2e3dbb6984386b8236740aabad2dce",
   "type": "HYDRATED_MARKETPLACE"
 }
