@@ -245,6 +245,17 @@ def test_each_stage_must_accept_the_program_of_a_withdrawal(
     assert check(capsys)[:2] == (2, "CONTROL_FAILED")
 
 
+def test_a_moved_record_does_not_hide_a_weaker_check(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _ = (project / RULES).rename(project / "moved")
+    _ = Path("types.cfg").write_text("")
+    commit("move")
+    assert gate_ratchet.main(["check", "--directory", "moved", "--since", "main"]) == 1
+    problems = json.loads(capsys.readouterr().out)["problems"]
+    assert ("MOVED_RIGHT", "src/cast.txt") in [(p["type"], p["subject"]) for p in problems]
+
+
 def test_a_record_at_the_root_still_reports_unread_files(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

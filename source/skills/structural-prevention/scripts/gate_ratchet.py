@@ -208,17 +208,31 @@ def git(*arguments: str) -> bytes:
     return result.stdout
 
 
+def earlier_directory(directory: Path, base: str) -> Path | None:
+    """The directory of the record in the base. A record that is gone from its old path moved."""
+    names = git("ls-tree", "-r", "-z", "--full-tree", "--name-only", base).decode(
+        "utf-8", errors="surrogateescape"
+    )
+    records = {Path(name).parent for name in names.split("\0") if Path(name).name == RECORD}
+    if directory in records:
+        return directory
+    moved = sorted(path for path in records if not (path / RECORD).is_file())
+    if len(moved) > 1:
+        invalid(f"{directory} has no earlier record, and more than one is gone: {moved}")
+    return moved[0] if moved else None
+
+
 def earlier(directory: Path, since: str, destination: Path) -> Record | None:
     """Extract the record and programs of the target branch. None means the first adoption."""
     commit = git("rev-parse", "--verify", "--end-of-options", f"{since}^{{commit}}").decode()
     base = git("merge-base", commit.strip(), "HEAD").decode().strip()
-    name = directory.as_posix()
-    if not git("--literal-pathspecs", "ls-tree", "--name-only", base, "--", f"{name}/{RECORD}"):
+    before = earlier_directory(directory, base)
+    if before is None:
         return None
-    archive = git("archive", "--format=tar", base, "--", name)
+    archive = git("archive", "--format=tar", base, "--", before.as_posix())
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         tar.extractall(destination, filter="data")
-    return parse(destination / directory)
+    return parse(destination / before)
 
 
 def run_of(gate: Gate, step: Step, suite: Suite) -> build_rules.Arguments:
