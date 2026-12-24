@@ -12,7 +12,8 @@ export default async function (amp) {
   "skills/controlled-technical-writing",
   "skills/interactive-views",
   "skills/reviewable-artifacts",
-  "skills/technical-documentation"
+  "skills/technical-documentation",
+  "skills/technical-writing"
 ]) {
     await amp.registerSkill({ path });
     if (existsSync(new URL(path + '/scripts/', import.meta.url))) {

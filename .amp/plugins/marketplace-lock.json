@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T02:50:32Z",
+  "generatedAt": "2026-12-24T11:54:14-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -262,6 +262,13 @@
           "sourcePath": "source/skills/technical-documentation",
           "targetPath": "skills/technical-documentation",
           "type": "SKILL"
+        },
+        {
+          "name": "technical-writing",
+          "sha256": "sha256:40581443b07622faab20836dea70ea60e3ffba6df5b629d01584c93aace95ccc",
+          "sourcePath": "source/skills/technical-writing",
+          "targetPath": "skills/technical-writing",
+          "type": "SKILL"
         }
       ],
       "sourceManifest": "source/plugins/repository-knowledge/plugin.json",
@@ -374,6 +381,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "3cf88ab75cce0fd9066c9c3f560306b36908119a",
+  "sourceSha": "248aa19e33929268c87d8f121a66b1ef61e12ad6",
   "type": "HYDRATED_MARKETPLACE"
 }
