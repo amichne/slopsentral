@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.57](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.56...slopsentral-v4.0.57) (2026-12-24)
+
+
+### Features
+
+* **software-engineering:** never let a change move a failure right ([#268](https://github.com/amichne/slopsentral/issues/268)) ([bd57340](https://github.com/amichne/slopsentral/commit/bd573403bd17870d0078de157c847fe3ef1c3049))
+
 ## [4.0.56](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.55...slopsentral-v4.0.56) (2026-12-24)
 
 
