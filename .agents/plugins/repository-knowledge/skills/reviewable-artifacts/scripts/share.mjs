@@ -6,6 +6,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+/** @typedef {{ kind: 'local' } | { kind: 'hosted', baseURL: URL }} Delivery */
+
 const DEFAULT_DIR = 'artifacts/pages'
 const HELP = `Check HTML artifacts and print delivery links (Node.js 22+).
 
@@ -23,6 +25,7 @@ Examples:
   node share.mjs --base-url https://example.org/reviews/
 `
 
+/** @param {string} value */
 function parseBaseURL(value) {
 	let url
 	try {
@@ -37,7 +40,12 @@ function parseBaseURL(value) {
 	return url
 }
 
+/**
+ * @param {string[]} argv
+ * @returns {{ dir: string, check: boolean, delivery: Delivery }}
+ */
 function parseArgs(argv) {
+	/** @type {{ dir: string, check: boolean, delivery: Delivery }} */
 	const args = { dir: DEFAULT_DIR, check: false, delivery: { kind: 'local' } }
 	for (let index = 0; index < argv.length; index += 1) {
 		const arg = argv[index]
@@ -56,6 +64,7 @@ function parseArgs(argv) {
 	return args
 }
 
+/** @param {string} text */
 function decodeEntities(text) {
 	return text
 		.replace(/&lt;/g, '<')
@@ -68,6 +77,8 @@ function decodeEntities(text) {
 /**
  * Removes every match of the pattern. Repeats until nothing matches, because one removal can
  * join the text around it into a new match.
+ * @param {string} text
+ * @param {RegExp} pattern
  */
 function removeAll(text, pattern) {
 	let previous
@@ -81,9 +92,12 @@ function removeAll(text, pattern) {
 /**
  * Checks one page for the problems that break reading or commenting.
  * Errors stop sharing; warnings are printed and sharing continues.
+ * @param {string} html
  */
 function checkPage(html) {
+	/** @type {string[]} */
 	const errors = []
+	/** @type {string[]} */
 	const warnings = []
 
 	const title = decodeEntities(/<title>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '')
@@ -101,16 +115,16 @@ function checkPage(html) {
 		errors.push(`still has ${placeholders} template placeholder(s) marked with ⟦ ⟧`)
 	}
 
-	const drawings = [...visible.matchAll(/<pre\b[^>]*\sclass\s*=\s*"([^"]*)"[^>]*>([\s\S]*?)<\/pre>/gi)].filter(
-		(match) => match[1].split(/\s+/).includes('diagram'),
-	)
-	const drawingsWithTabs = drawings.filter((match) => match[2].includes('\t')).length
+	const drawings = [...visible.matchAll(/<pre\b[^>]*\sclass\s*=\s*"([^"]*)"[^>]*>([\s\S]*?)<\/pre>/gi)]
+		.filter(([, classes = '']) => classes.split(/\s+/).includes('diagram'))
+		.map(([, , drawing = '']) => drawing)
+	const drawingsWithTabs = drawings.filter((drawing) => drawing.includes('\t')).length
 	if (drawingsWithTabs > 0) {
 		errors.push(
 			`has ${drawingsWithTabs} drawing(s) with a tab character, which breaks the alignment: start each line of a <pre class="diagram"> at the first column and use spaces`,
 		)
 	}
-	if (drawings.some((match) => /&(?:amp|lt|gt|#\d+|#x[0-9a-f]+);/i.test(match[2]))) {
+	if (drawings.some((drawing) => /&(?:amp|lt|gt|#\d+|#x[0-9a-f]+);/i.test(drawing))) {
 		warnings.push('has a drawing with an escaped character; check in a screenshot that it still lines up')
 	}
 
@@ -141,7 +155,7 @@ function checkPage(html) {
 	}
 
 	const itemsWithoutID = [...markup.matchAll(/<[a-z][^>]*\sclass\s*=\s*"([^"]*)"[^>]*>/gi)].filter(
-		(match) => match[1].split(/\s+/).includes('item') && !/\sid\s*=/.test(match[0]),
+		([tag, classes = '']) => classes.split(/\s+/).includes('item') && !/\sid\s*=/.test(tag),
 	).length
 	if (itemsWithoutID > 0) {
 		warnings.push(`has ${itemsWithoutID} class="item" block(s) without an id`)
@@ -173,7 +187,7 @@ function main() {
 
 	const pages = readdirSync(dir)
 		.filter((name) => name.endsWith('.html'))
-		.map((name) => ({ name, path: join(dir, name), modified: statSync(join(dir, name)).mtimeMs }))
+		.map((name) => ({ name, title: name, path: join(dir, name), modified: statSync(join(dir, name)).mtimeMs }))
 		.sort((a, b) => b.modified - a.modified)
 	if (pages.length === 0) throw new Error(`No .html pages in ${dir}`)
 
@@ -206,8 +220,6 @@ function main() {
 				console.log(`${page.title}\n  ${new URL(encodeURIComponent(page.name), args.delivery.baseURL).href}`)
 			}
 			break
-		default:
-			throw new Error('Unsupported delivery mode')
 	}
 }
 
