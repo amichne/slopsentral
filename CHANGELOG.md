@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.61](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.60...slopsentral-v4.0.61) (2026-12-25)
+
+
+### Bug Fixes
+
+* **python-checks:** a new Python file cannot escape the type check ([#277](https://github.com/amichne/slopsentral/issues/277)) ([11d5211](https://github.com/amichne/slopsentral/commit/11d5211d7146f5cd19d3279b722bb54321a048cd))
+
 ## [4.0.60](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.59...slopsentral-v4.0.60) (2026-12-25)
 
 
