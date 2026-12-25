@@ -23,7 +23,7 @@ def recommend_timeout(
     *,
     source: str,
 ) -> TimeoutRecommendation:
-    ordered = sorted(int(value) for value in durations if int(value) >= 0)
+    ordered = sorted(value for value in durations if value >= 0)
     if not ordered:
         seconds = 1800
     elif len(ordered) < 5:
@@ -44,7 +44,7 @@ def percentile(ordered: Sequence[int], quantile: float) -> int:
     if not ordered:
         raise ObserverError("cannot calculate a percentile without samples")
     rank = max(1, math.ceil(quantile * len(ordered)))
-    return int(ordered[rank - 1])
+    return ordered[rank - 1]
 
 
 def eligible_durations(samples: Sequence[DurationSample]) -> list[int]:
