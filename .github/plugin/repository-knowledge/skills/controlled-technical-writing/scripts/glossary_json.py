@@ -8,13 +8,18 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
-from typing import Literal, TypedDict, TypeGuard, assert_never
+from typing import TYPE_CHECKING, Literal, TypedDict, TypeGuard, assert_never
 
 from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import SchemaError
-from jsonschema.protocols import Validator
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from jsonschema.protocols import Validator
 
 SCHEMA = Path(__file__).resolve().parents[1] / "references/glossary.schema.json"
+DOCUMENT_SUFFIXES = frozenset({".md", ".mdx", ".txt"})
 
 
 class FailureCode(StrEnum):
@@ -202,13 +207,15 @@ def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError("Duplicate JSON key")
+            msg = "Duplicate JSON key"
+            raise ValueError(msg)
         result[key] = value
     return result
 
 
 def _nonfinite(_value: str) -> object:
-    raise ValueError("Nonfinite JSON number")
+    msg = "Nonfinite JSON number"
+    raise ValueError(msg)
 
 
 def _mapping(value: object) -> TypeGuard[dict[object, object]]:
@@ -261,41 +268,43 @@ def _normalized(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.casefold()).strip()
 
 
-def parse(source: bytes, validator: Validator) -> Glossary | Rejected:
-    """Pure ingress: establish grammar, unique labels, references, and literal scope."""
-    try:
-        raw: object = json.loads(source, object_pairs_hook=_unique, parse_constant=_nonfinite)
-    except ValueError:
-        return Rejected(FailureCode.SYNTAX, "Invalid UTF-8 JSON or duplicate keys")
-    if not _is_json(raw) or not _conforms(raw, validator):
-        return Rejected(FailureCode.GRAMMAR, "The document violates glossary.schema.json")
-    scope = raw["scope"]
-    root = PurePosixPath(scope["root"])
-    if root.is_absolute() or "\\" in scope["root"] or ":" in scope["root"]:
+def _scope(raw: _RawScope) -> _Scope | Rejected:
+    root = PurePosixPath(raw["root"])
+    if root.is_absolute() or "\\" in raw["root"] or ":" in raw["root"]:
         return Rejected(FailureCode.SCOPE, "The scope root must be a relative POSIX path")
-    for pattern in (*scope["include"], *scope["exclude"]):
+    for pattern in (*raw["include"], *raw["exclude"]):
         if pattern.startswith("/") or ".." in pattern.split("/") or "***" in pattern:
             return Rejected(FailureCode.SCOPE, "Invalid document glob")
-    entries = tuple(
-        _Entry(
-            item["id"],
-            item["term"],
-            item["definition"],
-            item["scope"],
-            item["example"],
-            item["distinction"],
-            tuple(_usage(use) for use in item["usage"]),
-            tuple(
-                LocalSource(source["path"], source["locator"]) for source in item["localSources"]
-            ),
-            item["justification"],
-            tuple(item["related"]),
-            tuple(_form(form) for form in item["rejectedForms"]),
-        )
-        for item in raw["entries"]
+    return _Scope(raw["root"], tuple(raw["include"]), tuple(raw["exclude"]))
+
+
+def _entry(raw: _RawEntry) -> Entry:
+    return _Entry(
+        raw["id"],
+        raw["term"],
+        raw["definition"],
+        raw["scope"],
+        raw["example"],
+        raw["distinction"],
+        tuple(_usage(use) for use in raw["usage"]),
+        tuple(LocalSource(source["path"], source["locator"]) for source in raw["localSources"]),
+        raw["justification"],
+        tuple(raw["related"]),
+        tuple(_form(form) for form in raw["rejectedForms"]),
     )
-    ids = [entry.id for entry in entries]
-    if len(ids) != len(set(ids)):
+
+
+def _is_repository_relative(source: LocalSource) -> bool:
+    path = PurePosixPath(source.path)
+    return not (
+        path.is_absolute() or ".." in path.parts or "\\" in source.path or ":" in source.path
+    )
+
+
+def _entries(raw: list[_RawEntry]) -> tuple[Entry, ...] | Rejected:
+    entries = tuple(_entry(item) for item in raw)
+    ids = {entry.id for entry in entries}
+    if len(ids) != len(entries):
         return Rejected(FailureCode.COLLISION, "Duplicate concept identifier")
     labels: set[str] = set()
     definitions: set[str] = set()
@@ -304,30 +313,38 @@ def parse(source: bytes, validator: Validator) -> Glossary | Rejected:
         if definition in definitions:
             return Rejected(FailureCode.COLLISION, "Identical definitions need concept review")
         definitions.add(definition)
-        for label in (entry.term, *(form.form for form in entry.rejected_forms)):
-            normalized = _normalized(label)
-            if normalized in labels:
+        for form in (entry.term, *(form.form for form in entry.rejected_forms)):
+            label = _normalized(form)
+            if label in labels:
                 return Rejected(
                     FailureCode.COLLISION, "A canonical or rejected form has multiple owners"
                 )
-            labels.add(normalized)
-        for source_ref in entry.local_sources:
-            path = PurePosixPath(source_ref.path)
-            if (
-                path.is_absolute()
-                or ".." in path.parts
-                or "\\" in source_ref.path
-                or ":" in source_ref.path
-            ):
-                return Rejected(
-                    FailureCode.SCOPE, "Local source citations must be repository-relative"
-                )
-        if entry.id in entry.related or not set(entry.related).issubset(ids):
+            labels.add(label)
+        if not all(_is_repository_relative(source) for source in entry.local_sources):
+            return Rejected(FailureCode.SCOPE, "Local source citations must be repository-relative")
+        if entry.id in entry.related or not ids.issuperset(entry.related):
             return Rejected(FailureCode.REFERENCE, "Unknown or self-referential related concept")
+    return entries
+
+
+def parse(source: bytes, validator: Validator) -> Glossary | Rejected:
+    """Pure ingress: establish grammar, unique labels, references, and literal scope."""
+    try:
+        raw: object = json.loads(source, object_pairs_hook=_unique, parse_constant=_nonfinite)
+    except ValueError:
+        return Rejected(FailureCode.SYNTAX, "Invalid UTF-8 JSON or duplicate keys")
+    if not _is_json(raw) or not _conforms(raw, validator):
+        return Rejected(FailureCode.GRAMMAR, "The document violates glossary.schema.json")
+    scope = _scope(raw["scope"])
+    if isinstance(scope, Rejected):
+        return scope
+    entries = _entries(raw["entries"])
+    if isinstance(entries, Rejected):
+        return entries
     return _Glossary(
         raw["domain"],
         raw["review"]["reason"],
-        _Scope(scope["root"], tuple(scope["include"]), tuple(scope["exclude"])),
+        scope,
         entries,
         hashlib.sha256(source).hexdigest(),
     )
@@ -362,46 +379,50 @@ def in_scope(glossary: Glossary, path: Path, scope_root: Path) -> bool:
     )
 
 
+def _frontmatter_length(lines: list[str]) -> int:
+    if not lines or lines[0].strip() != "---":
+        return 0
+    for length, line in enumerate(lines[1:], 2):
+        if line.strip() in {"---", "..."}:
+            return length
+    return len(lines)
+
+
+def _fence_after(fence: str, marker: str) -> str:
+    """Return the open fence, or an empty text when the marker closes it."""
+    if not fence:
+        return marker
+    return "" if marker[0] == fence[0] and len(marker) >= len(fence) else fence
+
+
+def _visible(line: str) -> str:
+    """Replace comments, code, and link targets with spaces, so that offsets stay the same."""
+    line = re.sub(r"<!--.*?(?:-->|$)", lambda m: " " * len(m[0]), line)
+    line = re.sub(r"(`+).*?\1", lambda m: " " * len(m[0]), line)
+    line = re.sub(r"\]\([^\n]*?\)", lambda m: "]" + " " * (len(m[0]) - 1), line)
+    return re.sub(r"https?://\S+", lambda m: " " * len(m[0]), line)
+
+
 def prose_lines(text: str) -> tuple[str, ...]:
     """Conservative lexical view. Vale remains the native markup parser."""
-    lines: list[str] = []
+    source = text.splitlines()
+    frontmatter = _frontmatter_length(source)
+    lines = [""] * frontmatter
     fence = ""
-    frontmatter = False
     comment = False
-    for index, line in enumerate(text.splitlines()):
-        if index == 0 and line.strip() == "---":
-            frontmatter = True
-            lines.append("")
-            continue
-        if frontmatter:
-            if line.strip() in {"---", "..."}:
-                frontmatter = False
-            lines.append("")
-            continue
+    for line in source[frontmatter:]:
         marker = re.match(r"^\s*(`{3,}|~{3,})", line)
         if marker:
-            if not fence:
-                fence = marker[1]
-            elif marker[1][0] == fence[0] and len(marker[1]) >= len(fence):
-                fence = ""
+            fence = _fence_after(fence, marker[1])
             lines.append("")
-            continue
-        if fence or line.startswith(("    ", "\t")):
+        elif fence or line.startswith(("    ", "\t")):
             lines.append("")
-            continue
-        if comment:
-            if "-->" in line:
-                comment = False
+        elif comment:
+            comment = "-->" not in line
             lines.append("")
-            continue
-        if "<!--" in line:
-            if "-->" not in line:
-                comment = True
-            line = re.sub(r"<!--.*?(?:-->|$)", lambda m: " " * len(m[0]), line)
-        line = re.sub(r"(`+).*?\1", lambda m: " " * len(m[0]), line)
-        line = re.sub(r"\]\([^\n]*?\)", lambda m: "]" + " " * (len(m[0]) - 1), line)
-        line = re.sub(r"https?://\S+", lambda m: " " * len(m[0]), line)
-        lines.append(line)
+        else:
+            comment = "<!--" in line and "-->" not in line
+            lines.append(_visible(line))
     return tuple(lines)
 
 
@@ -413,10 +434,10 @@ def occurrences(glossary: Glossary, text: str, path: Path) -> tuple[Occurrence, 
             for form in (Canonical(entry.term), *entry.rejected_forms):
                 label = form.label if isinstance(form, Canonical) else form.form
                 pattern = rf"(?<!\w){re.escape(label)}(?!\w)"
-                for match in re.finditer(pattern, line, re.IGNORECASE):
-                    found.append(
-                        Occurrence(entry, form, path, line_number, match.start() + 1, match.end())
-                    )
+                found.extend(
+                    Occurrence(entry, form, path, line_number, match.start() + 1, match.end())
+                    for match in re.finditer(pattern, line, re.IGNORECASE)
+                )
     # Prefer the longest complete label at each overlapping lexical location.
     ordered = sorted(found, key=lambda item: (item.line, item.start, -item.end, item.entry.id))
     selected: list[Occurrence] = []
@@ -523,6 +544,58 @@ def occurrence_output(item: Occurrence) -> dict[str, object]:
     }
 
 
+def _reject(rejection: Rejected) -> int:
+    print(
+        json.dumps({"type": "REJECTED", "code": rejection.code.value, "detail": rejection.detail})
+    )
+    return 2
+
+
+def _document_files(documents: list[Path]) -> Iterator[Path]:
+    for document in documents:
+        if document.is_dir():
+            yield from sorted(
+                file for file in document.rglob("*") if file.suffix.lower() in DOCUMENT_SUFFIXES
+            )
+        else:
+            yield document
+
+
+@dataclass(frozen=True, slots=True)
+class _DocumentReport:
+    path: Path
+    in_scope: bool
+    hits: tuple[Occurrence, ...]
+
+    def output(self) -> dict[str, object]:
+        return {
+            "path": str(self.path),
+            "type": "IN_SCOPE" if self.in_scope else "OUT_OF_SCOPE",
+            "occurrences": [occurrence_output(item) for item in self.hits],
+        }
+
+
+def _examine(
+    glossary: Glossary, scope_root: Path, documents: list[Path]
+) -> list[_DocumentReport] | Rejected:
+    reports: list[_DocumentReport] = []
+    for file in dict.fromkeys(_document_files(documents)):
+        if not file.is_file() or file.suffix.lower() not in DOCUMENT_SUFFIXES:
+            return Rejected(
+                FailureCode.INPUT, "Supply existing Markdown, MDX, or plain-text documents"
+            )
+        scoped = in_scope(glossary, file.resolve(), scope_root)
+        hits = occurrences(glossary, file.read_text(encoding="utf-8"), file) if scoped else ()
+        reports.append(_DocumentReport(file, scoped, hits))
+    return reports
+
+
+def _write_rules(glossary: Glossary, directory: Path) -> None:
+    directory.mkdir(parents=True, exist_ok=False)
+    for name, content in vale_rules(glossary):
+        _ = (directory / name).write_text(content, encoding="utf-8")
+
+
 def command(
     path: Path,
     documents: list[Path],
@@ -531,90 +604,32 @@ def command(
     vale_dir: Path | None,
 ) -> int:
     """Outer file and JSON adapters. No document mutation or remote effect."""
-    result = load_glossary(path)
-    if isinstance(result, Rejected):
-        print(json.dumps({"type": "REJECTED", "code": result.code.value, "detail": result.detail}))
-        return 2
-    glossary = result
-    reports: list[dict[str, object]] = []
-    code = 0
+    glossary = load_glossary(path)
+    if isinstance(glossary, Rejected):
+        return _reject(glossary)
     try:
         if render is not None and render.resolve() == path.resolve():
-            print(
-                json.dumps(
-                    {
-                        "type": "REJECTED",
-                        "code": FailureCode.INPUT.value,
-                        "detail": "The reader view cannot replace the JSON source",
-                    }
-                )
+            return _reject(
+                Rejected(FailureCode.INPUT, "The reader view cannot replace the JSON source")
             )
-            return 2
-        scope_root = (path.parent / glossary.scope.root).resolve()
-        files: list[Path] = []
-        for document in documents:
-            if document.is_dir():
-                files.extend(
-                    sorted(
-                        file
-                        for file in document.rglob("*")
-                        if file.suffix.lower() in {".md", ".mdx", ".txt"}
-                    )
-                )
-            else:
-                files.append(document)
-        for file in dict.fromkeys(files):
-            if not file.is_file() or file.suffix.lower() not in {".md", ".mdx", ".txt"}:
-                print(
-                    json.dumps(
-                        {
-                            "type": "REJECTED",
-                            "code": FailureCode.INPUT.value,
-                            "detail": "Supply existing Markdown, MDX, or plain-text documents",
-                        }
-                    )
-                )
-                return 2
-            scoped = in_scope(glossary, file.resolve(), scope_root)
-            hits = occurrences(glossary, file.read_text(encoding="utf-8"), file) if scoped else ()
-            if any(not isinstance(item.form, Canonical) for item in hits):
-                code = 1
-            reports.append(
-                {
-                    "path": str(file),
-                    "type": "IN_SCOPE" if scoped else "OUT_OF_SCOPE",
-                    "occurrences": [occurrence_output(item) for item in hits],
-                }
-            )
+        reports = _examine(glossary, (path.parent / glossary.scope.root).resolve(), documents)
+        if isinstance(reports, Rejected):
+            return _reject(reports)
         markdown = render_markdown(glossary)
         if check_render is not None and check_render.read_text(encoding="utf-8") != markdown:
-            print(
-                json.dumps(
-                    {
-                        "type": "REJECTED",
-                        "code": FailureCode.STALE_VIEW.value,
-                        "detail": "Regenerate the Markdown view from the JSON source",
-                    }
+            return _reject(
+                Rejected(
+                    FailureCode.STALE_VIEW, "Regenerate the Markdown view from the JSON source"
                 )
             )
-            return 2
         if render is not None:
             _ = render.write_text(markdown, encoding="utf-8")
         if vale_dir is not None:
-            vale_dir.mkdir(parents=True, exist_ok=False)
-            for name, content in vale_rules(glossary):
-                _ = (vale_dir / name).write_text(content, encoding="utf-8")
+            _write_rules(glossary, vale_dir)
     except (OSError, UnicodeError):
-        print(
-            json.dumps(
-                {
-                    "type": "REJECTED",
-                    "code": FailureCode.IO.value,
-                    "detail": "A local document or output cannot be read or written",
-                }
-            )
+        return _reject(
+            Rejected(FailureCode.IO, "A local document or output cannot be read or written")
         )
-        return 2
     print(
         json.dumps(
             {
@@ -632,10 +647,11 @@ def command(
                     for entry in glossary.entries
                     for form in entry.rejected_forms
                 ),
-                "documents": reports,
+                "documents": [report.output() for report in reports],
             },
             sort_keys=True,
             indent=2,
         )
     )
-    return code
+    canonical = all(isinstance(hit.form, Canonical) for report in reports for hit in report.hits)
+    return 0 if canonical else 1

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Generic, TypeGuard, TypeVar
+from typing import TypeGuard, TypeVar
 
 
 def is_object(value: object) -> TypeGuard[dict[str, object]]:
@@ -145,7 +145,7 @@ T = TypeVar("T")
 
 
 @dataclass(frozen=True)
-class ProviderObservation(Generic[T]):
+class ProviderObservation[T]:
     value: T
     evidence: tuple[CommandEvidence, ...]
 

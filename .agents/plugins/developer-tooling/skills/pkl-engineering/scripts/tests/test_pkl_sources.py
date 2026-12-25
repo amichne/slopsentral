@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import json
-import os
+import re
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-
 
 SCRIPT = Path(__file__).resolve().parents[1] / "pkl_sources"
 
@@ -28,10 +27,10 @@ class PklSourcesCliTests(unittest.TestCase):
     def test_catalog_lists_only_declared_first_party_sources(self) -> None:
         result = self.run_cli("catalog")
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("source_count:", result.stdout)
-        self.assertIn("apple/pkl", result.stdout)
-        self.assertIn("https://github.com/apple/pkl", result.stdout)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "source_count:" in result.stdout
+        assert "apple/pkl" in result.stdout
+        assert "https://github.com/apple/pkl" in result.stdout
 
     def test_sync_rejects_local_sources_without_explicit_opt_in(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -46,8 +45,8 @@ class PklSourcesCliTests(unittest.TestCase):
                 str(root / "cache"),
             )
 
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("--allow-local-sources", result.stdout)
+        assert result.returncode == 2
+        assert "--allow-local-sources" in result.stdout
 
     def test_sync_and_index_record_exact_commits_and_discovered_symbols(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -76,28 +75,19 @@ class PklSourcesCliTests(unittest.TestCase):
                 str(output),
             )
 
-            self.assertEqual(sync.returncode, 0, sync.stdout + sync.stderr)
-            self.assertEqual(index.returncode, 0, index.stdout + index.stderr)
+            assert sync.returncode == 0, sync.stdout + sync.stderr
+            assert index.returncode == 0, index.stdout + index.stderr
             lock = json.loads((cache / "sources.lock.json").read_text())
             payload = json.loads(output.read_text())
 
-        self.assertEqual(lock["schemaVersion"], 1)
-        self.assertRegex(lock["sources"][0]["commit"], r"^[0-9a-f]{40}$")
-        self.assertEqual(payload["schemaVersion"], 1)
-        self.assertEqual(payload["sources"][0]["commit"], lock["sources"][0]["commit"])
+        assert lock["schemaVersion"] == 1
+        assert re.search(r"^[0-9a-f]{40}$", lock["sources"][0]["commit"])
+        assert payload["schemaVersion"] == 1
+        assert payload["sources"][0]["commit"] == lock["sources"][0]["commit"]
         entries = payload["sources"][0]["entries"]
-        self.assertIn(
-            {"kind": "heading", "path": "docs/guide.md", "name": "Typed contracts"},
-            entries,
-        )
-        self.assertIn(
-            {"kind": "module", "path": "src/Example.pkl", "name": "example.Example"},
-            entries,
-        )
-        self.assertIn(
-            {"kind": "class", "path": "src/Example.pkl", "name": "Service"},
-            entries,
-        )
+        assert {"kind": "heading", "path": "docs/guide.md", "name": "Typed contracts"} in entries
+        assert {"kind": "module", "path": "src/Example.pkl", "name": "example.Example"} in entries
+        assert {"kind": "class", "path": "src/Example.pkl", "name": "Service"} in entries
 
     def test_index_rejects_a_dirty_checkout_even_when_head_matches_the_lock(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -114,7 +104,7 @@ class PklSourcesCliTests(unittest.TestCase):
                 str(cache),
                 "--allow-local-sources",
             )
-            self.assertEqual(sync.returncode, 0, sync.stdout + sync.stderr)
+            assert sync.returncode == 0, sync.stdout + sync.stderr
             _ = (cache / "fixture" / "docs" / "guide.md").write_text(
                 "# Locally modified\n",
                 encoding="utf-8",
@@ -130,8 +120,8 @@ class PklSourcesCliTests(unittest.TestCase):
                 str(root / "index.json"),
             )
 
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("uncommitted changes", result.stdout)
+        assert result.returncode == 2
+        assert "uncommitted changes" in result.stdout
 
     @staticmethod
     def init_repo(path: Path) -> None:

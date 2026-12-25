@@ -20,8 +20,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Sequence
-
+from typing import TYPE_CHECKING, Any
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -29,6 +28,12 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import ci_actions_observer as observer  # noqa: E402
 from ci_actions_scalars import is_array, is_object  # noqa: E402
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+
+ERROR_EXIT = 2
 
 
 @dataclass(frozen=True)
@@ -94,69 +99,94 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+@dataclass(frozen=True, slots=True)
+class Effects:
+    """Everything outside the process that a command reads or waits for."""
+
+    runner: observer.CommandRunner = observer.run_command
+    now_epoch: Callable[[], float] = time.time
+    sleeper: Callable[[float], None] = time.sleep
+    listener: observer.Listener = observer.run_listener
+
+
+LIVE = Effects()
+
+
 def execute(
-    argv: Sequence[str],
-    *,
-    runner: observer.CommandRunner = observer.run_command,
-    store: observer.StateStore | None = None,
-    now_epoch: Callable[[], float] = time.time,
-    sleeper: Callable[[float], None] = time.sleep,
-    listener: observer.Listener = observer.run_listener,
+    argv: Sequence[str], *, store: observer.StateStore | None = None, effects: Effects = LIVE
 ) -> CommandResult:
     parser = build_parser()
     try:
         args = parser.parse_args(list(argv))
-        repo_root = store.repo_root if store is not None else find_repo_root(Path(args.repo))
-        state = store or observer.StateStore(repo_root)
-        if args.command in {"arm", "await", "resume"}:
-            with state.exclusive():
-                if args.command == "arm":
-                    if state.load_active() is not None:
-                        raise observer.ObserverError("an observation is already active; use status")
-                    return arm_observation(args, repo_root, state, runner, now_epoch)
-                if args.command == "await":
-                    return await_observation(
-                        repo_root, state, runner, now_epoch, sleeper, listener
-                    )
-                return resume_observation(args.timeout, repo_root, state, now_epoch)
-        if args.command == "capacity":
-            capacity = observer.runner_capacity(args.label, repo_root, runner)
-            return CommandResult(0, capacity)
-        if args.command == "status":
-            active = state.load_active()
-            if active is None:
-                last = state.last_observation()
-                payload = {"lastObservation": last} if last is not None else {}
-                return CommandResult(0, {"state": "idle", **payload})
-            return CommandResult(
-                0,
-                {
-                    "state": "armed",
-                    "request": observer.active_request_to_json(active),
-                    "latest": observer.snapshot_to_json(state.latest(active)),
-                },
-            )
-        if args.command == "profile" and args.profile_command == "show":
-            return CommandResult(0, observer.build_duration_profile(state.load_history()))
-        if args.command == "profile" and args.profile_command == "export":
-            return CommandResult(0, state.export_profile(args.output))
-        raise observer.ObserverError(f"unsupported command: {args.command}")
+        state = store or observer.StateStore(find_repo_root(Path(args.repo)))
+        return dispatch(args, state, effects)
     except observer.ObserverError as exc:
-        return CommandResult(2, {"outcome": "error", "error": str(exc)})
+        return CommandResult(ERROR_EXIT, {"outcome": "error", "error": str(exc)})
+
+
+def dispatch(
+    args: argparse.Namespace, store: observer.StateStore, effects: Effects
+) -> CommandResult:
+    match args.command:
+        case "arm" | "await" | "resume":
+            with store.exclusive():
+                return observe(args, store, effects)
+        case "capacity":
+            capacity = observer.runner_capacity(args.label, store.repo_root, effects.runner)
+            return CommandResult(0, capacity)
+        case "status":
+            return status_observation(store)
+        case "profile":
+            return duration_profile(args, store)
+        case unsupported:
+            msg = f"unsupported command: {unsupported}"
+            raise observer.ObserverError(msg)
+
+
+def observe(
+    args: argparse.Namespace, store: observer.StateStore, effects: Effects
+) -> CommandResult:
+    if args.command == "arm":
+        return arm_observation(args, store, effects)
+    if args.command == "await":
+        return await_observation(store, effects)
+    return resume_observation(args.timeout, store, effects.now_epoch)
+
+
+def status_observation(store: observer.StateStore) -> CommandResult:
+    active = store.load_active()
+    if active is None:
+        last = store.last_observation()
+        payload = {"lastObservation": last} if last is not None else {}
+        return CommandResult(0, {"state": "idle", **payload})
+    return CommandResult(
+        0,
+        {
+            "state": "armed",
+            "request": observer.active_request_to_json(active),
+            "latest": observer.snapshot_to_json(store.latest(active)),
+        },
+    )
+
+
+def duration_profile(args: argparse.Namespace, store: observer.StateStore) -> CommandResult:
+    if args.profile_command == "show":
+        return CommandResult(0, observer.build_duration_profile(store.load_history()))
+    return CommandResult(0, store.export_profile(args.output))
 
 
 def arm_observation(
-    args: argparse.Namespace,
-    repo_root: Path,
-    store: observer.StateStore,
-    runner: observer.CommandRunner,
-    now_epoch: Callable[[], float],
+    args: argparse.Namespace, store: observer.StateStore, effects: Effects
 ) -> CommandResult:
+    if store.load_active() is not None:
+        msg = "an observation is already active; use status"
+        raise observer.ObserverError(msg)
+    repo_root, runner = store.repo_root, effects.runner
     target = target_from_args(args)
     baseline = observer.fetch_snapshot(target, repo_root, runner)
     target = baseline.target
-    timeout = resolve_timeout(args.timeout, store, baseline, repo_root)
-    armed_epoch = now_epoch()
+    timeout = resolve_timeout(args.timeout, store, baseline)
+    armed_epoch = effects.now_epoch()
     request = observer.ActiveRequest(
         target=target,
         predicate=observer.WaitPredicate(args.until),
@@ -179,7 +209,7 @@ def arm_observation(
             failure_logs=fetch_failure_logs(target, repo_root, runner, baseline),
         )
         store.write_last_observation(result)
-        record_duration_if_available(result, repo_root, store, runner)
+        record_duration_if_available(result, store, runner)
         return CommandResult(exit_code_for(result.outcome), observer.wait_result_to_json(result))
     store.arm(request)
     return CommandResult(
@@ -193,24 +223,18 @@ def arm_observation(
     )
 
 
-def await_observation(
-    repo_root: Path,
-    store: observer.StateStore,
-    runner: observer.CommandRunner,
-    now_epoch: Callable[[], float],
-    sleeper: Callable[[float], None],
-    listener: observer.Listener,
-) -> CommandResult:
+def await_observation(store: observer.StateStore, effects: Effects) -> CommandResult:
     request = store.load_active()
     if request is None:
-        raise observer.ObserverError("no GitHub Actions observation is armed")
-    wake = observer.EventWake(request.target, repo_root, runner, listener, sleeper)
+        msg = "no GitHub Actions observation is armed"
+        raise observer.ObserverError(msg)
+    repo_root, runner = store.repo_root, effects.runner
+    wake = observer.EventWake(request.target, repo_root, runner, effects.listener, effects.sleeper)
     try:
         result = observer.await_event(
             request,
             fetch=lambda target: observer.fetch_snapshot(target, repo_root, runner),
-            now_epoch=now_epoch,
-            wait=wake.wait,
+            pacing=observer.Pacing(effects.now_epoch, wake.wait),
             on_change=store.write_progress,
             latest_observation=store.latest(request),
         )
@@ -226,9 +250,9 @@ def await_observation(
                 ),
             )
         store.write_last_observation(result)
-        record_duration_if_available(result, repo_root, store, runner)
+        record_duration_if_available(result, store, runner)
     except observer.ObserverError as exc:
-        now = observer.iso_from_epoch(now_epoch())
+        now = observer.iso_from_epoch(effects.now_epoch())
         result = observer.WaitResult(
             target=request.target,
             predicate=request.predicate,
@@ -245,7 +269,7 @@ def await_observation(
         )
         store.write_last_observation(result)
         store.clear_active()
-        return CommandResult(2, observer.wait_result_to_json(result))
+        return CommandResult(ERROR_EXIT, observer.wait_result_to_json(result))
     if result.outcome != observer.Outcome.TIMEOUT:
         store.clear_active()
     return CommandResult(exit_code_for(result.outcome), observer.wait_result_to_json(result))
@@ -253,17 +277,18 @@ def await_observation(
 
 def resume_observation(
     timeout_value: str,
-    repo_root: Path,
     store: observer.StateStore,
     now_epoch: Callable[[], float],
 ) -> CommandResult:
     previous = store.load_active()
     if previous is None:
-        raise observer.ObserverError("no GitHub Actions observation is armed")
+        msg = "no GitHub Actions observation is armed"
+        raise observer.ObserverError(msg)
     now = now_epoch()
     if observer.parse_utc(previous.expires_at).timestamp() > now:
-        raise observer.ObserverError("active observation has not expired; use await")
-    timeout = resolve_timeout(timeout_value, store, previous.baseline, repo_root)
+        msg = "active observation has not expired; use await"
+        raise observer.ObserverError(msg)
+    timeout = resolve_timeout(timeout_value, store, previous.baseline)
     renewed = dataclasses.replace(
         previous, timeout=timeout, expires_at=observer.iso_from_epoch(now + timeout.seconds)
     )
@@ -275,22 +300,27 @@ def resolve_timeout(
     value: str,
     store: observer.StateStore,
     baseline: observer.Snapshot,
-    repo_root: Path,
 ) -> observer.TimeoutRecommendation:
     if value != "auto":
         try:
             seconds = int(value)
         except ValueError as exc:
-            raise observer.ObserverError("--timeout must be auto or an integer") from exc
-        if seconds < 30 or seconds > 3300:
-            raise observer.ObserverError("--timeout must be between 30 and 3300 seconds")
+            msg = "--timeout must be auto or an integer"
+            raise observer.ObserverError(msg) from exc
+        shortest, longest = observer.MIN_TIMEOUT_SECONDS, observer.MAX_TIMEOUT_SECONDS
+        if not shortest <= seconds <= longest:
+            msg = f"--timeout must be between {shortest} and {longest} seconds"
+            raise observer.ObserverError(msg)
         return observer.TimeoutRecommendation(seconds, "explicit", 0, None, None, None)
 
     workflow = str(baseline.details.get("workflow") or "")
-    team_group = matching_team_profile(repo_root, workflow)
-    if team_group is not None and int(team_group.get("sampleCount", 0)) >= 5:
+    team_group = matching_team_profile(store.repo_root, workflow)
+    if (
+        team_group is not None
+        and int(team_group.get("sampleCount", 0)) >= observer.MIN_PERCENTILE_SAMPLES
+    ):
         p95 = int(team_group["p95Seconds"])
-        seconds = min(3300, max(300, int(p95 * 1.5 + 60)))
+        seconds = min(observer.MAX_TIMEOUT_SECONDS, max(300, int(p95 * 1.5 + 60)))
         return observer.TimeoutRecommendation(
             seconds=seconds,
             source="team-profile",
@@ -317,10 +347,12 @@ def matching_team_profile(repo_root: Path, workflow: str) -> dict[str, Any] | No
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise observer.ObserverError(f"team duration profile is invalid: {path}") from exc
+        msg = f"team duration profile is invalid: {path}"
+        raise observer.ObserverError(msg) from exc
     groups = payload.get("groups") if is_object(payload) else None
     if not is_array(groups):
-        raise observer.ObserverError(f"team duration profile groups must be an array: {path}")
+        msg = f"team duration profile groups must be an array: {path}"
+        raise observer.ObserverError(msg)
     candidates: list[dict[str, Any]] = [
         group
         for group in groups
@@ -332,7 +364,8 @@ def matching_team_profile(repo_root: Path, workflow: str) -> dict[str, Any] | No
 def target_from_args(args: argparse.Namespace) -> observer.Target:
     if args.run_id:
         if args.required:
-            raise observer.ObserverError("--required can only be used with --pr")
+            msg = "--required can only be used with --pr"
+            raise observer.ObserverError(msg)
         return observer.Target(
             observer.TargetKind.RUN,
             str(args.run_id),
@@ -369,7 +402,6 @@ def fetch_failure_logs(
 
 def record_duration_if_available(
     result: observer.WaitResult,
-    repo_root: Path,
     store: observer.StateStore,
     runner: observer.CommandRunner,
 ) -> None:
@@ -378,14 +410,14 @@ def record_duration_if_available(
     if result.current.outcome == observer.Outcome.PENDING:
         return
     try:
-        repository = observer.resolve_repository_slug(repo_root, runner)
+        repository = observer.resolve_repository_slug(store.repo_root, runner)
         api = runner(
             [
                 *observer.GH_PREFIX,
                 "api",
                 f"/repos/{repository}/actions/runs/{result.target.value}",
             ],
-            repo_root,
+            store.repo_root,
         )
         observer.require_success(api, "gh run API")
         details = observer.parse_run_api(api.stdout)
@@ -398,12 +430,14 @@ def find_repo_root(start: Path) -> Path:
     cwd = start.resolve()
     process = subprocess.run(
         ["git", "rev-parse", "--show-toplevel"],
+        check=False,
         cwd=cwd,
         text=True,
         capture_output=True,
     )
     if process.returncode != 0:
-        raise observer.ObserverError(f"not inside a Git repository: {cwd}")
+        msg = f"not inside a Git repository: {cwd}"
+        raise observer.ObserverError(msg)
     return Path(process.stdout.strip()).resolve()
 
 
@@ -413,7 +447,7 @@ def exit_code_for(outcome: observer.Outcome) -> int:
     if outcome == observer.Outcome.TIMEOUT:
         return 124
     if outcome == observer.Outcome.ERROR:
-        return 2
+        return ERROR_EXIT
     return 0
 
 
@@ -431,7 +465,7 @@ def main() -> int:
         if json_requested
         else render_text(result.payload)
     )
-    stream = sys.stderr if result.exit_code == 2 else sys.stdout
+    stream = sys.stderr if result.exit_code == ERROR_EXIT else sys.stdout
     print(output, file=stream)
     return result.exit_code
 

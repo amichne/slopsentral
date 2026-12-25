@@ -13,8 +13,7 @@ from __future__ import annotations
 import enum
 import re
 import subprocess
-from pathlib import Path
-from typing import Callable, Protocol, Sequence
+from typing import TYPE_CHECKING, Protocol
 
 from ci_actions_process import pr_number, resolve_origin
 from ci_actions_types import (
@@ -28,6 +27,10 @@ from ci_actions_types import (
     WakeReport,
     WakeSource,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from pathlib import Path
 
 # A check suite completing or the head moving can change the observed checks.
 PULL_REQUEST_EVENT_TYPES = (
@@ -44,14 +47,14 @@ DETAIL_LIMIT = 200
 
 class Listener(Protocol):
     def __call__(
-        self, args: Sequence[str], cwd: Path, timeout_seconds: float
+        self, args: Sequence[str], cwd: Path, timeout_seconds: float, /
     ) -> CommandResult: ...
 
 
 def run_listener(args: Sequence[str], cwd: Path, timeout_seconds: float) -> CommandResult:
     try:
         process = subprocess.run(
-            args, cwd=cwd, text=True, capture_output=True, timeout=timeout_seconds
+            args, check=False, cwd=cwd, text=True, capture_output=True, timeout=timeout_seconds
         )
     except subprocess.TimeoutExpired:
         return CommandResult(LISTEN_TIMEOUT_EXIT, "", "listener outlived its bound")
@@ -74,9 +77,7 @@ def heard(result: CommandResult) -> Heard:
     return Heard.REFUSED
 
 
-def event_resource(
-    target: Target, repo_root: Path, runner: CommandRunner
-) -> str | PollingReason:
+def event_resource(target: Target, repo_root: Path, runner: CommandRunner) -> str | PollingReason:
     """Return the pull request URL to subscribe to, or why this target polls."""
     if target.kind == TargetKind.RUN:
         return PollingReason.RUN_TARGET
@@ -120,16 +121,19 @@ class EventWake:
         if isinstance(self._resource, PollingReason):
             self._sleeper(min(interval_seconds, remaining_seconds))
             return
-        self._quiet_bound = min(
-            QUIET_READ_SECONDS, max(interval_seconds, self._quiet_bound * 2)
-        )
+        self._quiet_bound = min(QUIET_READ_SECONDS, max(interval_seconds, self._quiet_bound * 2))
         bound = max(1, int(min(self._quiet_bound, remaining_seconds)))
         result = self._listener(
             [
-                *GH_PREFIX, "event", "listen",
-                "--resource", self._resource,
-                "--event", ",".join(PULL_REQUEST_EVENT_TYPES),
-                "--timeout", f"{bound}s",
+                *GH_PREFIX,
+                "event",
+                "listen",
+                "--resource",
+                self._resource,
+                "--event",
+                ",".join(PULL_REQUEST_EVENT_TYPES),
+                "--timeout",
+                f"{bound}s",
             ],
             self._repo_root,
             bound + LISTEN_GRACE_SECONDS,

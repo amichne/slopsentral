@@ -18,7 +18,8 @@ def is_array(value: object) -> TypeGuard[list[object]]:
 def required_text(values: dict[str, object], key: str, source: str) -> str:
     value = normalized(values.get(key))
     if not value:
-        raise ObserverError(f"{source} output is missing {key}")
+        msg = f"{source} output is missing {key}"
+        raise ObserverError(msg)
     return value
 
 
@@ -26,7 +27,8 @@ def parse_json(raw: str, source: str) -> object:
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise ObserverError(f"{source} returned invalid JSON") from exc
+        msg = f"{source} returned invalid JSON"
+        raise ObserverError(msg) from exc
 
 
 def normalized(value: object) -> str:

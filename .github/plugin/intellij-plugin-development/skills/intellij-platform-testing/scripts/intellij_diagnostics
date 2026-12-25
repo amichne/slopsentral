@@ -18,19 +18,17 @@ import argparse
 import datetime as dt
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import stat
 import sys
 import tempfile
+from pathlib import Path
 from typing import TextIO, TypeGuard
 
 MCP_OPTION = "-Didea.diagnostics.mcp.enabled=true"
 IDE_PERF_OPTION = "-Djdk.attach.allowAttachSelf=true"
-METHOD_RE = re.compile(
-    r"^(?:[A-Za-z_$][\w$]*\.)+[A-Za-z_$][\w$]*#[A-Za-z_$][\w$]*$"
-)
+METHOD_RE = re.compile(r"^(?:[A-Za-z_$][\w$]*\.)+[A-Za-z_$][\w$]*#[A-Za-z_$][\w$]*$")
 
 
 class EvidenceError(Exception):
@@ -55,14 +53,16 @@ def object_at(value: dict[str, object], key: str) -> dict[str, object]:
     """Return the object at `key`. A capture without one has no fields to compare."""
     found = value.get(key, {})
     if not is_object(found):
-        raise EvidenceError(f"diagnostics field must be an object: {key}")
+        msg = f"diagnostics field must be an object: {key}"
+        raise EvidenceError(msg)
     return found
 
 
 def array_at(value: dict[str, object], key: str) -> list[object]:
     found = value.get(key, [])
     if not is_array(found):
-        raise EvidenceError(f"diagnostics field must be an array: {key}")
+        msg = f"diagnostics field must be an array: {key}"
+        raise EvidenceError(msg)
     return found
 
 
@@ -70,9 +70,11 @@ def load_capture(path: Path) -> dict[str, object]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
-        raise EvidenceError(f"cannot read diagnostics JSON {path}: {error}") from error
+        msg = f"cannot read diagnostics JSON {path}: {error}"
+        raise EvidenceError(msg) from error
     if not is_object(value):
-        raise EvidenceError(f"diagnostics JSON must be an object: {path}")
+        msg = f"diagnostics JSON must be an object: {path}"
+        raise EvidenceError(msg)
     for wrapper in ("diagnostics", "result"):
         nested = value.get(wrapper)
         if is_object(nested):
@@ -87,7 +89,8 @@ def numeric(value: object) -> int | float | None:
 def state_count(states: dict[str, object], name: str) -> int | float:
     count = numeric(states.get(name, 0))
     if count is None:
-        raise EvidenceError(f"diagnostics thread state count must be a number: {name}")
+        msg = f"diagnostics thread state count must be a number: {name}"
+        raise EvidenceError(msg)
     return count
 
 
@@ -163,7 +166,8 @@ def command_compare(args: argparse.Namespace) -> dict[str, object]:
 
 def command_trace_plan(args: argparse.Namespace) -> dict[str, object]:
     if not METHOD_RE.fullmatch(args.method):
-        raise EvidenceError("--method must be a concrete FQCN#method without wildcards")
+        msg = "--method must be a concrete FQCN#method without wildcards"
+        raise EvidenceError(msg)
     return {
         "type": "INTELLIJ_IDE_PERF_TRACE_PLAN",
         "method": args.method,
@@ -184,14 +188,19 @@ def validate_vm_options_file(path: Path) -> os.stat_result:
     try:
         metadata = path.lstat()
     except FileNotFoundError as error:
-        raise EvidenceError("custom VM-options file must already exist") from error
+        msg = "custom VM-options file must already exist"
+        raise EvidenceError(msg) from error
     if stat.S_ISLNK(metadata.st_mode):
-        raise EvidenceError("refusing symlinked VM-options file")
+        msg = "refusing symlinked VM-options file"
+        raise EvidenceError(msg)
     if not stat.S_ISREG(metadata.st_mode):
-        raise EvidenceError("VM-options path must be a regular file")
+        msg = "VM-options path must be a regular file"
+        raise EvidenceError(msg)
     lowered_parts = [part.lower() for part in path.resolve().parts]
     lowered_name = path.name.lower()
-    inside_app_bundle = ".app" in "".join(lowered_parts) and "contents" in lowered_parts and "bin" in lowered_parts
+    inside_app_bundle = (
+        ".app" in "".join(lowered_parts) and "contents" in lowered_parts and "bin" in lowered_parts
+    )
     installation_default = path.parent.name.lower() == "bin" and lowered_name in {
         "idea.vmoptions",
         "idea64.vmoptions",
@@ -199,7 +208,8 @@ def validate_vm_options_file(path: Path) -> os.stat_result:
         "studio64.vmoptions",
     }
     if inside_app_bundle or installation_default:
-        raise EvidenceError("refusing installation-owned VM-options file; use a custom override")
+        msg = "refusing installation-owned VM-options file; use a custom override"
+        raise EvidenceError(msg)
     return metadata
 
 
@@ -217,7 +227,8 @@ def command_vm_options(args: argparse.Namespace) -> dict[str, object]:
     try:
         original = path.read_text(encoding="utf-8")
     except OSError as error:
-        raise EvidenceError(f"cannot read VM-options file: {error}") from error
+        msg = f"cannot read VM-options file: {error}"
+        raise EvidenceError(msg) from error
     existing = set(original.splitlines())
     additions = [option for option in requested_options(args.enable) if option not in existing]
     base = {
@@ -231,21 +242,22 @@ def command_vm_options(args: argparse.Namespace) -> dict[str, object]:
     if not args.apply:
         return {**base, "status": "DRY_RUN", "applied": False, "backup": None}
 
-    timestamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    timestamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
     backup = path.with_name(f"{path.name}.backup.{timestamp}")
     shutil.copy2(path, backup, follow_symlinks=False)
     suffix = "" if original.endswith("\n") or not original else "\n"
     updated = f"{original}{suffix}{os.linesep.join(additions)}{os.linesep}"
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    temporary_path = Path(temporary_name)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as temporary:
             _ = temporary.write(updated)
             temporary.flush()
             os.fsync(temporary.fileno())
-        os.chmod(temporary_name, stat.S_IMODE(metadata.st_mode))
-        os.replace(temporary_name, path)
+        temporary_path.chmod(stat.S_IMODE(metadata.st_mode))
+        _ = temporary_path.replace(path)
     except Exception:
-        Path(temporary_name).unlink(missing_ok=True)
+        temporary_path.unlink(missing_ok=True)
         raise
     return {**base, "status": "APPLIED", "applied": True, "backup": str(backup)}
 
@@ -253,12 +265,14 @@ def command_vm_options(args: argparse.Namespace) -> dict[str, object]:
 def command_ide_perf(args: argparse.Namespace) -> dict[str, object]:
     target = args.app or args.launcher
     if not target.exists():
-        raise EvidenceError(f"IDE target does not exist: {target}")
+        msg = f"IDE target does not exist: {target}"
+        raise EvidenceError(msg)
     if args.app:
         command = ["open", "-na", str(args.app), "--args", "installPlugins", "com.google.ide-perf"]
     else:
         if not target.is_file() or not os.access(target, os.X_OK):
-            raise EvidenceError("--launcher must be an executable file")
+            msg = "--launcher must be an executable file"
+            raise EvidenceError(msg)
         command = [str(args.launcher), "installPlugins", "com.google.ide-perf"]
     return {
         "type": "INTELLIJ_IDE_PERF_INSTALL_COMMAND",
@@ -287,7 +301,9 @@ def parser() -> argparse.ArgumentParser:
     _ = options.add_argument("--apply", action="store_true")
     options.set_defaults(handler=command_vm_options)
 
-    install = commands.add_parser("ide-perf-command", help="emit, but do not execute, IDE Perf installation")
+    install = commands.add_parser(
+        "ide-perf-command", help="emit, but do not execute, IDE Perf installation"
+    )
     target = install.add_mutually_exclusive_group(required=True)
     _ = target.add_argument("--app", type=Path)
     _ = target.add_argument("--launcher", type=Path)
@@ -299,13 +315,13 @@ def main() -> int:
     args = parser().parse_args()
     try:
         emit(args.handler(args))
-        return 0
     except EvidenceError as error:
         emit({"type": "INTELLIJ_DIAGNOSTICS_ERROR", "message": str(error)}, stream=sys.stderr)
         return 1
     except OSError as error:
         emit({"type": "INTELLIJ_DIAGNOSTICS_ERROR", "message": str(error)}, stream=sys.stderr)
         return 1
+    return 0
 
 
 if __name__ == "__main__":

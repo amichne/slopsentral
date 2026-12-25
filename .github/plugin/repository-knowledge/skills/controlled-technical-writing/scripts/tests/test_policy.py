@@ -15,7 +15,9 @@ RULES = POLICY / "styles/Slopsentral"
 
 def vale() -> str:
     binary = os.environ.get("VALE_BIN")
-    assert binary, "Set VALE_BIN to the pinned Vale 3.24.0; the policy fixtures need the real engine."
+    assert binary, (
+        "Set VALE_BIN to the pinned Vale 3.24.0; the policy fixtures need the real engine."
+    )
     return binary
 
 
@@ -38,7 +40,9 @@ def test_every_rule_has_exactly_one_tier_and_its_level() -> None:
 def test_no_bundled_rule_or_config_uses_the_warning_level() -> None:
     for path in POLICY.rglob("*"):
         if path.is_file() and path.suffix in {".yml", ".ini"}:
-            assert not re.search(r"(?m)^\s*(?:level|MinAlertLevel)\s*[:=]\s*warning", path.read_text())
+            assert not re.search(
+                r"(?m)^\s*(?:level|MinAlertLevel)\s*[:=]\s*warning", path.read_text()
+            )
 
 
 def test_every_rule_has_a_flagged_case_and_a_near_miss() -> None:

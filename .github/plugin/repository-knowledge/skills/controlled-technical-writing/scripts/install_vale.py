@@ -130,7 +130,8 @@ class _GitHubRedirects(urllib.request.HTTPRedirectHandler):
         newurl: str,
     ) -> urllib.request.Request | None:
         if not allowed_download(newurl):
-            raise urllib.error.URLError("Redirect outside the GitHub artifact hosts")
+            msg = "Redirect outside the GitHub artifact hosts"
+            raise urllib.error.URLError(msg)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -163,7 +164,8 @@ def _object_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError("Duplicate manifest key")
+            msg = "Duplicate manifest key"
+            raise ValueError(msg)
         result[key] = value
     return result
 
@@ -176,90 +178,88 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
 
 
+def _locked_files(lock: object) -> dict[str, str] | Failure:
+    """Return the digest of each file that the lock names."""
+    if not _is_mapping(lock) or set(lock) != {
+        "type",
+        "schemaVersion",
+        "valeVersion",
+        "files",
+        "upstream",
+    }:
+        return Failure(FailureCode.INVALID_BUNDLE)
+    if (
+        lock["type"] != "VALE_POLICY_LOCK"
+        or type(lock["schemaVersion"]) is not int
+        or lock["schemaVersion"] != 1
+        or lock["valeVersion"] != VERSION
+        # Every bundled rule is local work, so the lock names no upstream style.
+        or lock["upstream"] != []
+    ):
+        return Failure(FailureCode.INVALID_BUNDLE)
+    entries = lock["files"]
+    if not _is_mapping(entries) or ".vale.ini" not in entries:
+        return Failure(FailureCode.INVALID_BUNDLE)
+    files = {
+        relative: digest
+        for relative, digest in entries.items()
+        if isinstance(relative, str)
+        and isinstance(digest, str)
+        and re.fullmatch(r"[a-f0-9]{64}", digest) is not None
+    }
+    return files if len(files) == len(entries) else Failure(FailureCode.INVALID_BUNDLE)
+
+
+def _is_bundle_path(relative: str) -> bool:
+    path = PurePosixPath(relative)
+    return not (
+        path.is_absolute()
+        or ".." in path.parts
+        or "\\" in relative
+        or ":" in relative
+        or str(path) != relative
+        or path.parts[0] not in {".vale.ini", "styles", "licenses"}
+    )
+
+
+def _read_locked(root: Path, relative: str, digest: str) -> _File | Failure:
+    if not _is_bundle_path(relative):
+        return Failure(FailureCode.INVALID_BUNDLE)
+    source = root / relative
+    if not source.resolve().is_relative_to(root.resolve()) or source.is_symlink():
+        return Failure(FailureCode.INVALID_BUNDLE)
+    raw = source.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        return Failure(FailureCode.INVALID_BUNDLE)
+    return _File(PurePosixPath(relative), raw)
+
+
 def load_bundle(root: Path) -> _VerifiedBundle | Failure:
     """Parse the closed lock contract and preserve the exact approved bytes."""
     try:
         lock_bytes = (root / "resources.lock.json").read_bytes()
-        lock: object = json.loads(
-            lock_bytes,
-            object_pairs_hook=_object_pairs,
-        )
-        if not _is_mapping(lock) or set(lock) != {
-            "type",
-            "schemaVersion",
-            "valeVersion",
-            "files",
-            "upstream",
-        }:
-            return Failure(FailureCode.INVALID_BUNDLE)
-        if (
-            lock["type"] != "VALE_POLICY_LOCK"
-            or type(lock["schemaVersion"]) is not int
-            or lock["schemaVersion"] != 1
-            or lock["valeVersion"] != VERSION
-        ):
-            return Failure(FailureCode.INVALID_BUNDLE)
-        upstream: object = lock["upstream"]
-        if not _is_list(upstream):
-            return Failure(FailureCode.INVALID_BUNDLE)
-        repositories: list[str] = []
-        for item in upstream:
-            if not _is_mapping(item) or set(item) != {"repository", "revision"}:
-                return Failure(FailureCode.INVALID_BUNDLE)
-            repository, revision = item["repository"], item["revision"]
-            if (
-                not isinstance(repository, str)
-                or not isinstance(revision, str)
-                or re.fullmatch(r"[a-f0-9]{40}", revision) is None
-            ):
-                return Failure(FailureCode.INVALID_BUNDLE)
-            repositories.append(repository)
-        # Every bundled rule is local work, so the lock names no upstream style.
-        if repositories:
-            return Failure(FailureCode.INVALID_BUNDLE)
-        entries: object = lock["files"]
-        if not _is_mapping(entries) or ".vale.ini" not in entries:
-            return Failure(FailureCode.INVALID_BUNDLE)
+        locked = _locked_files(json.loads(lock_bytes, object_pairs_hook=_object_pairs))
+        if isinstance(locked, Failure):
+            return locked
         files: list[_File] = []
-        for relative, expected in entries.items():
-            if (
-                not isinstance(relative, str)
-                or not isinstance(expected, str)
-                or re.fullmatch(r"[a-f0-9]{64}", expected) is None
-            ):
-                return Failure(FailureCode.INVALID_BUNDLE)
-            path = PurePosixPath(relative)
-            if (
-                path.is_absolute()
-                or ".." in path.parts
-                or "\\" in relative
-                or ":" in relative
-                or str(path) != relative
-                or path.parts[0] not in {".vale.ini", "styles", "licenses"}
-            ):
-                return Failure(FailureCode.INVALID_BUNDLE)
-            source = root / path
-            if source.resolve().is_relative_to(root.resolve()) is False or source.is_symlink():
-                return Failure(FailureCode.INVALID_BUNDLE)
-            raw = source.read_bytes()
-            if hashlib.sha256(raw).hexdigest() != expected:
-                return Failure(FailureCode.INVALID_BUNDLE)
-            files.append(_File(path, raw))
+        for relative, digest in locked.items():
+            file = _read_locked(root, relative, digest)
+            if isinstance(file, Failure):
+                return file
+            files.append(file)
         actual = {
             path.relative_to(root).as_posix()
             for path in root.rglob("*")
             if path.is_file() and path.name != "resources.lock.json"
         }
-        if actual != set(entries):
-            return Failure(FailureCode.INVALID_BUNDLE)
-        configs = {str(file.relative): file.contents for file in files}
-        return _VerifiedBundle(
-            tuple(files),
-            hashlib.sha256(lock_bytes).hexdigest(),
-            configs[".vale.ini"],
-        )
     except (OSError, ValueError):
         return Failure(FailureCode.INVALID_BUNDLE)
+    if actual != set(locked):
+        return Failure(FailureCode.INVALID_BUNDLE)
+    configs = {str(file.relative): file.contents for file in files}
+    return _VerifiedBundle(
+        tuple(files), hashlib.sha256(lock_bytes).hexdigest(), configs[".vale.ini"]
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -269,42 +269,48 @@ class _VerifiedArchive:
     license: bytes
 
 
+def _unpack_zip(raw: bytes, release: _Release) -> _VerifiedArchive | Failure:
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        binaries = [entry for entry in archive.infolist() if entry.filename == release.executable]
+        licenses = [entry for entry in archive.infolist() if entry.filename == "LICENSE"]
+        if (
+            len(binaries) != 1
+            or len(licenses) != 1
+            or not 0 < binaries[0].file_size <= MAX_BINARY
+            or licenses[0].file_size > MAX_ARCHIVE
+        ):
+            return Failure(FailureCode.INVALID_ARCHIVE)
+        return _VerifiedArchive(release, archive.read(binaries[0]), archive.read(licenses[0]))
+
+
+def _unpack_tar(raw: bytes, release: _Release) -> _VerifiedArchive | Failure:
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as archive:
+        binaries = [entry for entry in archive.getmembers() if entry.name == release.executable]
+        licenses = [entry for entry in archive.getmembers() if entry.name == "LICENSE"]
+        if (
+            len(binaries) != 1
+            or len(licenses) != 1
+            or not binaries[0].isfile()
+            or not licenses[0].isfile()
+            or not 0 < binaries[0].size <= MAX_BINARY
+            or licenses[0].size > MAX_ARCHIVE
+        ):
+            return Failure(FailureCode.INVALID_ARCHIVE)
+        binary = archive.extractfile(binaries[0])
+        license_file = archive.extractfile(licenses[0])
+        if binary is None or license_file is None:
+            return Failure(FailureCode.INVALID_ARCHIVE)
+        with binary, license_file:
+            return _VerifiedArchive(release, binary.read(), license_file.read())
+
+
 def verify_archive(raw: bytes, release: _Release) -> _VerifiedArchive | Failure:
     if len(raw) > MAX_ARCHIVE or hashlib.sha256(raw).hexdigest() != release.sha256:
         return Failure(FailureCode.DIGEST_MISMATCH)
     try:
         if release.executable == "vale.exe":
-            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-                binaries = [entry for entry in archive.infolist() if entry.filename == "vale.exe"]
-                licenses = [entry for entry in archive.infolist() if entry.filename == "LICENSE"]
-                if (
-                    len(binaries) != 1
-                    or len(licenses) != 1
-                    or not 0 < binaries[0].file_size <= MAX_BINARY
-                    or licenses[0].file_size > MAX_ARCHIVE
-                ):
-                    return Failure(FailureCode.INVALID_ARCHIVE)
-                return _VerifiedArchive(
-                    release, archive.read(binaries[0]), archive.read(licenses[0])
-                )
-        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as archive:
-            binaries = [entry for entry in archive.getmembers() if entry.name == "vale"]
-            licenses = [entry for entry in archive.getmembers() if entry.name == "LICENSE"]
-            if (
-                len(binaries) != 1
-                or len(licenses) != 1
-                or not binaries[0].isfile()
-                or not licenses[0].isfile()
-                or not 0 < binaries[0].size <= MAX_BINARY
-                or licenses[0].size > MAX_ARCHIVE
-            ):
-                return Failure(FailureCode.INVALID_ARCHIVE)
-            binary = archive.extractfile(binaries[0])
-            license_file = archive.extractfile(licenses[0])
-            if binary is None or license_file is None:
-                return Failure(FailureCode.INVALID_ARCHIVE)
-            with binary, license_file:
-                return _VerifiedArchive(release, binary.read(), license_file.read())
+            return _unpack_zip(raw, release)
+        return _unpack_tar(raw, release)
     except (tarfile.TarError, zipfile.BadZipFile, OSError, ValueError):
         return Failure(FailureCode.INVALID_ARCHIVE)
 
@@ -313,6 +319,70 @@ def verify_archive(raw: bytes, release: _Release) -> _VerifiedArchive | Failure:
 class Installed:
     destination: Path
     executable: Path
+
+
+def _write_stage(stage: Path, bundle: _VerifiedBundle, archive: _VerifiedArchive) -> Path:
+    """Write the bundle and the release into `stage`, and return the executable."""
+    for file in bundle.files:
+        target = stage / file.relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _ = target.write_bytes(file.contents)
+    executable = stage / "bin" / archive.release.executable
+    executable.parent.mkdir()
+    _ = executable.write_bytes(archive.binary)
+    executable.chmod(0o755)
+    license_file = stage / "licenses/vale/LICENSE"
+    license_file.parent.mkdir(parents=True)
+    _ = license_file.write_bytes(archive.license)
+    return executable
+
+
+def _has_version(executable: Path) -> bool:
+    version = subprocess.run(
+        [str(executable), "--version"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    return version.returncode == 0 and version.stdout.strip() == f"vale version {VERSION}"
+
+
+def _smoke_findings(
+    executable: Path, config: Path, text: str, expected_exit: int
+) -> Mapping[object, object] | Failure:
+    smoke = subprocess.run(
+        [str(executable), "--no-global", f"--config={config}", "--output=JSON", "--ext=.md"],
+        input=text,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if smoke.returncode != expected_exit:
+        return Failure(FailureCode.SMOKE_FAILED)
+    try:
+        findings: object = json.loads(smoke.stdout, object_pairs_hook=_object_pairs)
+    except ValueError:
+        return Failure(FailureCode.SMOKE_FAILED)
+    return findings if _is_mapping(findings) else Failure(FailureCode.SMOKE_FAILED)
+
+
+def _applies_policy(executable: Path, config: Path) -> bool:
+    """Require no finding in plain text, and the blocking finding in the nearest wrong text."""
+    clean = _smoke_findings(executable, config, "Use the cache.\n", 0)
+    if isinstance(clean, Failure) or clean:
+        return False
+    wrong = _smoke_findings(executable, config, "Utilize the cache.\n", 1)
+    if isinstance(wrong, Failure):
+        return False
+    alerts = wrong.get("stdin.md")
+    return _is_list(alerts) and any(
+        _is_mapping(alert)
+        and alert.get("Check") == "Slopsentral.Diction"
+        and alert.get("Severity") == "error"
+        for alert in alerts
+    )
 
 
 def install(
@@ -324,64 +394,11 @@ def install(
             prefix=".vale-stage-", dir=destination.parent
         ) as directory:
             stage = Path(directory)
-            for file in bundle.files:
-                target = stage / file.relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                _ = target.write_bytes(file.contents)
-            executable = stage / "bin" / archive.release.executable
-            executable.parent.mkdir()
-            _ = executable.write_bytes(archive.binary)
-            executable.chmod(0o755)
-            license_file = stage / "licenses/vale/LICENSE"
-            license_file.parent.mkdir(parents=True)
-            _ = license_file.write_bytes(archive.license)
-            version = subprocess.run(
-                [str(executable), "--version"],
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            )
-            if version.returncode != 0 or version.stdout.strip() != f"vale version {VERSION}":
+            executable = _write_stage(stage, bundle, archive)
+            if not _has_version(executable):
                 return Failure(FailureCode.VERSION_MISMATCH)
-            for text, expected_exit in (
-                ("Use the cache.\n", 0),
-                ("Utilize the cache.\n", 1),
-            ):
-                smoke = subprocess.run(
-                    [
-                        str(executable),
-                        "--no-global",
-                        f"--config={stage / '.vale.ini'}",
-                        "--output=JSON",
-                        "--ext=.md",
-                    ],
-                    input=text,
-                    capture_output=True,
-                    text=True,
-                    timeout=30,
-                    check=False,
-                )
-                if smoke.returncode != expected_exit:
-                    return Failure(FailureCode.SMOKE_FAILED)
-                try:
-                    findings: object = json.loads(smoke.stdout, object_pairs_hook=_object_pairs)
-                except ValueError:
-                    return Failure(FailureCode.SMOKE_FAILED)
-                if not _is_mapping(findings):
-                    return Failure(FailureCode.SMOKE_FAILED)
-                if expected_exit == 0:
-                    if findings:
-                        return Failure(FailureCode.SMOKE_FAILED)
-                else:
-                    alerts = findings.get("stdin.md")
-                    if not _is_list(alerts) or not any(
-                        _is_mapping(alert)
-                        and alert.get("Check") == "Slopsentral.Diction"
-                        and alert.get("Severity") == "error"
-                        for alert in alerts
-                    ):
-                        return Failure(FailureCode.SMOKE_FAILED)
+            if not _applies_policy(executable, stage / ".vale.ini"):
+                return Failure(FailureCode.SMOKE_FAILED)
             # copytree refuses every existing destination, including an empty directory or symlink.
             _ = shutil.copytree(stage, destination)
         return Installed(destination, destination / "bin" / archive.release.executable)
@@ -389,6 +406,44 @@ def install(
         return Failure(FailureCode.DESTINATION_EXISTS)
     except (OSError, subprocess.TimeoutExpired):
         return Failure(FailureCode.IO_FAILED)
+
+
+def _read_archive(path: Path) -> bytes | Failure:
+    try:
+        with path.open("rb") as source:
+            return source.read(MAX_ARCHIVE + 1)
+    except OSError:
+        return Failure(FailureCode.IO_FAILED)
+
+
+def _store(cached: Path, raw: bytes) -> bool:
+    try:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cached.parent) as staging:
+            staged = Path(staging) / "archive"
+            _ = staged.write_bytes(raw)
+            _ = staged.replace(cached)
+    except OSError:
+        return False
+    return True
+
+
+def _obtain(
+    release: _Release, archive_path: Path | None, cache_dir: Path | None
+) -> _VerifiedArchive | Failure:
+    """Take the given archive, then the cached one, then a download that the cache keeps."""
+    cached = cache_dir / release.sha256 if cache_dir is not None else None
+    if archive_path is None and cached is not None and cached.is_file():
+        archive_path = cached
+    raw = download(release) if archive_path is None else _read_archive(archive_path)
+    if isinstance(raw, Failure):
+        return raw
+    archive = verify_archive(raw, release)
+    if isinstance(archive, Failure):
+        return archive
+    if cached is not None and archive_path is None and not _store(cached, raw):
+        return Failure(FailureCode.IO_FAILED)
+    return archive
 
 
 def setup(
@@ -402,31 +457,9 @@ def setup(
     bundle = load_bundle(BUNDLE)
     if isinstance(bundle, Failure):
         return bundle
-    cached = cache_dir / release.sha256 if cache_dir is not None else None
-    if archive_path is None and cached is not None and cached.is_file():
-        archive_path = cached
-    if archive_path is None:
-        raw = download(release)
-    else:
-        try:
-            with archive_path.open("rb") as source:
-                raw = source.read(MAX_ARCHIVE + 1)
-        except OSError:
-            return Failure(FailureCode.IO_FAILED)
-    if isinstance(raw, Failure):
-        return raw
-    archive = verify_archive(raw, release)
+    archive = _obtain(release, archive_path, cache_dir)
     if isinstance(archive, Failure):
         return archive
-    if cached is not None and archive_path is None:
-        try:
-            cached.parent.mkdir(parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory(dir=cached.parent) as staging:
-                staged = Path(staging) / "archive"
-                _ = staged.write_bytes(raw)
-                _ = staged.replace(cached)
-        except OSError:
-            return Failure(FailureCode.IO_FAILED)
     return install(destination, bundle, archive)
 
 

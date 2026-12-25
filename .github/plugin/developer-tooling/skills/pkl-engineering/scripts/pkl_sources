@@ -20,8 +20,10 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, NoReturn, Sequence, TypeGuard, override
+from typing import TYPE_CHECKING, Any, NoReturn, TypeGuard, override
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping, Sequence
 
 DESCRIPTION = "Sync and index declared first-party Pkl sources"
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[1] / "references" / "official-sources.json"
@@ -72,7 +74,7 @@ def quote(value: object) -> str:
         and not NUMBER_PATTERN.fullmatch(text)
         and not text.startswith("-")
         and not any(character in text for character in ',:[]{}"\\\n\r\t')
-        and all(ord(character) >= 0x20 for character in text)
+        and all(character >= " " for character in text)
     ):
         return text
     return json.dumps(text, ensure_ascii=False)
@@ -94,8 +96,7 @@ def emit(payload: Mapping[str, Any]) -> None:
             elif len(rows) == len(value):
                 fields = list(rows[0])
                 lines.append(f"{key}[{len(rows)}]{{{','.join(fields)}}}:")
-                for row in rows:
-                    lines.append("  " + ",".join(quote(row[field]) for field in fields))
+                lines.extend("  " + ",".join(quote(row[field]) for field in fields) for row in rows)
             else:
                 lines.append(f"{key}[{len(value)}]: " + ",".join(quote(item) for item in value))
         else:
@@ -141,38 +142,55 @@ def nonempty_text(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def parse_source(index: int, item: object) -> Source:
+    if not is_object(item):
+        msg = f"manifest sources[{index}] must be an object"
+        raise UsageError(msg)
+    identifier = item.get("id")
+    if not isinstance(identifier, str) or not re.fullmatch(r"[a-z0-9-]+", identifier):
+        msg = f"manifest sources[{index}].id must be lower-case hyphenated text"
+        raise UsageError(msg)
+    repository, branch, role = (
+        nonempty_text(item.get(key)) for key in ("repository", "branch", "role")
+    )
+    if repository is None or branch is None or role is None:
+        msg = f"manifest source {identifier} requires repository, branch, and role"
+        raise UsageError(msg)
+    include = item.get("include")
+    patterns = (
+        [text for value in include if (text := nonempty_text(value))] if is_array(include) else []
+    )
+    if not is_array(include) or not include or len(patterns) != len(include):
+        msg = f"manifest source {identifier}.include must be a non-empty string array"
+        raise UsageError(msg)
+    return Source(identifier, repository, branch, role, tuple(patterns))
+
+
 def load_sources(path: Path) -> list[Source]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as error:
-        raise UsageError(f"manifest does not exist: {path}") from error
+        msg = f"manifest does not exist: {path}"
+        raise UsageError(msg) from error
     except json.JSONDecodeError as error:
-        raise UsageError(f"manifest is not valid JSON: {path}: {error}") from error
+        msg = f"manifest is not valid JSON: {path}: {error}"
+        raise UsageError(msg) from error
     if not is_object(payload) or payload.get("schemaVersion") != 1:
-        raise UsageError("manifest schemaVersion must be 1")
+        msg = "manifest schemaVersion must be 1"
+        raise UsageError(msg)
     raw_sources = payload.get("sources")
     if not is_array(raw_sources) or not raw_sources:
-        raise UsageError("manifest sources must be a non-empty array")
+        msg = "manifest sources must be a non-empty array"
+        raise UsageError(msg)
     sources: list[Source] = []
     seen: set[str] = set()
     for index, item in enumerate(raw_sources):
-        if not is_object(item):
-            raise UsageError(f"manifest sources[{index}] must be an object")
-        identifier = item.get("id")
-
-        if not isinstance(identifier, str) or not re.fullmatch(r"[a-z0-9-]+", identifier):
-            raise UsageError(f"manifest sources[{index}].id must be lower-case hyphenated text")
-        if identifier in seen:
-            raise UsageError(f"manifest source id is duplicated: {identifier}")
-        repository, branch, role = (nonempty_text(item.get(key)) for key in ("repository", "branch", "role"))
-        if repository is None or branch is None or role is None:
-            raise UsageError(f"manifest source {identifier} requires repository, branch, and role")
-        include = item.get("include")
-        patterns = [text for value in include if (text := nonempty_text(value))] if is_array(include) else []
-        if not is_array(include) or not include or len(patterns) != len(include):
-            raise UsageError(f"manifest source {identifier}.include must be a non-empty string array")
-        seen.add(identifier)
-        sources.append(Source(identifier, repository, branch, role, tuple(patterns)))
+        source = parse_source(index, item)
+        if source.id in seen:
+            msg = f"manifest source id is duplicated: {source.id}"
+            raise UsageError(msg)
+        seen.add(source.id)
+        sources.append(source)
     return sources
 
 
@@ -182,7 +200,8 @@ def select_sources(sources: Sequence[Source], requested: Sequence[str]) -> list[
     known = {source.id: source for source in sources}
     unknown = sorted(set(requested) - set(known))
     if unknown:
-        raise UsageError(f"unknown source: {', '.join(unknown)}")
+        msg = f"unknown source: {', '.join(unknown)}"
+        raise UsageError(msg)
     return [known[identifier] for identifier in dict.fromkeys(requested)]
 
 
@@ -239,22 +258,24 @@ def run_git(args: Sequence[str], *, cwd: Path | None = None) -> str:
 def ensure_clean_checkout(checkout: Path, source_id: str) -> None:
     status = run_git(["status", "--porcelain", "--untracked-files=all"], cwd=checkout)
     if status:
-        raise UsageError(f"source {source_id} checkout has uncommitted changes: {checkout}")
+        msg = f"source {source_id} checkout has uncommitted changes: {checkout}"
+        raise UsageError(msg)
 
 
-def sync_source(source: Source, cache: Path, allow_local: bool) -> tuple[str, str]:
+def sync_source(source: Source, cache: Path, *, allow_local: bool) -> tuple[str, str]:
     local = is_local_repository(source.repository)
     if local and not allow_local:
-        raise UsageError(
-            f"source {source.id} is local; pass --allow-local-sources only for an explicitly trusted manifest"
-        )
+        msg = f"source {source.id} is local; pass --allow-local-sources only for an explicitly trusted manifest"
+        raise UsageError(msg)
     if not local and not source.repository.startswith(FIRST_PARTY_PREFIX):
-        raise UsageError(f"source {source.id} is not an approved first-party Apple GitHub repository")
+        msg = f"source {source.id} is not an approved first-party Apple GitHub repository"
+        raise UsageError(msg)
     checkout = cache / source.id
     previous: str | None = None
     if checkout.exists():
         if not (checkout / ".git").exists():
-            raise UsageError(f"cache path exists but is not a Git checkout: {checkout}")
+            msg = f"cache path exists but is not a Git checkout: {checkout}"
+            raise UsageError(msg)
         ensure_clean_checkout(checkout, source.id)
         previous = run_git(["rev-parse", "HEAD"], cwd=checkout)
         _ = run_git(["remote", "set-url", "origin", source.repository], cwd=checkout)
@@ -282,7 +303,7 @@ def run_sync(args: argparse.Namespace) -> int:
     locked: list[dict[str, str]] = []
     statuses: list[dict[str, str]] = []
     for source in sources:
-        commit, status = sync_source(source, cache, args.allow_local_sources)
+        commit, status = sync_source(source, cache, allow_local=args.allow_local_sources)
         locked.append(
             {
                 "id": source.id,
@@ -306,6 +327,22 @@ def run_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def heading_entries(relative: str, lines: Sequence[str]) -> Iterator[dict[str, str]]:
+    for line in lines:
+        match = HEADING_PATTERN.match(line)
+        if match:
+            yield {"kind": "heading", "path": relative, "name": match.group(1).strip()}
+
+
+def declaration_entries(relative: str, lines: Sequence[str]) -> Iterator[dict[str, str]]:
+    for line in lines:
+        for kind, pattern in PKL_PATTERNS:
+            match = pattern.match(line)
+            if match:
+                yield {"kind": kind, "path": relative, "name": match.group(1)}
+                break
+
+
 def parse_entries(root: Path, source: Source) -> list[dict[str, str]]:
     paths: set[Path] = set()
     for pattern in source.include:
@@ -318,17 +355,9 @@ def parse_entries(root: Path, source: Source) -> list[dict[str, str]]:
         except OSError:
             continue
         if path.suffix.lower() in {".md", ".adoc", ".asciidoc"}:
-            for line in lines:
-                match = HEADING_PATTERN.match(line)
-                if match:
-                    entries.append({"kind": "heading", "path": relative, "name": match.group(1).strip()})
+            entries.extend(heading_entries(relative, lines))
         elif path.suffix == ".pkl" or path.name in {"PklProject", "PklProject.deps.json"}:
-            for line in lines:
-                for kind, pattern in PKL_PATTERNS:
-                    match = pattern.match(line)
-                    if match:
-                        entries.append({"kind": kind, "path": relative, "name": match.group(1)})
-                        break
+            entries.extend(declaration_entries(relative, lines))
     return entries
 
 
@@ -339,26 +368,32 @@ def run_index(args: argparse.Namespace) -> int:
     try:
         lock = json.loads(lock_path.read_text(encoding="utf-8"))
     except FileNotFoundError as error:
-        raise UsageError(f"sync lock does not exist: {lock_path}; run sync first") from error
+        msg = f"sync lock does not exist: {lock_path}; run sync first"
+        raise UsageError(msg) from error
     except json.JSONDecodeError as error:
-        raise UsageError(f"sync lock is not valid JSON: {lock_path}") from error
+        msg = f"sync lock is not valid JSON: {lock_path}"
+        raise UsageError(msg) from error
     if not is_object(lock):
-        raise UsageError(f"sync lock must be a JSON object: {lock_path}")
+        msg = f"sync lock must be a JSON object: {lock_path}"
+        raise UsageError(msg)
     raw_locked = lock.get("sources", [])
     if not is_array(raw_locked):
-        raise UsageError(f"sync lock sources must be an array: {lock_path}")
+        msg = f"sync lock sources must be an array: {lock_path}"
+        raise UsageError(msg)
     locked = {item.get("id"): item for item in raw_locked if is_object(item)}
     indexed: list[dict[str, Any]] = []
     total_entries = 0
     for source in sources:
         lock_entry = locked.get(source.id)
         if lock_entry is None or not isinstance(lock_entry.get("commit"), str):
-            raise UsageError(f"source {source.id} is not present in {lock_path}; sync it first")
+            msg = f"source {source.id} is not present in {lock_path}; sync it first"
+            raise UsageError(msg)
         checkout = cache / source.id
         ensure_clean_checkout(checkout, source.id)
         actual_commit = run_git(["rev-parse", "HEAD"], cwd=checkout)
         if actual_commit != lock_entry["commit"]:
-            raise UsageError(f"source {source.id} checkout does not match the recorded lock commit")
+            msg = f"source {source.id} checkout does not match the recorded lock commit"
+            raise UsageError(msg)
         entries = parse_entries(checkout, source)
         total_entries += len(entries)
         indexed.append(
@@ -385,8 +420,10 @@ def run_index(args: argparse.Namespace) -> int:
 def write_json(path: Path, payload: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
-    _ = temporary.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(temporary, path)
+    _ = temporary.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    _ = temporary.replace(path)
 
 
 def collapse_home(path: Path | str) -> str:
@@ -395,24 +432,33 @@ def collapse_home(path: Path | str) -> str:
     return "~" + value[len(home) :] if value == home or value.startswith(home + os.sep) else value
 
 
+def dispatch(args: argparse.Namespace) -> int:
+    if args.command is None:
+        return home()
+    if args.command == "catalog":
+        return run_catalog(args)
+    if args.command == "sync":
+        return run_sync(args)
+    if args.command == "index":
+        return run_index(args)
+    msg = f"unknown command: {args.command}"
+    raise UsageError(msg)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     try:
-        args = parser.parse_args(argv)
-        if args.command is None:
-            return home()
-        if args.command == "catalog":
-            return run_catalog(args)
-        if args.command == "sync":
-            return run_sync(args)
-        if args.command == "index":
-            return run_index(args)
-        raise UsageError(f"unknown command: {args.command}")
+        return dispatch(parser.parse_args(argv))
     except UsageError as error:
         emit({"error": str(error), "help": "Run `pkl_sources --help` for valid commands and flags"})
         return 2
     except (OSError, RuntimeError) as error:
-        emit({"error": str(error), "help": "Inspect the manifest, cache path, network, and Git credentials"})
+        emit(
+            {
+                "error": str(error),
+                "help": "Inspect the manifest, cache path, network, and Git credentials",
+            }
+        )
         return 1
 
 

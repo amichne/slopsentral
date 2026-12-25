@@ -6,7 +6,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 SCRIPT = Path(__file__).resolve().parents[1] / "pkl_tooling"
 
 
@@ -33,8 +32,8 @@ class PklToolingCliTests(unittest.TestCase):
             _ = lsp.write_bytes(b"fixture")
             workspace = root / "workspace"
             workspace.mkdir()
-            _ = (workspace / "PklProject").write_text("amends \"pkl:Project\"\n")
-            _ = (workspace / "config.pkl").write_text("name = \"fixture\"\n")
+            _ = (workspace / "PklProject").write_text('amends "pkl:Project"\n')
+            _ = (workspace / "config.pkl").write_text('name = "fixture"\n')
 
             result = self.run_cli(
                 "--workspace",
@@ -48,12 +47,12 @@ class PklToolingCliTests(unittest.TestCase):
                 "doctor",
             )
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("pkl_status: ready", result.stdout)
-        self.assertIn("pkl_version: 0.32.0", result.stdout)
-        self.assertIn("java_status: ready", result.stdout)
-        self.assertIn("lsp_status: ready", result.stdout)
-        self.assertIn("modules: 1", result.stdout)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "pkl_status: ready" in result.stdout
+        assert "pkl_version: 0.32.0" in result.stdout
+        assert "java_status: ready" in result.stdout
+        assert "lsp_status: ready" in result.stdout
+        assert "modules: 1" in result.stdout
 
     def test_missing_pkl_is_actionable_and_nonzero(self) -> None:
         env = dict(os.environ)
@@ -61,17 +60,17 @@ class PklToolingCliTests(unittest.TestCase):
 
         result = self.run_cli("doctor", env=env)
 
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("pkl_status: missing", result.stdout)
-        self.assertIn("pkl_tooling install-plan cli", result.stdout)
+        assert result.returncode == 1
+        assert "pkl_status: missing" in result.stdout
+        assert "pkl_tooling install-plan cli" in result.stdout
 
     def test_install_plan_is_non_mutating_and_routes_to_official_tools(self) -> None:
         result = self.run_cli("install-plan", "lsp", "--editor", "vscode")
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("status: plan", result.stdout)
-        self.assertIn("pkl-vscode/releases/latest", result.stdout)
-        self.assertIn("pkl.lsp.java.path", result.stdout)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "status: plan" in result.stdout
+        assert "pkl-vscode/releases/latest" in result.stdout
+        assert "pkl.lsp.java.path" in result.stdout
 
     @staticmethod
     def write_executable(path: Path, output: str) -> Path:
