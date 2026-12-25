@@ -1,4 +1,4 @@
-"""Find every authored Python file, so that no list decides which files have a type check."""
+"""Find every authored Python file, so that no list decides which files the checks read."""
 
 from __future__ import annotations
 

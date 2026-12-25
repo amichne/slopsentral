@@ -1,4 +1,3 @@
-# ruff: noqa: INP001 -- a script in this directory imports this module by its path
 """Parse one GitHub Actions workflow file into the facts that it declares.
 
 The scalars follow the YAML 1.2 core rules, so `on`, `yes`, and `3:30` stay text.

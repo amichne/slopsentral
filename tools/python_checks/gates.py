@@ -68,9 +68,11 @@ def run(command: Command, root: Path) -> Outcome:
 def plan(sources: Sources) -> tuple[Command, ...]:
     # `--config` keeps a `pyproject.toml` nearer to a file from giving it weaker settings.
     typed = ("--config", "pyproject.toml", "--", *sources.paths)
+    # Ruff reads a file that it is given by name, also when its settings exclude that file.
+    linted = ("--no-force-exclude", *typed)
     return (
-        Command(Stage.FORMAT, "uv", ("run", "--locked", "ruff", "format", "--check", ".")),
-        Command(Stage.LINT, "uv", ("run", "--locked", "ruff", "check", ".")),
+        Command(Stage.FORMAT, "uv", ("run", "--locked", "ruff", "format", "--check", *linted)),
+        Command(Stage.LINT, "uv", ("run", "--locked", "ruff", "check", *linted)),
         Command(Stage.TYPES, "uv", ("run", "--locked", "pyrefly", "check", *typed)),
         Command(
             Stage.TYPES,

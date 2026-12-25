@@ -713,7 +713,7 @@
       },
       "symbol tools/python_checks/gates.py::plan": {
         "algorithm": "sha256",
-        "sha256": "f200eb8fa43dd9e6b447649665acf303dc87e8ece6ef1b25462f12c92d5dd69b"
+        "sha256": "cfb3bc8ddb41c0900469fdea3b0ce23b4fac68c4d4e966279840ca6a1666d234"
       }
     },
     "release-app-token": {

@@ -14,6 +14,23 @@ CONFIG = """[tool.pyrefly]
 project-excludes = ["wrong/on_purpose.py"]
 preset = "strict"
 enabled-ignores = []
+
+[tool.ruff]
+include = ["app/main.py"]
+force-exclude = true
+extend-exclude = ["bin", "**/fixtures"]
+
+[tool.ruff.lint]
+select = ["F", "PGH"]
+"""
+WEAKER = """[tool.pyrefly]
+preset = "off"
+
+[tool.ruff.lint]
+select = ["E9"]
+
+[tool.ruff.format]
+exclude = ["*"]
 """
 WRONG = "count: int = 'text'\n"
 
@@ -90,15 +107,14 @@ def test_a_directory_without_git_stops_the_check(tmp_path: Path) -> None:
     assert isinstance(discover(tmp_path), Undiscovered)
 
 
-def type_check(root: Path) -> subprocess.CompletedProcess[str]:
+def check(root: Path, stage: Stage) -> subprocess.CompletedProcess[str]:
     sources = discover(root)
     assert isinstance(sources, Sources)
-    command = next(item for item in plan(sources) if item.stage is Stage.TYPES)
-    # The gate starts Pyrefly with `uv run --locked`; this repository has no uv project.
-    prefix, arguments = command.arguments[:3], command.arguments[3:]
-    assert prefix == ("run", "--locked", "pyrefly")
+    command = next(item for item in plan(sources) if item.stage is stage)
+    # The gate starts each tool with `uv run --locked`; this repository has no uv project.
+    assert command.arguments[:2] == ("run", "--locked")
     return subprocess.run(
-        [sys.executable, "-m", "pyrefly", *arguments],
+        [sys.executable, "-m", *command.arguments[2:]],
         cwd=root,
         capture_output=True,
         text=True,
@@ -118,14 +134,46 @@ def type_check(root: Path) -> subprocess.CompletedProcess[str]:
     ],
 )
 def test_a_wrong_program_cannot_escape_the_type_check(repo: Path, name: str, text: str) -> None:
-    write(repo, "nested/pyproject.toml", '[tool.pyrefly]\npreset = "off"\n')
-    control = type_check(repo)
+    write(repo, "nested/pyproject.toml", WEAKER)
+    control = check(repo, Stage.TYPES)
     assert control.returncode == 0, control.stdout + control.stderr
     write(repo, name, text)
-    checked = type_check(repo)
+    checked = check(repo, Stage.TYPES)
     assert checked.returncode == 1, checked.stdout + checked.stderr
     assert f"{name}:" in checked.stdout
     assert "[bad-assignment]" in checked.stdout
+
+
+@pytest.mark.parametrize(
+    ("stage", "text", "message"),
+    [
+        (Stage.LINT, "import os\n", "F401"),
+        (Stage.LINT, "# ruff: noqa\nimport os\n", "PGH004"),
+        (Stage.FORMAT, "count: int=1\n", "Would reformat"),
+    ],
+)
+@pytest.mark.parametrize(
+    "name",
+    [
+        "new/place/module.py",
+        "bin/command",
+        "template.py.tmpl",
+        "app/fixtures/data.py",
+        ".hidden/hook.py",
+        "nested/module.py",
+    ],
+)
+def test_a_wrong_program_cannot_escape_ruff(
+    repo: Path, name: str, stage: Stage, text: str, message: str
+) -> None:
+    write(repo, "nested/pyproject.toml", WEAKER)
+    control = check(repo, stage)
+    assert control.returncode == 0, control.stdout + control.stderr
+    write(repo, name, f"#!/usr/bin/env python3\n{text}")
+    checked = check(repo, stage)
+    assert checked.returncode == 1, checked.stdout + checked.stderr
+    assert message in checked.stdout
+    assert name in checked.stdout
 
 
 def test_this_repository_leaves_out_only_programs_that_are_wrong_on_purpose() -> None:
