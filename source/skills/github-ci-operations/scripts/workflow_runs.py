@@ -1,4 +1,3 @@
-# ruff: noqa: INP001 -- a script in this directory imports this module by its path
 """Read saved responses of the GitHub endpoint that lists the jobs of a workflow run.
 
 Only a job that completed with success gives a duration sample. Every other job keeps the

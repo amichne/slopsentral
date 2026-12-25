@@ -19,8 +19,10 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Mapping, NoReturn, Sequence, TypeGuard, override
+from typing import TYPE_CHECKING, Any, NoReturn, TypeGuard, override
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 NUMBER_PATTERN = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$")
 
@@ -48,7 +50,7 @@ def encode_string(value: object) -> str:
         and not NUMBER_PATTERN.fullmatch(text)
         and not text.startswith("-")
         and not any(character in text for character in ',:[]{}"\\\n\r\t')
-        and all(ord(character) >= 0x20 for character in text)
+        and all(character >= " " for character in text)
     ):
         return text
     return json.dumps(text, ensure_ascii=False)
@@ -75,7 +77,7 @@ def build_parser() -> AxiParser:
         description="Run one Pkl repository proof through the pkl-engineering façade",
         allow_abbrev=False,
     )
-    _ = parser.add_argument("--repo", type=Path, default=Path("."))
+    _ = parser.add_argument("--repo", type=Path, default=Path())
     _ = parser.add_argument("--check", required=True, choices=("format", "evaluate", "test"))
     _ = parser.add_argument("--agent-bin", type=Path, default=os.environ.get("PKL_AGENT_BIN"))
     _ = parser.add_argument("--timeout", type=int, default=300)
@@ -152,9 +154,11 @@ def entrypoints(repo: Path) -> list[str]:
         try:
             _ = candidate.relative_to(repo)
         except ValueError as error:
-            raise UsageError(f"Pkl entrypoint is outside the repository: {value}") from error
+            msg = f"Pkl entrypoint is outside the repository: {value}"
+            raise UsageError(msg) from error
         if not candidate.is_file():
-            raise UsageError(f"Pkl entrypoint does not exist: {value}")
+            msg = f"Pkl entrypoint does not exist: {value}"
+            raise UsageError(msg)
         values.append(value.replace("\\", "/"))
     return list(dict.fromkeys(values))
 
@@ -170,7 +174,8 @@ def resolve_agent_bin(value: Path | None) -> Path:
         / "pkl_agent"
     )
     if not candidate.is_file() or not os.access(candidate, os.X_OK):
-        raise UsageError(f"pkl-engineering façade is missing or not executable: {candidate}")
+        msg = f"pkl-engineering façade is missing or not executable: {candidate}"
+        raise UsageError(msg)
     return candidate
 
 
@@ -184,13 +189,15 @@ def invoke(command: Sequence[str], timeout: int) -> subprocess.CompletedProcess[
             check=False,
         )
     except subprocess.TimeoutExpired as error:
-        raise RuntimeError(f"Pkl {command[-1]} check exceeded {timeout} seconds") from error
+        msg = f"Pkl {command[-1]} check exceeded {timeout} seconds"
+        raise RuntimeError(msg) from error
 
 
 def run_check(args: argparse.Namespace) -> int:
     repo = args.repo.expanduser().resolve()
     if not repo.is_dir():
-        raise UsageError(f"repository does not exist or is not a directory: {repo}")
+        msg = f"repository does not exist or is not a directory: {repo}"
+        raise UsageError(msg)
     owned = pkl_owned_paths(repo, changed_files(repo))
     if not owned:
         emit({"check": args.check, "status": "skipped", "reason": "no changed Pkl-owned files"})
@@ -200,9 +207,7 @@ def run_check(args: argparse.Namespace) -> int:
     checked = len(owned)
     if args.check == "format":
         format_targets = [
-            path
-            for path in owned
-            if path.endswith(".pkl") or Path(path).name == "PklProject"
+            path for path in owned if path.endswith(".pkl") or Path(path).name == "PklProject"
         ]
         if not format_targets:
             emit(
@@ -274,7 +279,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         emit({"error": str(error), "help": "Run `pkl-check.py --help` for valid flags"})
         return 2
     except (OSError, RuntimeError) as error:
-        emit({"error": str(error), "help": "Inspect the Pkl installation and repository configuration"})
+        emit(
+            {
+                "error": str(error),
+                "help": "Inspect the Pkl installation and repository configuration",
+            }
+        )
         return 1
 
 

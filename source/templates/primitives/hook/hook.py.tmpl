@@ -22,7 +22,8 @@ def main() -> int:
     args = parser.parse_args()
     repo_root = Path(args.repo).resolve()
     if not repo_root.exists():
-        raise SystemExit(f"{{name}}: repo does not exist: {repo_root}")
+        msg = f"{{name}}: repo does not exist: {repo_root}"
+        raise SystemExit(msg)
     return 0
 
 

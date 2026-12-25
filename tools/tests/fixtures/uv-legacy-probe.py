@@ -29,7 +29,9 @@ def main() -> int:
         print("legacy-uv-probe: distribution identity mismatch", file=sys.stderr)
         return 2
     executables = [
-        Path(str(package.locate_file(file))).resolve() for file in files if file.name in {"uv", "uv.exe"}
+        Path(str(package.locate_file(file))).resolve()
+        for file in files
+        if file.name in {"uv", "uv.exe"}
     ]
     if len(executables) != 1:
         print("legacy-uv-probe: executable identity is ambiguous", file=sys.stderr)

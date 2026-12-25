@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import importlib.util
-from importlib.machinery import ModuleSpec, SourceFileLoader
 import sys
 import tempfile
 import unittest
+from importlib.machinery import ModuleSpec, SourceFileLoader
 from pathlib import Path
-from types import ModuleType
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from types import ModuleType
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "kotlin-horizontalization-check"
 LOADER = SourceFileLoader("kotlin_horizontalization_check", str(MODULE_PATH))
@@ -32,13 +34,11 @@ class KotlinHorizontalizationCheckTest(unittest.TestCase):
 
             findings = kotlin_horizontalization_check.collect_findings(repo, [changed_file])
 
-            self.assertTrue(
-                any(
-                    finding.severity == "concern"
-                    and finding.path == "src/main/kotlin/com/acme/orders"
-                    and finding.evidence["directKotlinFiles"] == 8
-                    for finding in findings
-                )
+            assert any(
+                finding.severity == "concern"
+                and finding.path == "src/main/kotlin/com/acme/orders"
+                and finding.evidence["directKotlinFiles"] == 8
+                for finding in findings
             )
 
     def test_declaration_text_cannot_establish_unrelated_top_level_owners(self) -> None:
@@ -57,7 +57,7 @@ class KotlinHorizontalizationCheckTest(unittest.TestCase):
                 source = package / "Owner.kt"
                 _ = source.write_text(example, encoding="utf-8")
                 findings = kotlin_horizontalization_check.collect_findings(repo, [source])
-                self.assertEqual([], findings)
+                assert findings == []
 
 
 if __name__ == "__main__":

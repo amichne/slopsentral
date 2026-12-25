@@ -81,7 +81,6 @@ def test_every_configured_check_path_exists() -> None:
     tool = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]
     entries: dict[str, list[str]] = {
         "pyrefly.search-path": tool["pyrefly"]["search-path"],
-        "ruff.include": tool["ruff"]["include"],
         "pytest.pythonpath": tool["pytest"]["ini_options"]["pythonpath"],
         "pytest.testpaths": tool["pytest"]["ini_options"]["testpaths"],
     }
