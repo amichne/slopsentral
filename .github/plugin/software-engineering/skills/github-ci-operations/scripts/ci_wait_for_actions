@@ -28,6 +28,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import ci_actions_observer as observer  # noqa: E402
+from ci_actions_scalars import is_array, is_object  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -41,55 +42,55 @@ def build_parser() -> argparse.ArgumentParser:
         description="Await meaningful GitHub Actions events through GitHub CLI.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument("--repo", default=".", help="Path inside the target Git repository.")
+    _ = parser.add_argument("--repo", default=".", help="Path inside the target Git repository.")
     subcommands = parser.add_subparsers(dest="command", required=True)
 
     arm = subcommands.add_parser("arm", help="Record a baseline and arm one observation.")
     target = arm.add_mutually_exclusive_group(required=True)
-    target.add_argument("--run-id", help="GitHub Actions run database ID.")
-    target.add_argument(
+    _ = target.add_argument("--run-id", help="GitHub Actions run database ID.")
+    _ = target.add_argument(
         "--pr",
         help="Positive PR number or GitHub PR URL.",
     )
-    arm.add_argument(
+    _ = arm.add_argument(
         "--until",
         choices=[predicate.value for predicate in observer.WaitPredicate],
         default=observer.WaitPredicate.TERMINAL.value,
     )
-    arm.add_argument(
+    _ = arm.add_argument(
         "--timeout",
         default="auto",
         help="Seconds from 30 through 3300, or auto for duration-informed selection.",
     )
-    arm.add_argument("--required", action="store_true", help="Observe required PR checks only.")
-    arm.add_argument(
+    _ = arm.add_argument("--required", action="store_true", help="Observe required PR checks only.")
+    _ = arm.add_argument(
         "--head-sha", help="Reject a run or PR whose head differs from this full SHA."
     )
-    arm.add_argument("--json", action="store_true")
+    _ = arm.add_argument("--json", action="store_true")
 
     await_parser = subcommands.add_parser("await", help="Wait for the armed observation event.")
-    await_parser.add_argument("--json", action="store_true")
+    _ = await_parser.add_argument("--json", action="store_true")
 
     resume = subcommands.add_parser(
         "resume", help="Renew an expired observation without changing its target."
     )
-    resume.add_argument("--timeout", default="auto")
-    resume.add_argument("--json", action="store_true")
+    _ = resume.add_argument("--timeout", default="auto")
+    _ = resume.add_argument("--json", action="store_true")
 
     capacity = subcommands.add_parser("capacity", help="Examine matching self-hosted runners.")
-    capacity.add_argument("--label", required=True, action="append")
-    capacity.add_argument("--json", action="store_true")
+    _ = capacity.add_argument("--label", required=True, action="append")
+    _ = capacity.add_argument("--json", action="store_true")
 
     status = subcommands.add_parser("status", help="Show whether an observation is armed.")
-    status.add_argument("--json", action="store_true")
+    _ = status.add_argument("--json", action="store_true")
 
     profile_parser = subcommands.add_parser("profile", help="Inspect or export duration knowledge.")
     profile_commands = profile_parser.add_subparsers(dest="profile_command", required=True)
     profile_show = profile_commands.add_parser("show")
-    profile_show.add_argument("--json", action="store_true")
+    _ = profile_show.add_argument("--json", action="store_true")
     profile_export = profile_commands.add_parser("export")
-    profile_export.add_argument("--output", type=Path)
-    profile_export.add_argument("--json", action="store_true")
+    _ = profile_export.add_argument("--output", type=Path)
+    _ = profile_export.add_argument("--json", action="store_true")
     return parser
 
 
@@ -317,13 +318,13 @@ def matching_team_profile(repo_root: Path, workflow: str) -> dict[str, Any] | No
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise observer.ObserverError(f"team duration profile is invalid: {path}") from exc
-    groups = payload.get("groups") if isinstance(payload, dict) else None
-    if not isinstance(groups, list):
+    groups = payload.get("groups") if is_object(payload) else None
+    if not is_array(groups):
         raise observer.ObserverError(f"team duration profile groups must be an array: {path}")
-    candidates = [
+    candidates: list[dict[str, Any]] = [
         group
         for group in groups
-        if isinstance(group, dict) and (not workflow or group.get("workflow") == workflow)
+        if is_object(group) and (not workflow or group.get("workflow") == workflow)
     ]
     return max(candidates, key=lambda group: int(group.get("sampleCount", 0)), default=None)
 
@@ -388,7 +389,7 @@ def record_duration_if_available(
         )
         observer.require_success(api, "gh run API")
         details = observer.parse_run_api(api.stdout)
-        observer.record_terminal_duration(store, details, repository=repository)
+        _ = observer.record_terminal_duration(store, details, repository=repository)
     except observer.ObserverError:
         return
 

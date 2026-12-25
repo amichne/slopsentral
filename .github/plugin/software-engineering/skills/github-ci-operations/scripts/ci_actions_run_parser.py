@@ -2,20 +2,20 @@ from __future__ import annotations
 
 from typing import Any, Sequence
 
-from ci_actions_scalars import normalized, parse_json, required_text
+from ci_actions_scalars import is_array, is_object, normalized, parse_json, required_text
 from ci_actions_types import FAILURE_CONCLUSIONS, Commit, ObserverError, Outcome, Snapshot, Target, TargetKind
 
 
 def parse_run_view(raw: str, run_id: str) -> Snapshot:
     run = parse_json(raw, "gh run view")
-    if not isinstance(run, dict):
+    if not is_object(run):
         raise ObserverError("gh run view JSON must be an object")
     status = required_text(run, "status", "gh run view")
     head = Commit(required_text(run, "headSha", "gh run view"))
     conclusion = normalized(run.get("conclusion"))
     workflow = normalized(run.get("workflowName")) or f"run {run_id}"
     raw_jobs = run.get("jobs")
-    if not isinstance(raw_jobs, list):
+    if not is_array(raw_jobs):
         raise ObserverError("gh run view output is missing jobs")
     jobs = [
         {
@@ -24,7 +24,7 @@ def parse_run_view(raw: str, run_id: str) -> Snapshot:
             "conclusion": normalized(job.get("conclusion")),
         }
         for job in raw_jobs
-        if isinstance(job, dict)
+        if is_object(job)
     ]
     if len(jobs) != len(raw_jobs):
         raise ObserverError("gh run view jobs must be objects")
@@ -48,7 +48,7 @@ def parse_run_view(raw: str, run_id: str) -> Snapshot:
 
 def parse_run_api(raw: str) -> dict[str, Any]:
     values = parse_json(raw, "gh run API")
-    if not isinstance(values, dict):
+    if not is_object(values):
         raise ObserverError("gh run API JSON must be an object")
     run_id = required_text(values, "id", "gh run API")
     workflow = required_text(values, "name", "gh run API")

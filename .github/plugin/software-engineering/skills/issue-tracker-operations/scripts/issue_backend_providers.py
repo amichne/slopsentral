@@ -15,6 +15,8 @@ from issue_backend_types import (
     IssueBackendError,
     IssueIdentity,
     ProviderObservation,
+    is_array,
+    is_object,
 )
 
 
@@ -129,7 +131,7 @@ def _optional_text(value: object) -> str | None:
 def _status_name(value: object) -> str | None:
     if isinstance(value, str):
         return value
-    if isinstance(value, dict):
+    if is_object(value):
         return _optional_text(value.get("name"))
     return None
 
@@ -171,10 +173,10 @@ def _github_issue(value: object) -> IssueIdentity:
 
 
 def _flatten_issue_pages(value: object) -> list[object]:
-    if isinstance(value, list):
+    if is_array(value):
         flattened: list[object] = []
         for item in value:
-            if isinstance(item, list):
+            if is_array(item):
                 flattened.extend(_flatten_issue_pages(item))
             else:
                 flattened.append(item)
@@ -210,7 +212,7 @@ class JiraProvider:
                 links = payload
             else:
                 links_value = payload.get("links")
-                if not isinstance(links_value, list):
+                if not is_array(links_value):
                     raise IssueBackendError(
                         "PROVIDER_OUTPUT_INVALID",
                         "The acli link result omitted the links array.",

@@ -26,7 +26,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, replace
 from enum import IntEnum
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping, NoReturn, Sequence, TypeGuard, override
 
 
 DESCRIPTION = "Develop and validate typed Pkl configuration"
@@ -49,15 +49,17 @@ class ExitCode(IntEnum):
 class UsageError(Exception):
     def __init__(self, message: str, command: tuple[str, ...] = ()) -> None:
         super().__init__(message)
-        self.command = command
+        self.command: tuple[str, ...] = command
 
 
 class AxiParser(argparse.ArgumentParser):
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        kwargs.setdefault("allow_abbrev", False)
-        super().__init__(*args, **kwargs)
+    def __init__(
+        self, prog: str | None = None, *, add_help: bool = True, allow_abbrev: bool = False
+    ) -> None:
+        super().__init__(prog=prog, add_help=add_help, allow_abbrev=allow_abbrev)
 
-    def error(self, message: str) -> None:
+    @override
+    def error(self, message: str) -> NoReturn:
         raise UsageError(message)
 
 
@@ -179,8 +181,17 @@ HELP: Mapping[tuple[str, ...], Mapping[str, Any]] = {
 }
 
 
-def encode_toon(value: Any) -> str:
-    if not isinstance(value, dict):
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    # Every value comes from JSON or from this file, so its keys are strings.
+    return isinstance(value, dict)
+
+
+def is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def encode_toon(value: object) -> str:
+    if not is_object(value):
         raise TypeError("TOON root must be an object")
     return "\n".join(_encode_object(value, 0))
 
@@ -189,47 +200,48 @@ def _encode_object(value: Mapping[str, Any], depth: int) -> list[str]:
     lines: list[str] = []
     prefix = "  " * depth
     for key, item in value.items():
-        encoded_key = _encode_key(str(key))
-        if isinstance(item, dict):
+        encoded_key = _encode_key(key)
+        if is_object(item):
             lines.append(f"{prefix}{encoded_key}:")
             lines.extend(_encode_object(item, depth + 1))
-        elif isinstance(item, list):
+        elif is_array(item):
             lines.extend(_encode_list(encoded_key, item, depth))
         else:
             lines.append(f"{prefix}{encoded_key}: {_encode_scalar(item)}")
     return lines
 
 
-def _encode_list(key: str, values: list[Any], depth: int) -> list[str]:
+def _encode_list(key: str, values: list[object], depth: int) -> list[str]:
     prefix = "  " * depth
     if not values:
         return [f"{prefix}{key}[0]:"]
     if all(_is_scalar(item) for item in values):
         joined = ",".join(_encode_scalar(item) for item in values)
         return [f"{prefix}{key}[{len(values)}]: {joined}"]
-    if _is_tabular(values):
-        fields = list(values[0].keys())
-        header = ",".join(_encode_key(str(field)) for field in fields)
-        lines = [f"{prefix}{key}[{len(values)}]{{{header}}}:"]
-        for row in values:
+    rows = _tabular_rows(values)
+    if rows:
+        fields = list(rows[0].keys())
+        header = ",".join(_encode_key(field) for field in fields)
+        lines = [f"{prefix}{key}[{len(rows)}]{{{header}}}:"]
+        for row in rows:
             lines.append(f"{prefix}  " + ",".join(_encode_scalar(row[field]) for field in fields))
         return lines
     lines = [f"{prefix}{key}[{len(values)}]:"]
     for item in values:
         if _is_scalar(item):
             lines.append(f"{prefix}  - {_encode_scalar(item)}")
-        elif isinstance(item, dict):
+        elif is_object(item):
             entries = list(item.items())
             if not entries:
                 lines.append(f"{prefix}  - {{}}")
                 continue
             first_key, first_value = entries[0]
             if _is_scalar(first_value):
-                lines.append(f"{prefix}  - {_encode_key(str(first_key))}: {_encode_scalar(first_value)}")
+                lines.append(f"{prefix}  - {_encode_key(first_key)}: {_encode_scalar(first_value)}")
                 lines.extend(_encode_object(dict(entries[1:]), depth + 2))
             else:
-                lines.append(f"{prefix}  - {_encode_key(str(first_key))}:")
-                if isinstance(first_value, dict):
+                lines.append(f"{prefix}  - {_encode_key(first_key)}:")
+                if is_object(first_value):
                     lines.extend(_encode_object(first_value, depth + 2))
                 lines.extend(_encode_object(dict(entries[1:]), depth + 2))
         else:
@@ -237,11 +249,15 @@ def _encode_list(key: str, values: list[Any], depth: int) -> list[str]:
     return lines
 
 
-def _is_tabular(values: list[Any]) -> bool:
-    if not values or not all(isinstance(item, dict) for item in values):
-        return False
-    fields = list(values[0].keys())
-    return bool(fields) and all(list(item.keys()) == fields and all(_is_scalar(v) for v in item.values()) for item in values)
+def _tabular_rows(values: list[object]) -> list[dict[str, object]]:
+    """Return every value as a row when all share one non-empty set of scalar fields."""
+    rows = [item for item in values if is_object(item)]
+    if not rows or len(rows) != len(values):
+        return []
+    fields = list(rows[0].keys())
+    if fields and all(list(row.keys()) == fields and all(_is_scalar(v) for v in row.values()) for row in rows):
+        return rows
+    return []
 
 
 def _is_scalar(value: Any) -> bool:
@@ -291,7 +307,7 @@ def _quote(value: str) -> str:
 
 
 def emit(payload: Mapping[str, Any]) -> None:
-    sys.stdout.write(encode_toon(dict(payload)))
+    _ = sys.stdout.write(encode_toon(dict(payload)))
 
 
 def default_runner(args: Sequence[str], cwd: Path, timeout_seconds: int) -> ProcessResult:
@@ -323,15 +339,15 @@ def default_runner(args: Sequence[str], cwd: Path, timeout_seconds: int) -> Proc
 
 def build_parser() -> AxiParser:
     parser = AxiParser(add_help=False)
-    parser.add_argument("--workspace", default=".")
-    parser.add_argument("--pkl-bin", default=os.environ.get("PKL_BIN", ""))
-    parser.add_argument("--timeout", type=int, default=60)
-    parser.add_argument("--policy", choices=("agent-safe", "project"), default="agent-safe")
-    parser.add_argument("--allow-env", action="append", default=[])
-    parser.add_argument("--property", action="append", default=[])
-    parser.add_argument("--allow-module", action="append", default=[])
-    parser.add_argument("--allow-resource", action="append", default=[])
-    parser.add_argument("--full", action="store_true")
+    _ = parser.add_argument("--workspace", default=".")
+    _ = parser.add_argument("--pkl-bin", default=os.environ.get("PKL_BIN", ""))
+    _ = parser.add_argument("--timeout", type=int, default=60)
+    _ = parser.add_argument("--policy", choices=("agent-safe", "project"), default="agent-safe")
+    _ = parser.add_argument("--allow-env", action="append", default=[])
+    _ = parser.add_argument("--property", action="append", default=[])
+    _ = parser.add_argument("--allow-module", action="append", default=[])
+    _ = parser.add_argument("--allow-resource", action="append", default=[])
+    _ = parser.add_argument("--full", action="store_true")
 
     nouns = parser.add_subparsers(dest="noun")
     doctor = nouns.add_parser("doctor", add_help=False)
@@ -341,35 +357,35 @@ def build_parser() -> AxiParser:
     format_actions = format_parser.add_subparsers(dest="action", required=True)
     for name in ("check", "apply"):
         action = format_actions.add_parser(name, add_help=False)
-        action.add_argument("paths", nargs="*")
-        action.add_argument("--all", action="store_true")
+        _ = action.add_argument("paths", nargs="*")
+        _ = action.add_argument("--all", action="store_true")
         add_local_full(action)
 
     module_parser = nouns.add_parser("module", add_help=False)
     module_actions = module_parser.add_subparsers(dest="action", required=True)
     validate = module_actions.add_parser("validate", add_help=False)
-    validate.add_argument("modules", nargs="+")
+    _ = validate.add_argument("modules", nargs="+")
     add_local_full(validate)
     inspect = module_actions.add_parser("inspect", add_help=False)
-    inspect.add_argument("module")
-    inspect.add_argument("--expression")
+    _ = inspect.add_argument("module")
+    _ = inspect.add_argument("--expression")
     add_local_full(inspect)
     render = module_actions.add_parser("render", add_help=False)
-    render.add_argument("modules", nargs="+")
-    render.add_argument("--format", required=True, choices=("json", "jsonnet", "pcf", "plist", "properties", "textproto", "xml", "yaml", "pkl-binary"))
-    render.add_argument("--out", required=True)
+    _ = render.add_argument("modules", nargs="+")
+    _ = render.add_argument("--format", required=True, choices=("json", "jsonnet", "pcf", "plist", "properties", "textproto", "xml", "yaml", "pkl-binary"))
+    _ = render.add_argument("--out", required=True)
     add_local_full(render)
 
     imports = nouns.add_parser("imports", add_help=False)
-    imports.add_argument("modules", nargs="+")
-    imports.add_argument("--fields", action="append", choices=("resolved",), default=[])
+    _ = imports.add_argument("modules", nargs="+")
+    _ = imports.add_argument("--fields", action="append", choices=("resolved",), default=[])
     add_local_full(imports)
 
     test_parser = nouns.add_parser("test", add_help=False)
     test_actions = test_parser.add_subparsers(dest="action", required=True)
     for name in ("run", "update"):
         action = test_actions.add_parser(name, add_help=False)
-        action.add_argument("modules", nargs="*")
+        _ = action.add_argument("modules", nargs="*")
         add_local_full(action)
 
     project_parser = nouns.add_parser("project", add_help=False)
@@ -377,26 +393,26 @@ def build_parser() -> AxiParser:
     project_status = project_actions.add_parser("status", add_help=False)
     add_local_full(project_status)
     resolve = project_actions.add_parser("resolve", add_help=False)
-    resolve.add_argument("projects", nargs="*")
+    _ = resolve.add_argument("projects", nargs="*")
     add_local_full(resolve)
 
     package_parser = nouns.add_parser("package", add_help=False)
     package_actions = package_parser.add_subparsers(dest="action", required=True)
     fetch = package_actions.add_parser("fetch", add_help=False)
-    fetch.add_argument("uris", nargs="+")
+    _ = fetch.add_argument("uris", nargs="+")
     add_local_full(fetch)
     verify = package_actions.add_parser("verify", add_help=False)
-    verify.add_argument("projects", nargs="*")
+    _ = verify.add_argument("projects", nargs="*")
     add_local_full(verify)
     build = package_actions.add_parser("build", add_help=False)
-    build.add_argument("projects", nargs="*")
-    build.add_argument("--out", required=True)
+    _ = build.add_argument("projects", nargs="*")
+    _ = build.add_argument("--out", required=True)
     add_local_full(build)
     return parser
 
 
 def add_local_full(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--full", action="store_true", default=argparse.SUPPRESS)
+    _ = parser.add_argument("--full", action="store_true", default=argparse.SUPPRESS)
 
 
 def command_path(argv: Sequence[str]) -> tuple[str, ...]:
@@ -516,7 +532,7 @@ def preview(text: str, full: bool) -> Mapping[str, Any]:
     }
 
 
-def operation_failure(command: str, result: ProcessResult, full: bool, **extra: Any) -> Mapping[str, Any]:
+def operation_failure(command: str, result: ProcessResult, full: bool, **extra: object) -> Mapping[str, Any]:
     details = result.stderr or result.stdout or "operation failed without diagnostics"
     return {"command": command, "status": "failed", "upstreamExit": result.exit_code, **extra, **preview(details, full)}
 
@@ -622,7 +638,7 @@ def run_tests(args: argparse.Namespace, context: Context, runner: Runner) -> tup
     if args.action == "run":
         with tempfile.TemporaryDirectory(prefix="pkl-agent-test-") as temp:
             sandbox = Path(temp) / "workspace"
-            shutil.copytree(context.workspace, sandbox, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+            _ = shutil.copytree(context.workspace, sandbox, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
             sandbox_context = replace(context, workspace=sandbox)
             return execute_tests(args, sandbox_context, runner, sandboxed=True)
     return execute_tests(args, context, runner, sandboxed=False)
@@ -653,7 +669,7 @@ def execute_tests(args: argparse.Namespace, context: Context, runner: Runner, *,
 
 def parse_junit(root: Path) -> Mapping[str, Any]:
     totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
-    for report in root.rglob("*.xml") if root.exists() else []:
+    for report in root.rglob("*.xml") if root.exists() else ():
         try:
             element = ET.parse(report).getroot()
         except ET.ParseError:
@@ -698,7 +714,7 @@ def run_package(args: argparse.Namespace, context: Context, runner: Runner) -> t
         return ExitCode.OK, {"command": "package fetch", "status": "ok", "packages": fetched}
     with tempfile.TemporaryDirectory(prefix="pkl-agent-package-") as temp:
         sandbox = Path(temp) / "workspace"
-        shutil.copytree(context.workspace, sandbox, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        _ = shutil.copytree(context.workspace, sandbox, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
         sandbox_context = replace(context, workspace=sandbox)
         sandbox_projects = remap_sandbox_projects(context.workspace, args.projects)
         package_resources, metadata_failure = discover_package_resources(sandbox_context, sandbox_projects, runner)
@@ -753,7 +769,7 @@ def discover_package_resources(
             package = json.loads(result.stdout).get("package")
         except (json.JSONDecodeError, AttributeError):
             return (), ProcessResult(1, "", f"project metadata is not valid JSON: {module}")
-        if not isinstance(package, dict):
+        if not is_object(package):
             return (), ProcessResult(1, "", f"project does not define package metadata: {module}")
         package_uri = package.get("uri")
         zip_url = package.get("packageZipUrl")

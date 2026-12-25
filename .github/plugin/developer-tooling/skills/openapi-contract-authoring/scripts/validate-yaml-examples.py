@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 try:
     import yaml
 except ImportError:
-    sys.stderr.write(
+    _ = sys.stderr.write(
         "FAIL PyYAML is required to parse OpenAPI YAML examples. "
         "Run this file with `uv run --locked --script`.\n"
     )
@@ -32,14 +32,14 @@ REFERENCE_DIR = Path(__file__).resolve().parent.parent / "references"
 def main() -> int:
     files = sorted(REFERENCE_DIR.glob("*.openapi.yaml"))
     if not files:
-        sys.stderr.write(f"FAIL no OpenAPI YAML examples found under {REFERENCE_DIR}\n")
+        _ = sys.stderr.write(f"FAIL no OpenAPI YAML examples found under {REFERENCE_DIR}\n")
         return 1
 
     failures: list[str] = []
     for path in files:
         try:
             with path.open("r", encoding="utf-8") as handle:
-                document = yaml.safe_load(handle)
+                document: object = yaml.safe_load(handle)
         except yaml.YAMLError as error:
             failures.append(f"{path}: YAML parse failed: {error}")
             continue
@@ -47,7 +47,7 @@ def main() -> int:
 
     if failures:
         for failure in failures:
-            sys.stderr.write(f"FAIL {failure}\n")
+            _ = sys.stderr.write(f"FAIL {failure}\n")
         return 1
 
     for path in files:
@@ -55,8 +55,16 @@ def main() -> int:
     return 0
 
 
-def scan_contract(value: Any, path: list[str | int], failures: list[str]) -> None:
-    if isinstance(value, dict):
+def is_mapping(value: object) -> TypeGuard[dict[object, object]]:
+    return isinstance(value, dict)
+
+
+def is_sequence(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def scan_contract(value: object, path: list[str | int], failures: list[str]) -> None:
+    if is_mapping(value):
         for key, child in value.items():
             key_text = str(key)
             child_path = [*path, key_text]
@@ -64,12 +72,12 @@ def scan_contract(value: Any, path: list[str | int], failures: list[str]) -> Non
                 failures.append(f"{format_path(child_path)}: nullable is forbidden")
             if key_text == "default" and child is None:
                 failures.append(f"{format_path(child_path)}: default null is forbidden")
-            if key_text == "type" and isinstance(child, list) and "null" in child:
+            if key_text == "type" and is_sequence(child) and "null" in child:
                 failures.append(f"{format_path(child_path)}: type unions cannot include null")
             scan_contract(child, child_path, failures)
         return
 
-    if isinstance(value, list):
+    if is_sequence(value):
         for index, child in enumerate(value):
             scan_contract(child, [*path, index], failures)
         return
