@@ -25,14 +25,20 @@ export const USER_HEADING = '## User instructions';
 export const CONTEXT_FILE = 'instructions/context.json';
 
 export class InstructionContextError extends Error {
+  /** @param {string} code */
   constructor(code) {
     super(`Instruction context unavailable: ${code}`);
     this.code = code;
   }
 }
 
+/** @param {string | URL} base */
 const rootOf = (base) => path.resolve(base instanceof URL ? fileURLToPath(base) : String(base));
 
+/**
+ * @param {string} root
+ * @param {string} relativePath
+ */
 function readBundled(root, relativePath) {
   const file = path.resolve(root, relativePath);
   let real;
@@ -54,6 +60,7 @@ function readBundled(root, relativePath) {
   return text;
 }
 
+/** @returns {string | null} */
 export function userInstructionsPath(env = process.env) {
   const explicit = env.SLOPSENTRAL_USER_INSTRUCTIONS;
   if (explicit) return path.isAbsolute(explicit) ? explicit : null;
@@ -62,6 +69,7 @@ export function userInstructionsPath(env = process.env) {
   return path.join(config, 'slopsentral', 'instructions.md');
 }
 
+/** @param {string} root */
 function wantsUserInstructions(root) {
   const file = path.join(root, CONTEXT_FILE);
   if (!fs.existsSync(file)) return false;
@@ -72,8 +80,11 @@ function wantsUserInstructions(root) {
   }
 }
 
-// Returns { text, warning } where warning is null or the message the Python injector
-// reports as its systemMessage.
+/**
+ * The warning is null or the message the Python injector reports as its systemMessage.
+ * @param {string | null} file
+ * @returns {{ text: string, warning: string | null }}
+ */
 export function readUserInstructions(file) {
   if (file === null || !fs.existsSync(file)) return { text: '', warning: null };
   let reason = null;
@@ -89,7 +100,12 @@ export function readUserInstructions(file) {
   return { text, warning: null };
 }
 
-// The context blocks, in order; joining them with a blank line gives the injector's text.
+/**
+ * The context blocks, in order; joining them with a blank line gives the injector's text.
+ * @param {string | URL} base
+ * @param {readonly string[]} paths
+ * @returns {{ blocks: string[], warning: string | null }}
+ */
 export function loadInstructionContext(base, paths, env = process.env) {
   const root = rootOf(base);
   const blocks = paths.map((p) => readBundled(root, p));
@@ -108,7 +124,11 @@ export function loadInstructionContext(base, paths, env = process.env) {
   return { blocks: [...blocks, block], warning: null };
 }
 
-// Amp entrypoint form: the blocks, with any warning reported on stderr.
+/**
+ * Amp entrypoint form: the blocks, with any warning reported on stderr.
+ * @param {string | URL} base
+ * @param {readonly string[]} paths
+ */
 export function loadInstructions(base, paths) {
   const { blocks, warning } = loadInstructionContext(base, paths);
   if (warning) console.error(warning);

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T21:17:26Z",
+  "generatedAt": "2026-12-25T21:21:01Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -90,7 +90,7 @@
         },
         {
           "name": "parallel-tracks",
-          "sha256": "sha256:0b966aff6f7cbcc6cc406fbd8f2f87202835925ad7fee1305bee395bff7f176d",
+          "sha256": "sha256:4cb32671af009167e3e7fb5ecce605696a0913db29a5b86f5bd271adde354d47",
           "sourcePath": "source/skills/parallel-tracks",
           "targetPath": "skills/parallel-tracks",
           "type": "SKILL"
@@ -111,14 +111,14 @@
         },
         {
           "name": "semantic-ratchet",
-          "sha256": "sha256:827fb6fcc2e06b6e4e26f64df852bfcf73f6e3341e2890addd9ddeb010c49e93",
+          "sha256": "sha256:d0fddcf66e81889e26da62189b6a9e6afffa984056d4fd1c553d2dd62ba8b471",
           "sourcePath": "source/skills/semantic-ratchet",
           "targetPath": "skills/semantic-ratchet",
           "type": "SKILL"
         },
         {
           "name": "structural-prevention",
-          "sha256": "sha256:de7758cc6689535eb9359f0e5862f5ee8f1a165a8a9a0faab3d02dc1e84edfdb",
+          "sha256": "sha256:31918ed0b83076600b83565d98eddf5ba4a911c91023b2560a210430b7de2f56",
           "sourcePath": "source/skills/structural-prevention",
           "targetPath": "skills/structural-prevention",
           "type": "SKILL"
@@ -244,14 +244,14 @@
         },
         {
           "name": "interactive-views",
-          "sha256": "sha256:95df69a57da16c6558e48b9ae98004a9c5937ea958e20d4976958c2c9ee3d3d4",
+          "sha256": "sha256:877622b1a780dd180facf075cb1f44194be2d5d19739d8f99e1872f34fc9affe",
           "sourcePath": "source/skills/interactive-views",
           "targetPath": "skills/interactive-views",
           "type": "SKILL"
         },
         {
           "name": "reviewable-artifacts",
-          "sha256": "sha256:8252a898b0250c4e1a5a827336be3b7309abd3912bffcdd73dba1e7bed2f8c67",
+          "sha256": "sha256:cc234ddbc783ce57b7d7b52722fdcc590babc1638f72f40fae212d10888f284f",
           "sourcePath": "source/skills/reviewable-artifacts",
           "targetPath": "skills/reviewable-artifacts",
           "type": "SKILL"
@@ -300,7 +300,7 @@
         },
         {
           "name": "cli-creator",
-          "sha256": "sha256:29d13d1e81accccf99611e436f78de48fd1ee04e248da749eecadf3276f01edf",
+          "sha256": "sha256:afd3f88359b7d6fe2f2cb2e8eecb4603142047d9a739bd951f169f2d351306b1",
           "sourcePath": "source/skills/cli-creator",
           "targetPath": "skills/cli-creator",
           "type": "SKILL"
@@ -314,7 +314,7 @@
         },
         {
           "name": "manage-json-schemas",
-          "sha256": "sha256:5a7f34cb4202a35fee50d012d8b86aab4e07cc9a53ae1dc42f12e9a4f9e293d5",
+          "sha256": "sha256:3be9d7e0b883ee964d3ab75acbf3acbc5b5104b78495f4b42315ccb7b3f8420e",
           "sourcePath": "source/skills/manage-json-schemas",
           "targetPath": "skills/manage-json-schemas",
           "type": "SKILL"
@@ -381,6 +381,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "367ac5539d5281bb455b9c6e5c4bfb8a5f5c092b",
+  "sourceSha": "3e9bfd64ec8fd835153b46eb0e2e9c345d8bce2b",
   "type": "HYDRATED_MARKETPLACE"
 }
