@@ -5,32 +5,74 @@ import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from '
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// `assignments` and `collect` test each field of these shapes, because both come from raw JSON.
+/**
+ * @typedef {object} Track
+ * @property {string} id
+ * @property {string} role
+ * @property {string} result
+ * @property {string} target
+ * @property {string} check
+ * @property {string[]} write
+ * @property {string[]} resources
+ * @property {string} [worktree]
+ */
+/**
+ * @typedef {{ base: string, decision: string, reserved: string[], reservedResources?: string[], tracks: Track[] }} Plan
+ */
+/**
+ * @typedef {{ id: string, changed: string[], evidence: string, target: string, base: string, status: string }} Report
+ */
+
+/**
+ * @param {unknown} ok
+ * @param {string} message
+ * @returns {asserts ok}
+ */
 function requireThat(ok, message) {
   if (!ok) throw new Error(message);
 }
 
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
 function text(value) {
   return typeof value === 'string' && value.trim().length > 0 && !/[\x00-\x1f\x7f]/.test(value);
 }
 
+/**
+ * @param {unknown} values
+ * @returns {values is string[]}
+ */
 function strings(values) {
   return Array.isArray(values) && values.every(text);
 }
 
+/**
+ * @param {readonly string[]} values
+ * @param {string} [empty]
+ */
 function list(values, empty = 'none') {
   return values.map(value => JSON.stringify(value)).join(', ') || empty;
 }
 
+/** @param {string} value */
 function escapeBreaks(value) {
   return value.replace(/[\u0085\u2028\u2029]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
+/** @param {string} file */
 function checkPath(file) {
   requireThat(text(file) && !/[\\:*?\[\]]/.test(file) &&
     file.split('/').every(part => part && part !== '.' && part !== '..' && part.toLowerCase() !== '.git'),
   'Use a literal relative path without globs or traversal: ' + file);
 }
 
+/**
+ * @param {string} root
+ * @param {string} file
+ */
 function covers(root, file) {
   return root === file || file.startsWith(root + '/');
 }
@@ -39,7 +81,13 @@ function covers(root, file) {
 const locationVariables = ['GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_DIR', 'GIT_INDEX_FILE',
   'GIT_NAMESPACE', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_WORK_TREE'];
 
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ * @param {(number | null)[]} [accept]
+ */
 function git(cwd, args, accept = [0]) {
+  /** @type {NodeJS.ProcessEnv} */
   const env = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_NO_REPLACE_OBJECTS: '1', LC_ALL: 'C' };
   for (const name of locationVariables) delete env[name];
   const { error, status, stdout, stderr } = spawnSync('git', ['-c', 'core.fsmonitor=false', ...args],
@@ -55,12 +103,18 @@ function git(cwd, args, accept = [0]) {
   }
 }
 
+/** @param {string} file */
 function onDisk(file) {
   return lstatSync(file, { throwIfNoEntry: false }) !== undefined;
 }
 
 // Return each path whose changes `git status` cannot show, also inside submodules.
+/**
+ * @param {string} directory
+ * @returns {string[]}
+ */
 function concealed(directory) {
+  /** @param {string[]} args */
   const lines = (...args) => git(directory, ['ls-files', ...args, '-z']).output.split('\0').filter(Boolean);
   // Lowercase means assume-unchanged. S means skip-worktree, which a sparse checkout sets on absent files.
   const flagged = lines('-v').filter(line => /^[a-z]/.test(line) ||
@@ -78,8 +132,14 @@ function concealed(directory) {
 
 // Return each path that differs from the base in a commit, the index or the worktree, or null when
 // HEAD does not descend from the base.
+/**
+ * @param {string} worktree
+ * @param {string} base
+ */
 function observe(worktree, base) {
+  /** @param {string[]} args */
   const read = (...args) => git(worktree, args).output;
+  /** @param {string[]} args */
   const paths = (...args) => read(...args).split('\0').filter(Boolean);
   requireThat(existsSync(worktree), 'Missing worktree ' + worktree);
   requireThat(realpathSync(read('rev-parse', '--show-toplevel').replace(/\n$/, '')) === realpathSync(worktree),
@@ -102,11 +162,23 @@ function observe(worktree, base) {
   return [...new Set([...committed, ...uncommitted])].sort();
 }
 
+/** @param {Plan} plan */
 function assignments({ base, decision, reserved, reservedResources = [], tracks }) {
   requireThat(text(base) && text(decision) && strings(reserved) &&
     Array.isArray(tracks) && tracks.length, 'Need base, decision, reserved and tracks');
   requireThat(strings(reservedResources), 'Use a list of labels for reservedResources');
-  const paths = new Map(), resources = new Set(reservedResources), byId = new Map(), worktrees = new Set();
+  /** @type {Map<string, string>} */
+  const paths = new Map();
+  /** @type {Set<string>} */
+  const resources = new Set(reservedResources);
+  /** @type {Map<string, Track>} */
+  const byId = new Map();
+  /** @type {Set<string>} */
+  const worktrees = new Set();
+  /**
+   * @param {string} file
+   * @param {string} id
+   */
   function grant(file, id) {
     checkPath(file);
     // Fold final sigma and other case variants for collisions only. Grants stay literal.
@@ -142,8 +214,16 @@ function assignments({ base, decision, reserved, reservedResources = [], tracks 
   return byId;
 }
 
+/**
+ * @param {ReadonlyMap<string, Track>} tracks
+ * @param {readonly Report[]} reports
+ * @param {string} planBase
+ */
 function collect(tracks, reports, planBase) {
-  const seen = new Map(), outside = [];
+  /** @type {Map<string, Report & { observed: string[] | null | undefined }>} */
+  const seen = new Map();
+  /** @type {string[]} */
+  const outside = [];
   for (const report of reports) {
     const { id, changed, evidence, target, base, status } = report;
     const track = tracks.get(id);
@@ -166,9 +246,14 @@ function collect(tracks, reports, planBase) {
   return seen;
 }
 
+/**
+ * @param {Plan} plan
+ * @param {readonly Report[]} [reports]
+ */
 export function wave(plan, reports = []) {
   const tracks = assignments(plan);
   const seen = collect(tracks, reports, plan.base);
+  /** @type {string[]} */
   const open = [];
   const lines = ['Base ' + plan.base, plan.decision, 'Parent reserves ' + list(plan.reserved, 'no additional paths')];
   if (plan.reservedResources?.length) lines.push('Parent resources — ' + list(plan.reservedResources));
@@ -202,16 +287,17 @@ export function wave(plan, reports = []) {
   return { open: open.length > 0, text: escapeBreaks(lines.join('\n')) };
 }
 
-if (existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const [, , file, ...reports] = process.argv;
     requireThat(file, 'Usage: node wave.mjs PLAN.json [REPORT.json ...]');
+    /** @param {string} path */
     const read = path => JSON.parse(readFileSync(path, 'utf8'));
-    const result = wave(read(file), reports.map(read));
+    const result = wave(read(file), reports.map(report => read(report)));
     console.log(result.text);
     if (reports.length && result.open) process.exitCode = 1;
   } catch (error) {
-    console.error(escapeBreaks(error.message));
+    console.error(escapeBreaks(error instanceof Error ? error.message : String(error)));
     process.exitCode = 2;
   }
 }
