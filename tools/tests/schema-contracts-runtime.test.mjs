@@ -40,6 +40,7 @@ test("installed schema policy preserves fixed records and rejects missing tags i
       additionalProperties: false,
       examples: [{ name: "orders" }],
     };
+    /** @param {string} command */
     const check = (command) => spawnSync(process.execPath, [
       path.join(installed, "scripts/schema-contracts.js"),
       command, "--schema", schemaPath,
@@ -48,9 +49,11 @@ test("installed schema policy preserves fixed records and rejects missing tags i
     assert.equal(check("profile").status, 0, "A fixed record must pass the schema profile");
     assert.equal(check("policy").status, 0, "A fixed record must pass the schema policy");
 
-    schema.properties.type = { type: "string", enum: ["RECORD"], examples: ["RECORD"] };
-    schema.examples = [{ type: "RECORD", name: "orders" }];
-    writeFileSync(schemaPath, JSON.stringify(schema));
+    writeFileSync(schemaPath, JSON.stringify({
+      ...schema,
+      properties: { ...schema.properties, type: { type: "string", enum: ["RECORD"], examples: ["RECORD"] } },
+      examples: [{ type: "RECORD", name: "orders" }],
+    }));
     for (const command of ["profile", "policy"]) {
       const rejected = check(command);
       assert.notEqual(rejected.status, 0, "A supplied discriminator must be required");

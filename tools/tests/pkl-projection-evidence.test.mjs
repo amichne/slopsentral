@@ -5,7 +5,8 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { project } from '../project-marketplaces.mjs';
 import { evidence } from '../projection/source-graph.mjs';
-import { fake, native, pkl, root, sourceFixture, tree } from './fixtures/projection-source.mjs';
+import { fake, native, pkl, rejectedWith, root, sourceFixture, tree } from './fixtures/projection-source.mjs';
+import { required } from './fixtures/required.mjs';
 import { validPaths, invalidPaths, wrappedPaths, nonlocalReferences, effectControlReferences } from './fixtures/current-source-paths.mjs';
 
 for (const harness of ['codex', 'github-copilot']) {
@@ -27,6 +28,10 @@ for (const harness of ['codex', 'github-copilot']) {
   });
 }
 
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {string[]} references
+ */
 function externalEvidenceFixture(t, references) {
   const fixture = sourceFixture(t);
   for (const relative of references) {
@@ -62,6 +67,7 @@ process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); proc
   fs.writeFileSync(path.join(repo, 'docs/\nREADME.md'), 'existing newline filename\n');
   const casesPath = path.join(repo, 'source/evals/routing/pkl-engineering-workflows.json');
   const payload = JSON.parse(fs.readFileSync(casesPath, 'utf8'));
+  /** @param {string} ref */
   const cite = ref => {
     payload.cases[0].source.evidenceRefs = [ref];
     fs.writeFileSync(casesPath, JSON.stringify(payload));
@@ -78,20 +84,20 @@ process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); proc
   const classes = ['./README.md', '/README.md', 'C:README.md', 'C:\\README.md', '//server/share/README.md',
     'docs\\README.md', 'docs//README.md', 'docs/../README.md', 'docs/README.md/'];
   for (const ref of classes) assert.ok(invalidPaths.includes(ref), ref);
-  for (const ref of [...classes, wrappedPaths[0], effectControlReferences[0], 'docs/\nREADME.md']) {
+  for (const ref of [...classes, ...wrappedPaths.slice(0, 1), ...effectControlReferences.slice(0, 1), 'docs/\nREADME.md']) {
     cite(ref);
     const out = path.join(dir, 'output');
     assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: executable }),
-      e => { assert.equal(e.outcome?.code, 'SOURCE_REJECTED', `${JSON.stringify(ref)}: ${e}`); return true; });
+      rejectedWith('SOURCE_REJECTED'), JSON.stringify(ref));
     assert.equal(fs.existsSync(out), false);
     assert.equal(fs.existsSync(marker), false, `${JSON.stringify(ref)} must not reach the evaluator`);
   }
 });
 
-for (const [location, evidencePaths] of [
+for (const [location, evidencePaths] of /** @type {[string, string[]][]} */ ([
   ['nested', ['docs/projection-evidence.txt', 'tools/projection-evidence.txt', '.github/projection-evidence.txt']],
   ['root', validPaths],
-]) {
+])) {
 for (const harness of ['codex', 'github-copilot']) {
   test(`${harness}: ${location} current evidence validates frozen source without entering payloads`, native, t => {
     const { dir, repo, references } = externalEvidenceFixture(t, evidencePaths);
@@ -107,17 +113,17 @@ for (const harness of ['codex', 'github-copilot']) {
 
 test(`missing ${location} current evidence rejects before evaluation or publication`, t => {
   const { dir, repo, references } = externalEvidenceFixture(t, evidencePaths);
-  fs.unlinkSync(path.join(repo, references[0]));
+  fs.unlinkSync(path.join(repo, required(references[0], 'evidence path')));
   const out = path.join(dir, 'output');
   assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: '/absent/evaluator' }),
-    e => e.outcome?.code === 'SOURCE_REJECTED');
+    rejectedWith('SOURCE_REJECTED'));
   assert.equal(fs.existsSync(out), false);
 });
 
 for (const mutation of ['bytes', 'mode', 'removal']) {
   test(`${location} current evidence ${mutation} mutation rejects the frozen result`, native, t => {
     const { dir, repo, references } = externalEvidenceFixture(t, evidencePaths);
-    const target = path.join(repo, references[0]);
+    const target = path.join(repo, required(references[0], 'evidence path'));
     const change = mutation === 'bytes' ? `fs.appendFileSync(target, 'changed');`
       : mutation === 'mode' ? `fs.chmodSync(target, 0o600);`
         : `if(fs.existsSync(target)) fs.unlinkSync(target);`;
@@ -131,7 +137,7 @@ process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); proc
 `);
     const out = path.join(dir, 'output');
     assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: executable }),
-      e => { assert.equal(e.outcome?.code, 'INPUT_CHANGED', JSON.stringify(e.outcome)); return true; });
+      rejectedWith('INPUT_CHANGED'));
     assert.equal(fs.existsSync(out), false);
   });
 }
@@ -140,7 +146,7 @@ process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); proc
 test('symbolic source fails closed before publication', t => {
   const { dir, repo } = sourceFixture(t);
   fs.symlinkSync('/etc/passwd', path.join(repo, 'source', 'escape'));
-  assert.throws(() => project({ source: repo, harness: 'codex', out: path.join(dir, 'output') }), e => e.outcome?.code === 'UNSAFE_PATH');
+  assert.throws(() => project({ source: repo, harness: 'codex', out: path.join(dir, 'output') }), rejectedWith('UNSAFE_PATH'));
   assert.equal(fs.existsSync(path.join(dir, 'output')), false);
 });
 
@@ -154,6 +160,6 @@ const r=cp.spawnSync(${JSON.stringify(pkl)},process.argv.slice(2),{encoding:'utf
 process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); process.exitCode=r.status ?? 9;
 `);
   assert.throws(() => project({ source: repo, harness: 'codex', out: path.join(dir, 'output'), pkl: executable }),
-    e => { assert.equal(e.outcome?.code, 'INPUT_CHANGED', JSON.stringify(e.outcome)); return true; });
+    rejectedWith('INPUT_CHANGED'));
   assert.equal(fs.existsSync(path.join(dir, 'output')), false);
 });

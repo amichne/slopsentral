@@ -6,12 +6,19 @@ import { execFileSync } from "node:child_process";
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
+/** @import { Marketplace, PluginManifest, PrimitiveField } from "../source-types.mts" */
+
+/** @param {string} relativePath */
 function readJson(relativePath) {
   const file = path.join(repoRoot, relativePath);
   assert.ok(fs.existsSync(file), `${relativePath} must exist`);
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
+/**
+ * @param {PluginManifest} manifest
+ * @param {PrimitiveField} field
+ */
 function names(manifest, field) {
   return (manifest[field] ?? []).map((entry) => entry.name);
 }
@@ -38,6 +45,7 @@ test("software engineering keeps explicit CI observation without automatic CI ho
 });
 
 test("default delivery composition does not activate automatic CI hooks", () => {
+  /** @type {Marketplace} */
   const marketplace = readJson("source/adaptable.marketplace.json");
   const profile = readJson("source/profiles/kotlin-repo-default.json");
   const benchmark = readJson("source/evals/promptfoo/execution/software-engineering.json");

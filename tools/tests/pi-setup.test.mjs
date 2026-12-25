@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { required } from './fixtures/required.mjs';
 import { pathToFileURL } from 'node:url';
 import { install, qualify, rollback, shellQuote } from '../setup-pi.mts';
 import { DefaultResourceLoader, SettingsManager } from '@earendil-works/pi-coding-agent';
@@ -23,8 +24,11 @@ test('bootstrap --help is offline and describes native setup and recovery', () =
   assert.match(result.stdout, /--project/);
 });
 
+/** @param {string | Buffer} value */
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
+/** @param {unknown} value */
 const json = value => Buffer.from(JSON.stringify(value));
+/** @param {import("node:test").TestContext} t */
 function workspace(t) {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "Pi setup 'literal; $fixture ")));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -39,7 +43,7 @@ test('native helper starts through a symlinked temporary directory', t => {
   const real = path.join(directory, 'real'), alias = path.join(directory, 'temporary alias');
   fs.mkdirSync(real); fs.symlinkSync(real, alias, 'dir');
   fs.copyFileSync(path.join(root, 'tools/setup-pi.mts'), path.join(real, 'setup-pi.mts'));
-  for (const [folder, flags] of [[real, []], [alias, []], [alias, ['--preserve-symlinks-main']]]) {
+  for (const [folder, flags] of /** @type {[string, string[]][]} */ ([[real, []], [alias, []], [alias, ['--preserve-symlinks-main']]])) {
     const result = spawnSync(process.execPath, [...flags, path.join(folder, 'setup-pi.mts'), '--help'], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /Slopsentral native Pi setup/, folder);
@@ -48,14 +52,19 @@ test('native helper starts through a symlinked temporary directory', t => {
 
 test('library imports from stdin and eval do not invoke setup', () => {
   const input = 'await import(' + JSON.stringify(pathToFileURL(path.join(root, 'tools/setup-pi.mts')).href) + '); console.log("library import completed");';
-  for (const [args, options] of [[['--input-type=module', '-'], { input }], [['--input-type=module', '--eval', input], {}]]) {
+  for (const [args, options] of /** @type {[string[], { input?: string }][]} */ ([[['--input-type=module', '-'], { input }], [['--input-type=module', '--eval', input], {}]])) {
     const result = spawnSync(process.execPath, args, { ...options, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, 'library import completed\n');
   }
 });
 
+/**
+ * @param {string} file
+ * @param {unknown} value
+ */
 function write(file, value) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, json(value)); }
+/** @param {string} directory */
 function bundle(directory, version = '0.1.123', instruction = '') {
   const pkg = path.join(directory, 'input-' + version + '-' + crypto.randomUUID());
   fs.mkdirSync(path.join(pkg, 'owner/skills/example'), { recursive: true });
@@ -72,6 +81,7 @@ function bundle(directory, version = '0.1.123', instruction = '') {
   assert.equal(packed.status, 0, packed.stderr + packed.stdout);
   return fs.readFileSync(JSON.parse(packed.stdout).archive);
 }
+/** @param {Buffer} archive */
 function producer(archive, version = '0.1.123', schema = 1) {
   const revision = 'a'.repeat(40), tree = 'c'.repeat(40), tag = 'slopsentral-v' + version;
   const candidate = { schema_version: schema, repository: 'amichne/slopsentral', source_revision: revision, source_tree: tree, run_id: 101, run_number: schema === 1 ? Number(version.split('.').at(-1)) : 123, run_attempt: 1, event: 'push', version, archive: 'slopsentral-pi-' + version + '.tgz', sha256: hash(archive), size: archive.length };
@@ -80,14 +90,19 @@ function producer(archive, version = '0.1.123', schema = 1) {
   const bytes = new Map([['candidate.json', json(candidate)], ['promotion.json', json(promotion)], ['setup.json', json(setup)], [candidate.archive, archive]]);
   const release = { tag_name: tag, draft: false, prerelease: false, assets: [...bytes].map(([name, value]) => ({ name, size: value.length, digest: 'sha256:' + hash(value), browser_download_url: 'https://github.com/amichne/slopsentral/releases/download/' + tag + '/' + name })) };
   const run = { id: 101, repository: { full_name: candidate.repository }, path: '.github/workflows/validate-source.yml', head_sha: revision, head_branch: 'main', event: 'push', status: 'completed', conclusion: 'success', run_attempt: 1, run_number: candidate.run_number };
+  /** @type {[string, string[]][]} */
   const steps = [
     ['Validate marketplace source', ['Compile Kotlin concepts and forbidden calls', 'Validate Pkl facade against native Pkl', 'Project all three harnesses and execute installed adapter contracts']],
     ['Retain tested Pi candidate', ['Examine every Pi contract through the native host', 'Install the candidate archive through the native Pi CLI', 'Test native setup and recovery', 'Retain the tested setup installer']],
   ];
   const jobs = { jobs: steps.map(([name, names]) => ({ name, conclusion: 'success', steps: names.map(name => ({ name, conclusion: 'success' })) })) };
   const source = { encoding: 'base64', content: json({ name: 'slopsentral', version }).toString('base64') };
-  const routes = new Map([['/contents/package.json?ref=' + revision, source], ['/releases/latest', release], ['/releases/tags/' + tag, release], ['/actions/runs/101', { ...run, run_attempt: 2, conclusion: 'failure' }], ['/actions/runs/101/attempts/1', run], ['/actions/runs/101/attempts/1/jobs?per_page=100', jobs], ['/git/commits/' + revision, { tree: { sha: tree } }], ['/git/ref/tags/' + tag, { object: { type: 'commit', sha: revision } }]]);
-  return { source, run, jobs, bytes, release, client: { json: async route => { assert.ok(routes.has(route), route); return structuredClone(routes.get(route)); }, bytes: async url => { const result = bytes.get(url.split('/').at(-1)); assert.ok(result); return result; } } };
+  /** @type {Map<string, unknown>} */
+  const routes = new Map();
+  for (const [route, answer] of /** @type {[string, unknown][]} */ ([['/contents/package.json?ref=' + revision, source], ['/releases/latest', release], ['/releases/tags/' + tag, release], ['/actions/runs/101', { ...run, run_attempt: 2, conclusion: 'failure' }], ['/actions/runs/101/attempts/1', run], ['/actions/runs/101/attempts/1/jobs?per_page=100', jobs], ['/git/commits/' + revision, { tree: { sha: tree } }], ['/git/ref/tags/' + tag, { object: { type: 'commit', sha: revision } }]])) routes.set(route, answer);
+  /** @type {import('../setup-pi.mts').Client} */
+  const client = { json: async route => { assert.ok(routes.has(route), route); return structuredClone(routes.get(route)); }, bytes: async url => required(bytes.get(url.split('/').at(-1) ?? ''), url) };
+  return { source, run, jobs, bytes, release, client };
 }
 
 test('shared release versions qualify independently of run numbers and remain recoverable', async t => {
@@ -112,7 +127,7 @@ test('clean and repeat setup preserve unrelated configuration and native discove
   const admitted = await qualify(fixture.client);
   const first = await install(admitted, options);
   assert.equal(first.status, 'INSTALLED');
-  const settings = JSON.parse(fs.readFileSync(path.join(options.agentDir, 'settings.json')));
+  const settings = JSON.parse(fs.readFileSync(path.join(options.agentDir, 'settings.json'), 'utf8'));
   assert.equal(settings.model, unrelated.model); assert.deepEqual(settings.custom, unrelated.custom); assert.equal(settings.packages.length, 1);
   const transaction = fs.readFileSync(path.join(first.state, 'transaction.json'));
   assert.equal((await install(await qualify(fixture.client), options)).status, 'CURRENT');
@@ -125,7 +140,7 @@ test('clean and repeat setup preserve unrelated configuration and native discove
   assert.equal(loader.getExtensions().extensions.some(extension => extension.path.includes('slopsentral-setup')), false);
   assert.equal(fs.readFileSync(path.join(options.agentDir, 'auth.json'), 'utf8'), 'authentication sentinel');
   rollback(options);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.agentDir, 'settings.json'))), unrelated);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.agentDir, 'settings.json'), 'utf8')), unrelated);
 });
 
 test('upgrade removes legacy filtered, project-shadowing and local-path registrations, preserving old records', async t => {
@@ -138,16 +153,16 @@ test('upgrade removes legacy filtered, project-shadowing and local-path registra
   write(path.join(options.agentDir, 'settings.json'), personal); write(path.join(options.cwd, '.pi/settings.json'), project);
   const journal = path.join(options.agentDir, 'sessions/old-session.jsonl'); fs.mkdirSync(path.dirname(journal)); fs.writeFileSync(journal, 'old slopsentral-profile and journal sentinel');
   const first = await install(await qualify(producer(bundle(options.directory)).client), options);
-  const current = JSON.parse(fs.readFileSync(path.join(options.agentDir, 'settings.json')));
+  const current = JSON.parse(fs.readFileSync(path.join(options.agentDir, 'settings.json'), 'utf8'));
   assert.equal(current.packages.length, 1); assert.equal(typeof current.packages[0], 'string'); assert.deepEqual(current.extensions, []); assert.deepEqual(current.custom, personal.custom);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.cwd, '.pi/settings.json'))), { packages: [], model: 'project-model' });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.cwd, '.pi/settings.json'), 'utf8')), { packages: [], model: 'project-model' });
   const loader = new DefaultResourceLoader({ cwd: options.cwd, agentDir: options.agentDir, settingsManager: SettingsManager.create(options.cwd, options.agentDir) }); await loader.reload();
   assert.deepEqual(loader.getSkills().skills.map(skill => skill.name), ['example']); assert.deepEqual(loader.getExtensions().errors, []);
   assert.equal(loader.getExtensions().extensions.some(e => e.path.startsWith(old)), false);
   assert.equal(fs.readFileSync(journal, 'utf8'), 'old slopsentral-profile and journal sentinel');
   rollback(options);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.agentDir, 'settings.json'))), personal);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.cwd, '.pi/settings.json'))), project);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.agentDir, 'settings.json'), 'utf8')), personal);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.cwd, '.pi/settings.json'), 'utf8')), project);
 });
 
 test('project instructions preserve existing text, occur once, and respect native project trust', async t => {
@@ -171,7 +186,7 @@ for (const fault of ['checksum', 'failed-run', 'skipped-step', 'wrong-source']) 
   const options = workspace(t), fixture = producer(bundle(options.directory));
   if (fault === 'checksum') fixture.bytes.set('slopsentral-pi-0.1.123.tgz', Buffer.from('wrong bytes'));
   if (fault === 'failed-run') fixture.run.conclusion = 'failure';
-  if (fault === 'skipped-step') fixture.jobs.jobs[1].steps[2].conclusion = 'skipped';
+  if (fault === 'skipped-step') required(fixture.jobs.jobs[1]?.steps[2], 'third candidate step').conclusion = 'skipped';
   if (fault === 'wrong-source') fixture.run.head_sha = 'b'.repeat(40);
   await assert.rejects(qualify(fixture.client));
   assert.equal(fs.existsSync(path.join(options.agentDir, 'settings.json')), false);
@@ -181,11 +196,11 @@ test('later edits block rollback and concurrent edits block installation', async
   const options = workspace(t), admitted = await qualify(producer(bundle(options.directory)).client);
   const config = path.join(options.agentDir, 'settings.json');
   await assert.rejects(install(admitted, { ...options, beforeCommit: () => write(config, { model: 'concurrent change' }) }), /CONFIG_CHANGED/);
-  assert.deepEqual(JSON.parse(fs.readFileSync(config)), { model: 'concurrent change' });
+  assert.deepEqual(JSON.parse(fs.readFileSync(config, 'utf8')), { model: 'concurrent change' });
   const result = await install(admitted, options);
   write(config, { model: 'later edit' });
   assert.throws(() => rollback(options), /CONFIG_CHANGED/);
-  assert.deepEqual(JSON.parse(fs.readFileSync(config)), { model: 'later edit' });
+  assert.deepEqual(JSON.parse(fs.readFileSync(config, 'utf8')), { model: 'later edit' });
 });
 
 test('partial write failure restores all prior configuration and keeps recovery evidence', async t => {
@@ -193,7 +208,7 @@ test('partial write failure restores all prior configuration and keeps recovery 
   const config = path.join(options.cwd, '.pi/settings.json'); write(config, { model: 'preserve' });
   const before = fs.readFileSync(config); let writes = 0;
   await assert.rejects(install(await qualify(producer(bundle(options.directory, '0.1.123', 'Fixture instruction.\n')).client), { ...options,
-    write: (file, bytes, mode) => { if (++writes === 2) throw Error('fixture write failure'); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, bytes, { mode }); },
+    write: (file, bytes, mode) => { if (++writes === 2) throw Error('fixture write failure'); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, required(bytes, 'file content'), { mode }); },
   }), /fixture write failure/);
   assert.deepEqual(fs.readFileSync(config), before);
   assert.equal(fs.existsSync(path.join(options.cwd, 'AGENTS.md')), false);
@@ -277,9 +292,11 @@ test('an interrupted transaction requires recovery and an attributable dead lock
   const options = { ...workspace(t), project: true };
   const result = await install(await qualify(producer(bundle(options.directory, '0.1.123', 'Scoped instructions.')).client), options);
   const record = path.join(options.directory, '.pi/slopsentral-recovery', hash(result.state), 'transaction.json');
-  const transaction = JSON.parse(fs.readFileSync(record)); transaction.status = 'pending';
+  const transaction = JSON.parse(fs.readFileSync(record, 'utf8')); transaction.status = 'pending';
   // A process died after changing settings but before writing instructions.
-  const instruction = transaction.files.find(item => item.path === path.join(options.cwd, 'AGENTS.md'));
+  /** @type {{ path: string, before: string | null }[]} */
+  const files = transaction.files;
+  const instruction = required(files.find(item => item.path === path.join(options.cwd, 'AGENTS.md')), 'instruction record');
   if (instruction.before === null) fs.unlinkSync(instruction.path); else fs.writeFileSync(instruction.path, Buffer.from(instruction.before, 'base64'));
   fs.writeFileSync(record, json(transaction), { mode: 0o600 });
   const lock = path.join(result.state, 'setup.lock'); fs.mkdirSync(lock); write(path.join(lock, 'owner.json'), { pid: 2147483647 });
@@ -287,7 +304,7 @@ test('an interrupted transaction requires recovery and an attributable dead lock
   rollback(options);
   assert.equal(fs.existsSync(path.join(options.cwd, '.pi/settings.json')), false);
   assert.equal(fs.existsSync(path.join(options.cwd, 'AGENTS.md')), false);
-  assert.equal(JSON.parse(fs.readFileSync(record)).status, 'restored');
+  assert.equal(JSON.parse(fs.readFileSync(record, 'utf8')).status, 'restored');
 });
 
 test('personal setup migrates successive projects while retaining private history', async t => {
@@ -297,12 +314,12 @@ test('personal setup migrates successive projects while retaining private histor
   const next = { ...options, cwd: path.join(options.directory, 'another project') }; fs.mkdirSync(next.cwd);
   const configB = path.join(next.cwd, '.pi/settings.json'); write(configB, { packages: ['npm:slopsentral-pi@0.1.123'] });
   assert.equal((await install(admitted, next)).status, 'INSTALLED');
-  assert.deepEqual(JSON.parse(fs.readFileSync(configA)).packages, []);
-  assert.deepEqual(JSON.parse(fs.readFileSync(configB)).packages, []);
+  assert.deepEqual(JSON.parse(fs.readFileSync(configA, 'utf8')).packages, []);
+  assert.deepEqual(JSON.parse(fs.readFileSync(configB, 'utf8')).packages, []);
   const privateRoot = path.join(options.directory, '.pi/slopsentral-recovery', hash(first.state));
   assert.equal(fs.readdirSync(path.join(privateRoot, 'history')).length, 1);
-  rollback(next); assert.deepEqual(JSON.parse(fs.readFileSync(configB)).packages, ['npm:slopsentral-pi@0.1.123']);
-  assert.deepEqual(JSON.parse(fs.readFileSync(configA)).packages, []);
+  rollback(next); assert.deepEqual(JSON.parse(fs.readFileSync(configB, 'utf8')).packages, ['npm:slopsentral-pi@0.1.123']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(configA, 'utf8')).packages, []);
 });
 
 test('permission-only concurrent and later edits are preserved', async t => {
@@ -355,8 +372,8 @@ test('setup rejects an out-of-package child directory even with matching invento
 
 test('the projected five-plugin archive installs, loads, and rolls back through native setup', { skip: !process.env.SLOPSENTRAL_PI_ARCHIVE }, async t => {
   const options = workspace(t);
-  const archive = fs.readFileSync(process.env.SLOPSENTRAL_PI_ARCHIVE);
-  const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version;
+  const archive = fs.readFileSync(required(process.env.SLOPSENTRAL_PI_ARCHIVE, 'SLOPSENTRAL_PI_ARCHIVE'));
+  const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
   const fixture = producer(archive, version, 2);
   const admitted = await qualify(fixture.client, version);
   const installed = await install(admitted, options);
@@ -385,9 +402,9 @@ test('removal deletes only Slopsentral registrations and owned instructions', as
   fs.writeFileSync(path.join(scope.agentDir, 'AGENTS.md'), 'Keep this.\n<!-- slopsentral:begin -->\nRemove this.\n<!-- slopsentral:end -->\n');
   write(path.join(scope.cwd, '.pi/settings.json'), { packages: ['npm:slopsentral-pi', 'npm:project-keep'] });
   setup.remove(scope, '4.0.6');
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(scope.agentDir, 'settings.json'))), { theme: 'dark', packages: ['npm:unrelated'] });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(scope.agentDir, 'settings.json'), 'utf8')), { theme: 'dark', packages: ['npm:unrelated'] });
   assert.equal(fs.readFileSync(path.join(scope.agentDir, 'AGENTS.md'), 'utf8'), 'Keep this.\n\n');
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(scope.cwd, '.pi/settings.json'))).packages, ['npm:slopsentral-pi', 'npm:project-keep']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(scope.cwd, '.pi/settings.json'), 'utf8')).packages, ['npm:slopsentral-pi', 'npm:project-keep']);
   setup.remove(scope, '4.0.6');
   assert.ok(fs.existsSync(packageDir), 'removal preserves payloads and recovery evidence');
 });

@@ -4,7 +4,14 @@ import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
 
+/**
+ * @typedef {{ name: string, description: string, inputSchema: object,
+ *   execute(input: { command: string }): Promise<string> }} Tool
+ */
+
+/** @param {{ registerTool(tool: Tool): void }} amp */
 export default async function initialize(amp) {
+  /** @type {{ node: string, workspace: string, commands: string[] }} */
   const { node, workspace, commands } = JSON.parse(
     await readFile(new URL('./fixture.json', import.meta.url), 'utf8'),
   );

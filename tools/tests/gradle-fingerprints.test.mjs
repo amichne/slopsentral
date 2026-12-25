@@ -6,25 +6,32 @@ import { join } from "node:path";
 import test from "node:test";
 import { cases } from "../../source/evals/promptfoo/cases.mts";
 
+const gradle = process.env.GRADLE_BIN;
+/** @type {Record<string, "stale" | "waste" | "both">} */
 const questions = {
   digest: "stale", manifest: "stale", raw: "stale", protocol: "waste",
   origin: "both", files: "both", abi: "stale", stamp: "both",
 };
 
 test("Gradle task outcomes and fresh output bytes reproduce the decision oracle", {
-  skip: process.env.GRADLE_BIN ? false : "Set GRADLE_BIN to the pinned Gradle 9.8.2 executable",
+  skip: gradle ? false : "Set GRADLE_BIN to the pinned Gradle 9.8.2 executable",
 }, (t) => {
-  const version = execFileSync(process.env.GRADLE_BIN, ["--version"], { encoding: "utf8" });
+  assert.ok(gradle);
+  const version = execFileSync(gradle, ["--version"], { encoding: "utf8" });
   assert.match(version, /^Gradle 9\.8\.2$/mu);
   const root = mkdtempSync(join(tmpdir(), "slopsentral-fingerprints-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const fixture = new URL("../promptfoo/fixtures/classpath-probe.gradle", import.meta.url);
+  /**
+   * @param {string} phase
+   * @param {string[]} flags
+   */
   const run = (phase, flags) => {
     const project = join(root, phase);
     mkdirSync(project);
     writeFileSync(join(project, "settings.gradle"), "rootProject.name = 'probe'\n");
     copyFileSync(fixture, join(project, "build.gradle"));
-    const log = execFileSync(process.env.GRADLE_BIN, [
+    const log = execFileSync(gradle, [
       "--offline", "--no-daemon", "--console=plain", "--gradle-user-home", join(root, "home"),
       "--project-dir", project, ...flags, "probes",
     ], { encoding: "utf8", timeout: 120_000 });
@@ -33,6 +40,10 @@ test("Gradle task outcomes and fresh output bytes reproduce the decision oracle"
   const seeded = run("seed", ["--build-cache"]);
   const consumer = run("consumer", ["--build-cache", "-Pedited"]);
   const fresh = run("fresh", ["--no-build-cache", "-Pedited"]);
+  /**
+   * @param {string} phase
+   * @param {string} row
+   */
   const bytes = (phase, row) => readFileSync(join(root, phase, "build", "results", row));
   const items = cases.filter((item) => item.id.startsWith("gradle-fingerprint-"));
   assert.deepEqual(items.map((item) => item.id.slice("gradle-fingerprint-".length)).sort(), Object.keys(questions).sort());

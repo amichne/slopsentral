@@ -3,27 +3,38 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import ajvFormats from "ajv-formats";
+
+/** @import { ErrorObject, ValidateFunction } from "ajv" */
+/** @import { ProfileTransaction, WorkflowProfile } from "./profile-types.mts" */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+/** @param {string} name */
 function loadSchema(name) {
   return JSON.parse(
     fs.readFileSync(path.join(repoRoot, "source/schemas/profiles", `${name}.schema.json`), "utf8"),
   );
 }
 
-const ajv = addFormats(new Ajv2020({
+const ajv = ajvFormats.default(new Ajv2020({
   allErrors: true,
   discriminator: true,
   strict: true,
   strictTypes: false,
 }));
-const workflowProfileValidator = ajv.compile(loadSchema("workflow-profile"));
-const profileTransactionValidator = ajv.compile(loadSchema("profile-transaction"));
+const workflowProfileValidator =
+  /** @type {ValidateFunction<WorkflowProfile>} */ (ajv.compile(loadSchema("workflow-profile")));
+const profileTransactionValidator =
+  /** @type {ValidateFunction<ProfileTransaction>} */ (ajv.compile(loadSchema("profile-transaction")));
 
 export class ProfileContractError extends Error {
+  /**
+   * @param {string} contract
+   * @param {string} source
+   * @param {ErrorObject[]} errors
+   */
   constructor(contract, source, errors) {
     super(`${source} violates ${contract}: ${ajv.errorsText(errors, { separator: "; " })}`);
     this.contract = contract;
@@ -32,17 +43,27 @@ export class ProfileContractError extends Error {
   }
 }
 
+/**
+ * @template T
+ * @param {ValidateFunction<T>} validator
+ * @param {string} contract
+ * @param {unknown} value
+ * @param {string} source
+ * @returns {T}
+ */
 function assertContract(validator, contract, value, source) {
   if (!validator(value)) {
-    throw new ProfileContractError(contract, source, structuredClone(validator.errors));
+    throw new ProfileContractError(contract, source, structuredClone(validator.errors ?? []));
   }
   return value;
 }
 
+/** @param {unknown} value */
 export function validateWorkflowProfile(value, source = "workflow profile") {
   return assertContract(workflowProfileValidator, "WORKFLOW_PROFILE", value, source);
 }
 
+/** @param {unknown} value */
 export function validateProfileTransaction(value, source = "profile transaction") {
   return assertContract(profileTransactionValidator, "PROFILE_TRANSACTION", value, source);
 }
@@ -70,7 +91,7 @@ function main() {
     const count = validateAuthoredProfiles();
     process.stdout.write(`Workflow profile contracts OK: ${count} profiles\n`);
   } catch (error) {
-    process.stderr.write(`${error.message}\n`);
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
   }
 }

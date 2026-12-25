@@ -5,8 +5,8 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import Ajv from 'ajv';
-import addFormats from 'ajv-formats';
+import { Ajv } from 'ajv';
+import ajvFormats from 'ajv-formats';
 
 // Match the release-please dependency bundled by the pinned GitHub action.
 const require = createRequire(import.meta.url);
@@ -16,32 +16,40 @@ const { GenericToml } = require('release-please/build/src/updaters/generic-toml.
 const { PackageJson } = require('release-please/build/src/updaters/node/package-json.js');
 const { PackageLockJson } = require('release-please/build/src/updaters/node/package-lock-json.js');
 const { ReleasePleaseManifest } = require('release-please/build/src/updaters/release-please-manifest.js');
+const { GitHub } = require('release-please/build/src/github.js');
 const { buildVersioningStrategy } = require('release-please/build/src/factories/versioning-strategy-factory.js');
 const root = path.resolve(import.meta.dirname, '../..');
-const config = JSON.parse(fs.readFileSync(path.join(root, 'release-please-config.json')));
+/** @typedef {{ type: 'json' | 'toml', path: string, jsonpath: string }} ExtraFile */
+const config = JSON.parse(fs.readFileSync(path.join(root, 'release-please-config.json'), 'utf8'));
 
 test('Release Please config conforms to the schema bundled with the pinned action dependency', () => {
-  const schema = JSON.parse(fs.readFileSync(require.resolve('release-please/schemas/config.json')));
+  const schema = JSON.parse(fs.readFileSync(require.resolve('release-please/schemas/config.json'), 'utf8'));
   // Vendor schema composition is not strictTypes-compatible; enforce its actual validation rules.
   const ajv = new Ajv({ strict: false, allErrors: true });
-  addFormats(ajv);
+  ajvFormats.default(ajv);
   const validate = ajv.compile(schema);
   assert.equal(validate(config), true, JSON.stringify(validate.errors));
   assert.equal(validate({ ...config, 'versioning-strategy': 'always-bump-patch' }), false);
 });
 
-test('the actual Release Please updaters advance every product manifest and both locks together', t => {
+test('the actual Release Please updaters advance every product manifest and both locks together', async t => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral-release-please-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const current = Version.parse(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version);
-  const next = buildVersioningStrategy({ type: config.versioning }).bump(current, [{ type: 'feat', breaking: true }]);
+  const current = Version.parse(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version);
+  const github = await GitHub.create({ owner: 'fixture', repo: 'fixture', defaultBranch: 'main', token: 'unused' });
+  const breakingFeature = { sha: 'fixture', message: 'feat!: fixture', type: 'feat', scope: null, breaking: true,
+    notes: [], references: [], bareMessage: 'fixture' };
+  const next = buildVersioningStrategy({ type: config.versioning, github }).bump(current, [breakingFeature]);
   assert.equal(next.toString(), `${current.major}.${current.minor}.${current.patch + 1}`);
   const options = { version: next, versionsMap: new Map([['.', next]]) };
+  /** @type {ExtraFile[]} */
+  const extraFiles = config.packages['.']['extra-files'];
+  /** @type {[string, { updateContent(content: string): string }][]} */
   const updates = [
     ['package.json', new PackageJson(options)],
     ['package-lock.json', new PackageLockJson(options)],
     ['.release-please-manifest.json', new ReleasePleaseManifest(options)],
-    ...config.packages['.']['extra-files'].map(file => {
+    ...extraFiles.map(/** @returns {[string, GenericJson | GenericToml]} */ file => {
       assert.ok(['json', 'toml'].includes(file.type));
       return [file.path, file.type === 'toml' ? new GenericToml(file.jsonpath, next) : new GenericJson(file.jsonpath, next)];
     }),

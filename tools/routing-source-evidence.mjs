@@ -1,7 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
+
+/** @import { CurrentSource } from './source-types.mts' */
+
 const unsupportedControls = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 
+/**
+ * @param {CurrentSource | undefined} source
+ * @returns {string[]}
+ */
 export function currentSourceLocalPaths(source) {
   if (source?.type !== 'CURRENT_SOURCE' || !Array.isArray(source.evidenceRefs)) return [];
   // A path starts with a single filename segment or an absolute/drive prefix.
@@ -16,7 +23,12 @@ export function currentSourceLocalPaths(source) {
   });
 }
 
-// Historical source kinds preserve their recorded paths at capture time.
+/**
+ * Historical source kinds preserve their recorded paths at capture time.
+ * @param {CurrentSource | undefined} source
+ * @param {string} repoRoot
+ * @param {string} owner
+ */
 export function currentSourceEvidenceFindings(source, repoRoot, owner) {
   if (source?.type !== 'CURRENT_SOURCE') return [];
   if (!Array.isArray(source.evidenceRefs) || source.evidenceRefs.length === 0) {

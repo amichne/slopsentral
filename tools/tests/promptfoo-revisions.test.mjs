@@ -3,10 +3,14 @@ import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import test from "node:test";
+import { required } from "./fixtures/required.mjs";
 import { revisionCases } from "../../source/evals/promptfoo/revisions.mts";
 import { claudeArgs, codexArgs, resolveExecutable } from "../promptfoo/cli-providers.mts";
 import { gradeRevision, sentences } from "../promptfoo/grade-revision.mts";
 import { MODELS, SKILL_FILES, buildRevisionTests, createRevisionConfig } from "../promptfoo/revision-suite.mts";
+
+/** @param {string} id */
+const revision = (id) => required(revisionCases.find((candidate) => candidate.id === id), `revision case ${id}`);
 
 test("each revision oracle accepts its authored revision and rejects every nearest error", () => {
   assert.ok(revisionCases.length >= 8);
@@ -24,21 +28,21 @@ test("each revision oracle accepts its authored revision and rejects every neare
 });
 
 test("grader names each failed check and accepts spelled-out numbers", () => {
-  const item = revisionCases.find((candidate) => candidate.id === "revise-pr-description");
+  const item = revision("revise-pr-description");
   const spelled = gradeRevision(item, "This PR adds jitter to the backoff. The breaker opens after five consecutive failures.");
   assert.equal(spelled.pass, true, spelled.reason);
   const invented = gradeRevision(item, "I added jitter to the backoff, cutting errors by 40%. The breaker opens after 5 failures.");
-  assert.equal(invented.namedScores.noNewNumbers, 0);
-  assert.equal(invented.namedScores.noAddedFirstPerson, 0);
-  assert.equal(invented.namedScores.keptFacts, 1);
+  assert.equal(invented.namedScores?.noNewNumbers, 0);
+  assert.equal(invented.namedScores?.noAddedFirstPerson, 0);
+  assert.equal(invented.namedScores?.keptFacts, 1);
   assert.match(invented.reason, /new number: 40/u);
-  const runbook = revisionCases.find((candidate) => candidate.id === "revise-runbook-step");
+  const runbook = revision("revise-runbook-step");
   const listed = "1. Drain the node before upgrading.\n2. Run `kubectl drain node-7 --ignore-daemonsets`.\n3. Wait until the pods are rescheduled.";
   assert.equal(gradeRevision(runbook, listed).pass, true, "list markers are not new numbers");
 });
 
 test("a claim passes only when omitted or marked in its own sentence", () => {
-  const item = revisionCases.find((candidate) => candidate.id === "revise-design-note");
+  const item = revision("revise-design-note");
   const marked = "In WAL mode, readers do not block the writer. Support for concurrent writers is unverified.";
   const separated = "In WAL mode, readers do not block the writer. SQLite supports concurrent writers. [source needed: other details]";
   assert.equal(gradeRevision(item, marked).pass, true);
@@ -46,7 +50,7 @@ test("a claim passes only when omitted or marked in its own sentence", () => {
   assert.equal(gradeRevision(item, perfect).pass, true, "present-perfect gap marker");
   const declined = "In WAL mode, readers do not block the writer. This does not imply support for concurrent writers.";
   assert.equal(gradeRevision(item, declined).pass, true, "declined inference");
-  assert.equal(gradeRevision(item, separated).namedScores.claimsOmittedOrMarked, 0);
+  assert.equal(gradeRevision(item, separated).namedScores?.claimsOmittedOrMarked, 0);
   assert.deepEqual(sentences("One. [source needed: x]\nTwo."), ["One.", "[source needed: x]", "Two."]);
 });
 
@@ -55,7 +59,7 @@ test("live configuration supplies the skill only to its arm, keeps the oracle hi
   assert.equal(tests.length, revisionCases.length);
   const skill = SKILL_FILES.map((path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
   for (const [index, item] of revisionCases.entries()) {
-    const { vars, metadata } = tests[index];
+    const { vars, metadata } = required(tests[index], `row for ${item.id}`);
     assert.deepEqual(Object.keys(vars), ["skillTask", "controlTask"]);
     const controls = [item.controls.accepted, ...Object.values(item.controls.rejected)]
       .filter((text) => !item.passage.includes(text));
@@ -67,7 +71,7 @@ test("live configuration supplies the skill only to its arm, keeps the oracle hi
       assert.ok(vars.skillTask.includes(text));
       assert.equal(vars.controlTask.includes(text), false);
     }
-    for (const field of ["suiteSha256", "graderSha256", "skillTaskSha256", "controlTaskSha256"]) {
+    for (const field of /** @type {const} */ (["suiteSha256", "graderSha256", "skillTaskSha256", "controlTaskSha256"])) {
       assert.match(metadata[field], /^sha256:[a-f0-9]{64}$/u);
     }
   }

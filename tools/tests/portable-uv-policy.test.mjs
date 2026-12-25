@@ -11,9 +11,10 @@ test('locked portable launchers reject missing and stale locks before applicatio
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const environment = Object.fromEntries(Object.entries(process.env)
     .filter(([key]) => !key.startsWith('UV_') && !key.startsWith('PYTHON') && key !== 'VIRTUAL_ENV'));
+  const cache = path.join(root, 'cache');
   Object.assign(environment, { UV_NO_CONFIG: '1', UV_PYTHON: '3.12',
-    UV_CACHE_DIR: path.join(root, 'cache'), UV_PYTHON_DOWNLOADS: 'never', PYTHONNOUSERSITE: '1' });
-  assert.equal(fs.existsSync(environment.UV_CACHE_DIR), false, 'the readiness cache must start empty');
+    UV_CACHE_DIR: cache, UV_PYTHON_DOWNLOADS: 'never', PYTHONNOUSERSITE: '1' });
+  assert.equal(fs.existsSync(cache), false, 'the readiness cache must start empty');
   const prepared = spawnSync('uv', ['run', '--locked', '--script',
     path.join(repo, 'tools/tests/fixtures/uv-legacy-probe.py')], {
     cwd: root, env: environment, encoding: 'utf8', timeout: 60000,
@@ -21,7 +22,7 @@ test('locked portable launchers reject missing and stale locks before applicatio
   assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
   environment.UV_OFFLINE = '1';
   let count = 0;
-  for (const base of ['source', 'tools']) for (const relative of fs.readdirSync(path.join(repo, base), { recursive: true })) {
+  for (const base of ['source', 'tools']) for (const relative of fs.readdirSync(path.join(repo, base), { recursive: true, encoding: 'utf8' })) {
     const file = path.join(repo, base, relative);
     if (!fs.statSync(file).isFile() || relative.split(path.sep).includes('__pycache__')) continue;
     const text = fs.readFileSync(file, 'utf8');
@@ -65,7 +66,7 @@ test('locked portable launchers reject missing and stale locks before applicatio
 
 test('portable script metadata carries the uv minimum and an adjacent lock', () => {
   for (const root of ['bin', 'source', 'tools']) {
-    for (const relative of fs.readdirSync(path.join(repo, root), { recursive: true })) {
+    for (const relative of fs.readdirSync(path.join(repo, root), { recursive: true, encoding: 'utf8' })) {
       const file = path.join(repo, root, relative);
       if (!fs.statSync(file).isFile() || relative.split(path.sep).includes('__pycache__')) continue;
       const text = fs.readFileSync(file, 'utf8');
@@ -80,13 +81,13 @@ test('portable script metadata carries the uv minimum and an adjacent lock', () 
   }
 });
 
-for (const [mutation, relative, expected] of [
+for (const [mutation, relative, expected] of /** @type {const} */ ([
   ['missing minimum', 'source/skills/code-knowledge-base/scripts/knowledge_ledger.py', 'must declare the existing uv >=0.12.9 minimum'],
   ['minimum outside metadata', 'source/skills/code-knowledge-base/scripts/knowledge_ledger.py', 'must declare the existing uv >=0.12.9 minimum'],
   ['unlocked direct launcher', 'source/skills/pkl-engineering/scripts/pkl_agent', 'must use uv run --locked --script'],
   ['missing adjacent lock', 'source/skills/pkl-engineering/scripts/pkl_agent', 'needs its adjacent lockfile'],
   ['unlocked hook invoker', 'source/hooks/codex/kotlin-engineering-context.hooks.json', 'uv hook command must use --locked'],
-]) {
+])) {
   test(`the source gate rejects a portable consumer with ${mutation}`, t => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uv-policy-source-'));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -121,7 +122,7 @@ test('the source gate rejects shell tools, suffixed public commands, and undecla
     });
   }
   fs.mkdirSync(path.join(root, 'tools/bin'));
-  for (const [name, contents] of [
+  for (const [name, contents] of /** @type {[string, string][]} */ ([
     ['bin/public.py', fs.readFileSync(path.join(repo, 'tools/check.py'), 'utf8')],
     ['shell-tool', '#!/usr/bin/env bash\nexit 0\n'],
     ['ambient.py', '#!/usr/bin/env python3\nprint(1)\n'],
@@ -129,7 +130,7 @@ test('the source gate rejects shell tools, suffixed public commands, and undecla
     ['missing-header.py', '#!/usr/bin/env -S uv run --locked --script\nprint("hello")\n'],
     ['missing-deps.py', fs.readFileSync(path.join(repo, 'tools/check.py'), 'utf8')
       .replace('# dependencies = []\n', '')],
-  ]) {
+  ])) {
     fs.writeFileSync(path.join(root, 'tools', name), contents);
   }
   fs.chmodSync(path.join(root, 'tools/bin/public.py'), 0o755);
@@ -146,6 +147,7 @@ test('the source gate rejects shell tools, suffixed public commands, and undecla
 test('the source gate accepts new uv locks for projects, scripts, and extensionless commands', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uv-policy-pr-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  /** @param {string[]} args */
   function git(...args) {
     const result = spawnSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args],
       { cwd: root, encoding: 'utf8' });

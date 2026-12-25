@@ -51,14 +51,15 @@ test('limits reject overflow and pagination discloses remaining matches', () => 
 });
 
 test('line, token and byte limits reject complete responses without clipping', () => {
+  /** @param {string} text */
   const parse = text => sections('a.md', text, 'skill', true);
-  assert.equal(parse('# A\n' + ' a'.repeat(380))[0].body, '# A\n' + ' a'.repeat(380) + '\n');
+  assert.equal(parse('# A\n' + ' a'.repeat(380))[0]?.body, '# A\n' + ' a'.repeat(380) + '\n');
   const prefix = '# A\n' + 'x'.repeat(900) + '\n\n## B\n';
   const exact = prefix + 'y'.repeat(1791 - prefix.length);
-  assert.equal(Buffer.byteLength(parse(exact)[1].body), 1792);
+  assert.equal(Buffer.byteLength(parse(exact)[1]?.body ?? ''), 1792);
   for (const text of [exact + 'y', '# A\n' + ' a'.repeat(381), '# A\n' + 'x\n'.repeat(24)]) {
     assert.throws(() => parse(text), /oversized/);
-    assert.equal(sections('a.md', text, 'skill').at(-1).body, null);
+    assert.equal(sections('a.md', text, 'skill').at(-1)?.body, null);
   }
 });
 

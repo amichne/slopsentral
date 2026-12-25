@@ -35,8 +35,8 @@ claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, 
 
 claim graph-identities "Keep identities unique; reject conflicting paths and cycles."
   in guidance/source-graph.md#primitives
-  pins lines tools/catalog.mjs#L47-L69
-  pins lines tools/catalog.mjs#L105-L125
+  pins symbol tools/catalog.mjs::pluginClosure
+  pins symbol tools/catalog.mjs::auditCatalog
 
 claim resource-shape "Resources exclude skill entry points, directories, symlinks, and destination aliases, and depend only on resources."
   in guidance/source-graph.md#resources

@@ -8,13 +8,18 @@ import test from 'node:test';
 import { loadCatalog, pluginClosure, auditCatalog, auditProfileComposition, catalogReport } from '../catalog.mjs';
 import { validateResourceReference } from '../resource-contract.mjs';
 import { project } from '../project-marketplaces.mjs';
+import { rejectedWith } from './fixtures/projection-source.mjs';
+import { named, required } from './fixtures/required.mjs';
+
+/** @typedef {import('../source-types.mts').Catalog} Catalog */
 
 const root = path.resolve(import.meta.dirname, '../..');
 const catalog = loadCatalog(root);
-const resource = catalog.marketplace.resources.find(ref => ref.name === 'pkl-agent-runtime');
-assert.ok(resource, 'The runtime resource must keep its canonical identity');
+// The runtime resource must keep its canonical identity.
+const resource = named(catalog.marketplace.resources, 'pkl-agent-runtime');
 const fixtureName = 'resource-contract-fixture';
-const hook = catalog.marketplace.hooks.find(ref => ref.name === 'pkl-evaluate-check');
+const hook = named(catalog.marketplace.hooks, 'pkl-evaluate-check');
+/** @type {import('../source-types.mts').PluginManifest & { type: string, schemaVersion: number, metadata: { composition: string, owner: string } }} */
 const fixturePlugin = {
   type: 'PLUGIN', schemaVersion: 1, name: fixtureName, version: '1.0.0',
   description: 'Isolated runtime resource projection fixture.',
@@ -23,14 +28,17 @@ const fixturePlugin = {
     owner: fixtureName, scope: 'Runtime resource contract fixture.',
     dailyDriver: 'Use only inside the isolated projection fixture.', notFor: 'Shipped installation.' },
 };
+/** @type {Catalog} */
 const fixtureCatalog = { ...catalog, plugins: [...catalog.plugins,
-  { ...fixturePlugin, files: ['plugin.json'] }] };
-const closure = name => pluginClosure(fixtureCatalog, fixtureCatalog.plugins.find(plugin => plugin.name === name));
+  { ...fixturePlugin, directoryName: fixtureName, files: ['plugin.json'] }] };
+/** @param {string} name */
+const closure = name => pluginClosure(fixtureCatalog, named(fixtureCatalog.plugins, name));
 const pkl = process.env.PKL_BIN;
 if (process.argv.includes('--require-native') && !pkl) {
   process.stderr.write(JSON.stringify({ type: 'WORKFLOW_RESOURCE_VERIFICATION_REJECTED', reason: 'PKL_RUNTIME_REQUIRED' }) + '\n');
   process.exit(1);
 }
+/** @param {import("node:test").TestContext} t */
 function temporary(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'workflow resources ')));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -56,7 +64,7 @@ test('resource contract refines immutable data and rejects unsafe or workflow pa
 
 test('the executable documentation example preserves the canonical runtime dependency', () => {
   const document = fs.readFileSync(path.join(root, 'docs/workflow-resources.md'), 'utf8');
-  const [example] = [...document.matchAll(/```json\n([\s\S]*?)\n```/g)].map(match => JSON.parse(match[1]));
+  const [example] = [...document.matchAll(/```json\n([\s\S]*?)\n```/g)].map(([, json = '']) => JSON.parse(json));
   assert.equal(validateResourceReference(example).type, 'RESOURCE_REFERENCE_VALID');
   assert.deepEqual(example, resource);
 });
@@ -69,7 +77,7 @@ test('Pkl guidance and unselected runtime contracts keep independent composition
   assert.deepEqual([...checks.refs.keys()].filter(k => k.startsWith('RESOURCE/')),
     ['RESOURCE/pkl-agent-runtime', 'RESOURCE/pkl-agent-runtime-lock']);
   for (const name of ['pkl-workflow-default', 'pkl-checked-repository'])
-    assert.deepEqual(auditProfileComposition(catalog, catalog.profiles.find(p => p.name === name)), []);
+    assert.deepEqual(auditProfileComposition(catalog, named(catalog.profiles, name)), []);
   assert.match(auditProfileComposition(fixtureCatalog, { name: 'duplicate', plugins: [fixtureName, fixtureName] }).join('\n'), /duplicate plugin selection/);
   assert.equal(catalogReport(catalog).schemaVersion, 3);
 });
@@ -83,7 +91,7 @@ test('resource identity conflicts and cycles stay rejected across shared consume
   assert.match(auditCatalog(cyclic).join('\n'), /dependency cycle at RESOURCE\/pkl-agent-runtime/);
 });
 
-for (const [harness, tree] of [['codex', '.agents/plugins'], ['github-copilot', '.github/plugin']]) {
+for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'], ['github-copilot', '.github/plugin']])) {
   test(`${harness}: runtime-only resource is delivered without discovery and configured hooks execute actual Pkl`, { skip: !pkl }, t => {
     const dir = temporary(t);
     const repo = path.join(dir, 'source-repo');
@@ -97,14 +105,14 @@ for (const [harness, tree] of [['codex', '.agents/plugins'], ['github-copilot', 
     fs.mkdirSync(pluginDirectory);
     fs.writeFileSync(path.join(pluginDirectory, 'plugin.json'), JSON.stringify(fixturePlugin));
     const marketplacePath = path.join(repo, 'source/adaptable.marketplace.json');
-    const marketplace = JSON.parse(fs.readFileSync(marketplacePath));
+    const marketplace = JSON.parse(fs.readFileSync(marketplacePath, 'utf8'));
     marketplace.plugins.push({
       type: 'PLUGIN_ENTRY', name: fixtureName, description: fixturePlugin.description, tags: ['fixture'],
       plugin: { type: 'PLUGIN_REFERENCE', name: fixtureName, version: fixturePlugin.version,
         source: { type: 'LOCAL_SOURCE', path: `./plugins/${fixtureName}` } },
     });
     fs.writeFileSync(marketplacePath, JSON.stringify(marketplace));
-    const benchmark = JSON.parse(fs.readFileSync(path.join(repo, 'source/evals/promptfoo/execution/developer-tooling.json')));
+    const benchmark = JSON.parse(fs.readFileSync(path.join(repo, 'source/evals/promptfoo/execution/developer-tooling.json'), 'utf8'));
     benchmark.targetName = fixtureName;
     benchmark.notes = ['Static projection fixture only. No model run.'];
     benchmark.setupQuestions = ['Which isolated directory owns this fixture?'];
@@ -133,28 +141,32 @@ for (const [harness, tree] of [['codex', '.agents/plugins'], ['github-copilot', 
     assert.ok(fs.existsSync(runtimeLock), 'runtime-only projection must supply the adjacent script lock');
     const sourceLock = fs.readFileSync(path.join(root, 'source', `${resource.path}.lock`), 'utf8');
     assert.equal(fs.readFileSync(runtimeLock, 'utf8'), sourceLock);
-    assert.ok(fs.readdirSync(bundle, { recursive: true }).every(p => path.basename(p) !== 'SKILL.md'));
-    const manifest = JSON.parse(fs.readFileSync(path.join(bundle, harness === 'codex' ? '.codex-plugin/plugin.json' : 'plugin.json')));
+    assert.ok(fs.readdirSync(bundle, { recursive: true, encoding: 'utf8' }).every(p => path.basename(p) !== 'SKILL.md'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(bundle, harness === 'codex' ? '.codex-plugin/plugin.json' : 'plugin.json'), 'utf8'));
     assert.equal(Object.hasOwn(manifest, 'skills'), false);
     const workflowBundle = path.join(result.out, tree, 'developer-tooling');
-    const workflowManifest = JSON.parse(fs.readFileSync(path.join(workflowBundle, harness === 'codex' ? '.codex-plugin/plugin.json' : 'plugin.json')));
+    const workflowManifest = JSON.parse(fs.readFileSync(path.join(workflowBundle, harness === 'codex' ? '.codex-plugin/plugin.json' : 'plugin.json'), 'utf8'));
     assert.equal(Object.hasOwn(workflowManifest, 'hooks'), false);
     assert.ok(fs.existsSync(path.join(workflowBundle, 'skills/pkl-engineering/SKILL.md')));
     if (harness === 'codex') {
-      const lock = JSON.parse(fs.readFileSync(path.join(result.out, tree, 'marketplace-lock.json')));
-      const references = lock.plugins.find(p => p.name === fixtureName).references;
-      const ref = references.find(r => r.name === resource.name);
+      const lock = JSON.parse(fs.readFileSync(path.join(result.out, tree, 'marketplace-lock.json'), 'utf8'));
+      /** @type {{ name: string, references: { name: string, sha256: string }[] }[]} */
+      const plugins = lock.plugins;
+      const { references } = named(plugins, fixtureName);
+      const ref = named(references, resource.name);
       assert.equal(ref.sha256, 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex'));
-      const lockRef = references.find(r => r.name === 'pkl-agent-runtime-lock');
+      const lockRef = named(references, 'pkl-agent-runtime-lock');
       assert.equal(lockRef.sha256, 'sha256:' + crypto.createHash('sha256').update(sourceLock).digest('hex'));
     }
-    const config = JSON.parse(fs.readFileSync(path.join(bundle, 'hooks/pkl-evaluate-check.hooks.json')));
+    const config = JSON.parse(fs.readFileSync(path.join(bundle, 'hooks/pkl-evaluate-check.hooks.json'), 'utf8'));
     const command = config.hooks.Stop[0].hooks[0].command;
     const fixture = path.join(dir, 'fixture');
     fs.mkdirSync(path.join(fixture, '.intelligence'), { recursive: true });
     fs.writeFileSync(path.join(fixture, '.intelligence/pkl-entrypoints'), 'config.pkl\n');
+    /** @param {string} source */
     function run(source) {
       fs.writeFileSync(path.join(fixture, 'config.pkl'), source);
+      /** @type {NodeJS.ProcessEnv} */
       const env = { ...process.env, PKL_BIN: pkl, PLUGIN_ROOT: bundle, INTELLIGENCE_CHANGED_FILES: 'config.pkl' };
       delete env.BASH_ENV; delete env.ENV;
       const output = spawnSync('bash', ['--noprofile', '--norc', '-c', command], { cwd: fixture, env, encoding: 'utf8',
@@ -187,11 +199,11 @@ test('resource directories are rejected before an evaluator or output is created
   fs.cpSync(path.join(root, 'source'), path.join(repo, 'source'), { recursive: true,
     filter: p => !p.split(path.sep).includes('__pycache__') });
   const manifest = path.join(repo, 'source/adaptable.marketplace.json');
-  const source = JSON.parse(fs.readFileSync(manifest));
+  const source = JSON.parse(fs.readFileSync(manifest, 'utf8'));
   source.resources[0].path = 'skills/pkl-engineering/scripts/tests';
   fs.writeFileSync(manifest, JSON.stringify(source));
   const out = path.join(dir, 'output');
   assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: '/not/an/evaluator' }),
-    e => e.outcome?.code === 'SOURCE_REJECTED');
+    rejectedWith('SOURCE_REJECTED'));
   assert.equal(fs.existsSync(out), false);
 });

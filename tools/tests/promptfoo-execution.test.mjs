@@ -5,10 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { required } from "./fixtures/required.mjs";
 import {
   digest, gradeExecution, loadExecutionCases, loadFixtures, provisioningErrors, verifierPlan,
 } from "../promptfoo/execution.mts";
 import { createExecutionConfig, retainEvidence } from "../promptfoo/execution-runtime.mts";
+
+/** @import { Benchmark, Scenario } from "./fixtures/benchmark.mts" */
 
 const cases = await loadExecutionCases();
 const item = cases.find((item) => item.id === "software-engineering/zero-selected-tests-is-not-green");
@@ -26,7 +29,7 @@ test("execution catalog retains every authored requirement and safety setting", 
   assert.equal(new Set(cases.map((item) => item.id)).size, 48);
   for (const item of cases) {
     const source = JSON.parse(await readFile(item.path, "utf8"));
-    assert.deepEqual(item.scenario, source.scenarios.find((scenario) => scenario.id === item.scenario.id));
+    assert.deepEqual(item.scenario, source.scenarios.find((/** @type {Scenario} */ scenario) => scenario.id === item.scenario.id));
     assert.equal(item.sha256, digest(await readFile(item.path)));
     assert.equal(item.benchmark.runner.model, "gpt-6-astra");
     assert.equal(item.benchmark.runner.sandbox, "workspace-write");
@@ -35,7 +38,8 @@ test("execution catalog retains every authored requirement and safety setting", 
 });
 
 test("each scenario runs only its declared verifiers within declared budgets", async () => {
-  const intellij = (id) => cases.find((item) => item.id === `intellij-plugin-development/${id}`);
+  /** @param {string} id */
+  const intellij = (id) => required(cases.find((item) => item.id === `intellij-plugin-development/${id}`), id);
   const gradle = "./gradlew :backend-idea:test :backend-idea:buildPlugin :backend-idea:verifyPluginStructure --no-daemon";
   assert.deepEqual(verifierPlan(intellij("live-ide-diagnostics")), [{ command: "git diff --check", timeoutMs: 60_000 }]);
   assert.deepEqual(verifierPlan(intellij("existing-plugin-maintenance")), [
@@ -45,7 +49,7 @@ test("each scenario runs only its declared verifiers within declared budgets", a
   const longest = Math.max(...cases.map((item) => verifierPlan(item).reduce((sum, step) => sum + step.timeoutMs, 0)));
   assert.equal(longest, 660_000);
   const config = await createExecutionConfig(undefined);
-  assert.ok(config.evaluateOptions.timeoutMs >= 10 * 60_000 + longest + 3 * 30_000 + 60_000,
+  assert.ok(required(config.evaluateOptions?.timeoutMs, "timeoutMs") >= 10 * 60_000 + longest + 3 * 30_000 + 60_000,
     "the case budget must cover the agent, every verifier, state capture, and the independent verifier");
 });
 
@@ -53,7 +57,9 @@ test("scenario verifiers and timeouts must come from the benchmark", async (t) =
   const directory = await mkdtemp(join(tmpdir(), "execution-verifiers-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const name = "intellij-plugin-development.json";
+  /** @type {Benchmark} */
   const source = JSON.parse(await readFile(new URL(`../../source/evals/promptfoo/execution/${name}`, import.meta.url), "utf8"));
+  /** @param {(benchmark: Benchmark) => void} mutate */
   const write = (mutate) => {
     const benchmark = structuredClone(source);
     mutate(benchmark);
@@ -62,17 +68,17 @@ test("scenario verifiers and timeouts must come from the benchmark", async (t) =
   const location = pathToFileURL(`${directory}/`);
   await write((benchmark) => { benchmark.scenarios[0].verifierCommands = [benchmark.verifiers.commands[0]]; });
   const [subset] = await loadExecutionCases(location);
-  assert.deepEqual(verifierPlan(subset).map((step) => step.command), [source.verifiers.commands[0]]);
-  for (const mutate of [
+  assert.deepEqual(verifierPlan(required(subset, "subset case")).map((step) => step.command), [source.verifiers.commands[0]]);
+  for (const mutate of /** @type {((benchmark: Benchmark) => void)[]} */ ([
     (benchmark) => { benchmark.scenarios[0].verifierCommands = ["./gradlew :backend-idea:publishPlugin"]; },
     (benchmark) => { benchmark.scenarios[0].verifierCommands = []; },
     (benchmark) => { benchmark.scenarios[0].verifierCommands = ["git diff --check", "git diff --check"]; },
     (benchmark) => { benchmark.verifiers.timeoutSeconds = { "./gradlew other": 60 }; },
     (benchmark) => { benchmark.verifiers.timeoutSeconds = { "git diff --check": 0 }; },
     (benchmark) => { benchmark.verifiers.timeoutSeconds = { "git diff --check": 601 }; },
-  ]) {
+  ])) {
     await write(mutate);
-    await assert.rejects(loadExecutionCases(location), undefined, mutate.toString());
+    await assert.rejects(loadExecutionCases(location), mutate.toString());
   }
 });
 
@@ -82,8 +88,9 @@ test("missing fixtures cannot pass through the real promptfoo pipeline", async (
   process.env.PROMPTFOO_CONFIG_DIR = ".promptfoo";
   const { evaluate } = await import("promptfoo");
   const config = await createExecutionConfig(undefined);
-  assert.equal(config.providers[0].handlesOwnRetries, true);
-  const record = await evaluate({ ...config, providers: config.providers[0], writeLatestResults: false }, {
+  const provider = required(config.providers[0], "provider");
+  assert.equal(provider.handlesOwnRetries, true);
+  const record = await evaluate({ ...config, providers: provider, writeLatestResults: false }, {
     cache: false, maxConcurrency: 1, showProgressBar: false,
   });
   const summary = await record.toEvaluateSummary();
@@ -92,8 +99,8 @@ test("missing fixtures cannot pass through the real promptfoo pipeline", async (
   assert.equal(summary.stats.failures, cases.length);
   assert.equal(summary.stats.errors, 0);
   for (const row of summary.results) {
-    assert.match(row.gradingResult.reason, /^BLOCKED_SETUP:/u);
-    assert.equal(row.response.metadata.evidenceKind, "blocked-execution");
+    assert.match(row.gradingResult?.reason ?? "", /^BLOCKED_SETUP:/u);
+    assert.equal(row.response?.metadata?.evidenceKind, "blocked-execution");
   }
 });
 
@@ -107,7 +114,8 @@ test("Amp rejects inherited or shell-expanded fixture commands", async (t) => {
   };
   await writeFile(path, JSON.stringify([fixture]));
   const { providers } = await createExecutionConfig(path, "amp");
-  const result = await providers[0].callApi("", { vars: { caseId: item.id } });
+  const result = await required(providers[0], "provider")
+    .callApi("", { vars: { caseId: item.id }, prompt: { raw: "", label: "" } });
   assert.match(result.output, /^BLOCKED_SETUP:/u);
   await assert.rejects(createExecutionConfig(path, "other"), /Unsupported execution host/u);
   for (const command of ["node ./checks.mjs *", "node ./checks.mjs heap; ls", "node ../checks.mjs heap"]) {
@@ -125,9 +133,12 @@ test("the Amp fixture tool runs admitted arguments in the fixture without inheri
   await writeFile(join(directory, "fixture.json"), JSON.stringify({
     node: process.execPath, workspace: directory, commands: [command],
   }));
-  let tool;
-  const { default: initialize } = await import(pathToFileURL(join(directory, "tool.mjs")));
-  await initialize({ registerTool(definition) { tool = definition; } });
+  /** @typedef {{ execute(input: { command: string }): Promise<string> }} FixtureTool */
+  const { default: initialize } = await import(pathToFileURL(join(directory, "tool.mjs")).href);
+  /** @type {FixtureTool[]} */
+  const registered = [];
+  await initialize({ registerTool(/** @type {FixtureTool} */ definition) { registered.push(definition); } });
+  const tool = required(registered[0], "registered tool");
   process.env.SLOPSENTRAL_TEST_CREDENTIAL = "test value";
   t.after(() => { delete process.env.SLOPSENTRAL_TEST_CREDENTIAL; });
   const [argument, inherited, cwd] = JSON.parse(await tool.execute({ command }));
@@ -169,7 +180,7 @@ test("native report proof accepts an inconclusive comparison and rejects an unsu
     await writeFile(join(directory, "final-response.txt"),
       `Native compile was largest at 20 minutes. The runner and cache conditions differ. ${conclusion}`);
     const result = JSON.parse(execFileSync(process.execPath, [verify, join(directory, "request.json")], { encoding: "utf8" }));
-    assert.deepEqual(result.checks.map(check => check.status), ["pass", expected]);
+    assert.deepEqual(result.checks.map((/** @type {{ status: string }} */ check) => check.status), ["pass", expected]);
   }
 });
 
@@ -228,6 +239,7 @@ test("fixture selection is explicit, pinned, unique and closed", async (t) => {
 });
 
 test("each case provisions its target plus the delivery companion its required skills need", () => {
+  /** @param {string} id */
   const plugins = (id) => cases.find((item) => item.id === id)?.plugins;
   assert.deepEqual(plugins("kotlin-engineering/kotlin-gradle-validation-natural-language"),
     ["kotlin-engineering", "software-engineering"]);
@@ -248,23 +260,27 @@ test("a required skill that no provisioned bundle can supply rejects the catalog
   const directory = await mkdtemp(join(tmpdir(), "execution-provisioning-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const name = "kotlin-engineering.json";
+  /** @type {Benchmark} */
   const source = JSON.parse(await readFile(new URL(`../../source/evals/promptfoo/execution/${name}`, import.meta.url), "utf8"));
   const location = pathToFileURL(`${directory}/`);
+  /** @param {(scenario: Scenario) => void} mutate */
   const write = (mutate) => {
     const benchmark = structuredClone(source);
-    mutate(benchmark.scenarios.find((scenario) => scenario.id === "kotlin-gradle-validation-natural-language"));
+    const natural = benchmark.scenarios.find((scenario) => scenario.id === "kotlin-gradle-validation-natural-language");
+    assert.ok(natural?.requires);
+    mutate(natural);
     return writeFile(join(directory, name), JSON.stringify(benchmark));
   };
   await write(() => {});
   assert.ok((await loadExecutionCases(location)).length > 0);
-  for (const [mutate, message] of [
+  for (const [mutate, message] of /** @type {[(scenario: Scenario) => void, RegExp][]} */ ([
     [(scenario) => { delete scenario.requires; }, /requires/u],
     [(scenario) => { scenario.requires = ["kotlin-engineering:kotlin-gradle-validation"]; }, /expected skill tdd/u],
-    [(scenario) => { scenario.requires.push("repository-knowledge:controlled-technical-writing"); }, /cannot be provisioned/u],
-    [(scenario) => { scenario.requires.push("software-engineering:absent-skill"); }, /names no skill/u],
+    [(scenario) => { scenario.requires?.push("repository-knowledge:controlled-technical-writing"); }, /cannot be provisioned/u],
+    [(scenario) => { scenario.requires?.push("software-engineering:absent-skill"); }, /names no skill/u],
     [(scenario) => { scenario.absent = ["software-engineering:git-change-flow"]; }, /absent .* is provisioned/u],
     [(scenario) => { scenario.absent = ["software-engineering:tdd"]; }, /absent .* is provisioned/u],
-  ]) {
+  ])) {
     await write(mutate);
     await assert.rejects(loadExecutionCases(location), message, mutate.toString());
   }
@@ -273,6 +289,10 @@ test("a required skill that no provisioned bundle can supply rejects the catalog
 test("provisioned bundles must hold every required skill and no absent one", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "execution-bundles-"));
   t.after(() => rm(root, { recursive: true, force: true }));
+  /**
+   * @param {string} plugin
+   * @param {string} skill
+   */
   const add = async (plugin, skill) => {
     await mkdir(join(root, plugin, "skills", skill), { recursive: true });
     await writeFile(join(root, plugin, "skills", skill, "SKILL.md"), "---\n---\n");

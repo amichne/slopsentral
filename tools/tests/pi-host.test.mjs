@@ -47,8 +47,10 @@ for (const managed of [false, true]) test(`native Pi loads adapters with agent c
     fs.renameSync(pkg, destination);
     pkg = destination;
   }
-  const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json')));
-  assert.deepEqual(manifest.pi.skills.map(skill => path.basename(skill)).sort(), composedSkillNames());
+  const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'), 'utf8'));
+  /** @type {string[]} */
+  const skillPaths = manifest.pi.skills;
+  assert.deepEqual(skillPaths.map(skill => path.basename(skill)).sort(), composedSkillNames());
   assert.equal(manifest.pi.extensions.length, 1);
   assert.equal(manifest.peerDependencies, undefined);
   const agentDir = path.join(directory, 'agent');
@@ -76,7 +78,7 @@ for (const managed of [false, true]) test(`native Pi loads adapters with agent c
   const { session } = await createAgentSession({ cwd, agentDir, settingsManager, resourceLoader, modelRuntime,
     sessionManager: SessionManager.inMemory(cwd) });
   t.after(() => session.dispose());
-  await session.bindExtensions({ mode: 'print', onError: error => assert.fail(error.message) });
+  await session.bindExtensions({ mode: 'print', onError: error => assert.fail(error.error) });
   assert.equal(session.extensionRunner.getRegisteredCommands().some(c => c.name.startsWith('slopsentral')), false);
   assert.equal(session.getActiveToolNames().some(name => name.startsWith('slopsentral')), false);
   assert.equal([...session.extensionRunner.getFlags().keys()].some(name => name.startsWith('slopsentral')), false);
@@ -92,6 +94,7 @@ for (const managed of [false, true]) test(`native Pi loads adapters with agent c
   assert.equal(runner.getRegisteredCommands().filter(command => command.name === 'hooks').length, 1);
   assert.deepEqual(runner.getCommandDiagnostics(), []);
   const prompt = () => runner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Examine the fixture.' }, { cwd });
+  /** @param {string} id */
   const read = id => runner.emitToolCall({ type: 'tool_call', toolCallId: id, toolName: 'read', input: { path: 'example.py' } });
   const context = () => ({ contextEntries: [], contextMessages: [], llmMessages: [], pendingMessages: [], canContinue: true });
   const settled = () => runner.emitBoundary({ type: 'agent_before_settle', outcome: 'completed' }, context);

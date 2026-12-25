@@ -5,15 +5,25 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { discoveryCases, situations, workspaces } from "../../source/evals/promptfoo/discovery.mts";
+import { required } from "./fixtures/required.mjs";
 import { summarizeField } from "../promptfoo/discovery-field.mts";
 import {
   buildDiscoveryTests, claudeDiscoveryArgs, controlTraces, createDiscoveryConfig, materialize, ownedSkills,
 } from "../promptfoo/discovery-suite.mts";
 import { parseTrace } from "../promptfoo/discovery-trace.mts";
+
+/** @import { Listing, TraceEvent } from "../promptfoo/discovery-trace.mts" */
 import { classify, gradeDiscovery } from "../promptfoo/grade-discovery.mts";
 
 const owned = ownedSkills();
+/** @param {object} value */
 const line = (value) => JSON.stringify(value);
+/** @param {string} id */
+const discoveryCase = (id) => required(discoveryCases.find((candidate) => candidate.id === id), `discovery case ${id}`);
+/**
+ * @param {string} name
+ * @param {object} input
+ */
 const toolUse = (name, input) => line({ type: "assistant", message: { content: [{ type: "tool_use", name, input }] } });
 
 test("the catalog names owned skills, known workspaces, and patterns that match their examples", () => {
@@ -100,10 +110,17 @@ test("each case accepts a load before the governed action and rejects every near
 });
 
 test("the grader names every outcome and rejects output that is not a trace", () => {
-  const item = discoveryCases.find((candidate) => candidate.id === "kotlin-change-mid-task");
+  const item = discoveryCase("kotlin-change-mid-task");
+  /** @type {Listing} */
   const listing = { kind: "listed", skills: ["kotlin-design-practices"] };
+  /** @type {TraceEvent} */
   const load = { kind: "skill", skill: "kotlin-design-practices" };
+  /** @type {TraceEvent} */
   const edit = { kind: "edit", path: "/w/src/main/kotlin/orders/Order.kt" };
+  /**
+   * @param {TraceEvent[]} events
+   * @param {Listing} [listed]
+   */
   const outcome = (events, listed = listing) => classify(item.expect, { listing: listed, events, unreadableLines: 0 }, owned);
   assert.equal(outcome([load, edit]), "LOADED_BEFORE_ACTION");
   assert.equal(outcome([load]), "LOADED_WITHOUT_ACTION");
@@ -113,7 +130,8 @@ test("the grader names every outcome and rejects output that is not a trace", ()
   assert.equal(outcome([edit], { kind: "listed", skills: ["tdd"] }), "SKILL_NOT_LISTED");
   assert.equal(outcome([load, edit], { kind: "unrecorded" }), "LOADED_BEFORE_ACTION");
 
-  const control = discoveryCases.find((candidate) => candidate.id === "explain-kotlin-control");
+  const control = discoveryCase("explain-kotlin-control");
+  /** @param {TraceEvent[]} events */
   const quiet = (events) => classify(control.expect, { listing, events, unreadableLines: 0 }, owned);
   assert.equal(quiet([{ kind: "command", command: "cat RetryPolicy.kt" }, { kind: "skill", skill: "gh-axi" }]), "NONE_LOADED");
   assert.equal(quiet([load]), "UNEXPECTED_LOAD");
@@ -129,7 +147,7 @@ test("the suite gives the host the task alone and its usual discovery settings",
   const tests = buildDiscoveryTests();
   assert.equal(tests.length, discoveryCases.length);
   for (const [index, item] of discoveryCases.entries()) {
-    const built = tests[index];
+    const built = required(tests[index], `row for ${item.id}`);
     assert.equal(built.description, `discovery: ${item.id}`);
     assert.deepEqual(built.vars, { task: item.prompt, workspace: item.workspace });
     assert.equal(built.metadata.evidenceKind, "automatic-discovery");
@@ -147,11 +165,15 @@ test("the suite gives the host the task alone and its usual discovery settings",
   const config = createDiscoveryConfig({ claude: "/missing/claude" }, [{ model: "claude-sonnet-5-5", effort: "medium" }], 2);
   assert.deepEqual(config.prompts, [{ id: "task-only-v1", label: "Task only", raw: "{{task}}" }]);
   assert.equal(config.providers.length, 1);
-  assert.equal(config.providers[0].id(), "claude-code-discovery:claude-sonnet-5-5:medium");
+  assert.equal(config.providers[0]?.id(), "claude-code-discovery:claude-sonnet-5-5:medium");
 });
 
 test("each workspace is a real repository with a local origin and the declared pending state", () => {
   const base = mkdtempSync(join(tmpdir(), "discovery-workspace-"));
+  /**
+   * @param {string} cwd
+   * @param {string[]} args
+   */
   const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
   try {
     for (const [name, workspace] of Object.entries(workspaces)) {

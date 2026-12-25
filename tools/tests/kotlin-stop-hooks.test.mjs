@@ -8,17 +8,25 @@ import test from "node:test";
 const projected = process.env.KOTLIN_PLUGIN_ROOT;
 const source = projected || path.resolve("source");
 const adapter = path.join(source, "hooks/codex-stop.py");
+/** @param {string} name */
 function hookCommand(name) {
-  const config = JSON.parse(fs.readFileSync(path.join(source, projected ? "hooks" : "hooks/codex", `${name}.hooks.json`)));
+  const config = JSON.parse(fs.readFileSync(path.join(source, projected ? "hooks" : "hooks/codex", `${name}.hooks.json`), 'utf8'));
+  /** @type {string} */
   const command = config.hooks.Stop[0].hooks[0].command;
   return projected ? command : command.replace(/\bhooks\/[A-Za-z0-9_.-]+/g, (value) => `"${source}/${value}"`);
 }
+/** @param {import("node:test").TestContext} context */
 function fixture(context) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "kotlin-stop-"));
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
   assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
   return root;
 }
+/**
+ * @param {string} command
+ * @param {string} root
+ * @param {string | { stop_hook_active: boolean }} [input]
+ */
 function run(command, root, input = { stop_hook_active: false }) {
   return spawnSync("bash", ["-c", command], {
     cwd: root,

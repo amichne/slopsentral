@@ -6,68 +6,97 @@ import { parseArgs } from 'node:util';
 import { getEncoding } from 'js-tiktoken';
 import { loadCatalog, pluginClosure } from './catalog.mjs';
 
+/** @typedef {{ start: number, level: number, slug: string, example: boolean }} Heading */
+/**
+ * @typedef {{ address: string, level: number, tags: string[], local: Set<string>,
+ *   start: number, end: number, body: string | null }} Section
+ */
+
 const enrolled = new Set(['skill-primitive-authoring']);
 const root = path.resolve(import.meta.dirname, '..');
 const encoder = getEncoding('o200k_base');
-const namespace = tag => tag.split('/')[0];
+/** @param {string} tag */
+const namespace = tag => tag.replace(/\/.*$/s, '');
+/** @type {(a: string, b: string) => number} */
 const byName = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
+/** @param {string} input */
 function tagName(input) {
   const tag = input.replace(/^#/, '').toLowerCase();
   if (!/^[a-z][a-z0-9_-]*(?:\/[a-z0-9_-]+)*$/.test(tag)) throw Error(`Invalid tag ${input}`);
   return tag;
 }
 
+/**
+ * @param {string[]} lines
+ * @param {string} file
+ * @param {boolean} strict
+ * @returns {Heading[]}
+ */
 function headings(lines, file, strict) {
   let start = 0;
   if (lines[0] === '---') {
     start = lines.indexOf('---', 1) + 1;
     if (!start) throw Error(`${file}: unclosed front matter`);
   }
+  /** @type {Heading[]} */
   const items = [];
   const seen = new Set();
+  /** @type {RegExp | undefined} */
   let fence;
-  for (let i = start; i < lines.length; i++) {
+  for (const [i, line] of lines.entries()) {
+    if (i < start) continue;
     if (fence) {
-      if (fence.test(lines[i])) fence = undefined;
+      if (fence.test(line)) fence = undefined;
       continue;
     }
-    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(lines[i])?.[1];
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (marker) {
       if (strict && !items.at(-1)?.example) throw Error(`${file}:${i + 1}: fence outside example`);
       fence = new RegExp('^ {0,3}' + marker[0] + '{' + marker.length + ',}\\s*$');
       continue;
     }
-    const heading = /^ {0,3}(#+)\s+(.*)$/.exec(lines[i]);
-    if (!heading) continue;
-    const level = heading[1].length;
-    const slug = heading[2].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const [, marks, title] = /^ {0,3}(#+)\s+(.*)$/.exec(line) ?? [];
+    if (marks === undefined || title === undefined) continue;
+    const level = marks.length;
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!slug || seen.has(slug) || level > 3 || level > (items.at(-1)?.level ?? 0) + 1 ||
         (strict && ((level === 1 && items.length) ||
-          (level === 3 && !/^(Example|Details) — .*\w/.test(heading[2]))))) {
+          (level === 3 && !/^(Example|Details) — .*\w/.test(title))))) {
       throw Error(`${file}:${i + 1}: invalid or duplicate heading`);
     }
     seen.add(slug);
-    items.push({ start: i, level, slug, example: level === 3 && heading[2].startsWith('Example — ') });
+    items.push({ start: i, level, slug, example: level === 3 && title.startsWith('Example — ') });
   }
-  if (fence || !items.length || lines.slice(start, items[0].start).some(s => s.trim())) {
+  if (fence || !items[0] || lines.slice(start, items[0].start).some(s => s.trim())) {
     throw Error(`${file}: expected a title and balanced fences`);
   }
   return items;
 }
 
+/**
+ * @param {string} file
+ * @param {string} text
+ * @param {string} kind
+ * @param {boolean} [strict]
+ * @returns {Section[]}
+ */
 export function sections(file, text, kind, strict = false) {
   const lines = text.replace(/\r?\n$/, '').split(/\r?\n/);
   const items = headings(lines, file, strict);
+  /** @type {{ lead: string, tags: string[], oversized: boolean }[]} */
   const stack = [];
   return items.map(({ start, level, slug }, index) => {
     stack.length = level - 1;
     const address = `${file}#${slug}`;
     const end = items[index + 1]?.start ?? lines.length;
     const content = lines.slice(start + 1, end);
+    /** @type {Set<string>} */
     const local = new Set();
-    if (content[0]?.startsWith('#')) {
-      for (const raw of content.shift().trimEnd().split(/\s+/)) {
+    const [tagLine] = content;
+    if (tagLine?.startsWith('#')) {
+      content.shift();
+      for (const raw of tagLine.trimEnd().split(/\s+/)) {
         const tag = tagName(raw);
         if (!raw.startsWith('#') || local.has(tag)) throw Error(`${address}: invalid tag line`);
         local.add(tag);
@@ -91,6 +120,11 @@ export function sections(file, text, kind, strict = false) {
   });
 }
 
+/**
+ * @param {string[]} rows
+ * @param {number} limit
+ * @param {number} offset
+ */
 function page(rows, limit, offset) {
   if (offset && offset >= rows.length) throw Error('Offset outside result set');
   const end = Math.min(rows.length, offset + limit);
@@ -98,17 +132,27 @@ function page(rows, limit, offset) {
   return [`${rows.length ? offset + 1 : 0}–${end} of ${rows.length}${next}`, ...rows.slice(offset, end)];
 }
 
+/**
+ * @param {string[]} rows
+ * @param {number} [lines]
+ * @param {number} [bytes]
+ */
 function bounded(rows, lines = 200, bytes = 20000) {
   const result = rows.join('\n') + '\n';
   if (rows.length > lines || Buffer.byteLength(result) > bytes) throw Error('Navigation budget exceeded');
   return result;
 }
 
+/**
+ * @param {string[]} [plugins]
+ * @param {{ maxTags?: number, perSection?: number, limit?: number, offset?: number }} [limits]
+ */
 export function contextMap(plugins = [], { maxTags = 64, perSection = 8, limit = 12, offset = 0 } = {}) {
   if (![maxTags, perSection, limit, offset].every(Number.isSafeInteger) ||
       maxTags < 1 || perSection < 1 || limit < 1 || limit > 100 || offset < 0) throw Error('Invalid limits');
   const catalog = loadCatalog(root);
   const selected = plugins.length ? [...new Set(plugins)] : catalog.plugins.map(p => p.name);
+  /** @type {Map<string, Section[]>} */
   const files = new Map();
   const starter = [
     '# Slopsentral context',
@@ -116,9 +160,16 @@ export function contextMap(plugins = [], { maxTags = 64, perSection = 8, limit =
     'tags [FILE#slug] lists tags. search TAG ... matches any tag or descendant. * means source only.',
     'Read AGENTS.md and governing guides in full before edits. Skill NAME maps to source/skills/NAME/SKILL.md.',
   ];
+  /**
+   * @param {string} file
+   * @param {string} kind
+   */
   function add(file, kind, strict = false) {
-    if (files.has(file)) return;
-    files.set(file, sections(file, fs.readFileSync(path.join(root, file), 'utf8'), kind, strict));
+    const known = files.get(file);
+    if (known) return known;
+    const read = sections(file, fs.readFileSync(path.join(root, file), 'utf8'), kind, strict);
+    files.set(file, read);
+    return read;
   }
   add('AGENTS.md', 'guide');
   for (const name of selected.sort()) {
@@ -131,8 +182,7 @@ export function contextMap(plugins = [], { maxTags = 64, perSection = 8, limit =
       if (ref.type === 'SKILL') {
         const file = `source/${ref.path}/SKILL.md`;
         const pilot = enrolled.has(ref.name);
-        add(file, 'skill', pilot);
-        starter.push([ref.name, ...files.get(file).filter(h => h.level === 2)
+        starter.push([ref.name, ...add(file, 'skill', pilot).filter(h => h.level === 2)
           .map(h => '#' + h.address.split('#')[1] + (h.body ? '' : '*'))].join(' '));
         if (pilot) {
           const dir = `source/${ref.path}/references`;
@@ -153,28 +203,32 @@ export function contextMap(plugins = [], { maxTags = 64, perSection = 8, limit =
     for (const tag of section.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   }
   if (counts.size > maxTags) throw Error('Tag vocabulary exceeds max-tags');
+  /** @param {string} address */
   function find(address) {
     const item = all.find(h => h.address === address);
     if (!item) throw Error(`Unknown address ${address}`);
     return item;
   }
+  /**
+   * @param {string} [command]
+   * @param {string[]} args
+   */
   return (command = 'starter', ...args) => {
     const [address] = args;
     if (command === 'starter' && !args.length) return bounded(starter, 100, 10000);
-    if (command === 'outline' && args.length === 1) {
-      const [file] = address.split('#');
+    if (command === 'outline' && address !== undefined && args.length === 1) {
+      const file = address.replace(/#.*$/s, '');
       let rows = files.get(file);
       if (!rows) throw Error(`Unknown file ${file}`);
       if (address.includes('#')) {
         const parent = find(address);
         const start = rows.indexOf(parent);
-        let end = start + 1;
-        while (end < rows.length && rows[end].level > parent.level) end++;
-        rows = rows.slice(start, end);
+        const next = rows.findIndex((row, index) => index > start && row.level <= parent.level);
+        rows = rows.slice(start, next < 0 ? undefined : next);
       }
       return bounded(rows.map(h => `${h.address} L${h.start}-${h.end}${h.body ? '' : ' [source only]'}`));
     }
-    if (command === 'read' && args.length === 1) {
+    if (command === 'read' && address !== undefined && args.length === 1) {
       const { body } = find(address);
       if (!body) throw Error(`${address}: source only`);
       return body;
@@ -193,8 +247,8 @@ export function contextMap(plugins = [], { maxTags = 64, perSection = 8, limit =
         hits.push({ ...h, direct: tags.some(t => h.local.has(t)), exact: tags.some(t => wanted.includes(t)),
           row: [h.address, ...tags.map(t => '#' + t)].join(' ') + (h.body ? '' : ' [source only]') });
       }
-      hits.sort((a, b) => Boolean(b.body) - Boolean(a.body) || b.direct - a.direct ||
-        b.exact - a.exact || a.level - b.level || byName(a.address, b.address));
+      hits.sort((a, b) => Number(Boolean(b.body)) - Number(Boolean(a.body)) || Number(b.direct) - Number(a.direct) ||
+        Number(b.exact) - Number(a.exact) || a.level - b.level || byName(a.address, b.address));
       return bounded(page(hits.map(hit => hit.row), limit, offset));
     }
     throw Error('Expected starter, outline FILE, read FILE#slug, tags [FILE#slug] or search TAG ...');
@@ -212,7 +266,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       perSection: Number(values['per-section']), limit: Number(values.limit), offset: Number(values.offset) });
     process.stdout.write(run(...positionals));
   } catch (error) {
-    console.error(error.message);
+    console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
   }
 }

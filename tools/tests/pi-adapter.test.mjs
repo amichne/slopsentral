@@ -17,13 +17,16 @@ test('real hook subprocess preserves literal roots, stdin and cwd, with bounded 
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   fs.mkdirSync(path.join(directory, 'hooks'));
   const script = path.join(directory, 'hooks/fixture.mjs');
+  /** @type {import('../../source/hooks/pi/adapter.ts').Hook} */
   const hook = { name: 'fixture', event: 'Stop', command: 'node hooks/fixture.mjs', timeout: 2 };
   fs.writeFileSync(script, `let text = ''; for await (const chunk of process.stdin) text += chunk; const input = JSON.parse(text); console.log(JSON.stringify({hookSpecificOutput:{additionalContext:[input.hook_event_name,input.session_id,process.cwd(),process.env.PLUGIN_ROOT].join('|')}}));`);
   assert.deepEqual(await runHook(hook, directory, directory, "session ' $literal"), { type: 'accepted', context: `Stop|session ' $literal|${directory}|${directory}` });
   fs.writeFileSync(script, 'console.log("not JSON")');
   assert.deepEqual(await runHook(hook, directory, directory, 'session'), { type: 'failed', reason: 'HOOK_INVALID_JSON' });
   fs.writeFileSync(script, 'process.exit(3)');
-  assert.match((await runHook(hook, directory, directory, 'session')).reason, /HOOK_EXIT_3/);
+  const exited = await runHook(hook, directory, directory, 'session');
+  assert.ok(exited.type !== 'accepted');
+  assert.match(exited.reason, /HOOK_EXIT_3/);
   fs.writeFileSync(script, 'setInterval(() => {}, 1000)');
   assert.deepEqual(await runHook({ ...hook, timeout: 0.05 }, directory, directory, 'session'), { type: 'failed', reason: 'HOOK_TIMEOUT' });
   const controller = new AbortController();

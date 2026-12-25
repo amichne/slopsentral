@@ -11,6 +11,7 @@ const lifecycle = path.join(repoRoot, "tools/profile-lifecycle.mjs");
 
 const { commitMutation, desiredImage, fileImage, installSkill, plannedSkillInstalls, renderProfile } = await import("../profile-lifecycle.mjs");
 
+/** @param {import("node:test").TestContext} t */
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "profile-lifecycle-test-"));
   const codexHome = path.join(root, "codex");
@@ -83,6 +84,12 @@ if (args.length === 1 && args[0] === "--version") {
   return { codexHome, backupRoot, bin };
 }
 
+/** @typedef {ReturnType<typeof fixture> & { codexVersion?: string, inventoryFailure?: boolean }} Fixture */
+
+/**
+ * @param {Fixture} context
+ * @param {string[]} args
+ */
 function run(context, ...args) {
   const { codexHome, backupRoot, bin } = context;
   const result = spawnSync(
@@ -104,6 +111,7 @@ function run(context, ...args) {
   return { ...result, output };
 }
 
+/** @param {Pick<Fixture, "codexHome">} context */
 function codexCalls(context) {
   const calls = path.join(path.dirname(context.codexHome), "fake-codex-calls.jsonl");
   return fs.existsSync(calls)
@@ -175,18 +183,26 @@ for (const existed of [false, true]) {
   });
 }
 
+/** @import { StandaloneSkillState, WorkflowProfile } from "../profile-types.mts" */
+/**
+ * @param {string} name
+ * @param {StandaloneSkillState["state"]} state
+ * @returns {StandaloneSkillState}
+ */
+const standaloneSkill = (name, state) => ({ type: "STANDALONE_SKILL_STATE", name, state });
+
 test("standalone skill states render stable profile-local activation", () => {
+  /** @type {WorkflowProfile} */
+  const authored = JSON.parse(fs.readFileSync(path.join(repoRoot, "source/profiles/local-development-default.json"), "utf8"));
   const profile = {
+    ...authored,
     name: "skill-state-fixture",
-    marketplaces: [{ name: "slopsentral" }],
     plugins: [],
     standaloneSkills: [
-      { name: "technical-documentation", state: "PRESENT" },
-      { name: "semantic-ratchet", state: "ABSENT" },
-      { name: "git-change-flow", state: "PRESERVE" },
+      standaloneSkill("technical-documentation", "PRESENT"),
+      standaloneSkill("semantic-ratchet", "ABSENT"),
+      standaloneSkill("git-change-flow", "PRESERVE"),
     ],
-    hookPolicy: { mode: "ADVISORY" },
-    reconciliation: { unselected: "PRESERVE" },
   };
 
   const rendered = renderProfile(profile, [], "/tmp/codex-home").toString("utf8");
@@ -201,7 +217,7 @@ test("standalone PRESENT installs idempotently and conflicting content fails clo
   const codexHome = path.join(root, "codex");
   fs.mkdirSync(codexHome);
   const profile = {
-    standaloneSkills: [{ name: "technical-documentation", state: "PRESENT" }],
+    standaloneSkills: [standaloneSkill("technical-documentation", "PRESENT")],
   };
   const skills = new Map([["technical-documentation", { path: "skills/technical-documentation" }]]);
 
@@ -218,10 +234,14 @@ test("standalone PRESENT installs idempotently and conflicting content fails clo
   fs.appendFileSync(path.join(codexHome, "skills/technical-documentation/SKILL.md"), "\nchanged\n");
   assert.throws(
     () => plannedSkillInstalls(profile, skills, codexHome),
-    (error) => error.reason?.type === "SKILL_CONTENT_MISMATCH",
+    (/** @type {{ reason?: { type: string } }} */ error) => error.reason?.type === "SKILL_CONTENT_MISMATCH",
   );
 });
 
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {string} prefix
+ */
 function temporaryDirectory(t, prefix) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -234,12 +254,14 @@ test("plan and apply reconcile the marketplace and selected plugins", (t) => {
   const planned = run(context, "plan", "--profile", "local-development-default");
 
   assert.equal(planned.status, 0, diagnostic(planned));
-  assert.deepEqual(planned.output.operations.map(({ type }) => type), [
+  /** @type {{ type: string, pluginId?: string }[]} */
+  const operations = planned.output.operations;
+  assert.deepEqual(operations.map(({ type }) => type), [
     "MARKETPLACE_ADD_PLANNED",
     "PLUGIN_INSTALL_PLANNED",
     "FILE_CREATE_PLANNED",
   ]);
-  assert.deepEqual(planned.output.operations.slice(1, 2).map(({ pluginId }) => pluginId), [
+  assert.deepEqual(operations.slice(1, 2).map(({ pluginId }) => pluginId), [
     "software-engineering@slopsentral",
   ]);
   assert.deepEqual(codexCalls(context), [
@@ -306,6 +328,7 @@ test("malformed inventory fails with bounded stage evidence before profile write
   assert.equal(fs.existsSync(path.join(context.codexHome, "local-development-default.config.toml")), false);
 });
 
+/** @param {{ stderr: string, stdout: string, error?: Error | undefined }} result */
 function diagnostic(result) {
   return result.stderr || result.stdout || result.error?.message || "command failed without diagnostics";
 }
@@ -374,14 +397,14 @@ test("applying an unchanged managed profile is a no-op without a new transaction
   const context = fixture(t);
   const first = run(context, "apply", "--profile", "agent-authoring-default");
   assert.equal(first.status, 0, diagnostic(first));
-  const manifestsBefore = fs.readdirSync(context.backupRoot, { recursive: true })
+  const manifestsBefore = fs.readdirSync(context.backupRoot, { recursive: true, encoding: "utf8" })
     .filter((entry) => entry.endsWith("manifest.json"));
 
   const second = run(context, "apply", "--profile", "agent-authoring-default");
 
   assert.equal(second.status, 0, diagnostic(second));
   assert.equal(second.output.type, "PROFILE_UP_TO_DATE");
-  const manifestsAfter = fs.readdirSync(context.backupRoot, { recursive: true })
+  const manifestsAfter = fs.readdirSync(context.backupRoot, { recursive: true, encoding: "utf8" })
     .filter((entry) => entry.endsWith("manifest.json"));
   assert.deepEqual(manifestsAfter, manifestsBefore);
 });
@@ -391,6 +414,7 @@ test("apply reports repaired external drift even when the overlay is unchanged",
   const first = run(context, "apply", "--profile", "local-development-default");
   assert.equal(first.status, 0, diagnostic(first));
   const statePath = path.join(context.codexHome, "fake-codex-state.json");
+  /** @type {{ installed: string[] }} */
   const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
   state.installed = state.installed.filter((name) => name !== "software-engineering");
   fs.writeFileSync(statePath, JSON.stringify(state));
@@ -400,7 +424,9 @@ test("apply reports repaired external drift even when the overlay is unchanged",
   assert.equal(repaired.status, 0, diagnostic(repaired));
   assert.equal(repaired.output.type, "PROFILE_APPLIED");
   assert.equal("transaction" in repaired.output, false);
-  assert.deepEqual(repaired.output.operations.map(({ type }) => type), [
+  /** @type {{ type: string }[]} */
+  const operations = repaired.output.operations;
+  assert.deepEqual(operations.map(({ type }) => type), [
     "PLUGIN_INSTALL_PLANNED",
     "FILE_UNCHANGED",
   ]);

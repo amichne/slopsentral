@@ -5,17 +5,22 @@ import test from "node:test";
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
+/** @param {string} relativePath */
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(repoRoot, relativePath), "utf8"));
 }
 
+/**
+ * @param {string} name
+ * @returns {import("../source-types.mts").PluginManifest}
+ */
 function plugin(name) {
   return readJson(`source/plugins/${name}/plugin.json`);
 }
 
 test("IntelliJ profile shares Directory Design and selects each hook once", () => {
   const intellij = plugin("intellij-plugin-development");
-  assert.deepEqual(intellij.skills.map(({ name }) => name), [
+  assert.deepEqual(intellij.skills?.map(({ name }) => name), [
     "intellij-plugin-delivery",
     "intellij-platform-testing",
     "intellij-psi-indexing",

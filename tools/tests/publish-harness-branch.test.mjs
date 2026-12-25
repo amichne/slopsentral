@@ -9,6 +9,10 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const publisher = path.join(repoRoot, "tools/publish.py");
 
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ */
 function git(cwd, ...args) {
   return execFileSync("git", args, {
     cwd,
@@ -43,6 +47,11 @@ function createFixture() {
   };
 }
 
+/**
+ * @param {string} root
+ * @param {string} relativeManifest
+ * @param {string | undefined} marker
+ */
 function createProjection(root, relativeManifest, marker) {
   const projection = path.join(root, `projection-${marker}`);
   const manifest = path.join(projection, relativeManifest);
@@ -51,6 +60,13 @@ function createProjection(root, relativeManifest, marker) {
   return projection;
 }
 
+/**
+ * @param {string} checkout
+ * @param {string} projection
+ * @param {string} targetBranch
+ * @param {string} sourceBranch
+ * @param {string} sourceSha
+ */
 function publish(checkout, projection, targetBranch, sourceBranch, sourceSha) {
   return execFileSync(
     publisher,

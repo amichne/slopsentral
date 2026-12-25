@@ -265,7 +265,7 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
 
 // promptfoo's loader supports ApiProvider instances; UnifiedConfig's generated
 // schema type omits that runtime-supported array member.
-export async function createExecutionConfig(fixturePath: string | undefined, host: string = "codex"): Promise<Omit<UnifiedConfig, "providers"> & { providers: ApiProvider[] }> {
+export async function createExecutionConfig(fixturePath: string | undefined, host: string = "codex"): Promise<Omit<UnifiedConfig, "providers" | "prompts"> & { providers: ApiProvider[]; prompts: string[] }> {
   if (host !== "codex" && host !== "amp") throw new Error(`Unsupported execution host: ${host}`);
   const cases = await loadExecutionCases();
   const fixtures = await loadFixtures(fixturePath, cases);

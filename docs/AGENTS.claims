@@ -198,10 +198,10 @@ claim decision-isolation "Shell tools, web search, network access, host discover
 claim decision-paired-supply "In the default `paired` mode, the prompt supplies the skill and case-selected references."
   in docs/skill-evals.md#start-a-decision-run
   pins symbol tools/promptfoo/suite.mts::singleSkill
-  pins symbol tools/promptfoo/suite.mts::SupplyGuidance
   pins symbol tools/promptfoo/suite.mts::decisionTests
   pins symbol tools/promptfoo/suite.mts::buildTests
-  pins symbol tools/promptfoo/suite.mts::decisionPlan
+  pins symbol tools/promptfoo/suite.mts::decisionPlans
+  pins symbol promptfooconfig.ts::decisionPlan
 
 claim offline-controls-in-ci "Normal CI uses these controls without credentials or model calls."
   in docs/skill-evals.md#add-a-decision-regression

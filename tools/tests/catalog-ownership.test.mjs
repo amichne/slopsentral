@@ -4,16 +4,28 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { named } from './fixtures/required.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 // Installed dependencies, such as node_modules, are not source inputs.
+/** @param {string} source */
 const sourceInput = source => !source.split(path.sep).includes('node_modules');
+/**
+ * Edits one source JSON file. The value is untyped because a mutation can write an invalid shape.
+ * @typedef {(relative: string, transform: (value: any) => void) => void} Edit
+ */
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {(edit: Edit, fixture: string) => void} mutate
+ * @param {RegExp} [expected]
+ */
 function checks(t, mutate, expected) {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-contract-'));
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
   fs.cpSync(path.join(root, 'source'), path.join(fixture, 'source'), { recursive: true });
   for (const entry of ['tools', 'docs', '.github'])
     fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true, filter: sourceInput });
+  /** @type {Edit} */
   const edit = (relative, transform) => {
     const file = path.join(fixture, relative);
     const value = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -74,7 +86,9 @@ test('rejects duplicate hook activation in a profile', t => {
 
 test('rejects conflicting source locations across bundles', t => {
   rejects(t, edit => edit('source/plugins/developer-tooling/plugin.json', plugin => {
-    plugin.skills.find(ref => ref.name === 'python-tooling').path = 'skills/semantic-ratchet';
+    /** @type {{ skills: { name: string, path: string }[] }} */
+    const { skills } = plugin;
+    named(skills, 'python-tooling').path = 'skills/semantic-ratchet';
   }), /differs from its canonical marketplace reference/);
 });
 
@@ -88,7 +102,7 @@ test('checkout-local planning rejects duplicate hook activation before any host 
   const file = path.join(fixture, 'source/plugins/developer-tooling/plugin.json');
   const plugin = JSON.parse(fs.readFileSync(file, 'utf8'));
   const marketplace = JSON.parse(fs.readFileSync(path.join(fixture, 'source/adaptable.marketplace.json'), 'utf8'));
-  plugin.hooks.push(marketplace.hooks.find(ref => ref.name === 'generated-edit-guard'));
+  plugin.hooks.push(named(marketplace.hooks, 'generated-edit-guard'));
   fs.writeFileSync(file, JSON.stringify(plugin));
   const codexHome = path.join(fixture, 'unused-home');
   const result = spawnSync(process.execPath, [fs.realpathSync(path.join(fixture, 'tools/profile-lifecycle.mjs')),

@@ -18,9 +18,14 @@ const expected = {
   'repository-knowledge': ['code-knowledge-base',
     'controlled-technical-writing', 'technical-documentation', 'technical-writing', 'interactive-views', 'reviewable-artifacts'],
 };
+/** @param {string} file */
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+/** @param {{ name: string }[] | undefined} entries */
+const names = entries => (entries ?? []).map(entry => entry.name).sort();
 
+/** @param {string} directory */
 function kotlinPolicy(directory) {
+  /** @param {string} skill */
   const policy = skill => fs.readFileSync(path.join(directory, 'skills', skill, 'agents/openai.yaml'), 'utf8');
   assert.match(policy('negative-capability-proof'), /allow_implicit_invocation:\s*true\b/);
   assert.match(policy('kotlin-gradle-validation'), /allow_implicit_invocation:\s*false\b/);
@@ -32,28 +37,29 @@ test('Kotlin proof routes implicitly and Gradle diagnosis needs explicit invocat
 
 test('the full plugins compose the expected skill catalog', () => {
   const market = read(path.join(root, 'source/adaptable.marketplace.json'));
-  assert.deepEqual(market.plugins.map(plugin => plugin.name).sort(), Object.keys(expected).sort());
-  assert.deepEqual(market.skills.map(skill => skill.name).sort(), [...new Set(Object.values(expected).flat())].sort());
+  assert.deepEqual(names(market.plugins), Object.keys(expected).sort());
+  assert.deepEqual(names(market.skills), [...new Set(Object.values(expected).flat())].sort());
   for (const [name, skills] of Object.entries(expected)) {
     const plugin = read(path.join(root, 'source/plugins', name, 'plugin.json'));
-    assert.deepEqual(plugin.skills.map(skill => skill.name).sort(), [...skills].sort(), name);
+    assert.deepEqual(names(plugin.skills), [...skills].sort(), name);
   }
   const engineering = read(path.join(root, 'source/plugins/software-engineering/plugin.json'));
-  assert.deepEqual(engineering.hooks.map(hook => hook.name).sort(),
+  assert.deepEqual(names(engineering.hooks),
     ['agent-conduct-context', 'generated-edit-guard']);
 });
 
-for (const [variable, prefix] of [['REUSE_CODEX_PROJECTION', '.agents/plugins'],
-  ['REUSE_COPILOT_PROJECTION', '.github/plugin']]) {
-  test(`${prefix} exposes every skill through its full plugin`, { skip: !process.env[variable] }, () => {
-    const directory = path.join(process.env[variable], prefix);
+for (const [prefix, projection] of Object.entries({
+  '.agents/plugins': process.env.REUSE_CODEX_PROJECTION, '.github/plugin': process.env.REUSE_COPILOT_PROJECTION })) {
+  test(`${prefix} exposes every skill through its full plugin`, { skip: !projection }, () => {
+    assert.ok(projection);
+    const directory = path.join(projection, prefix);
     const kotlinRoot = path.join(directory, 'kotlin-engineering');
     kotlinPolicy(kotlinRoot);
     assert.equal(fs.existsSync(path.join(kotlinRoot, 'hooks')), false,
       'Kotlin packaging must not carry automatic hooks');
     const market = read(path.join(directory, 'marketplace.json'));
-    assert.deepEqual(market.plugins.map(plugin => plugin.name).sort(), Object.keys(expected).sort());
-    assert.ok(fs.readdirSync(directory, { recursive: true }).every(file =>
+    assert.deepEqual(names(market.plugins), Object.keys(expected).sort());
+    assert.ok(fs.readdirSync(directory, { recursive: true, encoding: 'utf8' }).every(file =>
       !file.split(path.sep).some(part => ['.pytest_cache', '.ruff_cache'].includes(part))),
     'published plugins exclude local assessment and test caches');
     for (const [name, skills] of Object.entries(expected)) {

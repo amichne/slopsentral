@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { required } from './fixtures/required.mjs';
 import { project } from '../project-marketplaces.mjs';
 import { composedPromptNames, composedSkillNames, pluginPromptNames, pluginSkillNames } from './fixtures/composed-skills.mjs';
 import { DefaultResourceLoader, SettingsManager } from '@earendil-works/pi-coding-agent';
@@ -18,21 +19,23 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
   const result = project({ source: root, harness: 'pi', out });
   assert.equal(result.plugins, 5);
   const pkg = path.join(out, '.pi/slopsentral');
-  const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json')));
-  assert.deepEqual(manifest.pi.skills.map(skill => path.basename(skill)).sort(), composedSkillNames());
-  assert.deepEqual(manifest.pi.prompts.map(file => path.basename(file, '.md')).sort(), composedPromptNames());
+  const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'), 'utf8'));
+  /** @type {{ skills: string[], prompts: string[] }} */
+  const { skills: skillPaths, prompts: promptPaths } = manifest.pi;
+  assert.deepEqual(skillPaths.map(skill => path.basename(skill)).sort(), composedSkillNames());
+  assert.deepEqual(promptPaths.map(file => path.basename(file, '.md')).sort(), composedPromptNames());
   assert.equal(manifest.pi.extensions.length, 1);
   assert.deepEqual(manifest['pi-subagents'], { agents: ['./software-engineering/subagents'] });
   const software = path.join(pkg, 'software-engineering');
-  const plugin = JSON.parse(fs.readFileSync(path.join(software, 'package.json')));
+  const plugin = JSON.parse(fs.readFileSync(path.join(software, 'package.json'), 'utf8'));
   assert.deepEqual(plugin['pi-subagents'], { agents: ['./subagents'] });
   const roles = ['impact-scout', 'proof-reviewer', 'slice-owner'];
   assert.deepEqual(fs.readdirSync(path.join(software, 'subagents')).sort(), roles.map(role => role + '.md'));
   for (const role of roles) {
     const profile = fs.readFileSync(path.join(software, 'subagents', role + '.md'), 'utf8');
     const prompt = fs.readFileSync(path.join(software, 'prompts', 'slopsentral-' + role + '.md'), 'utf8');
-    const body = profile.split('\n---\n')[1];
-    assert.ok(prompt.split('\n---\n')[1].startsWith(body));
+    const body = required(profile.split('\n---\n')[1], `body of ${role}`);
+    assert.ok(prompt.split('\n---\n')[1]?.startsWith(body));
     assert.doesNotMatch(body, /\$ARGUMENTS/);
     assert.ok(profile.includes('\nname: ' + role + '\n'));
     assert.match(profile, /^allowNestedSubagents: false$/m);
@@ -56,7 +59,7 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
   // Exercise the pinned CLI's expansion. The public SDK exposes the loader
   // but not the expansion step, and a listed prompt can still drop its input.
   const { expandPromptTemplate } = await import(new URL('./core/prompt-templates.js',
-    import.meta.resolve('@earendil-works/pi-coding-agent')));
+    import.meta.resolve('@earendil-works/pi-coding-agent')).href);
   for (const role of roles) {
     const command = '/slopsentral-' + role;
     const brief = 'Track T7 at revision a1b2c3. Only inspect src/main.';
@@ -67,10 +70,10 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
     assert.ok(expanded.includes('track ID'), role);
   }
   assert.equal(loader.getExtensions().extensions.length, 1);
-  for (const [name, extensions] of [
-    ['software-engineering', 1], ['kotlin-engineering', 0],
-    ['intellij-plugin-development', 0], ['repository-knowledge', 0], ['developer-tooling', 0],
-  ]) {
+  for (const [name, extensions] of Object.entries({
+    'software-engineering': 1, 'kotlin-engineering': 0,
+    'intellij-plugin-development': 0, 'repository-knowledge': 0, 'developer-tooling': 0,
+  })) {
     const selected = new DefaultResourceLoader({ cwd, agentDir, settingsManager: SettingsManager.inMemory({ packages: [path.join(pkg, name)] }) });
     await selected.reload();
     assert.deepEqual(selected.getExtensions().errors, [], name);

@@ -5,9 +5,15 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
+import { required } from './fixtures/required.mjs';
+
 const repo = path.resolve(import.meta.dirname, '../..');
+/** @typedef {{ caseId: string, outcome: string, verification: object, route: object, productiveOutcomeObserved: object, evidenceRefs?: string[] }} Observation */
+
+/** @param {string} file */
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
+/** @param {import("node:test").TestContext} t */
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'routing-evidence-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -16,17 +22,20 @@ function fixture(t) {
     fs.cpSync(path.join(repo, entry), path.join(root, entry), { recursive: true,
       filter: source => !source.split(path.sep).includes('node_modules') });
   const file = path.join(root, 'source/evals/routing/field-observations.json');
+  /** @type {{ observations: [Observation, ...Observation[]] }} */
   const payload = read(file);
+  const passing = () => required(payload.observations.find(item => item.outcome === 'PASS'), 'PASS observation');
   const run = () => spawnSync(process.execPath, [path.join(repo, 'tools/run-routing-evals.mjs'), '--repo', root, '--json', '--require-all-fixtures'], { encoding: 'utf8' });
   const save = () => fs.writeFileSync(file, JSON.stringify(payload));
-  return { payload, run, save };
+  return { payload, passing, run, save };
 }
 
 test('golden fixtures cannot inflate field coverage or erase drift and incomplete proof', t => {
-  const { payload, run, save } = fixture(t);
+  const { payload, passing, run, save } = fixture(t);
   // Keep both observations of one case: useful missed route, then a successful replay.
-  payload.observations = payload.observations.filter(item => item.caseId === 'shell-check-tdd-uses-stable-red-green-proof');
-  payload.observations.find(item => item.outcome === 'PASS').verification = {
+  const [first, ...rest] = payload.observations.filter(item => item.caseId === 'shell-check-tdd-uses-stable-red-green-proof');
+  payload.observations = [required(first, 'TDD observation'), ...rest];
+  passing().verification = {
     type: 'INCOMPLETE_PROOF', missingEvidence: ['Fresh provider invocation remains unverified.'],
   };
   save();
@@ -75,8 +84,8 @@ test('duplicate field IDs fail closed instead of silently double counting eviden
 });
 
 test('a selected skill does not manufacture a useful outcome', t => {
-  const { payload, run, save } = fixture(t);
-  payload.observations = [payload.observations.find(item => item.outcome === 'PASS')];
+  const { payload, passing, run, save } = fixture(t);
+  payload.observations = [passing()];
   payload.observations[0].productiveOutcomeObserved = {
     type: 'NO_USEFUL_OUTCOME', reason: 'The skill loaded, but the requested result was not produced.',
   };
