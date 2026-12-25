@@ -34,7 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="issue_backend",
         description="Read issue data through the configured issue backend.",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--backend",
         choices=("github", "jira"),
         help="Override EFFECTIVE_DELIVERY_ISSUE_BACKEND for this invocation.",
@@ -45,18 +45,18 @@ def build_parser() -> argparse.ArgumentParser:
         "capabilities",
         help="Report exact backend capability support without provider I/O.",
     )
-    capabilities_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
+    _ = capabilities_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
 
     view_parser = subparsers.add_parser("view", help="Read one issue or Jira work item.")
-    view_parser.add_argument("identifier", help="GitHub issue number or Jira work item key.")
-    view_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
+    _ = view_parser.add_argument("identifier", help="GitHub issue number or Jira work item key.")
+    _ = view_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
 
     dependency_parser = subparsers.add_parser(
         "dependency-map",
         help="Read the direct blocker map for one issue.",
     )
-    dependency_parser.add_argument("identifier", help="GitHub issue number or Jira work item key.")
-    dependency_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
+    _ = dependency_parser.add_argument("identifier", help="GitHub issue number or Jira work item key.")
+    _ = dependency_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
     return parser
 
 
@@ -91,10 +91,10 @@ def run(
     try:
         backend = resolve_backend(parsed.backend, environment)
         result = success_envelope(backend, operation)
-        payload = cast(dict[str, object], result["result"])
+        payload = cast("dict[str, object]", result["result"])
+        evidence: list[dict[str, object]] = []
         if operation is Operation.CAPABILITIES:
             payload["capabilities"] = [state.to_dict() for state in capabilities()]
-            payload["evidence"] = []
         else:
             provider = _provider(backend, environment)
             if operation is Operation.VIEW:
@@ -103,7 +103,8 @@ def run(
             else:
                 observation = provider.dependency_map(parsed.identifier)
                 payload["dependencyMap"] = observation.value.to_dict()
-            payload["evidence"] = [item.to_dict() for item in observation.evidence]
+            evidence = [item.to_dict() for item in observation.evidence]
+        payload["evidence"] = evidence
         emit(result, json_output)
         return 0
     except IssueBackendError as error:

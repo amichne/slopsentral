@@ -35,8 +35,8 @@ class PklCheckHookTests(unittest.TestCase):
     def test_format_checks_only_changed_pkl_sources(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "config.pkl").write_text('name = "fixture"\n')
-            (root / "README.md").write_text("fixture\n")
+            _ = (root / "config.pkl").write_text('name = "fixture"\n')
+            _ = (root / "README.md").write_text("fixture\n")
             log = root / "calls.jsonl"
             pkl = self.write_fake_pkl(root / "pkl", log)
 
@@ -54,8 +54,8 @@ class PklCheckHookTests(unittest.TestCase):
     def test_format_does_not_send_the_dependency_lock_to_the_pkl_formatter(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "config.pkl").write_text('name = "fixture"\n')
-            (root / "PklProject.deps.json").write_text("{}\n")
+            _ = (root / "config.pkl").write_text('name = "fixture"\n')
+            _ = (root / "PklProject.deps.json").write_text("{}\n")
             log = root / "calls.jsonl"
             pkl = self.write_fake_pkl(root / "pkl", log)
 
@@ -75,12 +75,12 @@ class PklCheckHookTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / ".intelligence").mkdir()
-            (root / ".intelligence" / "pkl-entrypoints").write_text(
+            _ = (root / ".intelligence" / "pkl-entrypoints").write_text(
                 "# direct evaluation roots\nenv/dev.pkl\nenv/prod.pkl\n"
             )
             (root / "env").mkdir()
-            (root / "env" / "dev.pkl").write_text('name = "dev"\n')
-            (root / "env" / "prod.pkl").write_text('name = "prod"\n')
+            _ = (root / "env" / "dev.pkl").write_text('name = "dev"\n')
+            _ = (root / "env" / "prod.pkl").write_text('name = "prod"\n')
             log = root / "calls.jsonl"
             pkl = self.write_fake_pkl(root / "pkl", log)
 
@@ -95,7 +95,7 @@ class PklCheckHookTests(unittest.TestCase):
     def test_evaluate_without_entrypoints_skips_with_setup_instruction(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "config.pkl").write_text('name = "fixture"\n')
+            _ = (root / "config.pkl").write_text('name = "fixture"\n')
             log = root / "calls.jsonl"
             pkl = self.write_fake_pkl(root / "pkl", log)
 
@@ -108,8 +108,8 @@ class PklCheckHookTests(unittest.TestCase):
     def test_test_check_runs_project_assertions_in_the_agent_sandbox(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "PklProject").write_text('amends "pkl:Project"\n')
-            (root / "config.test.pkl").write_text('amends "pkl:test"\n')
+            _ = (root / "PklProject").write_text('amends "pkl:Project"\n')
+            _ = (root / "config.test.pkl").write_text('amends "pkl:test"\n')
             log = root / "calls.jsonl"
             pkl = self.write_fake_pkl(root / "pkl", log)
 
@@ -121,7 +121,7 @@ class PklCheckHookTests(unittest.TestCase):
 
     @staticmethod
     def write_fake_pkl(path: Path, log: Path) -> Path:
-        path.write_text(
+        _ = path.write_text(
             """#!/usr/bin/env python3
 import json
 import os
@@ -140,4 +140,4 @@ raise SystemExit(0)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

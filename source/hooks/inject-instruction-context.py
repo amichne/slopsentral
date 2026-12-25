@@ -27,6 +27,10 @@ import json
 import os
 from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import TypeGuard
 
 
 MAX_EVENT_BYTES = 64 * 1024
@@ -107,7 +111,7 @@ def select(arguments: list[str]) -> Selection | Failure:
 def select_names(arguments: list[str]) -> Selection | Failure:
     if not arguments or len(arguments) % 2:
         return Failure(FailureCode.INVALID_SELECTION)
-    names = []
+    names: list[InstructionName] = []
     for option, value in zip(arguments[::2], arguments[1::2]):
         if option != "--instruction":
             return Failure(FailureCode.INVALID_SELECTION)
@@ -121,6 +125,11 @@ def select_names(arguments: list[str]) -> Selection | Failure:
     return Selection(tuple(names))
 
 
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    # Every value comes from `json.loads`, so its keys are strings.
+    return isinstance(value, dict)
+
+
 def parse_event(raw: bytes) -> SessionStart | Failure:
     if len(raw) > MAX_EVENT_BYTES:
         return Failure(FailureCode.EVENT_TOO_LARGE)
@@ -128,9 +137,10 @@ def parse_event(raw: bytes) -> SessionStart | Failure:
         event = json.loads(raw)
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
         return Failure(FailureCode.INVALID_EVENT)
-    if not isinstance(event, dict) or event.get("hook_event_name") != "SessionStart":
+    if not is_object(event) or event.get("hook_event_name") != "SessionStart":
         return Failure(FailureCode.INVALID_EVENT)
-    if not isinstance(event.get("session_id"), str) or not event["session_id"].strip():
+    session = event.get("session_id")
+    if not isinstance(session, str) or not session.strip():
         return Failure(FailureCode.INVALID_EVENT)
     try:
         source = SessionSource(event.get("source"))
@@ -175,7 +185,7 @@ def deliver(selection: Selection) -> Context | Failure:
     root_value = os.environ.get("PLUGIN_ROOT")
     if not root_value or not Path(root_value).is_absolute() or not Path(root_value).is_dir():
         return Failure(FailureCode.INVALID_PLUGIN_ROOT)
-    policies = []
+    policies: list[Policy] = []
     for name in selection.names:
         policy = read_policy(Path(root_value), name)
         if isinstance(policy, Failure):
@@ -237,6 +247,8 @@ def with_user_instructions(context: Context, path: Path | None) -> Context:
 
 
 def emit(result: Context | Failure) -> None:
+    output: dict[str, object]
+    evidence: dict[str, object]
     if isinstance(result, Failure):
         reason = f"Instruction context unavailable: {result.code.value}. Required policy was not delivered."
         output = {"continue": False, "stopReason": reason, "systemMessage": reason}

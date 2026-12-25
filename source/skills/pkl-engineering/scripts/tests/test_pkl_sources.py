@@ -115,7 +115,7 @@ class PklSourcesCliTests(unittest.TestCase):
                 "--allow-local-sources",
             )
             self.assertEqual(sync.returncode, 0, sync.stdout + sync.stderr)
-            (cache / "fixture" / "docs" / "guide.md").write_text(
+            _ = (cache / "fixture" / "docs" / "guide.md").write_text(
                 "# Locally modified\n",
                 encoding="utf-8",
             )
@@ -137,17 +137,17 @@ class PklSourcesCliTests(unittest.TestCase):
     def init_repo(path: Path) -> None:
         (path / "docs").mkdir(parents=True)
         (path / "src").mkdir()
-        (path / "docs" / "guide.md").write_text(
+        _ = (path / "docs" / "guide.md").write_text(
             "# Guide\n\n## Typed contracts\n",
             encoding="utf-8",
         )
-        (path / "src" / "Example.pkl").write_text(
+        _ = (path / "src" / "Example.pkl").write_text(
             "module example.Example\n\nclass Service { name: String }\n",
             encoding="utf-8",
         )
-        subprocess.run(["git", "init", "-q", str(path)], check=True)
-        subprocess.run(["git", "-C", str(path), "add", "."], check=True)
-        subprocess.run(
+        _ = subprocess.run(["git", "init", "-q", str(path)], check=True)
+        _ = subprocess.run(["git", "-C", str(path), "add", "."], check=True)
+        _ = subprocess.run(
             [
                 "git",
                 "-C",
@@ -166,7 +166,7 @@ class PklSourcesCliTests(unittest.TestCase):
     @staticmethod
     def write_local_manifest(root: Path, upstream: Path) -> Path:
         manifest = root / "sources.json"
-        manifest.write_text(
+        _ = manifest.write_text(
             json.dumps(
                 {
                     "schemaVersion": 1,
@@ -187,4 +187,4 @@ class PklSourcesCliTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

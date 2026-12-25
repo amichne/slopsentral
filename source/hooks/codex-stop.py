@@ -22,6 +22,10 @@ from dataclasses import dataclass
 from enum import Enum
 import subprocess
 import sys
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import TypeGuard
 
 
 class Outcome(str, Enum):
@@ -37,9 +41,14 @@ class Outcome(str, Enum):
 class Advisory:
     count: int
 
-    def __post_init__(self):
-        if type(self.count) is not int or self.count < 0:
+    def __post_init__(self) -> None:
+        if self.count < 0:
             raise ValueError("advisory count must be a non-negative integer")
+
+
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    # Every value comes from `json.loads`, so its keys are strings.
+    return isinstance(value, dict)
 
 
 def response(outcome: Outcome | Advisory) -> dict[str, str]:
@@ -59,6 +68,7 @@ def response(outcome: Outcome | Advisory) -> dict[str, str]:
 
 
 def main() -> None:
+    outcome: Outcome | Advisory
     args = sys.argv[1:]
     advisory = args[:1] == ["--advisory"]
     if advisory:
@@ -68,9 +78,10 @@ def main() -> None:
     except (ValueError, OSError):
         outcome = Outcome.INVALID_INPUT
     else:
-        if not isinstance(payload, dict) or type(payload.get("stop_hook_active")) is not bool:
+        active = payload.get("stop_hook_active") if is_object(payload) else None
+        if not isinstance(active, bool):
             outcome = Outcome.INVALID_INPUT
-        elif payload["stop_hook_active"]:
+        elif active:
             outcome = Outcome.CONTINUATION
         elif len(args) < 2 or args[0] != "--":
             outcome = Outcome.INVALID_INPUT
@@ -88,12 +99,14 @@ def main() -> None:
                 if advisory and result.returncode == 0:
                     try:
                         summary = json.loads(result.stdout)
-                        if (not isinstance(summary, dict) or summary.get("status") != "advisory"
-                                or summary.get("ok") is not True):
+                        count = summary.get("findingCount") if is_object(summary) else None
+                        # `type` and not `isinstance`: JSON `true` is not a count.
+                        if (not is_object(summary) or summary.get("status") != "advisory"
+                                or summary.get("ok") is not True or type(count) is not int):
                             outcome = Outcome.INVALID_OUTPUT
                         else:
-                            outcome = Advisory(summary["findingCount"])
-                    except (ValueError, KeyError):
+                            outcome = Advisory(count)
+                    except ValueError:
                         outcome = Outcome.INVALID_OUTPUT
     print(json.dumps(response(outcome)))
 

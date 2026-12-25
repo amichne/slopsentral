@@ -80,7 +80,6 @@ def test_every_configured_check_path_exists() -> None:
     # so a deleted file leaves its entry behind without failing any check.
     tool = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]
     entries: dict[str, list[str]] = {
-        "pyrefly.project-includes": tool["pyrefly"]["project-includes"],
         "pyrefly.search-path": tool["pyrefly"]["search-path"],
         "ruff.include": tool["ruff"]["include"],
         "pytest.pythonpath": tool["pytest"]["ini_options"]["pythonpath"],

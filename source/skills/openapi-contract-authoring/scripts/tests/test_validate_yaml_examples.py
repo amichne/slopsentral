@@ -19,14 +19,16 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from importlib.machinery import ModuleSpec
 from pathlib import Path
+from types import ModuleType
 from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "validate-yaml-examples.py"
-SPEC = importlib.util.spec_from_file_location("validate_yaml_examples", SCRIPT)
+SPEC: ModuleSpec | None = importlib.util.spec_from_file_location("validate_yaml_examples", SCRIPT)
 assert SPEC and SPEC.loader
-VALIDATOR = importlib.util.module_from_spec(SPEC)
+VALIDATOR: ModuleType = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VALIDATOR)
 
 
@@ -36,7 +38,7 @@ class ValidateYamlExamplesTest(unittest.TestCase):
             root = Path(temporary_directory).resolve()
             references = root / "references"
             references.mkdir()
-            (references / "case.openapi.yaml").write_text(document, encoding="utf-8")
+            _ = (references / "case.openapi.yaml").write_text(document, encoding="utf-8")
             stdout = io.StringIO()
             stderr = io.StringIO()
             previous_directory = Path.cwd()

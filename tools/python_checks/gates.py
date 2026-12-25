@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from .sources import Sources
+
 
 class Stage(StrEnum):
     FORMAT = "format"
@@ -63,15 +65,20 @@ def run(command: Command, root: Path) -> Outcome:
     return Completed(command.stage)
 
 
-def plan() -> tuple[Command, ...]:
+def plan(sources: Sources) -> tuple[Command, ...]:
+    # `--config` keeps a `pyproject.toml` nearer to a file from giving it weaker settings.
+    typed = ("--config", "pyproject.toml", "--", *sources.paths)
     return (
         Command(Stage.FORMAT, "uv", ("run", "--locked", "ruff", "format", "--check", ".")),
         Command(Stage.LINT, "uv", ("run", "--locked", "ruff", "check", ".")),
-        Command(Stage.TYPES, "uv", ("run", "--locked", "pyrefly", "check")),
+        Command(Stage.TYPES, "uv", ("run", "--locked", "pyrefly", "check", *typed)),
         Command(
             Stage.TYPES,
             "uv",
-            ("run", "--locked", "pyrefly", "coverage", "check", "--strict", "--fail-under", "100"),
+            (
+                *("run", "--locked", "pyrefly", "coverage", "check"),
+                *("--strict", "--fail-under", "100", *typed),
+            ),
         ),
         Command(
             Stage.TESTS,
