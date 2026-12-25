@@ -24,10 +24,11 @@ const ICON_MARKER = "'__VIEW_ICONS__'"
 
 class UsageError extends Error {}
 
+/** @param {string[]} argv */
 function parseArgs(argv) {
 	const args = { input: '', output: '', title: '', overwrite: false }
 	for (let index = 0; index < argv.length; index += 1) {
-		const arg = argv[index]
+		const arg = argv[index] ?? ''
 		if (arg === '--overwrite') {
 			args.overwrite = true
 		} else if (arg === '--out' || arg === '--title') {
@@ -48,13 +49,22 @@ function parseArgs(argv) {
 	return args
 }
 
+/** @param {string} text */
 function escapeText(text) {
-	return text.replace(/[&<>"']/g, (character) => ({
-		'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-	})[character])
+	return text
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;')
 }
 
 // Pure assembly. Filesystem reads and writes stay in main(). This is not an HTML sanitizer.
+/**
+ * @param {string} fragment
+ * @param {{ style: string, script: string, icons: string }} kit
+ * @param {string} title
+ */
 export function renderView(fragment, kit, title) {
 	if (!fragment.trim()) throw new Error('Input fragment is empty')
 	if (Buffer.byteLength(fragment, 'utf8') > 100_000) throw new Error('Input fragment exceeds 100,000 bytes; aggregate the data first')
