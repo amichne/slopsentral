@@ -71,7 +71,9 @@ class PklAgentTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
 
-    def run_agent(self, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    def run_agent(
+        self, *args: str, env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
         command = [
             sys.executable,
             str(SCRIPT),
@@ -230,7 +232,9 @@ class PklAgentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("status: noop", result.stdout)
         self.assertIn("changed: false", result.stdout)
-        resolve_call = next(call for call in self.calls() if call["args"][:2] == ["project", "resolve"])
+        resolve_call = next(
+            call for call in self.calls() if call["args"][:2] == ["project", "resolve"]
+        )
         self.assertNotIn("--omit-project-settings", resolve_call["args"])
 
     def test_render_requires_explicit_output_before_pkl_is_called(self) -> None:
@@ -245,7 +249,9 @@ class PklAgentTests(unittest.TestCase):
         result = self.run_agent("package", "verify")
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        package_call = next(call for call in self.calls() if call["args"][:2] == ["project", "package"])
+        package_call = next(
+            call for call in self.calls() if call["args"][:2] == ["project", "package"]
+        )
         self.assertNotEqual(Path(package_call["cwd"]), self.workspace.resolve())
         self.assertNotIn("--omit-project-settings", package_call["args"])
         resources = package_call["args"][package_call["args"].index("--allowed-resources") + 1]
@@ -269,12 +275,14 @@ class PklAgentTests(unittest.TestCase):
         result = self.run_agent("package", "verify", str(self.workspace))
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        package_call = next(call for call in self.calls() if call["args"][:2] == ["project", "package"])
+        package_call = next(
+            call for call in self.calls() if call["args"][:2] == ["project", "package"]
+        )
         self.assertNotIn(str(self.workspace.resolve()), package_call["args"])
         self.assertEqual(package_call["args"][-1], ".")
 
 
-FAKE_PKL = r'''#!/usr/bin/env python3
+FAKE_PKL = r"""#!/usr/bin/env python3
 from __future__ import annotations
 
 import json
@@ -341,7 +349,7 @@ if args[:2] == ["project", "package"]:
 
 print(f"unsupported fake pkl invocation: {args}", file=sys.stderr)
 raise SystemExit(1)
-'''
+"""
 
 
 if __name__ == "__main__":

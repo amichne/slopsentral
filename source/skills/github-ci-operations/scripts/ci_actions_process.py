@@ -86,7 +86,9 @@ def fetch_pr_head(number: str, repo_root: Path, runner: CommandRunner) -> Commit
 
 def require_head(expected: Commit | None, actual: Commit, kind: str = "PR") -> None:
     if expected is not None and expected != actual:
-        raise ObserverError(f"{kind} head changed: expected {expected.value}, observed {actual.value}")
+        raise ObserverError(
+            f"{kind} head changed: expected {expected.value}, observed {actual.value}"
+        )
 
 
 def pr_number(value: str) -> str:
@@ -123,7 +125,10 @@ def runner_capacity(
 ) -> dict[str, object]:
     repository = resolve_repository_slug(repo_root, runner)
     command = [
-        *GH_PREFIX, "api", "--paginate", "--slurp",
+        *GH_PREFIX,
+        "api",
+        "--paginate",
+        "--slurp",
         f"repos/{repository}/actions/runners?per_page=100",
     ]
     result = runner(command, repo_root)
@@ -156,8 +161,12 @@ def runner_capacity(
             offline += status == "offline"
     state = "idle" if idle else "busy" if online else "unavailable"
     return {
-        "repository": repository, "labels": list(labels), "state": state,
-        "idle": idle, "busy": online - idle, "offline": offline,
+        "repository": repository,
+        "labels": list(labels),
+        "state": state,
+        "idle": idle,
+        "busy": online - idle,
+        "offline": offline,
     }
 
 

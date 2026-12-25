@@ -32,7 +32,9 @@ from typing import Any, Callable, Mapping, NoReturn, Sequence, TypeGuard, overri
 DESCRIPTION = "Develop and validate typed Pkl configuration"
 MIN_SUPPORTED_VERSION = (0, 31, 1)
 MAX_SUPPORTED_VERSION = (0, 34, 0)
-SUPPORTED_VERSION = f">={'.'.join(map(str, MIN_SUPPORTED_VERSION))},<{'.'.join(map(str, MAX_SUPPORTED_VERSION))}"
+SUPPORTED_VERSION = (
+    f">={'.'.join(map(str, MIN_SUPPORTED_VERSION))},<{'.'.join(map(str, MAX_SUPPORTED_VERSION))}"
+)
 VERSION_PATTERN = re.compile(r"(?:Pkl\s+)?(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)")
 NUMBER_PATTERN = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$")
 SAFE_MODULES = "pkl:,file:,modulepath:,repl:,package:,projectpackage:"
@@ -104,7 +106,10 @@ HELP: Mapping[tuple[str, ...], Mapping[str, Any]] = {
         "description": "Check Pkl formatting without changing files.",
         "usage": "pkl_agent [globals] format check (--all | <path>...)",
         "flags": "--all, --help",
-        "examples": ["pkl_agent format check --all", "pkl_agent format check config.pkl PklProject"],
+        "examples": [
+            "pkl_agent format check --all",
+            "pkl_agent format check config.pkl PklProject",
+        ],
     },
     ("format", "apply"): {
         "description": "Apply the Pkl formatter in place.",
@@ -116,25 +121,37 @@ HELP: Mapping[tuple[str, ...], Mapping[str, Any]] = {
         "description": "Evaluate modules to enforce required values, types, and constraints.",
         "usage": "pkl_agent [globals] module validate <module>...",
         "flags": "--help",
-        "examples": ["pkl_agent module validate config.pkl", "pkl_agent module validate env/dev.pkl env/prod.pkl"],
+        "examples": [
+            "pkl_agent module validate config.pkl",
+            "pkl_agent module validate env/dev.pkl env/prod.pkl",
+        ],
     },
     ("module", "inspect"): {
         "description": "Evaluate one module or expression and return a bounded preview.",
         "usage": "pkl_agent [globals] module inspect <module> [--expression <expr>]",
         "flags": "--expression, --full, --help",
-        "examples": ["pkl_agent module inspect config.pkl", "pkl_agent module inspect config.pkl --expression service.port"],
+        "examples": [
+            "pkl_agent module inspect config.pkl",
+            "pkl_agent module inspect config.pkl --expression service.port",
+        ],
     },
     ("module", "render"): {
         "description": "Render modules to an explicit file or output pattern.",
         "usage": "pkl_agent [globals] module render <module>... --format <format> --out <path>",
         "flags": "--format, --out, --help",
-        "examples": ["pkl_agent module render config.pkl --format json --out build/config.json", "pkl_agent module render env/dev.pkl env/prod.pkl --format yaml --out 'build/%{moduleName}.yaml'"],
+        "examples": [
+            "pkl_agent module render config.pkl --format json --out build/config.json",
+            "pkl_agent module render env/dev.pkl env/prod.pkl --format yaml --out 'build/%{moduleName}.yaml'",
+        ],
     },
     ("imports",): {
         "description": "Analyze the static import graph.",
         "usage": "pkl_agent [globals] imports <module>... [--fields resolved]",
         "flags": "--fields, --full, --help",
-        "examples": ["pkl_agent imports config.pkl", "pkl_agent imports src/*.pkl --fields resolved"],
+        "examples": [
+            "pkl_agent imports config.pkl",
+            "pkl_agent imports src/*.pkl --fields resolved",
+        ],
     },
     ("test", "run"): {
         "description": "Run Pkl tests in a temporary workspace copy.",
@@ -158,7 +175,10 @@ HELP: Mapping[tuple[str, ...], Mapping[str, Any]] = {
         "description": "Resolve project dependencies and update PklProject.deps.json.",
         "usage": "pkl_agent [globals] project resolve [<project-dir>...]",
         "flags": "--help",
-        "examples": ["pkl_agent project resolve", "pkl_agent project resolve packages/core packages/app"],
+        "examples": [
+            "pkl_agent project resolve",
+            "pkl_agent project resolve packages/core packages/app",
+        ],
     },
     ("package", "fetch"): {
         "description": "Fetch package URIs into the Pkl cache.",
@@ -255,7 +275,9 @@ def _tabular_rows(values: list[object]) -> list[dict[str, object]]:
     if not rows or len(rows) != len(values):
         return []
     fields = list(rows[0].keys())
-    if fields and all(list(row.keys()) == fields and all(_is_scalar(v) for v in row.values()) for row in rows):
+    if fields and all(
+        list(row.keys()) == fields and all(_is_scalar(v) for v in row.values()) for row in rows
+    ):
         return rows
     return []
 
@@ -372,7 +394,21 @@ def build_parser() -> AxiParser:
     add_local_full(inspect)
     render = module_actions.add_parser("render", add_help=False)
     _ = render.add_argument("modules", nargs="+")
-    _ = render.add_argument("--format", required=True, choices=("json", "jsonnet", "pcf", "plist", "properties", "textproto", "xml", "yaml", "pkl-binary"))
+    _ = render.add_argument(
+        "--format",
+        required=True,
+        choices=(
+            "json",
+            "jsonnet",
+            "pcf",
+            "plist",
+            "properties",
+            "textproto",
+            "xml",
+            "yaml",
+            "pkl-binary",
+        ),
+    )
     _ = render.add_argument("--out", required=True)
     add_local_full(render)
 
@@ -437,14 +473,19 @@ def help_payload(path: tuple[str, ...]) -> Mapping[str, Any]:
 def usage_payload(message: str, path: tuple[str, ...]) -> Mapping[str, Any]:
     if message.startswith("unrecognized arguments:"):
         unknown = message.split(":", 1)[1].strip().split()[0]
-        error = f"unknown flag {unknown}" if unknown.startswith("-") else f"unknown argument {unknown}"
+        error = (
+            f"unknown flag {unknown}" if unknown.startswith("-") else f"unknown argument {unknown}"
+        )
     else:
         error = message.replace("the following arguments are required:", "required:")
     details = HELP.get(path, HELP[()])
     return {
         "error": error,
         "usage": details["usage"],
-        "help": [f"valid flags: {details['flags']}", f"Run `{details['usage']} --help` for examples"],
+        "help": [
+            f"valid flags: {details['flags']}",
+            f"Run `{details['usage']} --help` for examples",
+        ],
     }
 
 
@@ -490,13 +531,22 @@ def ensure_ready(context: Context, runner: Runner) -> tuple[bool, Mapping[str, A
     if status == "ready":
         return True, {"status": status, "pklVersion": version, "supported": SUPPORTED_VERSION}
     help_items = [f"Install Pkl {SUPPORTED_VERSION} or pass `--pkl-bin <path>`"]
-    return False, {"status": status, "pklVersion": version or None, "supported": SUPPORTED_VERSION, "help": help_items}
+    return False, {
+        "status": status,
+        "pklVersion": version or None,
+        "supported": SUPPORTED_VERSION,
+        "help": help_items,
+    }
 
 
 def evaluator_args(context: Context, *, omit_project_settings: bool = True) -> list[str]:
     args = ["--color", "never", "--timeout", str(context.timeout_seconds)]
     if context.policy == "agent-safe":
-        resources = [SAFE_RESOURCES, *(f"env:{name}" for name in context.allow_env), *context.allow_resources]
+        resources = [
+            SAFE_RESOURCES,
+            *(f"env:{name}" for name in context.allow_env),
+            *context.allow_resources,
+        ]
         modules = [SAFE_MODULES, *context.allow_modules]
         for name in context.allow_env:
             if name not in os.environ:
@@ -532,9 +582,17 @@ def preview(text: str, full: bool) -> Mapping[str, Any]:
     }
 
 
-def operation_failure(command: str, result: ProcessResult, full: bool, **extra: object) -> Mapping[str, Any]:
+def operation_failure(
+    command: str, result: ProcessResult, full: bool, **extra: object
+) -> Mapping[str, Any]:
     details = result.stderr or result.stdout or "operation failed without diagnostics"
-    return {"command": command, "status": "failed", "upstreamExit": result.exit_code, **extra, **preview(details, full)}
+    return {
+        "command": command,
+        "status": "failed",
+        "upstreamExit": result.exit_code,
+        **extra,
+        **preview(details, full),
+    }
 
 
 def workspace_counts(workspace: Path) -> tuple[int, int]:
@@ -566,7 +624,9 @@ def home(context: Context, runner: Runner) -> tuple[ExitCode, Mapping[str, Any]]
     return (ExitCode.OK if ready else ExitCode.ERROR), payload
 
 
-def run_format(args: argparse.Namespace, context: Context, runner: Runner) -> tuple[ExitCode, Mapping[str, Any]]:
+def run_format(
+    args: argparse.Namespace, context: Context, runner: Runner
+) -> tuple[ExitCode, Mapping[str, Any]]:
     paths = [str(context.workspace)] if args.all else list(args.paths)
     if not paths:
         raise UsageError("provide paths or --all", ("format", args.action))
@@ -578,23 +638,51 @@ def run_format(args: argparse.Namespace, context: Context, runner: Runner) -> tu
         changed_paths = [line for line in result.stdout.splitlines() if line.strip()]
         changed = args.action == "apply" and bool(changed_paths)
         status = "updated" if changed else ("noop" if args.action == "apply" else "ok")
-        return ExitCode.OK, {"command": f"format {args.action}", "status": status, "paths": len(paths), "changed": changed}
+        return ExitCode.OK, {
+            "command": f"format {args.action}",
+            "status": status,
+            "paths": len(paths),
+            "changed": changed,
+        }
     if result.exit_code == 11 and args.action == "check":
         violations = [line for line in result.stdout.splitlines() if line.strip()]
-        return ExitCode.ERROR, operation_failure("format check", result, context.full, violations=len(violations))
+        return ExitCode.ERROR, operation_failure(
+            "format check", result, context.full, violations=len(violations)
+        )
     return ExitCode.ERROR, operation_failure(f"format {args.action}", result, context.full)
 
 
-def run_module(args: argparse.Namespace, context: Context, runner: Runner) -> tuple[ExitCode, Mapping[str, Any]]:
+def run_module(
+    args: argparse.Namespace, context: Context, runner: Runner
+) -> tuple[ExitCode, Mapping[str, Any]]:
     if args.action == "validate":
         failures: list[dict[str, Any]] = []
         for module in args.modules:
-            result = runner([context.pkl_bin, "eval", *evaluator_args(context), "--format", "json", module], context.workspace, context.timeout_seconds)
+            result = runner(
+                [context.pkl_bin, "eval", *evaluator_args(context), "--format", "json", module],
+                context.workspace,
+                context.timeout_seconds,
+            )
             if result.exit_code != 0:
-                failures.append({"module": module, "exit": result.exit_code, "diagnostic": (result.stderr or result.stdout).strip()[:PREVIEW_CHARS]})
+                failures.append(
+                    {
+                        "module": module,
+                        "exit": result.exit_code,
+                        "diagnostic": (result.stderr or result.stdout).strip()[:PREVIEW_CHARS],
+                    }
+                )
         if failures:
-            return ExitCode.ERROR, {"command": "module validate", "status": "failed", "checked": len(args.modules), "failures": failures}
-        return ExitCode.OK, {"command": "module validate", "status": "ok", "checked": len(args.modules)}
+            return ExitCode.ERROR, {
+                "command": "module validate",
+                "status": "failed",
+                "checked": len(args.modules),
+                "failures": failures,
+            }
+        return ExitCode.OK, {
+            "command": "module validate",
+            "status": "ok",
+            "checked": len(args.modules),
+        }
     if args.action == "inspect":
         command = [context.pkl_bin, "eval", *evaluator_args(context), "--format", "json"]
         if args.expression:
@@ -602,21 +690,60 @@ def run_module(args: argparse.Namespace, context: Context, runner: Runner) -> tu
         command.append(args.module)
         result = runner(command, context.workspace, context.timeout_seconds)
         if result.exit_code != 0:
-            return ExitCode.ERROR, operation_failure("module inspect", result, context.full, module=args.module)
-        return ExitCode.OK, {"command": "module inspect", "status": "ok", "module": args.module, "expression": args.expression, **preview(result.stdout, context.full)}
+            return ExitCode.ERROR, operation_failure(
+                "module inspect", result, context.full, module=args.module
+            )
+        return ExitCode.OK, {
+            "command": "module inspect",
+            "status": "ok",
+            "module": args.module,
+            "expression": args.expression,
+            **preview(result.stdout, context.full),
+        }
     output = resolve_output(context.workspace, args.out)
     result = runner(
-        [context.pkl_bin, "eval", *evaluator_args(context), "--format", args.format, "--output-path", str(output), *args.modules],
+        [
+            context.pkl_bin,
+            "eval",
+            *evaluator_args(context),
+            "--format",
+            args.format,
+            "--output-path",
+            str(output),
+            *args.modules,
+        ],
         context.workspace,
         context.timeout_seconds,
     )
     if result.exit_code != 0:
-        return ExitCode.ERROR, operation_failure("module render", result, context.full, output=str(output))
-    return ExitCode.OK, {"command": "module render", "status": "ok", "modules": len(args.modules), "format": args.format, "output": collapse_home(output)}
+        return ExitCode.ERROR, operation_failure(
+            "module render", result, context.full, output=str(output)
+        )
+    return ExitCode.OK, {
+        "command": "module render",
+        "status": "ok",
+        "modules": len(args.modules),
+        "format": args.format,
+        "output": collapse_home(output),
+    }
 
 
-def run_imports(args: argparse.Namespace, context: Context, runner: Runner) -> tuple[ExitCode, Mapping[str, Any]]:
-    result = runner([context.pkl_bin, "analyze", "imports", *evaluator_args(context), "--format", "json", *args.modules], context.workspace, context.timeout_seconds)
+def run_imports(
+    args: argparse.Namespace, context: Context, runner: Runner
+) -> tuple[ExitCode, Mapping[str, Any]]:
+    result = runner(
+        [
+            context.pkl_bin,
+            "analyze",
+            "imports",
+            *evaluator_args(context),
+            "--format",
+            "json",
+            *args.modules,
+        ],
+        context.workspace,
+        context.timeout_seconds,
+    )
     if result.exit_code != 0:
         return ExitCode.ERROR, operation_failure("imports", result, context.full)
     try:
@@ -624,9 +751,19 @@ def run_imports(args: argparse.Namespace, context: Context, runner: Runner) -> t
         imports = data.get("imports", {})
         resolved = data.get("resolvedImports", {})
     except (json.JSONDecodeError, AttributeError):
-        return ExitCode.ERROR, {"command": "imports", "status": "failed", "error": "import analyzer returned invalid JSON"}
+        return ExitCode.ERROR, {
+            "command": "imports",
+            "status": "failed",
+            "error": "import analyzer returned invalid JSON",
+        }
     rows = [{"module": module, "imports": len(values)} for module, values in imports.items()]
-    payload: dict[str, Any] = {"command": "imports", "status": "ok", "modules": len(imports), "edges": sum(row["imports"] for row in rows), "items": rows}
+    payload: dict[str, Any] = {
+        "command": "imports",
+        "status": "ok",
+        "modules": len(imports),
+        "edges": sum(row["imports"] for row in rows),
+        "items": rows,
+    }
     if "resolved" in args.fields:
         payload["resolved"] = len(resolved)
     if context.full:
@@ -634,20 +771,38 @@ def run_imports(args: argparse.Namespace, context: Context, runner: Runner) -> t
     return ExitCode.OK, payload
 
 
-def run_tests(args: argparse.Namespace, context: Context, runner: Runner) -> tuple[ExitCode, Mapping[str, Any]]:
+def run_tests(
+    args: argparse.Namespace, context: Context, runner: Runner
+) -> tuple[ExitCode, Mapping[str, Any]]:
     if args.action == "run":
         with tempfile.TemporaryDirectory(prefix="pkl-agent-test-") as temp:
             sandbox = Path(temp) / "workspace"
-            _ = shutil.copytree(context.workspace, sandbox, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+            _ = shutil.copytree(
+                context.workspace,
+                sandbox,
+                symlinks=True,
+                ignore=shutil.ignore_patterns(".git", "__pycache__"),
+            )
             sandbox_context = replace(context, workspace=sandbox)
             return execute_tests(args, sandbox_context, runner, sandboxed=True)
     return execute_tests(args, context, runner, sandboxed=False)
 
 
-def execute_tests(args: argparse.Namespace, context: Context, runner: Runner, *, sandboxed: bool) -> tuple[ExitCode, Mapping[str, Any]]:
+def execute_tests(
+    args: argparse.Namespace, context: Context, runner: Runner, *, sandboxed: bool
+) -> tuple[ExitCode, Mapping[str, Any]]:
     with tempfile.TemporaryDirectory(prefix="pkl-agent-junit-") as temp:
         reports = Path(temp)
-        command = [context.pkl_bin, "test", *evaluator_args(context), "--test-reporter", "minimal", "--junit-reports", str(reports), "--junit-aggregate-reports"]
+        command = [
+            context.pkl_bin,
+            "test",
+            *evaluator_args(context),
+            "--test-reporter",
+            "minimal",
+            "--junit-reports",
+            str(reports),
+            "--junit-aggregate-reports",
+        ]
         if args.action == "update":
             command.append("--overwrite")
         command.extend(args.modules)
@@ -662,7 +817,12 @@ def execute_tests(args: argparse.Namespace, context: Context, runner: Runner, *,
     if result.exit_code == 10:
         payload["expectedFilesGenerated"] = True
     if result.exit_code != 0:
-        payload.update({"upstreamExit": result.exit_code, **preview(result.stderr or result.stdout, context.full)})
+        payload.update(
+            {
+                "upstreamExit": result.exit_code,
+                **preview(result.stderr or result.stdout, context.full),
+            }
+        )
         return ExitCode.ERROR, payload
     return ExitCode.OK, payload
 
@@ -679,7 +839,9 @@ def parse_junit(root: Path) -> Mapping[str, Any]:
     return totals
 
 
-def run_project(args: argparse.Namespace, context: Context, runner: Runner) -> tuple[ExitCode, Mapping[str, Any]]:
+def run_project(
+    args: argparse.Namespace, context: Context, runner: Runner
+) -> tuple[ExitCode, Mapping[str, Any]]:
     project = context.workspace / "PklProject"
     lock = context.workspace / "PklProject.deps.json"
     if args.action == "status":
@@ -692,7 +854,13 @@ def run_project(args: argparse.Namespace, context: Context, runner: Runner) -> t
         }
     before = digest(lock)
     result = runner(
-        [context.pkl_bin, "project", "resolve", *evaluator_args(context, omit_project_settings=False), *args.projects],
+        [
+            context.pkl_bin,
+            "project",
+            "resolve",
+            *evaluator_args(context, omit_project_settings=False),
+            *args.projects,
+        ],
         context.workspace,
         context.timeout_seconds,
     )
@@ -700,24 +868,44 @@ def run_project(args: argparse.Namespace, context: Context, runner: Runner) -> t
         return ExitCode.ERROR, operation_failure("project resolve", result, context.full)
     after = digest(lock)
     changed = before != after
-    return ExitCode.OK, {"command": "project resolve", "status": "updated" if changed else "noop", "changed": changed, "lock": collapse_home(lock)}
+    return ExitCode.OK, {
+        "command": "project resolve",
+        "status": "updated" if changed else "noop",
+        "changed": changed,
+        "lock": collapse_home(lock),
+    }
 
 
-def run_package(args: argparse.Namespace, context: Context, runner: Runner) -> tuple[ExitCode, Mapping[str, Any]]:
+def run_package(
+    args: argparse.Namespace, context: Context, runner: Runner
+) -> tuple[ExitCode, Mapping[str, Any]]:
     if args.action == "fetch":
         fetched = 0
         for uri in args.uris:
-            result = runner([context.pkl_bin, "download-package", *evaluator_args(context), uri], context.workspace, context.timeout_seconds)
+            result = runner(
+                [context.pkl_bin, "download-package", *evaluator_args(context), uri],
+                context.workspace,
+                context.timeout_seconds,
+            )
             if result.exit_code != 0:
-                return ExitCode.ERROR, operation_failure("package fetch", result, context.full, fetched=fetched)
+                return ExitCode.ERROR, operation_failure(
+                    "package fetch", result, context.full, fetched=fetched
+                )
             fetched += 1
         return ExitCode.OK, {"command": "package fetch", "status": "ok", "packages": fetched}
     with tempfile.TemporaryDirectory(prefix="pkl-agent-package-") as temp:
         sandbox = Path(temp) / "workspace"
-        _ = shutil.copytree(context.workspace, sandbox, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        _ = shutil.copytree(
+            context.workspace,
+            sandbox,
+            symlinks=True,
+            ignore=shutil.ignore_patterns(".git", "__pycache__"),
+        )
         sandbox_context = replace(context, workspace=sandbox)
         sandbox_projects = remap_sandbox_projects(context.workspace, args.projects)
-        package_resources, metadata_failure = discover_package_resources(sandbox_context, sandbox_projects, runner)
+        package_resources, metadata_failure = discover_package_resources(
+            sandbox_context, sandbox_projects, runner
+        )
         if metadata_failure is not None:
             return ExitCode.ERROR, operation_failure(
                 f"package {args.action}",
@@ -734,12 +922,22 @@ def run_package(args: argparse.Namespace, context: Context, runner: Runner) -> t
         else:
             output = resolve_output(context.workspace, args.out)
         result = runner(
-            [context.pkl_bin, "project", "package", *evaluator_args(sandbox_context, omit_project_settings=False), "--output-path", str(output), *sandbox_projects],
+            [
+                context.pkl_bin,
+                "project",
+                "package",
+                *evaluator_args(sandbox_context, omit_project_settings=False),
+                "--output-path",
+                str(output),
+                *sandbox_projects,
+            ],
             sandbox,
             context.timeout_seconds,
         )
         if result.exit_code != 0:
-            return ExitCode.ERROR, operation_failure(f"package {args.action}", result, context.full, output=str(output))
+            return ExitCode.ERROR, operation_failure(
+                f"package {args.action}", result, context.full, output=str(output)
+            )
         artifacts = sum(1 for path in output.rglob("*") if path.is_file()) if output.exists() else 0
         return ExitCode.OK, {
             "command": f"package {args.action}",
@@ -784,7 +982,9 @@ def remap_sandbox_projects(workspace: Path, projects: Sequence[str]) -> list[str
     remapped: list[str] = []
     for value in projects:
         candidate = Path(value).expanduser()
-        resolved = candidate.resolve() if candidate.is_absolute() else (workspace / candidate).resolve()
+        resolved = (
+            candidate.resolve() if candidate.is_absolute() else (workspace / candidate).resolve()
+        )
         try:
             relative = resolved.relative_to(workspace.resolve())
         except ValueError as error:
@@ -807,10 +1007,12 @@ def resolve_output(workspace: Path, value: str) -> Path:
 def collapse_home(path: Path | str) -> str:
     value = str(path)
     home = str(Path.home())
-    return "~" + value[len(home):] if value == home or value.startswith(home + os.sep) else value
+    return "~" + value[len(home) :] if value == home or value.startswith(home + os.sep) else value
 
 
-def dispatch(args: argparse.Namespace, context: Context, runner: Runner) -> tuple[ExitCode, Mapping[str, Any]]:
+def dispatch(
+    args: argparse.Namespace, context: Context, runner: Runner
+) -> tuple[ExitCode, Mapping[str, Any]]:
     ready, readiness = ensure_ready(context, runner)
     if not ready:
         return ExitCode.ERROR, readiness
@@ -848,7 +1050,13 @@ def main(argv: Sequence[str] | None = None, runner: Runner = default_runner) -> 
         emit(usage_payload(str(error), error.command or path))
         return ExitCode.USAGE
     except Exception as error:
-        emit({"status": "failed", "error": str(error), "help": ["Run `pkl_agent doctor` to inspect the current environment"]})
+        emit(
+            {
+                "status": "failed",
+                "error": str(error),
+                "help": ["Run `pkl_agent doctor` to inspect the current environment"],
+            }
+        )
         return ExitCode.ERROR
     emit(payload)
     return code

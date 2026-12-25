@@ -102,7 +102,9 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
 
     for child in sorted(plugin_dir.iterdir()) if plugin_dir.exists() else []:
         if child.is_dir() and child.name in PAYLOAD_DIR_NAMES:
-            findings.append(f"plugin directory must not contain primitive payload directory: {child.relative_to(repo)}")
+            findings.append(
+                f"plugin directory must not contain primitive payload directory: {child.relative_to(repo)}"
+            )
 
     for field, expected_type in PRIMITIVE_FIELDS.items():
         refs = manifest.get(field, [])
@@ -125,7 +127,9 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
     return counts
 
 
-def validate_ref(repo: Path, owner: str, ref: object, expected_type: str, findings: list[str]) -> None:
+def validate_ref(
+    repo: Path, owner: str, ref: object, expected_type: str, findings: list[str]
+) -> None:
     if not is_object(ref):
         findings.append(f"{owner}: reference must be an object")
         return
@@ -150,7 +154,11 @@ def validate_ref(repo: Path, owner: str, ref: object, expected_type: str, findin
         return
 
     if expected_type == "RESOURCE":
-        if not absolute_path.is_file() or absolute_path.is_symlink() or absolute_path.name.lower() == "skill.md":
+        if (
+            not absolute_path.is_file()
+            or absolute_path.is_symlink()
+            or absolute_path.name.lower() == "skill.md"
+        ):
             findings.append(f"{owner}: resource must name one regular non-workflow file")
     elif expected_type == "SKILL":
         frontmatter = read_frontmatter(absolute_path / "SKILL.md", findings)
@@ -174,7 +182,11 @@ def validate_marketplace_entry(
     marketplace: dict[str, object],
     findings: list[str],
 ) -> None:
-    entries = [entry for entry in marketplace_entries(marketplace, "plugins", findings) if entry.get("name") == plugin_name]
+    entries = [
+        entry
+        for entry in marketplace_entries(marketplace, "plugins", findings)
+        if entry.get("name") == plugin_name
+    ]
     if len(entries) != 1:
         findings.append(f"marketplace must contain exactly one plugin entry for {plugin_name}")
         return
@@ -195,12 +207,16 @@ def validate_standalone_skills(
     marketplace: dict[str, object],
     findings: list[str],
 ) -> None:
-    standalone_skills = {entry.get("name") for entry in marketplace_entries(marketplace, "skills", findings)}
+    standalone_skills = {
+        entry.get("name") for entry in marketplace_entries(marketplace, "skills", findings)
+    }
     refs = manifest.get("skills", [])
     for ref in refs if is_array(refs) else []:
         name = ref.get("name") if is_object(ref) else None
         if name not in standalone_skills:
-            findings.append(f"composed skill must also be marketplace-visible as a standalone primitive: {name}")
+            findings.append(
+                f"composed skill must also be marketplace-visible as a standalone primitive: {name}"
+            )
 
 
 def read_json(path: Path, findings: list[str]) -> dict[str, object] | None:

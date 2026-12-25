@@ -43,9 +43,7 @@ DETAIL_LIMIT = 200
 
 
 class Listener(Protocol):
-    def __call__(
-        self, args: Sequence[str], cwd: Path, timeout_seconds: float
-    ) -> CommandResult: ...
+    def __call__(self, args: Sequence[str], cwd: Path, timeout_seconds: float) -> CommandResult: ...
 
 
 def run_listener(args: Sequence[str], cwd: Path, timeout_seconds: float) -> CommandResult:
@@ -74,9 +72,7 @@ def heard(result: CommandResult) -> Heard:
     return Heard.REFUSED
 
 
-def event_resource(
-    target: Target, repo_root: Path, runner: CommandRunner
-) -> str | PollingReason:
+def event_resource(target: Target, repo_root: Path, runner: CommandRunner) -> str | PollingReason:
     """Return the pull request URL to subscribe to, or why this target polls."""
     if target.kind == TargetKind.RUN:
         return PollingReason.RUN_TARGET
@@ -120,16 +116,19 @@ class EventWake:
         if isinstance(self._resource, PollingReason):
             self._sleeper(min(interval_seconds, remaining_seconds))
             return
-        self._quiet_bound = min(
-            QUIET_READ_SECONDS, max(interval_seconds, self._quiet_bound * 2)
-        )
+        self._quiet_bound = min(QUIET_READ_SECONDS, max(interval_seconds, self._quiet_bound * 2))
         bound = max(1, int(min(self._quiet_bound, remaining_seconds)))
         result = self._listener(
             [
-                *GH_PREFIX, "event", "listen",
-                "--resource", self._resource,
-                "--event", ",".join(PULL_REQUEST_EVENT_TYPES),
-                "--timeout", f"{bound}s",
+                *GH_PREFIX,
+                "event",
+                "listen",
+                "--resource",
+                self._resource,
+                "--event",
+                ",".join(PULL_REQUEST_EVENT_TYPES),
+                "--timeout",
+                f"{bound}s",
             ],
             self._repo_root,
             bound + LISTEN_GRACE_SECONDS,

@@ -115,8 +115,11 @@ class Rejected:
     stage: Stage
 
     def report(self) -> dict[str, object]:
-        return {"type": "REJECTED", "schemaVersion": 2,
-                "failure": {"type": self.failure.value, "stage": self.stage.value}}
+        return {
+            "type": "REJECTED",
+            "schemaVersion": 2,
+            "failure": {"type": self.failure.value, "stage": self.stage.value},
+        }
 
 
 @dataclass(frozen=True)
@@ -127,10 +130,13 @@ class Metrics:
     grade: float
 
     def report(self) -> MetricsReport:
-        return {"words": self.words, "sentences": self.sentences,
-                "estimatedSyllables": self.syllables,
-                "wordsPerSentence": round(self.words / self.sentences, 2),
-                "fleschKincaidGrade": self.grade}
+        return {
+            "words": self.words,
+            "sentences": self.sentences,
+            "estimatedSyllables": self.syllables,
+            "wordsPerSentence": round(self.words / self.sentences, 2),
+            "fleschKincaidGrade": self.grade,
+        }
 
 
 def is_object(value: object) -> TypeGuard[dict[str, object]]:
@@ -178,9 +184,15 @@ def run_vale(
     binary: str, arguments: Sequence[str], environment: Mapping[str, str], stage: Stage
 ) -> str | Rejected:
     try:
-        result = subprocess.run([binary, "--no-global", *arguments],
-                                capture_output=True, text=True, encoding="utf-8",
-                                errors="strict", env=environment, timeout=30)
+        result = subprocess.run(
+            [binary, "--no-global", *arguments],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="strict",
+            env=environment,
+            timeout=30,
+        )
     except (OSError, subprocess.TimeoutExpired, UnicodeError):
         return Rejected(Failure.VALE_FAILED, stage)
     if result.returncode != 0:
@@ -220,10 +232,12 @@ def glossary_rules(entries: Mapping[str, Entry]) -> str:
         for synonym in entry["synonyms"] or []:
             swaps[re.escape(synonym)] = term
     # JSON flow mappings are valid YAML and preserve literal, argument-safe terms.
-    return ("extends: substitution\nlevel: error\nignorecase: true\n"
-            "action:\n  name: replace\n"
-            "message: \"Use the canonical spelling '%s' instead of '%s', or clarify its meaning.\"\n"
-            "swap: " + json.dumps(swaps, ensure_ascii=True) + "\n")
+    return (
+        "extends: substitution\nlevel: error\nignorecase: true\n"
+        "action:\n  name: replace\n"
+        "message: \"Use the canonical spelling '%s' instead of '%s', or clarify its meaning.\"\n"
+        "swap: " + json.dumps(swaps, ensure_ascii=True) + "\n"
+    )
 
 
 class Tier(Enum):
@@ -253,7 +267,9 @@ GENERATED_RULES = frozenset({"Slopsentral.Terminology", "Slopsentral.Terminology
 
 COMMENT_START = re.compile(r"<!--|<!|\{\s*/\*")
 COMMENT_PREFIX = re.compile(r"[\sA-Za-z0-9&#;]+")
-CONTROL_BODY = re.compile(r"^vale\s+(?:on\b|off\b|styles?\s*=|.+?=\s*(?:yes|no|on|off)\b)", re.I | re.S)
+CONTROL_BODY = re.compile(
+    r"^vale\s+(?:on\b|off\b|styles?\s*=|.+?=\s*(?:yes|no|on|off)\b)", re.I | re.S
+)
 
 
 def control_offsets(text: str) -> Iterator[int]:
@@ -263,7 +279,7 @@ def control_offsets(text: str) -> Iterator[int]:
             continue
         closer = {"<!--": "-->", "<!": ">"}.get(opener[0], "*/")
         end = text.find(closer, opener.end())
-        body = html.unescape(text[opener.end():end if end >= 0 else len(text)]).strip()
+        body = html.unescape(text[opener.end() : end if end >= 0 else len(text)]).strip()
         if CONTROL_BODY.match(body):
             yield opener.start()
 
@@ -316,14 +332,20 @@ def parse_findings(payload: object, expected_path: str) -> list[Finding] | Rejec
         message = alert.get("Message")
         if not isinstance(message, str) or not message or len(message) > 2000:
             return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
-        findings.append({"type": "FINDING", "tier": tier.value, "rule": rule,
-                         "line": line, "span": span, "message": message})
+        findings.append(
+            {
+                "type": "FINDING",
+                "tier": tier.value,
+                "rule": rule,
+                "line": line,
+                "span": span,
+                "message": message,
+            }
+        )
     return sorted(findings, key=lambda item: (item["line"], item["span"], item["rule"]))
 
 
-def assess(
-    paths: Sequence[Path], glossary: Path | None, binary: str
-) -> Assessment | Rejected:
+def assess(paths: Sequence[Path], glossary: Path | None, binary: str) -> Assessment | Rejected:
     policy_bundle = verify_policy()
     if isinstance(policy_bundle, Rejected):
         return policy_bundle
@@ -350,7 +372,9 @@ def assess(
             try:
                 glossary_bytes = glossary.read_bytes()
                 _ = glossary_bytes.decode("utf-8", errors="strict")
-                frozen_glossary = root / ("glossary.json" if glossary.suffix.lower() == ".json" else "GLOSSARY.md")
+                frozen_glossary = root / (
+                    "glossary.json" if glossary.suffix.lower() == ".json" else "GLOSSARY.md"
+                )
                 _ = frozen_glossary.write_bytes(glossary_bytes)
                 if glossary.suffix.lower() == ".json":
                     parsed = load_glossary(frozen_glossary)
@@ -375,7 +399,8 @@ def assess(
         _ = config.write_bytes(policy_bundle.cli_config)
         if entries:
             _ = (root / "styles/Slopsentral/Terminology.yml").write_text(
-                glossary_rules(entries), encoding="utf-8")
+                glossary_rules(entries), encoding="utf-8"
+            )
         for path in paths:
             try:
                 if not path.is_file() or path.suffix.lower() not in (".md", ".mdx", ".txt"):
@@ -393,20 +418,29 @@ def assess(
                 scoped_glossary, scoped_root = scope
                 if in_scope(scoped_glossary, path.resolve(), scoped_root):
                     for name, content in vale_rules(scoped_glossary):
-                        _ = (root / "styles/Slopsentral" / name).write_text(content, encoding="utf-8")
+                        _ = (root / "styles/Slopsentral" / name).write_text(
+                            content, encoding="utf-8"
+                        )
                 else:
                     terminology = "OUT_OF_SCOPE"
             # Freeze the input once; metrics and findings must assess the same bytes.
             resolved = path.resolve()
-            location = next((parent for parent in (scope_root, Path.cwd())
-                             if parent is not None and resolved.is_relative_to(parent)), resolved.anchor)
+            location = next(
+                (
+                    parent
+                    for parent in (scope_root, Path.cwd())
+                    if parent is not None and resolved.is_relative_to(parent)
+                ),
+                resolved.anchor,
+            )
             relative = resolved.relative_to(location).with_suffix(path.suffix.lower())
             snapshot = root / "documents" / relative
             snapshot.parent.mkdir(parents=True, exist_ok=True)
             _ = snapshot.write_bytes(lint_text.encode("utf-8"))
             common = ["--config", str(config)]
-            raw_metrics = run_vale(resolved_binary, [*common, "ls-metrics", str(snapshot)],
-                                   environment, Stage.METRICS)
+            raw_metrics = run_vale(
+                resolved_binary, [*common, "ls-metrics", str(snapshot)], environment, Stage.METRICS
+            )
             if isinstance(raw_metrics, Rejected):
                 return raw_metrics
             payload = read_json(raw_metrics, Stage.METRICS)
@@ -417,9 +451,12 @@ def assess(
             no_sentences = metrics == Rejected(Failure.NO_PROSE, Stage.METRICS)
             if isinstance(metrics, Rejected) and not no_sentences:
                 return metrics
-            raw_alerts = run_vale(resolved_binary,
-                                  [*common, "--output=JSON", "--no-exit", str(snapshot)],
-                                  environment, Stage.LINT)
+            raw_alerts = run_vale(
+                resolved_binary,
+                [*common, "--output=JSON", "--no-exit", str(snapshot)],
+                environment,
+                Stage.LINT,
+            )
             if isinstance(raw_alerts, Rejected):
                 return raw_alerts
             payload = read_json(raw_alerts, Stage.LINT)
@@ -430,18 +467,36 @@ def assess(
                 return findings
             if isinstance(metrics, Rejected) and not findings:
                 return metrics
-            document: DocumentAssessment = {"type": "DOCUMENT_ASSESSMENT", "path": str(path),
-                        "sourceSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                        "findings": findings, "terminology": {"type": terminology}}
+            document: DocumentAssessment = {
+                "type": "DOCUMENT_ASSESSMENT",
+                "path": str(path),
+                "sourceSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                "findings": findings,
+                "terminology": {"type": terminology},
+            }
             if not isinstance(metrics, Rejected):
                 document["metrics"] = metrics.report()
             documents.append(document)
-    return {"type": "ASSESSED" if glossary is not None else "INCOMPLETE", "schemaVersion": 2,
-            "engine": {"type": "VALE", "version": VERSION, "policySha256": policy_digest},
-            "glossary": ({"type": "CHECKED", "entries": (len(structured_glossary.entries) if structured_glossary is not None else len(entries)),
-                          "sourceSha256": glossary_digest} if glossary is not None
-                         else {"type": "NOT_PROVIDED"}),
-            "comprehension": {"type": "NOT_ASSESSED"}, "documents": documents}
+    return {
+        "type": "ASSESSED" if glossary is not None else "INCOMPLETE",
+        "schemaVersion": 2,
+        "engine": {"type": "VALE", "version": VERSION, "policySha256": policy_digest},
+        "glossary": (
+            {
+                "type": "CHECKED",
+                "entries": (
+                    len(structured_glossary.entries)
+                    if structured_glossary is not None
+                    else len(entries)
+                ),
+                "sourceSha256": glossary_digest,
+            }
+            if glossary is not None
+            else {"type": "NOT_PROVIDED"}
+        ),
+        "comprehension": {"type": "NOT_ASSESSED"},
+        "documents": documents,
+    }
 
 
 def main() -> int:
@@ -459,10 +514,17 @@ def main() -> int:
         report, code = result.report(), 2
     else:
         report = result
-        code = (2 if result["type"] == "INCOMPLETE" else
-                1 if any(finding["tier"] == Tier.BLOCKING.value
-                         for document in result["documents"]
-                         for finding in document["findings"]) else 0)
+        code = (
+            2
+            if result["type"] == "INCOMPLETE"
+            else 1
+            if any(
+                finding["tier"] == Tier.BLOCKING.value
+                for document in result["documents"]
+                for finding in document["findings"]
+            )
+            else 0
+        )
     print(json.dumps(report, ensure_ascii=True, sort_keys=True, indent=2, allow_nan=False))
     return code
 

@@ -222,8 +222,7 @@ def parse_duration_samples(value: object, path: str) -> tuple[float, ...]:
     if not items:
         raise ModelError(f"{path} must contain at least one sample")
     return tuple(
-        require_positive_number(item, f"{path}[{index}]")
-        for index, item in enumerate(items)
+        require_positive_number(item, f"{path}[{index}]") for index, item in enumerate(items)
     )
 
 
@@ -264,8 +263,7 @@ def parse_plan(value: object, path: str) -> Plan:
     if not raw_tasks:
         raise ModelError(f"{path}.tasks must contain at least one task")
     parsed_tasks = [
-        parse_task(task, f"{path}.tasks[{index}]")
-        for index, task in enumerate(raw_tasks)
+        parse_task(task, f"{path}.tasks[{index}]") for index, task in enumerate(raw_tasks)
     ]
     tasks: dict[str, Task] = {}
     for task in parsed_tasks:
@@ -333,13 +331,9 @@ def parse_expectations(value: object) -> Expectations:
     output_equivalence = require_string(item["outputEquivalence"], f"{path}.outputEquivalence")
     if output_equivalence != "exact":
         raise ModelError(f"{path}.outputEquivalence must be exact")
-    timing_evidence_mode = require_string(
-        item["timingEvidenceMode"], f"{path}.timingEvidenceMode"
-    )
+    timing_evidence_mode = require_string(item["timingEvidenceMode"], f"{path}.timingEvidenceMode")
     if timing_evidence_mode not in {"blocking", "provisional"}:
-        raise ModelError(
-            f"{path}.timingEvidenceMode must be blocking or provisional"
-        )
+        raise ModelError(f"{path}.timingEvidenceMode must be blocking or provisional")
     drift = require_number(
         item["maximumMedianModelDriftRatio"],
         f"{path}.maximumMedianModelDriftRatio",
@@ -413,9 +407,7 @@ def parse_model(value: object) -> Model:
     )
     version = require_integer(item["schemaVersion"], "model.schemaVersion", minimum=1)
     if version != SCHEMA_VERSION:
-        raise ModelError(
-            f"model.schemaVersion must be {SCHEMA_VERSION}, received {version}"
-        )
+        raise ModelError(f"model.schemaVersion must be {SCHEMA_VERSION}, received {version}")
     if "$schema" in item:
         _ = require_string(item["$schema"], "model.$schema")
     if "provenance" in item:
@@ -505,8 +497,7 @@ def slack_seconds(plan: Plan, schedule: Schedule) -> dict[str, float]:
         for need in task.needs:
             latest_finish[need] = min(latest_finish[need], latest_start)
     return {
-        task_id: latest_finish[task_id] - schedule.finishes[task_id]
-        for task_id in schedule.order
+        task_id: latest_finish[task_id] - schedule.finishes[task_id] for task_id in schedule.order
     }
 
 
@@ -528,7 +519,9 @@ def analyze_plan(plan: Plan) -> PlanAnalysis:
         output_ids=output_ids,
         critical_path_task_ids=schedule.critical_path_task_ids,
         critical_path_seconds=modeled,
-        fanout_gate_seconds=max(schedule.finishes[task_id] for task_id in plan.fanout_gate_task_ids),
+        fanout_gate_seconds=max(
+            schedule.finishes[task_id] for task_id in plan.fanout_gate_task_ids
+        ),
         maximum_parallel_tasks=maximum_parallel_tasks(schedule.starts, schedule.finishes),
         observed_workflow_duration=observed,
         median_model_drift_ratio=drift,
@@ -571,8 +564,7 @@ def analysis_document(analysis: PlanAnalysis) -> dict[str, Any]:
         "medianModelDriftRatio": rounded(analysis.median_model_drift_ratio),
         "executionClassCounts": analysis.execution_class_counts,
         "taskDurations": {
-            task_id: stats_document(stats)
-            for task_id, stats in analysis.task_durations.items()
+            task_id: stats_document(stats) for task_id, stats in analysis.task_durations.items()
         },
         "provisionalTaskIds": list(analysis.provisional_task_ids),
     }
@@ -594,9 +586,7 @@ def compare(model: Model) -> dict[str, Any]:
     timing_findings: list[str] = []
 
     if expectations.output_equivalence == "exact" and (missing_outputs or added_outputs):
-        failures.append(
-            "candidate proof outputs are not exactly equivalent to baseline"
-        )
+        failures.append("candidate proof outputs are not exactly equivalent to baseline")
     if critical_reduction < expectations.minimum_critical_path_reduction_seconds:
         timing_findings.append(
             "critical-path reduction "
@@ -659,8 +649,7 @@ def compare(model: Model) -> dict[str, Any]:
             )
         if analysis.observed_workflow_duration.count < RECOMMENDED_SAMPLE_FLOOR:
             warnings.append(
-                f"{name} workflow timing is provisional below "
-                f"{RECOMMENDED_SAMPLE_FLOOR} samples"
+                f"{name} workflow timing is provisional below {RECOMMENDED_SAMPLE_FLOOR} samples"
             )
 
     if expectations.timing_evidence_mode == "blocking":

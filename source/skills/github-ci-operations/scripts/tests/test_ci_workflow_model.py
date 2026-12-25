@@ -177,9 +177,7 @@ class WorkflowModelTests(unittest.TestCase):
         self.assertEqual(result["status"], "pass")
         self.assertTrue(result["comparison"]["outputEquivalent"])
         self.assertEqual(result["comparison"]["taskCountIncrease"], 1)
-        self.assertGreaterEqual(
-            result["comparison"]["criticalPathReductionSeconds"], 200
-        )
+        self.assertGreaterEqual(result["comparison"]["criticalPathReductionSeconds"], 200)
         self.assertIn("macos", result["baseline"]["criticalPathTaskIds"])
         self.assertNotIn("macos", result["candidate"]["criticalPathTaskIds"])
         self.assertEqual(result["warnings"], [])
@@ -194,9 +192,7 @@ class WorkflowModelTests(unittest.TestCase):
         self.assertEqual(result["status"], "fail")
         self.assertFalse(result["comparison"]["outputEquivalent"])
         self.assertEqual(result["comparison"]["missingOutputIds"], ["runtime-contracts"])
-        self.assertEqual(
-            result["comparison"]["addedOutputIds"], ["replacement-runtime-contract"]
-        )
+        self.assertEqual(result["comparison"]["addedOutputIds"], ["replacement-runtime-contract"])
 
     def test_cycle_is_rejected_before_duration_analysis(self) -> None:
         document = representative_document()

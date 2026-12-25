@@ -115,9 +115,7 @@ def execute(
                         raise observer.ObserverError("an observation is already active; use status")
                     return arm_observation(args, repo_root, state, runner, now_epoch)
                 if args.command == "await":
-                    return await_observation(
-                        repo_root, state, runner, now_epoch, sleeper, listener
-                    )
+                    return await_observation(repo_root, state, runner, now_epoch, sleeper, listener)
                 return resume_observation(args.timeout, repo_root, state, now_epoch)
         if args.command == "capacity":
             capacity = observer.runner_capacity(args.label, repo_root, runner)

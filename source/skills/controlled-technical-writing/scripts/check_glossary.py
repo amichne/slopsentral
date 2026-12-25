@@ -26,9 +26,7 @@ if TYPE_CHECKING:
 TERM = r"[A-Z][A-Z0-9]*(?:[ -][A-Z0-9]+)*"
 MARKER = re.compile(rf"§({TERM})§")
 ANY_MARKER = re.compile(r"§([^§\n]+)§")
-ENTRY = re.compile(
-    rf"^\s*[-*]\s+§(?P<term>{TERM})§(?:\s*:\s*(?P<definition>.*))?$"
-)
+ENTRY = re.compile(rf"^\s*[-*]\s+§(?P<term>{TERM})§(?:\s*:\s*(?P<definition>.*))?$")
 SYNONYMS = re.compile(r"^\s+[-*]\s+Known synonyms:\s*(?P<synonyms>.*)$")
 
 
@@ -106,15 +104,13 @@ def check(glossary: Path, documents: Sequence[Path]) -> tuple[dict[str, Entry], 
             entry = entries[current_term]
             if entry["synonyms"] is not None:
                 errors.append(
-                    f"{glossary}:{line_number}: duplicate known synonyms for "
-                    f"§{current_term}§"
+                    f"{glossary}:{line_number}: duplicate known synonyms for §{current_term}§"
                 )
                 continue
             value = synonym_match.group("synonyms").strip()
             if not value:
                 errors.append(
-                    f"{glossary}:{line_number}: missing known synonyms value for "
-                    f"§{current_term}§"
+                    f"{glossary}:{line_number}: missing known synonyms value for §{current_term}§"
                 )
                 entry["synonyms"] = []
             elif value.casefold() == "none":
@@ -123,8 +119,7 @@ def check(glossary: Path, documents: Sequence[Path]) -> tuple[dict[str, Entry], 
                 parts = [part.strip() for part in value.split(",")]
                 if any(not part for part in parts):
                     errors.append(
-                        f"{glossary}:{line_number}: empty known synonym for "
-                        f"§{current_term}§"
+                        f"{glossary}:{line_number}: empty known synonym for §{current_term}§"
                     )
                 entry["synonyms"] = [part for part in parts if part]
             continue
@@ -154,18 +149,14 @@ def check(glossary: Path, documents: Sequence[Path]) -> tuple[dict[str, Entry], 
             rf"(?<![A-Za-z0-9]){re.escape(term)}(?![A-Za-z0-9])",
             unmarked,
         ):
-            errors.append(
-                f"{glossary}: bare glossary-internal term {term}; write §{term}§"
-            )
+            errors.append(f"{glossary}: bare glossary-internal term {term}; write §{term}§")
 
     label_owners: dict[str, str] = {}
     for term in entries:
         label = normalized(term)
         owner = label_owners.get(label)
         if owner and owner != term:
-            errors.append(
-                f"{glossary}: semantic shadowing between §{owner}§ and §{term}§"
-            )
+            errors.append(f"{glossary}: semantic shadowing between §{owner}§ and §{term}§")
         else:
             label_owners[label] = term
 
@@ -177,8 +168,7 @@ def check(glossary: Path, documents: Sequence[Path]) -> tuple[dict[str, Entry], 
         owner = definitions.get(definition)
         if owner and owner != term:
             errors.append(
-                f"{glossary}: semantic shadowing: §{owner}§ and §{term}§ "
-                "have identical definitions"
+                f"{glossary}: semantic shadowing: §{owner}§ and §{term}§ have identical definitions"
             )
         else:
             definitions[definition] = term
@@ -191,14 +181,10 @@ def check(glossary: Path, documents: Sequence[Path]) -> tuple[dict[str, Entry], 
                 errors.append(f"{glossary}: empty known synonym for §{term}§")
                 continue
             if label == normalized(term):
-                errors.append(
-                    f"{glossary}: known synonym {synonym!r} repeats §{term}§"
-                )
+                errors.append(f"{glossary}: known synonym {synonym!r} repeats §{term}§")
                 continue
             if label in seen:
-                errors.append(
-                    f"{glossary}: duplicate known synonym {synonym!r} for §{term}§"
-                )
+                errors.append(f"{glossary}: duplicate known synonym {synonym!r} for §{term}§")
                 continue
             seen.add(label)
             owner = label_owners.get(label)
@@ -211,8 +197,7 @@ def check(glossary: Path, documents: Sequence[Path]) -> tuple[dict[str, Entry], 
                 label_owners[label] = term
 
     glossary_prose = "\n".join(
-        "" if SYNONYMS.match(line) else line
-        for line in glossary_text.splitlines()
+        "" if SYNONYMS.match(line) else line for line in glossary_text.splitlines()
     )
     glossary_prose = MARKER.sub(" ", glossary_prose)
     for term, entry in entries.items():
@@ -230,8 +215,7 @@ def check(glossary: Path, documents: Sequence[Path]) -> tuple[dict[str, Entry], 
                 errors.append(f"{path}: invalid glossary marker {marker.group(0)!r}")
             else:
                 errors.append(
-                    f"{path}: marker outside glossary {marker.group(0)}; "
-                    f"write {marker.group(1)}"
+                    f"{path}: marker outside glossary {marker.group(0)}; write {marker.group(1)}"
                 )
         for term, entry in entries.items():
             for synonym in entry["synonyms"] or []:
@@ -250,37 +234,29 @@ def self_test() -> None:
         glossary = root / "GLOSSARY.md"
         document = root / "guide.md"
         _ = glossary.write_text(
-            "- §REQUEST§: A unit of work.\n"
-            "  - Known synonyms: work request, job\n",
+            "- §REQUEST§: A unit of work.\n  - Known synonyms: work request, job\n",
             encoding="utf-8",
         )
         _ = document.write_text("Send the REQUEST.\n`§REQUEST§` is code.\n", encoding="utf-8")
         assert not check(glossary, [document])[1]
         _ = document.write_text("Send the work request.\n", encoding="utf-8")
         assert any(
-            "migrate to REQUEST or clarify" in error
-            for error in check(glossary, [document])[1]
+            "migrate to REQUEST or clarify" in error for error in check(glossary, [document])[1]
         )
         _ = glossary.write_text(
-            "- §REQUEST§: A REQUEST unit.\n"
-            "  - Known synonyms: work request\n",
+            "- §REQUEST§: A REQUEST unit.\n  - Known synonyms: work request\n",
             encoding="utf-8",
         )
-        assert any(
-            "bare glossary-internal term" in error
-            for error in check(glossary, [])[1]
-        )
+        assert any("bare glossary-internal term" in error for error in check(glossary, [])[1])
         _ = glossary.write_text(
-            "- §REQUEST§: A unit of work.\n"
-            "  - Known synonyms: work request\n",
+            "- §REQUEST§: A unit of work.\n  - Known synonyms: work request\n",
             encoding="utf-8",
         )
         _ = document.write_text("Send the §REQUEST§.\n", encoding="utf-8")
         errors = check(glossary, [document])[1]
         assert any("marker outside glossary" in error for error in errors)
         _ = glossary.write_text(
-            "- §REQUEST§: A unit related to §MISSING§.\n"
-            "  - Known synonyms: work request\n",
+            "- §REQUEST§: A unit related to §MISSING§.\n  - Known synonyms: work request\n",
             encoding="utf-8",
         )
         assert any("undefined glossary term" in error for error in check(glossary, [])[1])
@@ -298,8 +274,7 @@ def self_test() -> None:
         )
         assert any("missing known synonyms" in error for error in check(glossary, [])[1])
         _ = glossary.write_text(
-            "- §REQUEST§\n"
-            "  - Known synonyms: work request\n",
+            "- §REQUEST§\n  - Known synonyms: work request\n",
             encoding="utf-8",
         )
         assert any("missing definition" in error for error in check(glossary, [])[1])
@@ -320,9 +295,13 @@ def main() -> int:
     _ = parser.add_argument("--self-test", action="store_true")
     _ = parser.add_argument("glossary", nargs="?", type=Path)
     _ = parser.add_argument("documents", nargs="*", type=Path)
-    _ = parser.add_argument("--render", type=Path, help="Generate a Markdown view of a JSON glossary")
+    _ = parser.add_argument(
+        "--render", type=Path, help="Generate a Markdown view of a JSON glossary"
+    )
     _ = parser.add_argument("--check-render", type=Path, help="Reject a stale Markdown view")
-    _ = parser.add_argument("--vale-dir", type=Path, help="Generate glossary rules in a new local directory")
+    _ = parser.add_argument(
+        "--vale-dir", type=Path, help="Generate glossary rules in a new local directory"
+    )
     args = parser.parse_args()
 
     if args.self_test:
@@ -334,6 +313,7 @@ def main() -> int:
 
     if args.glossary.suffix.lower() == ".json":
         from glossary_json import command
+
         return command(args.glossary, args.documents, args.render, args.check_render, args.vale_dir)
     if args.render or args.check_render or args.vale_dir:
         parser.error("Structured output needs a JSON glossary")
@@ -349,8 +329,7 @@ def main() -> int:
         return 1
 
     print(
-        f"Glossary OK: {len(entries)} terms across "
-        f"{len(document_paths(args.documents))} documents."
+        f"Glossary OK: {len(entries)} terms across {len(document_paths(args.documents))} documents."
     )
     return 0
 

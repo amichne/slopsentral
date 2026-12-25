@@ -45,18 +45,26 @@ def build_parser() -> argparse.ArgumentParser:
         "capabilities",
         help="Report exact backend capability support without provider I/O.",
     )
-    _ = capabilities_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
+    _ = capabilities_parser.add_argument(
+        "--json", action="store_true", help="Emit canonical JSON instead of TOON."
+    )
 
     view_parser = subparsers.add_parser("view", help="Read one issue or Jira work item.")
     _ = view_parser.add_argument("identifier", help="GitHub issue number or Jira work item key.")
-    _ = view_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
+    _ = view_parser.add_argument(
+        "--json", action="store_true", help="Emit canonical JSON instead of TOON."
+    )
 
     dependency_parser = subparsers.add_parser(
         "dependency-map",
         help="Read the direct blocker map for one issue.",
     )
-    _ = dependency_parser.add_argument("identifier", help="GitHub issue number or Jira work item key.")
-    _ = dependency_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
+    _ = dependency_parser.add_argument(
+        "identifier", help="GitHub issue number or Jira work item key."
+    )
+    _ = dependency_parser.add_argument(
+        "--json", action="store_true", help="Emit canonical JSON instead of TOON."
+    )
     return parser
 
 

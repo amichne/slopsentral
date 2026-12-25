@@ -208,7 +208,9 @@ class CiActionsObservationTests(unittest.TestCase):
         self.assertEqual(failed.details["checks"][1]["name"], "test")
 
     def test_required_pr_observation_uses_native_required_filter(self) -> None:
-        runner = RecordingRunner([PR_HEAD_RESULT, observer.CommandResult(8, PR_PENDING_JSON, ""), PR_HEAD_RESULT])
+        runner = RecordingRunner(
+            [PR_HEAD_RESULT, observer.CommandResult(8, PR_PENDING_JSON, ""), PR_HEAD_RESULT]
+        )
 
         snapshot = observer.fetch_snapshot(
             observer.Target(observer.TargetKind.PR, "42", required=True),
@@ -245,7 +247,9 @@ class CiActionsObservationTests(unittest.TestCase):
             _ = observer.pr_number("current")
 
     def test_pr_observation_accepts_failed_check_json_on_exit_one(self) -> None:
-        runner = RecordingRunner([PR_HEAD_RESULT, observer.CommandResult(1, PR_FAILED_JSON, ""), PR_HEAD_RESULT])
+        runner = RecordingRunner(
+            [PR_HEAD_RESULT, observer.CommandResult(1, PR_FAILED_JSON, ""), PR_HEAD_RESULT]
+        )
 
         snapshot = observer.fetch_snapshot(
             observer.Target(observer.TargetKind.PR, "42"),
@@ -278,14 +282,17 @@ class CiActionsObservationTests(unittest.TestCase):
         self.assertEqual(snapshot.details["counts"]["total"], 0)
 
     def test_required_check_query_treats_no_registered_checks_as_pending(self) -> None:
-        runner = RecordingRunner([
-            PR_HEAD_RESULT,
-            observer.CommandResult(1, "", "no checks reported on the 'topic' branch"),
-            PR_HEAD_RESULT,
-        ])
+        runner = RecordingRunner(
+            [
+                PR_HEAD_RESULT,
+                observer.CommandResult(1, "", "no checks reported on the 'topic' branch"),
+                PR_HEAD_RESULT,
+            ]
+        )
         snapshot = observer.fetch_snapshot(
             observer.Target(observer.TargetKind.PR, "42", required=True),
-            Path("."), runner,
+            Path("."),
+            runner,
         )
         self.assertEqual(snapshot.outcome, observer.Outcome.PENDING)
         self.assertEqual(snapshot.details["counts"]["total"], 0)
@@ -313,9 +320,7 @@ class CiActionsObservationTests(unittest.TestCase):
         self.assertEqual(snapshot.details["counts"]["total"], 0)
 
     def test_pr_observation_preserves_transient_exit_one_error(self) -> None:
-        runner = RecordingRunner(
-            [observer.CommandResult(1, "", "temporary GitHub API failure")]
-        )
+        runner = RecordingRunner([observer.CommandResult(1, "", "temporary GitHub API failure")])
 
         with self.assertRaisesRegex(
             observer.TransientObserverError,
@@ -367,7 +372,9 @@ class CiActionsStateTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.repo_root: Path = Path(self.temporary.name)
         self.state_dir: Path = self.repo_root / "git-state" / "ci" / "github-actions"
-        self.store: observer.StateStore = observer.StateStore(self.repo_root, state_dir=self.state_dir)
+        self.store: observer.StateStore = observer.StateStore(
+            self.repo_root, state_dir=self.state_dir
+        )
         self.baseline: observer.Snapshot = observer.parse_run_view(RUN_IN_PROGRESS_JSON, "123")
         self.request: observer.ActiveRequest = observer.ActiveRequest(
             target=self.baseline.target,
@@ -400,8 +407,19 @@ class CiActionsStateTests(unittest.TestCase):
         linked = self.repo_root / "linked"
         _ = subprocess.run(["git", "init", "-q", str(root)], check=True)
         _ = subprocess.run(
-            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-             "commit", "-qm", "initial", "--allow-empty"], cwd=root, check=True
+            [
+                "git",
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.invalid",
+                "commit",
+                "-qm",
+                "initial",
+                "--allow-empty",
+            ],
+            cwd=root,
+            check=True,
         )
         _ = subprocess.run(["git", "worktree", "add", "-qd", str(linked)], cwd=root, check=True)
         first, second = observer.StateStore(root), observer.StateStore(linked)
@@ -465,12 +483,8 @@ class CiActionsStateTests(unittest.TestCase):
         self.assertFalse(self.store.active_path.exists())
 
     def test_profile_export_is_sorted_and_deterministic(self) -> None:
-        self.store.append_duration(
-            duration_sample(200, "success", workflow="Zeta", run_id="123")
-        )
-        self.store.append_duration(
-            duration_sample(100, "success", workflow="Alpha", run_id="124")
-        )
+        self.store.append_duration(duration_sample(200, "success", workflow="Zeta", run_id="123"))
+        self.store.append_duration(duration_sample(100, "success", workflow="Alpha", run_id="124"))
         output = self.repo_root / ".ci" / "github-actions-duration-profile.json"
 
         first = self.store.export_profile(output)
@@ -540,9 +554,7 @@ class CiActionsStateTests(unittest.TestCase):
             _ = observer.await_event(
                 self.request,
                 fetch=fetch,
-                now_epoch=lambda: datetime(
-                    2026, 7, 10, 12, tzinfo=timezone.utc
-                ).timestamp(),
+                now_epoch=lambda: datetime(2026, 7, 10, 12, tzinfo=timezone.utc).timestamp(),
                 sleeper=lambda _: None,
             )
 
@@ -556,7 +568,9 @@ class CiActionsCliTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.repo_root: Path = Path(self.temporary.name)
         self.state_dir: Path = self.repo_root / "git-state" / "ci" / "github-actions"
-        self.store: observer.StateStore = observer.StateStore(self.repo_root, state_dir=self.state_dir)
+        self.store: observer.StateStore = observer.StateStore(
+            self.repo_root, state_dir=self.state_dir
+        )
         self.start_epoch: float = datetime(2026, 7, 10, 12, tzinfo=timezone.utc).timestamp()
         self.clock: ManualClock = ManualClock(self.start_epoch)
 
@@ -599,7 +613,9 @@ class CiActionsCliTests(unittest.TestCase):
                 observer.CommandResult(0, RUN_IN_PROGRESS_JSON, ""),
                 observer.CommandResult(
                     0,
-                    RUN_IN_PROGRESS_JSON.replace('"status": "in_progress"', '"status": "queued"', 1),
+                    RUN_IN_PROGRESS_JSON.replace(
+                        '"status": "in_progress"', '"status": "queued"', 1
+                    ),
                     "",
                 ),
             ]
@@ -627,12 +643,14 @@ class CiActionsCliTests(unittest.TestCase):
         request = active_request(baseline, expires_at="2026-07-10T12:01:00Z")
         self.store.arm(replace(request, predicate=observer.WaitPredicate.TERMINAL))
         queued = RUN_IN_PROGRESS_JSON.replace('"status": "in_progress"', '"status": "queued"', 1)
-        runner = RecordingRunner([
-            observer.CommandResult(0, queued, ""),
-            observer.CommandResult(0, RUN_SUCCESS_JSON, ""),
-            observer.CommandResult(0, "https://github.com/amichne/slopsentral.git", ""),
-            observer.CommandResult(0, RUN_API_JSON, ""),
-        ])
+        runner = RecordingRunner(
+            [
+                observer.CommandResult(0, queued, ""),
+                observer.CommandResult(0, RUN_SUCCESS_JSON, ""),
+                observer.CommandResult(0, "https://github.com/amichne/slopsentral.git", ""),
+                observer.CommandResult(0, RUN_API_JSON, ""),
+            ]
+        )
 
         def sleep(seconds: float) -> None:
             reader = RecordingRunner([])
@@ -642,8 +660,11 @@ class CiActionsCliTests(unittest.TestCase):
             self.clock.sleep(seconds)
 
         result = cli.execute(
-            ["await", "--json"], runner=runner, store=self.store,
-            now_epoch=self.clock.time, sleeper=sleep,
+            ["await", "--json"],
+            runner=runner,
+            store=self.store,
+            now_epoch=self.clock.time,
+            sleeper=sleep,
         )
         self.assertEqual(result.payload["outcome"], "success")
 

@@ -33,8 +33,8 @@ class PklToolingCliTests(unittest.TestCase):
             _ = lsp.write_bytes(b"fixture")
             workspace = root / "workspace"
             workspace.mkdir()
-            _ = (workspace / "PklProject").write_text("amends \"pkl:Project\"\n")
-            _ = (workspace / "config.pkl").write_text("name = \"fixture\"\n")
+            _ = (workspace / "PklProject").write_text('amends "pkl:Project"\n')
+            _ = (workspace / "config.pkl").write_text('name = "fixture"\n')
 
             result = self.run_cli(
                 "--workspace",

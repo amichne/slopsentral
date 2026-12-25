@@ -46,9 +46,15 @@ class InstructionContextTest(unittest.TestCase):
         command = ["python3", str(SCRIPT)]
         for name in names:
             command.extend(["--instruction", name])
-        result = subprocess.run(command, input=json.dumps(event) if raw is None else raw,
-                                text=True, capture_output=True, env=environment or self.environment,
-                                cwd=self.root, check=False)
+        result = subprocess.run(
+            command,
+            input=json.dumps(event) if raw is None else raw,
+            text=True,
+            capture_output=True,
+            env=environment or self.environment,
+            cwd=self.root,
+            check=False,
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout), json.loads(result.stderr)
 
@@ -68,16 +74,22 @@ class InstructionContextTest(unittest.TestCase):
         before = sorted(str(file.relative_to(self.root)) for file in self.root.rglob("*"))
         for source in ("startup", "resume", "clear", "compact"):
             with self.subTest(source=source):
-                output, evidence = self.run_hook(("kotlin-engineering", "api-contract-design"), source)
+                output, evidence = self.run_hook(
+                    ("kotlin-engineering", "api-contract-design"), source
+                )
                 self.assertEqual(output["hookSpecificOutput"]["hookEventName"], "SessionStart")
                 context = output["hookSpecificOutput"]["additionalContext"]
                 self.assertIn("Complete authorized work.", context)
                 self.assertIn("Retain domain proofs.", context)
-                self.assertEqual(evidence["instructions"], ["kotlin-engineering", "api-contract-design"])
+                self.assertEqual(
+                    evidence["instructions"], ["kotlin-engineering", "api-contract-design"]
+                )
                 self.assertEqual(evidence["bytes"], len(context.encode("utf-8")))
                 self.assertEqual(len(evidence["sha256"]), 64)
                 self.assertNotIn(context, json.dumps(evidence))
-        self.assertEqual(before, sorted(str(file.relative_to(self.root)) for file in self.root.rglob("*")))
+        self.assertEqual(
+            before, sorted(str(file.relative_to(self.root)) for file in self.root.rglob("*"))
+        )
 
     def test_repeated_event_never_claims_previously_emitted_context_was_loaded(self) -> None:
         self.write("kotlin-engineering", "Preserve user authority.")
@@ -90,9 +102,14 @@ class InstructionContextTest(unittest.TestCase):
         self.assertNotIn("private-first-policy", json.dumps(output) + json.dumps(evidence))
 
     def test_invalid_event_shapes_and_sources_fail_explicitly(self) -> None:
-        for raw in ("not-json", "[]", "{}", '{"hook_event_name":"Stop"}',
-                    '{"hook_event_name":"SessionStart","source":"future","session_id":"secret"}',
-                    '{"hook_event_name":"SessionStart","source":"startup","session_id":""}'):
+        for raw in (
+            "not-json",
+            "[]",
+            "{}",
+            '{"hook_event_name":"Stop"}',
+            '{"hook_event_name":"SessionStart","source":"future","session_id":"secret"}',
+            '{"hook_event_name":"SessionStart","source":"startup","session_id":""}',
+        ):
             with self.subTest(raw=raw):
                 self.assert_failure(self.run_hook(raw=raw), "INVALID_EVENT")
 
@@ -100,12 +117,19 @@ class InstructionContextTest(unittest.TestCase):
         self.assert_failure(self.run_hook(raw="x" * (64 * 1024 + 1)), "EVENT_TOO_LARGE")
 
     def test_selection_is_closed_and_unique(self) -> None:
-        for names in ((), ("unknown-policy",), ("../secret",), ("kotlin-engineering", "kotlin-engineering")):
+        for names in (
+            (),
+            ("unknown-policy",),
+            ("../secret",),
+            ("kotlin-engineering", "kotlin-engineering"),
+        ):
             with self.subTest(names=names):
                 self.assert_failure(self.run_hook(names), "INVALID_SELECTION")
 
     def test_missing_root_is_not_inferred_from_cwd(self) -> None:
-        environment = {key: value for key, value in self.environment.items() if key != "PLUGIN_ROOT"}
+        environment = {
+            key: value for key, value in self.environment.items() if key != "PLUGIN_ROOT"
+        }
         self.assert_failure(self.run_hook(environment=environment), "INVALID_PLUGIN_ROOT")
 
     def test_empty_or_non_utf8_policy_is_rejected(self) -> None:
@@ -119,7 +143,9 @@ class InstructionContextTest(unittest.TestCase):
         self.assert_failure(self.run_hook(), "CONTEXT_TOO_LARGE")
         self.write("kotlin-engineering", "x" * 5000)
         self.write("api-contract-design", "y" * 5000)
-        self.assert_failure(self.run_hook(("kotlin-engineering", "api-contract-design")), "CONTEXT_TOO_LARGE")
+        self.assert_failure(
+            self.run_hook(("kotlin-engineering", "api-contract-design")), "CONTEXT_TOO_LARGE"
+        )
 
     def run_user_hook(
         self,
@@ -137,7 +163,12 @@ class InstructionContextTest(unittest.TestCase):
         event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
         result = subprocess.run(
             ["python3", str(SCRIPT), "--instruction", "agent-conduct", "--user-instructions"],
-            input=json.dumps(event), text=True, capture_output=True, env=env, cwd=self.root, check=False,
+            input=json.dumps(event),
+            text=True,
+            capture_output=True,
+            env=env,
+            cwd=self.root,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout), json.loads(result.stderr)
@@ -147,7 +178,9 @@ class InstructionContextTest(unittest.TestCase):
         _ = user.write_text("Merge personal pull requests once checks pass.\n", encoding="utf-8")
         output, evidence = self.run_user_hook(user)
         context = output["hookSpecificOutput"]["additionalContext"]
-        self.assertLess(context.index("Lead with the result."), context.index("## User instructions"))
+        self.assertLess(
+            context.index("Lead with the result."), context.index("## User instructions")
+        )
         self.assertTrue(context.endswith("Merge personal pull requests once checks pass."))
         self.assertEqual(evidence["userInstructions"], str(user))
         self.assertNotIn("systemMessage", output)
@@ -159,7 +192,9 @@ class InstructionContextTest(unittest.TestCase):
         output, _ = self.run_user_hook(environment={"XDG_CONFIG_HOME": str(config)})
         self.assertIn("From XDG.", output["hookSpecificOutput"]["additionalContext"])
         (self.root / "home" / ".config" / "slopsentral").mkdir(parents=True)
-        _ = (self.root / "home" / ".config" / "slopsentral" / "instructions.md").write_text("From HOME.")
+        _ = (self.root / "home" / ".config" / "slopsentral" / "instructions.md").write_text(
+            "From HOME."
+        )
         output, _ = self.run_user_hook()
         self.assertIn("From HOME.", output["hookSpecificOutput"]["additionalContext"])
 
@@ -178,7 +213,9 @@ class InstructionContextTest(unittest.TestCase):
         self.assertIn("were not delivered", output["systemMessage"])
         self.assertIsNone(evidence["userInstructions"])
 
-    def test_user_instructions_over_the_context_limit_are_skipped_whole_with_a_warning(self) -> None:
+    def test_user_instructions_over_the_context_limit_are_skipped_whole_with_a_warning(
+        self,
+    ) -> None:
         user = self.root / "long.md"
         _ = user.write_text("Keep personal rules short.\n" * 150, encoding="utf-8")
         policy = "# Agent Conduct\n\n" + "Lead with the result.\n" * 300
@@ -189,13 +226,27 @@ class InstructionContextTest(unittest.TestCase):
         self.assertIsNone(evidence["userInstructions"])
 
     def test_user_flag_is_accepted_once(self) -> None:
-        event = json.dumps({"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"})
-        result = subprocess.run(
-            ["python3", str(SCRIPT), "--instruction", "agent-conduct",
-             "--user-instructions", "--user-instructions"],
-            input=event, text=True, capture_output=True, env=self.environment, check=False,
+        event = json.dumps(
+            {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
         )
-        self.assert_failure((json.loads(result.stdout), json.loads(result.stderr)), "INVALID_SELECTION")
+        result = subprocess.run(
+            [
+                "python3",
+                str(SCRIPT),
+                "--instruction",
+                "agent-conduct",
+                "--user-instructions",
+                "--user-instructions",
+            ],
+            input=event,
+            text=True,
+            capture_output=True,
+            env=self.environment,
+            check=False,
+        )
+        self.assert_failure(
+            (json.loads(result.stdout), json.loads(result.stderr)), "INVALID_SELECTION"
+        )
 
     def test_policy_symlink_cannot_escape_the_installed_package(self) -> None:
         outside = self.root / "outside.md"

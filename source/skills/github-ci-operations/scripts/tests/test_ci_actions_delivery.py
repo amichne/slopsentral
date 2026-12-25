@@ -58,7 +58,9 @@ def test_empty_pr_checks_cannot_complete_observation() -> None:
 def test_head_change_during_check_read_rejects_success() -> None:
     runner = PrRunner([HEAD, OTHER_HEAD])
     with pytest.raises(observer.ObserverError, match="head changed"):
-        _ = observer.fetch_snapshot(observer.Target(observer.TargetKind.PR, "42"), Path("."), runner)
+        _ = observer.fetch_snapshot(
+            observer.Target(observer.TargetKind.PR, "42"), Path("."), runner
+        )
 
 
 def test_changed_pinned_head_rejects_before_reading_checks() -> None:
@@ -325,16 +327,20 @@ def test_capacity_matches_all_labels_and_reports_idle_slots(tmp_path: Path) -> N
 
     pages = [
         {"runners": [runner("online", False, "macOS", "kast-main")]},
-        {"runners": [
-            runner("online", True, "macOS", "kast-main"),
-            runner("offline", False, "macOS", "kast-main"),
-            runner("online", False, "macOS"),
-        ]},
+        {
+            "runners": [
+                runner("online", True, "macOS", "kast-main"),
+                runner("offline", False, "macOS", "kast-main"),
+                runner("online", False, "macOS"),
+            ]
+        },
     ]
-    runner_effect = RecordingRunner([
-        observer.CommandResult(0, "git@github.com:amichne/kast.git\n", ""),
-        observer.CommandResult(0, json.dumps(pages), ""),
-    ])
+    runner_effect = RecordingRunner(
+        [
+            observer.CommandResult(0, "git@github.com:amichne/kast.git\n", ""),
+            observer.CommandResult(0, json.dumps(pages), ""),
+        ]
+    )
     result = cli.execute(
         ["capacity", "--label", "macos", "--label", "kast-main", "--json"],
         store=observer.StateStore(tmp_path, state_dir=tmp_path / "state"),
@@ -342,11 +348,19 @@ def test_capacity_matches_all_labels_and_reports_idle_slots(tmp_path: Path) -> N
     )
     assert result.exit_code == 0
     assert result.payload == {
-        "repository": "amichne/kast", "labels": ["macos", "kast-main"],
-        "state": "idle", "idle": 1, "busy": 1, "offline": 1,
+        "repository": "amichne/kast",
+        "labels": ["macos", "kast-main"],
+        "state": "idle",
+        "idle": 1,
+        "busy": 1,
+        "offline": 1,
     }
     assert runner_effect.calls[-1] == (
-        "gh", "api", "--paginate", "--slurp", "repos/amichne/kast/actions/runners?per_page=100",
+        "gh",
+        "api",
+        "--paginate",
+        "--slurp",
+        "repos/amichne/kast/actions/runners?per_page=100",
     )
 
 
@@ -380,9 +394,7 @@ def event_wake(
     target: observer.Target = PR_TARGET,
     origin: observer.CommandResult = ORIGIN,
 ) -> observer.EventWake:
-    return observer.EventWake(
-        target, Path("."), RecordingRunner([origin]), listener, slept.append
-    )
+    return observer.EventWake(target, Path("."), RecordingRunner([origin]), listener, slept.append)
 
 
 def test_event_wake_listens_on_the_pull_request_instead_of_sleeping() -> None:
@@ -396,10 +408,15 @@ def test_event_wake_listens_on_the_pull_request_instead_of_sleeping() -> None:
     assert listener.calls == [
         (
             (
-                "gh", "event", "listen",
-                "--resource", "https://github.com/amichne/slopsentral/pull/42",
-                "--event", ",".join(observer.PULL_REQUEST_EVENT_TYPES),
-                "--timeout", "10s",
+                "gh",
+                "event",
+                "listen",
+                "--resource",
+                "https://github.com/amichne/slopsentral/pull/42",
+                "--event",
+                ",".join(observer.PULL_REQUEST_EVENT_TYPES),
+                "--timeout",
+                "10s",
             ),
             10 + observer.LISTEN_GRACE_SECONDS,
         )

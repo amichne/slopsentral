@@ -40,6 +40,7 @@ GENERIC_PREFIX_TOKENS = {
     "Test",
 }
 
+
 @dataclass(frozen=True)
 class Finding:
     severity: str
@@ -74,14 +75,39 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Check every Kotlin source file under known Kotlin source roots.",
     )
-    _ = parser.add_argument("--summary", action="store_true", help="Emit only bounded JSON advisory counts.")
+    _ = parser.add_argument(
+        "--summary", action="store_true", help="Emit only bounded JSON advisory counts."
+    )
     return parser.parse_args()
 
 
 def git_changed_files(repo: Path) -> list[str]:
     commands = [
-        ["git", "-C", str(repo), "diff", "--name-only", "-z", "--relative", "--diff-filter=ACMRTUXB", "--", "*.kt"],
-        ["git", "-C", str(repo), "diff", "--cached", "--name-only", "-z", "--relative", "--diff-filter=ACMRTUXB", "--", "*.kt"],
+        [
+            "git",
+            "-C",
+            str(repo),
+            "diff",
+            "--name-only",
+            "-z",
+            "--relative",
+            "--diff-filter=ACMRTUXB",
+            "--",
+            "*.kt",
+        ],
+        [
+            "git",
+            "-C",
+            str(repo),
+            "diff",
+            "--cached",
+            "--name-only",
+            "-z",
+            "--relative",
+            "--diff-filter=ACMRTUXB",
+            "--",
+            "*.kt",
+        ],
         ["git", "-C", str(repo), "ls-files", "-z", "--others", "--exclude-standard", "--", "*.kt"],
     ]
     values: list[str] = []
@@ -190,9 +216,7 @@ def split_pascal_case(value: str) -> list[str]:
 
 def meaningful_tokens(value: str) -> list[str]:
     return [
-        token
-        for token in split_pascal_case(value)
-        if token and token not in GENERIC_PREFIX_TOKENS
+        token for token in split_pascal_case(value) if token and token not in GENERIC_PREFIX_TOKENS
     ]
 
 
@@ -201,9 +225,7 @@ def is_module_or_feature_root(directory: Path) -> bool:
     if is_source_root(parent):
         return True
     siblings_with_kotlin = [
-        sibling
-        for sibling in parent.iterdir()
-        if sibling.is_dir() and any(sibling.glob("*.kt"))
+        sibling for sibling in parent.iterdir() if sibling.is_dir() and any(sibling.glob("*.kt"))
     ]
     return len(siblings_with_kotlin) >= 2 and len(kotlin_files(parent)) == 0
 

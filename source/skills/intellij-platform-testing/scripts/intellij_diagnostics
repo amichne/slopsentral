@@ -28,9 +28,7 @@ from typing import TextIO, TypeGuard
 
 MCP_OPTION = "-Didea.diagnostics.mcp.enabled=true"
 IDE_PERF_OPTION = "-Djdk.attach.allowAttachSelf=true"
-METHOD_RE = re.compile(
-    r"^(?:[A-Za-z_$][\w$]*\.)+[A-Za-z_$][\w$]*#[A-Za-z_$][\w$]*$"
-)
+METHOD_RE = re.compile(r"^(?:[A-Za-z_$][\w$]*\.)+[A-Za-z_$][\w$]*#[A-Za-z_$][\w$]*$")
 
 
 class EvidenceError(Exception):
@@ -191,7 +189,9 @@ def validate_vm_options_file(path: Path) -> os.stat_result:
         raise EvidenceError("VM-options path must be a regular file")
     lowered_parts = [part.lower() for part in path.resolve().parts]
     lowered_name = path.name.lower()
-    inside_app_bundle = ".app" in "".join(lowered_parts) and "contents" in lowered_parts and "bin" in lowered_parts
+    inside_app_bundle = (
+        ".app" in "".join(lowered_parts) and "contents" in lowered_parts and "bin" in lowered_parts
+    )
     installation_default = path.parent.name.lower() == "bin" and lowered_name in {
         "idea.vmoptions",
         "idea64.vmoptions",
@@ -287,7 +287,9 @@ def parser() -> argparse.ArgumentParser:
     _ = options.add_argument("--apply", action="store_true")
     options.set_defaults(handler=command_vm_options)
 
-    install = commands.add_parser("ide-perf-command", help="emit, but do not execute, IDE Perf installation")
+    install = commands.add_parser(
+        "ide-perf-command", help="emit, but do not execute, IDE Perf installation"
+    )
     target = install.add_mutually_exclusive_group(required=True)
     _ = target.add_argument("--app", type=Path)
     _ = target.add_argument("--launcher", type=Path)

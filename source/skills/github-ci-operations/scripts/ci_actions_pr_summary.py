@@ -30,8 +30,7 @@ def parse_pr_checks(raw: str, pr: str, *, required: bool = False) -> Snapshot:
         conclusion = "success"
     scope = "required checks" if required else "checks"
     summary_value = ", ".join(
-        f"{counts[key]} {key}"
-        for key in ("passed", "failed", "pending", "skipped", "total")
+        f"{counts[key]} {key}" for key in ("passed", "failed", "pending", "skipped", "total")
     )
     return Snapshot(
         target=Target(TargetKind.PR, pr, required),

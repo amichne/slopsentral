@@ -56,7 +56,9 @@ def _render_mapping(value: Mapping[str, object], indent: int, lines: list[str]) 
             continue
         if is_array(item):
             if not any(isinstance(entry, (dict, list)) for entry in item):
-                lines.append(f"{prefix}{key}[{len(item)}]: {','.join(_scalar(entry) for entry in item)}")
+                lines.append(
+                    f"{prefix}{key}[{len(item)}]: {','.join(_scalar(entry) for entry in item)}"
+                )
                 continue
             lines.append(f"{prefix}{key}[{len(item)}]:")
             for entry in item:

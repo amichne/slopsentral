@@ -81,9 +81,17 @@ def build_parser() -> AxiParser:
     _ = parser.add_argument("--java-bin", default=os.environ.get("JAVA_BIN", ""))
     _ = parser.add_argument("--lsp-jar", type=Path, default=os.environ.get("PKL_LSP_JAR"))
     commands = parser.add_subparsers(dest="command")
-    _ = commands.add_parser("doctor", help="Inspect installed tooling and workspace state", allow_abbrev=False)
-    _ = commands.add_parser("capabilities", help="List first-party render and editor integration surfaces", allow_abbrev=False)
-    plan = commands.add_parser("install-plan", help="Print a non-mutating official installation plan", allow_abbrev=False)
+    _ = commands.add_parser(
+        "doctor", help="Inspect installed tooling and workspace state", allow_abbrev=False
+    )
+    _ = commands.add_parser(
+        "capabilities",
+        help="List first-party render and editor integration surfaces",
+        allow_abbrev=False,
+    )
+    plan = commands.add_parser(
+        "install-plan", help="Print a non-mutating official installation plan", allow_abbrev=False
+    )
     _ = plan.add_argument("target", choices=("cli", "lsp"))
     _ = plan.add_argument("--editor", choices=("vscode", "intellij", "neovim", "custom"))
     _ = plan.add_argument("--manager", choices=("homebrew", "mise", "winget", "download"))
@@ -124,7 +132,9 @@ def command_version(command: str | None, args: Sequence[str]) -> tuple[str, str 
         return "broken", None
     text = (completed.stdout or completed.stderr).strip()
     match = VERSION_PATTERN.search(text)
-    return ("ready" if completed.returncode == 0 else "broken"), (match.group("version") if match else None)
+    return ("ready" if completed.returncode == 0 else "broken"), (
+        match.group("version") if match else None
+    )
 
 
 def run_doctor(args: argparse.Namespace) -> int:
@@ -180,10 +190,30 @@ def run_capabilities() -> int:
         {
             "status": "available",
             "renderers": list(RENDERERS),
-            "structured_input": ["pkl.jsonnet", "pkl.yaml", "read()", "read*()", "external resource readers"],
-            "tooling": ["pkl", "pkldoc", "pkl-lsp", "Pkl Gradle plugin", "language bindings", "code generators"],
-            "editors": ["VS Code extension", "IntelliJ plugin", "Neovim plugin", "custom LSP client"],
-            "help": ["Use `pkl eval --format <renderer>` to derive consumer formats from one typed model"],
+            "structured_input": [
+                "pkl.jsonnet",
+                "pkl.yaml",
+                "read()",
+                "read*()",
+                "external resource readers",
+            ],
+            "tooling": [
+                "pkl",
+                "pkldoc",
+                "pkl-lsp",
+                "Pkl Gradle plugin",
+                "language bindings",
+                "code generators",
+            ],
+            "editors": [
+                "VS Code extension",
+                "IntelliJ plugin",
+                "Neovim plugin",
+                "custom LSP client",
+            ],
+            "help": [
+                "Use `pkl eval --format <renderer>` to derive consumer formats from one typed model"
+            ],
         }
     )
     return 0
@@ -196,7 +226,10 @@ def run_install_plan(args: argparse.Namespace) -> int:
             "homebrew": ["brew install pkl", "pkl --version"],
             "mise": ["mise use pkl@<version>", "pkl --version"],
             "winget": ["winget install Apple.Pkl", "pkl --version"],
-            "download": ["Download the matching release asset from https://github.com/apple/pkl/releases/latest", "pkl --version"],
+            "download": [
+                "Download the matching release asset from https://github.com/apple/pkl/releases/latest",
+                "pkl --version",
+            ],
         }
         emit(
             {

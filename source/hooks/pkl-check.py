@@ -200,9 +200,7 @@ def run_check(args: argparse.Namespace) -> int:
     checked = len(owned)
     if args.check == "format":
         format_targets = [
-            path
-            for path in owned
-            if path.endswith(".pkl") or Path(path).name == "PklProject"
+            path for path in owned if path.endswith(".pkl") or Path(path).name == "PklProject"
         ]
         if not format_targets:
             emit(
@@ -274,7 +272,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         emit({"error": str(error), "help": "Run `pkl-check.py --help` for valid flags"})
         return 2
     except (OSError, RuntimeError) as error:
-        emit({"error": str(error), "help": "Inspect the Pkl installation and repository configuration"})
+        emit(
+            {
+                "error": str(error),
+                "help": "Inspect the Pkl installation and repository configuration",
+            }
+        )
         return 1
 
 

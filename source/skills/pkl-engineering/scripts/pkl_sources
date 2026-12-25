@@ -164,13 +164,21 @@ def load_sources(path: Path) -> list[Source]:
             raise UsageError(f"manifest sources[{index}].id must be lower-case hyphenated text")
         if identifier in seen:
             raise UsageError(f"manifest source id is duplicated: {identifier}")
-        repository, branch, role = (nonempty_text(item.get(key)) for key in ("repository", "branch", "role"))
+        repository, branch, role = (
+            nonempty_text(item.get(key)) for key in ("repository", "branch", "role")
+        )
         if repository is None or branch is None or role is None:
             raise UsageError(f"manifest source {identifier} requires repository, branch, and role")
         include = item.get("include")
-        patterns = [text for value in include if (text := nonempty_text(value))] if is_array(include) else []
+        patterns = (
+            [text for value in include if (text := nonempty_text(value))]
+            if is_array(include)
+            else []
+        )
         if not is_array(include) or not include or len(patterns) != len(include):
-            raise UsageError(f"manifest source {identifier}.include must be a non-empty string array")
+            raise UsageError(
+                f"manifest source {identifier}.include must be a non-empty string array"
+            )
         seen.add(identifier)
         sources.append(Source(identifier, repository, branch, role, tuple(patterns)))
     return sources
@@ -249,7 +257,9 @@ def sync_source(source: Source, cache: Path, allow_local: bool) -> tuple[str, st
             f"source {source.id} is local; pass --allow-local-sources only for an explicitly trusted manifest"
         )
     if not local and not source.repository.startswith(FIRST_PARTY_PREFIX):
-        raise UsageError(f"source {source.id} is not an approved first-party Apple GitHub repository")
+        raise UsageError(
+            f"source {source.id} is not an approved first-party Apple GitHub repository"
+        )
     checkout = cache / source.id
     previous: str | None = None
     if checkout.exists():
@@ -321,7 +331,9 @@ def parse_entries(root: Path, source: Source) -> list[dict[str, str]]:
             for line in lines:
                 match = HEADING_PATTERN.match(line)
                 if match:
-                    entries.append({"kind": "heading", "path": relative, "name": match.group(1).strip()})
+                    entries.append(
+                        {"kind": "heading", "path": relative, "name": match.group(1).strip()}
+                    )
         elif path.suffix == ".pkl" or path.name in {"PklProject", "PklProject.deps.json"}:
             for line in lines:
                 for kind, pattern in PKL_PATTERNS:
@@ -385,7 +397,9 @@ def run_index(args: argparse.Namespace) -> int:
 def write_json(path: Path, payload: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
-    _ = temporary.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _ = temporary.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     os.replace(temporary, path)
 
 
@@ -412,7 +426,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         emit({"error": str(error), "help": "Run `pkl_sources --help` for valid commands and flags"})
         return 2
     except (OSError, RuntimeError) as error:
-        emit({"error": str(error), "help": "Inspect the manifest, cache path, network, and Git credentials"})
+        emit(
+            {
+                "error": str(error),
+                "help": "Inspect the manifest, cache path, network, and Git credentials",
+            }
+        )
         return 1
 
 

@@ -14,8 +14,7 @@ from ci_actions_types import (
 
 
 class DurationStore(Protocol):
-    def append_duration(self, sample: DurationSample) -> None:
-        ...
+    def append_duration(self, sample: DurationSample) -> None: ...
 
 
 def recommend_timeout(

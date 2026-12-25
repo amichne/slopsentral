@@ -57,7 +57,9 @@ class StateStore:
         git_runner: CommandRunner = run_command,
     ) -> None:
         self.repo_root: Path = repo_root.resolve()
-        self.state_dir: Path = (state_dir or resolve_state_dir(self.repo_root, git_runner)).resolve()
+        self.state_dir: Path = (
+            state_dir or resolve_state_dir(self.repo_root, git_runner)
+        ).resolve()
         self.active_path: Path = self.state_dir / "active.json"
         self.progress_path: Path = self.state_dir / "progress.json"
         self.last_observation_path: Path = self.state_dir / "last-observation.json"

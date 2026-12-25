@@ -3,7 +3,15 @@ from __future__ import annotations
 from typing import Any, Sequence
 
 from ci_actions_scalars import is_array, is_object, normalized, parse_json, required_text
-from ci_actions_types import FAILURE_CONCLUSIONS, Commit, ObserverError, Outcome, Snapshot, Target, TargetKind
+from ci_actions_types import (
+    FAILURE_CONCLUSIONS,
+    Commit,
+    ObserverError,
+    Outcome,
+    Snapshot,
+    Target,
+    TargetKind,
+)
 
 
 def parse_run_view(raw: str, run_id: str) -> Snapshot:

@@ -15,6 +15,7 @@
 Hook commands name both this adapter and the owning script so projections bundle
 both. Ordinary script invocations retain their own CLI output and exit codes.
 """
+
 from __future__ import annotations
 
 import json
@@ -53,17 +54,31 @@ def is_object(value: object) -> TypeGuard[dict[str, object]]:
 
 def response(outcome: Outcome | Advisory) -> dict[str, str]:
     if isinstance(outcome, Advisory):
-        return {"systemMessage": f"codex-stop: stage=check outcome=completed advisory-findings={outcome.count}; review layout with the checker only when relevant. These heuristics do not prove a semantic defect."}
+        return {
+            "systemMessage": f"codex-stop: stage=check outcome=completed advisory-findings={outcome.count}; review layout with the checker only when relevant. These heuristics do not prove a semantic defect."
+        }
     evidence = f"codex-stop: stage=check outcome={outcome.value}"
     match outcome:
         case Outcome.COMPLETED:
-            return {"systemMessage": evidence + "; command completed (may have skipped); no additional build proof claimed."}
+            return {
+                "systemMessage": evidence
+                + "; command completed (may have skipped); no additional build proof claimed."
+            }
         case Outcome.CONTINUATION:
-            return {"systemMessage": evidence + "; checks not rerun on continuation. Report unresolved failures unless focused verification resolved them."}
-        case Outcome.CHECK_FAILED | Outcome.LAUNCH_FAILED | Outcome.INVALID_INPUT | Outcome.INVALID_OUTPUT:
+            return {
+                "systemMessage": evidence
+                + "; checks not rerun on continuation. Report unresolved failures unless focused verification resolved them."
+            }
+        case (
+            Outcome.CHECK_FAILED
+            | Outcome.LAUNCH_FAILED
+            | Outcome.INVALID_INPUT
+            | Outcome.INVALID_OUTPUT
+        ):
             return {
                 "decision": "block",
-                "reason": evidence + "; inspect the configured check and native reports, resolve the failure, or report the verification limit. Do not claim green without proof.",
+                "reason": evidence
+                + "; inspect the configured check and native reports, resolve the failure, or report the verification limit. Do not claim green without proof.",
             }
 
 
@@ -88,9 +103,11 @@ def main() -> None:
         else:
             try:
                 result = subprocess.run(
-                    args[1:], stdin=subprocess.DEVNULL,
+                    args[1:],
+                    stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE if advisory else subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL, check=False,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
                 )
             except OSError:
                 outcome = Outcome.LAUNCH_FAILED
@@ -101,8 +118,12 @@ def main() -> None:
                         summary = json.loads(result.stdout)
                         count = summary.get("findingCount") if is_object(summary) else None
                         # `type` and not `isinstance`: JSON `true` is not a count.
-                        if (not is_object(summary) or summary.get("status") != "advisory"
-                                or summary.get("ok") is not True or type(count) is not int):
+                        if (
+                            not is_object(summary)
+                            or summary.get("status") != "advisory"
+                            or summary.get("ok") is not True
+                            or type(count) is not int
+                        ):
                             outcome = Outcome.INVALID_OUTPUT
                         else:
                             outcome = Advisory(count)

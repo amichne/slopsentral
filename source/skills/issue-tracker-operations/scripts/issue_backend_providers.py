@@ -292,7 +292,9 @@ class GitHubProvider:
             blocking = _flatten_issue_pages(_parse_json(blocking_output))
             root = IssueIdentity(identifier=identifier, title=None)
             edges = [DependencyEdge(source=_github_issue(item), target=root) for item in blocked_by]
-            edges.extend(DependencyEdge(source=root, target=_github_issue(item)) for item in blocking)
+            edges.extend(
+                DependencyEdge(source=root, target=_github_issue(item)) for item in blocking
+            )
         except IssueBackendError as error:
             raise _attach_evidence(error, evidence) from error
         return ProviderObservation(

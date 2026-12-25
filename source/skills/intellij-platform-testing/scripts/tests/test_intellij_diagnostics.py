@@ -12,9 +12,7 @@ SCRIPT = Path(__file__).parents[1] / "intellij_diagnostics"
 
 class IntelliJDiagnosticsTest(unittest.TestCase):
     def run_helper(self, *args: str, expected: int = 0) -> dict[str, Any]:
-        result = subprocess.run(
-            [str(SCRIPT), *args], text=True, capture_output=True, check=False
-        )
+        result = subprocess.run([str(SCRIPT), *args], text=True, capture_output=True, check=False)
         self.assertEqual(result.returncode, expected, result.stderr)
         stream = result.stdout if expected == 0 else result.stderr
         return json.loads(stream)
@@ -24,24 +22,37 @@ class IntelliJDiagnosticsTest(unittest.TestCase):
             root = Path(directory)
             before = root / "before.json"
             during = root / "during.json"
-            _ = before.write_text(json.dumps({
-                "process": {"processCpuLoad": 0.2, "systemCpuLoad": 0.4},
-                "threads": {"stateCounts": {"RUNNABLE": 4, "BLOCKED": 1}},
-                "topCpuThreads": [{"id": 7, "name": "worker", "cpuDeltaNanos": 10}],
-            }))
-            _ = during.write_text(json.dumps({
-                "process": {"processCpuLoad": 0.7, "systemCpuLoad": 0.6},
-                "threads": {"stateCounts": {"RUNNABLE": 6, "BLOCKED": 3}},
-                "topCpuThreads": [{
-                    "id": 7, "name": "worker", "state": "RUNNABLE",
-                    "cpuDeltaNanos": 40, "blockedCountDelta": 2,
-                    "waitedCountDelta": 1, "stackTrace": ["pkg.Hot.run(Hot.kt:1)"],
-                }],
-                "rawDumpTruncated": True, "coroutineDumpEnabled": False,
-            }))
-            result = self.run_helper(
-                "compare", "--before", str(before), "--during", str(during)
+            _ = before.write_text(
+                json.dumps(
+                    {
+                        "process": {"processCpuLoad": 0.2, "systemCpuLoad": 0.4},
+                        "threads": {"stateCounts": {"RUNNABLE": 4, "BLOCKED": 1}},
+                        "topCpuThreads": [{"id": 7, "name": "worker", "cpuDeltaNanos": 10}],
+                    }
+                )
             )
+            _ = during.write_text(
+                json.dumps(
+                    {
+                        "process": {"processCpuLoad": 0.7, "systemCpuLoad": 0.6},
+                        "threads": {"stateCounts": {"RUNNABLE": 6, "BLOCKED": 3}},
+                        "topCpuThreads": [
+                            {
+                                "id": 7,
+                                "name": "worker",
+                                "state": "RUNNABLE",
+                                "cpuDeltaNanos": 40,
+                                "blockedCountDelta": 2,
+                                "waitedCountDelta": 1,
+                                "stackTrace": ["pkg.Hot.run(Hot.kt:1)"],
+                            }
+                        ],
+                        "rawDumpTruncated": True,
+                        "coroutineDumpEnabled": False,
+                    }
+                )
+            )
+            result = self.run_helper("compare", "--before", str(before), "--during", str(during))
             self.assertAlmostEqual(result["process"]["cpuLoadDelta"], 0.5)
             self.assertEqual(result["threadStateDeltas"]["BLOCKED"], 2)
             self.assertEqual(result["topCpuThreadsDuring"][0]["cpuDeltaChangeNanos"], 30)
@@ -65,24 +76,18 @@ class IntelliJDiagnosticsTest(unittest.TestCase):
                 self.assertIn(field, error["message"])
 
     def test_trace_plan_accepts_only_concrete_fqcn_method(self) -> None:
-        result = self.run_helper(
-            "trace-plan", "--method", "com.intellij.psi.PsiReference#resolve"
+        result = self.run_helper("trace-plan", "--method", "com.intellij.psi.PsiReference#resolve")
+        self.assertEqual(
+            result["commands"], ["clear", "trace com.intellij.psi.PsiReference#resolve", "reset"]
         )
-        self.assertEqual(result["commands"], [
-            "clear", "trace com.intellij.psi.PsiReference#resolve", "reset"
-        ])
-        error = self.run_helper(
-            "trace-plan", "--method", "com.intellij.psi.*#resolve", expected=1
-        )
+        error = self.run_helper("trace-plan", "--method", "com.intellij.psi.*#resolve", expected=1)
         self.assertIn("concrete FQCN#method", error["message"])
 
     def test_vm_options_dry_run_apply_backup_and_noop(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             options = Path(directory) / "custom.vmoptions"
             _ = options.write_text("-Xmx2g\n")
-            preview = self.run_helper(
-                "vm-options", "--file", str(options), "--enable", "both"
-            )
+            preview = self.run_helper("vm-options", "--file", str(options), "--enable", "both")
             self.assertEqual(preview["status"], "DRY_RUN")
             self.assertEqual(options.read_text(), "-Xmx2g\n")
             applied = self.run_helper(
@@ -105,9 +110,7 @@ class IntelliJDiagnosticsTest(unittest.TestCase):
             _ = custom.write_text("-Xmx2g\n")
             link = root / "link.vmoptions"
             link.symlink_to(custom)
-            _ = self.run_helper(
-                "vm-options", "--file", str(link), "--enable", "mcp", expected=1
-            )
+            _ = self.run_helper("vm-options", "--file", str(link), "--enable", "mcp", expected=1)
             install = root / "Contents" / "bin" / "idea.vmoptions"
             install.parent.mkdir(parents=True)
             _ = install.write_text("-Xmx2g\n")

@@ -115,12 +115,20 @@ class IssueBackendCliTest(unittest.TestCase):
         self.assertEqual(
             payload["capabilities"],
             [
-                {"type": "ISSUE_BACKEND_CAPABILITY", "name": "DIRECT_BLOCKER_MAP", "support": "NATIVE"},
+                {
+                    "type": "ISSUE_BACKEND_CAPABILITY",
+                    "name": "DIRECT_BLOCKER_MAP",
+                    "support": "NATIVE",
+                },
                 {"type": "ISSUE_BACKEND_CAPABILITY", "name": "VIEW", "support": "NATIVE"},
                 {"type": "ISSUE_BACKEND_CAPABILITY", "name": "CREATE", "support": "UNSUPPORTED"},
                 {"type": "ISSUE_BACKEND_CAPABILITY", "name": "UPDATE", "support": "UNSUPPORTED"},
                 {"type": "ISSUE_BACKEND_CAPABILITY", "name": "COMMENT", "support": "UNSUPPORTED"},
-                {"type": "ISSUE_BACKEND_CAPABILITY", "name": "HIERARCHY_MAP", "support": "UNSUPPORTED"},
+                {
+                    "type": "ISSUE_BACKEND_CAPABILITY",
+                    "name": "HIERARCHY_MAP",
+                    "support": "UNSUPPORTED",
+                },
             ],
         )
         self.assertNotIn("GITLAB", completed.stdout)
@@ -293,14 +301,22 @@ class IssueBackendCliTest(unittest.TestCase):
                 {
                     "type": "ISSUE_BACKEND_DEPENDENCY_EDGE",
                     "relation": "BLOCKS",
-                    "source": {"type": "ISSUE_BACKEND_ISSUE_REFERENCE", "id": "TASK-7", "title": "Schema first"},
+                    "source": {
+                        "type": "ISSUE_BACKEND_ISSUE_REFERENCE",
+                        "id": "TASK-7",
+                        "title": "Schema first",
+                    },
                     "target": {"type": "ISSUE_BACKEND_ISSUE_REFERENCE", "id": "TASK-42"},
                 },
                 {
                     "type": "ISSUE_BACKEND_DEPENDENCY_EDGE",
                     "relation": "BLOCKS",
                     "source": {"type": "ISSUE_BACKEND_ISSUE_REFERENCE", "id": "TASK-42"},
-                    "target": {"type": "ISSUE_BACKEND_ISSUE_REFERENCE", "id": "TASK-99", "title": "Consumer"},
+                    "target": {
+                        "type": "ISSUE_BACKEND_ISSUE_REFERENCE",
+                        "id": "TASK-99",
+                        "title": "Consumer",
+                    },
                 },
             ],
         )
@@ -345,14 +361,22 @@ class IssueBackendCliTest(unittest.TestCase):
                 {
                     "type": "ISSUE_BACKEND_DEPENDENCY_EDGE",
                     "relation": "BLOCKS",
-                    "source": {"type": "ISSUE_BACKEND_ISSUE_REFERENCE", "id": "7", "title": "Schema first"},
+                    "source": {
+                        "type": "ISSUE_BACKEND_ISSUE_REFERENCE",
+                        "id": "7",
+                        "title": "Schema first",
+                    },
                     "target": {"type": "ISSUE_BACKEND_ISSUE_REFERENCE", "id": "42"},
                 },
                 {
                     "type": "ISSUE_BACKEND_DEPENDENCY_EDGE",
                     "relation": "BLOCKS",
                     "source": {"type": "ISSUE_BACKEND_ISSUE_REFERENCE", "id": "42"},
-                    "target": {"type": "ISSUE_BACKEND_ISSUE_REFERENCE", "id": "99", "title": "Consumer"},
+                    "target": {
+                        "type": "ISSUE_BACKEND_ISSUE_REFERENCE",
+                        "id": "99",
+                        "title": "Consumer",
+                    },
                 },
             ],
         )

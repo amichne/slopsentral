@@ -254,7 +254,12 @@ def emit(result: Context | Failure) -> None:
         output = {"continue": False, "stopReason": reason, "systemMessage": reason}
         evidence = {"type": "INSTRUCTION_CONTEXT_FAILED", "code": result.code.value}
     else:
-        output = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": result.text}}
+        output = {
+            "hookSpecificOutput": {
+                "hookEventName": "SessionStart",
+                "additionalContext": result.text,
+            }
+        }
         if result.warning:
             output["systemMessage"] = result.warning
         evidence = {
