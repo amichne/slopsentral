@@ -5,6 +5,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from typing import Any
 
 
 SCRIPTS = Path(__file__).resolve().parents[1]
@@ -31,7 +32,7 @@ def task(
     }
 
 
-def representative_document() -> dict[str, object]:
+def representative_document() -> dict[str, Any]:
     baseline = {
         "tasks": [
             task(
@@ -185,8 +186,8 @@ class WorkflowModelTests(unittest.TestCase):
 
     def test_output_loss_fails_even_when_duration_improves(self) -> None:
         document = representative_document()
-        candidate_tasks = document["candidate"]["tasks"]  # type: ignore[index]
-        candidate_tasks[1]["outputs"] = ["replacement-runtime-contract"]  # type: ignore[index]
+        candidate_tasks = document["candidate"]["tasks"]
+        candidate_tasks[1]["outputs"] = ["replacement-runtime-contract"]
 
         result = model.compare_document(document)
 
@@ -199,16 +200,16 @@ class WorkflowModelTests(unittest.TestCase):
 
     def test_cycle_is_rejected_before_duration_analysis(self) -> None:
         document = representative_document()
-        baseline_tasks = document["baseline"]["tasks"]  # type: ignore[index]
-        baseline_tasks[0]["needs"] = ["action-runtime"]  # type: ignore[index]
+        baseline_tasks = document["baseline"]["tasks"]
+        baseline_tasks[0]["needs"] = ["action-runtime"]
 
         with self.assertRaisesRegex(model.ModelError, "dependency cycle"):
-            model.compare_document(document)
+            _ = model.compare_document(document)
 
     def test_configured_sample_floor_is_blocking(self) -> None:
         document = representative_document()
-        candidate_tasks = document["candidate"]["tasks"]  # type: ignore[index]
-        candidate_tasks[0]["durationSamplesSeconds"] = [8]  # type: ignore[index]
+        candidate_tasks = document["candidate"]["tasks"]
+        candidate_tasks[0]["durationSamplesSeconds"] = [8]
 
         result = model.compare_document(document)
 
@@ -219,11 +220,11 @@ class WorkflowModelTests(unittest.TestCase):
 
     def test_non_finite_duration_is_rejected(self) -> None:
         document = representative_document()
-        candidate_tasks = document["candidate"]["tasks"]  # type: ignore[index]
-        candidate_tasks[0]["durationSamplesSeconds"] = [float("nan")]  # type: ignore[index]
+        candidate_tasks = document["candidate"]["tasks"]
+        candidate_tasks[0]["durationSamplesSeconds"] = [float("nan")]
 
         with self.assertRaisesRegex(model.ModelError, "must be finite"):
-            model.compare_document(document)
+            _ = model.compare_document(document)
 
     def test_schema_document_is_parseable_json(self) -> None:
         schema = SKILL_ROOT / "references/workflow-graph-model.schema.json"
@@ -234,4 +235,4 @@ class WorkflowModelTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

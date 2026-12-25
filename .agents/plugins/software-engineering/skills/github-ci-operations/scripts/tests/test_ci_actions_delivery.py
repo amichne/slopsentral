@@ -13,7 +13,7 @@ from .test_ci_wait_for_actions import ManualClock, RecordingRunner, active_reque
 
 HEAD = "a" * 40
 OTHER_HEAD = "b" * 40
-CHECKS = json.dumps([{"name": "test", "state": "SUCCESS", "bucket": "pass"}])
+CHECKS: str = json.dumps([{"name": "test", "state": "SUCCESS", "bucket": "pass"}])
 
 
 def reply(value: object) -> observer.CommandResult:
@@ -22,8 +22,8 @@ def reply(value: object) -> observer.CommandResult:
 
 class PrRunner:
     def __init__(self, heads: list[str], checks: str = CHECKS) -> None:
-        self.heads = list(heads)
-        self.checks = checks
+        self.heads: list[str] = list(heads)
+        self.checks: str = checks
         self.calls: list[tuple[str, ...]] = []
 
     def __call__(self, args: Sequence[str], cwd: Path) -> observer.CommandResult:
@@ -58,7 +58,7 @@ def test_empty_pr_checks_cannot_complete_observation() -> None:
 def test_head_change_during_check_read_rejects_success() -> None:
     runner = PrRunner([HEAD, OTHER_HEAD])
     with pytest.raises(observer.ObserverError, match="head changed"):
-        observer.fetch_snapshot(observer.Target(observer.TargetKind.PR, "42"), Path("."), runner)
+        _ = observer.fetch_snapshot(observer.Target(observer.TargetKind.PR, "42"), Path("."), runner)
 
 
 def test_changed_pinned_head_rejects_before_reading_checks() -> None:
@@ -67,7 +67,7 @@ def test_changed_pinned_head_rejects_before_reading_checks() -> None:
     )
     runner = PrRunner([OTHER_HEAD])
     with pytest.raises(observer.ObserverError, match="head changed"):
-        observer.fetch_snapshot(pinned.target, Path("."), runner)
+        _ = observer.fetch_snapshot(pinned.target, Path("."), runner)
     assert len(runner.calls) == 1
 
 
@@ -177,7 +177,7 @@ def test_resumed_request_rejects_a_new_head(tmp_path: Path) -> None:
 @pytest.mark.parametrize("value", ["", "abc", "A" * 40, "g" * 40])
 def test_head_parser_rejects_non_commit_values(value: str) -> None:
     with pytest.raises(observer.ObserverError, match="full lowercase|missing headRefOid"):
-        observer.fetch_snapshot(
+        _ = observer.fetch_snapshot(
             observer.Target(observer.TargetKind.PR, "42"), Path("."), PrRunner([value])
         )
 
@@ -191,9 +191,9 @@ def test_unbound_legacy_pr_request_is_not_trusted(tmp_path: Path) -> None:
     payload = json.loads(store.active_path.read_text())
     del payload["target"]["headSha"]
     del payload["baseline"]["target"]["headSha"]
-    store.active_path.write_text(json.dumps(payload))
+    _ = store.active_path.write_text(json.dumps(payload))
     with pytest.raises(observer.ObserverError, match="corrupt"):
-        store.load_active()
+        _ = store.load_active()
     assert not store.active_path.exists()
 
 
@@ -219,11 +219,11 @@ def test_actual_cli_across_processes(tmp_path: Path, changed_head: bool) -> None
 
     repo = tmp_path / "repo with spaces;literal"
     repo.mkdir()
-    subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, timeout=10)
+    _ = subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, timeout=10)
     fixture = tmp_path / "fixture.json"
     log = tmp_path / "calls.jsonl"
     binary = tmp_path / "gh"
-    binary.write_text(
+    _ = binary.write_text(
         f"#!{sys.executable}\n"
         "import json, os, pathlib, sys\n"
         "data = json.loads(pathlib.Path(os.environ['CI_FAKE_DATA']).read_text())\n"
@@ -253,7 +253,7 @@ def test_actual_cli_across_processes(tmp_path: Path, changed_head: bool) -> None
             timeout=10,
         )
 
-    fixture.write_text(json.dumps({"head": HEAD, "checks": []}))
+    _ = fixture.write_text(json.dumps({"head": HEAD, "checks": []}))
     armed = invoke("arm", "--pr", "42", "--timeout", "30")
     assert armed.returncode == 0, armed.stderr
     assert json.loads(armed.stdout)["request"]["target"]["headSha"] == HEAD
@@ -262,7 +262,7 @@ def test_actual_cli_across_processes(tmp_path: Path, changed_head: bool) -> None
     assert local.returncode == 0
     assert json.loads(local.stdout)["state"] == "armed"
     assert len(log.read_text().splitlines()) == 3
-    fixture.write_text(
+    _ = fixture.write_text(
         json.dumps({"head": OTHER_HEAD if changed_head else HEAD, "checks": json.loads(CHECKS)})
     )
     result = invoke("await")
@@ -294,7 +294,7 @@ def test_legacy_run_state_key_still_loads(tmp_path: Path) -> None:
         separators=(",", ":"),
     )
     store.state_dir.mkdir()
-    store.active_path.write_text(json.dumps(payload))
+    _ = store.active_path.write_text(json.dumps(payload))
     loaded = store.load_active()
     assert loaded is not None and loaded.target.head is None
 
@@ -352,17 +352,17 @@ def test_capacity_matches_all_labels_and_reports_idle_slots(tmp_path: Path) -> N
 
 def test_unknown_completed_run_conclusion_cannot_pass() -> None:
     with pytest.raises(observer.ObserverError, match="unknown completed run conclusion"):
-        observer.classify_run("completed", "future-state")
+        _ = observer.classify_run("completed", "future-state")
 
 
-PENDING_CHECKS = json.dumps([{"name": "test", "state": "PENDING", "bucket": "pending"}])
+PENDING_CHECKS: str = json.dumps([{"name": "test", "state": "PENDING", "bucket": "pending"}])
 PR_TARGET = observer.Target(observer.TargetKind.PR, "42", head=observer.Commit(HEAD))
 ORIGIN = observer.CommandResult(0, "git@github.com:amichne/slopsentral.git\n", "")
 
 
 class Listener:
     def __init__(self, results: list[observer.CommandResult]) -> None:
-        self.results = list(results)
+        self.results: list[observer.CommandResult] = list(results)
         self.calls: list[tuple[tuple[str, ...], float]] = []
 
     def __call__(
