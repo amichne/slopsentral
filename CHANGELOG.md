@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.62](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.61...slopsentral-v4.0.62) (2026-12-25)
+
+
+### Bug Fixes
+
+* **python-checks:** a new Python file cannot escape Ruff ([#280](https://github.com/amichne/slopsentral/issues/280)) ([942a4fb](https://github.com/amichne/slopsentral/commit/942a4fbd99ccdf584459417450c25fe410cc94fe))
+
 ## [4.0.61](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.60...slopsentral-v4.0.61) (2026-12-25)
 
 
