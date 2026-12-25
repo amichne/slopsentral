@@ -19,17 +19,17 @@ With `--user-instructions`, append the user's private instruction file when it e
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
-from enum import Enum
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
+from dataclasses import dataclass
+from enum import Enum
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from typing import TypeGuard
 
 
@@ -112,7 +112,7 @@ def select_names(arguments: list[str]) -> Selection | Failure:
     if not arguments or len(arguments) % 2:
         return Failure(FailureCode.INVALID_SELECTION)
     names: list[InstructionName] = []
-    for option, value in zip(arguments[::2], arguments[1::2]):
+    for option, value in zip(arguments[::2], arguments[1::2], strict=True):
         if option != "--instruction":
             return Failure(FailureCode.INVALID_SELECTION)
         try:
@@ -254,7 +254,12 @@ def emit(result: Context | Failure) -> None:
         output = {"continue": False, "stopReason": reason, "systemMessage": reason}
         evidence = {"type": "INSTRUCTION_CONTEXT_FAILED", "code": result.code.value}
     else:
-        output = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": result.text}}
+        output = {
+            "hookSpecificOutput": {
+                "hookEventName": "SessionStart",
+                "additionalContext": result.text,
+            }
+        }
         if result.warning:
             output["systemMessage"] = result.warning
         evidence = {

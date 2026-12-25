@@ -2,14 +2,27 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from datetime import datetime, timezone
+import os
+import subprocess
+import sys
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Sequence
+from typing import TYPE_CHECKING
 
 import pytest
 
-from .test_ci_wait_for_actions import ManualClock, RecordingRunner, active_request, cli, observer
+from .test_ci_wait_for_actions import (
+    CLI_SCRIPT,
+    RUN_IN_PROGRESS_JSON,
+    ManualClock,
+    RecordingRunner,
+    active_request,
+    cli,
+    observer,
+)
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 HEAD = "a" * 40
 OTHER_HEAD = "b" * 40
@@ -26,7 +39,7 @@ class PrRunner:
         self.checks: str = checks
         self.calls: list[tuple[str, ...]] = []
 
-    def __call__(self, args: Sequence[str], cwd: Path) -> observer.CommandResult:
+    def __call__(self, args: Sequence[str], _cwd: Path) -> observer.CommandResult:
         self.calls.append(tuple(args))
         if args[:3] == ["gh", "pr", "view"]:
             assert self.heads, "unexpected head read"
@@ -38,7 +51,7 @@ class PrRunner:
 def test_pr_snapshot_binds_current_head_by_default() -> None:
     runner = PrRunner([HEAD, HEAD])
     snapshot = observer.fetch_snapshot(
-        observer.Target(observer.TargetKind.PR, "42"), Path("."), runner
+        observer.Target(observer.TargetKind.PR, "42"), Path(), runner
     )
     assert observer.target_to_json(snapshot.target)["headSha"] == HEAD
     assert snapshot.outcome == observer.Outcome.SUCCESS
@@ -49,7 +62,7 @@ def test_pr_snapshot_binds_current_head_by_default() -> None:
 def test_empty_pr_checks_cannot_complete_observation() -> None:
     runner = PrRunner([HEAD, HEAD], "[]")
     snapshot = observer.fetch_snapshot(
-        observer.Target(observer.TargetKind.PR, "42"), Path("."), runner
+        observer.Target(observer.TargetKind.PR, "42"), Path(), runner
     )
     assert snapshot.outcome == observer.Outcome.PENDING
     assert snapshot.status == "awaiting_checks"
@@ -58,16 +71,16 @@ def test_empty_pr_checks_cannot_complete_observation() -> None:
 def test_head_change_during_check_read_rejects_success() -> None:
     runner = PrRunner([HEAD, OTHER_HEAD])
     with pytest.raises(observer.ObserverError, match="head changed"):
-        _ = observer.fetch_snapshot(observer.Target(observer.TargetKind.PR, "42"), Path("."), runner)
+        _ = observer.fetch_snapshot(observer.Target(observer.TargetKind.PR, "42"), Path(), runner)
 
 
 def test_changed_pinned_head_rejects_before_reading_checks() -> None:
     pinned = observer.fetch_snapshot(
-        observer.Target(observer.TargetKind.PR, "42"), Path("."), PrRunner([HEAD, HEAD])
+        observer.Target(observer.TargetKind.PR, "42"), Path(), PrRunner([HEAD, HEAD])
     )
     runner = PrRunner([OTHER_HEAD])
     with pytest.raises(observer.ObserverError, match="head changed"):
-        _ = observer.fetch_snapshot(pinned.target, Path("."), runner)
+        _ = observer.fetch_snapshot(pinned.target, Path(), runner)
     assert len(runner.calls) == 1
 
 
@@ -75,7 +88,9 @@ def test_expected_head_rejection_does_not_arm(tmp_path: Path) -> None:
     store = observer.StateStore(tmp_path, state_dir=tmp_path / "state")
     runner = PrRunner([OTHER_HEAD])
     result = cli.execute(
-        ["arm", "--pr", "42", "--head-sha", HEAD, "--json"], store=store, runner=runner
+        ["arm", "--pr", "42", "--head-sha", HEAD, "--json"],
+        store=store,
+        effects=cli.Effects(runner=runner),
     )
     assert result.exit_code == 2
     assert "head changed" in result.payload["error"]
@@ -96,9 +111,9 @@ def test_timeout_keeps_request_and_resume_keeps_target(tmp_path: Path) -> None:
     result = cli.execute(
         ["await", "--json"],
         store=store,
-        runner=PrRunner([HEAD, HEAD], "[]"),
-        now_epoch=clock.time,
-        sleeper=clock.sleep,
+        effects=cli.Effects(
+            runner=PrRunner([HEAD, HEAD], "[]"), now_epoch=clock.time, sleeper=clock.sleep
+        ),
     )
     assert result.exit_code == 124
     assert store.load_active() == request
@@ -106,8 +121,7 @@ def test_timeout_keeps_request_and_resume_keeps_target(tmp_path: Path) -> None:
     resumed = cli.execute(
         ["resume", "--timeout", "30", "--json"],
         store=store,
-        runner=RecordingRunner([]),
-        now_epoch=clock.time,
+        effects=cli.Effects(runner=RecordingRunner([]), now_epoch=clock.time),
     )
     assert resumed.exit_code == 0
     renewed = store.load_active()
@@ -120,9 +134,9 @@ def test_timeout_keeps_request_and_resume_keeps_target(tmp_path: Path) -> None:
     final = cli.execute(
         ["await", "--json"],
         store=store,
-        runner=PrRunner([HEAD, HEAD]),
-        now_epoch=clock.time,
-        sleeper=clock.sleep,
+        effects=cli.Effects(
+            runner=PrRunner([HEAD, HEAD]), now_epoch=clock.time, sleeper=clock.sleep
+        ),
     )
     assert final.exit_code == 0
     assert final.payload["outcome"] == "success"
@@ -133,7 +147,9 @@ def test_resume_requires_an_expired_request(tmp_path: Path) -> None:
     clock = ManualClock(1783684800)
     store = observer.StateStore(tmp_path, state_dir=tmp_path / "state")
     result = cli.execute(
-        ["resume", "--timeout", "30"], store=store, runner=RecordingRunner([]), now_epoch=clock.time
+        ["resume", "--timeout", "30"],
+        store=store,
+        effects=cli.Effects(runner=RecordingRunner([]), now_epoch=clock.time),
     )
     assert result.exit_code == 2
     assert "no GitHub" in result.payload["error"]
@@ -143,7 +159,9 @@ def test_resume_requires_an_expired_request(tmp_path: Path) -> None:
     request = active_request(baseline, expires_at=observer.iso_from_epoch(clock.time() + 300))
     store.arm(request)
     result = cli.execute(
-        ["resume", "--timeout", "30"], store=store, runner=RecordingRunner([]), now_epoch=clock.time
+        ["resume", "--timeout", "30"],
+        store=store,
+        effects=cli.Effects(runner=RecordingRunner([]), now_epoch=clock.time),
     )
     assert result.exit_code == 2
     assert "not expired" in result.payload["error"]
@@ -159,14 +177,17 @@ def test_resumed_request_rejects_a_new_head(tmp_path: Path) -> None:
     request = active_request(baseline, expires_at=observer.iso_from_epoch(clock.time()))
     store.arm(request)
     assert (
-        cli.execute(["resume", "--timeout", "30"], store=store, now_epoch=clock.time).exit_code == 0
+        cli.execute(
+            ["resume", "--timeout", "30"], store=store, effects=cli.Effects(now_epoch=clock.time)
+        ).exit_code
+        == 0
     )
     result = cli.execute(
         ["await"],
         store=store,
-        runner=PrRunner([OTHER_HEAD]),
-        now_epoch=clock.time,
-        sleeper=clock.sleep,
+        effects=cli.Effects(
+            runner=PrRunner([OTHER_HEAD]), now_epoch=clock.time, sleeper=clock.sleep
+        ),
     )
     assert result.exit_code == 2
     assert result.payload["target"]["headSha"] == HEAD
@@ -176,9 +197,9 @@ def test_resumed_request_rejects_a_new_head(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("value", ["", "abc", "A" * 40, "g" * 40])
 def test_head_parser_rejects_non_commit_values(value: str) -> None:
-    with pytest.raises(observer.ObserverError, match="full lowercase|missing headRefOid"):
+    with pytest.raises(observer.ObserverError, match=r"full lowercase|missing headRefOid"):
         _ = observer.fetch_snapshot(
-            observer.Target(observer.TargetKind.PR, "42"), Path("."), PrRunner([value])
+            observer.Target(observer.TargetKind.PR, "42"), Path(), PrRunner([value])
         )
 
 
@@ -198,25 +219,19 @@ def test_unbound_legacy_pr_request_is_not_trusted(tmp_path: Path) -> None:
 
 
 def test_run_target_binds_head(tmp_path: Path) -> None:
-    from .test_ci_wait_for_actions import RUN_IN_PROGRESS_JSON
-
     result = cli.execute(
         ["arm", "--run-id", "123", "--head-sha", "a" * 40],
         store=observer.StateStore(tmp_path, state_dir=tmp_path / "state"),
-        runner=RecordingRunner([observer.CommandResult(0, RUN_IN_PROGRESS_JSON, "")]),
+        effects=cli.Effects(
+            runner=RecordingRunner([observer.CommandResult(0, RUN_IN_PROGRESS_JSON, "")])
+        ),
     )
     assert result.exit_code == 0
     assert result.payload["request"]["target"]["headSha"] == "a" * 40
 
 
 @pytest.mark.parametrize("changed_head", [False, True])
-def test_actual_cli_across_processes(tmp_path: Path, changed_head: bool) -> None:
-    import os
-    import subprocess
-    import sys
-
-    from .test_ci_wait_for_actions import CLI_SCRIPT
-
+def test_actual_cli_across_processes(tmp_path: Path, *, changed_head: bool) -> None:
     repo = tmp_path / "repo with spaces;literal"
     repo.mkdir()
     _ = subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, timeout=10)
@@ -247,6 +262,7 @@ def test_actual_cli_across_processes(tmp_path: Path, changed_head: bool) -> None
     def invoke(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(CLI_SCRIPT), "--repo", str(repo), *args, "--json"],
+            check=False,
             env=env,
             capture_output=True,
             text=True,
@@ -275,8 +291,6 @@ def test_actual_cli_across_processes(tmp_path: Path, changed_head: bool) -> None
 
 
 def test_legacy_run_state_key_still_loads(tmp_path: Path) -> None:
-    from .test_ci_wait_for_actions import RUN_IN_PROGRESS_JSON
-
     store = observer.StateStore(tmp_path, state_dir=tmp_path / "state")
     snapshot = observer.parse_run_view(RUN_IN_PROGRESS_JSON, "123")
     request = active_request(snapshot, expires_at="2026-07-10T12:01:00Z")
@@ -296,7 +310,8 @@ def test_legacy_run_state_key_still_loads(tmp_path: Path) -> None:
     store.state_dir.mkdir()
     _ = store.active_path.write_text(json.dumps(payload))
     loaded = store.load_active()
-    assert loaded is not None and loaded.target.head is None
+    assert loaded is not None
+    assert loaded.target.head is None
 
 
 @pytest.mark.parametrize(
@@ -312,7 +327,7 @@ def test_pinned_pr_keeps_check_outcomes(bucket: str, state: str, outcome: observ
     checks = json.dumps([{"name": "test", "bucket": bucket, "state": state}])
     snapshot = observer.fetch_snapshot(
         observer.Target(observer.TargetKind.PR, "42", head=observer.Commit(HEAD)),
-        Path("."),
+        Path(),
         PrRunner([HEAD, HEAD], checks),
     )
     assert snapshot.outcome == outcome
@@ -320,33 +335,45 @@ def test_pinned_pr_keeps_check_outcomes(bucket: str, state: str, outcome: observ
 
 
 def test_capacity_matches_all_labels_and_reports_idle_slots(tmp_path: Path) -> None:
-    def runner(status: str, busy: bool, *labels: str) -> dict[str, object]:
+    def runner(status: str, *labels: str, busy: bool) -> dict[str, object]:
         return {"status": status, "busy": busy, "labels": [{"name": name} for name in labels]}
 
     pages = [
-        {"runners": [runner("online", False, "macOS", "kast-main")]},
-        {"runners": [
-            runner("online", True, "macOS", "kast-main"),
-            runner("offline", False, "macOS", "kast-main"),
-            runner("online", False, "macOS"),
-        ]},
+        {"runners": [runner("online", "macOS", "kast-main", busy=False)]},
+        {
+            "runners": [
+                runner("online", "macOS", "kast-main", busy=True),
+                runner("offline", "macOS", "kast-main", busy=False),
+                runner("online", "macOS", busy=False),
+            ]
+        },
     ]
-    runner_effect = RecordingRunner([
-        observer.CommandResult(0, "git@github.com:amichne/kast.git\n", ""),
-        observer.CommandResult(0, json.dumps(pages), ""),
-    ])
+    runner_effect = RecordingRunner(
+        [
+            observer.CommandResult(0, "git@github.com:amichne/kast.git\n", ""),
+            observer.CommandResult(0, json.dumps(pages), ""),
+        ]
+    )
     result = cli.execute(
         ["capacity", "--label", "macos", "--label", "kast-main", "--json"],
         store=observer.StateStore(tmp_path, state_dir=tmp_path / "state"),
-        runner=runner_effect,
+        effects=cli.Effects(runner=runner_effect),
     )
     assert result.exit_code == 0
     assert result.payload == {
-        "repository": "amichne/kast", "labels": ["macos", "kast-main"],
-        "state": "idle", "idle": 1, "busy": 1, "offline": 1,
+        "repository": "amichne/kast",
+        "labels": ["macos", "kast-main"],
+        "state": "idle",
+        "idle": 1,
+        "busy": 1,
+        "offline": 1,
     }
     assert runner_effect.calls[-1] == (
-        "gh", "api", "--paginate", "--slurp", "repos/amichne/kast/actions/runners?per_page=100",
+        "gh",
+        "api",
+        "--paginate",
+        "--slurp",
+        "repos/amichne/kast/actions/runners?per_page=100",
     )
 
 
@@ -366,7 +393,7 @@ class Listener:
         self.calls: list[tuple[tuple[str, ...], float]] = []
 
     def __call__(
-        self, args: Sequence[str], cwd: Path, timeout_seconds: float
+        self, args: Sequence[str], _cwd: Path, timeout_seconds: float
     ) -> observer.CommandResult:
         self.calls.append((tuple(args), timeout_seconds))
         assert self.results, f"unexpected listen: {tuple(args)}"
@@ -380,9 +407,7 @@ def event_wake(
     target: observer.Target = PR_TARGET,
     origin: observer.CommandResult = ORIGIN,
 ) -> observer.EventWake:
-    return observer.EventWake(
-        target, Path("."), RecordingRunner([origin]), listener, slept.append
-    )
+    return observer.EventWake(target, Path(), RecordingRunner([origin]), listener, slept.append)
 
 
 def test_event_wake_listens_on_the_pull_request_instead_of_sleeping() -> None:
@@ -396,10 +421,15 @@ def test_event_wake_listens_on_the_pull_request_instead_of_sleeping() -> None:
     assert listener.calls == [
         (
             (
-                "gh", "event", "listen",
-                "--resource", "https://github.com/amichne/slopsentral/pull/42",
-                "--event", ",".join(observer.PULL_REQUEST_EVENT_TYPES),
-                "--timeout", "10s",
+                "gh",
+                "event",
+                "listen",
+                "--resource",
+                "https://github.com/amichne/slopsentral/pull/42",
+                "--event",
+                ",".join(observer.PULL_REQUEST_EVENT_TYPES),
+                "--timeout",
+                "10s",
             ),
             10 + observer.LISTEN_GRACE_SECONDS,
         )
@@ -480,7 +510,7 @@ def test_targets_without_event_streams_poll(
 def test_pull_request_url_target_needs_no_origin_lookup() -> None:
     listener = Listener([observer.CommandResult(0, "{}\n", "")])
     target = dataclasses.replace(PR_TARGET, value="https://github.com/octo/widgets/pull/7/")
-    wake = observer.EventWake(target, Path("."), RecordingRunner([]), listener, lambda _: None)
+    wake = observer.EventWake(target, Path(), RecordingRunner([]), listener, lambda _: None)
 
     wake.wait(10, 900)
 
@@ -504,7 +534,7 @@ def test_await_reports_how_it_waited(
     tmp_path: Path, listen: observer.CommandResult, source: str, reason: str | None
 ) -> None:
     store = observer.StateStore(tmp_path, state_dir=tmp_path / "state")
-    clock = ManualClock(datetime(2026, 7, 10, 12, tzinfo=timezone.utc).timestamp())
+    clock = ManualClock(datetime(2026, 7, 10, 12, tzinfo=UTC).timestamp())
     baseline = observer.fetch_snapshot(PR_TARGET, tmp_path, PrRunner([HEAD, HEAD], PENDING_CHECKS))
     request = dataclasses.replace(
         active_request(baseline, expires_at="2026-07-10T12:10:00Z"),
@@ -513,10 +543,10 @@ def test_await_reports_how_it_waited(
     store.arm(request)
 
     class AwaitRunner(PrRunner):
-        def __call__(self, args: Sequence[str], cwd: Path) -> observer.CommandResult:
+        def __call__(self, args: Sequence[str], _cwd: Path) -> observer.CommandResult:
             if list(args[:2]) == ["git", "remote"]:
                 return ORIGIN
-            result = super().__call__(args, cwd)
+            result = super().__call__(args, _cwd)
             if list(args[:3]) == ["gh", "pr", "checks"]:
                 self.checks = CHECKS  # the read after the first pause is terminal
             return result
@@ -526,11 +556,10 @@ def test_await_reports_how_it_waited(
 
     result = cli.execute(
         ["await", "--json"],
-        runner=runner,
         store=store,
-        now_epoch=clock.time,
-        sleeper=clock.sleep,
-        listener=listener,
+        effects=cli.Effects(
+            runner=runner, now_epoch=clock.time, sleeper=clock.sleep, listener=listener
+        ),
     )
 
     assert result.payload["outcome"] == "success"

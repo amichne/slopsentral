@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any
 
 from ci_actions_duration import percentile
 from ci_actions_scalars import normalized
 from ci_actions_types import INELIGIBLE_DURATION_CONCLUSIONS, STATE_VERSION, DurationSample
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 def build_duration_profile(samples: Sequence[DurationSample]) -> dict[str, Any]:

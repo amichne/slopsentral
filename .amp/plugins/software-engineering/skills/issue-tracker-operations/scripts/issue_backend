@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import argparse
 import os
-from typing import Mapping, Sequence, cast
+from typing import TYPE_CHECKING, cast
 
 from issue_backend_config import resolve_backend, resolve_github_repository
 from issue_backend_output import emit
@@ -27,6 +27,9 @@ from issue_backend_types import (
     failure_envelope,
     success_envelope,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -45,18 +48,26 @@ def build_parser() -> argparse.ArgumentParser:
         "capabilities",
         help="Report exact backend capability support without provider I/O.",
     )
-    _ = capabilities_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
+    _ = capabilities_parser.add_argument(
+        "--json", action="store_true", help="Emit canonical JSON instead of TOON."
+    )
 
     view_parser = subparsers.add_parser("view", help="Read one issue or Jira work item.")
     _ = view_parser.add_argument("identifier", help="GitHub issue number or Jira work item key.")
-    _ = view_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
+    _ = view_parser.add_argument(
+        "--json", action="store_true", help="Emit canonical JSON instead of TOON."
+    )
 
     dependency_parser = subparsers.add_parser(
         "dependency-map",
         help="Read the direct blocker map for one issue.",
     )
-    _ = dependency_parser.add_argument("identifier", help="GitHub issue number or Jira work item key.")
-    _ = dependency_parser.add_argument("--json", action="store_true", help="Emit canonical JSON instead of TOON.")
+    _ = dependency_parser.add_argument(
+        "identifier", help="GitHub issue number or Jira work item key."
+    )
+    _ = dependency_parser.add_argument(
+        "--json", action="store_true", help="Emit canonical JSON instead of TOON."
+    )
     return parser
 
 
@@ -105,11 +116,11 @@ def run(
                 payload["dependencyMap"] = observation.value.to_dict()
             evidence = [item.to_dict() for item in observation.evidence]
         payload["evidence"] = evidence
-        emit(result, json_output)
-        return 0
     except IssueBackendError as error:
-        emit(failure_envelope(error, backend, operation), json_output)
+        emit(failure_envelope(error, backend, operation), json_output=json_output)
         return 1
+    emit(result, json_output=json_output)
+    return 0
 
 
 if __name__ == "__main__":

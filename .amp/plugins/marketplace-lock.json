@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T21:23:13Z",
+  "generatedAt": "2026-12-25T22:03:10Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -69,14 +69,14 @@
         },
         {
           "name": "github-ci-operations",
-          "sha256": "sha256:d7bb984f9f49d3e1a320639de5050915fed75fea7f438017a8aebbd14fcad017",
+          "sha256": "sha256:da700bdc2b0461a884f53f2a8ae4256415e0113ef19f51b0de4393db9e1ae834",
           "sourcePath": "source/skills/github-ci-operations",
           "targetPath": "skills/github-ci-operations",
           "type": "SKILL"
         },
         {
           "name": "issue-tracker-operations",
-          "sha256": "sha256:cf2c6cbf8401dad185a5a1845aa4845d92f1f07d7c0039f66015d72ad0cbbaaa",
+          "sha256": "sha256:26b0f86913b414ccd4a856beb41c91e7ae852e677bbe04b7717540b616b84010",
           "sourcePath": "source/skills/issue-tracker-operations",
           "targetPath": "skills/issue-tracker-operations",
           "type": "SKILL"
@@ -202,7 +202,7 @@
       "references": [
         {
           "name": "intellij-platform-testing",
-          "sha256": "sha256:f8ef377554c411c601a249774c8a20d80f1fda5497086a34c54b210c51324b5e",
+          "sha256": "sha256:dfe2640e7dfba5890f729194ce97d26b9bf494c8255c30d80db8c4d538c86616",
           "sourcePath": "source/skills/intellij-platform-testing",
           "targetPath": "skills/intellij-platform-testing",
           "type": "SKILL"
@@ -237,7 +237,7 @@
         },
         {
           "name": "controlled-technical-writing",
-          "sha256": "sha256:8e555dfeb81b61aed649ffb1785a8545831dda19b232a111ce5bd5209d2d0b86",
+          "sha256": "sha256:90eb4084d99349d03b1631dca791727abba1aab8ed150a3fe49dade6fae90e70",
           "sourcePath": "source/skills/controlled-technical-writing",
           "targetPath": "skills/controlled-technical-writing",
           "type": "SKILL"
@@ -328,7 +328,7 @@
         },
         {
           "name": "openapi-contract-authoring",
-          "sha256": "sha256:7866176dac25b4142c8af7741d6ace63847d0ce283e52067d729ce6ba5eff668",
+          "sha256": "sha256:6b1051ec2050353f650929c77e5ce7d711f8d6e7e394da5ac29677b64f4f292b",
           "sourcePath": "source/skills/openapi-contract-authoring",
           "targetPath": "skills/openapi-contract-authoring",
           "type": "SKILL"
@@ -342,14 +342,14 @@
         },
         {
           "name": "pkl-engineering",
-          "sha256": "sha256:ed7af6478b2de99eb73e1ec820f38a1ea62f22233d1e92feccb534376de828a0",
+          "sha256": "sha256:e60001d700c08663620e7de95fabcece54b4aa3644f5e370dc033e0932c3d1a1",
           "sourcePath": "source/skills/pkl-engineering",
           "targetPath": "skills/pkl-engineering",
           "type": "SKILL"
         },
         {
           "name": "plugin-composition-authoring",
-          "sha256": "sha256:3418f97061f206bdef4fda67df9c893a82e07b291ef46a5557e6936f2198b2ff",
+          "sha256": "sha256:e8232712acbf28115c4a31d0d8a64f55d27b2f0e69f4764803740018bd2a068e",
           "sourcePath": "source/skills/plugin-composition-authoring",
           "targetPath": "skills/plugin-composition-authoring",
           "type": "SKILL"
@@ -381,6 +381,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "60c847fd6585f2726d64baa14d1f46f21e193f1c",
+  "sourceSha": "59b116db2b06e1c8a8f00fa7031c0264160673ae",
   "type": "HYDRATED_MARKETPLACE"
 }
