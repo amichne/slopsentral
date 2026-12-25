@@ -23,7 +23,6 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-
 SOURCE_ROOT_PARTS = {
     ("src", "main", "kotlin"),
     ("src", "test", "kotlin"),
@@ -39,6 +38,12 @@ GENERIC_PREFIX_TOKENS = {
     "Spec",
     "Test",
 }
+
+# A package directory grows into a finding, and then becomes crowded.
+GROWING_PACKAGE_FILES = 6
+CROWDED_PACKAGE_FILES = 8
+MAX_ROOT_FILES = 5
+MIN_PREFIX_CLUSTER = 3
 
 
 @dataclass(frozen=True)
@@ -164,7 +169,8 @@ def changed_kotlin_files(repo: Path, values: list[str]) -> list[Path]:
             path = repo / path
         path = path.resolve()
         if not path.is_relative_to(repo):
-            raise ValueError("Changed paths must stay inside --repo.")
+            msg = "Changed paths must stay inside --repo."
+            raise ValueError(msg)
         if path.suffix == ".kt" and path.exists():
             files.append(path)
     return sorted(set(files))
@@ -227,27 +233,27 @@ def is_module_or_feature_root(directory: Path) -> bool:
     siblings_with_kotlin = [
         sibling for sibling in parent.iterdir() if sibling.is_dir() and any(sibling.glob("*.kt"))
     ]
-    return len(siblings_with_kotlin) >= 2 and len(kotlin_files(parent)) == 0
+    return len(siblings_with_kotlin) > 1 and len(kotlin_files(parent)) == 0
 
 
 def file_count_finding(repo: Path, directory: Path, files: list[Path]) -> Finding | None:
     count = len(files)
     relative = directory.relative_to(repo).as_posix()
-    if count >= 8:
+    if count >= CROWDED_PACKAGE_FILES:
         return Finding(
             "concern",
             relative,
-            "package directory has 8 or more direct Kotlin files",
+            f"package directory has {CROWDED_PACKAGE_FILES} or more direct Kotlin files",
             {"directKotlinFiles": count},
         )
-    if is_module_or_feature_root(directory) and count > 5:
+    if is_module_or_feature_root(directory) and count > MAX_ROOT_FILES:
         return Finding(
             "concern",
             relative,
-            "module or feature root exposes more than 5 direct Kotlin files",
+            f"module or feature root exposes more than {MAX_ROOT_FILES} direct Kotlin files",
             {"directKotlinFiles": count},
         )
-    if count >= 6:
+    if count >= GROWING_PACKAGE_FILES:
         return Finding(
             "concern",
             relative,
@@ -266,13 +272,13 @@ def prefix_findings(repo: Path, directory: Path, files: list[Path]) -> list[Find
             if not tokens:
                 continue
             groups[tokens[0]].add(file_path.name)
-            if len(tokens) >= 2:
+            if len(tokens) > 1:
                 groups[" ".join(tokens[:2])].add(file_path.name)
 
     findings: list[Finding] = []
     relative = directory.relative_to(repo).as_posix()
     for prefix, grouped_files in sorted(groups.items()):
-        if len(grouped_files) < 3:
+        if len(grouped_files) < MIN_PREFIX_CLUSTER:
             continue
         ratio = len(grouped_files) / max(len(files), 1)
         findings.append(
@@ -314,10 +320,11 @@ def write_text(findings: list[Finding]) -> None:
         print(f"  evidence: {json.dumps(finding.evidence, sort_keys=True)}")
 
 
-def write_json(findings: list[Finding], summary: bool = False) -> None:
-    if summary:
-        print(json.dumps({"ok": True, "status": "advisory", "findingCount": len(findings)}))
-        return
+def write_summary(findings: list[Finding]) -> None:
+    print(json.dumps({"ok": True, "status": "advisory", "findingCount": len(findings)}))
+
+
+def write_json(findings: list[Finding]) -> None:
     print(
         json.dumps(
             {
@@ -339,20 +346,26 @@ def write_json(findings: list[Finding], summary: bool = False) -> None:
     )
 
 
+def inspect(args: argparse.Namespace) -> list[Finding]:
+    repo = Path(args.repo).resolve()
+    if not repo.is_dir():
+        msg = "--repo must name an existing directory."
+        raise ValueError(msg)
+    return collect_findings(repo, read_changed_files(args, repo))
+
+
 def main() -> int:
     args = parse_args()
-    repo = Path(args.repo).resolve()
     try:
-        if not repo.is_dir():
-            raise ValueError("--repo must name an existing directory.")
-        changed_files = read_changed_files(args, repo)
-        findings = collect_findings(repo, changed_files)
+        findings = inspect(args)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(json.dumps({"type": "REJECTED", "reason": "INSPECTION_FAILED", "detail": str(error)}))
         return 1
 
-    if args.format == "json" or args.summary:
-        write_json(findings, args.summary)
+    if args.summary:
+        write_summary(findings)
+    elif args.format == "json":
+        write_json(findings)
     else:
         write_text(findings)
 

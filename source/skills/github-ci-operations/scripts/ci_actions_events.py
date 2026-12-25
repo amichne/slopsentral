@@ -13,8 +13,7 @@ from __future__ import annotations
 import enum
 import re
 import subprocess
-from pathlib import Path
-from typing import Callable, Protocol, Sequence
+from typing import TYPE_CHECKING, Protocol
 
 from ci_actions_process import pr_number, resolve_origin
 from ci_actions_types import (
@@ -28,6 +27,10 @@ from ci_actions_types import (
     WakeReport,
     WakeSource,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from pathlib import Path
 
 # A check suite completing or the head moving can change the observed checks.
 PULL_REQUEST_EVENT_TYPES = (
@@ -43,13 +46,15 @@ DETAIL_LIMIT = 200
 
 
 class Listener(Protocol):
-    def __call__(self, args: Sequence[str], cwd: Path, timeout_seconds: float) -> CommandResult: ...
+    def __call__(
+        self, args: Sequence[str], cwd: Path, timeout_seconds: float, /
+    ) -> CommandResult: ...
 
 
 def run_listener(args: Sequence[str], cwd: Path, timeout_seconds: float) -> CommandResult:
     try:
         process = subprocess.run(
-            args, cwd=cwd, text=True, capture_output=True, timeout=timeout_seconds
+            args, check=False, cwd=cwd, text=True, capture_output=True, timeout=timeout_seconds
         )
     except subprocess.TimeoutExpired:
         return CommandResult(LISTEN_TIMEOUT_EXIT, "", "listener outlived its bound")

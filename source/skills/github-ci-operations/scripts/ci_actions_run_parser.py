@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any
 
 from ci_actions_scalars import is_array, is_object, normalized, parse_json, required_text
 from ci_actions_types import (
@@ -13,18 +13,23 @@ from ci_actions_types import (
     TargetKind,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 def parse_run_view(raw: str, run_id: str) -> Snapshot:
     run = parse_json(raw, "gh run view")
     if not is_object(run):
-        raise ObserverError("gh run view JSON must be an object")
+        msg = "gh run view JSON must be an object"
+        raise ObserverError(msg)
     status = required_text(run, "status", "gh run view")
     head = Commit(required_text(run, "headSha", "gh run view"))
     conclusion = normalized(run.get("conclusion"))
     workflow = normalized(run.get("workflowName")) or f"run {run_id}"
     raw_jobs = run.get("jobs")
     if not is_array(raw_jobs):
-        raise ObserverError("gh run view output is missing jobs")
+        msg = "gh run view output is missing jobs"
+        raise ObserverError(msg)
     jobs = [
         {
             "name": normalized(job.get("name")),
@@ -35,7 +40,8 @@ def parse_run_view(raw: str, run_id: str) -> Snapshot:
         if is_object(job)
     ]
     if len(jobs) != len(raw_jobs):
-        raise ObserverError("gh run view jobs must be objects")
+        msg = "gh run view jobs must be objects"
+        raise ObserverError(msg)
     details = {"workflow": workflow, "jobs": jobs}
     outcome = classify_run(status, conclusion)
     counts = count_job_states(jobs)
@@ -57,7 +63,8 @@ def parse_run_view(raw: str, run_id: str) -> Snapshot:
 def parse_run_api(raw: str) -> dict[str, Any]:
     values = parse_json(raw, "gh run API")
     if not is_object(values):
-        raise ObserverError("gh run API JSON must be an object")
+        msg = "gh run API JSON must be an object"
+        raise ObserverError(msg)
     run_id = required_text(values, "id", "gh run API")
     workflow = required_text(values, "name", "gh run API")
     started = required_text(values, "run_started_at", "gh run API")
@@ -66,7 +73,8 @@ def parse_run_api(raw: str) -> dict[str, Any]:
     try:
         attempt = int(attempt_value)
     except ValueError as exc:
-        raise ObserverError("gh run API run_attempt must be an integer") from exc
+        msg = "gh run API run_attempt must be an integer"
+        raise ObserverError(msg) from exc
     return {
         "runId": run_id,
         "workflow": workflow,
@@ -89,7 +97,8 @@ def classify_run(status: str, conclusion: str) -> Outcome:
         return Outcome.SUCCESS
     if not value or value in FAILURE_CONCLUSIONS:
         return Outcome.FAILURE
-    raise ObserverError(f"unknown completed run conclusion: {value}")
+    msg = f"unknown completed run conclusion: {value}"
+    raise ObserverError(msg)
 
 
 def count_job_states(jobs: Sequence[dict[str, str]]) -> dict[str, int]:

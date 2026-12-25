@@ -20,8 +20,10 @@ import statistics
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence, TypeGuard
+from typing import TYPE_CHECKING, Any, TypeGuard
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping, Sequence
 
 SCHEMA_VERSION = 1
 RECOMMENDED_SAMPLE_FLOOR = 5
@@ -118,7 +120,8 @@ class PlanAnalysis:
 
 def duration_stats(samples: Sequence[float]) -> DurationStats:
     if not samples:
-        raise ModelError("duration samples must not be empty")
+        msg = "duration samples must not be empty"
+        raise ModelError(msg)
     return DurationStats(
         count=len(samples),
         mean_seconds=statistics.fmean(samples),
@@ -139,13 +142,15 @@ def is_array(value: object) -> TypeGuard[list[object]]:
 
 def require_mapping(value: object, path: str) -> Mapping[str, object]:
     if not is_object(value):
-        raise ModelError(f"{path} must be an object")
+        msg = f"{path} must be an object"
+        raise ModelError(msg)
     return value
 
 
 def require_list(value: object, path: str) -> list[object]:
     if not is_array(value):
-        raise ModelError(f"{path} must be an array")
+        msg = f"{path} must be an array"
+        raise ModelError(msg)
     return value
 
 
@@ -160,42 +165,52 @@ def validate_keys(
     missing = sorted(required - value.keys())
     unknown = sorted(value.keys() - required - optional)
     if missing:
-        raise ModelError(f"{path} is missing required keys: {', '.join(missing)}")
+        msg = f"{path} is missing required keys: {', '.join(missing)}"
+        raise ModelError(msg)
     if unknown:
-        raise ModelError(f"{path} has unsupported keys: {', '.join(unknown)}")
+        msg = f"{path} has unsupported keys: {', '.join(unknown)}"
+        raise ModelError(msg)
 
 
 def require_string(value: object, path: str, *, identifier: bool = False) -> str:
     if not isinstance(value, str) or not value:
-        raise ModelError(f"{path} must be a non-empty string")
+        msg = f"{path} must be a non-empty string"
+        raise ModelError(msg)
     if identifier and not IDENTIFIER.fullmatch(value):
-        raise ModelError(f"{path} must match {IDENTIFIER.pattern}")
+        msg = f"{path} must match {IDENTIFIER.pattern}"
+        raise ModelError(msg)
     return value
 
 
 def require_number(value: object, path: str, *, minimum: float = 0.0) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ModelError(f"{path} must be a number")
+        msg = f"{path} must be a number"
+        raise ModelError(msg)
     number = float(value)
     if not math.isfinite(number):
-        raise ModelError(f"{path} must be finite")
+        msg = f"{path} must be finite"
+        raise ModelError(msg)
     if number < minimum:
-        raise ModelError(f"{path} must be at least {minimum:g}")
+        msg = f"{path} must be at least {minimum:g}"
+        raise ModelError(msg)
     return number
 
 
 def require_positive_number(value: object, path: str) -> float:
     number = require_number(value, path)
     if number <= 0:
-        raise ModelError(f"{path} must be greater than zero")
+        msg = f"{path} must be greater than zero"
+        raise ModelError(msg)
     return number
 
 
 def require_integer(value: object, path: str, *, minimum: int = 0) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
-        raise ModelError(f"{path} must be an integer")
+        msg = f"{path} must be an integer"
+        raise ModelError(msg)
     if value < minimum:
-        raise ModelError(f"{path} must be at least {minimum}")
+        msg = f"{path} must be at least {minimum}"
+        raise ModelError(msg)
     return value
 
 
@@ -207,20 +222,23 @@ def parse_identifier_list(
 ) -> tuple[str, ...]:
     items = require_list(value, path)
     if len(items) < minimum_items:
-        raise ModelError(f"{path} must contain at least {minimum_items} item(s)")
+        msg = f"{path} must contain at least {minimum_items} item(s)"
+        raise ModelError(msg)
     parsed = tuple(
         require_string(item, f"{path}[{index}]", identifier=True)
         for index, item in enumerate(items)
     )
     if len(set(parsed)) != len(parsed):
-        raise ModelError(f"{path} must not contain duplicates")
+        msg = f"{path} must not contain duplicates"
+        raise ModelError(msg)
     return parsed
 
 
 def parse_duration_samples(value: object, path: str) -> tuple[float, ...]:
     items = require_list(value, path)
     if not items:
-        raise ModelError(f"{path} must contain at least one sample")
+        msg = f"{path} must contain at least one sample"
+        raise ModelError(msg)
     return tuple(
         require_positive_number(item, f"{path}[{index}]") for index, item in enumerate(items)
     )
@@ -236,11 +254,13 @@ def parse_task(value: object, path: str) -> Task:
     task_id = require_string(item["id"], f"{path}.id", identifier=True)
     needs = parse_identifier_list(item["needs"], f"{path}.needs")
     if task_id in needs:
-        raise ModelError(f"{path}.needs must not contain its own task id {task_id}")
+        msg = f"{path}.needs must not contain its own task id {task_id}"
+        raise ModelError(msg)
     execution_class = require_string(item["executionClass"], f"{path}.executionClass")
     if execution_class not in EXECUTION_CLASSES:
         allowed = ", ".join(sorted(EXECUTION_CLASSES))
-        raise ModelError(f"{path}.executionClass must be one of: {allowed}")
+        msg = f"{path}.executionClass must be one of: {allowed}"
+        raise ModelError(msg)
     return Task(
         id=task_id,
         needs=needs,
@@ -261,14 +281,16 @@ def parse_plan(value: object, path: str) -> Plan:
     )
     raw_tasks = require_list(item["tasks"], f"{path}.tasks")
     if not raw_tasks:
-        raise ModelError(f"{path}.tasks must contain at least one task")
+        msg = f"{path}.tasks must contain at least one task"
+        raise ModelError(msg)
     parsed_tasks = [
         parse_task(task, f"{path}.tasks[{index}]") for index, task in enumerate(raw_tasks)
     ]
     tasks: dict[str, Task] = {}
     for task in parsed_tasks:
         if task.id in tasks:
-            raise ModelError(f"{path}.tasks contains duplicate id {task.id}")
+            msg = f"{path}.tasks contains duplicate id {task.id}"
+            raise ModelError(msg)
         tasks[task.id] = task
 
     for task in parsed_tasks:
@@ -284,9 +306,8 @@ def parse_plan(value: object, path: str) -> Plan:
         for output in task.outputs:
             previous = output_owners.get(output)
             if previous is not None:
-                raise ModelError(
-                    f"{path} output {output} has multiple owners: {previous}, {task.id}"
-                )
+                msg = f"{path} output {output} has multiple owners: {previous}, {task.id}"
+                raise ModelError(msg)
             output_owners[output] = task.id
 
     fanout_gates = parse_identifier_list(
@@ -296,9 +317,8 @@ def parse_plan(value: object, path: str) -> Plan:
     )
     missing_gates = sorted(set(fanout_gates) - tasks.keys())
     if missing_gates:
-        raise ModelError(
-            f"{path}.fanoutGateTaskIds references missing tasks: {', '.join(missing_gates)}"
-        )
+        msg = f"{path}.fanoutGateTaskIds references missing tasks: {', '.join(missing_gates)}"
+        raise ModelError(msg)
 
     plan = Plan(
         tasks=tasks,
@@ -330,16 +350,19 @@ def parse_expectations(value: object) -> Expectations:
     validate_keys(item, path=path, required=required)
     output_equivalence = require_string(item["outputEquivalence"], f"{path}.outputEquivalence")
     if output_equivalence != "exact":
-        raise ModelError(f"{path}.outputEquivalence must be exact")
+        msg = f"{path}.outputEquivalence must be exact"
+        raise ModelError(msg)
     timing_evidence_mode = require_string(item["timingEvidenceMode"], f"{path}.timingEvidenceMode")
     if timing_evidence_mode not in {"blocking", "provisional"}:
-        raise ModelError(f"{path}.timingEvidenceMode must be blocking or provisional")
+        msg = f"{path}.timingEvidenceMode must be blocking or provisional"
+        raise ModelError(msg)
     drift = require_number(
         item["maximumMedianModelDriftRatio"],
         f"{path}.maximumMedianModelDriftRatio",
     )
     if drift > 1:
-        raise ModelError(f"{path}.maximumMedianModelDriftRatio must be at most 1")
+        msg = f"{path}.maximumMedianModelDriftRatio must be at most 1"
+        raise ModelError(msg)
     return Expectations(
         output_equivalence=output_equivalence,
         timing_evidence_mode=timing_evidence_mode,
@@ -385,7 +408,8 @@ def validate_provenance(value: object) -> None:
     _ = require_string(item["description"], f"{path}.description")
     observed_at = require_string(item["observedAt"], f"{path}.observedAt")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", observed_at):
-        raise ModelError(f"{path}.observedAt must use YYYY-MM-DD")
+        msg = f"{path}.observedAt must use YYYY-MM-DD"
+        raise ModelError(msg)
     _ = require_string(item["source"], f"{path}.source")
     for key in ("baselineRunIds", "candidateRunIds"):
         raw_ids = require_list(item[key], f"{path}.{key}")
@@ -394,7 +418,8 @@ def validate_provenance(value: object) -> None:
             for index, run_id in enumerate(raw_ids)
         ]
         if len(set(parsed_ids)) != len(parsed_ids):
-            raise ModelError(f"{path}.{key} must not contain duplicates")
+            msg = f"{path}.{key} must not contain duplicates"
+            raise ModelError(msg)
 
 
 def parse_model(value: object) -> Model:
@@ -407,7 +432,8 @@ def parse_model(value: object) -> Model:
     )
     version = require_integer(item["schemaVersion"], "model.schemaVersion", minimum=1)
     if version != SCHEMA_VERSION:
-        raise ModelError(f"model.schemaVersion must be {SCHEMA_VERSION}, received {version}")
+        msg = f"model.schemaVersion must be {SCHEMA_VERSION}, received {version}"
+        raise ModelError(msg)
     if "$schema" in item:
         _ = require_string(item["$schema"], "model.$schema")
     if "provenance" in item:
@@ -437,7 +463,8 @@ def topological_order(plan: Plan, path: str = "plan") -> tuple[str, ...]:
                 ready.sort()
     if len(ordered) != len(plan.tasks):
         cyclic = sorted(task_id for task_id, count in incoming.items() if count > 0)
-        raise ModelError(f"{path} contains a dependency cycle involving: {', '.join(cyclic)}")
+        msg = f"{path} contains a dependency cycle involving: {', '.join(cyclic)}"
+        raise ModelError(msg)
     return tuple(ordered)
 
 
@@ -570,103 +597,106 @@ def analysis_document(analysis: PlanAnalysis) -> dict[str, Any]:
     }
 
 
-def compare(model: Model) -> dict[str, Any]:
-    baseline = analyze_plan(model.baseline)
-    candidate = analyze_plan(model.candidate)
-    expectations = model.expectations
-    baseline_outputs = set(baseline.output_ids)
-    candidate_outputs = set(candidate.output_ids)
-    missing_outputs = sorted(baseline_outputs - candidate_outputs)
-    added_outputs = sorted(candidate_outputs - baseline_outputs)
+def reduction_findings(
+    expectations: Expectations, baseline: PlanAnalysis, candidate: PlanAnalysis
+) -> Iterator[str]:
+    """Compare the candidate times with the required reductions and limits."""
     critical_reduction = baseline.critical_path_seconds - candidate.critical_path_seconds
     gate_reduction = baseline.fanout_gate_seconds - candidate.fanout_gate_seconds
-    task_count_increase = candidate.task_count - baseline.task_count
-    failures: list[str] = []
-    warnings: list[str] = []
-    timing_findings: list[str] = []
-
-    if expectations.output_equivalence == "exact" and (missing_outputs or added_outputs):
-        failures.append("candidate proof outputs are not exactly equivalent to baseline")
     if critical_reduction < expectations.minimum_critical_path_reduction_seconds:
-        timing_findings.append(
+        yield (
             "critical-path reduction "
             f"{critical_reduction:.3f}s is below required "
             f"{expectations.minimum_critical_path_reduction_seconds:.3f}s"
         )
     if candidate.critical_path_seconds > expectations.maximum_candidate_critical_path_seconds:
-        timing_findings.append(
+        yield (
             "candidate critical path "
             f"{candidate.critical_path_seconds:.3f}s exceeds maximum "
             f"{expectations.maximum_candidate_critical_path_seconds:.3f}s"
         )
     if gate_reduction < expectations.minimum_fanout_gate_reduction_seconds:
-        timing_findings.append(
+        yield (
             "fan-out gate reduction "
             f"{gate_reduction:.3f}s is below required "
             f"{expectations.minimum_fanout_gate_reduction_seconds:.3f}s"
         )
     if candidate.fanout_gate_seconds > expectations.maximum_candidate_fanout_gate_seconds:
-        timing_findings.append(
+        yield (
             "candidate fan-out gate "
             f"{candidate.fanout_gate_seconds:.3f}s exceeds maximum "
             f"{expectations.maximum_candidate_fanout_gate_seconds:.3f}s"
         )
+
+
+def sample_findings(
+    name: str, plan: Plan, analysis: PlanAnalysis, expectations: Expectations
+) -> Iterator[str]:
+    """Find samples of one plan that are too few, or that disagree with the model."""
+    undersampled = sorted(
+        task_id
+        for task_id, task in plan.tasks.items()
+        if len(task.duration_samples_seconds) < expectations.minimum_task_samples
+    )
+    if undersampled:
+        yield f"{name} tasks below minimumTaskSamples: {', '.join(undersampled)}"
+    if len(plan.observed_workflow_duration_samples_seconds) < expectations.minimum_workflow_samples:
+        yield f"{name} workflow is below minimumWorkflowSamples"
+    if analysis.median_model_drift_ratio > expectations.maximum_median_model_drift_ratio:
+        yield (
+            f"{name} median model drift ratio "
+            f"{analysis.median_model_drift_ratio:.3f} exceeds maximum "
+            f"{expectations.maximum_median_model_drift_ratio:.3f}"
+        )
+
+
+def provisional_warnings(name: str, analysis: PlanAnalysis) -> Iterator[str]:
+    if analysis.provisional_task_ids:
+        yield (
+            f"{name} task timing is provisional below {RECOMMENDED_SAMPLE_FLOOR} samples: "
+            + ", ".join(analysis.provisional_task_ids)
+        )
+    if analysis.observed_workflow_duration.count < RECOMMENDED_SAMPLE_FLOOR:
+        yield f"{name} workflow timing is provisional below {RECOMMENDED_SAMPLE_FLOOR} samples"
+
+
+def compare(model: Model) -> dict[str, Any]:
+    baseline = analyze_plan(model.baseline)
+    candidate = analyze_plan(model.candidate)
+    expectations = model.expectations
+    missing_outputs = sorted(set(baseline.output_ids) - set(candidate.output_ids))
+    added_outputs = sorted(set(candidate.output_ids) - set(baseline.output_ids))
+    critical_reduction = baseline.critical_path_seconds - candidate.critical_path_seconds
+    task_count_increase = candidate.task_count - baseline.task_count
+
+    failures: list[str] = []
+    if expectations.output_equivalence == "exact" and (missing_outputs or added_outputs):
+        failures.append("candidate proof outputs are not exactly equivalent to baseline")
     if task_count_increase > expectations.maximum_candidate_task_count_increase:
         failures.append(
             "candidate task-count increase "
             f"{task_count_increase} exceeds maximum "
             f"{expectations.maximum_candidate_task_count_increase}"
         )
-
-    for name, plan, analysis in (
-        ("baseline", model.baseline, baseline),
-        ("candidate", model.candidate, candidate),
-    ):
-        undersampled = sorted(
-            task_id
-            for task_id, task in plan.tasks.items()
-            if len(task.duration_samples_seconds) < expectations.minimum_task_samples
-        )
-        if undersampled:
-            timing_findings.append(
-                f"{name} tasks below minimumTaskSamples: {', '.join(undersampled)}"
-            )
-        if (
-            len(plan.observed_workflow_duration_samples_seconds)
-            < expectations.minimum_workflow_samples
-        ):
-            timing_findings.append(f"{name} workflow is below minimumWorkflowSamples")
-        if analysis.median_model_drift_ratio > expectations.maximum_median_model_drift_ratio:
-            timing_findings.append(
-                f"{name} median model drift ratio "
-                f"{analysis.median_model_drift_ratio:.3f} exceeds maximum "
-                f"{expectations.maximum_median_model_drift_ratio:.3f}"
-            )
-        if analysis.provisional_task_ids:
-            warnings.append(
-                f"{name} task timing is provisional below {RECOMMENDED_SAMPLE_FLOOR} samples: "
-                + ", ".join(analysis.provisional_task_ids)
-            )
-        if analysis.observed_workflow_duration.count < RECOMMENDED_SAMPLE_FLOOR:
-            warnings.append(
-                f"{name} workflow timing is provisional below {RECOMMENDED_SAMPLE_FLOOR} samples"
-            )
-
+    timing_findings = [
+        *reduction_findings(expectations, baseline, candidate),
+        *sample_findings("baseline", model.baseline, baseline, expectations),
+        *sample_findings("candidate", model.candidate, candidate, expectations),
+    ]
+    warnings = [
+        *provisional_warnings("baseline", baseline),
+        *provisional_warnings("candidate", candidate),
+    ]
     if expectations.timing_evidence_mode == "blocking":
         failures.extend(timing_findings)
+        status = "pass"
     else:
         warnings.extend(f"provisional timing: {finding}" for finding in timing_findings)
-
-    if failures:
-        status = "fail"
-    elif expectations.timing_evidence_mode == "provisional":
         status = "provisional"
-    else:
-        status = "pass"
 
     return {
         "schemaVersion": SCHEMA_VERSION,
-        "status": status,
+        "status": "fail" if failures else status,
         "baseline": analysis_document(baseline),
         "candidate": analysis_document(candidate),
         "comparison": {
@@ -677,7 +707,9 @@ def compare(model: Model) -> dict[str, Any]:
             "criticalPathReductionRatio": rounded(
                 critical_reduction / baseline.critical_path_seconds
             ),
-            "fanoutGateReductionSeconds": rounded(gate_reduction),
+            "fanoutGateReductionSeconds": rounded(
+                baseline.fanout_gate_seconds - candidate.fanout_gate_seconds
+            ),
             "taskCountIncrease": task_count_increase,
         },
         "warnings": warnings,
@@ -693,9 +725,11 @@ def load_document(path: Path) -> object:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
-        raise ModelError(f"model file does not exist: {path}") from exc
+        msg = f"model file does not exist: {path}"
+        raise ModelError(msg) from exc
     except json.JSONDecodeError as exc:
-        raise ModelError(f"invalid JSON in {path}: {exc}") from exc
+        msg = f"invalid JSON in {path}: {exc}"
+        raise ModelError(msg) from exc
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:

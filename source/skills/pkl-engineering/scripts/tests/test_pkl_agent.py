@@ -10,9 +10,10 @@ import tempfile
 import unittest
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
-from types import ModuleType
-from typing import ClassVar, TypedDict, override
+from typing import TYPE_CHECKING, ClassVar, TypedDict, override
 
+if TYPE_CHECKING:
+    from types import ModuleType
 
 SCRIPT = Path(__file__).resolve().parents[1] / "pkl_agent"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "project"
@@ -105,10 +106,7 @@ class PklAgentTests(unittest.TestCase):
             }
         )
 
-        self.assertEqual(
-            encoded,
-            'status: ok\nitems[2]{path,state}:\n  a.pkl,valid\n  "b,c.pkl",invalid',
-        )
+        assert encoded == 'status: ok\nitems[2]{path,state}:\n  a.pkl,valid\n  "b,c.pkl",invalid'
 
     def test_runner_supports_shell_fallback_executables_without_shebang(self) -> None:
         executable = self.root / "jpkl-style"
@@ -117,97 +115,97 @@ class PklAgentTests(unittest.TestCase):
 
         result = self.module.default_runner([str(executable), "--version"], self.workspace, 5)
 
-        self.assertEqual(result.exit_code, 0)
-        self.assertEqual(result.stdout.strip(), "Pkl 0.32.0")
+        assert result.exit_code == 0
+        assert result.stdout.strip() == "Pkl 0.32.0"
 
     def test_home_view_reports_live_workspace_content(self) -> None:
         result = self.run_agent()
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("description: Develop and validate typed Pkl configuration", result.stdout)
-        self.assertIn("pklVersion: 0.32.0", result.stdout)
-        self.assertIn("modules: 2", result.stdout)
-        self.assertIn("tests: 1", result.stdout)
-        self.assertIn("help[", result.stdout)
-        self.assertEqual(result.stderr, "")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "description: Develop and validate typed Pkl configuration" in result.stdout
+        assert "pklVersion: 0.32.0" in result.stdout
+        assert "modules: 2" in result.stdout
+        assert "tests: 1" in result.stdout
+        assert "help[" in result.stdout
+        assert result.stderr == ""
 
     def test_unknown_flag_is_usage_error_before_pkl_is_called(self) -> None:
         result = self.run_agent("format", "check", "--stat")
 
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("error: unknown flag --stat", result.stdout)
-        self.assertIn("valid flags", result.stdout)
-        self.assertEqual(self.calls(), [])
+        assert result.returncode == 2
+        assert "error: unknown flag --stat" in result.stdout
+        assert "valid flags" in result.stdout
+        assert self.calls() == []
 
     def test_parser_requires_exact_option_names(self) -> None:
         parser = self.module.build_parser()
 
-        self.assertFalse(parser.allow_abbrev)
+        assert not parser.allow_abbrev
 
     def test_adjacent_minor_pkl_versions_are_supported(self) -> None:
         for version in ("0.31.1", "0.33.0"):
             with self.subTest(version=version):
                 result = self.run_agent("doctor", env={"FAKE_PKL_VERSION": version})
 
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertIn("status: ready", result.stdout)
-                self.assertIn('supported: ">=0.31.1,<0.34.0"', result.stdout)
+                assert result.returncode == 0, result.stdout + result.stderr
+                assert "status: ready" in result.stdout
+                assert 'supported: ">=0.31.1,<0.34.0"' in result.stdout
 
     def test_versions_outside_adjacent_minors_are_structured_errors(self) -> None:
         for version in ("0.30.2", "0.31.0", "0.34.0"):
             with self.subTest(version=version):
                 result = self.run_agent("doctor", env={"FAKE_PKL_VERSION": version})
 
-                self.assertEqual(result.returncode, 1)
-                self.assertIn("status: unsupported", result.stdout)
-                self.assertIn('supported: ">=0.31.1,<0.34.0"', result.stdout)
+                assert result.returncode == 1
+                assert "status: unsupported" in result.stdout
+                assert 'supported: ">=0.31.1,<0.34.0"' in result.stdout
 
     def test_format_violation_maps_exit_11_to_operation_failure(self) -> None:
         result = self.run_agent("format", "check", "--all", env={"FAKE_FORMAT_EXIT": "11"})
 
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("status: failed", result.stdout)
-        self.assertIn("upstreamExit: 11", result.stdout)
-        self.assertNotIn("Traceback", result.stdout)
+        assert result.returncode == 1
+        assert "status: failed" in result.stdout
+        assert "upstreamExit: 11" in result.stdout
+        assert "Traceback" not in result.stdout
 
     def test_format_apply_is_noop_when_formatter_changes_nothing(self) -> None:
         result = self.run_agent("format", "apply", "--all")
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("status: noop", result.stdout)
-        self.assertIn("changed: false", result.stdout)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "status: noop" in result.stdout
+        assert "changed: false" in result.stdout
 
     def test_validate_applies_agent_safe_evaluator_policy(self) -> None:
         result = self.run_agent("module", "validate", "config.pkl")
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        assert result.returncode == 0, result.stdout + result.stderr
         eval_call = next(call for call in self.calls() if call["args"][0] == "eval")
         args = eval_call["args"]
-        self.assertIn("--root-dir", args)
-        self.assertIn(str(self.workspace.resolve()), args)
-        self.assertIn("--omit-project-settings", args)
+        assert "--root-dir" in args
+        assert str(self.workspace.resolve()) in args
+        assert "--omit-project-settings" in args
         resources = args[args.index("--allowed-resources") + 1]
-        self.assertEqual(resources, "prop:,package:,projectpackage:")
+        assert resources == "prop:,package:,projectpackage:"
         modules = args[args.index("--allowed-modules") + 1]
-        self.assertIn("repl:", modules)
-        self.assertNotIn("https:", modules)
+        assert "repl:" in modules
+        assert "https:" not in modules
 
     def test_test_run_is_sandboxed_and_summarizes_junit(self) -> None:
         result = self.run_agent("test", "run")
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        assert result.returncode == 0, result.stdout + result.stderr
         test_call = next(call for call in self.calls() if call["args"][0] == "test")
-        self.assertNotEqual(Path(test_call["cwd"]), self.workspace.resolve())
-        self.assertFalse((self.workspace / "sandbox-marker").exists())
-        self.assertIn("tests: 2", result.stdout)
-        self.assertIn("failures: 0", result.stdout)
+        assert Path(test_call["cwd"]) != self.workspace.resolve()
+        assert not (self.workspace / "sandbox-marker").exists()
+        assert "tests: 2" in result.stdout
+        assert "failures: 0" in result.stdout
 
     def test_test_exit_10_is_failure_with_snapshot_signal(self) -> None:
         result = self.run_agent("test", "run", env={"FAKE_TEST_EXIT": "10"})
 
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("expectedFilesGenerated: true", result.stdout)
-        self.assertIn("upstreamExit: 10", result.stdout)
+        assert result.returncode == 1
+        assert "expectedFilesGenerated: true" in result.stdout
+        assert "upstreamExit: 10" in result.stdout
 
     def test_test_update_preserves_preexisting_report_directory(self) -> None:
         report_dir = self.workspace / ".pkl-agent-test-reports"
@@ -217,69 +215,69 @@ class PklAgentTests(unittest.TestCase):
 
         result = self.run_agent("test", "update")
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert sentinel.read_text(encoding="utf-8") == "keep"
 
     def test_full_is_accepted_after_detail_subcommand(self) -> None:
         result = self.run_agent("module", "inspect", "config.pkl", "--full")
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("truncated: false", result.stdout)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "truncated: false" in result.stdout
 
     def test_project_resolve_reports_noop_when_lock_is_unchanged(self) -> None:
         result = self.run_agent("project", "resolve")
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("status: noop", result.stdout)
-        self.assertIn("changed: false", result.stdout)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "status: noop" in result.stdout
+        assert "changed: false" in result.stdout
         resolve_call = next(
             call for call in self.calls() if call["args"][:2] == ["project", "resolve"]
         )
-        self.assertNotIn("--omit-project-settings", resolve_call["args"])
+        assert "--omit-project-settings" not in resolve_call["args"]
 
     def test_render_requires_explicit_output_before_pkl_is_called(self) -> None:
         result = self.run_agent("module", "render", "config.pkl", "--format", "json")
 
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("error:", result.stdout)
-        self.assertIn("--out", result.stdout)
-        self.assertEqual(self.calls(), [])
+        assert result.returncode == 2
+        assert "error:" in result.stdout
+        assert "--out" in result.stdout
+        assert self.calls() == []
 
     def test_package_verify_is_sandboxed_and_discards_artifacts(self) -> None:
         result = self.run_agent("package", "verify")
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        assert result.returncode == 0, result.stdout + result.stderr
         package_call = next(
             call for call in self.calls() if call["args"][:2] == ["project", "package"]
         )
-        self.assertNotEqual(Path(package_call["cwd"]), self.workspace.resolve())
-        self.assertNotIn("--omit-project-settings", package_call["args"])
+        assert Path(package_call["cwd"]) != self.workspace.resolve()
+        assert "--omit-project-settings" not in package_call["args"]
         resources = package_call["args"][package_call["args"].index("--allowed-resources") + 1]
-        self.assertIn("https://example.com/pkl-agent-fixture@1.0.0", resources)
-        self.assertIn("https://example.com/pkl-agent-fixture@1.0.0.zip", resources)
-        self.assertNotIn(",https:,", f",{resources},")
-        self.assertIn("sandboxed: true", result.stdout)
-        self.assertIn("artifacts: 1", result.stdout)
-        self.assertNotIn("example@1.0.0.zip", [path.name for path in self.workspace.rglob("*")])
+        assert "https://example.com/pkl-agent-fixture@1.0.0" in resources
+        assert "https://example.com/pkl-agent-fixture@1.0.0.zip" in resources
+        assert ",https:," not in f",{resources},"
+        assert "sandboxed: true" in result.stdout
+        assert "artifacts: 1" in result.stdout
+        assert "example@1.0.0.zip" not in [path.name for path in self.workspace.rglob("*")]
 
     def test_package_build_writes_only_to_explicit_output(self) -> None:
         output = self.root / "package-out"
 
         result = self.run_agent("package", "build", "--out", str(output))
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue((output / "example@1.0.0.zip").is_file())
-        self.assertIn(f"output: {output.resolve()}", result.stdout)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert (output / "example@1.0.0.zip").is_file()
+        assert f"output: {output.resolve()}" in result.stdout
 
     def test_package_remaps_absolute_workspace_project_into_sandbox(self) -> None:
         result = self.run_agent("package", "verify", str(self.workspace))
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        assert result.returncode == 0, result.stdout + result.stderr
         package_call = next(
             call for call in self.calls() if call["args"][:2] == ["project", "package"]
         )
-        self.assertNotIn(str(self.workspace.resolve()), package_call["args"])
-        self.assertEqual(package_call["args"][-1], ".")
+        assert str(self.workspace.resolve()) not in package_call["args"]
+        assert package_call["args"][-1] == "."
 
 
 FAKE_PKL = r"""#!/usr/bin/env python3

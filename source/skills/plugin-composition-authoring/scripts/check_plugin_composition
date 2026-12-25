@@ -18,7 +18,6 @@ import sys
 from pathlib import Path
 from typing import TypeGuard
 
-
 PRIMITIVE_FIELDS = {
     "skills": "SKILL",
     "agents": "AGENT",
@@ -88,7 +87,7 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
     marketplace_path = repo / "source" / "adaptable.marketplace.json"
     manifest = read_json(manifest_path, findings)
     marketplace = read_json(marketplace_path, findings)
-    counts: dict[str, int] = {field: 0 for field in PRIMITIVE_FIELDS}
+    counts: dict[str, int] = dict.fromkeys(PRIMITIVE_FIELDS, 0)
 
     if manifest is None or marketplace is None:
         return counts
@@ -100,31 +99,34 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
     if object_at(manifest, "metadata").get("composition") != "referential":
         findings.append("metadata.composition must be referential")
 
-    for child in sorted(plugin_dir.iterdir()) if plugin_dir.exists() else []:
-        if child.is_dir() and child.name in PAYLOAD_DIR_NAMES:
-            findings.append(
-                f"plugin directory must not contain primitive payload directory: {child.relative_to(repo)}"
-            )
-
-    for field, expected_type in PRIMITIVE_FIELDS.items():
+    findings.extend(
+        f"plugin directory must not contain primitive payload directory: {child.relative_to(repo)}"
+        for child in (sorted(plugin_dir.iterdir()) if plugin_dir.exists() else [])
+        if child.is_dir() and child.name in PAYLOAD_DIR_NAMES
+    )
+    for field in PRIMITIVE_FIELDS:
         refs = manifest.get(field, [])
-        if not is_array(refs):
+        if is_array(refs):
+            counts[field] = len(refs)
+            validate_refs(repo, field, refs, findings)
+        else:
             findings.append(f"{field} must be an array")
-            continue
-        counts[field] = len(refs)
-        seen: set[str] = set()
-        for index, ref in enumerate(refs):
-            owner = f"{field}[{index}]"
-            validate_ref(repo, owner, ref, expected_type, findings)
-            name = ref.get("name") if is_object(ref) else None
-            if isinstance(name, str):
-                if name in seen:
-                    findings.append(f"{owner}: duplicate reference name {name}")
-                seen.add(name)
 
     validate_marketplace_entry(plugin_name, manifest, marketplace, findings)
     validate_standalone_skills(manifest, marketplace, findings)
     return counts
+
+
+def validate_refs(repo: Path, field: str, refs: list[object], findings: list[str]) -> None:
+    seen: set[str] = set()
+    for index, ref in enumerate(refs):
+        owner = f"{field}[{index}]"
+        validate_ref(repo, owner, ref, PRIMITIVE_FIELDS[field], findings)
+        name = ref.get("name") if is_object(ref) else None
+        if isinstance(name, str):
+            if name in seen:
+                findings.append(f"{owner}: duplicate reference name {name}")
+            seen.add(name)
 
 
 def validate_ref(
@@ -152,7 +154,12 @@ def validate_ref(
     if not absolute_path.exists():
         findings.append(f"{owner}: path does not exist: source/{path_value}")
         return
+    validate_target(absolute_path, owner, name, expected_type, findings)
 
+
+def validate_target(
+    absolute_path: Path, owner: str, name: object, expected_type: str, findings: list[str]
+) -> None:
     if expected_type == "RESOURCE":
         if (
             not absolute_path.is_file()

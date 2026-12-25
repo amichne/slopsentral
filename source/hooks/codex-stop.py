@@ -19,10 +19,10 @@ both. Ordinary script invocations retain their own CLI output and exit codes.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
-from enum import Enum
 import subprocess
 import sys
+from dataclasses import dataclass
+from enum import Enum
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -44,7 +44,8 @@ class Advisory:
 
     def __post_init__(self) -> None:
         if self.count < 0:
-            raise ValueError("advisory count must be a non-negative integer")
+            msg = "advisory count must be a non-negative integer"
+            raise ValueError(msg)
 
 
 def is_object(value: object) -> TypeGuard[dict[str, object]]:
@@ -82,53 +83,81 @@ def response(outcome: Outcome | Advisory) -> dict[str, str]:
             }
 
 
+def requested(args: list[str], raw: str) -> list[str] | Outcome:
+    """Return the check to start, or the outcome that stops the hook before it."""
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        return Outcome.INVALID_INPUT
+    active = payload.get("stop_hook_active") if is_object(payload) else None
+    if not isinstance(active, bool):
+        return Outcome.INVALID_INPUT
+    if active:
+        return Outcome.CONTINUATION
+    match args:
+        case ["--", executable, *arguments]:
+            return [executable, *arguments]
+        case _:
+            return Outcome.INVALID_INPUT
+
+
+def completed(command: list[str]) -> Outcome:
+    try:
+        result = subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    except OSError:
+        return Outcome.LAUNCH_FAILED
+    return Outcome.COMPLETED if result.returncode == 0 else Outcome.CHECK_FAILED
+
+
+def advised(command: list[str]) -> Outcome | Advisory:
+    try:
+        result = subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    except OSError:
+        return Outcome.LAUNCH_FAILED
+    return parse_summary(result.stdout) if result.returncode == 0 else Outcome.CHECK_FAILED
+
+
+def parse_summary(raw: bytes) -> Outcome | Advisory:
+    try:
+        summary = json.loads(raw)
+    except ValueError:
+        return Outcome.INVALID_OUTPUT
+    if (
+        not is_object(summary)
+        or summary.get("status") != "advisory"
+        or summary.get("ok") is not True
+    ):
+        return Outcome.INVALID_OUTPUT
+    count = summary.get("findingCount")
+    # `type` and not `isinstance`: JSON `true` is not a count.
+    return Advisory(count) if type(count) is int and count >= 0 else Outcome.INVALID_OUTPUT
+
+
 def main() -> None:
-    outcome: Outcome | Advisory
     args = sys.argv[1:]
     advisory = args[:1] == ["--advisory"]
-    if advisory:
-        args = args[1:]
     try:
-        payload = json.loads(sys.stdin.read(1_048_577))
+        raw = sys.stdin.read(1_048_577)
     except (ValueError, OSError):
-        outcome = Outcome.INVALID_INPUT
+        command: list[str] | Outcome = Outcome.INVALID_INPUT
     else:
-        active = payload.get("stop_hook_active") if is_object(payload) else None
-        if not isinstance(active, bool):
-            outcome = Outcome.INVALID_INPUT
-        elif active:
-            outcome = Outcome.CONTINUATION
-        elif len(args) < 2 or args[0] != "--":
-            outcome = Outcome.INVALID_INPUT
-        else:
-            try:
-                result = subprocess.run(
-                    args[1:],
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.PIPE if advisory else subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
-            except OSError:
-                outcome = Outcome.LAUNCH_FAILED
-            else:
-                outcome = Outcome.COMPLETED if result.returncode == 0 else Outcome.CHECK_FAILED
-                if advisory and result.returncode == 0:
-                    try:
-                        summary = json.loads(result.stdout)
-                        count = summary.get("findingCount") if is_object(summary) else None
-                        # `type` and not `isinstance`: JSON `true` is not a count.
-                        if (
-                            not is_object(summary)
-                            or summary.get("status") != "advisory"
-                            or summary.get("ok") is not True
-                            or type(count) is not int
-                        ):
-                            outcome = Outcome.INVALID_OUTPUT
-                        else:
-                            outcome = Advisory(count)
-                    except ValueError:
-                        outcome = Outcome.INVALID_OUTPUT
+        command = requested(args[1:] if advisory else args, raw)
+    if isinstance(command, Outcome):
+        outcome: Outcome | Advisory = command
+    else:
+        outcome = advised(command) if advisory else completed(command)
     print(json.dumps(response(outcome)))
 
 

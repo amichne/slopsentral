@@ -1,18 +1,18 @@
 from __future__ import annotations
 
 import re
-from dataclasses import replace
 import subprocess
-from pathlib import Path
-from typing import Sequence, cast
+from dataclasses import replace
+from typing import TYPE_CHECKING, cast
 
 from ci_actions_pr_summary import parse_pr_checks
 from ci_actions_run_parser import parse_run_view
+from ci_actions_scalars import is_array, is_object, parse_json
 from ci_actions_types import (
-    Commit,
+    GH_PREFIX,
     CommandResult,
     CommandRunner,
-    GH_PREFIX,
+    Commit,
     ObserverError,
     Origin,
     Snapshot,
@@ -20,12 +20,17 @@ from ci_actions_types import (
     TargetKind,
     TransientObserverError,
 )
-from ci_actions_scalars import is_array, is_object, parse_json
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
 
 
 def run_command(args: Sequence[str], cwd: Path) -> CommandResult:
     try:
-        process = subprocess.run(args, cwd=cwd, text=True, capture_output=True, timeout=30)
+        process = subprocess.run(
+            args, check=False, cwd=cwd, text=True, capture_output=True, timeout=30
+        )
     except subprocess.TimeoutExpired:
         return CommandResult(124, "", f"{args[0]} timed out after 30 seconds")
     return CommandResult(process.returncode, process.stdout, process.stderr)
@@ -52,7 +57,8 @@ def fetch_snapshot(
         snapshot = parse_run_view(result.stdout, target.value)
         head = snapshot.target.head
         if head is None:
-            raise ObserverError("run view did not establish a head SHA")
+            msg = "run view did not establish a head SHA"
+            raise ObserverError(msg)
         require_head(target.head, head, "run")
         return snapshot
     number = pr_number(target.value)
@@ -77,18 +83,19 @@ def fetch_pr_head(number: str, repo_root: Path, runner: CommandRunner) -> Commit
     require_success(result, "gh pr view")
     payload = parse_json(result.stdout, "gh pr view")
     if not isinstance(payload, dict):
-        raise ObserverError("gh pr view JSON must be an object")
-    head = cast(dict[str, object], payload).get("headRefOid")
+        msg = "gh pr view JSON must be an object"
+        raise ObserverError(msg)
+    head = cast("dict[str, object]", payload).get("headRefOid")
     if not isinstance(head, str):
-        raise ObserverError("gh pr view output needs a string headRefOid")
+        msg = "gh pr view output needs a string headRefOid"
+        raise ObserverError(msg)
     return Commit(head)
 
 
 def require_head(expected: Commit | None, actual: Commit, kind: str = "PR") -> None:
     if expected is not None and expected != actual:
-        raise ObserverError(
-            f"{kind} head changed: expected {expected.value}, observed {actual.value}"
-        )
+        msg = f"{kind} head changed: expected {expected.value}, observed {actual.value}"
+        raise ObserverError(msg)
 
 
 def pr_number(value: str) -> str:
@@ -97,7 +104,8 @@ def pr_number(value: str) -> str:
     match = re.fullmatch(r"https://github\.com/[^/]+/[^/]+/pull/(\d+)/?", value)
     if match and int(match.group(1)) > 0:
         return match.group(1)
-    raise ObserverError("PR target must be a positive PR number or GitHub PR URL")
+    msg = "PR target must be a positive PR number or GitHub PR URL"
+    raise ObserverError(msg)
 
 
 def resolve_origin(repo_root: Path, runner: CommandRunner = run_command) -> Origin:
@@ -113,7 +121,8 @@ def resolve_origin(repo_root: Path, runner: CommandRunner = run_command) -> Orig
         match = re.fullmatch(pattern, remote)
         if match:
             return Origin(match.group("host").lower(), match.group("slug"))
-    raise ObserverError("unable to resolve GitHub repository from origin remote")
+    msg = "unable to resolve GitHub repository from origin remote"
+    raise ObserverError(msg)
 
 
 def resolve_repository_slug(repo_root: Path, runner: CommandRunner = run_command) -> str:
@@ -135,27 +144,32 @@ def runner_capacity(
     require_success(result, "gh api actions runners")
     pages = parse_json(result.stdout, "gh api actions runners")
     if not is_array(pages) or not pages:
-        raise ObserverError("runner list must contain at least one response page")
+        msg = "runner list must contain at least one response page"
+        raise ObserverError(msg)
     online = idle = offline = 0
     for page in pages:
         runners = page.get("runners") if is_object(page) else None
         if not is_array(runners):
-            raise ObserverError("runner page needs a runner list")
+            msg = "runner page needs a runner list"
+            raise ObserverError(msg)
         for record in runners:
             entries = record.get("labels") if is_object(record) else None
             if not is_object(record) or not is_array(entries):
-                raise ObserverError("runner needs a label list")
+                msg = "runner needs a label list"
+                raise ObserverError(msg)
             names: set[str] = set()
             for entry in entries:
                 name = entry.get("name") if is_object(entry) else None
                 if not isinstance(name, str):
-                    raise ObserverError("runner labels need names")
+                    msg = "runner labels need names"
+                    raise ObserverError(msg)
                 names.add(name.casefold())
             if not all(label.casefold() in names for label in labels):
                 continue
             status, busy = record.get("status"), record.get("busy")
             if status not in ("online", "offline") or not isinstance(busy, bool):
-                raise ObserverError("matching runner needs an online state and busy flag")
+                msg = "matching runner needs an online state and busy flag"
+                raise ObserverError(msg)
             online += status == "online"
             idle += status == "online" and not busy
             offline += status == "offline"

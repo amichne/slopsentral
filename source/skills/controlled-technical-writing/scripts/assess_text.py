@@ -27,19 +27,21 @@ import tempfile
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict, TypeGuard
-
-from markdown_it import MarkdownIt
+from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict, TypeGuard, assert_never
 
 from check_glossary import Entry, check
-from install_vale import Failure as InstallFailure, load_bundle
 from glossary_json import (
     Glossary,
-    Rejected as GlossaryRejected,
     in_scope,
     load_glossary,
     vale_rules,
 )
+from glossary_json import (
+    Rejected as GlossaryRejected,
+)
+from install_vale import Failure as InstallFailure
+from install_vale import load_bundle
+from markdown_it import MarkdownIt
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -50,6 +52,9 @@ if TYPE_CHECKING:
 SKILL = Path(__file__).resolve().parents[1]
 POLICY = SKILL / "assets/vale"
 VERSION = "3.24.0"
+# Vale rounds the grade to two decimals, so two correct results can differ by one step.
+GRADE_TOLERANCE = 0.011
+MAX_MESSAGE_LENGTH = 2000
 
 
 class Failure(Enum):
@@ -104,7 +109,7 @@ class Assessment(TypedDict):
     type: Literal["ASSESSED", "INCOMPLETE"]
     schemaVersion: int
     engine: dict[str, str]
-    glossary: dict[str, str | int | None]
+    glossary: dict[str, str | int]
     comprehension: dict[str, str]
     documents: list[DocumentAssessment]
 
@@ -154,6 +159,18 @@ def integers(values: Sequence[object], minimum: int) -> list[int] | None:
     return found if len(found) == len(values) else None
 
 
+def consistent_grade(grade: object, words: int, sentences: int, syllables: int) -> float | None:
+    """Return Vale's grade when an independent use of the published formula agrees with it."""
+    if isinstance(grade, bool) or not isinstance(grade, (int, float)):
+        return None
+    try:
+        finite = math.isfinite(grade)
+        expected = round(0.39 * words / sentences + 11.8 * syllables / words - 15.59, 2)
+    except OverflowError:
+        return None
+    return grade if finite and abs(grade - expected) <= GRADE_TOLERANCE else None
+
+
 def parse_metrics(payload: object) -> Metrics | Rejected:
     if not is_object(payload):
         return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.METRICS)
@@ -165,52 +182,65 @@ def parse_metrics(payload: object) -> Metrics | Rejected:
     words, sentences, syllables = counts
     if not words or not sentences:
         return Rejected(Failure.NO_PROSE, Stage.METRICS)
-    grade = payload.get("flesch_kincaid")
-    if isinstance(grade, bool) or not isinstance(grade, (int, float)):
-        return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.METRICS)
-    try:
-        if not math.isfinite(grade):
-            return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.METRICS)
-        # Independently check the published formula against Vale's estimate.
-        expected = round(0.39 * words / sentences + 11.8 * syllables / words - 15.59, 2)
-    except OverflowError:
-        return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.METRICS)
-    if abs(grade - expected) > 0.011:
+    grade = consistent_grade(payload.get("flesch_kincaid"), words, sentences, syllables)
+    if grade is None:
         return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.METRICS)
     return Metrics(words, sentences, syllables, grade)
 
 
-def run_vale(
-    binary: str, arguments: Sequence[str], environment: Mapping[str, str], stage: Stage
-) -> str | Rejected:
-    try:
-        result = subprocess.run(
-            [binary, "--no-global", *arguments],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="strict",
-            env=environment,
-            timeout=30,
-        )
-    except (OSError, subprocess.TimeoutExpired, UnicodeError):
-        return Rejected(Failure.VALE_FAILED, stage)
-    if result.returncode != 0:
-        return Rejected(Failure.VALE_FAILED, stage)
-    return result.stdout
+@dataclass(frozen=True)
+class Vale:
+    """The pinned executable, without the user's Vale settings."""
+
+    binary: str
+    environment: Mapping[str, str]
+
+    def run(self, arguments: Sequence[str], stage: Stage) -> str | Rejected:
+        try:
+            result = subprocess.run(
+                [self.binary, "--no-global", *arguments],
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="strict",
+                env=self.environment,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired, UnicodeError):
+            return Rejected(Failure.VALE_FAILED, stage)
+        if result.returncode != 0:
+            return Rejected(Failure.VALE_FAILED, stage)
+        return result.stdout
 
 
-def read_json(text: str, stage: Stage) -> Any | Rejected:
+def find_vale(binary: str) -> Vale | Rejected:
+    resolved = shutil.which(binary)
+    if resolved is None:
+        return Rejected(Failure.VALE_UNAVAILABLE, Stage.VERSION)
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("VALE_")}
+    vale = Vale(resolved, environment)
+    version = vale.run(["--version"], Stage.VERSION)
+    if isinstance(version, Rejected):
+        return version
+    if version.strip() != "vale version " + VERSION:
+        return Rejected(Failure.VALE_VERSION_MISMATCH, Stage.VERSION)
+    return vale
+
+
+def read_json(text: str, stage: Stage) -> object | Rejected:
     def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
         result: dict[str, object] = {}
         for key, value in pairs:
             if key in result:
-                raise ValueError("Duplicate JSON field")
+                msg = "Duplicate JSON field"
+                raise ValueError(msg)
             result[key] = value
         return result
 
     def reject_constant(_value: str) -> object:
-        raise ValueError("Nonfinite JSON number")
+        msg = "Nonfinite JSON number"
+        raise ValueError(msg)
 
     try:
         return json.loads(text, object_pairs_hook=unique_object, parse_constant=reject_constant)
@@ -268,7 +298,7 @@ GENERATED_RULES = frozenset({"Slopsentral.Terminology", "Slopsentral.Terminology
 COMMENT_START = re.compile(r"<!--|<!|\{\s*/\*")
 COMMENT_PREFIX = re.compile(r"[\sA-Za-z0-9&#;]+")
 CONTROL_BODY = re.compile(
-    r"^vale\s+(?:on\b|off\b|styles?\s*=|.+?=\s*(?:yes|no|on|off)\b)", re.I | re.S
+    r"^vale\s+(?:on\b|off\b|styles?\s*=|.+?=\s*(?:yes|no|on|off)\b)", re.IGNORECASE | re.DOTALL
 )
 
 
@@ -306,194 +336,242 @@ def lint_input(text: str, suffix: str) -> str | Rejected:
     return "".join(chars)
 
 
+def parse_alert(alert: object) -> Finding | Rejected:
+    if not is_object(alert):
+        return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
+    rule, line, raw_span = alert.get("Check"), alert.get("Line"), alert.get("Span")
+    if not isinstance(rule, str) or rule not in TIERS or type(line) is not int or line < 1:
+        return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
+    match integers(raw_span, 1) if is_array(raw_span) else None:
+        case [start, end] if start <= end:
+            span = [start, end]
+        case _:
+            return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
+    tier = TIERS[rule]
+    if alert.get("Severity") != LEVELS[tier]:
+        return Rejected(Failure.POLICY_DRIFT, Stage.LINT)
+    message = alert.get("Message")
+    if not isinstance(message, str) or not 0 < len(message) <= MAX_MESSAGE_LENGTH:
+        return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
+    return {
+        "type": "FINDING",
+        "tier": tier.value,
+        "rule": rule,
+        "line": line,
+        "span": span,
+        "message": message,
+    }
+
+
 def parse_findings(payload: object, expected_path: str) -> list[Finding] | Rejected:
-    if not is_object(payload) or len(payload) > 1:
+    if not is_object(payload):
         return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
     if payload == {}:
         return []
-    if set(payload) != {expected_path}:
-        return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
-    alerts = next(iter(payload.values()))
-    if not is_array(alerts):
+    alerts = payload.get(expected_path)
+    if set(payload) != {expected_path} or not is_array(alerts):
         return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
     findings: list[Finding] = []
     for alert in alerts:
-        if not is_object(alert):
-            return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
-        rule, line, raw_span = alert.get("Check"), alert.get("Line"), alert.get("Span")
-        if not isinstance(rule, str) or rule not in TIERS or type(line) is not int or line < 1:
-            return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
-        span = integers(raw_span, 1) if is_array(raw_span) else None
-        if span is None or len(span) != 2 or span[1] < span[0]:
-            return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
-        tier = TIERS[rule]
-        if alert.get("Severity") != LEVELS[tier]:
-            return Rejected(Failure.POLICY_DRIFT, Stage.LINT)
-        message = alert.get("Message")
-        if not isinstance(message, str) or not message or len(message) > 2000:
-            return Rejected(Failure.INVALID_VALE_OUTPUT, Stage.LINT)
-        findings.append(
-            {
-                "type": "FINDING",
-                "tier": tier.value,
-                "rule": rule,
-                "line": line,
-                "span": span,
-                "message": message,
-            }
-        )
+        finding = parse_alert(alert)
+        if isinstance(finding, Rejected):
+            return finding
+        findings.append(finding)
     return sorted(findings, key=lambda item: (item["line"], item["span"], item["rule"]))
+
+
+@dataclass(frozen=True)
+class NoGlossary:
+    def report(self) -> dict[str, str | int]:
+        return {"type": "NOT_PROVIDED"}
+
+
+@dataclass(frozen=True)
+class MarkdownGlossary:
+    """Its terms apply to every document."""
+
+    entries: Mapping[str, Entry]
+    sha256: str
+
+    def report(self) -> dict[str, str | int]:
+        return {"type": "CHECKED", "entries": len(self.entries), "sourceSha256": self.sha256}
+
+
+@dataclass(frozen=True)
+class ScopedGlossary:
+    """Its terms apply only to the documents in its scope."""
+
+    glossary: Glossary
+    root: Path
+    sha256: str
+
+    def report(self) -> dict[str, str | int]:
+        return {
+            "type": "CHECKED",
+            "entries": len(self.glossary.entries),
+            "sourceSha256": self.sha256,
+        }
+
+
+type Terms = NoGlossary | MarkdownGlossary | ScopedGlossary
+
+
+def read_terms(path: Path, workspace: Path) -> Terms | Rejected:
+    """Freeze the glossary in the workspace, then parse the frozen bytes."""
+    structured = path.suffix.lower() == ".json"
+    frozen = workspace / ("glossary.json" if structured else "GLOSSARY.md")
+    try:
+        contents = path.read_bytes()
+        _ = contents.decode("utf-8", errors="strict")
+        _ = frozen.write_bytes(contents)
+        digest = hashlib.sha256(contents).hexdigest()
+        if structured:
+            glossary = load_glossary(frozen)
+            if isinstance(glossary, GlossaryRejected):
+                return Rejected(Failure.INVALID_GLOSSARY, Stage.GLOSSARY)
+            root = (path.parent / glossary.scope.root).resolve()
+            return ScopedGlossary(glossary, root, digest)
+        entries, errors = check(frozen, [])
+    except (OSError, UnicodeError):
+        return Rejected(Failure.INVALID_GLOSSARY, Stage.GLOSSARY)
+    if errors:
+        return Rejected(Failure.INVALID_GLOSSARY, Stage.GLOSSARY)
+    return MarkdownGlossary(entries, digest)
+
+
+@dataclass(frozen=True)
+class Workspace:
+    """A temporary copy of the policy. Vale reads only this directory."""
+
+    root: Path
+    vale: Vale
+    terms: Terms
+
+    def write_policy(self, bundle: VerifiedBundle) -> None:
+        for resource in bundle.files:
+            target = self.root / resource.relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _ = target.write_bytes(resource.contents)
+        _ = (self.root / ".vale.ini").write_bytes(bundle.cli_config)
+
+    def select_terms(self, document: Path) -> str:
+        """Write the terminology rules for one document, and return their state."""
+        styles = self.root / "styles/Slopsentral"
+        match self.terms:
+            case NoGlossary():
+                return "NOT_PROVIDED"
+            case MarkdownGlossary(entries):
+                _ = (styles / "Terminology.yml").write_text(
+                    glossary_rules(entries), encoding="utf-8"
+                )
+                return "IN_SCOPE"
+            case ScopedGlossary(glossary, root):
+                for name in ("Terminology.yml", "TerminologyReview.yml"):
+                    (styles / name).unlink(missing_ok=True)
+                if not in_scope(glossary, document.resolve(), root):
+                    return "OUT_OF_SCOPE"
+                for name, content in vale_rules(glossary):
+                    _ = (styles / name).write_text(content, encoding="utf-8")
+                return "IN_SCOPE"
+        assert_never(self.terms)
+
+    def freeze(self, document: Path, text: str) -> Path:
+        """Write the input once; metrics and findings must assess the same bytes."""
+        resolved = document.resolve()
+        scope = [self.terms.root] if isinstance(self.terms, ScopedGlossary) else []
+        location = next(
+            (parent for parent in (*scope, Path.cwd()) if resolved.is_relative_to(parent)),
+            resolved.anchor,
+        )
+        relative = resolved.relative_to(location).with_suffix(document.suffix.lower())
+        snapshot = self.root / "documents" / relative
+        snapshot.parent.mkdir(parents=True, exist_ok=True)
+        _ = snapshot.write_bytes(text.encode("utf-8"))
+        return snapshot
+
+    def query(self, arguments: Sequence[str], stage: Stage) -> object | Rejected:
+        raw = self.vale.run(["--config", str(self.root / ".vale.ini"), *arguments], stage)
+        return raw if isinstance(raw, Rejected) else read_json(raw, stage)
+
+    def metrics(self, snapshot: Path) -> Metrics | Rejected:
+        payload = self.query(["ls-metrics", str(snapshot)], Stage.METRICS)
+        return payload if isinstance(payload, Rejected) else parse_metrics(payload)
+
+    def findings(self, snapshot: Path) -> list[Finding] | Rejected:
+        payload = self.query(["--output=JSON", "--no-exit", str(snapshot)], Stage.LINT)
+        if isinstance(payload, Rejected):
+            return payload
+        return parse_findings(payload, str(snapshot))
+
+
+def read_document(path: Path) -> str | Rejected:
+    try:
+        if not path.is_file() or path.suffix.lower() not in (".md", ".mdx", ".txt"):
+            return Rejected(Failure.INVALID_INPUT, Stage.INPUT)
+        return path.read_bytes().decode("utf-8", errors="strict")
+    except (OSError, UnicodeError):
+        return Rejected(Failure.INVALID_INPUT, Stage.INPUT)
+
+
+def assess_document(workspace: Workspace, path: Path) -> DocumentAssessment | Rejected:
+    text = read_document(path)
+    if isinstance(text, Rejected):
+        return text
+    lint_text = lint_input(text, path.suffix.lower())
+    if isinstance(lint_text, Rejected):
+        return lint_text
+    terminology = workspace.select_terms(path)
+    snapshot = workspace.freeze(path, lint_text)
+    metrics = workspace.metrics(snapshot)
+    # Vale's metrics skip headings and table cells, which lint still reads.
+    if isinstance(metrics, Rejected) and metrics.failure is not Failure.NO_PROSE:
+        return metrics
+    findings = workspace.findings(snapshot)
+    if isinstance(findings, Rejected):
+        return findings
+    if isinstance(metrics, Rejected) and not findings:
+        return metrics
+    document: DocumentAssessment = {
+        "type": "DOCUMENT_ASSESSMENT",
+        "path": str(path),
+        "sourceSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "findings": findings,
+        "terminology": {"type": terminology},
+    }
+    if not isinstance(metrics, Rejected):
+        document["metrics"] = metrics.report()
+    return document
 
 
 def assess(paths: Sequence[Path], glossary: Path | None, binary: str) -> Assessment | Rejected:
     policy_bundle = verify_policy()
     if isinstance(policy_bundle, Rejected):
         return policy_bundle
-    policy_digest = policy_bundle.policy_sha256
-    resolved_binary = shutil.which(binary)
-    if resolved_binary is None:
-        return Rejected(Failure.VALE_UNAVAILABLE, Stage.VERSION)
-    environment = {key: value for key, value in os.environ.items() if not key.startswith("VALE_")}
-    version = run_vale(resolved_binary, ["--version"], environment, Stage.VERSION)
-    if isinstance(version, Rejected):
-        return version
-    if version.strip() != "vale version " + VERSION:
-        return Rejected(Failure.VALE_VERSION_MISMATCH, Stage.VERSION)
-
-    entries: dict[str, Entry] = {}
-    structured_glossary: Glossary | None = None
-    scope: tuple[Glossary, Path] | None = None
-    scope_root: Path | None = None
-    glossary_digest: str | None = None
+    vale = find_vale(binary)
+    if isinstance(vale, Rejected):
+        return vale
     documents: list[DocumentAssessment] = []
     with tempfile.TemporaryDirectory(prefix="text-assessment-") as directory:
         root = Path(directory)
-        if glossary is not None:
-            try:
-                glossary_bytes = glossary.read_bytes()
-                _ = glossary_bytes.decode("utf-8", errors="strict")
-                frozen_glossary = root / (
-                    "glossary.json" if glossary.suffix.lower() == ".json" else "GLOSSARY.md"
-                )
-                _ = frozen_glossary.write_bytes(glossary_bytes)
-                if glossary.suffix.lower() == ".json":
-                    parsed = load_glossary(frozen_glossary)
-                    if isinstance(parsed, GlossaryRejected):
-                        return Rejected(Failure.INVALID_GLOSSARY, Stage.GLOSSARY)
-                    structured_glossary = parsed
-                    scope_root = (glossary.parent / parsed.scope.root).resolve()
-                    scope = (parsed, scope_root)
-                    errors: list[str] = []
-                else:
-                    entries, errors = check(frozen_glossary, [])
-            except (OSError, UnicodeError):
-                return Rejected(Failure.INVALID_GLOSSARY, Stage.GLOSSARY)
-            if errors:
-                return Rejected(Failure.INVALID_GLOSSARY, Stage.GLOSSARY)
-            glossary_digest = hashlib.sha256(glossary_bytes).hexdigest()
-        for resource in policy_bundle.files:
-            target = root / resource.relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            _ = target.write_bytes(resource.contents)
-        config = root / ".vale.ini"
-        _ = config.write_bytes(policy_bundle.cli_config)
-        if entries:
-            _ = (root / "styles/Slopsentral/Terminology.yml").write_text(
-                glossary_rules(entries), encoding="utf-8"
-            )
+        terms = NoGlossary() if glossary is None else read_terms(glossary, root)
+        if isinstance(terms, Rejected):
+            return terms
+        workspace = Workspace(root, vale, terms)
+        workspace.write_policy(policy_bundle)
         for path in paths:
-            try:
-                if not path.is_file() or path.suffix.lower() not in (".md", ".mdx", ".txt"):
-                    return Rejected(Failure.INVALID_INPUT, Stage.INPUT)
-                text = path.read_bytes().decode("utf-8", errors="strict")
-            except (OSError, UnicodeError):
-                return Rejected(Failure.INVALID_INPUT, Stage.INPUT)
-            lint_text = lint_input(text, path.suffix.lower())
-            if isinstance(lint_text, Rejected):
-                return lint_text
-            terminology = "NOT_PROVIDED" if glossary is None else "IN_SCOPE"
-            if scope is not None:
-                for name in ("Terminology.yml", "TerminologyReview.yml"):
-                    (root / "styles/Slopsentral" / name).unlink(missing_ok=True)
-                scoped_glossary, scoped_root = scope
-                if in_scope(scoped_glossary, path.resolve(), scoped_root):
-                    for name, content in vale_rules(scoped_glossary):
-                        _ = (root / "styles/Slopsentral" / name).write_text(
-                            content, encoding="utf-8"
-                        )
-                else:
-                    terminology = "OUT_OF_SCOPE"
-            # Freeze the input once; metrics and findings must assess the same bytes.
-            resolved = path.resolve()
-            location = next(
-                (
-                    parent
-                    for parent in (scope_root, Path.cwd())
-                    if parent is not None and resolved.is_relative_to(parent)
-                ),
-                resolved.anchor,
-            )
-            relative = resolved.relative_to(location).with_suffix(path.suffix.lower())
-            snapshot = root / "documents" / relative
-            snapshot.parent.mkdir(parents=True, exist_ok=True)
-            _ = snapshot.write_bytes(lint_text.encode("utf-8"))
-            common = ["--config", str(config)]
-            raw_metrics = run_vale(
-                resolved_binary, [*common, "ls-metrics", str(snapshot)], environment, Stage.METRICS
-            )
-            if isinstance(raw_metrics, Rejected):
-                return raw_metrics
-            payload = read_json(raw_metrics, Stage.METRICS)
-            if isinstance(payload, Rejected):
-                return payload
-            metrics = parse_metrics(payload)
-            # Vale's metrics skip headings and table cells, which lint still reads.
-            no_sentences = metrics == Rejected(Failure.NO_PROSE, Stage.METRICS)
-            if isinstance(metrics, Rejected) and not no_sentences:
-                return metrics
-            raw_alerts = run_vale(
-                resolved_binary,
-                [*common, "--output=JSON", "--no-exit", str(snapshot)],
-                environment,
-                Stage.LINT,
-            )
-            if isinstance(raw_alerts, Rejected):
-                return raw_alerts
-            payload = read_json(raw_alerts, Stage.LINT)
-            if isinstance(payload, Rejected):
-                return payload
-            findings = parse_findings(payload, str(snapshot))
-            if isinstance(findings, Rejected):
-                return findings
-            if isinstance(metrics, Rejected) and not findings:
-                return metrics
-            document: DocumentAssessment = {
-                "type": "DOCUMENT_ASSESSMENT",
-                "path": str(path),
-                "sourceSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                "findings": findings,
-                "terminology": {"type": terminology},
-            }
-            if not isinstance(metrics, Rejected):
-                document["metrics"] = metrics.report()
+            document = assess_document(workspace, path)
+            if isinstance(document, Rejected):
+                return document
             documents.append(document)
     return {
-        "type": "ASSESSED" if glossary is not None else "INCOMPLETE",
+        "type": "INCOMPLETE" if isinstance(terms, NoGlossary) else "ASSESSED",
         "schemaVersion": 2,
-        "engine": {"type": "VALE", "version": VERSION, "policySha256": policy_digest},
-        "glossary": (
-            {
-                "type": "CHECKED",
-                "entries": (
-                    len(structured_glossary.entries)
-                    if structured_glossary is not None
-                    else len(entries)
-                ),
-                "sourceSha256": glossary_digest,
-            }
-            if glossary is not None
-            else {"type": "NOT_PROVIDED"}
-        ),
+        "engine": {
+            "type": "VALE",
+            "version": VERSION,
+            "policySha256": policy_bundle.policy_sha256,
+        },
+        "glossary": terms.report(),
         "comprehension": {"type": "NOT_ASSESSED"},
         "documents": documents,
     }

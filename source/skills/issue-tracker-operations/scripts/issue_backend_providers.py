@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import os
 import subprocess
-from typing import Mapping, Protocol, Sequence, cast
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol, cast
 
-from issue_backend_config import GitHubRepository
 from issue_backend_types import (
     Backend,
     CommandEvidence,
@@ -19,6 +18,10 @@ from issue_backend_types import (
     is_object,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from issue_backend_config import GitHubRepository
 
 GITHUB_API_VERSION = "2026-03-10"
 
@@ -47,8 +50,9 @@ class CommandRunner:
                 check=False,
             )
         except FileNotFoundError as error:
+            failure_id = "PROVIDER_CLI_UNAVAILABLE"
             raise IssueBackendError(
-                "PROVIDER_CLI_UNAVAILABLE",
+                failure_id,
                 f"The selected backend requires the {executable} executable on PATH.",
                 "INSTALL_OR_CONFIGURE_PROVIDER_CLI",
             ) from error
@@ -59,8 +63,9 @@ class CommandRunner:
             exit_code=completed.returncode,
         )
         if completed.returncode != 0:
+            failure_id = "PROVIDER_COMMAND_FAILED"
             raise IssueBackendError(
-                "PROVIDER_COMMAND_FAILED",
+                failure_id,
                 f"The {executable} provider command exited with status {completed.returncode}.",
                 "CHECK_PROVIDER_AUTHENTICATION_AND_TARGET",
                 evidence=(evidence,),
@@ -80,20 +85,22 @@ def _parse_json(output: CommandOutput) -> JsonValue:
     try:
         value = json.loads(output.stdout)
     except json.JSONDecodeError as error:
+        failure_id = "PROVIDER_OUTPUT_INVALID"
         raise IssueBackendError(
-            "PROVIDER_OUTPUT_INVALID",
+            failure_id,
             "The provider command did not return valid JSON.",
             "UPDATE_OR_RECONFIGURE_PROVIDER_CLI",
             evidence=(output.evidence,),
         ) from error
     if not isinstance(value, (dict, list)):
+        failure_id = "PROVIDER_OUTPUT_INVALID"
         raise IssueBackendError(
-            "PROVIDER_OUTPUT_INVALID",
+            failure_id,
             "The provider command returned an unsupported JSON root.",
             "UPDATE_OR_RECONFIGURE_PROVIDER_CLI",
             evidence=(output.evidence,),
         )
-    return cast(JsonValue, value)
+    return cast("JsonValue", value)
 
 
 def _attach_evidence(
@@ -112,12 +119,13 @@ def _attach_evidence(
 
 def _mapping(value: object, context: str) -> dict[str, object]:
     if not isinstance(value, dict):
+        failure_id = "PROVIDER_OUTPUT_INVALID"
         raise IssueBackendError(
-            "PROVIDER_OUTPUT_INVALID",
+            failure_id,
             f"The provider output omitted a valid {context} object.",
             "UPDATE_OR_RECONFIGURE_PROVIDER_CLI",
         )
-    return cast(dict[str, object], value)
+    return cast("dict[str, object]", value)
 
 
 def _optional_text(value: object) -> str | None:
@@ -142,8 +150,9 @@ def _jira_issue(value: object) -> IssueIdentity:
     fields = _mapping(fields_value, "work item fields")
     identifier = _optional_text(issue.get("key")) or _optional_text(issue.get("id"))
     if identifier is None:
+        failure_id = "PROVIDER_OUTPUT_INVALID"
         raise IssueBackendError(
-            "PROVIDER_OUTPUT_INVALID",
+            failure_id,
             "The acli result omitted the Jira work item key.",
             "UPDATE_OR_RECONFIGURE_PROVIDER_CLI",
         )
@@ -159,8 +168,9 @@ def _github_issue(value: object) -> IssueIdentity:
     issue = _mapping(value, "issue")
     identifier = _optional_text(issue.get("number")) or _optional_text(issue.get("id"))
     if identifier is None:
+        failure_id = "PROVIDER_OUTPUT_INVALID"
         raise IssueBackendError(
-            "PROVIDER_OUTPUT_INVALID",
+            failure_id,
             "The gh result omitted the GitHub issue number.",
             "UPDATE_OR_RECONFIGURE_PROVIDER_CLI",
         )
@@ -181,11 +191,26 @@ def _flatten_issue_pages(value: object) -> list[object]:
             else:
                 flattened.append(item)
         return flattened
+    failure_id = "PROVIDER_OUTPUT_INVALID"
     raise IssueBackendError(
-        "PROVIDER_OUTPUT_INVALID",
+        failure_id,
         "The provider dependency result must be a JSON array.",
         "UPDATE_OR_RECONFIGURE_PROVIDER_CLI",
     )
+
+
+def _jira_links(payload: JsonValue) -> list[object]:
+    if isinstance(payload, list):
+        return payload
+    links = payload.get("links")
+    if not is_array(links):
+        failure_id = "PROVIDER_OUTPUT_INVALID"
+        raise IssueBackendError(
+            failure_id,
+            "The acli link result omitted the links array.",
+            "UPDATE_OR_RECONFIGURE_PROVIDER_CLI",
+        )
+    return links
 
 
 class JiraProvider:
@@ -207,19 +232,7 @@ class JiraProvider:
         arguments = ["jira", "workitem", "link", "list", "--key", identifier, "--json"]
         output = self._runner.run("acli", arguments)
         try:
-            payload = _parse_json(output)
-            if isinstance(payload, list):
-                links = payload
-            else:
-                links_value = payload.get("links")
-                if not is_array(links_value):
-                    raise IssueBackendError(
-                        "PROVIDER_OUTPUT_INVALID",
-                        "The acli link result omitted the links array.",
-                        "UPDATE_OR_RECONFIGURE_PROVIDER_CLI",
-                    )
-                links = links_value
-
+            links = _jira_links(_parse_json(output))
             root = IssueIdentity(identifier=identifier, title=None)
             edges: list[DependencyEdge] = []
             for raw_link in links:
