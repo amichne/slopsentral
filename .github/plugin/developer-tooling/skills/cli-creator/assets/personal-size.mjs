@@ -7,6 +7,9 @@ import { parseArgs } from 'node:util';
 import { runTeach } from '../scripts/teach.mjs';
 
 const self = fileURLToPath(import.meta.url);
+/**
+ * @satisfies {Record<string, { type: 'string' | 'boolean', multiple?: boolean, description: string }>}
+ */
 const commandOptions = {
   help: { type: 'boolean', description: 'Show static help offline' },
   'min-bytes': { type: 'string', description: 'Include regular files at least this size' },
@@ -18,17 +21,20 @@ const commandOptions = {
   'teach-adapter': { type: 'string', description: 'Use this executable as the assistant adapter' },
   'teach-adapter-arg': { type: 'string', multiple: true, description: 'Append one adapter argument; repeatable' },
 };
+/** @param {string} type */
 function fail(type) {
   process.stderr.write(JSON.stringify({ type }) + '\n');
   return type === 'INVALID_ARGUMENTS' ? 2 : 1;
 }
 function completions() {
+  /** @param {string} text */
   const quote = text => "'" + text.replaceAll("'", "'\\''") + "'";
   const specs = Object.entries(commandOptions).map(([name, option]) =>
-    `${option.multiple ? '*' : ''}--${name}[${option.description}]${option.type === 'string' ? ':value:' : ''}`);
+    `${'multiple' in option ? '*' : ''}--${name}[${option.description}]${option.type === 'string' ? ':value:' : ''}`);
   return '#compdef personal-size\n_personal_size() {\n  _arguments ' +
     [...specs, '1:question:'].map(quote).join(' \\\n    ') + '\n}\ncompdef _personal_size personal-size\n';
 }
+/** @param {string[]} argv */
 function main(argv) {
   let values, positionals;
   try { ({ values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: commandOptions })); }
@@ -47,7 +53,7 @@ function main(argv) {
     if (values.json || values['min-bytes'] !== undefined || positionals.length > 1) return fail('INVALID_ARGUMENTS');
     const args = ['--command', 'personal-size', '--source', self,
       '--source', fileURLToPath(new URL('../scripts/teach.mjs', import.meta.url))];
-    if (positionals.length) args.push('--prompt', positionals[0]);
+    for (const question of positionals) args.push('--prompt', question);
     if (values['teach-preview']) args.push('--preview');
     if (values['teach-history-stdin']) args.push('--history-stdin');
     if (values['teach-adapter']) args.push('--adapter', values['teach-adapter']);
