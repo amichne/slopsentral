@@ -276,6 +276,7 @@ def source_checks() -> int:
     )
     return commands(
         (
+            ("npm", "run", "check:javascript"),
             ("npm", "run", "check:source"),
             ("slopsentral-knowledge", "check"),
             ("shellcheck", "cloud-setup.sh"),

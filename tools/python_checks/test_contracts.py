@@ -76,7 +76,7 @@ def lock_hosts(*arguments: str, cwd: Path) -> subprocess.CompletedProcess[str]:
 
 
 def test_every_configured_check_path_exists() -> None:
-    # Ruff, Pyrefly, pytest, and tsc skip an include entry that matches nothing,
+    # Ruff, Pyrefly, and pytest skip an include entry that matches nothing,
     # so a deleted file leaves its entry behind without failing any check.
     tool = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]
     entries: dict[str, list[str]] = {
@@ -85,10 +85,6 @@ def test_every_configured_check_path_exists() -> None:
         "pytest.pythonpath": tool["pytest"]["ini_options"]["pythonpath"],
         "pytest.testpaths": tool["pytest"]["ini_options"]["testpaths"],
     }
-    for config in ("tools/pi-tsconfig.json", "tools/promptfoo/tsconfig.json"):
-        directory = (ROOT / config).parent.relative_to(ROOT)
-        includes: list[str] = json.loads((ROOT / config).read_text())["include"]
-        entries[f"{config}.include"] = [os.path.normpath(directory / item) for item in includes]
 
     def present(path: str) -> bool:
         # Python 3.12's Path.glob rejects ".", so test literal paths directly.

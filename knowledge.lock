@@ -386,7 +386,7 @@
       },
       "symbol tools/ci.py::source_checks": {
         "algorithm": "sha256",
-        "sha256": "ca51b6b2a9ca2d8b1ea2b6e71fbc36bd487c98a7dd1daaddd4f5940191aea6bf"
+        "sha256": "881d50f1a22e1b40c8fdbbaf85b51ddf44902789bb5b08d075dd0dc1299967db"
       }
     },
     "offline-controls-in-ci": {
