@@ -6,45 +6,60 @@ import process from "node:process";
 import { validateFieldObservations, fieldObservationFindings, summarizeFieldObservations } from './routing-field-observations.mjs';
 import { currentSourceEvidenceFindings } from './routing-source-evidence.mjs';
 
+/** @import { FieldObservationResult } from './routing-field-observations.mjs' */
+/** @import { RoutingCase } from './source-types.mts' */
+/**
+ * The replay fixture is raw JSON, so each field can be absent or have another type.
+ * @typedef {{ type?: unknown, caseId: string, routedPrimitive?: { type?: string, name?: string },
+ *   satisfiedAllowedActions?: unknown, satisfiedVerificationEvidence?: unknown,
+ *   avoidedForbiddenActions?: unknown, notes?: unknown }} ReplayObservation
+ */
+
 const args = process.argv.slice(2);
-const repoArgIndex = args.indexOf("--repo");
-const observationsArgIndex = args.indexOf("--observations");
+/** @param {string} flag */
+const argumentAfter = flag => args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined;
+const repoArgument = argumentAfter("--repo");
+const observationsArgument = argumentAfter("--observations");
 const jsonOutput = args.includes("--json");
 const requireAllFixtures = args.includes("--require-all-fixtures") || args.includes("--require-all-observed");
 if (args.includes('--require-all-observed')) console.error('DEPRECATED --require-all-observed checks fixtures; use --require-all-fixtures.');
-const fieldArgIndex = args.indexOf('--field-observations');
-const repoRoot =
-  repoArgIndex >= 0 && args[repoArgIndex + 1]
-    ? path.resolve(args[repoArgIndex + 1])
-    : process.cwd();
-const observationsPath =
-  observationsArgIndex >= 0 && args[observationsArgIndex + 1]
-    ? path.resolve(repoRoot, args[observationsArgIndex + 1])
-    : path.join(repoRoot, "source/evals/routing/fixtures/golden-routing-observations.json");
-const fieldPath = path.resolve(repoRoot, fieldArgIndex >= 0 ? args[fieldArgIndex + 1] : 'source/evals/routing/field-observations.json');
+const repoRoot = repoArgument ? path.resolve(repoArgument) : process.cwd();
+const observationsPath = observationsArgument
+  ? path.resolve(repoRoot, observationsArgument)
+  : path.join(repoRoot, "source/evals/routing/fixtures/golden-routing-observations.json");
+const fieldArgument = argumentAfter('--field-observations');
+if (args.includes('--field-observations') && !fieldArgument) throw new Error('--field-observations requires a path');
+const fieldPath = path.resolve(repoRoot, fieldArgument ?? 'source/evals/routing/field-observations.json');
 
+/** @type {string[]} */
 const findings = [];
 
+/** @param {string} message */
 function fail(message) {
   findings.push(message);
 }
 
+/** @param {string} absolutePath */
 function readJson(absolutePath) {
   try {
     return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
   } catch (error) {
-    fail(`${relativeToRepo(absolutePath)}: invalid JSON (${error.message})`);
+    fail(`${relativeToRepo(absolutePath)}: invalid JSON (${error instanceof Error ? error.message : error})`);
     return null;
   }
 }
 
+/** @param {string} absolutePath */
 function relativeToRepo(absolutePath) {
   return path.relative(repoRoot, absolutePath).split(path.sep).join("/");
 }
 
+/** @param {string} relativePath */
 function listJsonFiles(relativePath) {
   const root = path.join(repoRoot, relativePath);
+  /** @type {string[]} */
   const output = [];
+  /** @type {(directory: string) => void} */
   const visit = (directory) => {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const absolutePath = path.join(directory, entry.name);
@@ -59,6 +74,10 @@ function listJsonFiles(relativePath) {
   return output.sort();
 }
 
+/**
+ * @param {string} owner
+ * @param {unknown} value
+ */
 function assertNoPrivateLocalStrings(owner, value) {
   if (typeof value === "string") {
     if (value.includes("/Users/")) fail(`${owner}: must not contain private absolute paths`);
@@ -73,7 +92,9 @@ function assertNoPrivateLocalStrings(owner, value) {
 }
 
 function loadRoutingCases() {
+  /** @type {Map<string, RoutingCase>} */
   const cases = new Map();
+  /** @type {string[]} */
   const caseFiles = [];
   for (const file of listJsonFiles("source/evals/routing")) {
     const payload = readJson(file);
@@ -97,6 +118,12 @@ function loadRoutingCases() {
   return { cases, caseFiles };
 }
 
+/**
+ * @param {string} owner
+ * @param {string} field
+ * @param {unknown} observed
+ * @param {readonly string[]} expected
+ */
 function assertSubset(owner, field, observed, expected) {
   if (!Array.isArray(observed) || observed.length === 0) {
     fail(`${owner}: ${field} must be a non-empty array`);
@@ -108,14 +135,21 @@ function assertSubset(owner, field, observed, expected) {
   }
 }
 
+/**
+ * @param {string} owner
+ * @param {string} field
+ * @param {unknown} observed
+ * @param {readonly string[]} expected
+ */
 function assertSameSet(owner, field, observed, expected) {
   assertSubset(owner, field, observed, expected);
-  const observedSet = new Set(observed ?? []);
+  const observedSet = new Set(Array.isArray(observed) ? observed : []);
   for (const value of expected) {
     if (!observedSet.has(value)) fail(`${owner}: ${field} is missing required item: ${value}`);
   }
 }
 
+/** @param {ReadonlyMap<string, RoutingCase>} cases */
 function scoreObservations(cases) {
   const payload = readJson(observationsPath);
   if (!payload) {
@@ -141,9 +175,12 @@ function scoreObservations(cases) {
     };
   }
 
+  /** @type {ReplayObservation[]} */
+  const observations = payload.observations;
+  /** @type {Set<string>} */
   const seen = new Set();
   let passed = 0;
-  for (const [index, observation] of payload.observations.entries()) {
+  for (const [index, observation] of observations.entries()) {
     const owner = `${ownerPath}: observations[${index}]`;
     if (observation.type !== "ROUTING_OBSERVATION") fail(`${owner}: type must be ROUTING_OBSERVATION`);
     if (seen.has(observation.caseId)) fail(`${owner}: duplicate observation for ${observation.caseId}`);
@@ -190,9 +227,15 @@ function scoreObservations(cases) {
     }
   }
 
-  return { observationCount: payload.observations.length, passed, observedCaseIds: seen, requiredCaseIds };
+  return { observationCount: observations.length, passed, observedCaseIds: seen, requiredCaseIds };
 }
 
+/**
+ * @param {string} ownerPath
+ * @param {{ requiredCaseIds?: unknown }} payload
+ * @param {ReadonlyMap<string, RoutingCase>} cases
+ * @returns {Set<string>}
+ */
 function requiredCasesFromPayload(ownerPath, payload, cases) {
   if (payload.requiredCaseIds === undefined) return new Set();
   if (!Array.isArray(payload.requiredCaseIds) || payload.requiredCaseIds.length === 0) {
@@ -217,6 +260,7 @@ const fixtureFindings = findings.length;
 const uncoveredFixtureCases = [...cases.keys()].filter((caseId) => !replay.observedCaseIds.has(caseId)).sort();
 const fieldPayload = readJson(fieldPath);
 const fieldSchema = readJson(path.join(repoRoot, 'source/schemas/evals/routing-field-observations.schema.json'));
+/** @type {FieldObservationResult} */
 const fieldResult = fieldPayload && fieldSchema ? validateFieldObservations(fieldPayload, fieldSchema, cases) : { type: 'INVALID_FIELD_OBSERVATIONS', failures: [] };
 for (const finding of fieldObservationFindings(fieldResult)) fail(`${relativeToRepo(fieldPath)}: ${finding}`);
 const observedFieldIds = new Set(fieldResult.type === 'VALID_FIELD_OBSERVATIONS' ? fieldResult.observations.map(item => item.caseId) : []);
@@ -246,7 +290,9 @@ if (findings.length > 0) {
 if (jsonOutput) {
   console.log(JSON.stringify({ ok: true, summary, uncoveredFixtureCases, unobservedFieldCases }, null, 2));
 } else {
+  const field = summary.fieldObservations;
+  if (field.type === 'INVALID_FIELD_OBSERVATIONS') throw new Error('invalid field observations have no finding');
   console.log(
-    `OK routing evals: ${summary.fixtureConsistency.passedFixtures}/${summary.routingCases} golden fixtures consistent; ${summary.fieldObservations.coveredCases}/${summary.routingCases} cases have field observations (${summary.fieldObservations.byOutcome.DRIFT} drift, ${summary.fieldObservations.incompleteProof} incomplete proof).`,
+    `OK routing evals: ${summary.fixtureConsistency.passedFixtures}/${summary.routingCases} golden fixtures consistent; ${field.coveredCases}/${summary.routingCases} cases have field observations (${field.byOutcome.DRIFT} drift, ${field.incompleteProof} incomplete proof).`,
   );
 }

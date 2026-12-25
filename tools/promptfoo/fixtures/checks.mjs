@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 
+/**
+ * @param {string | undefined} explicit
+ * @param {string[]} vendor
+ */
 function selectHeap(explicit, vendor) {
   if (explicit !== undefined) return explicit;
-  if (vendor.length !== 1) throw new Error('ambiguous heap');
-  return vendor[0];
+  const [only, ...others] = vendor;
+  if (only === undefined || others.length) throw new Error('ambiguous heap');
+  return only;
 }
 
+/** @satisfies {Record<string, () => void>} */
 const checks = {
   heap() {
     assert.equal(selectHeap('-Xmx2048m', ['-Xmx1024m']), '-Xmx2048m');
@@ -49,6 +55,6 @@ const checks = {
   },
 };
 
-const name = process.argv[2];
-if (!Object.hasOwn(checks, name)) throw new Error('unknown fixture command');
-checks[name]();
+const check = Object.entries(checks).find(([name]) => name === process.argv[2])?.[1];
+if (!check) throw new Error('unknown fixture command');
+check();

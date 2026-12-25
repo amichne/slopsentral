@@ -7,6 +7,9 @@ import test from "node:test";
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
+/** @import { Benchmark, Scenario } from "./fixtures/benchmark.mts" */
+
+/** @param {string} relativePath */
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(repoRoot, relativePath), "utf8"));
 }
@@ -53,7 +56,9 @@ test("scenario verifiers select benchmark commands with declared timeouts", (t) 
       filter: (item) => !item.split(path.sep).some((part) => ["__pycache__", "node_modules"].includes(part)) });
   }
   const relativePath = "source/evals/promptfoo/execution/intellij-plugin-development.json";
+  /** @type {Benchmark} */
   const source = readJson(relativePath);
+  /** @param {(benchmark: Benchmark) => void} mutate */
   const validate = (mutate) => {
     const benchmark = structuredClone(source);
     mutate(benchmark);
@@ -61,20 +66,20 @@ test("scenario verifiers select benchmark commands with declared timeouts", (t) 
     const result = spawnSync(process.execPath, [path.join(repoRoot, "tools/validate-source-graph.mjs"), "--repo", root], { encoding: "utf8" });
     return { status: result.status, output: result.stdout + result.stderr };
   };
-  for (const mutate of [
+  for (const mutate of /** @type {((benchmark: Benchmark) => void)[]} */ ([
     () => {},
     (benchmark) => { benchmark.scenarios[0].verifierCommands = [benchmark.verifiers.commands[0]]; },
-  ]) {
+  ])) {
     const accepted = validate(mutate);
     assert.equal(accepted.status, 0, accepted.output);
   }
-  for (const [mutate, message] of [
+  for (const [mutate, message] of /** @type {[(benchmark: Benchmark) => void, RegExp][]} */ ([
     [(benchmark) => { benchmark.scenarios[0].verifierCommands = ["./gradlew :backend-idea:check"]; }, /verifierCommands\[0\] must be git diff --check or a benchmark verifier command/u],
     [(benchmark) => { benchmark.scenarios[0].verifierCommands = []; }, /verifierCommands must be a non-empty array/u],
     [(benchmark) => { benchmark.scenarios[0].verifierCommands = ["git diff --check", "git diff --check"]; }, /verifierCommands\[1\] duplicates/u],
     [(benchmark) => { benchmark.verifiers.timeoutSeconds = { "./gradlew other": 60 }; }, /timeoutSeconds names .* outside verifiers\.commands/u],
     [(benchmark) => { benchmark.verifiers.timeoutSeconds = { "git diff --check": 601 }; }, /timeoutSeconds.*integer from 1 to 600/u],
-  ]) {
+  ])) {
     const rejected = validate(mutate);
     assert.equal(rejected.status, 1, rejected.output);
     assert.match(rejected.output, message);
@@ -89,24 +94,28 @@ test("scenario skills resolve against the target and its delivery companion", (t
       filter: (item) => !item.split(path.sep).some((part) => ["__pycache__", "node_modules"].includes(part)) });
   }
   const relativePath = "source/evals/promptfoo/execution/kotlin-engineering.json";
+  /** @type {Benchmark} */
   const source = readJson(relativePath);
+  /** @param {(scenario: Scenario) => void} mutate */
   const validate = (mutate) => {
     const benchmark = structuredClone(source);
-    mutate(benchmark.scenarios.find((scenario) => scenario.id === "kotlin-gradle-validation-natural-language"));
+    const scenario = benchmark.scenarios.find((item) => item.id === "kotlin-gradle-validation-natural-language");
+    assert.ok(scenario?.requires);
+    mutate(scenario);
     fs.writeFileSync(path.join(root, relativePath), JSON.stringify(benchmark));
     const result = spawnSync(process.execPath, [path.join(repoRoot, "tools/validate-source-graph.mjs"), "--repo", root], { encoding: "utf8" });
     return { status: result.status, output: result.stdout + result.stderr };
   };
   const accepted = validate(() => {});
   assert.equal(accepted.status, 0, accepted.output);
-  for (const [mutate, message] of [
+  for (const [mutate, message] of /** @type {[(scenario: Scenario) => void, RegExp][]} */ ([
     [(scenario) => { delete scenario.requires; }, /requires must be an array/u],
     [(scenario) => { scenario.requires = ["kotlin-engineering:kotlin-gradle-validation"]; }, /expected skill tdd must appear in requires or absent/u],
-    [(scenario) => { scenario.requires.push("repository-knowledge:controlled-technical-writing"); }, /cannot be provisioned/u],
-    [(scenario) => { scenario.requires.push("software-engineering:absent-skill"); }, /names no skill/u],
-    [(scenario) => { scenario.requires.push("tdd"); }, /PLUGIN:SKILL/u],
+    [(scenario) => { scenario.requires?.push("repository-knowledge:controlled-technical-writing"); }, /cannot be provisioned/u],
+    [(scenario) => { scenario.requires?.push("software-engineering:absent-skill"); }, /names no skill/u],
+    [(scenario) => { scenario.requires?.push("tdd"); }, /PLUGIN:SKILL/u],
     [(scenario) => { scenario.absent = ["software-engineering:git-change-flow"]; }, /absent\[0\] .* is provisioned/u],
-  ]) {
+  ])) {
     const rejected = validate(mutate);
     assert.equal(rejected.status, 1, rejected.output);
     assert.match(rejected.output, message);

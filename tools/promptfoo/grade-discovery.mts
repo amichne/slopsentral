@@ -1,4 +1,4 @@
-import Ajv from "ajv";
+import { Ajv } from "ajv";
 import type { GradingResult } from "promptfoo";
 import type { DiscoveryCase, Expectation, GovernedAction } from "../../source/evals/promptfoo/discovery.mts";
 import type { Trace, TraceEvent } from "./discovery-trace.mts";

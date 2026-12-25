@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import Ajv2020 from 'ajv/dist/2020.js';
+import { Ajv2020 } from 'ajv/dist/2020.js';
 import { project } from '../project-marketplaces.mjs';
 import { composedPromptNames, composedSkillNames } from './fixtures/composed-skills.mjs';
 
@@ -15,17 +15,19 @@ test('current projector emits every native Pi plugin deterministically', { skip:
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const first = project({ source: root, harness: 'pi', out: path.join(directory, 'first') });
   const second = project({ source: root, harness: 'pi', out: path.join(directory, 'second') });
-  const files = fs.readdirSync(first.out, { recursive: true }).filter(p => fs.statSync(path.join(first.out, p)).isFile()).sort();
-  assert.deepEqual(files, fs.readdirSync(second.out, { recursive: true }).filter(p => fs.statSync(path.join(second.out, p)).isFile()).sort());
+  const files = fs.readdirSync(first.out, { recursive: true, encoding: 'utf8' }).filter(p => fs.statSync(path.join(first.out, p)).isFile()).sort();
+  assert.deepEqual(files, fs.readdirSync(second.out, { recursive: true, encoding: 'utf8' }).filter(p => fs.statSync(path.join(second.out, p)).isFile()).sort());
   for (const file of files) assert.deepEqual(fs.readFileSync(path.join(first.out, file)), fs.readFileSync(path.join(second.out, file)));
   const pkg = path.join(first.out, '.pi/slopsentral');
-  const inventory = JSON.parse(fs.readFileSync(path.join(pkg, 'native-inventory.json')));
-  const validate = new Ajv2020({ strict: true }).compile(JSON.parse(fs.readFileSync(path.join(root, 'source/schemas/pi/native-package.schema.json'))));
+  const inventory = JSON.parse(fs.readFileSync(path.join(pkg, 'native-inventory.json'), 'utf8'));
+  const validate = new Ajv2020({ strict: true }).compile(JSON.parse(fs.readFileSync(path.join(root, 'source/schemas/pi/native-package.schema.json'), 'utf8')));
   assert.equal(validate(inventory), true, JSON.stringify(validate.errors));
   assert.equal(inventory.type, 'PI_PLUGIN_PACKAGE');
-  const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json')));
-  assert.deepEqual(manifest.pi.skills.map(skill => path.basename(skill)).sort(), composedSkillNames());
-  assert.deepEqual(manifest.pi.prompts.map(file => path.basename(file, '.md')).sort(), composedPromptNames());
+  const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'), 'utf8'));
+  /** @type {{ skills: string[], prompts: string[] }} */
+  const { skills, prompts } = manifest.pi;
+  assert.deepEqual(skills.map(skill => path.basename(skill)).sort(), composedSkillNames());
+  assert.deepEqual(prompts.map(file => path.basename(file, '.md')).sort(), composedPromptNames());
   assert.equal(manifest.pi.extensions.length, 1);
   assert.equal(manifest.peerDependencies, undefined);
   assert.equal(fs.readFileSync(path.join(pkg, 'AGENTS.md'), 'utf8'), '');

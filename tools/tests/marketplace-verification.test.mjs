@@ -7,6 +7,7 @@ import test from 'node:test';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 
+/** @param {import("node:test").TestContext} t */
 function sourceGate(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral-source-gate-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -17,7 +18,12 @@ function sourceGate(t) {
   const env = Object.fromEntries(Object.entries(process.env)
     .filter(([key]) => !key.startsWith('GIT_') && key !== 'BASH_ENV' && key !== 'ENV'));
   env.PATH = `${bin}:${process.env.PATH}`;
+  /**
+   * @param {string} command
+   * @param {string[]} args
+   */
   const run = (command, args) => spawnSync(command, args, { cwd: root, env, encoding: 'utf8', timeout: 30_000 });
+  /** @param {string[]} args */
   const git = (...args) => {
     const result = run('git', args);
     assert.equal(result.status, 0, result.stderr);
@@ -86,6 +92,10 @@ test('the source gate fails closed when the committed comparison base is missing
   assert.match(rejected.stderr, /origin\/main/);
 });
 
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {string | undefined} [failedHarness]
+ */
 function verify(t, failedHarness) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral verification ')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -115,6 +125,7 @@ if (args.includes('--out')) fs.mkdirSync(args[args.indexOf('--out') + 1], { recu
 if (args.includes(process.env.VERIFY_TEST_FAILED_HARNESS)) process.exit(37);
 `, { mode: 0o755 });
   }
+  /** @type {NodeJS.ProcessEnv} */
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, TMPDIR: temp, VERIFY_TEST_LOG: log };
   delete env.BASH_ENV;
   delete env.INSTRUCTION_MARKETPLACE_ROOT;

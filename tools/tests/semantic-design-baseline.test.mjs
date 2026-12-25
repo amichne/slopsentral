@@ -6,27 +6,40 @@ import { loadCatalog, pluginClosure } from "../catalog.mjs";
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
+/** @param {string} relativePath */
 function read(relativePath) {
   return fs.readFileSync(path.join(repoRoot, relativePath), "utf8");
 }
 
+/** @param {string} relativePath */
 function readJson(relativePath) {
   return JSON.parse(read(relativePath));
 }
 
+/**
+ * @param {string} name
+ * @returns {import("../source-types.mts").PluginManifest}
+ */
 function plugin(name) {
   return readJson(`source/plugins/${name}/plugin.json`);
 }
 
 const catalog = loadCatalog(repoRoot);
+/** @param {string} name */
 function instructions(name) {
   return [...pluginClosure(catalog, plugin(name)).refs.values()].filter(ref => ref.type === "INSTRUCTION");
 }
 
+/**
+ * @template {{ name: string }} Primitive
+ * @param {Primitive[] | undefined} primitives
+ * @param {string} name
+ */
 function primitiveByName(primitives, name) {
-  return primitives.find((primitive) => primitive.name === name);
+  return primitives?.find((primitive) => primitive.name === name);
 }
 
+/** @param {string} markdown */
 function withoutFencedCode(markdown) {
   return markdown.replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gmu, "");
 }
@@ -45,7 +58,7 @@ test("semantic concepts stay deferred while hooks reference concise canonical in
 
   for (const pluginName of pluginNames) {
     const manifest = plugin(pluginName);
-    const conceptInstructions = manifest.instructions.filter(({ path: primitivePath }) =>
+    const conceptInstructions = manifest.instructions?.filter(({ path: primitivePath }) =>
       primitivePath.startsWith("concepts/"),
     );
     assert.deepEqual(
@@ -121,7 +134,7 @@ test("skill resources are skill-local and concepts stay deferred", () => {
       `${relativePath} must address another installed skill by name, not by a repository-relative path`,
     );
     for (const match of markdown.matchAll(/\[[^\]]*\]\(([^)]+)\)/gu)) {
-      const target = match[1].split("#", 1)[0];
+      const [target = ""] = (match[1] ?? "").split("#", 1);
       if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(target)) continue;
       if (!/^(?:agents|assets|references|scripts)\//u.test(target)) continue;
       const resource = path.resolve(skillRoot, target);
@@ -151,6 +164,7 @@ for (const [owner, references] of Object.entries({
   ],
 })) {
   test(`${owner} routes to its own bundled design references`, () => {
+    /** @type {import("../source-types.mts").Marketplace} */
     const marketplace = readJson("source/adaptable.marketplace.json");
     assert.equal(primitiveByName(marketplace.skills, owner)?.path, `skills/${owner}`);
     assert.equal(primitiveByName(plugin("software-engineering").skills, owner)?.path, `skills/${owner}`);

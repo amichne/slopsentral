@@ -9,6 +9,7 @@ import type { ApiProvider, ProviderResponse, TestCase, UnifiedConfig } from "pro
 import {
   discoveryCases, workspaces, type DiscoveryCase, type GovernedAction, type Workspace, type WorkspaceName,
 } from "../../source/evals/promptfoo/discovery.mts";
+import { gradedBy } from "./graded-by.mts";
 import { run, type Effort } from "./cli-providers.mts";
 import { parseTrace, type Trace, type TraceEvent } from "./discovery-trace.mts";
 import { gradeDiscovery, type DiscoveryOutcome } from "./grade-discovery.mts";
@@ -115,7 +116,7 @@ export function claudeDiscoveryProvider(model: DiscoveryModel, executable: strin
   };
 }
 
-export function buildDiscoveryTests(): TestCase[] {
+export function buildDiscoveryTests() {
   const owned = ownedSkills();
   const graderHash = hash(read("tools/promptfoo/grade-discovery.mts") + read("tools/promptfoo/discovery-trace.mts"));
   const suiteHash = hash(JSON.stringify({ discoveryCases, workspaces }));
@@ -130,15 +131,15 @@ export function buildDiscoveryTests(): TestCase[] {
       suiteSha256: suiteHash,
       graderSha256: graderHash,
     },
-    assert: [{ type: "javascript", metric: "discovery", value: (output) => gradeDiscovery(item, output, owned) }],
+    assert: gradedBy("discovery", (output) => gradeDiscovery(item, output, owned)),
     options: { disableVarExpansion: true },
-  }));
+  } satisfies TestCase));
 }
 
 // promptfoo accepts ApiProvider objects at runtime, but UnifiedConfig's inferred type omits them.
-export type DiscoveryConfig = Omit<UnifiedConfig, "providers"> & { providers: ApiProvider[] };
+type DiscoveryConfig = Omit<UnifiedConfig, "providers"> & { providers: ApiProvider[] };
 
-export function createDiscoveryConfig(executables: { readonly claude: string }, models: readonly DiscoveryModel[], budgetUsd: number): DiscoveryConfig {
+export function createDiscoveryConfig(executables: { readonly claude: string }, models: readonly DiscoveryModel[], budgetUsd: number) {
   return {
     description: "Automatic discovery v1: task only, usual host settings, trace graded",
     sharing: false,
@@ -146,7 +147,7 @@ export function createDiscoveryConfig(executables: { readonly claude: string }, 
     providers: models.map((model) => claudeDiscoveryProvider(model, executables.claude, budgetUsd)),
     tests: buildDiscoveryTests(),
     evaluateOptions: { maxConcurrency: 2, cache: false },
-  };
+  } satisfies DiscoveryConfig;
 }
 
 export interface ControlTrace {

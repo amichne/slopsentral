@@ -5,24 +5,39 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import * as views from '../catalog.mjs';
+import { required } from './fixtures/required.mjs';
 const { renderCatalog } = views;
 
+/** @typedef {import('../source-types.mts').Catalog} Catalog */
+
+/** @returns {Catalog & { plugins: [Catalog['plugins'][number], ...Catalog['plugins']] }} */
 function fixture(text = '---\nname: example\ndescription: "Use when changing the existing example owner; preserve its boundary."\n---\n\n# Example\n\nPrivate procedure detail stays in the selected skill.\n') {
+  /** @type {import('../source-types.mts').Reference} */
   const skill = { type: 'SKILL', name: 'example', path: 'skills/example', source: { type: 'LOCAL_SOURCE', path: './' } };
-  const plugin = { name: 'software-engineering', description: 'Shared engineering procedures.',
-    metadata: { role: 'default', workstream: 'software-engineering', dailyDriver: 'Choose for software work.', notFor: 'Unrelated setup.' },
+  /** @type {Catalog['plugins'][number]} */
+  const plugin = { name: 'software-engineering', directoryName: 'software-engineering', version: '1.0.0',
+    description: 'Shared engineering procedures.',
+    metadata: { role: 'default', workstream: 'software-engineering', scope: 'Fixture.', dailyDriver: 'Choose for software work.', notFor: 'Unrelated setup.' },
     files: ['plugin.json'], skills: [skill], agents: [], hooks: [], instructions: [], resources: [] };
-  return { marketplace: { skills: [skill], plugins: [{ name: plugin.name }] }, plugins: [plugin], profiles: [],
+  return { marketplace: { name: 'fixture', description: 'Fixture marketplace.', owner: { name: 'Fixture' },
+    skills: [skill], plugins: [marketplaceEntry(plugin)] }, plugins: [plugin], profiles: [],
     definitions: new Map(), contents: new Map([['SKILL/example', text]]) };
+}
+
+/** @param {{ name: string, description: string, version: string }} plugin */
+function marketplaceEntry({ name, description, version }) {
+  return { name, description, plugin: { name, version, source: { type: 'LOCAL_SOURCE', path: `./plugins/${name}` } } };
 }
 
 test('task selection exposes the canonical trigger once without loading procedure detail', () => {
   const catalog = fixture();
-  catalog.plugins[0].skills.push(catalog.marketplace.skills[0]);
-  const specialty = { ...catalog.plugins[0], name: 'example-specialty',
-    metadata: { ...catalog.plugins[0].metadata, role: 'specialty', workstream: 'example-specialty' } };
+  const plugin = catalog.plugins[0];
+  required(plugin.skills, 'plugin skills').push(required(catalog.marketplace.skills?.[0], 'marketplace skill'));
+  /** @type {Catalog['plugins'][number]} */
+  const specialty = { ...plugin, name: 'example-specialty',
+    metadata: { ...plugin.metadata, role: 'specialty', workstream: 'example-specialty' } };
   catalog.plugins.push(specialty);
-  catalog.marketplace.plugins.push({ name: specialty.name });
+  catalog.marketplace.plugins.push(marketplaceEntry(specialty));
   const rendered = renderCatalog(catalog);
   assert.equal(rendered.match(/\]\(skills\/example\/SKILL\.md\)/g)?.length, 1);
   assert.match(rendered, /Use when changing the existing example owner; preserve its boundary\./);
@@ -93,6 +108,7 @@ test('installation sections without entries state that they are empty', () => {
   assert.doesNotMatch(installation, /^\.$/m);
 });
 
+/** @param {import("node:test").TestContext} t */
 function sourceFixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-views-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -102,7 +118,8 @@ function sourceFixture(t) {
   }
   fs.writeFileSync(path.join(directory, 'source/adaptable.marketplace.json'), JSON.stringify(catalog.marketplace));
   fs.writeFileSync(path.join(directory, 'source/plugins/software-engineering/plugin.json'), JSON.stringify(catalog.plugins[0]));
-  fs.writeFileSync(path.join(directory, 'source/skills/example/SKILL.md'), catalog.contents.get('SKILL/example'));
+  fs.writeFileSync(path.join(directory, 'source/skills/example/SKILL.md'), required(catalog.contents.get('SKILL/example'), 'skill text'));
+  /** @param {string} flag */
   const run = flag => spawnSync(process.execPath, [path.resolve(import.meta.dirname, '../catalog.mjs'), '--repo', directory, flag], { encoding: 'utf8' });
   return { directory, run };
 }

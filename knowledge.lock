@@ -19,10 +19,10 @@
       "lines tools/promptfoo/fixtures/amp-tool.mjs#L7-L30": {
         "algorithm": "repo-lines-v1",
         "start": 7,
-        "end": 30,
-        "contentHash": "f8984a8298f20e6bbddb34b4ee6535d364df905cd461d62d137639263dbaa0b9",
-        "selectedLineCount": 24,
-        "firstSelectedLineHash": "9c1a20620c1b55073d89ce6782bc6903ec33956b6eaed2408a4e18366c5656a9",
+        "end": 37,
+        "contentHash": "67d40ba2ff43d1ed42fab634887be1bfdf334e11ff1710f262f62aa30843d4eb",
+        "selectedLineCount": 31,
+        "firstSelectedLineHash": "eaf22cf0732592c247141cbe61efa11012612f5a3122b9af9bbaf52f5724d194",
         "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
         "precedingContextLineCount": 3,
         "precedingContextHash": "4f7029b18bd16b4c3c9a1771d61267600df6ec647939e5d4b81a4ec1cfa797b8",
@@ -159,25 +159,25 @@
     "decision-isolation": {
       "symbol tools/promptfoo/suite.mts::createConfig": {
         "algorithm": "sha256",
-        "sha256": "a1be2d7afda0184df24e4959ffdaaea9d25585fad612cc44a9458b779683d434"
+        "sha256": "25979566c0ef26847a2562319ef34a2cd8dd85993a3c1c9b82e2cea2107f833d"
       }
     },
     "decision-paired-supply": {
-      "symbol tools/promptfoo/suite.mts::SupplyGuidance": {
+      "symbol promptfooconfig.ts::decisionPlan": {
         "algorithm": "sha256",
-        "sha256": "ed7bf0e2bd587c400c8f43dae1adc55c14f2f5238bb63d376aaae49b244a6164"
+        "sha256": "5c92acc024e7e73b722f56b1f9b34c05619ca95022af3301f889d0284ea44c91"
       },
       "symbol tools/promptfoo/suite.mts::buildTests": {
         "algorithm": "sha256",
-        "sha256": "96cc15cd074ab4b6018956becb6b421aa26263ee779640577c264f4d7b56a83a"
+        "sha256": "8568dc19883bf6d046a07926a84c7ccfddf4e5b9c6a6ae2169b15cda387b5023"
       },
-      "symbol tools/promptfoo/suite.mts::decisionPlan": {
+      "symbol tools/promptfoo/suite.mts::decisionPlans": {
         "algorithm": "sha256",
-        "sha256": "0be4f444b4ebb4cc482379288758297ff1ba7b8468e7dbb5341de6ab82297909"
+        "sha256": "b45a268d7afe51692d80f6503a0aaf07256fc54ce84d63ad279317e9f9393e25"
       },
       "symbol tools/promptfoo/suite.mts::decisionTests": {
         "algorithm": "sha256",
-        "sha256": "aa055e38d75d565f6c04918d14e8bee2be7ec5fdec5754f3d4307198b70b26d7"
+        "sha256": "c7966fd32b94896b4dc0e3ab4122ac37bf4f2caa3d158a527d7b06b715be2e2d"
       },
       "symbol tools/promptfoo/suite.mts::singleSkill": {
         "algorithm": "sha256",
@@ -339,31 +339,13 @@
       }
     },
     "graph-identities": {
-      "lines tools/catalog.mjs#L105-L125": {
-        "algorithm": "repo-lines-v1",
-        "start": 105,
-        "end": 125,
-        "contentHash": "d16f2a0d6927bd27711d537938f149938ee6c2beaa69204d87bd1e4b4004bd43",
-        "selectedLineCount": 21,
-        "firstSelectedLineHash": "724a087bf066177656fae236f6c17ee51de1ab03f9b5a5cfb7cc32d409688e75",
-        "lastSelectedLineHash": "27e5788d5d9d73d24a81dbc0a5a74bfa82c9c3b3af99e52af796e90b468a8a3d",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "c444c21b6e4f041ade7f940c8847001a40d50f242da8e992b15ecac9fce6d947",
-        "followingContextLineCount": 3,
-        "followingContextHash": "a9861366039bcbdd0ffb6e92f527f357d93e15b32f8ee38fc7da6d77b2e96859"
+      "symbol tools/catalog.mjs::auditCatalog": {
+        "algorithm": "sha256",
+        "sha256": "47669c0178acf6fa0bb2c82374343a31d231a5034c54afbaa8ac661dfab4ba62"
       },
-      "lines tools/catalog.mjs#L47-L69": {
-        "algorithm": "repo-lines-v1",
-        "start": 47,
-        "end": 69,
-        "contentHash": "144c57c463c48fe9a86e867cd65d5764a2f0844cec63fc7a842906693443b391",
-        "selectedLineCount": 23,
-        "firstSelectedLineHash": "2ac7a6e6591dc03643b4e1a19f434038ce5e855f7e529b1f0ba8ef337af32866",
-        "lastSelectedLineHash": "212bf9f42e03c1b964f007733743e6533c612fd828994c81492f4590093d43f6",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "2e2a7e6c47526ce29efacc8171a4d753eb5fb9d71dce2483b42f0ad3b54b8ee5",
-        "followingContextLineCount": 3,
-        "followingContextHash": "2f3afa07072b9f9014d55ecc2260b7cbce35809f544098398bf2ee6ef751aabb"
+      "symbol tools/catalog.mjs::pluginClosure": {
+        "algorithm": "sha256",
+        "sha256": "b60854897ffc29bca55bc6c930d70c97120c5d581153ed89bc430ffe1e01e655"
       }
     },
     "guard-activation": {
@@ -404,7 +386,7 @@
       },
       "symbol tools/ci.py::source_checks": {
         "algorithm": "sha256",
-        "sha256": "ca51b6b2a9ca2d8b1ea2b6e71fbc36bd487c98a7dd1daaddd4f5940191aea6bf"
+        "sha256": "881d50f1a22e1b40c8fdbbaf85b51ddf44902789bb5b08d075dd0dc1299967db"
       }
     },
     "offline-controls-in-ci": {
@@ -629,19 +611,19 @@
     "profile-preimage": {
       "symbol tools/profile-lifecycle.mjs::commitMutation": {
         "algorithm": "sha256",
-        "sha256": "85f6a76384fa8c02d7769e3cf4887d63776123faa3e2a9fa3a34c7f049751af1"
+        "sha256": "53543af09b4abc1518affa88e8a23a16ff86fb4b074e8baf5f3084569f2440e7"
       }
     },
     "profile-rollback-conflict": {
       "symbol tools/profile-lifecycle.mjs::rollback": {
         "algorithm": "sha256",
-        "sha256": "7b1bffb75ee6173160f99b51de2dc47eec4a664f8401924750fa494367542167"
+        "sha256": "b93bf05c9f2666090459888bc7f9118422abe1b7a0df01c71fa884110b201b73"
       }
     },
     "profile-unmanaged": {
       "symbol tools/profile-lifecycle.mjs::apply": {
         "algorithm": "sha256",
-        "sha256": "4e5e28f97519c65bd9accdd8a7dde56776fcab9508977b68dd670235e0b26575"
+        "sha256": "63c8e70937b2f77ef616a12276dfd07be2a558277315951f9d6164d14466b62c"
       }
     },
     "projection-existing-destination": {

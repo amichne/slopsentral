@@ -5,16 +5,36 @@ import { validateResourceReference } from './resource-contract.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * @import { Catalog, HookDefinition, PluginManifest, PluginMetadata, PrimitiveField,
+ *   PrimitiveType, ProfileSelection, Reference } from './source-types.mts'
+ */
+
+/** @type {readonly PrimitiveField[]} */
 const fields = ['skills', 'agents', 'hooks', 'instructions', 'resources'];
+/** @type {Record<PrimitiveField, PrimitiveType>} */
+const fieldTypes = { skills: 'SKILL', agents: 'AGENT', hooks: 'HOOK', instructions: 'INSTRUCTION', resources: 'RESOURCE' };
+/** @type {readonly (readonly [PluginMetadata['role'], string])[]} */
+const roleHeadings = [['default', 'Start here'], ['specialty', 'Specialties'], ['advanced', 'Advanced repository policy']];
+/** @param {Pick<Reference, 'type' | 'name'>} ref */
 const key = ref => `${ref.type}/${ref.name}`;
+/** @type {(a: Reference, b: Reference) => boolean} */
 const sameLocation = (a, b) => a.path === b.path && a.source?.type === b.source?.type && a.source?.path === b.source?.path;
+/** @type {(values: Iterable<string>) => string[]} */
 const ordered = values => [...values].sort((a, b) => a.localeCompare(b, 'en'));
+/** @param {string} text */
 const words = text => text.trim().split(/\s+/u).filter(Boolean).length;
+/** @param {string} file */
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-/** Read source once; the remaining operations do not mutate files. */
+/**
+ * Read source once; the remaining operations do not mutate files.
+ * @param {string} repoRoot
+ * @returns {Catalog}
+ */
 export function loadCatalog(repoRoot) {
   const source = path.resolve(repoRoot, 'source');
+  /** @type {Catalog['marketplace']} */
   const marketplace = readJson(path.join(source, 'adaptable.marketplace.json'));
   const plugins = fs.readdirSync(path.join(source, 'plugins'), { withFileTypes: true })
     .filter(entry => entry.isDirectory()).map(entry => {
@@ -24,7 +44,9 @@ export function loadCatalog(repoRoot) {
     });
   const profiles = fs.readdirSync(path.join(source, 'profiles')).filter(name => name.endsWith('.json'))
     .map(name => readJson(path.join(source, 'profiles', name)));
+  /** @type {Map<string, HookDefinition>} */
   const definitions = new Map();
+  /** @type {Map<string, string>} */
   const contents = new Map();
   for (const field of fields) {
     for (const ref of marketplace[field] ?? []) {
@@ -42,12 +64,20 @@ export function loadCatalog(repoRoot) {
   return { marketplace, plugins, profiles, definitions, contents };
 }
 
-/** Compute one plugin's transitive install surface; repeated edges are idempotent. */
+/**
+ * Compute one plugin's transitive install surface; repeated edges are idempotent.
+ * @param {Pick<Catalog, 'marketplace' | 'definitions'>} catalog
+ * @param {Pick<PluginManifest, 'name' | PrimitiveField>} plugin
+ */
 export function pluginClosure(catalog, plugin) {
+  /** @type {Map<string, Reference>} */
   const refs = new Map();
+  /** @type {Set<string>} */
   const active = new Set();
+  /** @type {string[]} */
   const findings = [];
-  const canonical = new Map(fields.flatMap(field => (catalog.marketplace[field] ?? []).map(ref => [key(ref), ref])));
+  const canonical = new Map(fields.flatMap(field => catalog.marketplace[field] ?? []).map(ref => [key(ref), ref]));
+  /** @param {Reference} ref */
   function visit(ref) {
     const id = key(ref);
     if (ref.type === 'RESOURCE' && validateResourceReference(ref).type !== 'RESOURCE_REFERENCE_VALID') findings.push(`${plugin.name}: invalid resource reference ${id}`);
@@ -55,8 +85,9 @@ export function pluginClosure(catalog, plugin) {
     const expected = canonical.get(id);
     if (!expected) findings.push(`${plugin.name}: ${id} is not marketplace-visible`);
     if (expected && !sameLocation(ref, expected)) findings.push(`${plugin.name}: ${id} differs from its canonical marketplace reference`);
-    if (refs.has(id)) {
-      if (!sameLocation(ref, refs.get(id))) findings.push(`${plugin.name}: conflicting dependency locations for ${id}`);
+    const known = refs.get(id);
+    if (known) {
+      if (!sameLocation(ref, known)) findings.push(`${plugin.name}: conflicting dependency locations for ${id}`);
       // Identity is deduplicated, but each occurrence can declare new inline edges.
       active.add(id);
       for (const child of ref.dependsOn ?? []) visit(child);
@@ -74,9 +105,15 @@ export function pluginClosure(catalog, plugin) {
   return { refs, findings };
 }
 
-/** Source reuse is independent of selection. Hooks need one activation per profile. */
+/**
+ * Source reuse is independent of selection. Hooks need one activation per profile.
+ * @param {Pick<Catalog, 'marketplace' | 'plugins' | 'definitions'>} catalog
+ * @param {ProfileSelection} profile
+ */
 export function auditProfileComposition(catalog, profile) {
+  /** @type {string[]} */
   const findings = [];
+  /** @type {Map<string, string[]>} */
   const hooks = new Map();
   if (new Set(profile.plugins).size !== profile.plugins.length) findings.push(`${profile.name}: duplicate plugin selection`);
   for (const name of new Set(profile.plugins)) {
@@ -101,10 +138,16 @@ export function auditProfileComposition(catalog, profile) {
   return ordered(new Set(findings));
 }
 
-/** Structural checks only. These findings do not claim successful model routing. */
+/**
+ * Structural checks only. These findings do not claim successful model routing.
+ * @param {Catalog} catalog
+ */
 export function auditCatalog(catalog) {
+  /** @type {string[]} */
   const findings = [];
+  /** @type {Map<string, Reference>} */
   const canonical = new Map();
+  /** @type {Map<string, string>} */
   const paths = new Map();
   for (const field of fields) for (const ref of catalog.marketplace[field] ?? []) {
     const id = key(ref);
@@ -154,14 +197,20 @@ export function auditCatalog(catalog) {
   return ordered(new Set(findings));
 }
 
-/** A provider-neutral inventory and word count, not a tokenizer or live usage metric. */
+/**
+ * A provider-neutral inventory and word count, not a tokenizer or live usage metric.
+ * @param {Catalog} catalog
+ * @param {string} [profileName]
+ */
 export function catalogReport(catalog, profileName) {
   const findings = auditCatalog(catalog);
   if (findings.length) throw new Error(findings.join('\n'));
   const profile = profileName ? catalog.profiles.find(p => p.name === profileName) : undefined;
   if (profileName && !profile) throw new Error(`unknown profile: ${profileName}`);
   const selected = catalog.plugins.filter(p => !profile || profile.plugins.includes(p.name));
+  /** @type {Map<string, Reference>} */
   const all = new Map();
+  /** @type {Map<string, string[]>} */
   const compositions = new Map();
   const plugins = selected.sort((a, b) => a.name.localeCompare(b.name, 'en')).map(plugin => {
     const closure = pluginClosure(catalog, plugin);
@@ -184,11 +233,10 @@ export function catalogReport(catalog, profileName) {
     selection: profileName ? { type: 'WORKFLOW_PROFILE', name: profileName } : { type: 'ALL_PLUGINS' },
     measurement: 'Source word counts and install closure; not model tokens, routing accuracy, or runtime load.',
     plugins,
-    assets: ordered(all.keys()).map(id => {
-      const ref = all.get(id);
-      return { type: 'CATALOG_ASSET', primitiveType: ref.type, name: ref.name, path: ref.path,
-        plugins: ordered(compositions.get(id)) };
-    }),
+    assets: [...all].sort(([a], [b]) => a.localeCompare(b, 'en')).map(([id, ref]) => ({
+      type: 'CATALOG_ASSET', primitiveType: ref.type, name: ref.name, path: ref.path,
+      plugins: ordered(compositions.get(id) ?? []),
+    })),
     totals: { type: 'CATALOG_TOTALS', plugins: plugins.length, primitives: all.size,
       instructionWords: [...all.keys()].filter(id => id.startsWith('INSTRUCTION/'))
         .reduce((sum, id) => sum + words(catalog.contents.get(id) ?? ''), 0) },
@@ -196,35 +244,41 @@ export function catalogReport(catalog, profileName) {
   };
 }
 
-/** Catalog descriptions use the source's single-line YAML scalar fields. */
+/**
+ * Catalog descriptions use the source's single-line YAML scalar fields.
+ * @param {Catalog} catalog
+ * @param {Reference} ref
+ */
 function skillTrigger(catalog, ref) {
   const source = `${ref.path}/SKILL.md`;
   const text = catalog.contents.get(key(ref));
-  const frontmatter = typeof text === 'string' && text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u);
-  if (!frontmatter) throw new Error(`${source}: missing or unclosed skill frontmatter`);
-  const lines = frontmatter[1].split(/\r?\n/u);
+  const frontmatter = text?.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u)?.[1];
+  if (frontmatter === undefined) throw new Error(`${source}: missing or unclosed skill frontmatter`);
+  const lines = frontmatter.split(/\r?\n/u);
+  /** @type {Map<string, string>} */
   const values = new Map();
-  for (let index = 0; index < lines.length; index += 1) {
-    const field = lines[index].match(/^(name|description):[ \t]*(.*)$/u);
-    if (!field) continue;
-    const [, name, raw] = field;
+  for (const [index, line] of lines.entries()) {
+    const [, name, raw] = line.match(/^(name|description):[ \t]*(.*)$/u) ?? [];
+    if (name === undefined || raw === undefined) continue;
     if (values.has(name)) throw new Error(`${source}: duplicate ${name}`);
-    for (let next = index + 1; next < lines.length && !/^[A-Za-z0-9_-]+:/u.test(lines[next]); next += 1) {
-      if (lines[next].trim() && !/^\s*#/u.test(lines[next])) {
+    for (const next of lines.slice(index + 1)) {
+      if (/^[A-Za-z0-9_-]+:/u.test(next)) break;
+      if (next.trim() && !/^\s*#/u.test(next)) {
         throw new Error(`${source}: ${name} must be a single-line scalar`);
       }
     }
     const scalar = raw.trim();
+    /** @type {unknown} */
     let value;
     if (scalar.startsWith('"')) {
-      const quoted = scalar.match(/^("(?:[^"\\]|\\.)*")(?:[ \t]+#.*)?$/u);
-      if (!quoted) throw new Error(`${source}: invalid quoted ${name}`);
-      try { value = JSON.parse(quoted[1]); }
+      const quoted = scalar.match(/^("(?:[^"\\]|\\.)*")(?:[ \t]+#.*)?$/u)?.[1];
+      if (quoted === undefined) throw new Error(`${source}: invalid quoted ${name}`);
+      try { value = JSON.parse(quoted); }
       catch { throw new Error(`${source}: unsupported quoted ${name}`); }
     } else if (scalar.startsWith("'")) {
-      const quoted = scalar.match(/^('(?:[^']|'')*')(?:[ \t]+#.*)?$/u);
-      if (!quoted) throw new Error(`${source}: invalid quoted ${name}`);
-      value = quoted[1].slice(1, -1).replaceAll("''", "'");
+      const quoted = scalar.match(/^('(?:[^']|'')*')(?:[ \t]+#.*)?$/u)?.[1];
+      if (quoted === undefined) throw new Error(`${source}: invalid quoted ${name}`);
+      value = quoted.slice(1, -1).replaceAll("''", "'");
     } else {
       if (/^[>|\[{]/u.test(scalar)) throw new Error(`${source}: ${name} must be a single-line scalar`);
       value = scalar.replace(/(?:^|[ \t]+)#.*$/u, '').trim();
@@ -235,18 +289,36 @@ function skillTrigger(catalog, ref) {
     values.set(name, value);
   }
   if (values.get('name') !== ref.name) throw new Error(`${source}: frontmatter name must match ${ref.name}`);
-  if (!values.has('description')) throw new Error(`${source}: missing description`);
-  return values.get('description');
+  const description = values.get('description');
+  if (description === undefined) throw new Error(`${source}: missing description`);
+  return description;
 }
 
+/** @param {string} value */
 function tableCell(value) {
   return value.replaceAll('\\', '\\\\').replaceAll('|', '\\|');
 }
 
-/** Task selection reads canonical triggers; install closure is a separate view. */
+/**
+ * Members of one role, each with the manifest that its report entry came from.
+ * @param {Catalog} catalog
+ * @param {ReturnType<typeof catalogReport>} report
+ * @param {PluginMetadata['role']} role
+ */
+function membersOf(catalog, report, role) {
+  return report.plugins.flatMap(plugin => {
+    const manifest = catalog.plugins.find(source => source.name === plugin.name);
+    return manifest?.metadata.role === role ? [{ plugin, manifest }] : [];
+  });
+}
+
+/**
+ * Task selection reads canonical triggers; install closure is a separate view.
+ * @param {Catalog} catalog
+ */
 export function renderCatalog(catalog) {
   const report = catalogReport(catalog);
-  const routes = [...catalog.marketplace.skills].sort((a, b) => a.name.localeCompare(b.name, 'en'))
+  const routes = [...catalog.marketplace.skills ?? []].sort((a, b) => a.name.localeCompare(b.name, 'en'))
     .map(ref => ({ ref, trigger: skillTrigger(catalog, ref) }));
   const lines = ['# Catalog', '',
     'Generated from canonical skill descriptions and identities by `node tools/catalog.mjs --write`.', '',
@@ -260,9 +332,9 @@ export function renderCatalog(catalog) {
   lines.push('', '## Plugin installation', '',
     'When choosing or changing installed capabilities, use the [installation catalog](INSTALLATION.md). It owns plugin composition, profiles, and shared-asset inventory.',
     'These links preserve the earlier entry points for installation details.', '');
-  for (const [role, heading] of [['default', 'Start here'], ['specialty', 'Specialties'], ['advanced', 'Advanced repository policy']]) {
+  for (const [role, heading] of roleHeadings) {
     lines.push(`## ${heading}`, '', `[Installation choices](INSTALLATION.md#${heading.toLowerCase().replaceAll(' ', '-')}).`, '');
-    for (const plugin of report.plugins.filter(p => catalog.plugins.find(source => source.name === p.name).metadata.role === role)) {
+    for (const { plugin } of membersOf(catalog, report, role)) {
       lines.push(`### ${plugin.name}`, '', `[Composition and scope](INSTALLATION.md#${plugin.name}).`, '');
     }
   }
@@ -275,6 +347,7 @@ export function renderCatalog(catalog) {
   return lines.join('\n');
 }
 
+/** @param {Catalog} catalog */
 export function renderInstallationCatalog(catalog) {
   const report = catalogReport(catalog);
   const lines = ['# Plugin installation catalog', '',
@@ -285,19 +358,18 @@ export function renderInstallationCatalog(catalog) {
     'Installing a plugin makes its capabilities available; it does not require every skill to run or authorize publication.', '',
     'For documentation alone, choose Repository Knowledge. Knowledge generation remains optional.',
     'Profiles provide repeatable setup selections. See [migration](MIGRATION.md) before replacing older installations.', ''];
-  for (const [role, heading] of [['default', 'Start here'], ['specialty', 'Specialties'], ['advanced', 'Advanced repository policy']]) {
+  for (const [role, heading] of roleHeadings) {
     lines.push(`## ${heading}`, '');
-    const members = report.plugins.filter(p => catalog.plugins.find(source => source.name === p.name).metadata.role === role);
+    const members = membersOf(catalog, report, role);
     if (!members.length) lines.push(`No plugin has the \`${role}\` role.`, '');
-    for (const plugin of members) {
-      const manifest = catalog.plugins.find(source => source.name === plugin.name);
+    for (const { plugin, manifest } of members) {
       lines.push(`### ${plugin.name}`, '', plugin.description, '', manifest.metadata.dailyDriver, '', `Outside this plugin: ${plugin.notFor}`, '');
       for (const field of fields) {
-        const refs = plugin.primitives.filter(id => id.startsWith({skills:'SKILL/', agents:'AGENT/',hooks:'HOOK/',instructions:'INSTRUCTION/', resources:'RESOURCE/'}[field]));
-        if (refs.length) lines.push(`**${field[0].toUpperCase() + field.slice(1)}:** ${refs.map(id => {
-          const [type, name] = id.split('/');
-          const ref = catalog.marketplace[field].find(r => r.type === type && r.name === name);
-          return `[\`${name}\`](${ref.path}${type === 'SKILL' ? '/SKILL.md' : ''})`;
+        const refs = plugin.primitives.filter(id => id.startsWith(fieldTypes[field] + '/'));
+        if (refs.length) lines.push(`**${field.slice(0, 1).toUpperCase() + field.slice(1)}:** ${refs.map(id => {
+          const ref = catalog.marketplace[field]?.find(candidate => key(candidate) === id);
+          if (!ref) throw new Error(`${id} is not marketplace-visible`);
+          return `[\`${ref.name}\`](${ref.path}${ref.type === 'SKILL' ? '/SKILL.md' : ''})`;
         }).join(', ')}.`, '');
       }
     }
@@ -331,6 +403,7 @@ export function renderInstallationCatalog(catalog) {
  * Claude reads `.claude-plugin/marketplace.json` from the default branch when a person adds
  * `amichne/slopsentral` without a ref. Publish Harnesses puts the bundles on `harness/claude`,
  * so each entry fetches its bundle from that branch. The bundle manifest owns the version.
+ * @param {Pick<Catalog, 'marketplace'>} catalog
  */
 export function renderClaudeMarketplace(catalog) {
   const { name, owner, description, plugins } = catalog.marketplace;
@@ -349,6 +422,7 @@ export function renderClaudeMarketplace(catalog) {
 
 function main() {
   const args = process.argv.slice(2);
+  /** @param {string} flag */
   const value = flag => {
     const index = args.indexOf(flag);
     if (index < 0) return undefined;
@@ -364,6 +438,7 @@ function main() {
   const findings = auditCatalog(catalog);
   if (findings.length) throw new Error(findings.join('\n'));
   if (args.includes('--write') || args.includes('--check')) {
+    /** @type {[string, string][]} */
     const outputs = [
       ['source/CATALOG.md', renderCatalog(catalog)],
       ['source/INSTALLATION.md', renderInstallationCatalog(catalog)],
@@ -384,5 +459,5 @@ function main() {
   else process.stdout.write(renderCatalog(catalog));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { main(); } catch (error) { console.error(error.message); process.exitCode = 1; }
+  try { main(); } catch (error) { console.error(error instanceof Error ? error.message : error); process.exitCode = 1; }
 }

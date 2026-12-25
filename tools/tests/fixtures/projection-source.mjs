@@ -1,4 +1,5 @@
 // Shared fixtures for the projection tests: the checkout, a disposable source tree, and a fake evaluator.
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,21 +9,28 @@ import { currentSourceLocalPaths } from '../../routing-source-evidence.mjs';
 export const root = path.resolve(import.meta.dirname, '../../..');
 export const pkl = process.env.PKL_BIN;
 export const native = { skip: !pkl };
+/** @param {import("node:test").TestContext} t */
 export function temporary(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral projection ')));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
+/** @param {string} directory */
 export function tree(directory) {
-  return new Map(fs.readdirSync(directory, { recursive: true }).filter(f => fs.statSync(path.join(directory, f)).isFile())
+  return new Map(fs.readdirSync(directory, { recursive: true, encoding: 'utf8' }).filter(f => fs.statSync(path.join(directory, f)).isFile())
     .sort().map(f => [f, { bytes: fs.readFileSync(path.join(directory, f)), mode: fs.statSync(path.join(directory, f)).mode & 0o777 }]));
 }
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {string} behavior
+ */
 export function fake(t, behavior) {
   const dir = temporary(t);
   const executable = path.join(dir, 'fake-pkl');
   fs.writeFileSync(executable, `#!${process.execPath}\nif(process.argv.includes('--version')) { console.log('Pkl 0.32.0 (test boundary)'); process.exit(0); }\n${behavior}\n`, { mode: 0o755 });
   return { dir, executable };
 }
+/** @param {import("node:test").TestContext} t */
 export function sourceFixture(t) {
   const dir = temporary(t);
   const repo = path.join(dir, 'repo');
@@ -39,10 +47,11 @@ export function sourceFixture(t) {
   execFileSync('git', ['-c', 'user.name=Projection', '-c', 'user.email=projection@example.invalid', 'commit', '--allow-empty', '-qm', 'projection source'], { cwd: repo });
   return { dir, repo };
 }
+/** @param {string} repo */
 export function externalEvidencePaths(repo) {
   const directory = path.join(repo, 'source/evals');
   const references = new Set();
-  for (const relative of fs.readdirSync(directory, { recursive: true }).filter(name => name.endsWith('.json'))) {
+  for (const relative of fs.readdirSync(directory, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.json'))) {
     const payload = JSON.parse(fs.readFileSync(path.join(directory, relative), 'utf8'));
     if (payload.type !== 'ROUTING_CASE_SET') continue;
     for (const entry of payload.cases)
@@ -50,4 +59,15 @@ export function externalEvidencePaths(repo) {
         if (!ref.startsWith('source/')) references.add(ref);
   }
   return [...references].sort();
+}
+/**
+ * The check that `project` threw its typed rejection with one of these codes.
+ * @param {string[]} codes
+ */
+export function rejectedWith(...codes) {
+  /** @param {Error & { outcome?: { code: string } }} error */
+  return error => {
+    assert.ok(error.outcome && codes.includes(error.outcome.code), `${codes.join(' or ')} expected: ${error} ${JSON.stringify(error.outcome)}`);
+    return true;
+  };
 }

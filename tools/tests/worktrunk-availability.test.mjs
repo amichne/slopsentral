@@ -5,10 +5,15 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {boolean} ci
+ */
 function runWithoutWorktrunk(t, ci) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral-no-wt-'));
   t.after(() => fs.rmSync(bin, { recursive: true, force: true }));
   fs.writeFileSync(path.join(bin, 'which'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  /** @type {NodeJS.ProcessEnv} */
   const env = { ...process.env, PATH: bin };
   delete env.NODE_TEST_CONTEXT;
   if (ci) env.CI = 'true';

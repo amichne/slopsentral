@@ -43,11 +43,11 @@ test('legacy uv reproduces the missing-script-lock risk without the minimum-vers
   assert.equal(fs.existsSync(`${script}.lock`), false);
 });
 
-for (const [name, args, expected] of [
+for (const [name, args, expected] of /** @type {[string, string[], RegExp][]} */ ([
   ['pkl_agent', [], /Develop and validate typed Pkl configuration/],
   ['pkl_sources', ['catalog'], /apple\/pkl/],
   ['pkl_tooling', ['capabilities'], /json/],
-]) {
+])) {
   test(`${name} direct shebang rejects unsupported uv, missing locks, and stale locks`, t => {
     const fixture = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pkl-entrypoint-isolation-')));
     t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));

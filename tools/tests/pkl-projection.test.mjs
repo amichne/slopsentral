@@ -4,10 +4,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { required } from './fixtures/required.mjs';
 import { pathToFileURL } from 'node:url';
 import { project } from '../project-marketplaces.mjs';
 import { loadCatalog, pluginClosure } from '../catalog.mjs';
-import { externalEvidencePaths, fake, native, pkl, root, sourceFixture, temporary, tree } from './fixtures/projection-source.mjs';
+import { externalEvidencePaths, fake, native, pkl, rejectedWith, root, sourceFixture, temporary, tree } from './fixtures/projection-source.mjs';
 
 const compatibilityBaselines = [
   // PROVENANCE.md names the original source. The first fixture commit preserves those exact provider bytes.
@@ -17,15 +18,26 @@ const compatibilityBaselines = [
   { name: 'uv provider regression', sourceRevision: '774716ce2cdee28133d463ae865f4c67bef68fb4',
     fixtureRevision: '774716ce2cdee28133d463ae865f4c67bef68fb4' },
 ];
+/** @typedef {ReturnType<typeof tree>} Files */
+/**
+ * @param {Files} files
+ * @param {string} name
+ */
+const text = (files, name) => required(files.get(name), name).bytes.toString('utf8');
+/**
+ * @param {Files} files
+ * @param {string} prefix
+ */
 function checksum(files, prefix) {
   const hash = crypto.createHash('sha256');
-  if (files.has(prefix)) hash.update(files.get(prefix).bytes);
+  const single = files.get(prefix);
+  if (single) hash.update(single.bytes);
   else for (const [key, file] of [...files].filter(([key]) => key.startsWith(prefix + '/')).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
     hash.update(key.slice(prefix.length + 1)).update('\0').update(file.bytes).update('\0');
   return 'sha256:' + hash.digest('hex');
 }
 
-for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot', '.github/plugin'], ['amp', '.amp/plugins']]) {
+for (const [harness, prefix] of /** @type {const} */ ([['codex', '.agents/plugins'], ['github-copilot', '.github/plugin'], ['amp', '.amp/plugins']])) {
   test(`${harness}: complete deterministic current projection, source bytes, modes, and digests`, native, t => {
     const dir = temporary(t);
     const first = project({ source: root, harness, out: path.join(dir, 'first'), pkl });
@@ -34,7 +46,8 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
     assert.deepEqual(tree(first.out), tree(second.out), 'repeated projections must be byte and mode identical');
     const files = tree(first.out);
     const catalog = loadCatalog(root);
-    const market = JSON.parse(files.get(prefix + '/marketplace.json').bytes);
+    /** @type {{ plugins: { name: string }[] }} */
+    const market = JSON.parse(text(files, prefix + '/marketplace.json'));
     assert.deepEqual(market.plugins.map(p => p.name), catalog.marketplace.plugins.map(p => p.name));
     for (const plugin of catalog.plugins) for (const ref of pluginClosure(catalog, plugin).refs.values()) {
       if (ref.type !== 'SKILL') continue;
@@ -45,18 +58,19 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
       }
     }
     if (harness === 'codex') {
-      const plugin = name => JSON.parse(files.get(prefix + '/' + name + '/.codex-plugin/plugin.json').bytes);
+      /** @param {string} name */
+      const plugin = name => JSON.parse(text(files, prefix + '/' + name + '/.codex-plugin/plugin.json'));
       for (const role of ['impact-scout', 'proof-reviewer', 'slice-owner']) {
         const base = prefix + '/software-engineering/agents/' + role + '.agent';
         const source = fs.readFileSync(path.join(root, 'source/agents', role + '.agent.md'), 'utf8');
         // pi-subagents scans .agents recursively. A second profile here would
         // shadow the installed Pi child with an unrestricted project agent.
-        const reference = files.get(base + '.md').bytes.toString();
+        const reference = text(files, base + '.md');
         assert.doesNotMatch(reference, /^---\n/);
-        assert.equal(reference.trim(), source.split('\n---\n')[1].trim());
-        const toml = files.get(base + '.toml').bytes;
+        assert.equal(reference.trim(), source.split('\n---\n')[1]?.trim());
+        const toml = text(files, base + '.toml');
         const profile = JSON.parse(execFileSync('python3',
-          ['-c', 'import json, sys, tomllib; print(json.dumps(tomllib.load(sys.stdin.buffer)))'], { input: toml }));
+          ['-c', 'import json, sys, tomllib; print(json.dumps(tomllib.load(sys.stdin.buffer)))'], { input: toml, encoding: 'utf8' }));
         assert.equal(profile.name, role);
         assert.equal(profile.developer_instructions, reference);
         assert.deepEqual(profile.features, { apps: false });
@@ -65,20 +79,20 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
       assert.deepEqual(plugin('software-engineering').hooks, ['./hooks/agent-conduct-context.hooks.json']);
       assert.equal(plugin('repository-knowledge').hooks, undefined);
       assert.ok(files.has(prefix + '/software-engineering/instructions/agent-conduct.md'));
-      for (const [owner, name] of [
+      for (const [owner, name] of /** @type {const} */ ([
         ['software-engineering', 'generated-edit-guard'],
-      ]) {
+      ])) {
         assert.ok(files.has(prefix + '/' + owner + '/hooks/' + name + '.hooks.json'), name);
         assert.ok(files.has(prefix + '/' + owner + '/hooks/' + name + '.py'), name);
         assert.equal(files.has(prefix + '/' + owner + '/hooks/hooks.json'), false, owner);
       }
     }
     if (harness === 'github-copilot') {
-      const profile = files.get(prefix + '/software-engineering/agents/impact-scout.agent.md').bytes.toString();
+      const profile = text(files, prefix + '/software-engineering/agents/impact-scout.agent.md');
       assert.doesNotMatch(profile, /^delegation:/m);
     }
     if (harness === 'codex' || harness === 'amp') {
-      const lock = JSON.parse(files.get(prefix + '/marketplace-lock.json').bytes);
+      const lock = JSON.parse(text(files, prefix + '/marketplace-lock.json'));
       for (const plugin of lock.plugins) for (const ref of plugin.references)
         assert.equal(ref.sha256, checksum(files, prefix + '/' + plugin.name + '/' + ref.targetPath));
     }
@@ -117,7 +131,7 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
     const sourceCheck = spawnSync(process.execPath, [path.join(runtime, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
     assert.equal(sourceCheck.status, 0, sourceCheck.stdout + sourceCheck.stderr);
     const output = execFileSync(process.execPath, [path.join(runtime, 'tools/project-marketplaces.mjs'),
-      '--source', repo, '--harness', harness, '--out', path.join(dir, 'historical-projection'), '--pkl-bin', pkl],
+      '--source', repo, '--harness', harness, '--out', path.join(dir, 'historical-projection'), '--pkl-bin', required(pkl, 'PKL_BIN')],
       { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
     const result = JSON.parse(output);
     assert.equal(result.type, 'PROJECTED');
@@ -137,7 +151,7 @@ for (const [harness, prefix] of [['codex', '.agents/plugins'], ['github-copilot'
     assert.ok(expected.size > 0, 'historical compatibility must compare actual fixtures');
     for (const [key, value] of expected) {
       assert.ok(files.has(key), `historical projection must include ${key}`);
-      assert.deepEqual(files.get(key).bytes, value.bytes, `pinned provider compatibility: ${key}`);
+      assert.deepEqual(files.get(key)?.bytes, value.bytes, `pinned provider compatibility: ${key}`);
     }
   });
 }
@@ -147,14 +161,14 @@ test('unsupported harness and existing or repository output fail before writing'
   const existing = path.join(dir, 'existing');
   fs.mkdirSync(existing);
   fs.writeFileSync(path.join(existing, 'sentinel'), 'preserved');
-  for (const [harness, out, code] of [
+  for (const [harness, out, code] of /** @type {[string, string, string][]} */ ([
     ['unknown', path.join(dir, 'unused'), 'INVALID_INVOCATION'],
     ['codex', existing, 'OUTPUT_EXISTS'],
     ['codex', path.join(root, 'source', 'projection'), 'UNSAFE_PATH'],
-  ]) assert.throws(() => project({ source: root, harness, out }), e => e.outcome?.code === code);
+  ])) assert.throws(() => project({ source: root, harness, out }), rejectedWith(code));
   const dangling = path.join(dir, 'dangling');
   fs.symlinkSync(path.join(dir, 'absent'), dangling);
-  assert.throws(() => project({ source: root, harness: 'codex', out: dangling }), e => e.outcome?.code === 'OUTPUT_EXISTS');
+  assert.throws(() => project({ source: root, harness: 'codex', out: dangling }), rejectedWith('OUTPUT_EXISTS'));
   assert.equal(fs.readFileSync(path.join(existing, 'sentinel'), 'utf8'), 'preserved');
 });
 
@@ -165,8 +179,8 @@ test('malformed evaluation and incomplete plans cannot create output; diagnostic
   ]) {
     const { dir, executable } = fake(t, behavior);
     const out = path.join(dir, 'output');
-    assert.throws(() => project({ source: root, harness: 'codex', out, pkl: executable }), e =>
-      ['PKL_REJECTED', 'INVALID_PLAN'].includes(e.outcome?.code) && !JSON.stringify(e.outcome).includes('PRIVATE SOURCE'));
+    assert.throws(() => project({ source: root, harness: 'codex', out, pkl: executable }), /** @param {Error & { outcome?: { code: string } }} error */ error =>
+      rejectedWith('PKL_REJECTED', 'INVALID_PLAN')(error) && !JSON.stringify(error.outcome).includes('PRIVATE SOURCE'));
     assert.equal(fs.existsSync(out), false);
     assert.deepEqual(fs.readdirSync(dir), ['fake-pkl']);
   }
@@ -180,7 +194,7 @@ test('a noisy evaluator is stopped at the diagnostic size limit before publicati
   `);
   const out = path.join(dir, 'output');
   assert.throws(() => project({ source: root, harness: 'codex', out, pkl: executable }),
-    e => e.outcome?.code === 'PKL_REJECTED');
+    rejectedWith('PKL_REJECTED'));
   assert.equal(fs.existsSync(out), false);
   assert.equal(fs.existsSync(executable + '.exceeded'), false);
 });
@@ -207,27 +221,30 @@ test('CLI emits a finite rejected outcome for invalid invocation', () => {
 test('atomic publication preserves existing empty directories and admits one competing writer', async t => {
   const dir = temporary(t);
   const helper = path.join(root, 'tools/projection/publish_directory.py');
-  const stages = ['one', 'two', 'three'].map(name => {
-    const stage = path.join(dir, name);
-    fs.mkdirSync(stage);
-    fs.writeFileSync(path.join(stage, 'winner'), name);
-    return stage;
-  });
+  /** @param {string} name */
+  const stage = name => {
+    const directory = path.join(dir, name);
+    fs.mkdirSync(directory);
+    fs.writeFileSync(path.join(directory, 'winner'), name);
+    return directory;
+  };
   const existing = path.join(dir, 'existing');
   fs.mkdirSync(existing);
-  assert.deepEqual(JSON.parse(execFileSync('python3', [helper, stages[2], existing], { encoding: 'utf8' })),
+  assert.deepEqual(JSON.parse(execFileSync('python3', [helper, stage('three'), existing], { encoding: 'utf8' })),
     { type: 'PUBLISH_REJECTED', reason: 'OUTPUT_EXISTS' });
   assert.deepEqual(fs.readdirSync(existing), []);
   const target = path.join(dir, 'target');
-  const outcomes = await Promise.all(stages.slice(0, 2).map(stage => new Promise((resolve, reject) => {
-    const child = spawn('python3', [helper, stage, target]);
+  /** @type {(directory: string) => Promise<{ type: string, reason?: string }>} */
+  const publish = directory => new Promise((resolve, reject) => {
+    const child = spawn('python3', [helper, directory, target]);
     let output = '';
     child.stdout.on('data', bytes => { output += bytes; });
     child.on('error', reject);
     child.on('close', code => code === 0 ? resolve(JSON.parse(output)) : reject(new Error('publication boundary failed')));
-  })));
+  });
+  const outcomes = await Promise.all([stage('one'), stage('two')].map(publish));
   assert.deepEqual(outcomes.map(o => o.type).sort(), ['PUBLISHED', 'PUBLISH_REJECTED']);
-  assert.equal(outcomes.find(o => o.type === 'PUBLISH_REJECTED').reason, 'OUTPUT_EXISTS');
+  assert.equal(outcomes.find(o => o.type === 'PUBLISH_REJECTED')?.reason, 'OUTPUT_EXISTS');
   const winner = fs.readFileSync(path.join(target, 'winner'), 'utf8');
   assert.ok(['one', 'two'].includes(winner));
   assert.equal(fs.existsSync(path.join(dir, winner)), false);
@@ -265,7 +282,7 @@ test('Pkl rejects impossible asset variants and unknown nested input fields', na
         description: 'Fixture', interface: {}, tags: [], references: [ref] }] };
     const file = path.join(dir, 'input.json');
     fs.writeFileSync(file, JSON.stringify(input));
-    const result = spawnSync(pkl, ['eval', '--no-project', '--no-cache', '--root-dir', dir, '--allowed-modules', '^pkl:,^file:',
+    const result = spawnSync(required(pkl, 'PKL_BIN'), ['eval', '--no-project', '--no-cache', '--root-dir', dir, '--allowed-modules', '^pkl:,^file:',
       '--allowed-resources', '^prop:,^file:', '-p', 'harness=codex', '-p', 'input=' + pathToFileURL(file).href, path.join(dir, 'Project.pkl')],
       { encoding: 'utf8', timeout: 10000 });
     assert.notEqual(result.status, 0, 'invalid asset state must fail native Pkl evaluation');

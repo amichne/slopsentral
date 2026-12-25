@@ -7,6 +7,7 @@ import test from 'node:test';
 import { prepareHookRuntime } from '../setup-pi.mts';
 import { runHook } from '../../source/hooks/pi/adapter.ts';
 
+/** @param {import("node:test").TestContext} t */
 function fixture(t) {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi runtime ')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));

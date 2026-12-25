@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import type { TestCase, UnifiedConfig } from "promptfoo";
 import { cases, designSketches, type DecisionCase } from "../../source/evals/promptfoo/cases.mts";
 import { gradeDecision } from "./grade.mts";
+import { gradedBy } from "./graded-by.mts";
 import type { EvalRuntime } from "./runtime.mts";
 
 const root = new URL("../../", import.meta.url);
@@ -27,13 +28,10 @@ export function renderTask(item: DecisionCase, skillText: string): string {
 }
 
 type ReadSource = (path: string) => string;
-type Baseline = {
+export type Baseline = {
   readonly layout: "legacy" | "split";
   readonly readBaseline: ReadSource;
 };
-export type DecisionMode =
-  | { readonly kind: "paired" }
-  | (Baseline & { readonly kind: "design-comparison" | "design-sketches" | "design-kotlin" });
 
 const currentSource: ReadSource = path => readFileSync(new URL(path, root), "utf8");
 
@@ -92,7 +90,7 @@ const proposals = {
   },
 } as const;
 
-function sketchTests(design: readonly DecisionCase[], baseline: Baseline, kind: keyof typeof proposals): TestCase[] {
+function sketchTests(design: readonly DecisionCase[], baseline: Baseline, kind: keyof typeof proposals) {
   const { instruction, evidenceKind } = proposals[kind];
   return designSketches.map(({ caseId, question }) => {
     const item = design.find(candidate => candidate.id === caseId);
@@ -109,9 +107,9 @@ function sketchTests(design: readonly DecisionCase[], baseline: Baseline, kind: 
       metadata: {
         caseId, evidenceKind,
         candidateSources: current.sources, baselineSources: previous.sources,
-        digests: Object.fromEntries(Object.entries(vars).map(([key, text]) => [key, hash(text)])),
+        digests: { task: hash(vars.task), baselineTask: hash(vars.baselineTask), controlTask: hash(vars.controlTask) },
       },
-    };
+    } satisfies TestCase;
   });
 }
 
@@ -136,9 +134,10 @@ function singleSkill(item: DecisionCase) {
   };
 }
 
-type SupplyGuidance = (item: DecisionCase) => ReturnType<typeof singleSkill> | ReturnType<typeof compareDesign>;
-
-function decisionTests(selected: readonly DecisionCase[], supply: SupplyGuidance): TestCase[] {
+function decisionTests<Vars extends Record<string, string>, Metadata extends Record<string, unknown>>(
+  selected: readonly DecisionCase[],
+  supply: (item: DecisionCase) => { vars: Vars; metadata: Metadata },
+) {
   return selected.map((item) => {
     const supplied = supply(item);
     const controlTask = renderTask(item, noGuidance);
@@ -153,47 +152,45 @@ function decisionTests(selected: readonly DecisionCase[], supply: SupplyGuidance
         graderSha256: graderHash,
         controlTaskSha256: hash(controlTask),
       },
-      assert: [{ type: "javascript", metric: "decision", value: (output) => gradeDecision(item, output) }],
+      assert: gradedBy("decision", (output) => gradeDecision(item, output)),
       options: { disableVarExpansion: true },
-    };
+    } satisfies TestCase;
   });
 }
 
-export function buildTests(): TestCase[] {
+export function buildTests() {
   return decisionTests(cases, singleSkill);
 }
 
-function decisionPlan(mode: DecisionMode) {
-  const loaded = { id: "loaded-skill-v1", label: "Loaded skill", raw: "{{task}}" };
-  const control = { id: "without-skill-v1", label: "Without skill control", raw: "{{controlTask}}" };
-  const previous = { id: "previous-design-v1", label: "Previous guidance", raw: "{{baselineTask}}" };
-  const comparison = [loaded, previous, control];
-  const design = cases.filter(item => item.skill === "type-driven-design");
-  const description = "Skill decisions v2: core and session regressions, not tool execution or automatic routing";
-  switch (mode.kind) {
-    case "paired":
-      return { description, prompts: [loaded, control], tests: buildTests() };
-    case "design-sketches":
-    case "design-kotlin":
-      return {
-        description: proposals[mode.kind].description,
-        prompts: comparison,
-        tests: sketchTests(design, mode, mode.kind),
-      };
-    case "design-comparison":
-      return {
-        description,
-        prompts: comparison,
-        tests: decisionTests(design, item => compareDesign(item, mode)),
-      };
-  }
-}
+const loaded = { id: "loaded-skill-v1", label: "Loaded skill", raw: "{{task}}" };
+const control = { id: "without-skill-v1", label: "Without skill control", raw: "{{controlTask}}" };
+const previous = { id: "previous-design-v1", label: "Previous guidance", raw: "{{baselineTask}}" };
+const comparison = [loaded, previous, control];
+const design = cases.filter(item => item.skill === "type-driven-design");
+const description = "Skill decisions v2: core and session regressions, not tool execution or automatic routing";
 
-export function createConfig(
+const sketchPlan = (kind: keyof typeof proposals) => (baseline: Baseline) => ({
+  description: proposals[kind].description,
+  prompts: comparison,
+  tests: sketchTests(design, baseline, kind),
+});
+
+// Each plan keeps the exact row type of its tests.
+export const decisionPlans = {
+  paired: () => ({ description, prompts: [loaded, control], tests: buildTests() }),
+  "design-comparison": (baseline: Baseline) => ({
+    description,
+    prompts: comparison,
+    tests: decisionTests(design, item => compareDesign(item, baseline)),
+  }),
+  "design-sketches": sketchPlan("design-sketches"),
+  "design-kotlin": sketchPlan("design-kotlin"),
+};
+
+export function createConfig<Row extends TestCase>(
   runtime: Pick<EvalRuntime, "codexHome" | "workspace">,
-  mode: DecisionMode = { kind: "paired" },
-): UnifiedConfig {
-  const { description, prompts, tests } = decisionPlan(mode);
+  { description, prompts, tests }: { readonly description: string; readonly prompts: typeof comparison; readonly tests: Row[] },
+) {
   return {
     description,
     sharing: false,
@@ -223,5 +220,5 @@ export function createConfig(
     }],
     tests,
     evaluateOptions: { maxConcurrency: 2, cache: false },
-  };
+  } satisfies UnifiedConfig;
 }

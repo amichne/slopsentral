@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { required } from './fixtures/required.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const sourceSkill = path.resolve(process.env.SLOPSENTRAL_OPENAPI_SKILL_ROOT
@@ -15,6 +16,7 @@ const readiness = spawnSync('uv', ['run', '--locked', 'python', '-c',
 assert.equal(readiness.status, 0, `Python dependency readiness: ${readiness.stderr}`);
 const python = readiness.stdout.trim();
 
+/** @param {import("node:test").TestContext} t */
 function installedSkill(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral-openapi-installed-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -25,12 +27,16 @@ function installedSkill(t) {
   assert.equal(fs.existsSync(path.join(directory, 'pyproject.toml')), false);
   const text = fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8');
   const commands = [...text.matchAll(/^```sh\n([\s\S]*?)^```/gmu)]
-    .flatMap(match => match[1].trim().split('\n'))
+    .flatMap(match => (match[1] ?? '').trim().split('\n'))
     .filter(line => line.startsWith('uv run '));
   assert.equal(commands.length, 2, 'Both documented OpenAPI commands must run.');
   return { skill, commands };
 }
 
+/**
+ * @param {string} skill
+ * @param {string} command
+ */
 function runDocumented(skill, command) {
   const [binary, ...arguments_] = command.trim().split(/\s+/u);
   assert.equal(binary, 'uv');
@@ -65,7 +71,7 @@ test('the installed OpenAPI helper rejects a nullable fixture through its docume
   const { skill, commands } = installedSkill(t);
   fs.writeFileSync(path.join(skill, 'references/constrained-primitives.openapi.yaml'),
     'type: object\nproperties:\n  name:\n    type: [string, "null"]\n');
-  const result = runDocumented(skill, commands[0]);
+  const result = runDocumented(skill, required(commands[0], 'documented command'));
   assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stderr, /type unions cannot include null/u);
   assert.equal(result.stdout, '');
@@ -76,6 +82,7 @@ test('the installed contract lint runs through its documented command', t => {
   const documented = /`(uv run --locked --script scripts\/openapi_lint\.py) \[--accept FILE\] DOCUMENT`/u
     .exec(fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8'));
   assert.ok(documented, 'SKILL.md must document the contract lint.');
+  /** @param {string} document */
   const lint = document => {
     const result = runDocumented(skill, `${documented[1]} ${document}`);
     assert.notEqual(result.stdout, '', result.stderr);

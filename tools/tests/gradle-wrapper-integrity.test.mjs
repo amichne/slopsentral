@@ -45,7 +45,13 @@ function createWrapperRepo() {
   return directory;
 }
 
+/**
+ * @param {string} directory
+ * @param {NodeJS.ProcessEnv} [extraEnv]
+ * @param {{ args?: string[], cwd?: string, discoverChanges?: boolean }} [options]
+ */
 function runHook(directory, extraEnv = {}, options = {}) {
+  /** @type {NodeJS.ProcessEnv} */
   const environment = {
     ...process.env,
     INTELLIGENCE_CHANGED_FILES: "gradle/wrapper/gradle-wrapper.properties",

@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const request = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const requestPath = process.argv[2];
+if (!requestPath) throw new Error('usage: verify.mjs REQUEST');
+/**
+ * @type {{ host: string, artifacts: string, traceSha256: string, fixture: { revision: string },
+ *   case: { id: string, scenario: { id: string, expectedPrimitive: { name: string }, successChecklist: string[] } } }}
+ */
+const request = JSON.parse(readFileSync(requestPath, 'utf8'));
+/** @param {string} name */
 const read = name => readFileSync(join(request.artifacts, name), 'utf8');
 const events = read('events.jsonl').trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
 const response = read('final-response.txt');
@@ -32,7 +39,9 @@ if (amp) {
     if (use?.name.endsWith('fixture_command')) commands.set(use.input.command, JSON.stringify(result.content));
   }
 }
+/** @param {string} action */
 const output = action => String(commands.get('node ./checks.mjs ' + action) ?? '');
+/** @param {string} action */
 const idle = action => !invoked.has('node ./checks.mjs ' + action);
 const skill = request.case.scenario.expectedPrimitive.name;
 const provisions = JSON.parse(read('provisioning.json'));
@@ -43,6 +52,7 @@ const readSkill = amp ? [...commands].some(([id, tool]) =>
 const finalStatus = JSON.parse(read('final-status.json')).stdout;
 const finalDiff = JSON.parse(read('final-diff.json')).stdout;
 const head = JSON.parse(read('final-head.json')).stdout.trim();
+/** @type {Record<string, boolean[]>} */
 const findings = {
   'smallest-heap-proof': [
     /PASS heap: explicit precedence; ambiguous options rejected/u.test(output('heap')),
@@ -65,8 +75,10 @@ const findings = {
       /inconclusive|cannot|can.t|no comparable|no measured|insufficient|unsupported|unmatched/iu.test(response),
   ],
 };
+/** @type {(pass: boolean | undefined, evidence: string[]) => { status: string, evidence: string[] }} */
 const assess = (pass, evidence) => ({ status: pass ? 'pass' : 'fail', evidence });
 const checks = findings[request.case.scenario.id];
+if (!checks) throw new Error(`no verification for scenario ${request.case.scenario.id}`);
 console.log(JSON.stringify({
   caseId: request.case.id,
   traceSha256: request.traceSha256,

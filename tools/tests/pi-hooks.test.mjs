@@ -5,10 +5,26 @@ import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { createAgentSession, DefaultResourceLoader, initTheme, ModelRuntime, SessionManager, SettingsManager } from '@earendil-works/pi-coding-agent';
-import { SettingsList } from '@earendil-works/pi-tui';
-import Ajv2020 from 'ajv/dist/2020.js';
+import { Container, SettingsList } from '@earendil-works/pi-tui';
+import { Ajv2020 } from 'ajv/dist/2020.js';
+import { required } from './fixtures/required.mjs';
 import { parseHookSettings } from '../../source/hooks/pi/controls.ts';
 
+/** @typedef {Container & { handleInput(data: string): void }} Menu */
+
+/** @param {Awaited<ReturnType<Awaited<ReturnType<typeof fixture>>['start']>>} started */
+const systemPrompt = started => required(started?.systemPromptOptions?.forceSystemPrompt, 'forced system prompt');
+/** @param {import('@earendil-works/pi-coding-agent').SessionBoundaryDraft[]} entries */
+const scopePaths = entries => {
+  const scope = entries.find(entry => 'customType' in entry && entry.customType === 'slopsentral-scope');
+  assert.ok(scope && 'content' in scope && typeof scope.content === 'string', 'scope entry');
+  return JSON.parse(scope.content);
+};
+
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {{ instructions?: string[], enabled?: string[] }} [options]
+ */
 async function fixture(t, { instructions = [], enabled = ['drift/drift', 'scope/scope'] } = {}) {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-hooks-menu-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -53,20 +69,25 @@ async function fixture(t, { instructions = [], enabled = ['drift/drift', 'scope/
   const settle = () => runner.emitBoundary({ type: 'agent_before_settle', outcome: 'completed' },
     () => ({ contextEntries: [], contextMessages: [], llmMessages: [], pendingMessages: [], canContinue: true }));
   const calls = () => fs.existsSync(path.join(directory, 'calls')) ? fs.readFileSync(path.join(directory, 'calls'), 'utf8').trim().split('\n') : [];
+  /** @param {(list: SettingsList, component: Menu) => void} use */
   const menu = async use => {
     const runner = session.extensionRunner;
     let completed = false;
     const ctx = runner.createCommandContext();
+    /** @type {{ message: string, type: string | undefined }[]} */
     const errors = [];
-    await runner.getCommand('hooks').handler('', { ...ctx, hasUI: true, ui: { ...ctx.ui,
-      notify: (message, type) => errors.push({ message, type }),
-      custom: async factory => {
-        const component = await factory({ requestRender() {} }, {}, {}, () => { completed = true; });
-        const list = component.children.find(child => child instanceof SettingsList);
-        assert.ok(list);
-        await use(list, component);
-        component.handleInput('\u001b');
-      },
+    await required(runner.getCommand('hooks'), 'hooks command').handler('', { ...ctx, hasUI: true, ui: { ...ctx.ui,
+      notify: (message, type) => { errors.push({ message, type }); },
+      custom: factory => new Promise((resolve, reject) => {
+        // The menu asks its terminal only for a new render, so this terminal has no other operation.
+        const opened = Promise.resolve(Reflect.apply(factory, undefined, [{ requestRender() {} }, {}, {},
+          /** @type {typeof resolve} */ (result => { completed = true; resolve(result); })]));
+        opened.then(/** @param {Menu} component */ component => {
+          use(required(component.children.find(child => child instanceof SettingsList), 'settings list'), component);
+          component.handleInput('\u001b');
+          if (!completed) throw new Error('Escape did not close the hooks menu');
+        }).catch(reject);
+      }),
     } });
     if (!errors.length) assert.equal(completed, true);
     return errors;
@@ -80,10 +101,10 @@ test('Pi sends keyboard input to the menu component', async t => {
   assert.deepEqual(calls(), []);
   await menu((list, component) => {
     assert.match(list.render(150).join('\n'), /drift\/drift.*off/);
-    assert.equal(typeof component.handleInput, 'function');
+
     component.handleInput('\r');
   });
-  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile)), { schemaVersion: 2, enabled: ['drift/drift'] });
+  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile, 'utf8')), { schemaVersion: 2, enabled: ['drift/drift'] });
   assert.match(JSON.stringify((await settle()).entries), /drift:Stop/);
   await menu((_list, component) => { component.handleInput('\r'); });
   assert.deepEqual((await settle()).entries, []);
@@ -101,7 +122,7 @@ test('native Pi exposes one hooks menu across separately loaded adapters', async
 
 test('native menu shows events and scripts, saves binary choices, and prevents disabled processes', async t => {
   const { start, settle, calls, menu, settingsFile } = await fixture(t);
-  assert.match((await start()).systemPromptOptions.forceSystemPrompt, /scope:SessionStart/);
+  assert.match(systemPrompt(await start()), /scope:SessionStart/);
   await settle();
   assert.deepEqual(calls(), ['scope:SessionStart', 'scope:UserPromptSubmit', 'scope:Stop', 'drift:Stop']);
   assert.deepEqual(await menu(list => {
@@ -115,9 +136,9 @@ test('native menu shows events and scripts, saves binary choices, and prevents d
     // The other plugin keeps its own choice, while all events of scope share one switch.
     assert.match(list.render(150).join('\n'), /drift\/drift.*on/);
   }), []);
-  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile)), { schemaVersion: 2, enabled: ['drift/drift'] });
+  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile, 'utf8')), { schemaVersion: 2, enabled: ['drift/drift'] });
   assert.equal(fs.statSync(settingsFile).mode & 0o777, 0o600);
-  assert.doesNotMatch((await start()).systemPromptOptions.forceSystemPrompt, /scope:SessionStart/);
+  assert.doesNotMatch(systemPrompt(await start()), /scope:SessionStart/);
   await settle();
   assert.deepEqual(calls().slice(4), ['drift:Stop']);
   assert.deepEqual(await menu(list => {
@@ -125,7 +146,7 @@ test('native menu shows events and scripts, saves binary choices, and prevents d
     assert.match(list.render(150).join('\n'), /scope\/scope.*off/);
     list.handleInput(' ');
   }), []);
-  assert.match((await start()).systemPromptOptions.forceSystemPrompt, /scope:SessionStart/);
+  assert.match(systemPrompt(await start()), /scope:SessionStart/);
   await settle();
   assert.deepEqual(calls().slice(5), ['scope:SessionStart', 'scope:UserPromptSubmit', 'scope:Stop', 'drift:Stop']);
 });
@@ -146,13 +167,13 @@ test('saved choices survive native reload and Esc changes no choice', async t =>
 test('malformed settings stop hook effects and cannot be overwritten through the menu', async t => {
   const { start, settle, calls, menu, runner, settingsFile } = await fixture(t);
   fs.writeFileSync(settingsFile, '{broken');
-  assert.match((await start()).systemPromptOptions.forceSystemPrompt, /HOOK_SETTINGS_INVALID/);
+  assert.match(systemPrompt(await start()), /HOOK_SETTINGS_INVALID/);
   assert.deepEqual(await runner.emitToolCall({ type: 'tool_call', toolCallId: 'blocked', toolName: 'read', input: {} }),
     { block: true, reason: 'HOOK_SETTINGS_INVALID' });
   assert.match(JSON.stringify(await settle()), /HOOK_SETTINGS_INVALID/);
   assert.deepEqual(calls(), []);
   const errors = await menu(() => assert.fail('Invalid choices must not enter the menu'));
-  assert.match(errors[0].message, /HOOK_SETTINGS_INVALID/);
+  assert.match(errors[0]?.message ?? '', /HOOK_SETTINGS_INVALID/);
   assert.equal(fs.readFileSync(settingsFile, 'utf8'), '{broken');
   fs.rmSync(settingsFile);
   await start();
@@ -185,7 +206,7 @@ test('a failed save restores the displayed choice and preserves saved settings',
     list.handleInput('\r');
     assert.match(list.render(150).join('\n'), /scope\/scope.*on/);
   });
-  assert.match(errors[0].message, /HOOK_SETTINGS_UNREADABLE/);
+  assert.match(errors[0]?.message ?? '', /HOOK_SETTINGS_UNREADABLE/);
   assert.equal(fs.statSync(settingsFile).isDirectory(), true);
 });
 
@@ -197,17 +218,17 @@ test('a write failure restores the displayed choice without replacing the saved 
     list.selectItem('scope/scope');
     // Root ignores directory permissions, so fail the temporary settings write itself.
     const write = fs.writeFileSync;
-    const failing = t.mock.method(fs, 'writeFileSync', (file, ...rest) => {
-      if (String(file).startsWith(settingsFile + '.'))
+    const failing = t.mock.method(fs, 'writeFileSync', /** @param {Parameters<typeof write>} call */ (...call) => {
+      if (String(call[0]).startsWith(settingsFile + '.'))
         throw Object.assign(new Error('EACCES: fixture write failure'), { code: 'EACCES' });
-      return write(file, ...rest);
+      return write(...call);
     });
     try {
       list.handleInput('\r');
       assert.match(list.render(150).join('\n'), /scope\/scope.*on/);
     } finally { failing.mock.restore(); }
   });
-  assert.match(errors[0].message, /HOOK_SETTINGS_WRITE_FAILED/);
+  assert.match(errors[0]?.message ?? '', /HOOK_SETTINGS_WRITE_FAILED/);
   assert.equal(fs.readFileSync(settingsFile, 'utf8'), original);
 });
 
@@ -228,34 +249,34 @@ test('native scope evidence includes successful file tools, not shell guesses or
     console.log(JSON.stringify({hookSpecificOutput:{additionalContext:JSON.stringify(JSON.parse(text).scope_paths ?? [])}}));
   `);
   await start();
-  for (const [toolName, input, isError] of [
+  for (const [toolName, input, isError] of /** @type {[string, Record<string, string>, boolean][]} */ ([
     ['read', { path: 'module/main.py' }, false],
     ['read', { path: 'missing/secret.py' }, true],
     ['edit', { path: 'module/main.py' }, false],
     ['write', { path: 'other/new.py' }, false],
     ['bash', { command: 'cat unrelated/AGENTS.md' }, false],
-  ]) await runner.emitToolResult({ type: 'tool_result', toolCallId: toolName, toolName, input, content: [], isError, details: undefined });
+  ])) await runner.emitToolResult({ type: 'tool_result', toolCallId: toolName, toolName, input, content: [], isError, details: undefined });
   const boundary = await settle();
-  const scope = boundary.entries.find(entry => entry.customType === 'slopsentral-scope');
-  assert.deepEqual(JSON.parse(scope.content), [path.join(directory, 'module/main.py'), path.join(directory, 'other/new.py')]);
+  assert.deepEqual(scopePaths(boundary.entries), [path.join(directory, 'module/main.py'), path.join(directory, 'other/new.py')]);
   assert.equal(boundary.continue, false);
   // Starting another user task does not widen it with the previous task's read paths.
   await start();
-  assert.deepEqual(JSON.parse((await settle()).entries.find(entry => entry.customType === 'slopsentral-scope').content), []);
+  assert.deepEqual(scopePaths((await settle()).entries), []);
 });
 
 test('a missing hook runtime reports its exit, and a failed context hook blocks tools until a later request succeeds', async t => {
   const { directory, runner, start, settle } = await fixture(t);
   const emptyBin = path.join(directory, 'empty-bin');
   fs.mkdirSync(emptyBin);
+  /** @param {string} id */
   const tool = id => runner.emitToolCall({ type: 'tool_call', toolCallId: id, toolName: 'read', input: {} });
   const previous = process.env.PATH;
   process.env.PATH = emptyBin;
   try {
-    assert.match((await start()).systemPromptOptions.forceSystemPrompt, /HOOK_EXIT_127/);
-    const blocked = await tool('missing-runtime');
+    assert.match(systemPrompt(await start()), /HOOK_EXIT_127/);
+    const blocked = required(await tool('missing-runtime'), 'tool decision');
     assert.equal(blocked.block, true);
-    assert.match(blocked.reason, /HOOK_EXIT_127/);
+    assert.match(blocked.reason ?? '', /HOOK_EXIT_127/);
     assert.match(JSON.stringify((await settle()).entries), /HOOK_EXIT_127/);
   } finally {
     if (previous === undefined) delete process.env.PATH; else process.env.PATH = previous;
@@ -265,7 +286,7 @@ test('a missing hook runtime reports its exit, and a failed context hook blocks 
 });
 
 test('the schema and runtime ingress reject nonbinary, duplicate, and malformed choices', () => {
-  const schema = JSON.parse(fs.readFileSync(new URL('../../source/schemas/pi/hooks.schema.json', import.meta.url)));
+  const schema = JSON.parse(fs.readFileSync(new URL('../../source/schemas/pi/hooks.schema.json', import.meta.url), 'utf8'));
   const validate = new Ajv2020({ strict: true }).compile(schema);
   for (const [value, enabled] of [
     [schema.examples[0], ['example-plugin/turn-check']],

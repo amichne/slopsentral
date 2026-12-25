@@ -1,3 +1,4 @@
+/** @param {string[]} actions */
 function drive(actions) {
   let live = true;
   return actions.map(action => {

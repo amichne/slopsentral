@@ -7,24 +7,35 @@ import test from 'node:test';
 
 const repo = path.resolve(import.meta.dirname, '../..');
 const projection = process.env.STOP_MARKETPLACE_ROOT;
+/** @type {Record<string, string | null>} */
 const owners = {
   'source-graph-valid': null,
   'pkl-evaluate-check': null,
   'pkl-format-check': null,
   'pkl-test-check': null,
 };
+/** @param {string} value */
 const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
 
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {string} name
+ * @param {(cwd: string) => void} [prepare]
+ * @param {{ commandPrefix?: string, env?: NodeJS.ProcessEnv }} [options]
+ */
 function run(t, name, prepare = () => {}, options = {}) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'stop-output-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   prepare(cwd);
-  const packaged = projection && owners[name];
-  const root = packaged ? path.join(projection, '.agents/plugins', owners[name]) : path.join(repo, 'source');
+  const owner = owners[name];
+  const packaged = projection && owner ? path.join(projection, '.agents/plugins', owner) : null;
+  const root = packaged ?? path.join(repo, 'source');
   const config = path.join(root, packaged ? 'hooks' : 'hooks/codex', `${name}.hooks.json`);
-  let command = JSON.parse(fs.readFileSync(config)).hooks.Stop[0].hooks[0].command;
+  /** @type {string} */
+  let command = JSON.parse(fs.readFileSync(config, 'utf8')).hooks.Stop[0].hooks[0].command;
   if (!packaged) command = command.replace(/\bhooks\/[\w.-]+/g, value => quote(path.join(root, value)));
   if (options.commandPrefix) command = options.commandPrefix + command;
+  /** @type {NodeJS.ProcessEnv} */
   const env = { ...process.env, ...options.env, PLUGIN_ROOT: root, INTELLIGENCE_CHANGED_FILES: '' };
   // This oracle measures the configured hook, independently of personal startup files.
   delete env.BASH_ENV;

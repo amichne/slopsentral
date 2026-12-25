@@ -5,6 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { required } from './fixtures/required.mjs';
 import { project } from '../project-marketplaces.mjs';
 import { loadCatalog, pluginClosure } from '../catalog.mjs';
 
@@ -33,20 +34,27 @@ test('Amp registers complete skill packages and supplies canonical instructions 
     const refs = [...pluginClosure(catalog, plugin).refs.values()];
     const skills = refs.filter(ref => ref.type === 'SKILL').sort((a, b) => a.name.localeCompare(b.name));
     const instructions = refs.filter(ref => ref.type === 'INSTRUCTION').sort((a, b) => a.name.localeCompare(b.name));
+    /** @type {string[]} */
     const registered = [];
+    /** @type {Map<string, (event?: object) => Promise<any>>} */
     const handlers = new Map();
-    const module = await import(pathToFileURL(path.join(pluginRoot, 'index.js')));
+    const module = await import(pathToFileURL(path.join(pluginRoot, 'index.js')).href);
     await module.default({
+      /** @param {{ path: string }} skill */
       async registerSkill({ path: skillPath }) {
         registered.push(skillPath);
         assert.ok(fs.statSync(path.join(pluginRoot, skillPath, 'SKILL.md')).isFile());
       },
+      /**
+       * @param {string} event
+       * @param {(event?: object) => Promise<any>} handler
+       */
       on(event, handler) { handlers.set(event, handler); },
     });
     assert.deepEqual(registered, skills.map(ref => 'skills/' + ref.name));
     const scripted = skills.filter(ref => fs.existsSync(path.join(pluginRoot, 'skills', ref.name, 'scripts')));
     assert.deepEqual([...handlers.keys()], scripted.length ? ['agent.start', 'tool.result'] : ['agent.start']);
-    const result = await handlers.get('agent.start')();
+    const result = await required(handlers.get('agent.start'), 'agent.start handler')();
     for (const instruction of instructions)
       assert.ok(result.message.content.includes(fs.readFileSync(path.join(root, 'source', instruction.path), 'utf8').trim()));
     assert.ok(!result?.message.content.includes(interpreterHint));
@@ -63,11 +71,11 @@ test('Amp registers complete skill packages and supplies canonical instructions 
         assert.equal(output.output.content.at(-1).text.split(interpreterHint).length, 2);
         assert.match(output.output.content.at(-1).text, /uv run --locked --script/);
         assert.match(output.output.content.at(-1).text, /python3/);
-        assert.equal(await skillResult({ ...event, input: { name: plugin.name + ':' + ref.name }, output: output.output }), undefined);
+        assert.equal(await skillResult?.({ ...event, input: { name: plugin.name + ':' + ref.name }, output: output.output }), undefined);
       } else assert.equal(output, undefined);
     }
     assert.equal(await skillResult?.({ ...event, input: { name: 'foreign:other' } }), undefined);
-    const support = JSON.parse(fs.readFileSync(path.join(pluginRoot, 'capabilities.json')));
+    const support = JSON.parse(fs.readFileSync(path.join(pluginRoot, 'capabilities.json'), 'utf8'));
     assert.equal(support.skills, 'REGISTERED');
     assert.equal(support.instructions, 'AGENT_START_CONTEXT');
     assert.equal(support.hooks, 'REFERENCE_ONLY');
@@ -86,7 +94,8 @@ test('Amp registers complete skill packages and supplies canonical instructions 
       assert.ok(!(native.stdout + native.stderr).includes(interpreterHint));
       for (const skill of skills) {
         const qualified = plugin.name + ':' + skill.name;
-        const loaded = discovered.find(item => item.name === qualified);
+        /** @type {{ name: string, baseDir: string } | undefined} */
+        const loaded = discovered.find((/** @type {{ name: string }} */ item) => item.name === qualified);
         assert.ok(loaded, qualified);
         assert.equal(fs.realpathSync(new URL(loaded.baseDir)), fs.realpathSync(path.join(pluginRoot, 'skills', skill.name)));
       }
@@ -94,16 +103,17 @@ test('Amp registers complete skill packages and supplies canonical instructions 
   }
   // Global Amp materialization can discard executable bits. Exercise the
   // interpreter commands from skill-load guidance without changing cache modes.
-  for (const [relative, interpreter, args] of [
+  for (const [relative, interpreter, args] of /** @type {[string, string, string[]][]} */ ([
     ['developer-tooling/skills/pkl-engineering/scripts/pkl_agent', 'uv', ['run', '--locked', '--script']],
     ['software-engineering/skills/issue-tracker-operations/scripts/issue_backend', 'python3', []],
-  ]) {
+  ])) {
     const script = path.join(output, relative);
     const skill = fs.readFileSync(path.resolve(path.dirname(script), '../SKILL.md'), 'utf8');
     assert.ok(!skill.includes(interpreterHint), 'canonical package bytes exclude the Amp guidance');
     fs.chmodSync(script, 0o644);
     const direct = spawnSync(script, ['--help'], { cwd: directory, encoding: 'utf8' });
-    assert.equal(direct.error?.code, 'EACCES');
+    assert.ok(direct.error && 'code' in direct.error);
+    assert.equal(direct.error.code, 'EACCES');
     const interpreted = spawnSync(interpreter, [...args, script, '--help'],
       { cwd: directory, encoding: 'utf8', timeout: 60_000 });
     assert.equal(interpreted.status, 0, interpreted.stdout + interpreted.stderr);

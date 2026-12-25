@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import Ajv from 'ajv/dist/2020.js';
+import { Ajv2020 as Ajv } from 'ajv/dist/2020.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const skill = path.join(root, 'source/skills/controlled-technical-writing');
@@ -41,18 +41,18 @@ test('real Vale reports conform to the result contract', () => {
     const glossary = path.join(directory, 'GLOSSARY.md');
     const document = path.join(directory, 'README.md');
     writeFileSync(glossary, '- \u00a7REQUEST\u00a7: A unit of work.\n  - Known synonyms: job\n');
-    const command = ['uv', ['run', '--locked', '--script', path.join(skill, 'scripts/assess_text.py'),
-      '--vale-bin', process.env.VALE_BIN || 'vale']];
-    const cases = [
+    const assess = ['run', '--locked', '--script', path.join(skill, 'scripts/assess_text.py'),
+      '--vale-bin', process.env.VALE_BIN || 'vale'];
+    const cases = /** @type {const} */ ([
       ['The cat sat on the mat.\n', true, 0, 'ASSESSED'],
       ['Send the job.\n', true, 1, 'ASSESSED'],
       ['The cat sat on the mat.\n', false, 2, 'INCOMPLETE'],
       ['', true, 2, 'REJECTED'],
-    ];
+    ]);
     for (const [content, useGlossary, exit, type] of cases) {
       writeFileSync(document, content);
-      const args = [...command[1], ...(useGlossary ? ['--glossary', glossary] : []), document];
-      const result = spawnSync(command[0], args, { encoding: 'utf8' });
+      const args = [...assess, ...(useGlossary ? ['--glossary', glossary] : []), document];
+      const result = spawnSync('uv', args, { encoding: 'utf8' });
       const report = JSON.parse(result.stdout);
       assert.equal(result.status, exit, JSON.stringify(report));
       assert.equal(report.type, type);

@@ -35,6 +35,7 @@ function createGradleRepo() {
   return directory;
 }
 
+/** @param {string} directory */
 function writeGradleWrapper(directory, exitCode = 0, output = "BUILD SUCCESSFUL") {
   fs.writeFileSync(path.join(directory, "gradlew"), [
     "#!/usr/bin/env node",
@@ -48,7 +49,14 @@ function writeGradleWrapper(directory, exitCode = 0, output = "BUILD SUCCESSFUL"
   ].join("\n"), { mode: 0o755 });
 }
 
+/**
+ * @param {string} directory
+ * @param {string[] | undefined} changedFiles
+ * @param {NodeJS.ProcessEnv} [extraEnv]
+ * @param {{ args?: string[], cwd?: string }} [options]
+ */
 function runHook(directory, changedFiles, extraEnv = {}, options = {}) {
+  /** @type {NodeJS.ProcessEnv} */
   const environment = {
     ...process.env,
     INTELLIGENCE_GRADLE_LOG_DIR: "",
@@ -68,6 +76,7 @@ function runHook(directory, changedFiles, extraEnv = {}, options = {}) {
   });
 }
 
+/** @param {string} directory */
 function gradleArgs(directory) {
   return fs.readFileSync(path.join(directory, "gradle-args.txt"), "utf8").trim().split(/\n/);
 }

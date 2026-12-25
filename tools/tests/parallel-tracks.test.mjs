@@ -9,6 +9,10 @@ import { wave } from '../../source/skills/parallel-tracks/scripts/wave.mjs';
 import { pluginPromptNames, pluginSkillNames } from './fixtures/composed-skills.mjs';
 
 const script = fileURLToPath(new URL('../../source/skills/parallel-tracks/scripts/wave.mjs', import.meta.url));
+/** @typedef {import('../../source/skills/parallel-tracks/scripts/wave.mjs').Track} Track */
+/** @typedef {import('../../source/skills/parallel-tracks/scripts/wave.mjs').Plan} Plan */
+
+/** @type {Track} */
 const reader = { id: 'reader', role: 'impact-scout', result: 'Identify the consumer', target: 'v1',
   write: [], resources: [], check: 'Locate the first call' };
 const writer = { id: 'writer', role: 'slice-owner', result: 'Update importer', target: 'candidate',
@@ -71,6 +75,7 @@ test('caseless collisions include final sigma without expanding report grants', 
 
 test('reject shared resources, parent paths and overlapping writer grants in either order', () => {
   const sibling = { ...writer, id: 'other', write: ['src/importer'], resources: ['install-B'] };
+  /** @param {Track} track */
   const pair = track => wave({ ...plan, tracks: [writer, track] });
   assert.equal(pair(sibling).open, true);
   assert.throws(() => pair({ ...sibling, resources: writer.resources }), /Shared exclusive/);
@@ -84,7 +89,7 @@ test('reject shared resources, parent paths and overlapping writer grants in eit
 
 test('reserved parent resources stay out of worker hands and appear in the brief', () => {
   assert.throws(() => wave({ ...plan, reservedResources: writer.resources }), /Shared exclusive/);
-  assert.throws(() => wave({ ...plan, reservedResources: 'install-B' }), /reservedResources/);
+  assert.throws(() => wave({ ...plan, reservedResources: JSON.parse('"install-B"') }), /reservedResources/);
   const brief = wave({ ...plan, reservedResources: ['install-B'] });
   assert.match(brief.text, /Parent resources .*install-B/);
 });
@@ -110,17 +115,23 @@ test('literal path boundaries hold for both plans and reports', () => {
 });
 
 // A real repository, exercised with git 2.43.0.
+/** @param {import("node:test").TestContext} t */
 function repository(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wave tree é-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const cwd = path.join(root, 'work');
   fs.mkdirSync(cwd);
+  /** @param {string[]} args */
   const git = (...args) => {
     const result = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
       '-c', 'commit.gpgSign=false', '-c', 'protocol.file.allow=always', ...args], { cwd, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     return result.stdout.trim();
   };
+  /**
+   * @param {string} name
+   * @param {string} content
+   */
   const write = (name, content) => {
     fs.mkdirSync(path.dirname(path.join(cwd, name)), { recursive: true });
     fs.writeFileSync(path.join(cwd, name), content);
@@ -132,6 +143,7 @@ function repository(t) {
   git('commit', '-q', '-m', 'base');
   const base = git('rev-parse', 'HEAD');
   const observed = { ...plan, base, tracks: [{ ...writer, worktree: cwd }] };
+  /** @param {string[]} changed */
   const check = (...changed) => wave(observed, [{ ...checked, base, changed }]);
   return { root, cwd, base, git, write, check, plan: observed };
 }
@@ -160,6 +172,7 @@ test('a worker that omits a changed path does not pass', t => {
 });
 
 test('each change outside the grant fails, wherever Git records it', async t => {
+  /** @type {Record<string, (tree: ReturnType<typeof repository>) => void>} */
   const cases = {
     unstaged: ({ write }) => write('schema/model', 'x'),
     untracked: ({ write }) => write('src/importer/new', 'x'),
@@ -194,6 +207,7 @@ test('a changed submodule is listed by its own path', t => {
   git('submodule', 'add', '-q', path.join(root, 'library'), 'vendor');
   git('commit', '-q', '-am', 'submodule');
   const base = git('rev-parse', 'HEAD');
+  /** @param {string[]} grant */
   const check = grant => wave({ ...plan, base, tracks: [{ ...writer, write: grant, worktree: cwd }] },
     [{ ...checked, base, changed: [] }]);
   assert.equal(check(['src']).open, false);
@@ -208,6 +222,7 @@ test('a submodule cannot conceal a change from the observation', t => {
   git('submodule', 'add', '-q', path.join(root, 'library'), 'vendor');
   git('commit', '-q', '-am', 'submodule');
   const base = git('rev-parse', 'HEAD');
+  /** @param {string} worktree */
   const check = worktree => wave({ ...plan, base, tracks: [{ ...writer, worktree }] }, [{ ...checked, base, changed: [] }]);
   const linked = path.join(root, 'linked');
   git('worktree', 'add', '-q', linked);
@@ -222,6 +237,10 @@ test('a submodule cannot conceal a change from the observation', t => {
 test('a worktree that cannot be observed is an error, not a pass', t => {
   const { cwd, root, base, git, plan: observed, check } = repository(t);
   const report = { ...checked, changed: [] };
+  /**
+   * @param {Partial<Plan>} delta
+   * @param {Partial<Track>} track
+   */
   const at = (delta, track = {}) => wave({ ...observed, ...delta, tracks: [{ ...writer, worktree: cwd, ...track }] },
     [{ ...report, base: delta.base ?? base }]);
   assert.throws(() => at({ base: 'HEAD' }), /Base is not a commit ID/);
@@ -248,7 +267,7 @@ test('a worktree that cannot be observed is an error, not a pass', t => {
 test('a track without a worktree states that its change list was only declared', () => {
   const { text, open } = wave(plan, [source, checked]);
   assert.equal(open, false);
-  assert.equal(text.match(/Change list declared by the worker, not observed in Git/g).length, 2);
+  assert.equal(text.match(/Change list declared by the worker, not observed in Git/g)?.length, 2);
 });
 
 test('observation leaves the index unchanged and ignores the Git variables of a hook', t => {
@@ -274,6 +293,7 @@ test('observation leaves the index unchanged and ignores the Git variables of a 
 test('command distinguishes planning, open reports, complete reports and invalid inputs', t => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'wave-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  /** @param {object[]} inputs */
   function run(...inputs) {
     const args = inputs.map((input, i) => {
       const name = 'input-' + i + '.json';

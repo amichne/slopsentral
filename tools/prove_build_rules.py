@@ -17,6 +17,7 @@ of `structural-prevention` adds the programs. The tools come from the `ci` toolc
 locked Node packages, and the lock of the TypeScript configuration.
 """
 
+import json
 import os
 import shlex
 import shutil
@@ -66,6 +67,29 @@ def kotlin(project: Path) -> tuple[str, ...]:
     )
 
 
+def check_configuration(project: Path, compiler: Path) -> None:
+    """Type-check the shipped lint rule here, because only this project has its packages.
+
+    `tools/check-javascript.mjs` leaves these modules to this command.
+    """
+    options = {
+        "extends": "./tsconfig.json",
+        "compilerOptions": {
+            "allowJs": True,
+            "checkJs": True,
+            "skipLibCheck": True,
+            "exactOptionalPropertyTypes": True,
+            "types": ["node"],
+            "typeRoots": [str(ROOT / "node_modules/@types")],
+        },
+        "files": sorted(module.name for module in project.glob("*.mjs")),
+    }
+    configuration = project / "tsconfig.configuration.json"
+    _ = configuration.write_text(json.dumps(options), encoding="utf-8")
+    _ = subprocess.run((str(compiler), "-p", str(configuration)), cwd=project, check=True)
+    configuration.unlink()
+
+
 def typescript(project: Path) -> tuple[str, ...]:
     for source in (RULES / "typescript/config").iterdir():
         if source.is_file():
@@ -74,6 +98,7 @@ def typescript(project: Path) -> tuple[str, ...]:
         ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=project, check=True
     )
     binaries = project / "node_modules/.bin"
+    check_configuration(project, binaries / "tsc")
     return script((str(binaries / "tsc"), "-p", "."), (str(binaries / "eslint"), "src"))
 
 

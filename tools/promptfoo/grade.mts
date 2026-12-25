@@ -1,4 +1,4 @@
-import Ajv from "ajv";
+import { Ajv } from "ajv";
 import type { GradingResult } from "promptfoo";
 import type { DecisionCase } from "../../source/evals/promptfoo/cases.mts";
 

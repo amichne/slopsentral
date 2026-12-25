@@ -68,6 +68,12 @@ uv pin. Pyrefly reads every Python file that Git lists, so a new file needs no e
 Exclude a file only when it is wrong on purpose. The `python-tooling` skill owns PEP 723, adjacent locks, and portable
 execution.
 
+## JavaScript and TypeScript
+
+Run `npm run check:javascript` for the strict type check of every JavaScript and TypeScript file that Git lists.
+A new file needs no entry. A file that runs in a page belongs in `tools/tsconfig.browser.json`; every other file is checked as Node code without browser globals.
+Exclude a file only when `tools/prove_build_rules.py` checks it. Put shared types in a module, because `tsc` does not check a declaration file here.
+
 ## Prose and explanations
 
 Run `python3 tools/toolchain.py run -- slopsentral-prose changed`. Fix each BLOCKING finding with

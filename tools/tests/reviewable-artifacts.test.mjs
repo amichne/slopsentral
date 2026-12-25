@@ -9,6 +9,7 @@ import test from 'node:test'
 const script = fileURLToPath(new URL('../../source/skills/reviewable-artifacts/scripts/share.mjs', import.meta.url))
 const page = '<!doctype html><title>Checkout &amp; retries</title><figure id="flow">Request path</figure>'
 
+/** @param {import("node:test").TestContext} t */
 function workspace(t) {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), 'artifact-pages-')))
 	t.after(() => rmSync(root, { recursive: true, force: true }))
@@ -17,6 +18,10 @@ function workspace(t) {
 	return { root, dir }
 }
 
+/**
+ * @param {string} root
+ * @param {string[]} args
+ */
 function run(root, ...args) {
 	// No host CLI is available. The script must not need one, even when printing links.
 	return spawnSync(process.execPath, [script, ...args], {
@@ -97,12 +102,12 @@ for (const args of [['--unknown'], ['--dir'], ['--dir', '--check'], ['--base-url
 	})
 }
 
-for (const [name, html, message] of [
+for (const [name, html, message] of /** @type {const} */ ([
 	['placeholder', `${page}<p>⟦unfinished⟧</p>`, /placeholder/],
 	['duplicate id', `${page}<p id="flow">Other block</p>`, /repeats id/],
 	['missing title', '<figure id="flow">Request path</figure>', /no <title>/],
 	['unclosed pre', `${page}<pre>broken`, /<pre> start tag/],
-]) {
+])) {
 	test(`blocks links for every page when one page has a ${name}`, (t) => {
 		const { root, dir } = workspace(t)
 		writeFileSync(join(dir, 'good.html'), page)

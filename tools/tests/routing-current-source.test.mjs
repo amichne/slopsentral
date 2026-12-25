@@ -5,9 +5,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { currentSourceLocalPaths, currentSourceEvidenceFindings } from '../routing-source-evidence.mjs';
+import { required } from './fixtures/required.mjs';
 import { validPaths, invalidPaths, wrappedPaths, nonlocalReferences, controlReferences } from './fixtures/current-source-paths.mjs';
 
 const repo = path.resolve(import.meta.dirname, '../..');
+/** @param {string} file */
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const rootEvidence = validPaths;
 const invalidEvidence = [...invalidPaths, ...wrappedPaths];
@@ -32,7 +34,7 @@ test('current Astra scenarios route to surviving skills', () => {
   const rows = document.split('\n').filter(line => line.startsWith('| ')).slice(2);
   assert.ok(rows.length > 0);
   for (const row of rows) {
-    const name = row.split('|')[2].trim();
+    const name = required(row.split('|')[2], 'skill column').trim();
     assert.ok(fs.existsSync(path.join(repo, 'source/skills', name, 'SKILL.md')), name);
   }
 });
@@ -73,6 +75,7 @@ for (const script of ['validate-source-graph.mjs', 'run-routing-evals.mjs']) {
     const baseline = run();
     assert.equal(baseline.status, 0, baseline.stdout + baseline.stderr);
     // One case for each path: one run must name a rejection for every case, so no path can hide behind another.
+    /** @param {string[]} references */
     const cite = references => {
       const [template] = original.cases;
       const added = references.map((ref, index) => ({ ...template, id: `matrix-${index}`,
@@ -149,7 +152,7 @@ test('root evidence uses the same canonical path rules as nested evidence', t =>
   for (const ref of invalidEvidence) {
     const findings = currentSourceEvidenceFindings({ type: 'CURRENT_SOURCE', evidenceRefs: [ref] }, root, 'fixture');
     assert.equal(findings.length, 1);
-    assert.match(findings[0], /CURRENT_SOURCE evidence (?:path is invalid|reference has unsupported control characters)/);
+    assert.match(findings[0] ?? '', /CURRENT_SOURCE evidence (?:path is invalid|reference has unsupported control characters)/);
   }
   assert.deepEqual(currentSourceEvidenceFindings({ type: 'CURRENT_SOURCE',
     evidenceRefs: ['..directory/evidence'] }, root, 'fixture'), []);
