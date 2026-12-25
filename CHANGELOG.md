@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.60](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.59...slopsentral-v4.0.60) (2026-12-25)
+
+
+### Bug Fixes
+
+* **kotlin-design-practices:** reject a suppression in another letter case ([#275](https://github.com/amichne/slopsentral/issues/275)) ([24ecb04](https://github.com/amichne/slopsentral/commit/24ecb04ab587939751199c4f85b442dafbd4abf9))
+
 ## [4.0.59](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.58...slopsentral-v4.0.59) (2026-12-24)
 
 
