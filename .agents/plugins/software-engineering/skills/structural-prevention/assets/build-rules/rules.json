@@ -21,6 +21,7 @@
       {"file": "EscapeCast.kt", "rule": "no-type-escape", "reason": "unchecked-as"},
       {"file": "EscapeNotNull.kt", "rule": "no-type-escape", "reason": "UnsafeCallOnNullableType|not-null-assert"},
       {"file": "EscapeSuppression.kt", "rule": "no-type-escape", "reason": "ForbiddenSuppress"},
+      {"file": "EscapeSuppressionCase.kt", "rule": "no-type-escape", "reason": "broad-suppress"},
       {"file": "EscapeSuppressionGroup.kt", "rule": "no-type-escape", "reason": "broad-suppress"},
       {"file": "EscapeUncheckedCast.kt", "rule": "no-type-escape", "reason": "(?i)unchecked cast"}
     ],

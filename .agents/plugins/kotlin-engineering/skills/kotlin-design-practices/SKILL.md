@@ -94,7 +94,7 @@ To scan whole files, replace the option with paths.
 | `nested-return` | A `return` in an argument, operand, condition, receiver, or string template |
 | `not-null-assert` | `!!` |
 | `unchecked-as` | `as`; `as?` stays legal |
-| `broad-suppress` | `@Suppress` with a group, a qualified name, a constant or an alias |
+| `broad-suppress` | `@Suppress` with a group, a qualified name, another letter case, a constant or an alias |
 | `global-scope` | `GlobalScope` |
 | `dispatchers-set-main` | `Dispatchers.setMain` |
 | `mock-library-import` | An import from a known mock library |
