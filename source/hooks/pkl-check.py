@@ -19,7 +19,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, NoReturn, Sequence, TypeGuard, override
 
 
 NUMBER_PATTERN = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$")
@@ -30,8 +30,13 @@ class UsageError(Exception):
 
 
 class AxiParser(argparse.ArgumentParser):
-    def error(self, message: str) -> None:
+    @override
+    def error(self, message: str) -> NoReturn:
         raise UsageError(message)
+
+
+def is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
 
 
 def encode_string(value: object) -> str:
@@ -58,11 +63,11 @@ def emit(payload: Mapping[str, Any]) -> None:
             lines.append(f"{key}: {value}")
         elif value is None:
             lines.append(f"{key}: null")
-        elif isinstance(value, list):
+        elif is_array(value):
             lines.append(f"{key}[{len(value)}]: " + ",".join(encode_string(item) for item in value))
         else:
             lines.append(f"{key}: {encode_string(value)}")
-    sys.stdout.write("\n".join(lines))
+    _ = sys.stdout.write("\n".join(lines))
 
 
 def build_parser() -> AxiParser:
@@ -70,10 +75,10 @@ def build_parser() -> AxiParser:
         description="Run one Pkl repository proof through the pkl-engineering façade",
         allow_abbrev=False,
     )
-    parser.add_argument("--repo", type=Path, default=Path("."))
-    parser.add_argument("--check", required=True, choices=("format", "evaluate", "test"))
-    parser.add_argument("--agent-bin", type=Path, default=os.environ.get("PKL_AGENT_BIN"))
-    parser.add_argument("--timeout", type=int, default=300)
+    _ = parser.add_argument("--repo", type=Path, default=Path("."))
+    _ = parser.add_argument("--check", required=True, choices=("format", "evaluate", "test"))
+    _ = parser.add_argument("--agent-bin", type=Path, default=os.environ.get("PKL_AGENT_BIN"))
+    _ = parser.add_argument("--timeout", type=int, default=300)
     return parser
 
 
@@ -119,7 +124,7 @@ def pkl_owned_paths(repo: Path, changed: Sequence[str]) -> list[str]:
         normalized = relative.replace("\\", "/")
         candidate = (repo / normalized).resolve()
         try:
-            candidate.relative_to(repo)
+            _ = candidate.relative_to(repo)
         except ValueError:
             continue
         if not candidate.is_file():
@@ -145,7 +150,7 @@ def entrypoints(repo: Path) -> list[str]:
             continue
         candidate = (repo / value).resolve()
         try:
-            candidate.relative_to(repo)
+            _ = candidate.relative_to(repo)
         except ValueError as error:
             raise UsageError(f"Pkl entrypoint is outside the repository: {value}") from error
         if not candidate.is_file():

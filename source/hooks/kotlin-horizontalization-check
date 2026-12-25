@@ -52,29 +52,29 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Check changed Kotlin package directories for flat layout."
     )
-    parser.add_argument("--repo", default=".", help="Repository root.")
-    parser.add_argument(
+    _ = parser.add_argument("--repo", default=".", help="Repository root.")
+    _ = parser.add_argument(
         "--changed-files-file",
         help="Newline-delimited repo-relative changed paths.",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--changed-file",
         action="append",
         default=[],
         help="Repo-relative changed path. May be repeated.",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--format",
         choices=("text", "json"),
         default="text",
         help="Output format.",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--all",
         action="store_true",
         help="Check every Kotlin source file under known Kotlin source roots.",
     )
-    parser.add_argument("--summary", action="store_true", help="Emit only bounded JSON advisory counts.")
+    _ = parser.add_argument("--summary", action="store_true", help="Emit only bounded JSON advisory counts.")
     return parser.parse_args()
 
 

@@ -8,8 +8,10 @@ import tempfile
 import unittest
 from dataclasses import replace
 from datetime import datetime, timezone
-from importlib.machinery import SourceFileLoader
+from importlib.machinery import ModuleSpec, SourceFileLoader
 from pathlib import Path
+from types import ModuleType
+from typing import override
 from typing import Sequence
 
 
@@ -21,9 +23,9 @@ import ci_actions_observer as observer  # noqa: E402
 
 CLI_SCRIPT = SCRIPTS / "ci_wait_for_actions"
 CLI_LOADER = SourceFileLoader("ci_wait_for_actions", str(CLI_SCRIPT))
-CLI_SPEC = importlib.util.spec_from_loader(CLI_LOADER.name, CLI_LOADER)
+CLI_SPEC: ModuleSpec | None = importlib.util.spec_from_loader(CLI_LOADER.name, CLI_LOADER)
 assert CLI_SPEC is not None
-cli = importlib.util.module_from_spec(CLI_SPEC)
+cli: ModuleType = importlib.util.module_from_spec(CLI_SPEC)
 sys.modules[CLI_SPEC.name] = cli
 assert CLI_SPEC.loader is not None
 CLI_SPEC.loader.exec_module(cli)
@@ -42,7 +44,7 @@ GITHUB_SURFACES = (
 )
 
 
-RUN_IN_PROGRESS_JSON = json.dumps(
+RUN_IN_PROGRESS_JSON: str = json.dumps(
     {
         "status": "in_progress",
         "conclusion": "",
@@ -54,7 +56,7 @@ RUN_IN_PROGRESS_JSON = json.dumps(
         ],
     }
 )
-RUN_SUCCESS_JSON = json.dumps(
+RUN_SUCCESS_JSON: str = json.dumps(
     {
         "status": "completed",
         "conclusion": "success",
@@ -65,19 +67,19 @@ RUN_SUCCESS_JSON = json.dumps(
 )
 PR_HEAD_RESULT = observer.CommandResult(0, json.dumps({"headRefOid": "a" * 40}), "")
 
-PR_PENDING_JSON = json.dumps(
+PR_PENDING_JSON: str = json.dumps(
     [
         {"name": "lint", "state": "SUCCESS", "bucket": "pass"},
         {"name": "test", "state": "PENDING", "bucket": "pending"},
     ]
 )
-PR_FAILED_JSON = json.dumps(
+PR_FAILED_JSON: str = json.dumps(
     [
         {"name": "lint", "state": "SUCCESS", "bucket": "pass"},
         {"name": "test", "state": "FAILURE", "bucket": "fail"},
     ]
 )
-RUN_API_JSON = json.dumps(
+RUN_API_JSON: str = json.dumps(
     {
         "id": 123,
         "name": "Validate Source",
@@ -94,8 +96,8 @@ RUN_API_JSON = json.dumps(
 
 
 class RecordingRunner:
-    def __init__(self, responses: list[observer.CommandResult]):
-        self.responses = list(responses)
+    def __init__(self, responses: list[observer.CommandResult]) -> None:
+        self.responses: list[observer.CommandResult] = list(responses)
         self.calls: list[tuple[str, ...]] = []
 
     def __call__(self, args: Sequence[str], cwd: Path) -> observer.CommandResult:
@@ -107,7 +109,7 @@ class RecordingRunner:
 
 class ManualClock:
     def __init__(self, epoch_seconds: float) -> None:
-        self.value = epoch_seconds
+        self.value: float = epoch_seconds
 
     def time(self) -> float:
         return self.value
@@ -240,7 +242,7 @@ class CiActionsObservationTests(unittest.TestCase):
             "42",
         )
         with self.assertRaisesRegex(observer.ObserverError, "PR number"):
-            observer.pr_number("current")
+            _ = observer.pr_number("current")
 
     def test_pr_observation_accepts_failed_check_json_on_exit_one(self) -> None:
         runner = RecordingRunner([PR_HEAD_RESULT, observer.CommandResult(1, PR_FAILED_JSON, ""), PR_HEAD_RESULT])
@@ -319,7 +321,7 @@ class CiActionsObservationTests(unittest.TestCase):
             observer.TransientObserverError,
             "temporary GitHub API failure",
         ):
-            observer.fetch_snapshot(
+            _ = observer.fetch_snapshot(
                 observer.Target(observer.TargetKind.PR, "42"),
                 Path("."),
                 runner,
@@ -331,7 +333,7 @@ class CiActionsObservationTests(unittest.TestCase):
         )
 
         with self.assertRaisesRegex(observer.ObserverError, "Could not resolve"):
-            observer.fetch_snapshot(
+            _ = observer.fetch_snapshot(
                 observer.Target(observer.TargetKind.PR, "999999"),
                 Path("."),
                 runner,
@@ -355,18 +357,19 @@ class CiActionsObservationTests(unittest.TestCase):
 
     def test_missing_required_run_fields_fail_closed(self) -> None:
         with self.assertRaisesRegex(observer.ObserverError, "status"):
-            observer.parse_run_view('{"jobs": []}', "123")
+            _ = observer.parse_run_view('{"jobs": []}', "123")
 
 
 class CiActionsStateTests(unittest.TestCase):
+    @override
     def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory()
+        self.temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.repo_root = Path(self.temporary.name)
-        self.state_dir = self.repo_root / "git-state" / "ci" / "github-actions"
-        self.store = observer.StateStore(self.repo_root, state_dir=self.state_dir)
-        self.baseline = observer.parse_run_view(RUN_IN_PROGRESS_JSON, "123")
-        self.request = observer.ActiveRequest(
+        self.repo_root: Path = Path(self.temporary.name)
+        self.state_dir: Path = self.repo_root / "git-state" / "ci" / "github-actions"
+        self.store: observer.StateStore = observer.StateStore(self.repo_root, state_dir=self.state_dir)
+        self.baseline: observer.Snapshot = observer.parse_run_view(RUN_IN_PROGRESS_JSON, "123")
+        self.request: observer.ActiveRequest = observer.ActiveRequest(
             target=self.baseline.target,
             predicate=observer.WaitPredicate.STATUS_CHANGE,
             baseline=self.baseline,
@@ -395,12 +398,12 @@ class CiActionsStateTests(unittest.TestCase):
     def test_worktrees_share_one_observer_and_reject_a_second_waiter(self) -> None:
         root = self.repo_root / "repo"
         linked = self.repo_root / "linked"
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
-        subprocess.run(
+        _ = subprocess.run(["git", "init", "-q", str(root)], check=True)
+        _ = subprocess.run(
             ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
              "commit", "-qm", "initial", "--allow-empty"], cwd=root, check=True
         )
-        subprocess.run(["git", "worktree", "add", "-qd", str(linked)], cwd=root, check=True)
+        _ = subprocess.run(["git", "worktree", "add", "-qd", str(linked)], cwd=root, check=True)
         first, second = observer.StateStore(root), observer.StateStore(linked)
         self.assertEqual(first.state_dir, second.state_dir)
         with first.exclusive():
@@ -452,10 +455,10 @@ class CiActionsStateTests(unittest.TestCase):
 
     def test_corrupt_active_state_is_quarantined(self) -> None:
         self.store.active_path.parent.mkdir(parents=True, exist_ok=True)
-        self.store.active_path.write_text("{not-json", encoding="utf-8")
+        _ = self.store.active_path.write_text("{not-json", encoding="utf-8")
 
         with self.assertRaisesRegex(observer.ObserverError, "corrupt"):
-            self.store.load_active()
+            _ = self.store.load_active()
 
         quarantined = list(self.store.active_path.parent.glob("active.corrupt-*.json"))
         self.assertEqual(len(quarantined), 1)
@@ -516,7 +519,7 @@ class CiActionsStateTests(unittest.TestCase):
             raise observer.TransientObserverError("temporary API failure")
 
         with self.assertRaisesRegex(observer.ObserverError, "after 3 attempts"):
-            observer.await_event(
+            _ = observer.await_event(
                 self.request,
                 fetch=fetch,
                 now_epoch=lambda: epoch,
@@ -534,7 +537,7 @@ class CiActionsStateTests(unittest.TestCase):
             raise observer.ObserverError("malformed GitHub JSON")
 
         with self.assertRaisesRegex(observer.ObserverError, "malformed GitHub JSON"):
-            observer.await_event(
+            _ = observer.await_event(
                 self.request,
                 fetch=fetch,
                 now_epoch=lambda: datetime(
@@ -547,14 +550,15 @@ class CiActionsStateTests(unittest.TestCase):
 
 
 class CiActionsCliTests(unittest.TestCase):
+    @override
     def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory()
+        self.temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.repo_root = Path(self.temporary.name)
-        self.state_dir = self.repo_root / "git-state" / "ci" / "github-actions"
-        self.store = observer.StateStore(self.repo_root, state_dir=self.state_dir)
-        self.start_epoch = datetime(2026, 7, 10, 12, tzinfo=timezone.utc).timestamp()
-        self.clock = ManualClock(self.start_epoch)
+        self.repo_root: Path = Path(self.temporary.name)
+        self.state_dir: Path = self.repo_root / "git-state" / "ci" / "github-actions"
+        self.store: observer.StateStore = observer.StateStore(self.repo_root, state_dir=self.state_dir)
+        self.start_epoch: float = datetime(2026, 7, 10, 12, tzinfo=timezone.utc).timestamp()
+        self.clock: ManualClock = ManualClock(self.start_epoch)
 
     def test_arm_records_baseline_and_resolved_timeout(self) -> None:
         runner = RecordingRunner([observer.CommandResult(0, RUN_IN_PROGRESS_JSON, "")])
@@ -580,7 +584,9 @@ class CiActionsCliTests(unittest.TestCase):
         self.assertEqual(result.exit_code, 0)
         self.assertEqual(result.payload["request"]["predicate"], "status-change")
         self.assertEqual(result.payload["timeout"]["source"], "default")
-        self.assertEqual(self.store.load_active().target.value, "123")
+        active = self.store.load_active()
+        assert active is not None
+        self.assertEqual(active.target.value, "123")
 
     def test_await_emits_only_the_changed_state(self) -> None:
         request = active_request(
@@ -742,4 +748,4 @@ def active_request(
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

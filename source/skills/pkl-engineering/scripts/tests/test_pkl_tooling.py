@@ -30,11 +30,11 @@ class PklToolingCliTests(unittest.TestCase):
             pkl = self.write_executable(root / "pkl", "Pkl 0.32.0 (fixture)")
             java = self.write_executable(root / "java", 'openjdk version "23.0.2"')
             lsp = root / "pkl-lsp.jar"
-            lsp.write_bytes(b"fixture")
+            _ = lsp.write_bytes(b"fixture")
             workspace = root / "workspace"
             workspace.mkdir()
-            (workspace / "PklProject").write_text("amends \"pkl:Project\"\n")
-            (workspace / "config.pkl").write_text("name = \"fixture\"\n")
+            _ = (workspace / "PklProject").write_text("amends \"pkl:Project\"\n")
+            _ = (workspace / "config.pkl").write_text("name = \"fixture\"\n")
 
             result = self.run_cli(
                 "--workspace",
@@ -75,10 +75,10 @@ class PklToolingCliTests(unittest.TestCase):
 
     @staticmethod
     def write_executable(path: Path, output: str) -> Path:
-        path.write_text(f"#!/bin/sh\nprintf '%s\\n' '{output}'\n", encoding="utf-8")
+        _ = path.write_text(f"#!/bin/sh\nprintf '%s\\n' '{output}'\n", encoding="utf-8")
         path.chmod(0o755)
         return path
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

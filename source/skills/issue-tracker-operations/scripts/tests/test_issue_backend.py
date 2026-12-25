@@ -8,12 +8,21 @@ import subprocess
 import tempfile
 import textwrap
 import unittest
+from typing import TypedDict, override
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "issue_backend"
 
 
+class ProviderCommand(TypedDict):
+    """One line that the provider double records."""
+
+    executable: str
+    arguments: list[str]
+
+
 class IssueBackendCliTest(unittest.TestCase):
+    @override
     def setUp(self) -> None:
         self._temporary_directory = tempfile.TemporaryDirectory()
         self.addCleanup(self._temporary_directory.cleanup)
@@ -29,7 +38,7 @@ class IssueBackendCliTest(unittest.TestCase):
 
     def _write_provider_double(self, name: str) -> None:
         path = self.bin_directory / name
-        path.write_text(
+        _ = path.write_text(
             textwrap.dedent(
                 """\
                 #!/usr/bin/env python3
@@ -85,7 +94,7 @@ class IssueBackendCliTest(unittest.TestCase):
             check=False,
         )
 
-    def commands(self) -> list[dict[str, object]]:
+    def commands(self) -> list[ProviderCommand]:
         if not self.log_path.exists():
             return []
         return [json.loads(line) for line in self.log_path.read_text(encoding="utf-8").splitlines()]
@@ -404,4 +413,4 @@ class IssueBackendCliTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 import re
 import sys
-from typing import Mapping, Sequence
+from typing import Mapping
+
+from issue_backend_types import is_array, is_object
 
 
 SAFE_SCALAR = re.compile(r"^[A-Za-z0-9_./-]+$")
@@ -24,14 +26,12 @@ def _scalar(value: object) -> str:
     return json.dumps(text, ensure_ascii=False)
 
 
-def _scalar_sequence(value: object) -> bool:
-    return isinstance(value, list) and all(not isinstance(item, (dict, list)) for item in value)
-
-
-def _tabular_rows(value: object) -> tuple[list[str], list[Mapping[str, object]]] | None:
-    if not isinstance(value, list) or not value or not all(isinstance(item, dict) for item in value):
+def _tabular_rows(value: object) -> tuple[list[str], list[dict[str, object]]] | None:
+    if not is_array(value):
         return None
-    rows = [item for item in value if isinstance(item, dict)]
+    rows = [item for item in value if is_object(item)]
+    if not rows or len(rows) != len(value):
+        return None
     keys = list(rows[0].keys())
     if not keys or any(list(row.keys()) != keys for row in rows):
         return None
@@ -43,7 +43,7 @@ def _tabular_rows(value: object) -> tuple[list[str], list[Mapping[str, object]]]
 def _render_mapping(value: Mapping[str, object], indent: int, lines: list[str]) -> None:
     prefix = " " * indent
     for key, item in value.items():
-        if isinstance(item, dict):
+        if is_object(item):
             lines.append(f"{prefix}{key}:")
             _render_mapping(item, indent + 2, lines)
             continue
@@ -54,14 +54,13 @@ def _render_mapping(value: Mapping[str, object], indent: int, lines: list[str]) 
             for row in rows:
                 lines.append(f"{prefix}  {','.join(_scalar(row[column]) for column in keys)}")
             continue
-        if _scalar_sequence(item):
-            sequence = item if isinstance(item, list) else []
-            lines.append(f"{prefix}{key}[{len(sequence)}]: {','.join(_scalar(entry) for entry in sequence)}")
-            continue
-        if isinstance(item, list):
+        if is_array(item):
+            if not any(isinstance(entry, (dict, list)) for entry in item):
+                lines.append(f"{prefix}{key}[{len(item)}]: {','.join(_scalar(entry) for entry in item)}")
+                continue
             lines.append(f"{prefix}{key}[{len(item)}]:")
             for entry in item:
-                if isinstance(entry, dict):
+                if is_object(entry):
                     fields = list(entry.items())
                     if fields and not isinstance(fields[0][1], (dict, list)):
                         first_key, first_value = fields[0]
@@ -85,6 +84,6 @@ def render_toon(value: Mapping[str, object]) -> str:
 def emit(value: Mapping[str, object], json_output: bool) -> None:
     if json_output:
         json.dump(value, sys.stdout, ensure_ascii=False, separators=(",", ":"))
-        sys.stdout.write("\n")
+        _ = sys.stdout.write("\n")
         return
-    sys.stdout.write(render_toon(value))
+    _ = sys.stdout.write(render_toon(value))

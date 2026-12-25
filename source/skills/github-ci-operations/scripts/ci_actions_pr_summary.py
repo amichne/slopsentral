@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-from typing import Any
-
-from ci_actions_scalars import normalized, parse_json, required_text
+from ci_actions_scalars import is_array, is_object, normalized, parse_json, required_text
 from ci_actions_types import ObserverError, Outcome, Snapshot, Target, TargetKind
 
 
 def parse_pr_checks(raw: str, pr: str, *, required: bool = False) -> Snapshot:
     values = parse_json(raw, "gh pr checks")
-    if not isinstance(values, list):
+    if not is_array(values):
         raise ObserverError("gh pr checks JSON must be an array")
     checks = [parse_check(value) for value in values]
     counts = count_checks(checks)
@@ -45,8 +43,8 @@ def parse_pr_checks(raw: str, pr: str, *, required: bool = False) -> Snapshot:
     )
 
 
-def parse_check(value: Any) -> dict[str, str]:
-    if not isinstance(value, dict):
+def parse_check(value: object) -> dict[str, str]:
+    if not is_object(value):
         raise ObserverError("gh pr checks entries must be objects")
     bucket = required_text(value, "bucket", "gh pr checks").lower()
     if bucket not in {"pass", "fail", "pending", "skipping", "cancel"}:

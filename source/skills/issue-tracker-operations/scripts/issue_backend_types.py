@@ -2,7 +2,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Generic, TypeVar
+from typing import Generic, TypeGuard, TypeVar
+
+
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    # Every value comes from `json.loads` or from this package, so its keys are strings.
+    return isinstance(value, dict)
+
+
+def is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
 
 
 class Backend(str, Enum):
@@ -150,10 +159,10 @@ class IssueBackendError(Exception):
         evidence: tuple[CommandEvidence, ...] = (),
     ) -> None:
         super().__init__(message)
-        self.failure_id = failure_id
-        self.message = message
-        self.recovery = recovery
-        self.evidence = evidence
+        self.failure_id: str = failure_id
+        self.message: str = message
+        self.recovery: str = recovery
+        self.evidence: tuple[CommandEvidence, ...] = evidence
 
 
 def capabilities() -> tuple[CapabilityState, ...]:

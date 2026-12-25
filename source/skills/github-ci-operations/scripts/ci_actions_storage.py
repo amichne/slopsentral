@@ -3,7 +3,7 @@ from __future__ import annotations
 import dataclasses
 import fcntl
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, cast
@@ -56,15 +56,15 @@ class StateStore:
         state_dir: Path | None = None,
         git_runner: CommandRunner = run_command,
     ) -> None:
-        self.repo_root = repo_root.resolve()
-        self.state_dir = (state_dir or resolve_state_dir(self.repo_root, git_runner)).resolve()
-        self.active_path = self.state_dir / "active.json"
-        self.progress_path = self.state_dir / "progress.json"
-        self.last_observation_path = self.state_dir / "last-observation.json"
-        self.history_path = self.state_dir / "history.jsonl"
+        self.repo_root: Path = repo_root.resolve()
+        self.state_dir: Path = (state_dir or resolve_state_dir(self.repo_root, git_runner)).resolve()
+        self.active_path: Path = self.state_dir / "active.json"
+        self.progress_path: Path = self.state_dir / "progress.json"
+        self.last_observation_path: Path = self.state_dir / "last-observation.json"
+        self.history_path: Path = self.state_dir / "history.jsonl"
 
     @contextmanager
-    def exclusive(self) -> Iterator[None]:
+    def exclusive(self) -> Generator[None]:
         self.state_dir.mkdir(parents=True, exist_ok=True)
         with (self.state_dir / "observer.lock").open("a") as lock:
             try:

@@ -11,11 +11,17 @@
 # default = true
 # ///
 
+from __future__ import annotations
+
 import argparse
 import re
 import sys
 import tempfile
 from pathlib import Path
+from typing import TYPE_CHECKING, TypedDict
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 TERM = r"[A-Z][A-Z0-9]*(?:[ -][A-Z0-9]+)*"
 MARKER = re.compile(rf"§({TERM})§")
@@ -26,8 +32,15 @@ ENTRY = re.compile(
 SYNONYMS = re.compile(r"^\s+[-*]\s+Known synonyms:\s*(?P<synonyms>.*)$")
 
 
-def visible_markdown(text):
-    lines = []
+class Entry(TypedDict):
+    line: int
+    definition: str
+    # None until the entry gives its known synonyms. An explicit `none` is an empty list.
+    synonyms: list[str] | None
+
+
+def visible_markdown(text: str) -> str:
+    lines: list[str] = []
     fenced = False
     for line in text.splitlines():
         if re.match(r"^\s*```", line):
@@ -38,18 +51,18 @@ def visible_markdown(text):
     return "\n".join(lines)
 
 
-def document_paths(paths):
-    files = []
+def document_paths(paths: Sequence[Path]) -> list[Path]:
+    files: list[Path] = []
     for path in paths:
         files.extend(sorted(path.rglob("*.md")) if path.is_dir() else [path])
     return list(dict.fromkeys(files))
 
 
-def normalized(value):
+def normalized(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
 
 
-def occurrence(text, phrase):
+def occurrence(text: str, phrase: str) -> re.Match[str] | None:
     return re.search(
         rf"(?<![A-Za-z0-9]){re.escape(phrase)}(?![A-Za-z0-9])",
         text,
@@ -57,11 +70,11 @@ def occurrence(text, phrase):
     )
 
 
-def check(glossary, documents):
-    errors = []
+def check(glossary: Path, documents: Sequence[Path]) -> tuple[dict[str, Entry], list[str]]:
+    errors: list[str] = []
     glossary_text = visible_markdown(glossary.read_text(encoding="utf-8"))
-    entries = {}
-    current_term = None
+    entries: dict[str, Entry] = {}
+    current_term: str | None = None
 
     for line_number, line in enumerate(glossary_text.splitlines(), 1):
         match = ENTRY.match(line)
@@ -145,7 +158,7 @@ def check(glossary, documents):
                 f"{glossary}: bare glossary-internal term {term}; write §{term}§"
             )
 
-    label_owners = {}
+    label_owners: dict[str, str] = {}
     for term in entries:
         label = normalized(term)
         owner = label_owners.get(label)
@@ -156,7 +169,7 @@ def check(glossary, documents):
         else:
             label_owners[label] = term
 
-    definitions = {}
+    definitions: dict[str, str] = {}
     for term, entry in entries.items():
         definition = normalized(entry["definition"])
         if not definition:
@@ -171,7 +184,7 @@ def check(glossary, documents):
             definitions[definition] = term
 
     for term, entry in entries.items():
-        seen = set()
+        seen: set[str] = set()
         for synonym in entry["synonyms"] or []:
             label = normalized(synonym)
             if not label:
@@ -231,24 +244,24 @@ def check(glossary, documents):
     return entries, errors
 
 
-def self_test():
+def self_test() -> None:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         glossary = root / "GLOSSARY.md"
         document = root / "guide.md"
-        glossary.write_text(
+        _ = glossary.write_text(
             "- §REQUEST§: A unit of work.\n"
             "  - Known synonyms: work request, job\n",
             encoding="utf-8",
         )
-        document.write_text("Send the REQUEST.\n`§REQUEST§` is code.\n", encoding="utf-8")
+        _ = document.write_text("Send the REQUEST.\n`§REQUEST§` is code.\n", encoding="utf-8")
         assert not check(glossary, [document])[1]
-        document.write_text("Send the work request.\n", encoding="utf-8")
+        _ = document.write_text("Send the work request.\n", encoding="utf-8")
         assert any(
             "migrate to REQUEST or clarify" in error
             for error in check(glossary, [document])[1]
         )
-        glossary.write_text(
+        _ = glossary.write_text(
             "- §REQUEST§: A REQUEST unit.\n"
             "  - Known synonyms: work request\n",
             encoding="utf-8",
@@ -257,21 +270,21 @@ def self_test():
             "bare glossary-internal term" in error
             for error in check(glossary, [])[1]
         )
-        glossary.write_text(
+        _ = glossary.write_text(
             "- §REQUEST§: A unit of work.\n"
             "  - Known synonyms: work request\n",
             encoding="utf-8",
         )
-        document.write_text("Send the §REQUEST§.\n", encoding="utf-8")
+        _ = document.write_text("Send the §REQUEST§.\n", encoding="utf-8")
         errors = check(glossary, [document])[1]
         assert any("marker outside glossary" in error for error in errors)
-        glossary.write_text(
+        _ = glossary.write_text(
             "- §REQUEST§: A unit related to §MISSING§.\n"
             "  - Known synonyms: work request\n",
             encoding="utf-8",
         )
         assert any("undefined glossary term" in error for error in check(glossary, [])[1])
-        glossary.write_text(
+        _ = glossary.write_text(
             "- §REQUEST§: A unit of work.\n"
             "  - Known synonyms: work request\n"
             "- §REQUEST§: Another meaning.\n"
@@ -279,18 +292,18 @@ def self_test():
             encoding="utf-8",
         )
         assert any("duplicate definition" in error for error in check(glossary, [])[1])
-        glossary.write_text(
+        _ = glossary.write_text(
             "- §REQUEST§: A unit of work.\n",
             encoding="utf-8",
         )
         assert any("missing known synonyms" in error for error in check(glossary, [])[1])
-        glossary.write_text(
+        _ = glossary.write_text(
             "- §REQUEST§\n"
             "  - Known synonyms: work request\n",
             encoding="utf-8",
         )
         assert any("missing definition" in error for error in check(glossary, [])[1])
-        glossary.write_text(
+        _ = glossary.write_text(
             "- §REQUEST§: A unit of work.\n"
             "  - Known synonyms: job\n"
             "- §JOB§: A scheduled task.\n"
@@ -300,16 +313,16 @@ def self_test():
         assert any("semantic shadowing" in error for error in check(glossary, [])[1])
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(
         description="Check canonical glossary definitions, synonyms, and prose."
     )
-    parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("glossary", nargs="?", type=Path)
-    parser.add_argument("documents", nargs="*", type=Path)
-    parser.add_argument("--render", type=Path, help="Generate a Markdown view of a JSON glossary")
-    parser.add_argument("--check-render", type=Path, help="Reject a stale Markdown view")
-    parser.add_argument("--vale-dir", type=Path, help="Generate glossary rules in a new local directory")
+    _ = parser.add_argument("--self-test", action="store_true")
+    _ = parser.add_argument("glossary", nargs="?", type=Path)
+    _ = parser.add_argument("documents", nargs="*", type=Path)
+    _ = parser.add_argument("--render", type=Path, help="Generate a Markdown view of a JSON glossary")
+    _ = parser.add_argument("--check-render", type=Path, help="Reject a stale Markdown view")
+    _ = parser.add_argument("--vale-dir", type=Path, help="Generate glossary rules in a new local directory")
     args = parser.parse_args()
 
     if args.self_test:
