@@ -10,13 +10,22 @@ import tempfile
 import unittest
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
+from types import ModuleType
+from typing import ClassVar, TypedDict, override
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "pkl_agent"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "project"
 
 
-def load_module():
+class PklCall(TypedDict):
+    """One line that FAKE_PKL records."""
+
+    args: list[str]
+    cwd: str
+
+
+def load_module() -> ModuleType:
     loader = SourceFileLoader("pkl_agent", str(SCRIPT))
     spec = importlib.util.spec_from_loader(loader.name, loader)
     assert spec is not None
@@ -28,10 +37,19 @@ def load_module():
 
 
 class PklAgentTests(unittest.TestCase):
+    module: ClassVar[ModuleType]
+    temp_dir: tempfile.TemporaryDirectory[str]
+    root: Path
+    workspace: Path
+    log: Path
+    pkl: Path
+
     @classmethod
+    @override
     def setUpClass(cls) -> None:
         cls.module = load_module()
 
+    @override
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
@@ -43,12 +61,13 @@ class PklAgentTests(unittest.TestCase):
             if source.is_dir():
                 target.mkdir(exist_ok=True)
             else:
-                target.write_bytes(source.read_bytes())
+                _ = target.write_bytes(source.read_bytes())
         self.log = self.root / "pkl-calls.jsonl"
         self.pkl = self.root / "pkl"
-        self.pkl.write_text(FAKE_PKL, encoding="utf-8")
+        _ = self.pkl.write_text(FAKE_PKL, encoding="utf-8")
         self.pkl.chmod(self.pkl.stat().st_mode | stat.S_IXUSR)
 
+    @override
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
 
@@ -68,7 +87,7 @@ class PklAgentTests(unittest.TestCase):
             process_env.update(env)
         return subprocess.run(command, text=True, capture_output=True, env=process_env, check=False)
 
-    def calls(self) -> list[dict[str, object]]:
+    def calls(self) -> list[PklCall]:
         if not self.log.exists():
             return []
         return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()]
@@ -91,7 +110,7 @@ class PklAgentTests(unittest.TestCase):
 
     def test_runner_supports_shell_fallback_executables_without_shebang(self) -> None:
         executable = self.root / "jpkl-style"
-        executable.write_text("echo 'Pkl 0.32.0'\n", encoding="utf-8")
+        _ = executable.write_text("echo 'Pkl 0.32.0'\n", encoding="utf-8")
         executable.chmod(executable.stat().st_mode | stat.S_IXUSR)
 
         result = self.module.default_runner([str(executable), "--version"], self.workspace, 5)
@@ -192,7 +211,7 @@ class PklAgentTests(unittest.TestCase):
         report_dir = self.workspace / ".pkl-agent-test-reports"
         report_dir.mkdir()
         sentinel = report_dir / "sentinel"
-        sentinel.write_text("keep", encoding="utf-8")
+        _ = sentinel.write_text("keep", encoding="utf-8")
 
         result = self.run_agent("test", "update")
 
@@ -326,4 +345,4 @@ raise SystemExit(1)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

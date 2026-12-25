@@ -152,5 +152,5 @@ def required_mapping(payload: dict[str, Any], key: str) -> dict[str, Any]:
     return cast(dict[str, Any], value)
 
 
-def optional_int(value: Any) -> int | None:
+def optional_int(value: str | int | float | None) -> int | None:
     return None if value is None else int(value)

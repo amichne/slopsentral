@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from typing import Any
 import unittest
 
 
@@ -10,7 +11,7 @@ SCRIPT = Path(__file__).parents[1] / "intellij_diagnostics"
 
 
 class IntelliJDiagnosticsTest(unittest.TestCase):
-    def run_helper(self, *args: str, expected: int = 0):
+    def run_helper(self, *args: str, expected: int = 0) -> dict[str, Any]:
         result = subprocess.run(
             [str(SCRIPT), *args], text=True, capture_output=True, check=False
         )
@@ -18,17 +19,17 @@ class IntelliJDiagnosticsTest(unittest.TestCase):
         stream = result.stdout if expected == 0 else result.stderr
         return json.loads(stream)
 
-    def test_compare_reports_cpu_threads_states_and_capture_flags(self):
+    def test_compare_reports_cpu_threads_states_and_capture_flags(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             before = root / "before.json"
             during = root / "during.json"
-            before.write_text(json.dumps({
+            _ = before.write_text(json.dumps({
                 "process": {"processCpuLoad": 0.2, "systemCpuLoad": 0.4},
                 "threads": {"stateCounts": {"RUNNABLE": 4, "BLOCKED": 1}},
                 "topCpuThreads": [{"id": 7, "name": "worker", "cpuDeltaNanos": 10}],
             }))
-            during.write_text(json.dumps({
+            _ = during.write_text(json.dumps({
                 "process": {"processCpuLoad": 0.7, "systemCpuLoad": 0.6},
                 "threads": {"stateCounts": {"RUNNABLE": 6, "BLOCKED": 3}},
                 "topCpuThreads": [{
@@ -47,7 +48,23 @@ class IntelliJDiagnosticsTest(unittest.TestCase):
             self.assertTrue(result["rawDumpTruncated"])
             self.assertFalse(result["coroutineDumpEnabled"])
 
-    def test_trace_plan_accepts_only_concrete_fqcn_method(self):
+    def test_compare_rejects_a_field_of_the_wrong_shape(self) -> None:
+        for capture, field in (
+            ('{"process": []}', "process"),
+            ('{"threads": {"stateCounts": null}}', "stateCounts"),
+            ('{"threads": {"stateCounts": {"BLOCKED": "3"}}}', "BLOCKED"),
+            ('{"topCpuThreads": {}}', "topCpuThreads"),
+        ):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "capture.json"
+                _ = path.write_text(capture)
+                error = self.run_helper(
+                    "compare", "--before", str(path), "--during", str(path), expected=1
+                )
+                self.assertEqual(error["type"], "INTELLIJ_DIAGNOSTICS_ERROR")
+                self.assertIn(field, error["message"])
+
+    def test_trace_plan_accepts_only_concrete_fqcn_method(self) -> None:
         result = self.run_helper(
             "trace-plan", "--method", "com.intellij.psi.PsiReference#resolve"
         )
@@ -59,10 +76,10 @@ class IntelliJDiagnosticsTest(unittest.TestCase):
         )
         self.assertIn("concrete FQCN#method", error["message"])
 
-    def test_vm_options_dry_run_apply_backup_and_noop(self):
+    def test_vm_options_dry_run_apply_backup_and_noop(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             options = Path(directory) / "custom.vmoptions"
-            options.write_text("-Xmx2g\n")
+            _ = options.write_text("-Xmx2g\n")
             preview = self.run_helper(
                 "vm-options", "--file", str(options), "--enable", "both"
             )
@@ -81,28 +98,28 @@ class IntelliJDiagnosticsTest(unittest.TestCase):
             self.assertEqual(noop["status"], "NOOP")
             self.assertEqual(len(list(options.parent.glob("*.backup.*"))), 1)
 
-    def test_vm_options_rejects_symlinks_and_installation_files(self):
+    def test_vm_options_rejects_symlinks_and_installation_files(self) -> None:
         with tempfile.TemporaryDirectory(suffix=".app") as directory:
             root = Path(directory)
             custom = root / "custom.vmoptions"
-            custom.write_text("-Xmx2g\n")
+            _ = custom.write_text("-Xmx2g\n")
             link = root / "link.vmoptions"
             link.symlink_to(custom)
-            self.run_helper(
+            _ = self.run_helper(
                 "vm-options", "--file", str(link), "--enable", "mcp", expected=1
             )
             install = root / "Contents" / "bin" / "idea.vmoptions"
             install.parent.mkdir(parents=True)
-            install.write_text("-Xmx2g\n")
+            _ = install.write_text("-Xmx2g\n")
             error = self.run_helper(
                 "vm-options", "--file", str(install), "--enable", "mcp", expected=1
             )
             self.assertIn("installation-owned", error["message"])
 
-    def test_ide_perf_command_is_emitted_and_not_executed(self):
+    def test_ide_perf_command_is_emitted_and_not_executed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             launcher = Path(directory) / "idea"
-            launcher.write_text("#!/bin/sh\nexit 99\n")
+            _ = launcher.write_text("#!/bin/sh\nexit 99\n")
             os.chmod(launcher, 0o755)
             result = self.run_helper("ide-perf-command", "--launcher", str(launcher))
             self.assertFalse(result["executed"])
@@ -110,4 +127,4 @@ class IntelliJDiagnosticsTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()
