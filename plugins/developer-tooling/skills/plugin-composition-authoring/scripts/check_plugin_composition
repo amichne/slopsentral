@@ -16,7 +16,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 
 PRIMITIVE_FIELDS = {
@@ -38,10 +38,35 @@ PAYLOAD_DIR_NAMES = {
 }
 
 
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    # Every value comes from `json.loads`, so its keys are strings.
+    return isinstance(value, dict)
+
+
+def is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def object_at(value: dict[str, object], key: str) -> dict[str, object]:
+    """Return the object at `key`. An absent or different value has no fields to compare."""
+    found = value.get(key)
+    return found if is_object(found) else {}
+
+
+def marketplace_entries(
+    marketplace: dict[str, object], key: str, findings: list[str]
+) -> list[dict[str, object]]:
+    found = marketplace.get(key, [])
+    entries = [item for item in found if is_object(item)] if is_array(found) else []
+    if not is_array(found) or len(entries) != len(found):
+        findings.append(f"marketplace {key} must be an array of objects")
+    return entries
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check a referential source plugin composition.")
-    parser.add_argument("--repo", default=".", help="Repository root.")
-    parser.add_argument("--plugin", required=True, help="Plugin name under source/plugins.")
+    _ = parser.add_argument("--repo", default=".", help="Repository root.")
+    _ = parser.add_argument("--plugin", required=True, help="Plugin name under source/plugins.")
     args = parser.parse_args(argv)
 
     repo = Path(args.repo).resolve()
@@ -57,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if not findings else 1
 
 
-def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str, Any]:
+def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str, int]:
     plugin_dir = repo / "source" / "plugins" / plugin_name
     manifest_path = plugin_dir / "plugin.json"
     marketplace_path = repo / "source" / "adaptable.marketplace.json"
@@ -72,7 +97,7 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
         findings.append("plugin manifest type must be PLUGIN")
     if manifest.get("name") != plugin_name:
         findings.append(f"plugin manifest name {manifest.get('name')!r} must match {plugin_name!r}")
-    if manifest.get("metadata", {}).get("composition") != "referential":
+    if object_at(manifest, "metadata").get("composition") != "referential":
         findings.append("metadata.composition must be referential")
 
     for child in sorted(plugin_dir.iterdir()) if plugin_dir.exists() else []:
@@ -81,7 +106,7 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
 
     for field, expected_type in PRIMITIVE_FIELDS.items():
         refs = manifest.get(field, [])
-        if not isinstance(refs, list):
+        if not is_array(refs):
             findings.append(f"{field} must be an array")
             continue
         counts[field] = len(refs)
@@ -89,7 +114,7 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
         for index, ref in enumerate(refs):
             owner = f"{field}[{index}]"
             validate_ref(repo, owner, ref, expected_type, findings)
-            name = ref.get("name") if isinstance(ref, dict) else None
+            name = ref.get("name") if is_object(ref) else None
             if isinstance(name, str):
                 if name in seen:
                     findings.append(f"{owner}: duplicate reference name {name}")
@@ -100,13 +125,14 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
     return counts
 
 
-def validate_ref(repo: Path, owner: str, ref: Any, expected_type: str, findings: list[str]) -> None:
-    if not isinstance(ref, dict):
+def validate_ref(repo: Path, owner: str, ref: object, expected_type: str, findings: list[str]) -> None:
+    if not is_object(ref):
         findings.append(f"{owner}: reference must be an object")
         return
     if ref.get("type") != expected_type:
         findings.append(f"{owner}: type must be {expected_type}")
-    if ref.get("source", {}).get("type") != "LOCAL_SOURCE" or ref.get("source", {}).get("path") != "./":
+    source = object_at(ref, "source")
+    if source.get("type") != "LOCAL_SOURCE" or source.get("path") != "./":
         findings.append(f"{owner}: source must be LOCAL_SOURCE ./")
     path_value = ref.get("path")
     name = ref.get("name")
@@ -144,19 +170,19 @@ def validate_ref(repo: Path, owner: str, ref: Any, expected_type: str, findings:
 
 def validate_marketplace_entry(
     plugin_name: str,
-    manifest: dict[str, Any],
-    marketplace: dict[str, Any],
+    manifest: dict[str, object],
+    marketplace: dict[str, object],
     findings: list[str],
 ) -> None:
-    entries = [entry for entry in marketplace.get("plugins", []) if entry.get("name") == plugin_name]
+    entries = [entry for entry in marketplace_entries(marketplace, "plugins", findings) if entry.get("name") == plugin_name]
     if len(entries) != 1:
         findings.append(f"marketplace must contain exactly one plugin entry for {plugin_name}")
         return
     entry = entries[0]
-    plugin_ref = entry.get("plugin", {})
+    plugin_ref = object_at(entry, "plugin")
     if plugin_ref.get("name") != plugin_name:
         findings.append(f"marketplace plugin reference name must be {plugin_name}")
-    if plugin_ref.get("source", {}).get("path") != f"./plugins/{plugin_name}":
+    if object_at(plugin_ref, "source").get("path") != f"./plugins/{plugin_name}":
         findings.append(f"marketplace plugin source path must be ./plugins/{plugin_name}")
     if plugin_ref.get("version") != manifest.get("version"):
         findings.append("marketplace plugin version must match plugin manifest version")
@@ -165,18 +191,19 @@ def validate_marketplace_entry(
 
 
 def validate_standalone_skills(
-    manifest: dict[str, Any],
-    marketplace: dict[str, Any],
+    manifest: dict[str, object],
+    marketplace: dict[str, object],
     findings: list[str],
 ) -> None:
-    standalone_skills = {entry.get("name") for entry in marketplace.get("skills", [])}
-    for ref in manifest.get("skills", []):
-        name = ref.get("name") if isinstance(ref, dict) else None
+    standalone_skills = {entry.get("name") for entry in marketplace_entries(marketplace, "skills", findings)}
+    refs = manifest.get("skills", [])
+    for ref in refs if is_array(refs) else []:
+        name = ref.get("name") if is_object(ref) else None
         if name not in standalone_skills:
             findings.append(f"composed skill must also be marketplace-visible as a standalone primitive: {name}")
 
 
-def read_json(path: Path, findings: list[str]) -> dict[str, Any] | None:
+def read_json(path: Path, findings: list[str]) -> dict[str, object] | None:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -185,7 +212,7 @@ def read_json(path: Path, findings: list[str]) -> dict[str, Any] | None:
     except json.JSONDecodeError as error:
         findings.append(f"invalid JSON: {path}: {error}")
         return None
-    if not isinstance(payload, dict):
+    if not is_object(payload):
         findings.append(f"JSON root must be an object: {path}")
         return None
     return payload

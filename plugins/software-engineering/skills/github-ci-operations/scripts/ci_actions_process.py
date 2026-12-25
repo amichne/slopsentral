@@ -20,7 +20,7 @@ from ci_actions_types import (
     TargetKind,
     TransientObserverError,
 )
-from ci_actions_scalars import parse_json
+from ci_actions_scalars import is_array, is_object, parse_json
 
 
 def run_command(args: Sequence[str], cwd: Path) -> CommandResult:
@@ -129,20 +129,23 @@ def runner_capacity(
     result = runner(command, repo_root)
     require_success(result, "gh api actions runners")
     pages = parse_json(result.stdout, "gh api actions runners")
-    if not isinstance(pages, list) or not pages:
+    if not is_array(pages) or not pages:
         raise ObserverError("runner list must contain at least one response page")
     online = idle = offline = 0
     for page in pages:
-        if not isinstance(page, dict) or not isinstance(page.get("runners"), list):
+        runners = page.get("runners") if is_object(page) else None
+        if not is_array(runners):
             raise ObserverError("runner page needs a runner list")
-        for record in page["runners"]:
-            if not isinstance(record, dict) or not isinstance(record.get("labels"), list):
+        for record in runners:
+            entries = record.get("labels") if is_object(record) else None
+            if not is_object(record) or not is_array(entries):
                 raise ObserverError("runner needs a label list")
-            entries = record["labels"]
-            if not all(isinstance(label, dict) and isinstance(label.get("name"), str)
-                       for label in entries):
-                raise ObserverError("runner labels need names")
-            names = {label["name"].casefold() for label in entries}
+            names: set[str] = set()
+            for entry in entries:
+                name = entry.get("name") if is_object(entry) else None
+                if not isinstance(name, str):
+                    raise ObserverError("runner labels need names")
+                names.add(name.casefold())
             if not all(label.casefold() in names for label in labels):
                 continue
             status, busy = record.get("status"), record.get("busy")

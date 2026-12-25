@@ -20,7 +20,7 @@ import statistics
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Sequence, TypeGuard
 
 
 SCHEMA_VERSION = 1
@@ -128,20 +128,29 @@ def duration_stats(samples: Sequence[float]) -> DurationStats:
     )
 
 
-def require_mapping(value: Any, path: str) -> Mapping[str, Any]:
-    if not isinstance(value, dict):
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    # Every value comes from `json.loads`, so its keys are strings.
+    return isinstance(value, dict)
+
+
+def is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def require_mapping(value: object, path: str) -> Mapping[str, object]:
+    if not is_object(value):
         raise ModelError(f"{path} must be an object")
     return value
 
 
-def require_list(value: Any, path: str) -> list[Any]:
-    if not isinstance(value, list):
+def require_list(value: object, path: str) -> list[object]:
+    if not is_array(value):
         raise ModelError(f"{path} must be an array")
     return value
 
 
 def validate_keys(
-    value: Mapping[str, Any],
+    value: Mapping[str, object],
     *,
     path: str,
     required: set[str],
@@ -156,7 +165,7 @@ def validate_keys(
         raise ModelError(f"{path} has unsupported keys: {', '.join(unknown)}")
 
 
-def require_string(value: Any, path: str, *, identifier: bool = False) -> str:
+def require_string(value: object, path: str, *, identifier: bool = False) -> str:
     if not isinstance(value, str) or not value:
         raise ModelError(f"{path} must be a non-empty string")
     if identifier and not IDENTIFIER.fullmatch(value):
@@ -164,7 +173,7 @@ def require_string(value: Any, path: str, *, identifier: bool = False) -> str:
     return value
 
 
-def require_number(value: Any, path: str, *, minimum: float = 0.0) -> float:
+def require_number(value: object, path: str, *, minimum: float = 0.0) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ModelError(f"{path} must be a number")
     number = float(value)
@@ -175,14 +184,14 @@ def require_number(value: Any, path: str, *, minimum: float = 0.0) -> float:
     return number
 
 
-def require_positive_number(value: Any, path: str) -> float:
+def require_positive_number(value: object, path: str) -> float:
     number = require_number(value, path)
     if number <= 0:
         raise ModelError(f"{path} must be greater than zero")
     return number
 
 
-def require_integer(value: Any, path: str, *, minimum: int = 0) -> int:
+def require_integer(value: object, path: str, *, minimum: int = 0) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise ModelError(f"{path} must be an integer")
     if value < minimum:
@@ -191,7 +200,7 @@ def require_integer(value: Any, path: str, *, minimum: int = 0) -> int:
 
 
 def parse_identifier_list(
-    value: Any,
+    value: object,
     path: str,
     *,
     minimum_items: int = 0,
@@ -208,7 +217,7 @@ def parse_identifier_list(
     return parsed
 
 
-def parse_duration_samples(value: Any, path: str) -> tuple[float, ...]:
+def parse_duration_samples(value: object, path: str) -> tuple[float, ...]:
     items = require_list(value, path)
     if not items:
         raise ModelError(f"{path} must contain at least one sample")
@@ -218,7 +227,7 @@ def parse_duration_samples(value: Any, path: str) -> tuple[float, ...]:
     )
 
 
-def parse_task(value: Any, path: str) -> Task:
+def parse_task(value: object, path: str) -> Task:
     item = require_mapping(value, path)
     validate_keys(
         item,
@@ -244,7 +253,7 @@ def parse_task(value: Any, path: str) -> Task:
     )
 
 
-def parse_plan(value: Any, path: str) -> Plan:
+def parse_plan(value: object, path: str) -> Plan:
     item = require_mapping(value, path)
     validate_keys(
         item,
@@ -301,11 +310,11 @@ def parse_plan(value: Any, path: str) -> Plan:
             f"{path}.observedWorkflowDurationSamplesSeconds",
         ),
     )
-    topological_order(plan, path)
+    _ = topological_order(plan, path)
     return plan
 
 
-def parse_expectations(value: Any) -> Expectations:
+def parse_expectations(value: object) -> Expectations:
     path = "expectations"
     item = require_mapping(value, path)
     required = {
@@ -374,16 +383,16 @@ def parse_expectations(value: Any) -> Expectations:
     )
 
 
-def validate_provenance(value: Any) -> None:
+def validate_provenance(value: object) -> None:
     path = "provenance"
     item = require_mapping(value, path)
     required = {"description", "observedAt", "source", "baselineRunIds", "candidateRunIds"}
     validate_keys(item, path=path, required=required)
-    require_string(item["description"], f"{path}.description")
+    _ = require_string(item["description"], f"{path}.description")
     observed_at = require_string(item["observedAt"], f"{path}.observedAt")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", observed_at):
         raise ModelError(f"{path}.observedAt must use YYYY-MM-DD")
-    require_string(item["source"], f"{path}.source")
+    _ = require_string(item["source"], f"{path}.source")
     for key in ("baselineRunIds", "candidateRunIds"):
         raw_ids = require_list(item[key], f"{path}.{key}")
         parsed_ids = [
@@ -394,7 +403,7 @@ def validate_provenance(value: Any) -> None:
             raise ModelError(f"{path}.{key} must not contain duplicates")
 
 
-def parse_model(value: Any) -> Model:
+def parse_model(value: object) -> Model:
     item = require_mapping(value, "model")
     validate_keys(
         item,
@@ -408,7 +417,7 @@ def parse_model(value: Any) -> Model:
             f"model.schemaVersion must be {SCHEMA_VERSION}, received {version}"
         )
     if "$schema" in item:
-        require_string(item["$schema"], "model.$schema")
+        _ = require_string(item["$schema"], "model.$schema")
     if "provenance" in item:
         validate_provenance(item["provenance"])
     return Model(
@@ -687,11 +696,11 @@ def compare(model: Model) -> dict[str, Any]:
     }
 
 
-def compare_document(value: Any) -> dict[str, Any]:
+def compare_document(value: object) -> dict[str, Any]:
     return compare(parse_model(value))
 
 
-def load_document(path: Path) -> Any:
+def load_document(path: Path) -> object:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
@@ -704,7 +713,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Compare deterministic median-timed workflow dependency graphs."
     )
-    parser.add_argument("model", type=Path, help="workflow graph model JSON")
+    _ = parser.add_argument("model", type=Path, help="workflow graph model JSON")
     return parser.parse_args(argv)
 
 

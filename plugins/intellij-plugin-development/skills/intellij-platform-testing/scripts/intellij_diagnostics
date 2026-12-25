@@ -24,7 +24,7 @@ import shutil
 import stat
 import sys
 import tempfile
-from typing import Any
+from typing import TextIO, TypeGuard
 
 MCP_OPTION = "-Didea.diagnostics.mcp.enabled=true"
 IDE_PERF_OPTION = "-Djdk.attach.allowAttachSelf=true"
@@ -37,47 +37,78 @@ class EvidenceError(Exception):
     """A finite user-data or safety failure."""
 
 
-def emit(payload: dict[str, Any], *, stream: Any = sys.stdout) -> None:
+def emit(payload: dict[str, object], *, stream: TextIO = sys.stdout) -> None:
     json.dump(payload, stream, indent=2, sort_keys=True)
-    stream.write("\n")
+    _ = stream.write("\n")
 
 
-def load_capture(path: Path) -> dict[str, Any]:
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    # Every value comes from `json.loads`, so its keys are strings.
+    return isinstance(value, dict)
+
+
+def is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def object_at(value: dict[str, object], key: str) -> dict[str, object]:
+    """Return the object at `key`. A capture without one has no fields to compare."""
+    found = value.get(key, {})
+    if not is_object(found):
+        raise EvidenceError(f"diagnostics field must be an object: {key}")
+    return found
+
+
+def array_at(value: dict[str, object], key: str) -> list[object]:
+    found = value.get(key, [])
+    if not is_array(found):
+        raise EvidenceError(f"diagnostics field must be an array: {key}")
+    return found
+
+
+def load_capture(path: Path) -> dict[str, object]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise EvidenceError(f"cannot read diagnostics JSON {path}: {error}") from error
-    if not isinstance(value, dict):
+    if not is_object(value):
         raise EvidenceError(f"diagnostics JSON must be an object: {path}")
     for wrapper in ("diagnostics", "result"):
         nested = value.get(wrapper)
-        if isinstance(nested, dict):
+        if is_object(nested):
             value = nested
     return value
 
 
-def numeric(value: Any) -> int | float | None:
+def numeric(value: object) -> int | float | None:
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def delta(before: Any, during: Any) -> int | float | None:
+def state_count(states: dict[str, object], name: str) -> int | float:
+    count = numeric(states.get(name, 0))
+    if count is None:
+        raise EvidenceError(f"diagnostics thread state count must be a number: {name}")
+    return count
+
+
+def delta(before: object, during: object) -> int | float | None:
     left, right = numeric(before), numeric(during)
     return None if left is None or right is None or left == -1 or right == -1 else right - left
 
 
-def thread_key(item: dict[str, Any]) -> str:
+def thread_key(item: dict[str, object]) -> str:
     return f"{item.get('name', '<unnamed>')}#{item.get('id', '?')}"
 
 
-def summarize_threads(before: dict[str, Any], during: dict[str, Any]) -> list[dict[str, Any]]:
+def summarize_threads(
+    before: dict[str, object], during: dict[str, object]
+) -> list[dict[str, object]]:
     before_threads = {
-        thread_key(item): item
-        for item in before.get("topCpuThreads", [])
-        if isinstance(item, dict)
+        thread_key(item): item for item in array_at(before, "topCpuThreads") if is_object(item)
     }
-    result: list[dict[str, Any]] = []
-    for item in during.get("topCpuThreads", []):
-        if not isinstance(item, dict):
+    result: list[dict[str, object]] = []
+    for item in array_at(during, "topCpuThreads"):
+        if not is_object(item):
             continue
         key = thread_key(item)
         previous = before_threads.get(key, {})
@@ -92,19 +123,19 @@ def summarize_threads(before: dict[str, Any], during: dict[str, Any]) -> list[di
                 "blockedCountDelta": item.get("blockedCountDelta"),
                 "waitedCountDelta": item.get("waitedCountDelta"),
                 "nativeOperationHint": item.get("nativeOperationHint"),
-                "topFrame": next(iter(item.get("stackTrace", [])), None),
+                "topFrame": next(iter(array_at(item, "stackTrace")), None),
             }
         )
     return result
 
 
-def command_compare(args: argparse.Namespace) -> dict[str, Any]:
+def command_compare(args: argparse.Namespace) -> dict[str, object]:
     before = load_capture(args.before)
     during = load_capture(args.during)
-    before_process = before.get("process", {})
-    during_process = during.get("process", {})
-    before_states = before.get("threads", {}).get("stateCounts", {})
-    during_states = during.get("threads", {}).get("stateCounts", {})
+    before_process = object_at(before, "process")
+    during_process = object_at(during, "process")
+    before_states = object_at(object_at(before, "threads"), "stateCounts")
+    during_states = object_at(object_at(during, "threads"), "stateCounts")
     states = sorted(set(before_states) | set(during_states))
     return {
         "type": "INTELLIJ_DIAGNOSTICS_COMPARISON",
@@ -121,7 +152,8 @@ def command_compare(args: argparse.Namespace) -> dict[str, Any]:
             ),
         },
         "threadStateDeltas": {
-            name: (during_states.get(name, 0) - before_states.get(name, 0)) for name in states
+            name: state_count(during_states, name) - state_count(before_states, name)
+            for name in states
         },
         "topCpuThreadsDuring": summarize_threads(before, during),
         "rawDumpTruncated": bool(during.get("rawDumpTruncated", False)),
@@ -129,7 +161,7 @@ def command_compare(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
-def command_trace_plan(args: argparse.Namespace) -> dict[str, Any]:
+def command_trace_plan(args: argparse.Namespace) -> dict[str, object]:
     if not METHOD_RE.fullmatch(args.method):
         raise EvidenceError("--method must be a concrete FQCN#method without wildcards")
     return {
@@ -179,7 +211,7 @@ def requested_options(enable: str) -> list[str]:
     return [MCP_OPTION, IDE_PERF_OPTION]
 
 
-def command_vm_options(args: argparse.Namespace) -> dict[str, Any]:
+def command_vm_options(args: argparse.Namespace) -> dict[str, object]:
     path = args.file.expanduser().absolute()
     metadata = validate_vm_options_file(path)
     try:
@@ -207,7 +239,7 @@ def command_vm_options(args: argparse.Namespace) -> dict[str, Any]:
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as temporary:
-            temporary.write(updated)
+            _ = temporary.write(updated)
             temporary.flush()
             os.fsync(temporary.fileno())
         os.chmod(temporary_name, stat.S_IMODE(metadata.st_mode))
@@ -218,7 +250,7 @@ def command_vm_options(args: argparse.Namespace) -> dict[str, Any]:
     return {**base, "status": "APPLIED", "applied": True, "backup": str(backup)}
 
 
-def command_ide_perf(args: argparse.Namespace) -> dict[str, Any]:
+def command_ide_perf(args: argparse.Namespace) -> dict[str, object]:
     target = args.app or args.launcher
     if not target.exists():
         raise EvidenceError(f"IDE target does not exist: {target}")
@@ -241,24 +273,24 @@ def parser() -> argparse.ArgumentParser:
     commands = root.add_subparsers(dest="command", required=True)
 
     compare = commands.add_parser("compare", help="compare two saved diagnostics MCP responses")
-    compare.add_argument("--before", type=Path, required=True)
-    compare.add_argument("--during", type=Path, required=True)
+    _ = compare.add_argument("--before", type=Path, required=True)
+    _ = compare.add_argument("--during", type=Path, required=True)
     compare.set_defaults(handler=command_compare)
 
     trace = commands.add_parser("trace-plan", help="emit a bounded IDE Perf method trace plan")
-    trace.add_argument("--method", required=True)
+    _ = trace.add_argument("--method", required=True)
     trace.set_defaults(handler=command_trace_plan)
 
     options = commands.add_parser("vm-options", help="preview or apply custom VM-option additions")
-    options.add_argument("--file", type=Path, required=True)
-    options.add_argument("--enable", choices=("mcp", "ide-perf", "both"), required=True)
-    options.add_argument("--apply", action="store_true")
+    _ = options.add_argument("--file", type=Path, required=True)
+    _ = options.add_argument("--enable", choices=("mcp", "ide-perf", "both"), required=True)
+    _ = options.add_argument("--apply", action="store_true")
     options.set_defaults(handler=command_vm_options)
 
     install = commands.add_parser("ide-perf-command", help="emit, but do not execute, IDE Perf installation")
     target = install.add_mutually_exclusive_group(required=True)
-    target.add_argument("--app", type=Path)
-    target.add_argument("--launcher", type=Path)
+    _ = target.add_argument("--app", type=Path)
+    _ = target.add_argument("--launcher", type=Path)
     install.set_defaults(handler=command_ide_perf)
     return root
 
