@@ -5,9 +5,11 @@ import enum
 import json
 import re
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Protocol, Sequence
+from typing import TYPE_CHECKING, Any, Protocol
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
 
 GH_PREFIX = ("gh",)
 FAILURE_CONCLUSIONS = {
@@ -56,7 +58,7 @@ class CommandResult:
 
 
 class CommandRunner(Protocol):
-    def __call__(self, args: Sequence[str], cwd: Path) -> CommandResult: ...
+    def __call__(self, args: Sequence[str], cwd: Path, /) -> CommandResult: ...
 
 
 @dataclass(frozen=True)
@@ -73,7 +75,8 @@ class Commit:
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[0-9a-f]{40}", self.value):
-            raise ObserverError("head SHA must be a full lowercase 40-character commit SHA")
+            msg = "head SHA must be a full lowercase 40-character commit SHA"
+            raise ObserverError(msg)
 
 
 @dataclass(frozen=True)
@@ -85,7 +88,8 @@ class Target:
 
     def __post_init__(self) -> None:
         if self.kind == TargetKind.RUN and self.required:
-            raise ObserverError("required checks apply to PR targets only")
+            msg = "required checks apply to PR targets only"
+            raise ObserverError(msg)
 
 
 @dataclass(frozen=True)
@@ -132,9 +136,11 @@ class ActiveRequest:
 
     def __post_init__(self) -> None:
         if self.target != self.baseline.target:
-            raise ObserverError("active target does not match its baseline")
+            msg = "active target does not match its baseline"
+            raise ObserverError(msg)
         if self.target.kind == TargetKind.PR and self.target.head is None:
-            raise ObserverError("active PR observation needs a bound head SHA; arm it again")
+            msg = "active PR observation needs a bound head SHA; arm it again"
+            raise ObserverError(msg)
 
 
 @dataclass(frozen=True)

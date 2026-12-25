@@ -3,10 +3,12 @@ from __future__ import annotations
 import json
 import re
 import sys
-from typing import Mapping
+from typing import TYPE_CHECKING
 
 from issue_backend_types import is_array, is_object
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 SAFE_SCALAR = re.compile(r"^[A-Za-z0-9_./-]+$")
 
@@ -51,12 +53,15 @@ def _render_mapping(value: Mapping[str, object], indent: int, lines: list[str]) 
         if table is not None:
             keys, rows = table
             lines.append(f"{prefix}{key}[{len(rows)}]{{{','.join(keys)}}}:")
-            for row in rows:
-                lines.append(f"{prefix}  {','.join(_scalar(row[column]) for column in keys)}")
+            lines.extend(
+                f"{prefix}  {','.join(_scalar(row[column]) for column in keys)}" for row in rows
+            )
             continue
         if is_array(item):
             if not any(isinstance(entry, (dict, list)) for entry in item):
-                lines.append(f"{prefix}{key}[{len(item)}]: {','.join(_scalar(entry) for entry in item)}")
+                lines.append(
+                    f"{prefix}{key}[{len(item)}]: {','.join(_scalar(entry) for entry in item)}"
+                )
                 continue
             lines.append(f"{prefix}{key}[{len(item)}]:")
             for entry in item:
@@ -81,7 +86,7 @@ def render_toon(value: Mapping[str, object]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def emit(value: Mapping[str, object], json_output: bool) -> None:
+def emit(value: Mapping[str, object], *, json_output: bool) -> None:
     if json_output:
         json.dump(value, sys.stdout, ensure_ascii=False, separators=(",", ":"))
         _ = sys.stdout.write("\n")

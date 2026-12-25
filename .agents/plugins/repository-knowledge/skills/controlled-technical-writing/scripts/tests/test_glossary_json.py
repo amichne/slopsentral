@@ -3,12 +3,12 @@
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-
 from glossary_json import (
     Canonical,
     FailureCode,
@@ -259,9 +259,7 @@ def test_real_assessment_uses_json_rules_and_preserves_scope(tmp_path: Path) -> 
 def test_citation_urls_never_reach_a_network_adapter(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import socket
-
-    def forbidden(*args: object, **kwargs: object) -> object:
+    def forbidden(*_args: object, **_kwargs: object) -> object:
         pytest.fail("Glossary parsing opened a socket for a citation.")
 
     monkeypatch.setattr(socket, "socket", forbidden)
