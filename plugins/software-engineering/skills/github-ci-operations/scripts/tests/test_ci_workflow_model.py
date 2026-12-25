@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-import copy
 import json
 import sys
 import unittest
 from pathlib import Path
 from typing import Any
 
+import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 SKILL_ROOT = SCRIPTS.parent
 sys.path.insert(0, str(SCRIPTS))
 
-import ci_workflow_model as model  # noqa: E402
+import ci_workflow_model as model  # noqa: E402 -- the import needs the path above
 
 
 def task(
@@ -174,15 +174,13 @@ class WorkflowModelTests(unittest.TestCase):
     def test_representative_graph_proves_progress_and_output_equivalence(self) -> None:
         result = model.compare_document(representative_document())
 
-        self.assertEqual(result["status"], "pass")
-        self.assertTrue(result["comparison"]["outputEquivalent"])
-        self.assertEqual(result["comparison"]["taskCountIncrease"], 1)
-        self.assertGreaterEqual(
-            result["comparison"]["criticalPathReductionSeconds"], 200
-        )
-        self.assertIn("macos", result["baseline"]["criticalPathTaskIds"])
-        self.assertNotIn("macos", result["candidate"]["criticalPathTaskIds"])
-        self.assertEqual(result["warnings"], [])
+        assert result["status"] == "pass"
+        assert result["comparison"]["outputEquivalent"]
+        assert result["comparison"]["taskCountIncrease"] == 1
+        assert result["comparison"]["criticalPathReductionSeconds"] >= 200
+        assert "macos" in result["baseline"]["criticalPathTaskIds"]
+        assert "macos" not in result["candidate"]["criticalPathTaskIds"]
+        assert result["warnings"] == []
 
     def test_output_loss_fails_even_when_duration_improves(self) -> None:
         document = representative_document()
@@ -191,19 +189,17 @@ class WorkflowModelTests(unittest.TestCase):
 
         result = model.compare_document(document)
 
-        self.assertEqual(result["status"], "fail")
-        self.assertFalse(result["comparison"]["outputEquivalent"])
-        self.assertEqual(result["comparison"]["missingOutputIds"], ["runtime-contracts"])
-        self.assertEqual(
-            result["comparison"]["addedOutputIds"], ["replacement-runtime-contract"]
-        )
+        assert result["status"] == "fail"
+        assert not result["comparison"]["outputEquivalent"]
+        assert result["comparison"]["missingOutputIds"] == ["runtime-contracts"]
+        assert result["comparison"]["addedOutputIds"] == ["replacement-runtime-contract"]
 
     def test_cycle_is_rejected_before_duration_analysis(self) -> None:
         document = representative_document()
         baseline_tasks = document["baseline"]["tasks"]
         baseline_tasks[0]["needs"] = ["action-runtime"]
 
-        with self.assertRaisesRegex(model.ModelError, "dependency cycle"):
+        with pytest.raises(model.ModelError, match="dependency cycle"):
             _ = model.compare_document(document)
 
     def test_configured_sample_floor_is_blocking(self) -> None:
@@ -213,9 +209,9 @@ class WorkflowModelTests(unittest.TestCase):
 
         result = model.compare_document(document)
 
-        self.assertEqual(result["status"], "fail")
-        self.assertTrue(
-            any("candidate tasks below minimumTaskSamples" in item for item in result["failures"])
+        assert result["status"] == "fail"
+        assert any(
+            "candidate tasks below minimumTaskSamples" in item for item in result["failures"]
         )
 
     def test_non_finite_duration_is_rejected(self) -> None:
@@ -223,15 +219,15 @@ class WorkflowModelTests(unittest.TestCase):
         candidate_tasks = document["candidate"]["tasks"]
         candidate_tasks[0]["durationSamplesSeconds"] = [float("nan")]
 
-        with self.assertRaisesRegex(model.ModelError, "must be finite"):
+        with pytest.raises(model.ModelError, match="must be finite"):
             _ = model.compare_document(document)
 
     def test_schema_document_is_parseable_json(self) -> None:
         schema = SKILL_ROOT / "references/workflow-graph-model.schema.json"
         parsed = json.loads(schema.read_text(encoding="utf-8"))
 
-        self.assertEqual(parsed["$schema"], "https://json-schema.org/draft/2020-12/schema")
-        self.assertFalse(parsed["additionalProperties"])
+        assert parsed["$schema"] == "https://json-schema.org/draft/2020-12/schema"
+        assert not parsed["additionalProperties"]
 
 
 if __name__ == "__main__":

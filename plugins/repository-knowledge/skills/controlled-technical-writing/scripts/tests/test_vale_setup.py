@@ -9,9 +9,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TypeGuard
 
-import pytest
-
 import install_vale as installer
+import pytest
 
 SKILL = Path(__file__).resolve().parents[2]
 
@@ -70,7 +69,7 @@ def test_download_policy_allows_github_artifact_redirects() -> None:
 def test_rejected_destination_never_downloads(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def forbidden_download(release: object) -> bytes:
+    def forbidden_download(_release: object) -> bytes:
         pytest.fail("The installer downloaded after it rejected the destination.")
 
     monkeypatch.setattr(installer, "download", forbidden_download)
@@ -231,7 +230,8 @@ def test_offline_install_and_lint_under_network_denial(tmp_path: Path, archive_p
         check=False,
         timeout=30,
     )
-    assert probe.returncode != 0 and "Operation not permitted" in probe.stderr
+    assert probe.returncode != 0
+    assert "Operation not permitted" in probe.stderr
     destination = tmp_path / "offline"
     result = subprocess.run(
         [
@@ -268,7 +268,8 @@ def test_offline_install_and_lint_under_network_denial(tmp_path: Path, archive_p
         check=False,
         timeout=30,
     )
-    assert lint_result.returncode == 0 and json.loads(lint_result.stdout) == {}
+    assert lint_result.returncode == 0
+    assert json.loads(lint_result.stdout) == {}
 
 
 def test_archive_cache_rechecks_bytes_before_install(

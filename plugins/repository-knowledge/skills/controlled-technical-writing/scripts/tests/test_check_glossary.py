@@ -3,7 +3,6 @@ import sys
 import unittest
 from pathlib import Path
 
-
 SCRIPT = Path(__file__).parents[1] / "check_glossary.py"
 
 
@@ -16,8 +15,8 @@ class CheckGlossaryTest(unittest.TestCase):
             text=True,
         )
 
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Self-test passed.", result.stdout)
+        assert result.returncode == 0, result.stderr
+        assert "Self-test passed." in result.stdout
 
 
 if __name__ == "__main__":

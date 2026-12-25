@@ -1,6 +1,9 @@
 """Stable public facade for the GitHub Actions observer."""
 
 from ci_actions_duration import (
+    MAX_TIMEOUT_SECONDS,
+    MIN_PERCENTILE_SAMPLES,
+    MIN_TIMEOUT_SECONDS,
     duration_sample_from_run_api,
     eligible_durations,
     iso_from_epoch,
@@ -20,7 +23,6 @@ from ci_actions_events import (
     event_resource,
     run_listener,
 )
-from ci_actions_profile import build_duration_profile
 from ci_actions_json import (
     active_request_from_json,
     active_request_to_json,
@@ -45,6 +47,7 @@ from ci_actions_process import (
     run_command,
     runner_capacity,
 )
+from ci_actions_profile import build_duration_profile
 from ci_actions_run_parser import (
     classify_run,
     count_job_states,
@@ -54,13 +57,13 @@ from ci_actions_run_parser import (
 from ci_actions_scalars import normalized, parse_json, required_text
 from ci_actions_storage import StateStore, resolve_state_dir
 from ci_actions_types import (
-    CommandResult,
-    CommandRunner,
     FAILURE_CONCLUSIONS,
     GH_PREFIX,
     INELIGIBLE_DURATION_CONCLUSIONS,
     STATE_VERSION,
     ActiveRequest,
+    CommandResult,
+    CommandRunner,
     Commit,
     DurationSample,
     ObserverError,
@@ -77,29 +80,32 @@ from ci_actions_types import (
     WakeReport,
     WakeSource,
 )
-from ci_actions_wait import await_event, event_satisfied
-
+from ci_actions_wait import Pacing, await_event, event_satisfied
 
 __all__ = [
+    "FAILURE_CONCLUSIONS",
+    "GH_PREFIX",
+    "INELIGIBLE_DURATION_CONCLUSIONS",
+    "LISTEN_GRACE_SECONDS",
+    "LISTEN_TIMEOUT_EXIT",
+    "MAX_TIMEOUT_SECONDS",
+    "MIN_PERCENTILE_SAMPLES",
+    "MIN_TIMEOUT_SECONDS",
+    "PULL_REQUEST_EVENT_TYPES",
+    "QUIET_READ_SECONDS",
+    "STATE_VERSION",
     "ActiveRequest",
     "CommandResult",
     "CommandRunner",
     "Commit",
     "DurationSample",
     "EventWake",
-    "FAILURE_CONCLUSIONS",
-    "GH_PREFIX",
-    "INELIGIBLE_DURATION_CONCLUSIONS",
-    "LISTEN_GRACE_SECONDS",
-    "LISTEN_TIMEOUT_EXIT",
     "Listener",
     "ObserverError",
     "Origin",
     "Outcome",
-    "PULL_REQUEST_EVENT_TYPES",
+    "Pacing",
     "PollingReason",
-    "QUIET_READ_SECONDS",
-    "STATE_VERSION",
     "Snapshot",
     "StateStore",
     "Target",

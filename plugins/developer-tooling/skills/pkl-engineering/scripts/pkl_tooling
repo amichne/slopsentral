@@ -20,8 +20,10 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Mapping, NoReturn, Sequence, TypeGuard, override
+from typing import TYPE_CHECKING, Any, NoReturn, TypeGuard, override
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 DESCRIPTION = "Inspect Pkl CLI, editor, and language-server readiness"
 VERSION_PATTERN = re.compile(r"(?P<version>\d+\.\d+\.\d+)")
@@ -52,7 +54,7 @@ def quote(value: object) -> str:
         and not NUMBER_PATTERN.fullmatch(text)
         and not text.startswith("-")
         and not any(character in text for character in ',:[]{}"\\\n\r\t')
-        and all(ord(character) >= 0x20 for character in text)
+        and all(character >= " " for character in text)
     ):
         return text
     return json.dumps(text, ensure_ascii=False)
@@ -76,14 +78,22 @@ def emit(payload: Mapping[str, Any]) -> None:
 
 def build_parser() -> AxiParser:
     parser = AxiParser(description=DESCRIPTION, allow_abbrev=False)
-    _ = parser.add_argument("--workspace", type=Path, default=Path("."))
+    _ = parser.add_argument("--workspace", type=Path, default=Path())
     _ = parser.add_argument("--pkl-bin", default=os.environ.get("PKL_BIN", ""))
     _ = parser.add_argument("--java-bin", default=os.environ.get("JAVA_BIN", ""))
     _ = parser.add_argument("--lsp-jar", type=Path, default=os.environ.get("PKL_LSP_JAR"))
     commands = parser.add_subparsers(dest="command")
-    _ = commands.add_parser("doctor", help="Inspect installed tooling and workspace state", allow_abbrev=False)
-    _ = commands.add_parser("capabilities", help="List first-party render and editor integration surfaces", allow_abbrev=False)
-    plan = commands.add_parser("install-plan", help="Print a non-mutating official installation plan", allow_abbrev=False)
+    _ = commands.add_parser(
+        "doctor", help="Inspect installed tooling and workspace state", allow_abbrev=False
+    )
+    _ = commands.add_parser(
+        "capabilities",
+        help="List first-party render and editor integration surfaces",
+        allow_abbrev=False,
+    )
+    plan = commands.add_parser(
+        "install-plan", help="Print a non-mutating official installation plan", allow_abbrev=False
+    )
     _ = plan.add_argument("target", choices=("cli", "lsp"))
     _ = plan.add_argument("--editor", choices=("vscode", "intellij", "neovim", "custom"))
     _ = plan.add_argument("--manager", choices=("homebrew", "mise", "winget", "download"))
@@ -124,13 +134,16 @@ def command_version(command: str | None, args: Sequence[str]) -> tuple[str, str 
         return "broken", None
     text = (completed.stdout or completed.stderr).strip()
     match = VERSION_PATTERN.search(text)
-    return ("ready" if completed.returncode == 0 else "broken"), (match.group("version") if match else None)
+    return ("ready" if completed.returncode == 0 else "broken"), (
+        match.group("version") if match else None
+    )
 
 
 def run_doctor(args: argparse.Namespace) -> int:
     workspace = args.workspace.expanduser().resolve()
     if not workspace.is_dir():
-        raise UsageError(f"workspace does not exist or is not a directory: {workspace}")
+        msg = f"workspace does not exist or is not a directory: {workspace}"
+        raise UsageError(msg)
     pkl_path = executable(args.pkl_bin, "pkl")
     pkl_status, pkl_version = command_version(pkl_path, ("--version",))
     java_path = java_executable(args.java_bin)
@@ -180,10 +193,30 @@ def run_capabilities() -> int:
         {
             "status": "available",
             "renderers": list(RENDERERS),
-            "structured_input": ["pkl.jsonnet", "pkl.yaml", "read()", "read*()", "external resource readers"],
-            "tooling": ["pkl", "pkldoc", "pkl-lsp", "Pkl Gradle plugin", "language bindings", "code generators"],
-            "editors": ["VS Code extension", "IntelliJ plugin", "Neovim plugin", "custom LSP client"],
-            "help": ["Use `pkl eval --format <renderer>` to derive consumer formats from one typed model"],
+            "structured_input": [
+                "pkl.jsonnet",
+                "pkl.yaml",
+                "read()",
+                "read*()",
+                "external resource readers",
+            ],
+            "tooling": [
+                "pkl",
+                "pkldoc",
+                "pkl-lsp",
+                "Pkl Gradle plugin",
+                "language bindings",
+                "code generators",
+            ],
+            "editors": [
+                "VS Code extension",
+                "IntelliJ plugin",
+                "Neovim plugin",
+                "custom LSP client",
+            ],
+            "help": [
+                "Use `pkl eval --format <renderer>` to derive consumer formats from one typed model"
+            ],
         }
     )
     return 0
@@ -196,7 +229,10 @@ def run_install_plan(args: argparse.Namespace) -> int:
             "homebrew": ["brew install pkl", "pkl --version"],
             "mise": ["mise use pkl@<version>", "pkl --version"],
             "winget": ["winget install Apple.Pkl", "pkl --version"],
-            "download": ["Download the matching release asset from https://github.com/apple/pkl/releases/latest", "pkl --version"],
+            "download": [
+                "Download the matching release asset from https://github.com/apple/pkl/releases/latest",
+                "pkl --version",
+            ],
         }
         emit(
             {
@@ -209,7 +245,8 @@ def run_install_plan(args: argparse.Namespace) -> int:
         )
         return 0
     if not args.editor:
-        raise UsageError("install-plan lsp requires --editor vscode|intellij|neovim|custom")
+        msg = "install-plan lsp requires --editor vscode|intellij|neovim|custom"
+        raise UsageError(msg)
     plans = {
         "vscode": {
             "steps": [
@@ -268,17 +305,21 @@ def collapse_home(path: Path | str | None) -> str | None:
     return "~" + value[len(home) :] if value == home or value.startswith(home + os.sep) else value
 
 
+def dispatch(args: argparse.Namespace) -> int:
+    if args.command in {None, "doctor"}:
+        return run_doctor(args)
+    if args.command == "capabilities":
+        return run_capabilities()
+    if args.command == "install-plan":
+        return run_install_plan(args)
+    msg = f"unknown command: {args.command}"
+    raise UsageError(msg)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     try:
-        args = parser.parse_args(argv)
-        if args.command in {None, "doctor"}:
-            return run_doctor(args)
-        if args.command == "capabilities":
-            return run_capabilities()
-        if args.command == "install-plan":
-            return run_install_plan(args)
-        raise UsageError(f"unknown command: {args.command}")
+        return dispatch(parser.parse_args(argv))
     except UsageError as error:
         emit({"error": str(error), "help": "Run `pkl_tooling --help` for valid commands and flags"})
         return 2

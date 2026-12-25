@@ -34,7 +34,8 @@ def active_request_to_json(request: ActiveRequest) -> dict[str, Any]:
 
 def active_request_from_json(payload: dict[str, Any]) -> ActiveRequest:
     if payload.get("schemaVersion") != STATE_VERSION:
-        raise ObserverError("unsupported active observation schema version")
+        msg = "unsupported active observation schema version"
+        raise ObserverError(msg)
     timeout_payload = required_mapping(payload, "timeout")
     return ActiveRequest(
         target=target_from_json(required_mapping(payload, "target")),
@@ -84,18 +85,20 @@ def snapshot_to_json(snapshot: Snapshot) -> dict[str, Any]:
 def snapshot_from_json(payload: dict[str, Any]) -> Snapshot:
     details = payload.get("details")
     if not isinstance(details, dict):
-        raise ObserverError("snapshot details must be an object")
+        msg = "snapshot details must be an object"
+        raise ObserverError(msg)
     snapshot = Snapshot(
         target=target_from_json(required_mapping(payload, "target")),
         outcome=Outcome(str(payload["outcome"])),
         status=str(payload["status"]),
         conclusion=str(payload.get("conclusion") or ""),
         summary=str(payload["summary"]),
-        details=cast(dict[str, Any], details),
+        details=cast("dict[str, Any]", details),
     )
     expected_key = payload.get("stateKey")
     if expected_key is not None and expected_key != snapshot.state_key:
-        raise ObserverError("snapshot state key does not match its content")
+        msg = "snapshot state key does not match its content"
+        raise ObserverError(msg)
     return snapshot
 
 
@@ -130,7 +133,8 @@ def wake_report_to_json(report: WakeReport) -> dict[str, Any]:
 
 def duration_sample_from_json(payload: dict[str, Any]) -> DurationSample:
     if payload.get("schemaVersion") != STATE_VERSION:
-        raise ValueError("unsupported duration sample schema version")
+        msg = "unsupported duration sample schema version"
+        raise ValueError(msg)
     return DurationSample(
         repository=str(payload["repository"]),
         workflow=str(payload["workflow"]),
@@ -148,9 +152,10 @@ def duration_sample_from_json(payload: dict[str, Any]) -> DurationSample:
 def required_mapping(payload: dict[str, Any], key: str) -> dict[str, Any]:
     value = payload[key]
     if not isinstance(value, dict):
-        raise ObserverError(f"{key} must be an object")
-    return cast(dict[str, Any], value)
+        msg = f"{key} must be an object"
+        raise ObserverError(msg)
+    return cast("dict[str, Any]", value)
 
 
-def optional_int(value: str | int | float | None) -> int | None:
+def optional_int(value: str | float | None) -> int | None:
     return None if value is None else int(value)

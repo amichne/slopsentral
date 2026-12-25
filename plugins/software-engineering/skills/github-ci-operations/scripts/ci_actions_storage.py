@@ -3,10 +3,9 @@ from __future__ import annotations
 import dataclasses
 import fcntl
 import json
-from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from ci_actions_duration import utc_now
 from ci_actions_json import (
@@ -29,6 +28,9 @@ from ci_actions_types import (
     WaitResult,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Generator
+
 
 def resolve_state_dir(
     repo_root: Path,
@@ -41,7 +43,8 @@ def resolve_state_dir(
     require_success(result, "git rev-parse --git-common-dir")
     raw_path = result.stdout.strip()
     if not raw_path:
-        raise ObserverError("git rev-parse --git-common-dir returned an empty path")
+        msg = "git rev-parse --git-common-dir returned an empty path"
+        raise ObserverError(msg)
     state_path = Path(raw_path)
     if not state_path.is_absolute():
         state_path = repo_root / state_path
@@ -57,7 +60,9 @@ class StateStore:
         git_runner: CommandRunner = run_command,
     ) -> None:
         self.repo_root: Path = repo_root.resolve()
-        self.state_dir: Path = (state_dir or resolve_state_dir(self.repo_root, git_runner)).resolve()
+        self.state_dir: Path = (
+            state_dir or resolve_state_dir(self.repo_root, git_runner)
+        ).resolve()
         self.active_path: Path = self.state_dir / "active.json"
         self.progress_path: Path = self.state_dir / "progress.json"
         self.last_observation_path: Path = self.state_dir / "last-observation.json"
@@ -70,7 +75,8 @@ class StateStore:
             try:
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as exc:
-                raise ObserverError("an observation is already running; use status") from exc
+                msg = "an observation is already running; use status"
+                raise ObserverError(msg) from exc
             yield
 
     def last_observation(self) -> dict[str, Any] | None:
@@ -80,7 +86,8 @@ class StateStore:
 
     def arm(self, request: ActiveRequest) -> None:
         if self.active_path.exists():
-            raise ObserverError(f"an observation is already active: {self.active_path}")
+            msg = f"an observation is already active: {self.active_path}"
+            raise ObserverError(msg)
         self.write_progress(request.baseline)
         self._write_json(self.active_path, active_request_to_json(request))
 
@@ -95,16 +102,19 @@ class StateStore:
             return active_request_from_json(payload)
         except (KeyError, TypeError, ValueError, ObserverError) as exc:
             quarantined = self._quarantine(self.active_path)
-            raise ObserverError(f"active observation state is corrupt: {quarantined}") from exc
+            msg = f"active observation state is corrupt: {quarantined}"
+            raise ObserverError(msg) from exc
 
     def clear_active(self) -> None:
         self.active_path.unlink(missing_ok=True)
 
     def renew(self, previous: ActiveRequest, renewed: ActiveRequest) -> None:
         if self.load_active() != previous:
-            raise ObserverError("active observation changed before renewal")
+            msg = "active observation changed before renewal"
+            raise ObserverError(msg)
         if renewed.target != previous.target or renewed.baseline != previous.baseline:
-            raise ObserverError("renewal cannot change the observed target or baseline")
+            msg = "renewal cannot change the observed target or baseline"
+            raise ObserverError(msg)
         self._write_json(self.active_path, active_request_to_json(renewed))
 
     def write_progress(self, snapshot: Snapshot) -> None:
@@ -149,9 +159,8 @@ class StateStore:
             try:
                 samples.append(duration_sample_from_json(json.loads(raw)))
             except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
-                raise ObserverError(
-                    f"duration history is corrupt at {self.history_path}:{line_number}"
-                ) from exc
+                msg = f"duration history is corrupt at {self.history_path}:{line_number}"
+                raise ObserverError(msg) from exc
         return samples
 
     def _write_history(self, samples: list[DurationSample]) -> None:
@@ -184,11 +193,13 @@ class StateStore:
             raise
         except (OSError, json.JSONDecodeError) as exc:
             quarantined = self._quarantine(path)
-            raise ObserverError(f"state file is corrupt: {quarantined}") from exc
+            msg = f"state file is corrupt: {quarantined}"
+            raise ObserverError(msg) from exc
         if not isinstance(payload, dict):
             quarantined = self._quarantine(path)
-            raise ObserverError(f"state file is corrupt: {quarantined}")
-        return cast(dict[str, Any], payload)
+            msg = f"state file is corrupt: {quarantined}"
+            raise ObserverError(msg)
+        return cast("dict[str, Any]", payload)
 
     def _quarantine(self, path: Path) -> Path:
         timestamp = utc_now().replace("-", "").replace(":", "")
