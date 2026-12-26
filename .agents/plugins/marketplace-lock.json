@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T22:08:36Z",
+  "generatedAt": "2026-12-26T17:08:54Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -118,7 +118,7 @@
         },
         {
           "name": "structural-prevention",
-          "sha256": "sha256:31918ed0b83076600b83565d98eddf5ba4a911c91023b2560a210430b7de2f56",
+          "sha256": "sha256:da9fc1880bb3a018f7f9e21210df9bbea8a1c0c42b7579b351c663ee788006aa",
           "sourcePath": "source/skills/structural-prevention",
           "targetPath": "skills/structural-prevention",
           "type": "SKILL"
@@ -381,6 +381,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "92698289d9cc456ba262f7ac3cd7ce3e5dfe5088",
+  "sourceSha": "9206716c2d986f9a0c8737d4bf702467aa0c49f8",
   "type": "HYDRATED_MARKETPLACE"
 }

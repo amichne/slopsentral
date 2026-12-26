@@ -93,6 +93,7 @@ class Arguments:
     source_root: Path
     cases: Path
     command: tuple[str, ...]
+    directory: Path = Path()
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,10 +164,11 @@ def load(root: Path, language: str) -> Suite:
     return Suite(accept, reject, cases)
 
 
-def execute(command: Sequence[str]) -> Run:
+def execute(command: Sequence[str], directory: Path) -> Run:
     try:
         result = subprocess.run(
             command,
+            cwd=directory,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL,
@@ -191,7 +193,7 @@ def attempt(arguments: Arguments, suite: Suite, cases: Sequence[Case]) -> Run:
         for program in (*suite.accept.iterdir(), *(suite.reject / case.file for case in cases)):
             if program.is_file():
                 _ = shutil.copyfile(program, destination / program.name)
-        return execute(arguments.command)
+        return execute(arguments.command, arguments.directory)
     finally:
         shutil.rmtree(destination)
 
