@@ -279,6 +279,26 @@ def test_an_eval_that_proves_nothing_is_invalid(
     assert detail in report["detail"]
 
 
+@pytest.mark.parametrize(
+    "edit",
+    [
+        {"write": "tools/lib.txt", "from": "plant/clock.txt"},
+        {"write": "tools/new.txt", "from": "plant/clock.txt"},
+        {"replace": "tools/lib.txt", "old": "shared", "new": ""},
+        {"delete": "tools/*.txt"},
+    ],
+)
+def test_an_edit_cannot_reach_a_linked_tool(
+    edit: dict[str, str], project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (project / "tools").mkdir()
+    _ = (project / "tools/lib.txt").write_text("shared")
+    status, report = run(project, capsys, tools=["tools"], cases=[{**CLOCK, "edits": [edit]}])
+    assert (status, report["outcome"]) == (2, "INVALID_EVALS")
+    assert "every copy shares" in report["detail"]
+    assert [file.read_text() for file in (project / "tools").iterdir()] == ["shared"]
+
+
 def test_the_reference_projects_cover_every_rule() -> None:
     applied: set[object] = set()
     for language in ("kotlin", "python", "typescript"):

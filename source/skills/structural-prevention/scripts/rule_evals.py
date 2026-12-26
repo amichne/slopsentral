@@ -374,19 +374,27 @@ def copy_inputs(evals: Evals, target: Path) -> None:
         link.symlink_to(source.resolve())
 
 
+def private(path: Path, target: Path) -> Path:
+    """Refuse a path through a linked tool, because the project owns the file behind the link."""
+    if not path.resolve().is_relative_to(target):
+        invalid(f"{path.relative_to(target)} is in `tools`, which every copy shares")
+    return path
+
+
 def apply(edit: Edit, target: Path) -> None:
     match edit:
         case Write(path, source):
-            (target / path).parent.mkdir(parents=True, exist_ok=True)
-            _ = shutil.copyfile(source, target / path)
+            file = private(target / path, target)
+            file.parent.mkdir(parents=True, exist_ok=True)
+            _ = shutil.copyfile(source, file)
         case Replace(path, old, new):
-            file = target / path
+            file = private(target / path, target)
             content = file.read_text(encoding="utf-8") if file.is_file() else ""
             if content.count(old) != 1:
                 invalid(f"{path}: `old` occurs {content.count(old)} times, not once: {old}")
             _ = file.write_text(content.replace(old, new), encoding="utf-8")
         case Delete(glob):
-            files = matches(target, glob)
+            files = [private(file, target) for file in matches(target, glob)]
             if not files:
                 invalid(f"delete: {glob} matches no input")
             for file in files:
@@ -470,7 +478,7 @@ def attempt(evals: Evals, programs: Programs, cases: Sequence[build_rules.Case])
     with tempfile.TemporaryDirectory(prefix="rule-evals-") as temporary:
         target = Path(temporary).resolve()
         copy_inputs(evals, target)
-        root = target / programs.source_root
+        root = private(target / programs.source_root, target)
         if not root.is_dir():
             invalid(f"programs: {programs.source_root} is not a directory in the inputs")
         arguments = build_rules.Arguments(
