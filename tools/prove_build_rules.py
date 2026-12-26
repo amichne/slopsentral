@@ -38,6 +38,8 @@ JOBS = 4
 # A short run of a compiler finishes earlier without the optimizing JVM compiler.
 JAVA_OPTS = "-XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
 
+SCRIPTS_PATH = "import sysconfig; print(sysconfig.get_path('scripts'))"
+
 
 def located(command: str) -> str:
     path = shutil.which(command)
@@ -116,12 +118,24 @@ def typescript(project: Path) -> str:
     return os.environ["PATH"]
 
 
-def python(project: Path) -> str:
-    _ = located("ruff")
-    adopt(project / "checks", SCRIPTS / "python_closed_code.py", SCRIPTS / "finding_baseline.py")
-    return os.pathsep.join(
-        (str(ROOT / "node_modules/.bin"), str(Path(sys.executable).parent), os.environ["PATH"])
+def project_tools() -> Path:
+    """The directory of the tools that `uv.lock` pins; this script has an environment of its own."""
+    result = subprocess.run(
+        ["uv", "run", "--locked", "--project", str(ROOT), "python", "-c", SCRIPTS_PATH],
+        stdout=subprocess.PIPE,
+        text=True,
+        check=True,
     )
+    return Path(result.stdout.strip())
+
+
+def python(project: Path) -> str:
+    tools = project_tools()
+    if not (tools / "ruff").is_file():
+        msg = "prove-build-rules: MISSING_TOOL ruff; uv.lock must pin it"
+        raise SystemExit(msg)
+    adopt(project / "checks", SCRIPTS / "python_closed_code.py", SCRIPTS / "finding_baseline.py")
+    return os.pathsep.join((str(ROOT / "node_modules/.bin"), str(tools), os.environ["PATH"]))
 
 
 LANGUAGES = {"kotlin": kotlin, "typescript": typescript, "python": python}
