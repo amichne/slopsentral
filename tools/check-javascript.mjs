@@ -22,12 +22,15 @@ const SUPPRESSION = /@ts-(?:ignore|nocheck|expect-error)\b/u;
 const layout = {
   options: 'tools/tsconfig.json',
   browser: 'tools/tsconfig.browser.json',
-  // tools/prove_build_rules.py checks these: `reject` must fail, and the lint rule needs packages
-  // that only its own project installs.
+  // tools/prove_build_rules.py checks these: `reject` and `plant` must fail, and the lint
+  // configuration needs packages that only its own project installs.
   excluded: [
     'source/skills/structural-prevention/assets/build-rules/typescript/config/eslint.config.mjs',
     'source/skills/structural-prevention/assets/build-rules/typescript/config/no-dropped-outcome.mjs',
+    'source/skills/structural-prevention/assets/build-rules/typescript/config/pure.mjs',
     'source/skills/structural-prevention/assets/build-rules/typescript/reject',
+    'source/skills/structural-prevention/assets/rule-evals/typescript/eslint.config.mjs',
+    'source/skills/structural-prevention/assets/rule-evals/typescript/evals/plant',
   ],
 };
 

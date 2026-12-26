@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "inputs": [
+    "core",
+    "edge",
+    "config",
+    "checks",
+    "baseline.tsv",
+    "pyrightconfig.json",
+    "check.py"
+  ],
+  "command": [
+    "python3",
+    "-B",
+    "check.py"
+  ],
+  "cases": [
+    {
+      "name": "core without source",
+      "rule": "check-can-fail",
+      "reason": "NO_INPUT: core",
+      "edits": [
+        {
+          "delete": "core/**/*.py"
+        }
+      ]
+    },
+    {
+      "name": "edge without source",
+      "rule": "check-can-fail",
+      "reason": "NO_INPUT: edge",
+      "edits": [
+        {
+          "delete": "edge/**/*.py"
+        }
+      ]
+    },
+    {
+      "name": "a violation outside core",
+      "rule": "check-can-fail",
+      "reason": "reportReturnType",
+      "edits": [
+        {
+          "write": "edge/service/edge_escape.py",
+          "from": "plant/edge_escape.py"
+        }
+      ]
+    },
+    {
+      "name": "a new violation",
+      "rule": "debt-decreases",
+      "reason": "\"VIOLATIONS\"[\\s\\S]*edge/service/new_debt.py",
+      "edits": [
+        {
+          "write": "edge/service/new_debt.py",
+          "from": "plant/new_debt.py"
+        }
+      ]
+    },
+    {
+      "name": "a repair without a lower row",
+      "rule": "debt-decreases",
+      "reason": "\"VIOLATIONS\"[\\s\\S]*\"stale\"[\\s\\S]*edge/service/legacy.py",
+      "edits": [
+        {
+          "replace": "edge/service/legacy.py",
+          "old": "from typing import cast\n",
+          "new": ""
+        },
+        {
+          "replace": "edge/service/legacy.py",
+          "old": "cast(\"str\", raw)",
+          "new": "str(raw)"
+        }
+      ]
+    },
+    {
+      "name": "core reads the clock",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: take the time",
+      "edits": [
+        {
+          "write": "core/quota/reads_clock.py",
+          "from": "plant/reads_clock.py"
+        }
+      ]
+    },
+    {
+      "name": "core reads the clock by another name",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: take the instant",
+      "edits": [
+        {
+          "write": "core/quota/reads_clock_by_alias.py",
+          "from": "plant/reads_clock_by_alias.py"
+        }
+      ]
+    },
+    {
+      "name": "core reads a file",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: use PurePath",
+      "edits": [
+        {
+          "write": "core/quota/reads_file.py",
+          "from": "plant/reads_file.py"
+        }
+      ]
+    },
+    {
+      "name": "core opens a file",
+      "rule": "effects-at-edges",
+      "reason": "PTH123",
+      "edits": [
+        {
+          "write": "core/quota/opens_file.py",
+          "from": "plant/opens_file.py"
+        }
+      ]
+    },
+    {
+      "name": "core takes a random value",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: take the random value",
+      "edits": [
+        {
+          "write": "core/quota/takes_random_value.py",
+          "from": "plant/takes_random_value.py"
+        }
+      ]
+    },
+    {
+      "name": "core imports edge",
+      "rule": "inward-dependencies",
+      "reason": "service.session.*reportMissingImports",
+      "edits": [
+        {
+          "write": "core/quota/imports_edge.py",
+          "from": "plant/imports_edge.py"
+        }
+      ]
+    }
+  ],
+  "programs": [
+    {
+      "language": "python",
+      "source_root": "core"
+    }
+  ],
+  "not_applicable": {
+    "one-author": "This project has one language and no serialized shape. See the TypeScript project."
+  }
+}
