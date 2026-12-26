@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.63](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.62...slopsentral-v4.0.63) (2026-12-26)
+
+
+### Features
+
+* **structural-prevention:** add evals for the twelve build-time rules ([#282](https://github.com/amichne/slopsentral/issues/282)) ([e285bf7](https://github.com/amichne/slopsentral/commit/e285bf768d1875872c29cd0c14079390bfe65343))
+
 ## [4.0.62](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.61...slopsentral-v4.0.62) (2026-12-25)
 
 
