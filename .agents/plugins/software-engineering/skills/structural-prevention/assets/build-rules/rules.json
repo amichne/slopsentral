@@ -7,7 +7,8 @@
     "every-case": "Code names every case of a closed type.",
     "no-catch-all": "No branch hides a case that somebody adds later.",
     "no-dropped-outcome": "Code uses every outcome.",
-    "no-type-escape": "Source cannot cast around a type or silence a check."
+    "no-type-escape": "Source cannot cast around a type or silence a check.",
+    "closed-expression": "No jump or fallback hides a result or its reason."
   },
   "languages": {
     "kotlin": [
@@ -23,7 +24,10 @@
       {"file": "EscapeSuppression.kt", "rule": "no-type-escape", "reason": "ForbiddenSuppress"},
       {"file": "EscapeSuppressionCase.kt", "rule": "no-type-escape", "reason": "broad-suppress"},
       {"file": "EscapeSuppressionGroup.kt", "rule": "no-type-escape", "reason": "broad-suppress"},
-      {"file": "EscapeUncheckedCast.kt", "rule": "no-type-escape", "reason": "(?i)unchecked cast"}
+      {"file": "EscapeUncheckedCast.kt", "rule": "no-type-escape", "reason": "(?i)unchecked cast"},
+      {"file": "JumpFromExpression.kt", "rule": "closed-expression", "reason": "nested-return"},
+      {"file": "JumpFromLambda.kt", "rule": "closed-expression", "reason": "lambda-return"},
+      {"file": "LostReason.kt", "rule": "closed-expression", "reason": "elvis-return"}
     ],
     "typescript": [
       {"file": "one-way-in.ts", "rule": "one-way-in", "reason": "TS2673"},
@@ -42,7 +46,10 @@
       {"file": "escape-any.ts", "rule": "no-type-escape", "reason": "no-explicit-any"},
       {"file": "escape-assertion.ts", "rule": "no-type-escape", "reason": "consistent-type-assertions"},
       {"file": "escape-not-null.ts", "rule": "no-type-escape", "reason": "no-non-null-assertion"},
-      {"file": "escape-suppression.ts", "rule": "no-type-escape", "reason": "ban-ts-comment"}
+      {"file": "escape-suppression.ts", "rule": "no-type-escape", "reason": "ban-ts-comment"},
+      {"file": "jump-in-finally.ts", "rule": "closed-expression", "reason": "no-unsafe-finally"},
+      {"file": "lost-reason.ts", "rule": "closed-expression", "reason": "no-restricted-syntax"},
+      {"file": "lost-reason-bound.ts", "rule": "closed-expression", "reason": "no-unused-vars"}
     ],
     "python": [
       {"file": "one_way_in.py", "rule": "one-way-in", "reason": "reportPrivateUsage"},
@@ -55,7 +62,10 @@
       {"file": "escape_any.py", "rule": "no-type-escape", "reason": "no-type-escape"},
       {"file": "escape_cast.py", "rule": "no-type-escape", "reason": "no-type-escape"},
       {"file": "escape_override.py", "rule": "no-type-escape", "reason": "no-type-escape"},
-      {"file": "escape_suppression.py", "rule": "no-type-escape", "reason": "no-type-escape"}
+      {"file": "escape_suppression.py", "rule": "no-type-escape", "reason": "no-type-escape"},
+      {"file": "jump_in_finally.py", "rule": "closed-expression", "reason": "B012"},
+      {"file": "lost_reason.py", "rule": "closed-expression", "reason": "BLE001"},
+      {"file": "lost_reason_pass.py", "rule": "closed-expression", "reason": "S110|SIM105"}
     ]
   }
 }

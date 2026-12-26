@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "inputs": [
+    "core",
+    "edge",
+    "config",
+    "checks",
+    "baseline.tsv",
+    "check.py"
+  ],
+  "command": [
+    "python3",
+    "-B",
+    "check.py"
+  ],
+  "cases": [
+    {
+      "name": "core without source",
+      "rule": "check-can-fail",
+      "reason": "no source files|not found",
+      "edits": [
+        {
+          "delete": "core/**/*.kt"
+        }
+      ]
+    },
+    {
+      "name": "edge without source",
+      "rule": "check-can-fail",
+      "reason": "no source files|not found",
+      "edits": [
+        {
+          "delete": "edge/**/*.kt"
+        }
+      ]
+    },
+    {
+      "name": "a violation outside core",
+      "rule": "check-can-fail",
+      "reason": "UnsafeCallOnNullableType",
+      "edits": [
+        {
+          "write": "edge/EdgeEscape.kt",
+          "from": "plant/EdgeEscape.kt"
+        }
+      ]
+    },
+    {
+      "name": "a new violation",
+      "rule": "debt-decreases",
+      "reason": "\"VIOLATIONS\"[\\s\\S]*edge/NewDebt.kt",
+      "edits": [
+        {
+          "write": "edge/NewDebt.kt",
+          "from": "plant/NewDebt.kt"
+        }
+      ]
+    },
+    {
+      "name": "a repair without a lower row",
+      "rule": "debt-decreases",
+      "reason": "\"VIOLATIONS\"[\\s\\S]*\"stale\"[\\s\\S]*edge/Legacy.kt",
+      "edits": [
+        {
+          "replace": "edge/Legacy.kt",
+          "old": "raw as String",
+          "new": "raw.toString()"
+        }
+      ]
+    },
+    {
+      "name": "core reads the clock",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: take the time",
+      "edits": [
+        {
+          "write": "core/ReadsClock.kt",
+          "from": "plant/ReadsClock.kt"
+        }
+      ]
+    },
+    {
+      "name": "core reads the clock by a reference",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: take the time",
+      "edits": [
+        {
+          "write": "core/ReadsClockByReference.kt",
+          "from": "plant/ReadsClockByReference.kt"
+        }
+      ]
+    },
+    {
+      "name": "core reads a file",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: read files",
+      "edits": [
+        {
+          "write": "core/ReadsFile.kt",
+          "from": "plant/ReadsFile.kt"
+        }
+      ]
+    },
+    {
+      "name": "core takes a random value",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: take the random value",
+      "edits": [
+        {
+          "write": "core/TakesRandomValue.kt",
+          "from": "plant/TakesRandomValue.kt"
+        }
+      ]
+    },
+    {
+      "name": "core imports edge",
+      "rule": "inward-dependencies",
+      "reason": "(?i)unresolved reference '?edge",
+      "edits": [
+        {
+          "write": "core/ImportsEdge.kt",
+          "from": "plant/ImportsEdge.kt"
+        }
+      ]
+    }
+  ],
+  "programs": [
+    {
+      "language": "kotlin",
+      "source_root": "core"
+    }
+  ],
+  "not_applicable": {
+    "one-author": "This project has one language and no serialized shape. See the TypeScript project."
+  }
+}

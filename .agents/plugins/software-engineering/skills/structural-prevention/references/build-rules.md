@@ -1,6 +1,6 @@
 # Build rules
 
-Use this to make a Kotlin, TypeScript or Python build reject seven classes of
+Use this to make a Kotlin, TypeScript or Python build reject eight classes of
 defect. The compiler is the first check. A static check covers only what the
 compiler accepts. No rule needs product execution, input data or a service.
 
@@ -13,6 +13,7 @@ compiler accepts. No rule needs product execution, input data or a service.
 | `no-catch-all`: no branch hides a case that somebody adds later | Detekt | ESLint | Bundled script |
 | `no-dropped-outcome`: code uses every outcome | Compiler | ESLint | Pyright |
 | `no-type-escape`: source cannot cast around a type or silence a check | Compiler, Detekt, syntax lint | ESLint | Bundled script |
+| `closed-expression`: no jump leaves an expression, and no failure loses its reason | Syntax lint | ESLint | Ruff |
 
 ## Find the gaps
 
@@ -57,7 +58,8 @@ freeCompilerArgs.addAll(layout.settingsDirectory.file("config/build-rules/compil
   each other compilation in `check`. The plain `detekt` task has no types, so it
   skips these rules and passes.
 - Run the syntax lint of the `kotlin-design-practices` skill. Only it rejects a
-  downcast with `as`, and a `@Suppress` that names a group such as `"all"`.
+  downcast with `as`, a `@Suppress` that names a group such as `"all"`, and a
+  `return` inside an expression or a lambda.
 
 ### TypeScript
 
@@ -71,9 +73,13 @@ freeCompilerArgs.addAll(layout.settingsDirectory.file("config/build-rules/compil
 ### Python
 
 - Merge `python/config/pyrightconfig.json`. It needs Python 3.12 or later.
+- Merge `python/config/ruff.toml`, and run Ruff with `--ignore-noqa`.
 - Copy `scripts/python_closed_code.py`, and run it on each source directory. It
   uses only the standard library, and its report is input for the
   [baseline command](finding-baseline.md).
+
+These programs each break a rule with one file. To prove the rules about the
+check, the inputs, the baseline and the layers, use the [rule evals](rule-evals.md).
 
 ## Existing violations
 

@@ -24,7 +24,8 @@ Take the first one that can exclude the defect:
 
 For Kotlin, TypeScript or Python, start with the [build rules](references/build-rules.md).
 They give compiler and linter settings, and a command that shows which
-violations a repository's build accepts today.
+violations a repository's build accepts today. To prove all twelve build-time
+rules on a whole project, use the [rule evals](references/rule-evals.md).
 
 A convention never justifies a weaker mechanism. Challenge each design that moves
 a failure from the compiler to run time, or that a person or agent must remember.
@@ -48,7 +49,8 @@ Each prevention needs these six parts. Name the file or command for each one.
   [the gate ratchet](references/gate-ratchet.md).
 - **Break test:** make each wrong change in a disposable copy and require the
   build to reject it. Include a stale copy, a renamed field, a new variant, and
-  each bypass. An unchanged control must pass.
+  each bypass. An unchanged control must pass. Keep these changes as
+  [rule evals](references/rule-evals.md), so that CI repeats them.
 
 A rule must state the harm that it prevents. Before you adopt one, run it on the
 repository and read a sample of the findings. If legal code matches, correct the
