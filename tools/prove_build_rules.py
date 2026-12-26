@@ -12,14 +12,14 @@
 # ///
 """Prove the portable build rules with the real compiler and linters of each language.
 
-Each language gets a disposable project that holds only its configuration. Then the `probe` command
-of `structural-prevention` adds the programs. The tools come from the `ci` toolchain profile, the
-locked Node packages, and the lock of the TypeScript configuration.
+Each language has one reference project in `structural-prevention`. A disposable copy of it gets the
+shipped configuration and pinned copies of the checks, as a repository that adopts the rules does.
+Then `rule_evals.py` runs every eval. The tools come from the `ci` toolchain profile, the locked Node
+packages, and the lock of the TypeScript configuration.
 """
 
 import json
 import os
-import shlex
 import shutil
 import subprocess
 import sys
@@ -30,9 +30,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "source/skills/structural-prevention"
 RULES = SKILL / "assets/build-rules"
-PROBE = SKILL / "scripts/build_rules.py"
-PYTHON_CHECK = SKILL / "scripts/python_closed_code.py"
-KOTLIN_CHECK = ROOT / "source/skills/kotlin-design-practices/scripts/kotlin_syntax_lint.py"
+PROJECTS = SKILL / "assets/rule-evals"
+SCRIPTS = SKILL / "scripts"
+KOTLIN_LINT = ROOT / "source/skills/kotlin-design-practices"
+# Each copy starts its own compilers.
+JOBS = 4
+# A short run of a compiler finishes earlier without the optimizing JVM compiler.
+JAVA_OPTS = "-XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
 
 
 def located(command: str) -> str:
@@ -51,24 +55,31 @@ def required(variable: str) -> str:
     return value
 
 
-def script(*stages: tuple[str, ...]) -> tuple[str, ...]:
-    """Join the stages as a build does: the first failure stops it."""
-    return ("sh", "-c", " && ".join(shlex.join(stage) for stage in stages))
+def adopt(checks: Path, *files: Path) -> None:
+    """Copy each check with its lock, because an eval sees only what its project declares."""
+    checks.mkdir()
+    for file in files:
+        _ = shutil.copy2(file, checks / file.name)
 
 
-def kotlin(project: Path) -> tuple[str, ...]:
-    compiler, config = Path(located("kotlinc")).resolve(), RULES / "kotlin/config"
-    library = compiler.parents[1] / "lib/kotlin-stdlib.jar"
-    detekt = ("java", "-jar", required("DETEKT_JAR"), "--analysis-mode", "full")
-    return script(
-        (str(compiler), f"@{config / 'compiler.args'}", "-d", str(project / "out.jar"), "src"),
-        (*detekt, "--input", "src", "--config", str(config / "detekt.yml"), "-cp", str(library)),
-        ("uv", "run", "--locked", "--script", str(KOTLIN_CHECK), "src"),
+def kotlin(project: Path) -> str:
+    _ = located("kotlinc")
+    _ = required("DETEKT_JAR")
+    lint = KOTLIN_LINT / "scripts/kotlin_syntax_lint.py"
+    baseline = SCRIPTS / "finding_baseline.py"
+    adopt(
+        project / "checks",
+        lint,
+        lint.with_name(f"{lint.name}.lock"),
+        baseline,
+        baseline.with_name(f"{baseline.name}.lock"),
     )
+    _ = shutil.copytree(KOTLIN_LINT / "assets/syntax-lint/rules", project / "checks/rules")
+    return os.environ["PATH"]
 
 
 def check_configuration(project: Path, compiler: Path) -> None:
-    """Type-check the shipped lint rule here, because only this project has its packages.
+    """Type-check the shipped lint configuration here, because only this project has its packages.
 
     `tools/check-javascript.mjs` leaves these modules to this command.
     """
@@ -82,7 +93,10 @@ def check_configuration(project: Path, compiler: Path) -> None:
             "types": ["node"],
             "typeRoots": [str(ROOT / "node_modules/@types")],
         },
-        "files": sorted(module.name for module in project.glob("*.mjs")),
+        "files": [
+            *sorted(module.name for module in project.glob("*.mjs")),
+            "../eslint.config.mjs",
+        ],
     }
     configuration = project / "tsconfig.configuration.json"
     _ = configuration.write_text(json.dumps(options), encoding="utf-8")
@@ -90,22 +104,24 @@ def check_configuration(project: Path, compiler: Path) -> None:
     configuration.unlink()
 
 
-def typescript(project: Path) -> tuple[str, ...]:
-    for source in (RULES / "typescript/config").iterdir():
-        if source.is_file():
-            _ = shutil.copyfile(source, project / source.name)
+def typescript(project: Path) -> str:
+    # The configuration has its own TypeScript, so its packages stay beside it.
+    config = project / "config"
+    for name in ("package.json", "package-lock.json"):
+        _ = shutil.move(config / name, project / name)
     _ = subprocess.run(
         ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=project, check=True
     )
-    binaries = project / "node_modules/.bin"
-    check_configuration(project, binaries / "tsc")
-    return script((str(binaries / "tsc"), "-p", "."), (str(binaries / "eslint"), "src"))
+    check_configuration(config, project / "node_modules/.bin/tsc")
+    return os.environ["PATH"]
 
 
-def python(project: Path) -> tuple[str, ...]:
-    _ = shutil.copyfile(RULES / "python/config/pyrightconfig.json", project / "pyrightconfig.json")
-    pyright = ROOT / "node_modules/.bin/pyright"
-    return script((str(pyright),), (sys.executable, str(PYTHON_CHECK), "src"))
+def python(project: Path) -> str:
+    _ = located("ruff")
+    adopt(project / "checks", SCRIPTS / "python_closed_code.py", SCRIPTS / "finding_baseline.py")
+    return os.pathsep.join(
+        (str(ROOT / "node_modules/.bin"), str(Path(sys.executable).parent), os.environ["PATH"])
+    )
 
 
 LANGUAGES = {"kotlin": kotlin, "typescript": typescript, "python": python}
@@ -113,13 +129,14 @@ LANGUAGES = {"kotlin": kotlin, "typescript": typescript, "python": python}
 
 def prove(language: str) -> subprocess.CompletedProcess[str]:
     with tempfile.TemporaryDirectory(prefix=f"build-rules-{language}-") as directory:
-        project = Path(directory)
-        (project / "src").mkdir()
-        command = LANGUAGES[language](project)
-        probe = (sys.executable, str(PROBE), "probe", "--language", language)
+        project = Path(directory) / language
+        _ = shutil.copytree(PROJECTS / language, project)
+        _ = shutil.copytree(RULES / language / "config", project / "config")
+        path = LANGUAGES[language](project)
+        command = (sys.executable, str(SCRIPTS / "rule_evals.py"), "run", "--jobs", str(JOBS))
         return subprocess.run(
-            [*probe, "--source-root", "src", "--", *command],
-            cwd=project,
+            [*command, "--root", str(project), "--evals", str(project / "evals")],
+            env={**os.environ, "PATH": path, "JAVA_OPTS": JAVA_OPTS},
             stdout=subprocess.PIPE,
             text=True,
             check=False,
@@ -127,10 +144,11 @@ def prove(language: str) -> subprocess.CompletedProcess[str]:
 
 
 def main() -> int:
-    with ThreadPoolExecutor(len(LANGUAGES)) as pool:
-        results = list(pool.map(prove, LANGUAGES))
-    for result in results:
-        print(result.stdout, end="")
+    languages = sys.argv[1:] or list(LANGUAGES)
+    with ThreadPoolExecutor(len(languages)) as pool:
+        results = list(pool.map(prove, languages))
+    for language, result in zip(languages, results, strict=True):
+        print(f"{language}:\n{result.stdout}", end="")
     return max(result.returncode for result in results)
 
 

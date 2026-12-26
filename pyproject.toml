@@ -29,9 +29,10 @@ package = false
 # a glob could hide a new file.
 project-excludes = [
     "source/skills/structural-prevention/assets/build-rules/python/reject",
+    "source/skills/structural-prevention/assets/rule-evals/python/evals/plant",
     "tools/python_checks/fixtures/non_exhaustive.py",
 ]
-search-path = [".", "tools", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/pull-request-lifecycle/scripts", "source/skills/github-ci-operations/scripts", "source/skills/structural-prevention/scripts", "source/skills/issue-tracker-operations/scripts", "source/skills/structural-prevention/assets/build-rules/python"]
+search-path = [".", "tools", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/pull-request-lifecycle/scripts", "source/skills/github-ci-operations/scripts", "source/skills/structural-prevention/scripts", "source/skills/issue-tracker-operations/scripts", "source/skills/structural-prevention/assets/build-rules/python", "source/skills/structural-prevention/assets/rule-evals/python/core", "source/skills/structural-prevention/assets/rule-evals/python/edge", "source/skills/structural-prevention/assets/rule-evals/typescript/writer"]
 python-version = "3.12"
 preset = "strict"
 enabled-ignores = []
@@ -70,6 +71,9 @@ ignore = ["D", "COM812", "ISC001", "E501", "T201", "S603", "S607"]
 # A bundled script imports the modules beside it by their path. Each skill is delivered alone,
 # so its `scripts` directory is not a package.
 "source/skills/*/scripts/*" = ["INP001"]
+# The evals and the reference projects run these scripts by their path.
+"source/skills/structural-prevention/assets/rule-evals/*/check.py" = ["INP001"]
+"source/skills/structural-prevention/assets/rule-evals/typescript/writer/*" = ["INP001"]
 # The author of a new hook makes the copy executable; nothing runs the template itself.
 "source/templates/primitives/hook/hook.py.tmpl" = ["EXE001"]
 
