@@ -1,0 +1,29 @@
+# For the directories that must have no effects. Run with `--ignore-noqa`, after `ruff.toml`.
+extend = "ruff.toml"
+
+[lint]
+extend-select = ["PTH123", "T100", "T201", "T203", "TID251"]
+
+[lint.flake8-tidy-imports.banned-api]
+"asyncio".msg = "effects-at-edges: pass the result in"
+"datetime.date.today".msg = "effects-at-edges: take the date as a parameter"
+"datetime.datetime.now".msg = "effects-at-edges: take the instant as a parameter"
+"datetime.datetime.today".msg = "effects-at-edges: take the instant as a parameter"
+"datetime.datetime.utcnow".msg = "effects-at-edges: take the instant as a parameter"
+"http".msg = "effects-at-edges: pass the response in"
+"importlib".msg = "effects-at-edges: name the dependency"
+"io".msg = "effects-at-edges: pass the content in"
+"os".msg = "effects-at-edges: pass the value in"
+"pathlib.Path".msg = "effects-at-edges: use PurePath, and read files at the edge"
+"random".msg = "effects-at-edges: take the random value as a parameter"
+"secrets".msg = "effects-at-edges: take the random value as a parameter"
+"shutil".msg = "effects-at-edges: change files at the edge"
+"socket".msg = "effects-at-edges: pass the content in"
+"subprocess".msg = "effects-at-edges: run programs at the edge"
+"sys".msg = "effects-at-edges: pass the value in"
+"tempfile".msg = "effects-at-edges: change files at the edge"
+"threading".msg = "effects-at-edges: start threads at the edge"
+"time".msg = "effects-at-edges: take the time as a parameter"
+"urllib.request".msg = "effects-at-edges: pass the response in"
+"uuid.uuid1".msg = "effects-at-edges: take the identifier as a parameter"
+"uuid.uuid4".msg = "effects-at-edges: take the identifier as a parameter"

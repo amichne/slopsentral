@@ -39,5 +39,11 @@ export default tseslint.config({
     "@typescript-eslint/no-unsafe-call": "error",
     "@typescript-eslint/no-unsafe-member-access": "error",
     "@typescript-eslint/no-unsafe-return": "error",
+    "@typescript-eslint/no-unused-vars": ["error", { args: "none", caughtErrors: "all" }],
+    "no-restricted-syntax": [
+      "error",
+      { selector: "CatchClause[param=null]", message: "closed-expression: this catch drops its reason." },
+    ],
+    "no-unsafe-finally": "error",
   },
 });
