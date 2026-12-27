@@ -367,6 +367,7 @@ def test_claude_discovery_and_history(tmp_path: Path, monkeypatch: pytest.Monkey
         entry("user", "system reminder", promptSource="system"),
         entry("user", "private summary", isCompactSummary=True),
         entry("user", "private injection", isMeta=True),
+        entry("user", "private skill body", sourceToolUseID="toolu_skill"),
         entry("assistant", "nested response", isSidechain=True),
         entry(
             "assistant",

@@ -68,7 +68,7 @@ Pi defaults to the branch that ends at the last persisted entry.
 
 For Claude Code, the command lists top-level session files under `~/.claude/projects`.
 Set `CLAUDE_CONFIG_DIR` to select another configuration directory.
-The reader follows file order and skips records marked `isSidechain`, metadata prompts, and system reminders.
+The reader follows file order and skips records marked `isSidechain`, metadata prompts, system reminders, and text that a tool or skill adds.
 It records compaction as a context event and matches tool results to calls by ID.
 A result without an explicit `is_error` flag has an unknown outcome.
 The reader rejects files that mix conversation IDs. It omits Claude token totals.

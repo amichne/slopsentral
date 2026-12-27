@@ -180,12 +180,21 @@ def claude_history(rows: list[Row], incomplete_line: int | None) -> History:
         facts = select(entry, timestamp="timestamp", entryId="uuid")
         if entry.get("isCompactSummary"):
             events.append(Event(line, "context", {**facts, "change": "compaction"}))
-        elif not entry.get("isMeta") and entry.get("promptSource") != "system":
+        elif not claude_injected(entry):
             events.extend(claude_message_events(line, facts, role, message.get("content")))
     if session is None:
         msg = "unsupported session header"
         raise HistoryError(msg)
     return History(Source.CLAUDE, session, tuple(events), incomplete_line)
+
+
+def claude_injected(entry: Record) -> bool:
+    # Text that Claude Code adds, such as a loaded skill's body, is not a person's message.
+    return (
+        bool(entry.get("isMeta"))
+        or entry.get("promptSource") == "system"
+        or string(entry.get("sourceToolUseID")) is not None
+    )
 
 
 def claude_message_events(line: int, facts: Record, role: str, content: Json) -> Iterator[Event]:
