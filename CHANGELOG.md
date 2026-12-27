@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.64](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.63...slopsentral-v4.0.64) (2026-12-27)
+
+
+### Features
+
+* **audit:** read and sample Claude Code sessions ([#284](https://github.com/amichne/slopsentral/issues/284)) ([d904e65](https://github.com/amichne/slopsentral/commit/d904e65d95ce807bcca1c9ca89b7197118a09086))
+
 ## [4.0.63](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.62...slopsentral-v4.0.63) (2026-12-26)
 
 
