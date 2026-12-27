@@ -41,8 +41,10 @@ for every changed PR.
 ## Land the full stack
 
 Once a whole-stack merge is authorized, confirm GitHub's ordered membership,
-the top PR and its exact head SHA. Verify the required checks and approvals for
-every layer against the current heads. Submit **one** stack merge request on
+the top PR and its exact head SHA. Get a merge verdict for every layer, as the
+skill's **Merge verdict** section describes. GitHub reads the rules of trunk for each layer,
+but the command reads the rules of the layer's own base. For a layer above the bottom, name
+each check that trunk requires with `--require`, and confirm its approvals. Submit **one** stack merge request on
 the top PR. GitHub includes every unmerged layer below it. Squash produces one
 commit per PR on trunk. If the requested result is exactly one commit total,
 prepare one combined PR against trunk and validate its complete diff and head.

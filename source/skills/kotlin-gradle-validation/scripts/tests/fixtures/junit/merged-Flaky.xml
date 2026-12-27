@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.Flaky" tests="2" skipped="0" failures="1" errors="0" timestamp="2026-12-22T00:16:04.119Z" hostname="host" time="3.669">
+  <properties/>
+  <testcase name="flaky()" classname="app.Flaky" time="0.059">
+    <flakyFailure message="org.opentest4j.AssertionFailedError: first" type="org.opentest4j.AssertionFailedError">
+      <stackTrace>org.opentest4j.AssertionFailedError: first
+</stackTrace>
+    </flakyFailure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

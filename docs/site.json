@@ -23,66 +23,57 @@
         {
           "group": "Start here",
           "pages": [
-            "guides/install",
             "index",
+            "guides/overview",
             "guides/codebase"
           ]
         },
         {
-          "group": "Developer docs",
+          "group": "Install and verify a plugin",
           "pages": [
+            "guides/install",
+            "guides/choose-plugins",
+            "reference/installation",
+            "guides/pi",
+            "reference/command",
+            "reference/profiles",
+            "guides/personal-setup",
+            "reference/migration"
+          ]
+        },
+        {
+          "group": "Change a plugin",
+          "pages": [
+            "developers/contribute",
             "developers/procedures",
             "developers/composition",
             "developers/hooks",
             "developers/contracts-and-evals",
-            "developers/contribute"
+            "reference/architecture",
+            "reference/catalog",
+            "maintainers/projection",
+            "maintainers/evaluations",
+            "reference/releases",
+            "maintainers/contribute",
+            "guides/workflows",
+            "guides/engineering-baseline"
+          ]
+        },
+        {
+          "group": "Repair stale knowledge",
+          "pages": [
+            "maintainers/documentation",
+            "reference/glossary",
+            "guides/controlled-writing",
+            "maintainers/site"
           ]
         },
         {
           "group": "Focused references",
           "hidden": true,
           "pages": [
-            "guides/overview",
-            "guides/pi",
-            "guides/choose-plugins",
-            "guides/engineering-baseline",
-            "guides/workflows",
-            "guides/scoped-instructions",
-            "guides/personal-setup",
-            "guides/controlled-writing",
-            "reference/architecture",
-            "reference/catalog",
-            "reference/installation",
-            "reference/migration",
-            "reference/profiles",
-            "reference/releases",
-            "reference/glossary",
-            "reference/engineering-standard",
-            "reference/global-instructions",
-            "knowledge/quickstart",
-            "knowledge/concepts/evidence",
-            "knowledge/concepts/source-ownership",
-            "knowledge/architecture/hooks",
-            "knowledge/architecture/projection",
-            "knowledge/integrations/cli",
-            "knowledge/integrations/installation",
-            "knowledge/integrations/profiles",
-            "knowledge/integrations/global-instructions",
-            "knowledge/operations/evaluations",
-            "knowledge/operations/releases",
-            "knowledge/workflows/documentation",
-            "knowledge/workflows/authoring",
-            "knowledge/testing/validation",
-            "maintainers/contribute",
-            "maintainers/projection",
-            "maintainers/documentation",
-            "maintainers/evaluations",
             "maintainers/session-audit",
-            "maintainers/global-instructions",
-            "maintainers/apm-qualification",
-            "maintainers/portable-documentation",
-            "maintainers/site",
-            "reference/command"
+            "maintainers/apm-qualification"
           ]
         }
       ]
@@ -101,6 +92,22 @@
       }
     },
     "redirects": [
+      {
+        "source": "/reference/engineering-standard",
+        "destination": "/reference/catalog"
+      },
+      {
+        "source": "/reference/global-instructions",
+        "destination": "/reference/catalog"
+      },
+      {
+        "source": "/knowledge/integrations/global-instructions",
+        "destination": "/reference/catalog"
+      },
+      {
+        "source": "/maintainers/global-instructions",
+        "destination": "/reference/catalog"
+      },
       {
         "source": "/plugins/software-engineering",
         "destination": "/reference/installation#software-engineering"
@@ -132,6 +139,10 @@
       {
         "source": "/reference/external-references",
         "destination": "/reference/architecture"
+      },
+      {
+        "source": "/maintainers/portable-documentation",
+        "destination": "/maintainers/documentation"
       }
     ]
   },
@@ -170,11 +181,6 @@
       "source": "docs/workflow-resources.md",
       "route": "guides/workflows",
       "description": "Compose canonical skill and resource references without a second implementation."
-    },
-    {
-      "source": "docs/agents-md-scope.md",
-      "route": "guides/scoped-instructions",
-      "description": "Review instruction scopes after source changes and record the supported decision."
     },
     {
       "source": "docs/personal-setup.md",
@@ -222,86 +228,6 @@
       "description": "Use the provisional source-backed definitions for Slopsentral terms."
     },
     {
-      "source": "source/instructions/engineering-design.md",
-      "route": "reference/engineering-standard",
-      "description": "Preserve established facts, legal transitions, explicit effects, and decisive evidence."
-    },
-    {
-      "source": "docs/examples/global/AGENTS.md",
-      "route": "reference/global-instructions",
-      "description": "Read the self-contained portable engineering instructions."
-    },
-    {
-      "source": "openwiki/quickstart.md",
-      "route": "knowledge/quickstart",
-      "description": "Select a procedure, install a consumer, or change source with linked executable evidence."
-    },
-    {
-      "source": "openwiki/concepts/evidence.md",
-      "route": "knowledge/concepts/evidence",
-      "description": "Connect claims to source owners, executable evidence, and freshness limits."
-    },
-    {
-      "source": "openwiki/concepts/source-ownership.md",
-      "route": "knowledge/concepts/source-ownership",
-      "description": "Keep canonical source, generated provider output, and installed consumers distinct."
-    },
-    {
-      "source": "openwiki/architecture/hooks.md",
-      "route": "knowledge/architecture/hooks",
-      "description": "Understand native hook adapters, event ownership, scope review, and evidence limits."
-    },
-    {
-      "source": "openwiki/architecture/projection.md",
-      "route": "knowledge/architecture/projection",
-      "description": "Trace frozen source through typed Pkl projection and sealed provider packages."
-    },
-    {
-      "source": "openwiki/integrations/cli.md",
-      "route": "knowledge/integrations/cli",
-      "description": "Understand the Slopsentral command and its explicit host operations."
-    },
-    {
-      "source": "openwiki/integrations/installation.md",
-      "route": "knowledge/integrations/installation",
-      "description": "Understand native installation, retained source evidence, and recovery."
-    },
-    {
-      "source": "openwiki/integrations/profiles.md",
-      "route": "knowledge/integrations/profiles",
-      "description": "Understand named Codex configuration and its managed lifecycle."
-    },
-    {
-      "source": "openwiki/integrations/global-instructions.md",
-      "route": "knowledge/integrations/global-instructions",
-      "description": "Understand portable instructions and their pinned local reference snapshot."
-    },
-    {
-      "source": "openwiki/operations/evaluations.md",
-      "route": "knowledge/operations/evaluations",
-      "description": "Separate offline controls, decision evidence, and independently assessed live execution."
-    },
-    {
-      "source": "openwiki/operations/releases.md",
-      "route": "knowledge/operations/releases",
-      "description": "Trace shared versions and qualified source to immutable release bytes."
-    },
-    {
-      "source": "openwiki/workflows/documentation.md",
-      "route": "knowledge/workflows/documentation",
-      "description": "Connect native OpenWiki Claims, source review, portable gates, and finalization."
-    },
-    {
-      "source": "openwiki/workflows/authoring.md",
-      "route": "knowledge/workflows/authoring",
-      "description": "Trace an authored change through focused evidence and source-owned delivery."
-    },
-    {
-      "source": "openwiki/testing/validation.md",
-      "route": "knowledge/testing/validation",
-      "description": "Choose a faithful repository gate and state the mechanism that it proves."
-    },
-    {
       "source": "docs/worktrunk-automation.md",
       "route": "maintainers/contribute",
       "description": "Use repository setup and delivery gates with CLI-owned Worktrunk worktrees."
@@ -314,7 +240,7 @@
     {
       "source": "docs/documentation.md",
       "route": "maintainers/documentation",
-      "description": "Maintain source links, declared coverage, native Claims, and reviewed fingerprints."
+      "description": "Pin guide facts to source evidence, cite claims, and repair stale claims."
     },
     {
       "source": "docs/skill-evals.md",
@@ -327,24 +253,14 @@
       "description": "Start focused Pi sessions and examine Pi and Codex history."
     },
     {
-      "source": "docs/global-agents.md",
-      "route": "maintainers/global-instructions",
-      "description": "Install portable engineering instructions and preserve the authored source map."
-    },
-    {
       "source": "docs/apm-qualification.md",
       "route": "maintainers/apm-qualification",
       "description": "Examine the isolated Microsoft APM qualification and its exact tool pins."
     },
     {
-      "source": "source/skills/code-knowledge-base/references/portable-documentation.md",
-      "route": "maintainers/portable-documentation",
-      "description": "Adopt the distributed documentation gate in a project with its own layout and OKF owner."
-    },
-    {
       "source": "docs/mintlify.md",
       "route": "maintainers/site",
-      "description": "Project current docs, examine Mintlify input, and prove the published site content."
+      "description": "Project the docs into Mintlify, examine the site input, and check the published content."
     },
     {
       "source": "docs/codebase.md",

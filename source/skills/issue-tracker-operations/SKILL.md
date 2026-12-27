@@ -7,6 +7,7 @@ description: "Use when asked to read GitHub or Jira issues, inspect direct block
 
 Use this skill for backend-neutral issue reads. Use the
 facade instead of branching on provider commands in the model.
+`<skill-dir>` below is this skill's installed directory.
 
 ## Operating Contract
 
@@ -16,8 +17,7 @@ facade instead of branching on provider commands in the model.
 - Set the value to `github` or `jira`.
 - Set `EFFECTIVE_DELIVERY_GITHUB_REPOSITORY` to `owner/repository` for GitHub reads.
 - Use native `gh` for GitHub.
-- Use Atlassian `acli` for Jira.
-- Do not use the stale `jira-resolve-ticket` primitive as a Jira adapter.
+- Use Atlassian `acli` for Jira through the facade only.
 - Treat blocker links and parent-child containment as different relationships.
 - Do not infer transitive completeness from the direct blocker map.
 - Reject unsupported operations before provider execution.
@@ -26,17 +26,17 @@ facade instead of branching on provider commands in the model.
 
 1. Inspect capabilities.
 
-   Run `scripts/issue_backend capabilities --json`.
+   Run `<skill-dir>/scripts/issue_backend capabilities --json`.
    For a capabilities-only request, report that result and stop. An issue
    identifier and issue read are needed only when the request concerns an issue.
 
 2. Read the issue.
 
-   Run `scripts/issue_backend view IDENTIFIER --json`.
+   Run `<skill-dir>/scripts/issue_backend view IDENTIFIER --json`.
 
 3. Read direct blockers when dependency order matters.
 
-   Run `scripts/issue_backend dependency-map IDENTIFIER --json`.
+   Run `<skill-dir>/scripts/issue_backend dependency-map IDENTIFIER --json`.
    Keep an ordinary issue read at `view`; do not traverse relationships merely
    because the backend exposes them.
 

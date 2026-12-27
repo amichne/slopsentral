@@ -1,0 +1,5 @@
+-Wextra
+-Xreturn-value-checker=full
+-Xwarning-level=RETURN_VALUE_NOT_USED:error
+-Xwarning-level=UNUSED_VARIABLE:error
+-Xwarning-level=UNCHECKED_CAST:error

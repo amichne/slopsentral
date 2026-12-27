@@ -1,0 +1,120 @@
+Gradle start parameters:
+  tasks = [compileKotlin]
+  excluded tasks = []
+  current dir = /project
+  project properties args = [kotlin.incremental: false]
+
+Time metrics:
+  Gradle configuration time: 0.118 s
+  Total Gradle task time: 1.865 s
+  Task action before worker execution: 0.033 s
+  Run compilation in Gradle worker: 1.639 s
+    Run compilation: 1.612 s
+      Compiler code analysis: 0.455 s
+      Compiler code generation: 0.359 s
+        Compiler backend: 0.039 s
+        Compiler IR lowering: 0.319 s
+      Compiler initialization time: 0.182 s
+      Compiler translation to IR: 0.367 s
+  Spent time before task action: 0.177 s
+  Start gradle worker: 0.010 s
+
+Total time for Kotlin tasks: 1.971 s (99.4 % of all tasks time)
+Time   |% of Kotlin time|Task
+0.927 s|47.0 %          |:app:compileKotlin
+0.926 s|47.0 %          |:lib:compileKotlin
+0.078 s|4.0 %           |:app:configuration
+0.040 s|2.0 %           |:lib:configuration
+
+Task ':app:compileKotlin' finished in 0.927 s
+Task info:
+  Kotlin language version: 2.5
+Compilation log for task ':app:compileKotlin':
+  Compiling using the daemon strategy
+  Options for KOTLIN DAEMON: CompilationOptions(compilerMode=NON_INCREMENTAL_COMPILER, targetPlatform=JVM, reportCategories=[0], reportSeverity=2, requestedCompilationResults=[0, 3, 2], kotlinScriptExtensions=null, generateCompilerRefIndex=true)
+  Kotlin to JVM compiler performance report
+                       INIT      81 ms
+                    ANALYZE     198 ms      20.124 loc/s
+          TRANSLATION to IR     289 ms      13.819 loc/s
+      KLIB METADATA WRITING       0 ms  586596.275 loc/s
+                IR LOWERING      99 ms      40.132 loc/s
+                    BACKEND       4 ms     874.030 loc/s
+  Binary class from Kotlin file performed 292 times, total time 71 ms
+  GC time for PS MarkSweep is 0 ms, 0 collections
+  GC time for PS Scavenge is 117 ms, 1 collections
+  JIT time is 816 ms
+
+  Finished executing kotlin compiler using DAEMON strategy
+Time metrics:
+  Total Gradle task time: 0.927 s
+  Task action before worker execution: 0.018 s
+  Run compilation in Gradle worker: 0.805 s
+    Run compilation: 0.796 s
+      Compiler code analysis: 0.198 s
+      Compiler code generation: 0.104 s
+        Compiler backend: 0.004 s
+        Compiler IR lowering: 0.099 s
+      Compiler initialization time: 0.081 s
+      Compiler translation to IR: 0.289 s
+  Spent time before task action: 0.106 s
+  Start gradle worker: 0.004 s
+
+Task ':lib:compileKotlin' finished in 0.926 s
+Task info:
+  Kotlin language version: 2.5
+Compilation log for task ':lib:compileKotlin':
+  Compiling using the daemon strategy
+  connected to the daemon
+  Options for KOTLIN DAEMON: CompilationOptions(compilerMode=NON_INCREMENTAL_COMPILER, targetPlatform=JVM, reportCategories=[0], reportSeverity=2, requestedCompilationResults=[0, 3, 2], kotlinScriptExtensions=null, generateCompilerRefIndex=true)
+  Kotlin to JVM compiler performance report
+                       INIT     101 ms
+                    ANALYZE     257 ms      23.330 loc/s
+          TRANSLATION to IR      78 ms      76.555 loc/s
+      KLIB METADATA WRITING       0 ms  472217.850 loc/s
+                IR LOWERING     220 ms      27.271 loc/s
+                    BACKEND      35 ms     170.829 loc/s
+  Binary class from Kotlin file performed 305 times, total time 37 ms
+  GC time for PS MarkSweep is 0 ms, 0 collections
+  GC time for PS Scavenge is 0 ms, 0 collections
+  JIT time is 1549 ms
+
+  Finished executing kotlin compiler using DAEMON strategy
+Time metrics:
+  Total Gradle task time: 0.926 s
+  Task action before worker execution: 0.015 s
+  Run compilation in Gradle worker: 0.834 s
+    Run compilation: 0.816 s
+      Compiler code analysis: 0.257 s
+      Compiler code generation: 0.255 s
+        Compiler backend: 0.035 s
+        Compiler IR lowering: 0.220 s
+      Compiler initialization time: 0.101 s
+      Compiler translation to IR: 0.078 s
+  Spent time before task action: 0.071 s
+  Start gradle worker: 0.006 s
+
+Task ':app:configuration' finished in 0.078 s
+Time metrics:
+  Gradle configuration time: 0.078 s
+
+Task ':lib:configuration' finished in 0.040 s
+Time metrics:
+  Gradle configuration time: 0.040 s
+
+Task ':lib:jar' finished in 0.008 s
+Time metrics:
+  Total Gradle task time: 0.008 s
+
+Task ':lib:compileJava' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.003 s
+
+Task ':lib:processResources' was skipped: NO-SOURCE
+Time metrics:
+  Total Gradle task time: 0.001 s
+
+Task ':app:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+
+Task ':lib:checkKotlinGradlePluginConfigurationErrors' was skipped: SKIPPED
+
+Task ':lib:classes' finished in 0.000 s

@@ -1,0 +1,18 @@
+# Detekt runs these rules only with types: in Gradle, `detektMain`, `detektTest` and the task of each
+# other compilation. The plain `detekt` task skips them and still passes.
+potential-bugs:
+  ElseCaseInsteadOfExhaustiveWhen:
+    active: true
+  UnsafeCallOnNullableType:
+    active: true
+    excludes: []
+style:
+  ForbiddenSuppress:
+    active: true
+    rules:
+      - RETURN_VALUE_NOT_USED
+      - UNUSED_VARIABLE
+      - UNCHECKED_CAST
+      - ElseCaseInsteadOfExhaustiveWhen
+      - UnsafeCallOnNullableType
+      - ForbiddenSuppress

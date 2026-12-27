@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from typing import Any
-
-from ci_actions_scalars import normalized, parse_json, required_text
+from ci_actions_scalars import is_array, is_object, normalized, parse_json, required_text
 from ci_actions_types import ObserverError, Outcome, Snapshot, Target, TargetKind
 
 
 def parse_pr_checks(raw: str, pr: str, *, required: bool = False) -> Snapshot:
     values = parse_json(raw, "gh pr checks")
-    if not isinstance(values, list):
-        raise ObserverError("gh pr checks JSON must be an array")
+    if not is_array(values):
+        msg = "gh pr checks JSON must be an array"
+        raise ObserverError(msg)
     checks = [parse_check(value) for value in values]
     counts = count_checks(checks)
     failed = counts.get("failed", 0)
@@ -32,8 +31,7 @@ def parse_pr_checks(raw: str, pr: str, *, required: bool = False) -> Snapshot:
         conclusion = "success"
     scope = "required checks" if required else "checks"
     summary_value = ", ".join(
-        f"{counts[key]} {key}"
-        for key in ("passed", "failed", "pending", "skipped", "total")
+        f"{counts[key]} {key}" for key in ("passed", "failed", "pending", "skipped", "total")
     )
     return Snapshot(
         target=Target(TargetKind.PR, pr, required),
@@ -45,12 +43,14 @@ def parse_pr_checks(raw: str, pr: str, *, required: bool = False) -> Snapshot:
     )
 
 
-def parse_check(value: Any) -> dict[str, str]:
-    if not isinstance(value, dict):
-        raise ObserverError("gh pr checks entries must be objects")
+def parse_check(value: object) -> dict[str, str]:
+    if not is_object(value):
+        msg = "gh pr checks entries must be objects"
+        raise ObserverError(msg)
     bucket = required_text(value, "bucket", "gh pr checks").lower()
     if bucket not in {"pass", "fail", "pending", "skipping", "cancel"}:
-        raise ObserverError(f"gh pr checks returned unsupported bucket: {bucket}")
+        msg = f"gh pr checks returned unsupported bucket: {bucket}"
+        raise ObserverError(msg)
     return {
         "name": required_text(value, "name", "gh pr checks"),
         "conclusion": required_text(value, "state", "gh pr checks").lower(),

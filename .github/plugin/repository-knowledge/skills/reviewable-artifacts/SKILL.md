@@ -27,6 +27,9 @@ chat cannot give:
 - **Visualizations that carry the argument.** Before-and-after structure, flows, charts,
   animated sequences, or a control the reader can try that prose cannot hold.
 
+A checked-in repository document, specification, runbook, or site page belongs to
+technical-documentation, even when it is a proposal. A review page can summarize it.
+
 Length alone is not a reason. Plans stated before implementation, plans requested mid-thread
 for the user's own use, and ordinary answers stay inline unless one of these reasons holds.
 Screenshots, recordings, data files, and application UIs are not document pages covered here.

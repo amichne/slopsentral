@@ -1,35 +1,56 @@
 {
-  "generatedAt": "2026-11-27T16:55:17-05:00",
+  "generatedAt": "2026-12-26T17:16:51Z",
   "plugins": [
     {
       "name": "software-engineering",
       "references": [
         {
-          "name": "agents-md-scope",
-          "sha256": "sha256:a5e80f5546e662224c18b61f108f148cfddca73cb7c272142df181e54e3f02b2",
-          "sourcePath": "source/hooks/agents-md-scope.hook.json",
-          "targetPath": "hooks/agents-md-scope.hooks.json",
+          "name": "impact-scout",
+          "sha256": "sha256:f247f27aa77895204f4ae1c37b7413e71ff6fcd6b8476bfc0ad9b198d7a2d281",
+          "sourcePath": "source/agents/impact-scout.agent.md",
+          "targetPath": "agents/impact-scout.agent.md",
+          "type": "AGENT"
+        },
+        {
+          "name": "proof-reviewer",
+          "sha256": "sha256:7c64403f30c57c4a546ac5e5b2bde080478f99f4741f5e5b990885230d5da604",
+          "sourcePath": "source/agents/proof-reviewer.agent.md",
+          "targetPath": "agents/proof-reviewer.agent.md",
+          "type": "AGENT"
+        },
+        {
+          "name": "slice-owner",
+          "sha256": "sha256:cb444e2d80be58af812a8e63459fada6f079894ec65361a675b83cd949eeda9e",
+          "sourcePath": "source/agents/slice-owner.agent.md",
+          "targetPath": "agents/slice-owner.agent.md",
+          "type": "AGENT"
+        },
+        {
+          "name": "agent-conduct-context",
+          "sha256": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
+          "sourcePath": "source/hooks/agent-conduct-context.hook.json",
+          "targetPath": "hooks/agent-conduct-context.hooks.json",
           "type": "HOOK"
         },
         {
-          "name": "software-engineering-context",
-          "sha256": "sha256:0875e5c5f8a04c5d0ec496e1ef597b6eb702a51e7ed05b06040b2c9b34b3430d",
-          "sourcePath": "source/hooks/software-engineering-context.hook.json",
-          "targetPath": "hooks/software-engineering-context.hooks.json",
+          "name": "generated-edit-guard",
+          "sha256": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
+          "sourcePath": "source/hooks/generated-edit-guard.hook.json",
+          "targetPath": "hooks/generated-edit-guard.hooks.json",
           "type": "HOOK"
         },
         {
-          "name": "agent-execution",
-          "sha256": "sha256:e888b5b3dbd7e8009276418898b5d2eb95787554f67bc67c4519aa38b54526aa",
-          "sourcePath": "source/instructions/agent-execution.md",
-          "targetPath": "instructions/agent-execution.md",
+          "name": "agent-conduct",
+          "sha256": "sha256:94206c2a48d14183715425d3ae2fe5f252437dc5e1008899bef0ec9ee7237adf",
+          "sourcePath": "source/instructions/agent-conduct.md",
+          "targetPath": "instructions/agent-conduct.md",
           "type": "INSTRUCTION"
         },
         {
-          "name": "engineering-design",
-          "sha256": "sha256:d55b48408b3940be57e802ce8fcb02fcb644811cad7254f2192e88d43dc6e09f",
-          "sourcePath": "source/instructions/engineering-design.md",
-          "targetPath": "instructions/engineering-design.md",
+          "name": "type-driven-design",
+          "sha256": "sha256:35ddb2354efd333e50bd0a4baca2e547d917e01e8a0ec80764e0940b4dc12849",
+          "sourcePath": "source/instructions/type-driven-design.md",
+          "targetPath": "instructions/type-driven-design.md",
           "type": "INSTRUCTION"
         },
         {
@@ -41,21 +62,21 @@
         },
         {
           "name": "git-change-flow",
-          "sha256": "sha256:1562c41583ccd9cbb199ebd21df16bbef421a3db84640c7dabb650f3a150c44b",
+          "sha256": "sha256:52e672bcbc38a572eca69b4c5868c5bb9afe89c5331f155147ece6c8db53cf20",
           "sourcePath": "source/skills/git-change-flow",
           "targetPath": "skills/git-change-flow",
           "type": "SKILL"
         },
         {
           "name": "github-ci-operations",
-          "sha256": "sha256:5cb49ae38a530bcb6f901f50086aadfc9ddba36feda393a85672bc5432162852",
+          "sha256": "sha256:da700bdc2b0461a884f53f2a8ae4256415e0113ef19f51b0de4393db9e1ae834",
           "sourcePath": "source/skills/github-ci-operations",
           "targetPath": "skills/github-ci-operations",
           "type": "SKILL"
         },
         {
           "name": "issue-tracker-operations",
-          "sha256": "sha256:f0114b1dd6251fad04a36b1a1459d7b4eea2fcc560779eb9fad57f9b48584fb2",
+          "sha256": "sha256:26b0f86913b414ccd4a856beb41c91e7ae852e677bbe04b7717540b616b84010",
           "sourcePath": "source/skills/issue-tracker-operations",
           "targetPath": "skills/issue-tracker-operations",
           "type": "SKILL"
@@ -68,36 +89,57 @@
           "type": "SKILL"
         },
         {
+          "name": "parallel-tracks",
+          "sha256": "sha256:4cb32671af009167e3e7fb5ecce605696a0913db29a5b86f5bd271adde354d47",
+          "sourcePath": "source/skills/parallel-tracks",
+          "targetPath": "skills/parallel-tracks",
+          "type": "SKILL"
+        },
+        {
           "name": "pull-request-lifecycle",
-          "sha256": "sha256:0cd4f545185118d364317b750d7eca15d4ecb8ba4acfb848048cf63a4c812c27",
+          "sha256": "sha256:c3a6ea57bab267ac051f9d4e08f20175f62139842a803a6d08ffe0a226ab3771",
           "sourcePath": "source/skills/pull-request-lifecycle",
           "targetPath": "skills/pull-request-lifecycle",
           "type": "SKILL"
         },
         {
           "name": "python-tooling",
-          "sha256": "sha256:aeb5e4e3ce32bc5b382ae45068e7d8e077c0cad73eaabb1e11ec4ad83ad7f085",
+          "sha256": "sha256:15c2290e1c41fcc5467fc5b2b51a25602a839c1e2a780f66aa96c7e3407356f5",
           "sourcePath": "source/skills/python-tooling",
           "targetPath": "skills/python-tooling",
           "type": "SKILL"
         },
         {
           "name": "semantic-ratchet",
-          "sha256": "sha256:b53e2bc83cb244876272a197a7f7004defc679ea921bbcccdaea62607fcff65c",
+          "sha256": "sha256:d0fddcf66e81889e26da62189b6a9e6afffa984056d4fd1c553d2dd62ba8b471",
           "sourcePath": "source/skills/semantic-ratchet",
           "targetPath": "skills/semantic-ratchet",
           "type": "SKILL"
         },
         {
+          "name": "structural-prevention",
+          "sha256": "sha256:da9fc1880bb3a018f7f9e21210df9bbea8a1c0c42b7579b351c663ee788006aa",
+          "sourcePath": "source/skills/structural-prevention",
+          "targetPath": "skills/structural-prevention",
+          "type": "SKILL"
+        },
+        {
           "name": "tdd",
-          "sha256": "sha256:356572c2d2e833f66049d0d0a7a3e8c633693319b01265627097616a12def80c",
+          "sha256": "sha256:f345bf69f1b5502d503f6b31c542ac50b0f9d9d48b62162c6b264c83609fcab1",
           "sourcePath": "source/skills/tdd",
           "targetPath": "skills/tdd",
+          "type": "SKILL"
+        },
+        {
+          "name": "type-driven-design",
+          "sha256": "sha256:390fcf58439746af66a7983d07fcb248511b139c8398fc964f7d71cddc925d9a",
+          "sourcePath": "source/skills/type-driven-design",
+          "targetPath": "skills/type-driven-design",
           "type": "SKILL"
         }
       ],
       "sourceManifest": "source/plugins/software-engineering/plugin.json",
-      "version": "4.0.21"
+      "version": "4.0.63"
     },
     {
       "name": "kotlin-engineering",
@@ -111,63 +153,63 @@
         },
         {
           "name": "gradle-performance-engineering",
-          "sha256": "sha256:58fd4b584be9c9a23bb0133eda7407ddd09af178f7be319099d59dd8cf66b3aa",
+          "sha256": "sha256:2836fd0beff0334176fd3ecc41c9c8f077c81d3e5859d6f9f7c0878c9bd95626",
           "sourcePath": "source/skills/gradle-performance-engineering",
           "targetPath": "skills/gradle-performance-engineering",
           "type": "SKILL"
         },
         {
           "name": "kotlin-application-stack",
-          "sha256": "sha256:0f87aecf90aaf1bb5554998f69c63e2934e9c4df22b7958c29e0f7bfbd064bbf",
+          "sha256": "sha256:0cc6d26dc3cd98672c0da3ba651e643b93c241d42d0879906c8f9fa0bd20d1a3",
           "sourcePath": "source/skills/kotlin-application-stack",
           "targetPath": "skills/kotlin-application-stack",
           "type": "SKILL"
         },
         {
           "name": "kotlin-design-practices",
-          "sha256": "sha256:303b8a41f4e84c54e0caad28f9167cec92116a29955a76558725bef9bff0d2c1",
+          "sha256": "sha256:2f5d2c959d3f0c3fd75c6c86a3a8a5ef44845f6f0d06d881956eedab96e791ec",
           "sourcePath": "source/skills/kotlin-design-practices",
           "targetPath": "skills/kotlin-design-practices",
           "type": "SKILL"
         },
         {
           "name": "kotlin-gradle-validation",
-          "sha256": "sha256:b9b1c6c75caa7cbca9a3da68e3f1955a4796479c8f53d4b0ee4df5c23ce3d826",
+          "sha256": "sha256:ea5cee5cbed04490e8c938f48f7e557f2586fe833a43d29f5cd37d295b883744",
           "sourcePath": "source/skills/kotlin-gradle-validation",
           "targetPath": "skills/kotlin-gradle-validation",
           "type": "SKILL"
         },
         {
           "name": "kotlin-review",
-          "sha256": "sha256:0543a70ac140837f7099c1248643530fc27f01d3ee705c9a9656e595225ba5f8",
+          "sha256": "sha256:3a331337b3ff652afabe87abf0bfbdd6fcbd053429075a426cf717d81cf240a8",
           "sourcePath": "source/skills/kotlin-review",
           "targetPath": "skills/kotlin-review",
           "type": "SKILL"
         },
         {
           "name": "negative-capability-proof",
-          "sha256": "sha256:50c1c8c1d903f2d94dccaf8c1accf149803623d8e42e10349f2e306dde349aa7",
+          "sha256": "sha256:89d8fddc674ac86d2e1ded6b201c5273e8dbf4b15690e5d33598b8de6bf8a30e",
           "sourcePath": "source/skills/negative-capability-proof",
           "targetPath": "skills/negative-capability-proof",
           "type": "SKILL"
         }
       ],
       "sourceManifest": "source/plugins/kotlin-engineering/plugin.json",
-      "version": "4.0.21"
+      "version": "4.0.63"
     },
     {
       "name": "intellij-plugin-development",
       "references": [
         {
           "name": "intellij-platform-testing",
-          "sha256": "sha256:be81c8754be0c57c8bf0155cbf1b653212eba4ef0a6ff3370adf6116dd67fece",
+          "sha256": "sha256:dfe2640e7dfba5890f729194ce97d26b9bf494c8255c30d80db8c4d538c86616",
           "sourcePath": "source/skills/intellij-platform-testing",
           "targetPath": "skills/intellij-platform-testing",
           "type": "SKILL"
         },
         {
           "name": "intellij-plugin-delivery",
-          "sha256": "sha256:2383635e0d488535679744ed47a0dbe88df0236da93d3d3364b26dcf27d77622",
+          "sha256": "sha256:940211e87623591a0a9f75681be5f79d8d52ca5e447ff63680fdb4a6c9dbd181",
           "sourcePath": "source/skills/intellij-plugin-delivery",
           "targetPath": "skills/intellij-plugin-delivery",
           "type": "SKILL"
@@ -181,84 +223,70 @@
         }
       ],
       "sourceManifest": "source/plugins/intellij-plugin-development/plugin.json",
-      "version": "4.0.21"
+      "version": "4.0.63"
     },
     {
       "name": "repository-knowledge",
       "references": [
         {
-          "name": "code-knowledge-drift",
-          "sha256": "sha256:a1c0e6647dda09ae080fe3ee4e5b3646deebe64727351c0bb62ffa56ee4e2ad4",
-          "sourcePath": "source/hooks/code-knowledge-drift.hook.json",
-          "targetPath": "hooks/code-knowledge-drift.hooks.json",
-          "type": "HOOK"
-        },
-        {
-          "name": "knowledge-overlay",
-          "sha256": "sha256:47969bc90cee3af00a4fbffdc8069dd760879ede57ecea60dc363f0230067643",
-          "sourcePath": "source/hooks/knowledge-overlay.hook.json",
-          "targetPath": "hooks/knowledge-overlay.hooks.json",
-          "type": "HOOK"
-        },
-        {
           "name": "code-knowledge-base",
-          "sha256": "sha256:e155629dada1633cd798eac66c1d5916373c413168c1d4193a2f2d182fbce1f0",
+          "sha256": "sha256:b54a247a23055ad5f9488a7aa3b31f94a9be31e0ff8d4951e4eb885fee2462a7",
           "sourcePath": "source/skills/code-knowledge-base",
           "targetPath": "skills/code-knowledge-base",
           "type": "SKILL"
         },
         {
           "name": "controlled-technical-writing",
-          "sha256": "sha256:a560ec914c125b77e5609709dc5f7a44bbf5bd68744fea3786711c3a4358dc38",
+          "sha256": "sha256:90eb4084d99349d03b1631dca791727abba1aab8ed150a3fe49dade6fae90e70",
           "sourcePath": "source/skills/controlled-technical-writing",
           "targetPath": "skills/controlled-technical-writing",
           "type": "SKILL"
         },
         {
           "name": "interactive-views",
-          "sha256": "sha256:95df69a57da16c6558e48b9ae98004a9c5937ea958e20d4976958c2c9ee3d3d4",
+          "sha256": "sha256:877622b1a780dd180facf075cb1f44194be2d5d19739d8f99e1872f34fc9affe",
           "sourcePath": "source/skills/interactive-views",
           "targetPath": "skills/interactive-views",
           "type": "SKILL"
         },
         {
-          "name": "local-repository-navigation",
-          "sha256": "sha256:a33afb392f14e48e96b90a563184d0fa84dd8335e40b5124f4708b44d07de8fd",
-          "sourcePath": "source/skills/local-repository-navigation",
-          "targetPath": "skills/local-repository-navigation",
-          "type": "SKILL"
-        },
-        {
           "name": "reviewable-artifacts",
-          "sha256": "sha256:6a23192c87bac852b445f7f0d45d7462308558cda01f2313d7f31694bca312a3",
+          "sha256": "sha256:cc234ddbc783ce57b7d7b52722fdcc590babc1638f72f40fae212d10888f284f",
           "sourcePath": "source/skills/reviewable-artifacts",
           "targetPath": "skills/reviewable-artifacts",
           "type": "SKILL"
         },
         {
           "name": "technical-documentation",
-          "sha256": "sha256:104f8a8d5ff20512a515b1b312b2849c6efe674dfb41c6d3786cfe4c033ee96b",
+          "sha256": "sha256:53cc4646ac6b96f8f0673610573f4412cd0b7eb9acd252373fad6031958762af",
           "sourcePath": "source/skills/technical-documentation",
           "targetPath": "skills/technical-documentation",
+          "type": "SKILL"
+        },
+        {
+          "name": "technical-writing",
+          "sha256": "sha256:40581443b07622faab20836dea70ea60e3ffba6df5b629d01584c93aace95ccc",
+          "sourcePath": "source/skills/technical-writing",
+          "targetPath": "skills/technical-writing",
           "type": "SKILL"
         }
       ],
       "sourceManifest": "source/plugins/repository-knowledge/plugin.json",
-      "version": "4.0.21"
+      "version": "4.0.63"
     },
     {
       "name": "developer-tooling",
       "references": [
         {
           "name": "openapi-contract-rater",
-          "sha256": "sha256:0eeaf76c9091474bcbefb7f330735d14eaa8673adcecdfc61ac929dc31880a13",
+          "sha256": "sha256:84256bf3ea85a55891addf99b9d95463f5281ad6b68449e433953dce5acd2c54",
           "sourcePath": "source/agents/openapi/openapi-contract-rater.agent.md",
           "targetPath": "agents/openapi-contract-rater.agent.md",
           "type": "AGENT"
         },
         {
           "name": "schema-type-enforcer",
-          "sha256": "sha256:86a69e13d5fbcfec672402e135111a081bd5c39d88a7d474f612f2e7f190178e",
+          "sha256": "sha256:893e37370dcc8d84f3bc482ced083b8d8bc0e4900aab98b4136a11c898258769",
           "sourcePath": "source/agents/schema-type-enforcer.agent.md",
           "targetPath": "agents/schema-type-enforcer.agent.md",
           "type": "AGENT"
@@ -272,56 +300,56 @@
         },
         {
           "name": "cli-creator",
-          "sha256": "sha256:a04f0b9cd71460c72ced75de9d4f68bab418501b45709057e47240c3d8193f23",
+          "sha256": "sha256:afd3f88359b7d6fe2f2cb2e8eecb4603142047d9a739bd951f169f2d351306b1",
           "sourcePath": "source/skills/cli-creator",
           "targetPath": "skills/cli-creator",
           "type": "SKILL"
         },
         {
           "name": "lsp-management",
-          "sha256": "sha256:764af534c43f345ee6b58b7186e32071dd6fac93b51216a7892cdd5cb029419e",
+          "sha256": "sha256:829c39b18629904bf23cd9fff2383f787f1bc880a35954d9ea0182db43e2409b",
           "sourcePath": "source/skills/lsp-management",
           "targetPath": "skills/lsp-management",
           "type": "SKILL"
         },
         {
           "name": "manage-json-schemas",
-          "sha256": "sha256:5a7f34cb4202a35fee50d012d8b86aab4e07cc9a53ae1dc42f12e9a4f9e293d5",
+          "sha256": "sha256:3be9d7e0b883ee964d3ab75acbf3acbc5b5104b78495f4b42315ccb7b3f8420e",
           "sourcePath": "source/skills/manage-json-schemas",
           "targetPath": "skills/manage-json-schemas",
           "type": "SKILL"
         },
         {
           "name": "model-instruction-design",
-          "sha256": "sha256:09631bfec79b9403008eb1dc816cef3b4a85442e1cde5294fb9934155dc7e444",
+          "sha256": "sha256:d5df7cf74fc391833c6010d8467e0ceead341f4eef464f847509cb0384a45a21",
           "sourcePath": "source/skills/model-instruction-design",
           "targetPath": "skills/model-instruction-design",
           "type": "SKILL"
         },
         {
           "name": "openapi-contract-authoring",
-          "sha256": "sha256:cd51e5397698a901006ecba68dc5cc58b5eddcc963f3bda6447191eb98e5f194",
+          "sha256": "sha256:6b1051ec2050353f650929c77e5ce7d711f8d6e7e394da5ac29677b64f4f292b",
           "sourcePath": "source/skills/openapi-contract-authoring",
           "targetPath": "skills/openapi-contract-authoring",
           "type": "SKILL"
         },
         {
           "name": "personal-setup-management",
-          "sha256": "sha256:a45e3a1a98c9edbf9541becc27f12a4b7a7db670f10333c4c972a27b2766b805",
+          "sha256": "sha256:4418de35254cd82e20a07b4b7a6e3a71ece6282084774a1ccf6314b45282ea75",
           "sourcePath": "source/skills/personal-setup-management",
           "targetPath": "skills/personal-setup-management",
           "type": "SKILL"
         },
         {
           "name": "pkl-engineering",
-          "sha256": "sha256:f5497c4449ff9898d0f12d9e20ab43104bf0ad768c18335fe6055640b42dcbde",
+          "sha256": "sha256:e60001d700c08663620e7de95fabcece54b4aa3644f5e370dc033e0932c3d1a1",
           "sourcePath": "source/skills/pkl-engineering",
           "targetPath": "skills/pkl-engineering",
           "type": "SKILL"
         },
         {
           "name": "plugin-composition-authoring",
-          "sha256": "sha256:6f239c888f38656e06600c39c3d088defc6dc81a04d7fe3078702531856e80f6",
+          "sha256": "sha256:e8232712acbf28115c4a31d0d8a64f55d27b2f0e69f4764803740018bd2a068e",
           "sourcePath": "source/skills/plugin-composition-authoring",
           "targetPath": "skills/plugin-composition-authoring",
           "type": "SKILL"
@@ -335,24 +363,24 @@
         },
         {
           "name": "python-tooling",
-          "sha256": "sha256:aeb5e4e3ce32bc5b382ae45068e7d8e077c0cad73eaabb1e11ec4ad83ad7f085",
+          "sha256": "sha256:15c2290e1c41fcc5467fc5b2b51a25602a839c1e2a780f66aa96c7e3407356f5",
           "sourcePath": "source/skills/python-tooling",
           "targetPath": "skills/python-tooling",
           "type": "SKILL"
         },
         {
           "name": "skill-primitive-authoring",
-          "sha256": "sha256:9649e7a469f9983c05e8ea69c04f378bc45eae16b9e9c4e4b3ca4dc368d983ed",
+          "sha256": "sha256:fc29474ddb552541dc56be4356b493e17b6096b1018ca064f51f4cd4f756bb40",
           "sourcePath": "source/skills/skill-primitive-authoring",
           "targetPath": "skills/skill-primitive-authoring",
           "type": "SKILL"
         }
       ],
       "sourceManifest": "source/plugins/developer-tooling/plugin.json",
-      "version": "4.0.21"
+      "version": "4.0.63"
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "ad88f1851a1f0605859511353574f8ea4068d1c0",
+  "sourceSha": "d55e3bd9e1b0c7ac149aaf9b6bddbfb26b0a8db9",
   "type": "HYDRATED_MARKETPLACE"
 }

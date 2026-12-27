@@ -13,7 +13,7 @@ import tempfile
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from time import monotonic
+from time import gmtime, monotonic, strftime
 
 from projection.materialize import (
     TREES,
@@ -241,7 +241,7 @@ def freeze(repository: Path, frozen: Path) -> Frozen:
                 files, relative(plugin["mcp"])
             )
     stamp = subprocess.run(
-        ["git", "show", "-s", "--format=%cI", "HEAD"],
+        ["git", "show", "-s", "--date=raw", "--format=%cd", "HEAD"],
         cwd=repository,
         capture_output=True,
         check=True,
@@ -249,7 +249,7 @@ def freeze(repository: Path, frozen: Path) -> Frozen:
         timeout=10,
     )
     model.update(
-        generatedAt=stamp.stdout.strip(),
+        generatedAt=commit_time(stamp.stdout),
         sourceSha=digest(files, "source", "sha1"),
         phase="PLAN",
         projectedDigests=mcp,
@@ -439,6 +439,22 @@ def main() -> int:
         return 1
     print(json.dumps(result))
     return 0
+
+
+def commit_time(stamp: str) -> str:
+    """Format a raw committer date as strict ISO 8601 with `Z` for a zero offset.
+
+    `--date=raw` prints the same epoch and offset on every git version. `%cI` prints a zero offset as `Z` on current git but as `+00:00` on older releases, so
+    the lock's bytes would depend on the git that projected them.
+    """
+    found = re.fullmatch(r"(\d+) ([+-])(\d{2})(\d{2})", stamp.strip())
+    if found is None:
+        raise ValueError(stamp)
+    seconds, sign, hours, minutes = found.groups()
+    offset = int(hours) * 3600 + int(minutes) * 60
+    local = gmtime(int(seconds) + (-offset if sign == "-" else offset))
+    zone = "Z" if offset == 0 else f"{sign}{hours}:{minutes}"
+    return strftime("%Y-%m-%dT%H:%M:%S", local) + zone
 
 
 if __name__ == "__main__":

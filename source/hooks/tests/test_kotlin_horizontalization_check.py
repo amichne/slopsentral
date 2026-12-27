@@ -1,19 +1,22 @@
 from __future__ import annotations
 
 import importlib.util
-from importlib.machinery import SourceFileLoader
 import sys
 import tempfile
 import unittest
+from importlib.machinery import ModuleSpec, SourceFileLoader
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from types import ModuleType
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "kotlin-horizontalization-check"
 LOADER = SourceFileLoader("kotlin_horizontalization_check", str(MODULE_PATH))
-SPEC = importlib.util.spec_from_loader(LOADER.name, LOADER)
+SPEC: ModuleSpec | None = importlib.util.spec_from_loader(LOADER.name, LOADER)
 assert SPEC is not None
 assert SPEC.loader is not None
-kotlin_horizontalization_check = importlib.util.module_from_spec(SPEC)
+kotlin_horizontalization_check: ModuleType = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = kotlin_horizontalization_check
 SPEC.loader.exec_module(kotlin_horizontalization_check)
 
@@ -27,17 +30,15 @@ class KotlinHorizontalizationCheckTest(unittest.TestCase):
             changed_file = package / "OrderCase0.kt"
             for index in range(8):
                 file_path = package / f"OrderCase{index}.kt"
-                file_path.write_text(f"class OrderCase{index}\n", encoding="utf-8")
+                _ = file_path.write_text(f"class OrderCase{index}\n", encoding="utf-8")
 
             findings = kotlin_horizontalization_check.collect_findings(repo, [changed_file])
 
-            self.assertTrue(
-                any(
-                    finding.severity == "concern"
-                    and finding.path == "src/main/kotlin/com/acme/orders"
-                    and finding.evidence["directKotlinFiles"] == 8
-                    for finding in findings
-                )
+            assert any(
+                finding.severity == "concern"
+                and finding.path == "src/main/kotlin/com/acme/orders"
+                and finding.evidence["directKotlinFiles"] == 8
+                for finding in findings
             )
 
     def test_declaration_text_cannot_establish_unrelated_top_level_owners(self) -> None:
@@ -54,10 +55,10 @@ class KotlinHorizontalizationCheckTest(unittest.TestCase):
                 package = repo / "src/main/kotlin/com/acme"
                 package.mkdir(parents=True)
                 source = package / "Owner.kt"
-                source.write_text(example, encoding="utf-8")
+                _ = source.write_text(example, encoding="utf-8")
                 findings = kotlin_horizontalization_check.collect_findings(repo, [source])
-                self.assertEqual([], findings)
+                assert findings == []
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

@@ -35,54 +35,54 @@ In the same sample, these changes removed measured false positives:
 - "The simplest way", "the best way", and "the best match" were 8 of 19 claim hits and are now excluded.
 - `Vale.Repetition` split dotted names such as `3.x.x` in 7 of 16 hits. `Slopsentral.Repetition` replaces it.
 - The glossary-marker rule matched section citations such as "RFC 4291 §2.7". A marker must now start with a letter.
-- 23 general software terms, such as `namespace`, `boolean`, and `middleware`, were added to the vocabulary. Spelling hits fell from 2,630 to 2,203.
 
 Eve's editorial checklist informed the rules on voice and passage-level review.
 [Eve human-writing evaluation](https://github.com/vercel/eve/blob/cbe71057bf2de70af08378e51900e35740f780b9/.agents/skills/human-writing/eval.md).
 
-## Vale Text Assessment
+## Two-tier policy measurement
 
-Reviewed 2026-10-08. The engine is
-[Vale 3.24.0](https://github.com/vale-cli/vale/releases/tag/v3.24.0).
-The bundled files keep upstream copyright, MIT licenses, and Std's NOTICE:
+Measured 2026-12-11 with Vale 3.24.0 over the 258 authored Markdown files
+(18,096 lines; files that `.gitattributes` marks `linguist-generated` excluded).
+The earlier policy reported 741 findings, 40.9 per 1,000 lines:
 
-- [`vale-cli/readability`, 20b367bc5febf7ec9b83e176b8e611d230855838](https://github.com/vale-cli/readability/tree/20b367bc5febf7ec9b83e176b8e611d230855838):
-  `Readability/FleschKincaid.yml`; license in `assets/vale/licenses/readability/`.
-- [`vale-cli/Std`, 5ce764fb447663c3eca000978c4fbab2aeb2b41c](https://github.com/vale-cli/Std/tree/5ce764fb447663c3eca000978c4fbab2aeb2b41c):
-  `Std/Readability/SentenceLength.yml`; license and NOTICE in `assets/vale/licenses/Std/`.
-- [`vale-cli/Google`, 9e2483e2f09e7f623bacbbc154adb9627bed563b](https://github.com/vale-cli/Google/tree/9e2483e2f09e7f623bacbbc154adb9627bed563b):
-  `Google/ExcessiveClaims.yml`; license in `assets/vale/licenses/Google/`.
+| Rule | Level | Hits | Sampled | Actionable |
+| --- | --- | --- | --- | --- |
+| `Vale.Spelling` | warning | 674 | 20 | 0 |
+| `Vale.Terms` | error | 46 | 46 | 0 |
+| `Slopsentral.Diction` | warning | 13 | 13 | 0 |
+| `Slopsentral.LongSentence` | warning | 6 | 6 | 1 |
+| `Slopsentral.Repetition` | warning | 1 | 1 | 0 |
+| `Slopsentral.Claims` | warning | 1 | 1 | 0 |
 
-The procedure-length rule inherits the Std word counter. The assessment reports
-the Flesch-Kincaid estimate with the other document metrics. The diction substitutions
-and glossary-marker rule are locally authored. Only selected Google guidance
-is imported: its full word list includes domain/product substitutions that
-could change meaning. Glossary-specific literal rules are generated per run
-from the existing registration checker, not fetched from another style package.
-`assets/vale/resources.lock.json` records exact revisions and local file digests.
+Every sampled spelling hit was a code token, product name, or term of art.
+Of 271 distinct flagged words, at most one (`Plugout`) might be a misspelling. Every `Vale.Terms` hit
+was `pkl`, `gradle`, or `worktrunk` in a repository slug. Spelling, the vocabulary,
+and term casing were removed. The 13 diction hits were `obtain`, `demonstrate`, and `proceed`,
+which are correct technical words, so the swaps that can change meaning were cut.
+`Use USE` (the USE method) and `the simplest clear call shape` were false positives.
+Long sentences, document-type styles, and commit-message styles were removed:
+no authored path selected a document type, and no workflow linted commit messages.
 
-The workflow uses the official [CLI](https://docs.vale.sh/topics/cli),
-[metric](https://docs.vale.sh/checks/metric), and
-[scope](https://docs.vale.sh/topics/scopes) contracts.
-The local sentence rule uses length and repeated
-condition words to locate passages for review.
+The current policy reports 0 findings in the same files. Two held-out corpora
+measured the kept rules. The first held 226 pull request bodies, the 247
+non-empty bodies of the last 300 commits, and 20,783 Markdown lines that history removed (47,001 lines). The second held the
+760 package README files under `node_modules` (138,282 lines), which the
+pattern rules' token lists were partly tuned on.
 
-## Complexity Research Boundary
+- `Slopsentral.Repetition` flagged `opt-in in` three times in the first corpus,
+  so a hyphen now ends a match. In the READMEs, 22 of 24 hits were typed-twice
+  words and 2 were deliberate (`please please`, `much much`).
+- `Slopsentral.Diction`: 25 of 25 sampled README hits took the named edit
+  unchanged. Its one hit in the first corpus quoted the word `utilize`; a code span avoids it.
+- `Slopsentral.Chatbot` had no hit in either corpus. It is ADVISORY, because deleting
+  a phrase such as `let me know if` leaves a sentence to rewrite.
+  `Slopsentral.GlossaryMarker` had no hit outside code; its edit is exact, so it stays BLOCKING.
+- `Slopsentral.Framing` had one hit, worth no edit, and `Slopsentral.Trailing` had none.
+  Both stay ADVISORY on the evidence of the Factory passages above.
+- `Slopsentral.Modals`: 8 of 10 sampled README hits were actionable.
 
-The Safari reading and added repository informed the choice, not more
-runtime modes. [Ladderpath complexity](https://arxiv.org/html/2606.11531v1) and
-[morphological complexity](https://www.lingref.com/cpp/wccfl/26/paper1657.pdf)
-address different properties from a technical reader's task comprehension.
-The [T.E.R.A. comparison](https://dergipark.org.tr/en/download/article-file/375100)
-does not establish a universal cutoff for our documents. The
-[Flesch-Kincaid overview](https://en.wikipedia.org/wiki/Flesch%E2%80%93Kincaid_readability_tests)
-was background; the executable formula comes from the pinned Vale resource.
-
-[julienijs/Linguistic-complexity, 570d674e64ed9ff758dacfce676501c4d3c19811](https://github.com/julienijs/Linguistic-complexity/tree/570d674e64ed9ff758dacfce676501c4d3c19811)
-uses deletion/compression measures. Its scripts contain unseeded randomized
-deletion and a different iteration count from the README. They are not used
-as a deterministic prose readability gate. No claim is made that the selected
-count-based estimate captures every form of linguistic complexity.
+The removed-line corpus loses code fences. Its six other BLOCKING hits fell on
+lines that were code in their original files, so they were not counted.
 
 ## Local Vale distribution
 
@@ -91,25 +91,26 @@ The official release metadata supplies the archive digests in the script.
 The installed archive supplies Vale's MIT license.
 The [standalone quickstart](https://vale.sh/AGENTS.md) informs configuration and explicit CLI commands.
 The skill excludes its hosted lookup advice and all CMS and MCP integration.
+Rule fixtures use the [`vale test`](https://docs.vale.sh/topics/testing) cases of the pinned engine.
 
-The bundle keeps these upstream rule files unchanged:
-
-- [Commits v0.2.0](https://github.com/jdkato/commits/releases/tag/v0.2.0): the core rules, shared rule definitions, Conventional style, and Commit view.
-  The release archive SHA-256 is `ed383cd2233d24ca725e4546fa3a51e3e85684906c61420df9246ac889a52e39`.
-- [Diataxis v0.1.0](https://github.com/jdkato/diataxis/releases/tag/v0.1.0): Tutorial, HowTo, Reference, and Explanation styles.
-  The release archive SHA-256 is `46d16f98b049d90fcf14f55b2b76f5c634f9a9477db3f53904934186ab23cc0b`.
-- [Std at 5ce764fb447663c3eca000978c4fbab2aeb2b41c](https://github.com/vale-cli/Std/tree/5ce764fb447663c3eca000978c4fbab2aeb2b41c): the sentence-length rule and its licenses.
-- [readability at 20b367bc5febf7ec9b83e176b8e611d230855838](https://github.com/vale-cli/readability/tree/20b367bc5febf7ec9b83e176b8e611d230855838): the Flesch-Kincaid rule and its MIT license.
-
-`assets/vale/licenses/` keeps the upstream licenses and notices.
-Diataxis names Daniele Procida's framework and its CC BY-SA 4.0 provenance in its notice.
-The package does not claim affiliation with that framework.
-
-Slopsentral owns the installer, configuration, vocabulary, and rules under `styles/Slopsentral/`.
+Slopsentral owns the installer, configuration, and every rule under `styles/Slopsentral/`.
+The bundle imports no upstream style, so it carries no upstream license or notice.
+Earlier revisions bundled rules from `vale-cli/readability`, `vale-cli/Std`,
+`vale-cli/Google`, Commits v0.2.0, and Diataxis v0.1.0; Git history keeps them.
 We calibrated word choice against [Pierre’s Diffs documentation](https://diffs.com/docs).
 The edit-state guide uses `retain` for data kept in memory. The beta notice uses `may` for a possible change.
-The local rules accept both uses. Paired assessment tests cover wordy substitutes, hedged commands, and unsupported claims.
-This setup reuses the existing local assessment engine and does not import a hosted service.
+The local rules accept both uses.
+Glossary-specific literal rules are generated for each run from the glossary, not fetched from a style package.
+`assets/vale/resources.lock.json` records the local file digests.
+
+## Complexity Research Boundary
+
+The assessment reports the Flesch-Kincaid estimate as an informational metric.
+[Ladderpath complexity](https://arxiv.org/html/2606.11531v1) and
+[morphological complexity](https://www.lingref.com/cpp/wccfl/26/paper1657.pdf)
+address different properties from a technical reader's task comprehension.
+The [T.E.R.A. comparison](https://dergipark.org.tr/en/download/article-file/375100)
+does not establish a universal cutoff for our documents, so no metric produces a finding.
 
 ## Glossary protocol
 
@@ -131,4 +132,4 @@ External usage URLs remain inert citations.
 The [jsonschema documentation](https://python-jsonschema.readthedocs.io/en/stable/validate/) supplies the local schema-validation API.
 The contract uses the [W3C SKOS distinctions](https://www.w3.org/TR/skos-primer/) between concept identity, labels, relationships, and scope notes.
 It does not implement SKOS or claim that a lexical match proves semantic equivalence.
-The first eight entries remain provisional and contain no invented replacement targets.
+The repository glossary entries remain provisional and contain no invented replacement targets.

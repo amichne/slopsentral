@@ -62,7 +62,7 @@
             "term": "skill",
             "definition": "A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.",
             "scope": "Slopsentral keeps these directories under `source/skills/`. Each procedure must remain useful without its installation package.",
-            "example": "`controlled-repository-knowledge` supplies writing rules, glossary guidance, and local Vale resources.",
+            "example": "`controlled-technical-writing` supplies writing rules, glossary guidance, and local Vale resources.",
             "distinction": "Instructions guide an agent. An event handler acts when its configured event occurs.",
             "usage": [
               {
@@ -80,8 +80,8 @@
             ],
             "localSources": [
               {
-                "path": "source/skills/AGENTS.md",
-                "locator": "Source format"
+                "path": "guidance/source-graph.md",
+                "locator": "Skills"
               },
               {
                 "path": "source/skills/controlled-technical-writing/SKILL.md",
@@ -152,7 +152,7 @@
           "term": "skill",
           "definition": "A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.",
           "scope": "Slopsentral keeps these directories under `source/skills/`. Each procedure must remain useful without its installation package.",
-          "example": "`controlled-repository-knowledge` supplies writing rules, glossary guidance, and local Vale resources.",
+          "example": "`controlled-technical-writing` supplies writing rules, glossary guidance, and local Vale resources.",
           "distinction": "Instructions guide an agent. An event handler acts when its configured event occurs.",
           "usage": [
             {
@@ -170,8 +170,8 @@
           ],
           "localSources": [
             {
-              "path": "source/skills/AGENTS.md",
-              "locator": "Source format"
+              "path": "guidance/source-graph.md",
+              "locator": "Skills"
             },
             {
               "path": "source/skills/controlled-technical-writing/SKILL.md",
@@ -257,7 +257,7 @@
           "maxLength": 4000,
           "pattern": ".*\\S.*",
           "examples": [
-            "source/skills/AGENTS.md"
+            "guidance/source-graph.md"
           ]
         },
         "locator": {
@@ -266,14 +266,14 @@
           "maxLength": 4000,
           "pattern": ".*\\S.*",
           "examples": [
-            "Source format"
+            "Skills"
           ]
         }
       },
       "examples": [
         {
-          "path": "source/skills/AGENTS.md",
-          "locator": "Source format"
+          "path": "guidance/source-graph.md",
+          "locator": "Skills"
         }
       ]
     },
@@ -440,7 +440,7 @@
           "maxLength": 4000,
           "pattern": ".*\\S.*",
           "examples": [
-            "`controlled-repository-knowledge` supplies writing rules, glossary guidance, and local Vale resources."
+            "`controlled-technical-writing` supplies writing rules, glossary guidance, and local Vale resources."
           ]
         },
         "distinction": {
@@ -497,8 +497,8 @@
           "examples": [
             [
               {
-                "path": "source/skills/AGENTS.md",
-                "locator": "Source format"
+                "path": "guidance/source-graph.md",
+                "locator": "Skills"
               },
               {
                 "path": "source/skills/controlled-technical-writing/SKILL.md",
@@ -543,7 +543,7 @@
           "term": "skill",
           "definition": "A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.",
           "scope": "Slopsentral keeps these directories under `source/skills/`. Each procedure must remain useful without its installation package.",
-          "example": "`controlled-repository-knowledge` supplies writing rules, glossary guidance, and local Vale resources.",
+          "example": "`controlled-technical-writing` supplies writing rules, glossary guidance, and local Vale resources.",
           "distinction": "Instructions guide an agent. An event handler acts when its configured event occurs.",
           "usage": [
             {
@@ -561,8 +561,8 @@
           ],
           "localSources": [
             {
-              "path": "source/skills/AGENTS.md",
-              "locator": "Source format"
+              "path": "guidance/source-graph.md",
+              "locator": "Skills"
             },
             {
               "path": "source/skills/controlled-technical-writing/SKILL.md",

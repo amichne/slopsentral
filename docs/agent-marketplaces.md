@@ -2,7 +2,7 @@
 
 Use the host marketplace for plugin selection. Keep authored source, published provider output, and installed caches separate.
 The [installation catalog](../source/INSTALLATION.md) lists the current plugins and their canonical assets.
-The [source-ownership concept](../openwiki/concepts/source-ownership.md) explains that relationship.
+The [source graph guide](../guidance/source-graph.md) defines that ownership.
 
 ## Sources and entry points
 
@@ -13,9 +13,10 @@ The [source-ownership concept](../openwiki/concepts/source-ownership.md) explain
 | Amp | Stable release archive or `harness/amp` | Complete `.amp/plugins/<plugin>/` directories |
 | Pi | Qualified stable release | Native aggregate package |
 | Claude Code | `amichne/slopsentral`, `harness/claude` | `.claude-plugin/marketplace.json` |
+| Claude account | `amichne/slopsentral` | `.claude-plugin/marketplace.json` on `main` |
 | Codex with Worktrunk | `max-sixty/worktrunk` | Upstream `.agents/plugins/marketplace.json` |
 
-The [Slopsentral command](cli-install.md) preserves recognized Codex and Copilot sources.
+The [Slopsentral command](cli-install.md) preserves recognized Codex, Copilot, and Claude Code sources.
 An unknown source named `slopsentral` stops an operation.
 Provider branches advance. A recorded commit identifies the exact provider bytes.
 Stable release archives keep their published versions.
@@ -36,9 +37,29 @@ slopsentral install --host copilot --plugin software-engineering
 These commands change the selected host configuration. They need an authorized installation task.
 Use the [command guide](cli-install.md) for prerequisites, updates, and removal.
 
+## Add the marketplace in Claude
+
+Claude on the web, Claude Desktop, and Claude Code accept the repository name as a marketplace.
+The [default-branch catalog](../.claude-plugin/marketplace.json) lists the plugins and gets each bundle from `harness/claude`.
+
+1. Open [Customize](https://claude.ai/customize) and select the **Plugins** tab.
+2. Select **Add**, then **Add marketplace**.
+3. Select **Add from a repository** and enter `amichne/slopsentral`.
+4. Add the plugins you need.
+
+Plugins that you add to your Claude account also sync to Claude Code.
+If Claude Code already has a Slopsentral registration, use one of the two sources to avoid duplicate plugins.
+
 ## Install in Claude Code
 
-Register the published branch and select a plugin:
+Use the Slopsentral command:
+
+```sh
+slopsentral install --host claude --plugin software-engineering
+slopsentral update --host claude --all
+```
+
+Or register the published branch and select a plugin natively:
 
 ```sh
 claude plugin marketplace add 'https://github.com/amichne/slopsentral.git#harness/claude'
@@ -47,6 +68,8 @@ claude plugin list
 ```
 
 If you use a previous marketplace, verify the replacement before removing the former registration.
+The short form `claude plugin marketplace add amichne/slopsentral` installs the same bundles.
+The Slopsentral command rejects that registration, because it manages only `harness/claude`.
 Start a fresh Claude Code session to load the plugin.
 
 ## Qualify an APM installation
@@ -69,8 +92,10 @@ If the upstream marketplace is absent, add it:
 ```sh
 codex plugin marketplace add max-sixty/worktrunk
 codex plugin add worktrunk@worktrunk --json
-codex plugin list --json
+codex --disable remote_plugin plugin list --json
 ```
+
+Without `--disable remote_plugin`, the list command downloads Codex's remote plugin catalog when that cache expires, which can take minutes.
 
 Keep a matching existing source. Install the `wt` executable separately.
 Use [Worktrunk automation](worktrunk-automation.md) for project commands and their limits.

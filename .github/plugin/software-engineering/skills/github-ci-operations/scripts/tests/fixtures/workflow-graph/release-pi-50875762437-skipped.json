@@ -1,0 +1,29 @@
+{
+  "total_count": 2,
+  "jobs": [
+    {
+      "id": 157034100599,
+      "run_id": 50875762437,
+      "run_attempt": 1,
+      "head_sha": "eae407b0d302bb388207d0af65a4eeb116d17474",
+      "workflow_name": "Release Slopsentral",
+      "name": "select",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-21T19:02:01Z",
+      "completed_at": "2026-12-21T19:02:10Z"
+    },
+    {
+      "id": 157034228034,
+      "run_id": 50875762437,
+      "run_attempt": 1,
+      "head_sha": "eae407b0d302bb388207d0af65a4eeb116d17474",
+      "workflow_name": "Release Slopsentral",
+      "name": "release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-21T19:02:11Z",
+      "completed_at": "2026-12-21T19:02:10Z"
+    }
+  ]
+}

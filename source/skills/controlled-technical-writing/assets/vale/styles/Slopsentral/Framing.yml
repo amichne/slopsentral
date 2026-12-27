@@ -1,6 +1,6 @@
 extends: existence
-message: "State what the subject does instead of framing it against '%s'."
-level: warning
+message: "Delete the contrast in '%s' and state what the subject does."
+level: suggestion
 ignorecase: true
 nonword: true
 # Negative parallelism. 'not only ... but also' had one hit in the human sample.
@@ -8,3 +8,11 @@ tokens:
   - "\\b(?:it|this|that)(?:['’]s| is) not (?:just|only|merely|simply) [^.;:!?\\n]{1,60}?[,;—–-] ?(?:it|this|that)(?:['’]s| is)\\b"
   - "\\b(?:it|this|that) isn['’]t (?:just|only|merely|simply) [^.;:!?\\n]{1,60}?[,;—–-] ?(?:it|this|that)(?:['’]s| is)\\b"
   - "\\bnot (?:just|only|merely) (?:a|an|about) [^.;:!?\\n]{1,40}?[,;—–] but\\b"
+tests:
+  - name: flags negative parallelism
+    input: It's not just a linter, it's a policy.
+    want: |
+      1:1:Slopsentral.Framing:Delete the contrast in 'It's not just a linter, it's' and state what the subject does.
+  - name: leaves a plain negation
+    input: It is not a linter. It reads the report.
+    want: ""

@@ -1,4 +1,5 @@
 # Evaluation Scaffold
+#surface/references #topic/authoring/evaluation
 
 Use this reference when a skill needs evidence that it improves behavior or
 when overlapping skills are being consolidated.

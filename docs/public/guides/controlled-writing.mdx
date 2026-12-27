@@ -23,11 +23,22 @@ their original voice. When establishing a claim's support or deciding whether
 an edit is justified, read [grounding](https://github.com/amichne/slopsentral/blob/main/source/skills/controlled-technical-writing/references/grounding.md).
 For source lineage or an upstream reconciliation, read [provenance](https://github.com/amichne/slopsentral/blob/main/source/skills/controlled-technical-writing/references/provenance.md).
 
-## Local Tool Policy
+## Prose Policy
+
+The bundled Vale rules have two tiers. Each rule belongs to exactly one.
+
+- **BLOCKING** rules are deterministic, have near-zero false positives, and
+  name the exact edit. A BLOCKING finding on a changed line fails CI.
+- **ADVISORY** rules need judgment. Their findings go to the author or to an
+  agent's report and never fail a run or appear in CI.
+
+The policy has no spelling check, no vocabulary, and no readability threshold.
+Read [prose policy](https://github.com/amichne/slopsentral/blob/main/source/skills/controlled-technical-writing/references/prose-policy.md) for the rule table, to add a
+glossary term, or to promote, demote, add, or remove a rule; every change needs
+the measurement that reference describes.
 
 Use only the standalone Vale CLI and the bundled local rules.
-Do not connect to Vale CMS or Vale MCP servers.
-Do not register a server, create an account, or send project prose to a hosted service.
+Do not connect to Vale CMS or Vale MCP servers, and do not send project prose to a hosted service.
 When the selected check needs Vale setup or configuration, read
 [local Vale](https://github.com/amichne/slopsentral/blob/main/source/skills/controlled-technical-writing/references/vale-local.md) for the installer and offline archive input.
 Reuse an established glossary term when its meaning matches the source.
@@ -55,9 +66,9 @@ For a new glossary, use the [JSON Schema](https://github.com/amichne/slopsentral
    small edits, this review is enough unless repository policy requires
    more. Use the repository's existing prose checks for durable documents.
 6. Run the bundled assessment when the user requests measurement or the
-   repository selects it. Use the same pinned procedure across document types;
-   do not tune thresholds to get a passing score. Resolve findings without
-   changing facts or quotations, then rerun after edits.
+   repository selects it. Fix every BLOCKING finding with the edit its message
+   names. Apply an ADVISORY finding only when it improves the passage without
+   changing facts or quotations. Rerun after edits.
 
 ## One Measurement Procedure
 
@@ -69,14 +80,14 @@ uv run --locked --script scripts/assess_text.py --glossary /path/to/glossary.jso
 ```
 
 The procedure uses Vale 3.24.0 with bundled rules whose integrity is checked.
-The editor and assessment share the same Vale rules. The path selects the document-type rules.
-The assessment adds the repository glossary. It reports located findings, readability metrics, and document scope.
-Preserve the JSON report and
-its input hashes. Missing dependencies, invalid input, and policy overrides
-are typed failures, not permission to substitute another formula.
+It reports located findings with their tier, informational document metrics,
+and the glossary scope. It exits 1 only for a BLOCKING finding.
+Preserve the JSON report and its input hashes. Missing dependencies, invalid
+input, and policy overrides are typed failures, not permission to substitute
+another tool.
 
 If no glossary exists after the applicable authoring workflow, omit `--glossary`.
-The report retains the measurements but is `INCOMPLETE`; terminology consistency
+The report retains the findings but is `INCOMPLETE`; terminology consistency
 has not been checked. Assessment alone does not authorize glossary creation.
 Do not invent definitions to get a successful check.
 
@@ -126,10 +137,12 @@ Do not invent definitions to get a successful check.
 ## Completion Criteria
 
 The requested prose preserves the source meaning, terminology, and requested shape.
-When assessment is required, keep its report and resolve each finding or record
-its rule, location, and technical reason to keep the text. Never disable a rule
-to manufacture a clean run. Report an unavailable required assessment or missing
-glossary explicitly; do not imply that unmeasured prose passed. For substantial
+When assessment is required, keep its report and resolve each BLOCKING finding.
+A BLOCKING finding you would not fix is evidence against the rule: report it
+with its location under the [prose policy](https://github.com/amichne/slopsentral/blob/main/source/skills/controlled-technical-writing/references/prose-policy.md#change-a-rule)
+instead of rewording around it. Never disable a rule to manufacture a clean run.
+Report an unavailable required assessment or missing glossary explicitly; do
+not imply that unmeasured prose passed. For substantial
 documents, assess the reader's intended action separately; a numeric score never
 proves comprehension.
 

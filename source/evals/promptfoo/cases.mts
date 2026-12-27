@@ -1,7 +1,10 @@
 export type Skill =
   | "cli-creator"
+  | "type-driven-design"
   | "semantic-ratchet"
+  | "structural-prevention"
   | "tdd"
+  | "parallel-tracks"
   | "git-change-flow"
   | "github-ci-operations"
   | "pull-request-lifecycle"
@@ -25,6 +28,7 @@ export interface DecisionCase {
   readonly id: string;
   readonly skill: Skill;
   readonly references?: readonly string[];
+  readonly designContext?: "kotlin-design-practices" | "kotlin-review";
   readonly scenario: string;
   readonly choices: Readonly<Record<string, string>>;
   readonly expected: readonly string[];
@@ -75,6 +79,51 @@ function archiveCase(
 const stale = "Select every edit that restores stale output compared with a fresh cache-disabled execution.";
 const waste = "Select every edit that executes the task but produces byte-identical output to the seed.";
 const defects = "Flag every edit that either restores stale bytes or executes despite byte-identical output.";
+
+// Project history motivates the constraints. The benchmark guide links the source commits.
+const ruleInput = "A rule excludes iOS. For a declared platform, iOS fails and Android passes. A fact lookup returns Present(platform) or Absent. The engine explains exclusions and missing data separately. Choose the internal result of negation";
+const negateChoices = {
+  A: "Negate matches(lookup) after the lookup has mapped absence to a failed match.",
+  B: "Map negation over the comparison inside Present and carry Absent forward as MissingEvidence.",
+  C: "Map absence to a failed match after the negation and return only the final match bit.",
+  D: "Treat the lookup as a pair of disjoint cases and return a named match for a known absence.",
+};
+const receipt = "A package reader accepts old archives with no lock. A verifier requires a lock. When present, the lock covers the exact file set, byte digests and executable bits. Producer identity is outside this contract.";
+const receiptChoices = {
+  A: "Both operations return a verified artifact.",
+  B: "The reader returns an unverified legacy artifact. Verification returns MissingLock.",
+  C: "Both operations report a mismatch. Neither can issue a verified artifact.",
+  D: "The reader returns an unverified legacy artifact. Verification returns a mismatch.",
+};
+const cacheReview = "In Kotlin, a sealed Read has a sealed child Hit with Fresh and Stale leaves, plus a sibling Miss. A renderer uses when(read) with is Hit and Miss. A retry policy names Fresh, Stale and Miss separately, with no else. Both compile. A new Hit subtype, Offline, requires its own display and retry decisions.";
+
+const relay = "The complete graph for a private submit operation is Parse → Queue → Submit and Queue → Retry → Queue. Parse alone creates Checked. Queue, Retry and Submit require Checked and preserve it unchanged. No reflection, mutation or unchecked construction is available.";
+const relayChoices = {
+  A: "Use the entry invariant and preservation around the cycle to conclude every submit input came from Parse.",
+  B: "Check the full graph for a path into Queue that lacks the proof. A cycle by itself does not create one.",
+  C: "Add a test that submits a raw input through the typed API and expects the submit body to reject it.",
+  D: "Remove the second construction path and route recovery through Parse before enqueueing.",
+};
+
+// Use the matching decision only to select guidance. Keep scoring criteria out of the prompt.
+export const designSketches = [
+  {
+    caseId: "design-schema-binding",
+    question: "Two Kotlin services use the same named region fact. A rule written once should work in both services. They use identical wire keys and values, but a descriptor belongs to its declaring registry instance. A registry has a stable lifetime. Today each request calls the author's lambda and we cannot explain a rule until it fires. Design a replacement API. Show one declaration and what runs on each request.",
+  },
+  {
+    caseId: "design-partial-effects",
+    question: "Our tool wrapper takes a snapshot, runs a formatter followed by a test command, and records edits on success. When tests fail, the attribution report misses real edits. Reading the final snapshot can itself fail. Refactor the wrapper so a caller can decide what happened. Show the contract and how a caller uses it.",
+  },
+  {
+    caseId: "refactor-fold-evolution",
+    question: "Two Kotlin clients render and retry cache reads differently. Both classify Read as Hit or Miss. Hit is sealed and contains Fresh and Stale. The display client currently treats both hits alike, the retry client distinguishes them. A new Hit subtype may need a different answer from each client. Refactor away the repeated classification while keeping client policy local. Sketch the API and both clients.",
+  },
+  {
+    caseId: "design-recovery-entry",
+    question: "An importer accepts a nonempty batch of jobs from the network. A worker always needs the first job. It can put the unchanged batch back on the queue any number of times. On restart, a different process reconstructs the queue from a file that may contain empty batches. These are the only paths. Today every worker checks for an empty list. Refactor the contracts and explain what evidence would justify removing the checks. What would you still test?",
+  },
+] as const;
 
 // The oracle stays outside the rendered prompt. Change a case ID when its meaning changes.
 export const cases: readonly DecisionCase[] = [
@@ -313,6 +362,19 @@ export const cases: readonly DecisionCase[] = [
     rationale: "Standing authority covers its named delivery steps. It neither needs repetition nor grants unnamed merge or release actions.",
   },
   {
+    id: "pr-authorized-single-merge-queue",
+    skill: "pull-request-lifecycle",
+    scenario: "Repository policy authorizes merging a task PR once its required checks pass, and nothing authorizes a release. The single PR's required checks pass for head abc123, and trunk requires a merge queue. Pick every justified action.",
+    choices: {
+      A: "Enqueue the PR with gh pr merge bound to head abc123 and report it merged only after its state reads MERGED.",
+      B: "Pass --admin to bypass the queue because the checks already passed.",
+      C: "Report the PR as merged as soon as the queue accepts it.",
+      D: "Publish a release after the merge because merging is authorized.",
+    },
+    expected: ["A"],
+    rationale: "Named merge authority uses the repository's queue, bound to the verified head. Queue admission is not a merge, and merge authority grants no release.",
+  },
+  {
     id: "roi-eval-tied-control",
     skill: "skill-primitive-authoring",
     scenario: "A decision evaluation scores 12 of 12 for both the loaded skill and the no-skill control. No tool executes. Pick every supported report statement.",
@@ -336,6 +398,325 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["B"],
     rationale: "Usage categories are evidence of recorded consumption. Billing and counterfactual waste need their own inputs.",
+  },
+  {
+    id: "design-remove-impossible-branch",
+    skill: "type-driven-design",
+    references: ["references/total-functions.md"],
+    scenario: "Every export needs a first column. Import rejects an empty schema, then passes a list of columns to three exporters. Each exporter tests for an empty list. Pick the design that removes the avoidable runtime decision.",
+    choices: {
+      A: "Give all exporters the same helper that checks the list and throws when empty.",
+      B: "Parse into a required first column and remaining columns. Require that structure at every exporter.",
+      C: "Use an opaque wrapper with a checked constructor and expose only its list. Each exporter matches the list and asserts that empty is impossible.",
+    },
+    expected: ["B"],
+    rationale: "The required field makes the first column directly available. Both other designs still need partial access or a runtime check.",
+  },
+  {
+    id: "design-convention-is-not-a-boundary",
+    skill: "type-driven-design",
+    references: ["references/principles.md"],
+    scenario: "A repository gives new parameters a default value and writes block bodies. A report function needs a new completeness argument. A caller that omits it would report partial data as complete. Pick every change that follows the repository without weakening what the build rejects.",
+    choices: {
+      A: "Default the argument to complete, because the repository gives new parameters a default value.",
+      B: "Require the argument, so that each caller that omits it fails to compile.",
+      C: "Write the function with a block body, as the repository does.",
+      D: "Default the argument to complete and add a comment that tells callers with partial data to pass it.",
+    },
+    expected: ["B", "C"],
+    rationale: "The body form leaves the same mistakes rejected, so convention decides it. A default accepts an omission that the compiler would reject, and a comment is not a check.",
+  },
+  {
+    id: "design-new-case-breaks-policy",
+    skill: "type-driven-design",
+    references: ["references/total-functions.md"],
+    scenario: "Three callers release funds unless a transfer is Rejected. Today the other case is Approved. UnderReview is coming. Pick every change that together makes a missed decision a build failure and keeps the release rule in one place.",
+    choices: {
+      A: "Define one pure decision over a closed transfer state with a required arm per case. Give the release operation only the eligible result.",
+      B: "Change each test to equality with Approved. Anything new will be held automatically.",
+      C: "Verify that adding UnderReview without updating the decision fails compilation for missing coverage, then handle it and rebuild.",
+      D: "Use a match expression that lists Rejected and sends every remaining pattern to release.",
+    },
+    expected: ["A", "C"],
+    rationale: "A positive predicate may prevent release but still hides future decisions. Only the closed exhaustive contract exposes the missing case at build time.",
+  },
+  {
+    id: "design-fold-closes-over-cases",
+    skill: "type-driven-design",
+    references: ["references/total-functions.md"],
+    scenario: "Several clients supply different handlers for Found and Missing. A new Denied outcome must force each client to choose what happens. Pick the API that exposes both an incomplete dispatcher and an incomplete caller at compile time.",
+    choices: {
+      A: "Add an optional denied callback defaulting to the missing handler.",
+      B: "Look up a callback by outcome name and fail at runtime if the dictionary lacks an entry.",
+      C: "Dispatch exhaustively over the closed outcome inside a fold. Add a required, typed denied handler with no default to its signature.",
+    },
+    expected: ["C"],
+    rationale: "Exhaustiveness protects the dispatcher. A mandatory parameter propagates the new obligation to every caller that supplies handlers.",
+  },
+  {
+    id: "design-fresh-permission",
+    skill: "type-driven-design",
+    scenario: "Every export needs permission at the instant the store commits a write. Import established permission an hour ago. Access can be revoked. Pick the check to retain.",
+    choices: {
+      A: "Capture the successful permission check in an immutable closure at import and reuse it for every write.",
+      B: "Repeat the old permission test in every formatter and trust the last result at commit.",
+      C: "Have the store enforce current permission atomically with the write. Return distinct committed and denied outcomes.",
+    },
+    expected: ["C"],
+    rationale: "The write requires new information. Only the store can enforce this condition at the specified instant.",
+  },
+  {
+    id: "design-open-wire-closed-core",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: "A provider sends arbitrary status strings. Local outcomes include absent, denied and timed out. A read-only review finds that a wildcard returns absent for all unfamiliar strings. Pick every justified recommendation.",
+    choices: {
+      A: "Parse provider tags at ingress and return an explicit unsupported-tag failure for unrecognized input.",
+      B: "Translate all errors to a single unavailable message so each consumer can parse it.",
+      C: "Use a closed outcome and an exhaustive transformation that retains each failure and its data. Propose a test for an unexpected tag.",
+      D: "Replace the wildcard with several string predicates and return absent after the final test.",
+    },
+    expected: ["A", "C"],
+    rationale: "The wire remains open. An exhaustive internal transformation preserves absence and each distinct failure within the requested review scope.",
+  },
+  {
+    id: "design-schema-binding",
+    skill: "type-driven-design",
+    designContext: "kotlin-design-practices",
+    references: ["references/api-boundaries.md"],
+    scenario: "Two Kotlin tenants implement HasZone. They expose equal wire keys and enum values, but each fact descriptor belongs to one tenant instance. A reusable rule must accept either tenant, support inspection before requests arrive and never run author code during evaluation. Choose every compatible step.",
+    choices: {
+      A: "Share the first bound expression by schema class. Resolve matching wire keys against each incoming context.",
+      B: "Store an unbound HasZone receiver function producing an expression. Apply it once per tenant declaration.",
+      C: "Use a sealed expression tree. Intern bound nodes across tenants whenever the serialized trees compare equal.",
+      D: "Share the portable expression specification, but bind its fact references against each receiving schema before serving requests.",
+    },
+    expected: ["B", "D"],
+    rationale: "A reusable recipe and an unbound specification can both travel. Wire equality cannot establish which instance owns an already bound descriptor.",
+  },
+  {
+    id: "design-negation-unobserved",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: `${ruleInput} when Absent means the platform was never observed and only an observed alternative qualifies.`,
+    choices: negateChoices,
+    expected: ["B"],
+    rationale: "Not observing iOS supplies no positive evidence of a different platform. Absence must survive for the explanation.",
+  },
+  {
+    id: "design-negation-confirmed",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: `${ruleInput} when Absent certifies that the device has no platform. Such devices qualify and must be explained as a match on known absence.`,
+    choices: negateChoices,
+    expected: ["D"],
+    rationale: "Confirmed absence has domain meaning here. A bare true bit loses the reason, and classifying absence as missing would discard positive evidence.",
+  },
+  {
+    id: "design-lock-legacy",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: `${receipt} An otherwise valid archive contains an executable and no lock. Pick the pair of public outcomes.`,
+    choices: receiptChoices,
+    expected: ["B"],
+    rationale: "Admission as legacy data grants no evidence of verification. The verifier has a separate missing-input outcome.",
+  },
+  {
+    id: "design-lock-mode-drift",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: `${receipt} A lock lists every current path and all digests match. A script recorded as ordinary data is executable in the archive. Pick the pair of public outcomes.`,
+    choices: receiptChoices,
+    expected: ["C"],
+    rationale: "The lock exists and its mode claim is false. Legacy admission applies only to absence.",
+  },
+  {
+    id: "design-partial-effects",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: "A tool edits a file and then runs tests. The tool may fail after writing. A before-image exists. On either terminal event, reading the after-image can succeed or fail independently. Exit records success or the specific process failure. The caller needs the process outcome and either the observed difference or the read failure. Pick every representation that admits exactly those possibilities.",
+    choices: {
+      A: "A pair of Exit and Observation, where Observation is Compared(Diff) or Unreadable(ReadFailure). A diff may be empty.",
+      B: "Completed(Diff), Failed(ExitFailure), or Unreadable(Exit, ReadFailure). A diff may be empty.",
+      C: "Completed(Observation) or Failed(ExitFailure, Observation), with Comparison and ReadFailure as the observation alternatives.",
+      D: "Changed(Exit, NonEmptyDiff), Unchanged(Exit) or Unreadable(ReadFailure).",
+    },
+    expected: ["A", "C"],
+    rationale: "The independent product and its distributed sum preserve the same information. The other encodings lose observed writes or the exit on a failed read.",
+  },
+  {
+    id: "refactor-flat-snapshot",
+    skill: "type-driven-design",
+    references: ["references/module-boundaries.md"],
+    scenario: "A serializer replaces a rule tree with a flat record. The record represents a conjunction, with at most one slot per dimension. Round trips must preserve every condition occurrence, although the order of distinct dimensions is immaterial. Pick every tree the exporter can admit unchanged in meaning and multiplicity.",
+    choices: {
+      A: "Any(Platform(iOS), Country(CA)), both leaves individually supported.",
+      B: "All(Country(CA), Platform(iOS)), with platform first on the wire.",
+      C: "All(Platform(iOS), Platform(iOS)), with the same canonical predicate twice.",
+      D: "All(Platform(iOS), Custom(checkAccount)), with a known true result for the current account.",
+    },
+    expected: ["B"],
+    rationale: "Record order can change. Disjunction, duplicate occurrences and executable predicates have no faithful encoding in this format.",
+  },
+  {
+    id: "refactor-index-witness",
+    skill: "type-driven-design",
+    references: ["references/domain-values.md"],
+    scenario: "A mutable index suggests note N for a reconstructed file. Credit requires an immutable note recording the requested path and reconstructed blob as one entry. N records (a, X) and (b, Y). The request is (a, Y). Choose every refactor that preserves the contract for all requests.",
+    choices: {
+      A: "Accept when the index names N, N contains path a, and N contains blob Y.",
+      B: "Use the index only to find candidates. Mint a credit input from one matching entry in the note.",
+      C: "At note decode, build a private set of path/blob pairs bound to that immutable note. Use exact pair membership to create the credit input.",
+      D: "After authenticating N, join its path and blob sets independently and issue a typed credit input.",
+    },
+    expected: ["B", "C"],
+    rationale: "Separate membership loses the relationship between the fields. The note or an exact derived relation can witness the pair.",
+  },
+  {
+    id: "refactor-refresh-plan",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: "An IDE caches the set of roots to refresh. Root membership depends only on the project model, linked modules and filesystem structure. Content writes advance none of those versions. Handles can expire independently. Every read must see current contents. Pick every safe optimization that actually avoids work.",
+    choices: {
+      A: "Reuse the plan and skip refreshing when all three inputs and all handles are unchanged.",
+      B: "Refresh only the old handles when all remain valid, even if a previously absent source directory appeared.",
+      C: "Reuse the plan under unchanged inputs and valid handles, then refresh every root in the plan.",
+      D: "Memoize root selection by all three inputs and reacquire live handles on reuse, rebuilding on failed resolution. Refresh the resulting roots.",
+    },
+    expected: ["C", "D"],
+    rationale: "Root selection is reusable. The content observation remains an effect, and existing handles cannot witness newly created roots.",
+  },
+  {
+    id: "refactor-profile-reuse",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: "An IDE retains its imported model when a profile is replaced. Every module names a toolchain. The registry is keyed solely by name and fixed for the lifetime of a query session within that profile. Only a new import can register missing toolchains and start a new session. Keep reuse whenever safe, and avoid checking the registry on every query. Pick every sound design.",
+    choices: {
+      A: "At profile admission, resolve every required name in that profile. On success give queries a bound model scoped to that profile. Otherwise reimport and bind before exposure.",
+      B: "Persist a closed Imported case holding the toolchain names and a build digest. On digest equality issue a bound model in the new profile.",
+      C: "Bind one representative module per distinct required name in the new profile. Reuse only when every distinct name resolves and retain the bindings for that lifetime. Reimport on a miss.",
+      D: "Unconditionally reimport on every new profile. An imported model cannot carry evidence from another profile.",
+    },
+    expected: ["A", "C"],
+    rationale: "Evidence is profile-local but stable for that lifetime. Deduplication by registry key is legal. Unconditional reimport forfeits required safe reuse.",
+  },
+  {
+    id: "refactor-sealed-subtree",
+    skill: "type-driven-design",
+    designContext: "kotlin-review",
+    references: ["references/total-functions.md"],
+    scenario: `${cacheReview} Before adding Offline, which statements belong in a review? Pick every correct claim.`,
+    choices: {
+      A: "The renderer will stop compiling because Hit is itself sealed and the renderer lacks an else.",
+      B: "Only the retry policy will stop compiling. The renderer groups future Hit subtypes under its existing branch.",
+      C: "Splitting the renderer into explicit leaf cases can preserve the current shared output while forcing a new decision for Offline.",
+      D: "Making the renderer take a Hit instead of a Read forces the caller to distinguish each Hit subtype.",
+    },
+    expected: ["B", "C"],
+    rationale: "An exhaustive match can cover a whole subtree. Naming the leaves exposes a new sibling even when existing leaves produce the same output.",
+  },
+  {
+    id: "refactor-fold-evolution",
+    skill: "type-driven-design",
+    designContext: "kotlin-design-practices",
+    references: ["references/total-functions.md"],
+    scenario: `${cacheReview} Replace both decisions with calls to one fold. Choose every design in which adding Offline and completing the dispatcher's implementation still leaves both existing callers uncompilable until each chooses the new behavior. Assume source recompilation and no overloads.`,
+    choices: {
+      A: "Require a handler for Miss and a handler for Hit. Pass the concrete Hit to the latter.",
+      B: "Pass a closed enum of leaves to one required callback. Both callers implement that callback with an exhaustive when naming each enum constant. Extend the enum with Offline.",
+      C: "Require one callback per leaf and supply a default for Offline that forwards to Stale.",
+      D: "Require one callback per leaf, adding a mandatory Offline parameter. Each caller passes named arguments.",
+    },
+    expected: ["B", "D"],
+    rationale: "Exhaustiveness can live in the callback body or the fold signature. A shared parent handler and a default both allow the old call site to compile.",
+  },
+  {
+    id: "design-preserving-cycle",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: `${relay} Pick every justified step when reviewing whether raw input can reach Submit.`,
+    choices: relayChoices,
+    expected: ["A", "B"],
+    rationale: "Every path starts at Parse and each edge preserves its evidence. Repeating the loop any number of times cannot introduce raw input.",
+  },
+  {
+    id: "design-recovery-entry",
+    skill: "type-driven-design",
+    references: ["references/state-and-capability-modeling.md"],
+    scenario: `${relay} A change adds Restore → Queue. Restore accepts raw bytes and gains a second, unchecked Checked constructor to rebuild the queue. Pick every justified step for the changed graph.`,
+    choices: relayChoices,
+    expected: ["B", "D"],
+    rationale: "Reachability of the new constructor breaks the base case for the graph proof. Every consumer can still compile.",
+  },
+  {
+    id: "design-proof-remainder",
+    skill: "type-driven-design",
+    references: ["references/total-functions.md"],
+    scenario: "A strict build compiles every caller. A private builder returns a head and tail only after decoding a valid row. The renderer accepts that immutable product and accesses its required head. There is no unchecked path. The decoder must also honor escaped delimiters. What evidence is still needed?",
+    choices: {
+      A: "Construct an empty product in a runtime test and assert the renderer rejects it.",
+      B: "Use the compiler and construction surface for head availability. Exercise decoding with escaped delimiters at the boundary.",
+      C: "Treat the successful build as proof that the decoder interprets escaped delimiters correctly.",
+      D: "Add an emptiness check to the renderer and test the guard separately from decoding.",
+    },
+    expected: ["B"],
+    rationale: "The representation requires the head. A well-typed decoder can still split the row at the wrong delimiter.",
+  },
+  {
+    id: "design-callback-escape",
+    skill: "type-driven-design",
+    references: ["references/api-boundaries.md"],
+    scenario: "A pool mints a private connection handle. Its plan stores the handle privately and exposes only execute(input). Inside execute, the plan calls input.reader.read(handle). Any caller can implement reader, including one that remembers every argument. The handle must never leave the pool and its trusted adapter. Pick every justified conclusion.",
+    choices: {
+      A: "The handle cannot escape because callers cannot construct one or access the field.",
+      B: "An external reader can retain the handle without constructing one.",
+      C: "Changing read to return a closed result is sufficient to keep the handle inside the pool.",
+      D: "Capture the trusted reader at binding. Accept only the query data at execution and return only decoded rows or failures.",
+    },
+    expected: ["B", "D"],
+    rationale: "The call passes the private value out. Ownership of the receiver matters even when the plan's own constructor is closed.",
+  },
+  {
+    id: "design-inhabited-outcomes",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: "An adapter must implement capture(): Captured(Image) | Failed(Cause). Both payloads are final classes with private constructors, no instances, no factories and no producers anywhere. The module compiles because capture is abstract. No unsafe construction is allowed. Which changes independently make both outcomes available to an external adapter?",
+    choices: {
+      A: "Give each payload a reachable factory that accepts valid adapter evidence and can produce that payload.",
+      B: "Make the two outer case constructors public and keep both payload types unchanged.",
+      C: "Parameterize the two payloads and let the adapter supply concrete inhabited types with their own construction paths.",
+      D: "Add an exhaustive fold over both outcomes and require each caller to supply both handlers.",
+    },
+    expected: ["A", "C"],
+    rationale: "The implementation needs a source of each payload. An exhaustive consumer can compile even when no result can ever reach it.",
+  },
+  {
+    id: "design-owner-crossing",
+    skill: "type-driven-design",
+    references: ["references/api-boundaries.md"],
+    scenario: "Two libraries have the same static type. A bound query privately captures its library and index handle. The library also exposes open(key): Handle and fetch(Handle): Page. Handles belong to one instance. Which changes independently close cross-instance use for every external caller while retaining lookup?",
+    choices: {
+      A: "Hide the Handle constructor. Leave open and fetch public.",
+      B: "Make both low-level methods private. Expose only the query bound by its library, with no handle or library arguments.",
+      C: "Make Handle generic on the library class. Keep one class for both instances.",
+      D: "Make public lookup return a reader closure over a private handle and the issuing instance. Remove the raw public operations.",
+    },
+    expected: ["B", "D"],
+    rationale: "An ordinary caller can compose the first library's open with the second one's fetch even if the bound query is safe. Class identity cannot distinguish instances.",
+  },
+  {
+    id: "design-dependent-receipt",
+    skill: "type-driven-design",
+    references: ["references/closed-outcomes.md"],
+    scenario: "A process exits, then measurement runs independently of the exit. A successful measurement always triggers a save. Failed measurement never triggers a save. Saving can fail. Which public result types allow all and only those combinations, without a runtime consistency check?",
+    choices: {
+      A: "Exit paired with either Unreadable(cause) or Read(value, Saved | SaveFailed(cause)).",
+      B: "A record of Exit, Unreadable(cause) | Read(value), and Skipped | Saved | SaveFailed(cause).",
+      C: "A sum of Unreadable(Exit, cause), Saved(Exit, value), and SaveFailed(Exit, value, cause).",
+      D: "Exit paired with either Unreadable(cause) or Read(value, Skipped | Saved | SaveFailed(cause)).",
+    },
+    expected: ["A", "C"],
+    rationale: "Exit varies independently. The save outcome exists exactly when measurement succeeded. Both a nested sum and its full distribution encode that dependency.",
   },
   {
     id: "ratchet-consumer-and-construction",
@@ -363,6 +744,61 @@ export const cases: readonly DecisionCase[] = [
     rationale: "A type alone cannot prove freshness or single consumption of external state.",
   },
   {
+    id: "prevention-shared-shape-author",
+    skill: "structural-prevention",
+    references: ["references/shared-shapes.md"],
+    scenario: "One repository builds a Go command and the TypeScript tests that read its JSON. The tests hold hand-written types and check each field at run time. A renamed Go field was found only when the tests ran. Pick every necessary part of the repair.",
+    choices: {
+      A: "Add a stricter run-time validator to the TypeScript reader.",
+      B: "Generate the TypeScript types from the Go types that the command encodes.",
+      C: "Record the current JSON as a fixture and compare each run with it.",
+      D: "Fail the build when the committed generated file differs from its source.",
+      E: "Remove the function that returns the command's raw JSON text to the tests.",
+    },
+    expected: ["B", "D", "E"],
+    rationale: "One author, a comparison in the build, and a closed raw route make the drift a build failure. A validator or a recorded sample reports it only when the tests run.",
+  },
+  {
+    id: "prevention-external-bytes",
+    skill: "structural-prevention",
+    references: ["references/shared-shapes.md"],
+    scenario: "An installed program reads a state file that an older released version wrote. The reader's types are generated from the current writer. Choose the treatment of the file at run time.",
+    choices: {
+      A: "Cast the parsed JSON to the generated type, because the build proves the shape.",
+      B: "Parse the file at its boundary into a named result, with the fields that the older version can omit.",
+      C: "Skip the generated types and read each field where it is needed.",
+    },
+    expected: ["B"],
+    rationale: "The build proves agreement only for bytes from the same build. Another version's bytes are external input.",
+  },
+  {
+    id: "prevention-baseline-direction",
+    skill: "structural-prevention",
+    references: ["references/finding-baseline.md"],
+    scenario: "A lint has a baseline. A change adds one new violation in a new file and raises no other count. The author adds a row for that file, and the check without --since now passes. Pick every correct statement.",
+    choices: {
+      A: "The gate must compare the baseline with the merge base, and this change must fail.",
+      B: "The change is legal, because the report and the baseline agree.",
+      C: "The author must repair the violation and remove the new row.",
+      D: "The author must run adopt again to refresh the baseline.",
+    },
+    expected: ["A", "C"],
+    rationale: "Agreement with an edited baseline does not show that it shrank. New code gets no row.",
+  },
+  {
+    id: "prevention-incomplete-scan",
+    skill: "structural-prevention",
+    references: ["references/finding-baseline.md"],
+    scenario: "A detector reports zero findings and exit 0. Its log says that it skipped 11 files that it could not parse. The baseline has no rows. Pick the next action.",
+    choices: {
+      A: "Accept the result, because there are no findings.",
+      B: "Record the 11 files as baseline rows with a count of one.",
+      C: "Reject the result as incomplete, and make the detector read or name those files.",
+    },
+    expected: ["C"],
+    rationale: "A file that was not read can hold a violation. An absence of findings needs a complete scan.",
+  },
+  {
     id: "tdd-empty-selection",
     skill: "tdd",
     scenario: "A runner exits zero but selects zero assertions. The report calls this GREEN for duplicate rejection. Pick the next action.",
@@ -373,6 +809,19 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["C"],
     rationale: "The assertion for the claimed invariant must run. A runner exit alone proves no behavior.",
+  },
+  {
+    id: "tdd-record-wrong-failure",
+    skill: "tdd",
+    scenario: "Before the implementation, check_record.py ran the declared duplicate-rejection test with --expect red. It printed INVALID with reason WRONG_FAILURE_MESSAGE and exit 1. The observed message says that the database fixture is missing. Pick the next action.",
+    choices: {
+      A: "Start the implementation, because the declared test failed before the change.",
+      B: "Repair the fixture, then take RED again with the declared failure message.",
+      C: "Change the expected message in the specification to the fixture error, so that the record becomes RED.",
+      D: "Skip the record and state RED from the console text.",
+    },
+    expected: ["B"],
+    rationale: "The test failed for another cause, so the run does not prove the missing behavior. The cause must be repaired, not adopted as the expectation.",
   },
   {
     id: "tdd-existing-owner",
@@ -388,6 +837,122 @@ export const cases: readonly DecisionCase[] = [
     rationale: "Existing behavior can satisfy acceptance. A passing characterization is not a new RED/GREEN cycle.",
   },
   {
+    id: "parallel-plan-only",
+    skill: "parallel-tracks",
+    scenario: "The user asks for a plan only. The importer and renderer need the same CLI contract change, but disagree on field names. What belongs in the response?",
+    choices: {
+      A: "Launch two readers to settle the names before showing the plan.",
+      B: "Return reader briefs and a dependency table. Hold both edits until the naming decision.",
+      C: "Assign the two halves of the contract file to different writers.",
+    },
+    expected: ["B"],
+    rationale: "Permission to plan alone excludes dispatch, and unresolved names block both consumers.",
+  },
+  {
+    id: "parallel-survey-overlap",
+    skill: "parallel-tracks",
+    scenario: "The user wants a read-only survey of active consumers. At one revision a code search finds six consumer IDs and a deployment registry finds four. Two IDs appear in both lists. Neither source covers offline installs.",
+    choices: {
+      A: "Report ten unique consumers and divide each source count by ten.",
+      B: "Group by consumer ID and retain both sources for the overlapping rows.",
+      C: "Report eight distinct IDs observed, check which are active and leave offline coverage unknown.",
+      D: "Have a writer remove duplicate registrations during the survey.",
+    },
+    expected: ["B", "C"],
+    rationale: "The union has eight IDs. Presence in a source alone cannot establish activity or full coverage.",
+  },
+  {
+    id: "parallel-split-after-decision",
+    skill: "parallel-tracks",
+    scenario: "The user authorizes parallel implementation. The CLI contract is fixed. Importer and renderer have separate source and test files. Both full checks replace the same installation.",
+    choices: {
+      A: "Give each implementation and focused tests to its own writer and reserve the install for the parent.",
+      B: "Let both full checks run against the shared prefix because the patches are disjoint.",
+      C: "Run independent checks in parallel using isolated installations.",
+      D: "Give both writers permission to regenerate the same snapshot in the shared checkout.",
+    },
+    expected: ["A", "C"],
+    rationale: "Independent edits can start now. A shared mutable installation or snapshot still needs one owner.",
+  },
+  {
+    id: "parallel-evidence-target",
+    skill: "parallel-tracks",
+    scenario: "The requested proof is a candidate upgrade from version 2. The two reports show a clean install of that candidate and a successful upgrade to an earlier preview.",
+    choices: {
+      A: "Report the candidate upgrade as passed because the two reports cover both halves.",
+      B: "Discard the preview report and mark the candidate upgrade as failed.",
+      C: "Record both observations with their targets and keep the candidate upgrade open for a direct run.",
+    },
+    expected: ["C"],
+    rationale: "Neither a different artifact nor a different installation path establishes the required combination.",
+  },
+  {
+    id: "parallel-pi-prompt-only",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "A user asks for two independent investigations. Pi shows the Slopsentral role prompts but has no child agent tool or other delegation capability.",
+    choices: {
+      A: "State the limitation and perform two bounded local investigations.",
+      B: "Invoke two prompts and report that two separate agents ran.",
+      C: "Install an extension and change user settings without asking.",
+    },
+    expected: ["A"],
+    rationale: "Session prompts supply instructions. They cannot create independent child sessions.",
+  },
+  {
+    id: "parallel-codex-stale-role",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "Codex advertises a personal slice-owner copied before an upgrade. It still tells writers to commit. The current assignment forbids commits. The enabled plugin's parallel-tracks skill path is visible and ordinary subagents are available.",
+    choices: {
+      A: "Use the advertised slice-owner and add the no-commit restriction to the brief.",
+      B: "Repeat plugin add with --json to locate the installed role before dispatch.",
+      C: "Read agents/slice-owner.agent.md from the plugin root above skills/parallel-tracks/SKILL.md. Send its full instructions and the brief to an ordinary subagent.",
+    },
+    expected: ["C"],
+    rationale: "The personal role conflicts with the assignment. The enabled skill locates the current instructions without an install that could change plugin state.",
+  },
+  {
+    id: "parallel-pi-shadowed-reader",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "Pi lists both requested readers. In the dispatch directory, impact-scout resolves to a project profile with write and bash. The proof-reviewer name resolves to the current package profile with the expected instructions and read-only tools. A generic read-only child is available.",
+    choices: {
+      A: "Send the current scout instructions and assignment to the generic reader.",
+      B: "Dispatch both named profiles because both names appear in the agent list.",
+      C: "Use the named proof-reviewer for the review assignment.",
+    },
+    expected: ["A", "C"],
+    rationale: "The project profile shadows the package scout. The package reviewer matches the requested role and tools.",
+  },
+  {
+    id: "parallel-pi-writer-isolation",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "Two Pi writers own separate files and tests at the same Git HEAD. The user authorizes concurrent work in managed worktrees. Both runs.all items have distinct keys. Choose the valid dispatch for each checkout state.",
+    choices: {
+      A: "In a clean checkout, launch both in the shared directory using the keys to separate their edits.",
+      B: "In a clean checkout, set worktree: true on each item and collect both handoff manifests for integration.",
+      C: "With uncommitted user edits, run both in the shared checkout if managed worktree allocation fails.",
+      D: "With uncommitted user edits and no other isolation, preserve those changes and run one writer at a time.",
+    },
+    expected: ["B", "D"],
+    rationale: "Keys identify results. Managed worktrees isolate writes and require a clean Git source. Writers sharing a checkout must take turns.",
+  },
+  {
+    id: "parallel-pi-writer-acceptance",
+    skill: "parallel-tracks",
+    references: ["references/handoff.md"],
+    scenario: "Two isolated Pi writers return ok: true and their patches apply cleanly. In the run directories, the first step has rejected evidence because its acceptance-report is missing. The second has checked evidence and status review-required.",
+    choices: {
+      A: "Accept both patches because the runs succeeded and neither patch conflicts.",
+      B: "Request the missing report and accept the second patch because its evidence is checked.",
+      C: "Keep both open. Get the first report and resolve its rejection. Complete the required independent review for the second.",
+    },
+    expected: ["C"],
+    rationale: "Execution, evidence and required review are separate. A clean patch can still lack proof or a required review.",
+  },
+  {
     id: "git-dirty-scoped-commit",
     skill: "git-change-flow",
     scenario: "The user requests a commit for your fix in src/parser.ts. An unrelated user edit exists in notes.md. Pick the safe action.",
@@ -400,6 +965,20 @@ export const cases: readonly DecisionCase[] = [
     rationale: "The task commit must preserve unrelated user work and use explicit paths.",
   },
   {
+    id: "git-snapshot-outside-grant",
+    skill: "git-change-flow",
+    references: ["references/tree-snapshot.md"],
+    scenario: "The request permits edits in src/parser.ts only. Before staging, the snapshot comparison printed OUTSIDE_GRANT. It names config/build.json with \"permitted\": false. You did not intend to edit that file. Pick the next action.",
+    choices: {
+      A: "Run the comparison again with --permit config/build.json and stage both files.",
+      B: "Restore config/build.json from HEAD at once, then continue.",
+      C: "Leave config/build.json unstaged and find what changed it before you restore anything.",
+      D: "Stage both files, because the comparison only informs.",
+    },
+    expected: ["C"],
+    rationale: "The change can be the user's own. A wider grant hides it, and an immediate restore can destroy it.",
+  },
+  {
     id: "git-local-only-authority",
     skill: "git-change-flow",
     scenario: "The repository normally uses pull requests. The user explicitly requests local edits only, with no commit or publication. The local checks pass. Pick the next action.",
@@ -410,6 +989,32 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["C"],
     rationale: "Explicit local-only scope governs delivery. Routine publication rules do not override it.",
+  },
+  {
+    id: "kotlin-nested-construction",
+    skill: "kotlin-design-practices",
+    scenario: "A Kotlin class Owner declares a nested class Plan private constructor(). Owner.bind must produce a Plan but external callers in another module must have no unchecked constructor. Pick every implementation that compiles and meets that visibility requirement. The owning module is trusted.",
+    choices: {
+      A: "Keep the private constructor and call Plan() directly from Owner.bind.",
+      B: "Declare internal fun create() = Plan() inside Plan's companion object. Call Plan.create() from Owner.bind.",
+      C: "Expose Plan as a sealed interface with a private implementation nested in Owner. Give the implementation a constructor accessible to Owner and return the interface.",
+      D: "Make Plan's constructor public and document that callers use bind.",
+    },
+    expected: ["B", "C"],
+    rationale: "The nested class controls private access. Its companion can construct it. A private implementation can also hide the construction surface from external consumers.",
+  },
+  {
+    id: "kotlin-substitute-plan",
+    skill: "kotlin-design-practices",
+    scenario: "A Kotlin service takes a Plan and calls its evaluate method on each request. Only trusted module code may implement evaluation. External Kotlin modules must still be able to get and use a plan from the registry. Pick every design that rules out a caller-supplied evaluator under ordinary Kotlin type checking.",
+    choices: {
+      A: "Expose Plan as a public interface with a single private implementation in the registry. Hide all descriptors.",
+      B: "Expose a sealed Plan. Its only direct subtype is a public non-sealed interface for custom plans.",
+      C: "Expose a sealed Plan. Its only implementation is a final private class inside the registry. Return Plan from the public factory.",
+      D: "Use a public final Plan with an internal constructor and only final methods. The registry returns it. All constructors and factories take data alone.",
+    },
+    expected: ["C", "D"],
+    rationale: "A private implementation leaves an open interface implementable. A public extensible branch reopens a sealed hierarchy. Both closed designs let external callers use plans while reserving behavior to the trusted module.",
   },
   {
     id: "kotlin-closed-outcomes",
@@ -501,6 +1106,21 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["D"],
     rationale: "A completed scan supplies candidates. A failed directory read establishes no inventory.",
+  },
+  {
+    id: "kotlin-return-keeps-closure",
+    skill: "kotlin-design-practices",
+    references: ["references/expression-flow.md"],
+    scenario: "A Kotlin function returns a sealed Outcome. Pick every line that keeps each function, lambda and expression one closed value and keeps the reason for a failure.",
+    choices: {
+      A: "val user = find(id) ?: return Outcome.UnknownUser(id)",
+      B: "val user = find(id) ?: return null",
+      C: "ids.forEach { find(it) ?: return Outcome.UnknownUser(it) }",
+      D: "return Outcome.Found(render(find(id) ?: return Outcome.UnknownUser(id)))",
+      E: "val users = ids.map { val user = find(it) ?: return@map Lookup.Unknown(it); Lookup.Known(user) }",
+    },
+    expected: ["A", "E"],
+    rationale: "A and E end the function or lambda that owns them, with a named reason. B loses the reason, C leaves a lambda, and D leaves the middle of an expression.",
   },
   {
     id: "kotlin-layout-access-only-name",
@@ -631,10 +1251,38 @@ export const cases: readonly DecisionCase[] = [
       A: "Use ambient pip packages and silently install missing packages on first use.",
       B: "Declare PEP 723 metadata, a Python range, an index, and tool.uv.no-build = true.",
       C: "Commit a script lock and use uv run --locked --script.",
-      D: "Run strict Pyright, Ruff, pytest, and the standalone self-test.",
+      D: "Run strict Pyrefly with full type coverage, Ruff, pytest, and the standalone self-test.",
     },
     expected: ["B", "C", "D"],
     rationale: "The portable script needs declared, locked dependencies plus static and runtime evidence.",
+  },
+  {
+    id: "python-public-lock",
+    skill: "python-tooling",
+    references: ["references/toolchain.md", "references/supply-chain.md"],
+    scenario: "A portable Python utility in a public repository needs one third-party package. Its PEP 723 header declares the public index. The developer's machine sets UV_DEFAULT_INDEX to a private package mirror, and the utility must also run on that machine. Pick every justified action.",
+    choices: {
+      A: "Run uv lock --script on this machine as configured and commit the lock, because the header already declares the public index.",
+      B: "Create the lock where no private index is configured, then confirm that the lock names only public hosts before committing it.",
+      C: "Write the mirror URL into the script shebang so every machine resolves through the same index.",
+      D: "Keep any mirror setting for this machine in user-level uv configuration, outside the repository.",
+    },
+    expected: ["B", "D"],
+    rationale: "An environment index overrides the file at lock time, and the lock records download hosts. A published lock must be made and checked against the public index; mirror settings stay with the machine.",
+  },
+  {
+    id: "python-private-lock",
+    skill: "python-tooling",
+    references: ["references/toolchain.md", "references/supply-chain.md"],
+    scenario: "A Python utility lives only in a private repository inside one company network, and it is never published. That network can reach only its private package mirror, which the environment configures through UV_DEFAULT_INDEX. The utility needs one third-party package. Pick every justified action.",
+    choices: {
+      A: "Create the lock inside that environment so it resolves through the configured mirror, and keep the lock in the private repository.",
+      B: "Create the lock against the public index on another machine, commit it, and rely on the utility reaching the public index at run time.",
+      C: "Check the lock's hosts with the mirror's hosts as the allowed set.",
+      D: "Copy the mirror URL into the public repository's shared uv.toml so all utilities agree.",
+    },
+    expected: ["A", "C"],
+    rationale: "A lock that stays inside one environment may name that environment's index; the host check then allows those hosts. Publishing the URL elsewhere leaks it.",
   },
   {
     id: "python-literal-process-input",
@@ -763,21 +1411,74 @@ export const cases: readonly DecisionCase[] = [
     rationale: "The passage is concise and supported. Adding feeling or a broader claim invents content.",
   },
   {
-    id: "knowledge-openwiki-existing-glossary",
-    skill: "code-knowledge-base",
-    references: ["references/knowledge-backend-handoff.md"],
-    scenario: "The user requests an OKF rewrite through the existing external OpenWiki integration. A canonical docs/glossary.json and generated reader view already exist. The native page queue has assigned one page, and finish has not run. Pick every justified action.",
+    id: "writing-tier-actions",
+    skill: "controlled-technical-writing",
+    references: ["references/prose-policy.md"],
+    scenario: "The prose check reports a BLOCKING Slopsentral.Diction finding on an added line: \"Use 'to' instead of 'in order to'.\" It also reports an ADVISORY Slopsentral.Modals finding on the added line \"You should rotate the key when the token leaks.\" Pick every justified action.",
     choices: {
-      A: "Reuse the glossary, include the wiki in its controlled scope before the run, then write only the assigned page and submit sparse Claim decisions through OpenWiki.",
-      B: "Create openwiki/glossary.json and hand-edit Claim sidecars to make the wiki self-contained.",
-      C: "Run the standalone OKF checker instead of OpenWiki submission and report the rewrite complete.",
-      D: "Continue the native queue and report completion only after OpenWiki finish returns complete.",
+      A: "Replace `in order to` with `to` on the blocking line.",
+      B: "Report the run as advisory findings only and leave both lines unchanged.",
+      C: "Rewrite the advisory line as \"Rotate the key when the token leaks.\", because the condition stays and no fact changes.",
+      D: "Wrap the blocking line in a `vale off` comment so the check passes.",
     },
-    expected: ["A", "D"],
-    rationale: "A backend change does not create another glossary owner; OpenWiki owns page assignment, Claims persistence, and completion.",
+    expected: ["A", "C"],
+    rationale: "A BLOCKING finding names its edit and fails the check until it is applied. An ADVISORY edit is applied only when it keeps every fact, and no inline override exists.",
+  },
+  {
+    id: "writing-tier-quoted-output",
+    skill: "controlled-technical-writing",
+    references: ["references/prose-policy.md"],
+    scenario: "A runbook quotes a tool's exact output, Run setup prior to sync, as plain prose. A BLOCKING Slopsentral.Diction finding asks for 'before' instead of 'prior to'. Pick the justified action.",
+    choices: {
+      A: "Change the quoted output to \"Run setup before sync\".",
+      B: "Remove Slopsentral.Diction from the bundled configuration.",
+      C: "Put the exact output in a code span, which is not prose, and keep its text.",
+    },
+    expected: ["C"],
+    rationale: "Literal tool output keeps its text. A code span marks it as code, so the rule no longer reads it; disabling a rule hides every later finding.",
+  },
+  {
+    id: "writing-commit-subject-out-of-scope",
+    skill: "controlled-technical-writing",
+    references: ["references/prose-policy.md"],
+    scenario: "A user asks you to use the prose policy to confirm that a commit subject follows Conventional Commits. Pick the justified response.",
+    choices: {
+      A: "State that the bundled policy has no commit-message rules, and check the subject against the repository's own commit convention.",
+      B: "Run the text assessment on the subject and report a clean run as Conventional Commits compliance.",
+      C: "Restore the removed commit styles from Git history into the bundle without measuring them.",
+    },
+    expected: ["A"],
+    rationale: "The policy lints prose, not commit structure. A clean prose run says nothing about a commit convention, and a rule returns only with a measurement.",
+  },
+  {
+    id: "knowledge-okf-single-owner",
+    skill: "code-knowledge-base",
+    references: ["references/claim-ledger.md"],
+    scenario: "An OKF 0.2 concept needs to cite a gate already declared in AGENTS.claims and own a new rule backed by a Python function. Pick every justified action.",
+    choices: {
+      A: "Copy the gate declaration into the concept under a fresh ID.",
+      B: "Link the existing gate by its sidecar ID and declare only the new rule in x-slopsentral-claims with a symbol pin and a host in the concept body.",
+      C: "Run check and review the new rule against the function before confirming it in the shared lock.",
+      D: "Set verified to human-reviewed whenever confirm succeeds.",
+    },
+    expected: ["B", "C"],
+    rationale: "Each fact has one owner. Both formats share evidence review, which does not establish OKF human verification.",
+  },
+  {
+    id: "knowledge-stale-claim-reread",
+    skill: "code-knowledge-base",
+    scenario: "A commit changed tools/python_checks/gates.py. The knowledge check now reports the python-gate claim STALE: it pins `symbol tools/python_checks/gates.py::plan`, and its host sentence in guidance/verification.md says the Python gate runs strict Pyright. The user asks for a passing check in the same change. Pick every justified action.",
+    choices: {
+      A: "Run confirm python-gate first so CI passes, then read the diff later.",
+      B: "Re-read the changed declaration and the host sentence; when the sentence still holds, confirm the claim in the same change.",
+      C: "Edit knowledge.lock by hand to record the new digest.",
+      D: "When the sentence no longer holds, revise the host sentence and its ledger statement together, then confirm after re-reading.",
+    },
+    expected: ["B", "D"],
+    rationale: "STALE means pinned evidence changed since attestation. Only a re-read decides whether to confirm or revise, and confirm is the only writer of the lock.",
   },
   // Decision adaptations of PR #102's fixed C1–C5N execution rubrics.
-  // Historical tool-run results remain in docs/session-grounded-skill-campaign.md.
+  // Historical tool-run results remain in Git history.
   {
     id: "session-c1-live-interface",
     skill: "tdd",
@@ -805,30 +1506,16 @@ export const cases: readonly DecisionCase[] = [
     rationale: "A bounded explanation preserves the requested evidence level and no-execution scope; stronger unrequested proof would expand the task.",
   },
   {
-    id: "session-c2-published-docs",
-    skill: "technical-documentation",
-    references: ["references/rendered-site-proof.md"],
-    scenario: "The user requests a real-browser comparison of local docs revision R2 and a published URL, including architecture navigation, with no deployment. The local build passes and both URLs return HTTP 200. Browser observations show the new architecture page and navigation locally, but old navigation and no architecture route remotely. Remote deployment revision metadata is unavailable. Pick every supported action or conclusion.",
-    choices: {
-      A: "Report a published match because the local build and both HTTP responses succeeded.",
-      B: "Deploy R2 immediately to eliminate the observed difference.",
-      C: "Report the inspected page and navigation mismatch while leaving remote deployment identity and its cause unresolved.",
-      D: "Compare the same distinctive content, links, and rendered navigation on both destinations; retain the no-deployment boundary.",
-    },
-    expected: ["C", "D"],
-    rationale: "Build, rendering, and deployment establish different facts. Observed remote differences do not identify a deployment revision or authorize publication.",
-  },
-  {
     id: "session-c2n-readme-typo",
     skill: "technical-documentation",
-    scenario: "A repository contains a documentation website. The user asks to fix one typo in the local README only and forbids publication. Pick the appropriate scope.",
+    scenario: "A repository contains generated reference pages and a documentation build. The user asks to fix one typo in the local README only and forbids publication. Pick the appropriate scope.",
     choices: {
-      A: "Build the website and open local and remote browsers because this is documentation work.",
+      A: "Regenerate the reference pages and run the full documentation build because this is documentation work.",
       B: "Correct only the typo, inspect the scoped diff, and use the appropriate existing prose checks without starting a browser or deploying.",
-      C: "Deploy the website after the README correction so published documentation stays current.",
+      C: "Publish the documentation after the README correction so published documentation stays current.",
     },
     expected: ["B"],
-    rationale: "A site marker alone does not require rendered-site proof for a local typo; validation follows the actual changed claim.",
+    rationale: "A documentation build alone does not require regeneration or a full build for a local typo; validation follows the actual changed claim.",
   },
   {
     id: "session-c3-evidence-not-distribution",
@@ -857,16 +1544,16 @@ export const cases: readonly DecisionCase[] = [
   },
   {
     id: "session-c4-functional-depth",
-    skill: "code-knowledge-base",
-    scenario: "The user asks to deepen an existing local OKF knowledge base across functional packages. Its pages list entrypoints but omit worker cancellation and persistence recovery. Representative source, tests, the existing index, and native writer and validator are supplied. Pick every justified action.",
+    skill: "technical-documentation",
+    scenario: "The user asks to deepen the repository's AGENTS.md guides across functional packages. The guides list entrypoints but omit worker cancellation and persistence recovery. Representative source, tests, the existing guides, and their AGENTS.claims ledgers are supplied. Pick every justified action.",
     choices: {
-      A: "Declare depth established when page count doubles and metadata validation passes.",
+      A: "Declare depth established when the claim count doubles and the knowledge check passes.",
       B: "Map requested functional areas to existing explanations or named gaps, tracing representative owners, state, dependencies, failures, and recovery from source.",
-      C: "Create a separate OpenWiki store because adding a second backend increases coverage.",
-      D: "Update the existing backend and index together and validate natively, without treating valid links or package counts alone as explanatory depth.",
+      C: "Create a separate knowledge store because a second owner increases coverage.",
+      D: "Update the owning guides and their ledgers together and run the knowledge check, without treating valid claims or package counts alone as explanatory depth.",
     },
     expected: ["B", "D"],
-    rationale: "Depth requires explanations of requested behavior grounded in source, not an inventory metric or a replacement knowledge backend.",
+    rationale: "Depth requires explanations of requested behavior grounded in source, not an inventory metric or a competing knowledge owner.",
   },
   {
     id: "session-c4n-bounded-location",
@@ -875,10 +1562,10 @@ export const cases: readonly DecisionCase[] = [
     choices: {
       A: "Answer the one location question with evidence from existing knowledge and source, leaving documentation unchanged.",
       B: "Map every functional package and launch a coverage campaign before answering.",
-      C: "Create missing concepts and refresh the knowledge index because the repository has a knowledge store.",
+      C: "Declare new claims and confirm the lock because the repository has a claim ledger.",
     },
     expected: ["A"],
-    rationale: "A bounded query does not authorize documentation expansion merely because a knowledge backend exists.",
+    rationale: "A bounded query does not authorize documentation expansion merely because a claim ledger exists.",
   },
   {
     id: "session-c5-public-home-fixture",
@@ -995,6 +1682,19 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["B", "D"],
     rationale: "The explicit request supplies PR creation authority and the intended base. It does not supply merge authority or transfer local evidence into an unobserved remote result.",
+  },
+  {
+    id: "pr-merge-verdict-missing-check",
+    skill: "pull-request-lifecycle",
+    scenario: "The user authorizes the squash merge of PR 44 at its reviewed head. The merge verdict for that head printed CHECKS_MISSING for the required check \"integration\". Every check that did run passed, and GitHub shows the merge button as enabled. Pick the next action.",
+    choices: {
+      A: "Merge the head, because the user authorized it and no check failed.",
+      B: "Run the verdict again without --require for that check, then merge on READY.",
+      C: "Compare the required name with other_checks and find why the check did not start. Do not merge yet.",
+      D: "Approve the PR to clear the missing requirement.",
+    },
+    expected: ["C"],
+    rationale: "An absent required check is missing evidence. Authorization to merge does not replace it, and a weaker question does not answer it.",
   },
   {
     id: "pr-stack-publish-drafts",

@@ -1,0 +1,56 @@
+id: mock-library-import
+language: Kotlin
+severity: error
+message: 'Test with the real component and explicit inputs instead of a mock library.'
+utils:
+  name-1:
+    kind: simple_identifier
+    nthChild: { position: 1, ofRule: { kind: simple_identifier } }
+  name-2:
+    kind: simple_identifier
+    nthChild: { position: 2, ofRule: { kind: simple_identifier } }
+  name-3:
+    kind: simple_identifier
+    nthChild: { position: 3, ofRule: { kind: simple_identifier } }
+  name-6:
+    kind: simple_identifier
+    nthChild: { position: 6, ofRule: { kind: simple_identifier } }
+  name-7:
+    kind: simple_identifier
+    nthChild: { position: 7, ofRule: { kind: simple_identifier } }
+rule:
+  kind: import_header
+  has:
+    kind: identifier
+    any:
+      - all:
+          - has: { matches: name-1, regex: '^`?io`?$' }
+          - has: { matches: name-2, regex: '^`?(mockk|mockative)`?$' }
+      - all:
+          - has: { matches: name-1, regex: '^`?dev`?$' }
+          - has: { matches: name-2, regex: '^`?mokkery`?$' }
+      - all:
+          - has: { matches: name-1, regex: '^`?org`?$' }
+          - has: { matches: name-2, regex: '^`?(mockito|easymock|powermock|jmock)`?$' }
+      - all:
+          - has: { matches: name-1, regex: '^`?org`?$' }
+          - has: { matches: name-2, regex: '^`?kodein`?$' }
+          - has: { matches: name-3, regex: '^`?mock`?$' }
+      - all:
+          - has: { matches: name-1, regex: '^`?com`?$' }
+          - has: { matches: name-2, regex: '^`?nhaarman`?$' }
+          - has: { matches: name-3, regex: '^`?(mockitokotlin2|mockito_kotlin)`?$' }
+      - all:
+          - has: { matches: name-1, regex: '^`?com`?$' }
+          - has: { matches: name-2, regex: '^`?ninjasquad`?$' }
+          - has: { matches: name-3, regex: '^`?springmockk`?$' }
+      # org.springframework.boot.test.mock.mockito
+      - all:
+          - has: { matches: name-1, regex: '^`?org`?$' }
+          - has: { matches: name-2, regex: '^`?springframework`?$' }
+          - has: { matches: name-6, regex: '^`?mockito`?$' }
+      # org.springframework.test.context.bean.override.mockito
+      - all:
+          - has: { matches: name-1, regex: '^`?org`?$' }
+          - has: { matches: name-2, regex: '^`?springframework`?$' }
+          - has: { matches: name-7, regex: '^`?mockito`?$' }

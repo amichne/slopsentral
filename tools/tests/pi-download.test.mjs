@@ -40,8 +40,8 @@ test('setup uses curl trust through an HTTP proxy and rejects untrusted TLS, HTT
   const [output] = await once(server.stdout, 'data');
   const ports = JSON.parse(output.toString());
   const url = 'https://localhost:' + ports.tls;
-  const proxyEnvironment = ['https_proxy', 'no_proxy', 'NO_PROXY'].map(name => [name, process.env[name]]);
-  t.after(() => { for (const [name, value] of proxyEnvironment) { if (value === undefined) delete process.env[name]; else process.env[name] = value; } });
+  const proxyEnvironment = ['https_proxy', 'no_proxy', 'NO_PROXY'].map(name => ({ name, value: process.env[name] }));
+  t.after(() => { for (const { name, value } of proxyEnvironment) { if (value === undefined) delete process.env[name]; else process.env[name] = value; } });
   process.env.https_proxy = 'http://127.0.0.1:' + ports.proxy;
   process.env.no_proxy = ''; process.env.NO_PROXY = '';
   const oldCurlHome = process.env.CURL_HOME;
@@ -69,6 +69,7 @@ from tools.slopsentral import Rejected, fetch
 result = fetch(sys.argv[1])
 print(json.dumps({'reason': result.reason.value} if isinstance(result, Rejected) else {'bytes': result.decode()}))`;
   process.env.CURL_CA_BUNDLE = cert;
+  /** @param {string} route */
   const request = route => JSON.parse(execFileSync(uv, ['run', '--locked', 'python', '-c', python, url + route],
     { cwd: path.resolve(import.meta.dirname, '../..'), env: process.env, encoding: 'utf8' }));
   assert.deepEqual(request('/secure-redirect'), { bytes: 'qualified bytes' });

@@ -7,12 +7,11 @@ description: "Understand unified version admission and promotion of tested retai
 
 Slopsentral uses one product version for authored plugins, checkout tooling, and provider archives.
 `package.json` owns that version.
-Release Please proposes one patch increment for the root component.
+Each Release Please version PR [advances the root component by one patch](#release-patch-only).
 Dependency pins and schema revisions keep separate versions.
 
 A release promotes tested retained bytes.
 Publication never rebuilds the candidates or replaces conflicting existing assets.
-The [release concept](/knowledge/operations/releases) explains the source-to-artifact relationship.
 
 ## Version PRs and publication
 
@@ -32,11 +31,13 @@ A failed main run keeps an unpublished increment pending for repair.
 Release Please counts only conventional commits that change files in the root component.
 A squash title such as `Add a skill` is not a conventional commit, so it proposes no version.
 To release those changes, merge a commit that changes a file and has a `Release-As: X.Y.Z` footer.
+That commit also needs a conventional title, such as `fix: …`.
+Release Please ignores the footer of a commit whose title it cannot parse.
 An empty commit cannot start a release because path filtering removes it.
 
 Release Please version PRs have a separate admission rule.
 The PR must come from the configured App and advance one patch.
-Its exact head must pass both validation jobs.
+Its exact head must pass a complete `Validate Source` run.
 It can change only declared version files and `CHANGELOG.md`.
 Forks, drafts, stale heads, and mixed source changes fail admission.
 Ordinary code PRs keep their normal merge process.
@@ -71,6 +72,9 @@ Store these values through GitHub's private secret interface:
 | `RELEASE_PLEASE_APP_PRIVATE_KEY` | Complete PEM private key |
 
 The job creates a repository-scoped token and revokes it afterward.
+Publish Harnesses mints the same app's token, with Contents write only, to push the published trees to `main`.
+A ruleset can then require Validate Source on `main` and let only this app bypass it, because a personal repository cannot make `GITHUB_TOKEN` a bypass actor.
+No ruleset is active on `main` now, so GitHub itself does not block a merge.
 It does not reuse that token for release publication.
 The workflow has no fallback to `GITHUB_TOKEN` for version PR creation.
 Never put credentials in source, issues, or session text.
@@ -103,6 +107,8 @@ The publisher completes the original version PR even when the released source in
 
 Interrupted publication can leave a tag or draft.
 Inspect that state before retry and preserve conflicting existing bytes.
+After a failed Validate Source run on main, re-run all jobs, not only the failed ones.
+A partial re-run keeps the Pi candidate of the failed attempt, and the publisher rejects it with `EARLIER_ATTEMPT`.
 If publication succeeds but labels fail, examine downloads before the idempotent label-finalization operation.
 Do not remove a pending label to imply publication success.
 
@@ -119,3 +125,14 @@ Run identity and producer attempts remain separate facts.
 
 Use the [Pi recovery guide](/guides/pi#scope-updates-and-recovery) for consumer rollback.
 Local tests establish policy and candidate behavior. An actual hosted run and download establish publication.
+
+## Cited claims
+
+### release-patch-only
+
+Release Please proposes one patch increment for the root component.
+
+Evidence at `main`:
+
+- [Pins `key release-please-config.json#/versioning`](https://github.com/amichne/slopsentral/blob/main/release-please-config.json)
+- [Pins `key release-please-config.json#/packages/./component`](https://github.com/amichne/slopsentral/blob/main/release-please-config.json)

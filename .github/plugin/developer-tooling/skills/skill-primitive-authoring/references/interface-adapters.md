@@ -1,4 +1,5 @@
 # Interface Adapters
+#surface/references #topic/authoring/adapters
 
 Use this reference when a skill needs runtime-specific metadata.
 

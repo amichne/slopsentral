@@ -1,0 +1,6 @@
+# Run with `--ignore-noqa`, so that a comment cannot silence a rule.
+target-version = "py312"
+
+[lint]
+# A jump out of `finally`, and three ways to drop the reason of a failure.
+select = ["B012", "BLE001", "S110", "S112", "SIM105"]

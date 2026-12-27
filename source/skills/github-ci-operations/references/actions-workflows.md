@@ -16,7 +16,8 @@ Use this reference when creating or editing `.github/workflows/*.yml`.
 
 - Give each workflow a narrow purpose: CI, release, docs, deploy, or scheduled
   maintenance.
-- Draw the expanded task graph before editing YAML. Treat every matrix cell and
+- Derive the expanded task graph before editing YAML, as
+  [workflow-graph-optimization.md](workflow-graph-optimization.md) describes. Treat every matrix cell and
   reusable-workflow invocation as a separate execution node, and make each
   `needs` edge name a proof or artifact the consumer actually requires.
 - Fan out after the cheapest deterministic preflight. Keep toolchain installs,
@@ -63,7 +64,8 @@ Use this reference when creating or editing `.github/workflows/*.yml`.
   [workflow-graph-optimization.md](workflow-graph-optimization.md). Gate on
   median-modeled critical path and proof-output equivalence; keep observed mean
   and runner wall time as report evidence.
-- Use uv-managed Python for workflow orchestration. Require strict Pyright, Ruff,
-  pytest, locked dependency setup, and explicit argv process boundaries.
+- Use uv-managed Python for workflow orchestration. Require the strict type
+  checker that `python-tooling` names, Ruff, pytest, locked dependency setup,
+  and explicit argv process boundaries.
 
 - For docs or generated-output jobs, run the generator before local tests.

@@ -21,7 +21,7 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/software-engineering"
         },
-        "version": "4.0.21"
+        "version": "4.0.63"
       },
       "description": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
       "tags": [
@@ -48,6 +48,7 @@
         "mise",
         "onboarding",
         "optimization",
+        "parallel-agents",
         "pull-requests",
         "release",
         "schemas",
@@ -67,7 +68,7 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/kotlin-engineering"
         },
-        "version": "4.0.21"
+        "version": "4.0.63"
       },
       "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
       "tags": [
@@ -110,7 +111,7 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/intellij-plugin-development"
         },
-        "version": "4.0.21"
+        "version": "4.0.63"
       },
       "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
       "tags": [
@@ -138,24 +139,19 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/repository-knowledge"
         },
-        "version": "4.0.21"
+        "version": "4.0.63"
       },
-      "description": "Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.",
+      "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
       "tags": [
+        "claims",
         "controlled-language",
         "docs",
-        "generation",
         "glossary",
-        "gradle",
-        "hooks",
         "impact",
         "knowledge-base",
-        "kotlin",
-        "okf",
         "prose",
         "repository",
         "semantics",
-        "signatures",
         "skills",
         "source-backed",
         "technical-writing",
@@ -173,7 +169,7 @@
           "type": "LOCAL_SOURCE",
           "path": "./plugins/developer-tooling"
         },
-        "version": "4.0.21"
+        "version": "4.0.63"
       },
       "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
       "tags": [
@@ -230,8 +226,26 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/type-driven-design",
+      "name": "type-driven-design"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/semantic-ratchet",
       "name": "semantic-ratchet"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "skills/structural-prevention",
+      "name": "structural-prevention"
     },
     {
       "type": "SKILL",
@@ -293,8 +307,8 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "skills/local-repository-navigation",
-      "name": "local-repository-navigation"
+      "path": "skills/parallel-tracks",
+      "name": "parallel-tracks"
     },
     {
       "type": "SKILL",
@@ -482,6 +496,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/technical-writing",
+      "name": "technical-writing"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/gradle-performance-engineering",
       "name": "gradle-performance-engineering"
     },
@@ -522,18 +545,36 @@
       },
       "path": "agents/openapi/openapi-contract-rater.agent.md",
       "name": "openapi-contract-rater"
-    }
-  ],
-  "instructions": [
+    },
     {
-      "type": "INSTRUCTION",
+      "type": "AGENT",
       "source": {
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "instructions/engineering-design.md",
-      "name": "engineering-design"
+      "path": "agents/impact-scout.agent.md",
+      "name": "impact-scout"
     },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/slice-owner.agent.md",
+      "name": "slice-owner"
+    },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/proof-reviewer.agent.md",
+      "name": "proof-reviewer"
+    }
+  ],
+  "instructions": [
     {
       "type": "INSTRUCTION",
       "source": {
@@ -558,20 +599,20 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "instructions/agent-execution.md",
-      "name": "agent-execution"
-    }
-  ],
-  "hooks": [
+      "path": "instructions/agent-conduct.md",
+      "name": "agent-conduct"
+    },
     {
-      "type": "HOOK",
+      "type": "INSTRUCTION",
       "source": {
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/required-skill-read.hook.json",
-      "name": "required-skill-read"
-    },
+      "path": "instructions/type-driven-design.md",
+      "name": "type-driven-design"
+    }
+  ],
+  "hooks": [
     {
       "type": "HOOK",
       "source": {
@@ -614,15 +655,6 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/code-knowledge-drift.hook.json",
-      "name": "code-knowledge-drift"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
       "path": "hooks/pkl-format-check.hook.json",
       "name": "pkl-format-check"
     },
@@ -650,15 +682,6 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/software-engineering-context.hook.json",
-      "name": "software-engineering-context"
-    },
-    {
-      "type": "HOOK",
-      "source": {
-        "type": "LOCAL_SOURCE",
-        "path": "./"
-      },
       "path": "hooks/kotlin-engineering-context.hook.json",
       "name": "kotlin-engineering-context"
     },
@@ -677,8 +700,8 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/knowledge-overlay.hook.json",
-      "name": "knowledge-overlay"
+      "path": "hooks/agent-conduct-context.hook.json",
+      "name": "agent-conduct-context"
     },
     {
       "type": "HOOK",
@@ -686,8 +709,8 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/agents-md-scope.hook.json",
-      "name": "agents-md-scope"
+      "path": "hooks/generated-edit-guard.hook.json",
+      "name": "generated-edit-guard"
     }
   ],
   "metadata": {

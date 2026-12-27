@@ -9,6 +9,10 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const publisher = path.join(repoRoot, "tools/publish.py");
 
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ */
 function git(cwd, ...args) {
   return execFileSync("git", args, {
     cwd,
@@ -43,6 +47,9 @@ function createFixture() {
   };
 }
 
+/** @typedef {ReturnType<typeof createFixture>} Fixture */
+
+/** @param {Fixture} fixture */
 function projection(fixture) {
   const directory = path.join(fixture.root, "projection");
   for (const root of [".agents/plugins", ".github/plugin"]) {
@@ -51,6 +58,10 @@ function projection(fixture) {
   }
   return directory;
 }
+/**
+ * @param {Fixture} f
+ * @param {string} p
+ */
 function run(f, p, sha = f.sourceSha) {
   return spawnSync(publisher, ["main", p, sha], { cwd: f.checkout, encoding: "utf8" });
 }

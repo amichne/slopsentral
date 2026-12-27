@@ -1,4 +1,5 @@
 # Agent Profiles
+#surface/references #topic/authoring/agents
 
 Create a profile only when a distinct delegated responsibility justifies it.
 The profile must state its role without a plugin description or conversation history.

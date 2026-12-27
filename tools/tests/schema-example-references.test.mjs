@@ -6,13 +6,20 @@ import { auditProfileComposition, loadCatalog, pluginClosure } from '../catalog.
 
 const root = path.resolve(import.meta.dirname, '../..');
 const catalog = loadCatalog(root);
+/** @param {string} relative */
 const readSchema = relative => JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'));
 const profileSchema = readSchema('source/schemas/profiles/workflow-profile.schema.json');
 const catalogSchema = readSchema('source/schemas/catalog/catalog.schema.json');
-const canonical = new Map(['skills', 'agents', 'instructions', 'hooks', 'resources']
+const canonical = new Map(/** @type {const} */ (['skills', 'agents', 'instructions', 'hooks', 'resources'])
   .flatMap(kind => catalog.marketplace[kind] ?? [])
   .map(ref => [`${ref.type}/${ref.name}`, ref]));
 
+/**
+ * Collect every object in a raw schema that has the given tag.
+ * @param {any} value
+ * @param {string} type
+ * @returns {any[]}
+ */
 function taggedExamples(value, type) {
   if (Array.isArray(value)) return value.flatMap(item => taggedExamples(item, type));
   if (!value || typeof value !== 'object') return [];
@@ -20,6 +27,7 @@ function taggedExamples(value, type) {
     ...Object.values(value).flatMap(item => taggedExamples(item, type))];
 }
 
+/** @param {string} name */
 function plugin(name) {
   const result = catalog.plugins.find(candidate => candidate.name === name);
   assert.ok(result, `example references missing plugin ${name}`);

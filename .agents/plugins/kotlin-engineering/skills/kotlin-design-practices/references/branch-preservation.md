@@ -1,38 +1,57 @@
 # Branch Preservation
 
-A guard requires a language version that supports it. Verify the repository's
-language setting, not just a locally installed compiler.
+First remove any test that a more precise parameter type would settle.
+For the alternatives that remain, use an exhaustive `when` expression on
+a sealed type or enum. Return the result directly.
 
 ```kotlin
 sealed interface CacheRead<out T : Any> {
-    data class Hit<T : Any>(val value: T, val expired: Boolean) : CacheRead<T>
+    data class Hit<T : Any>(val value: T) : CacheRead<T>
+    data object Expired : CacheRead<Nothing>
     data object Miss : CacheRead<Nothing>
 }
 
-sealed interface CacheUse<out T : Any> {
-    data class Available<T : Any>(val value: T) : CacheUse<T>
-    data object Expired : CacheUse<Nothing>
-    data object Missing : CacheUse<Nothing>
+enum class CacheAction { Serve, Refresh, Fetch }
+
+fun <T : Any, R : Any> CacheRead<T>.fold(
+    hit: (CacheRead.Hit<T>) -> R,
+    expired: () -> R,
+    miss: () -> R,
+): R = when (this) {
+    is CacheRead.Hit -> hit(this)
+    CacheRead.Expired -> expired()
+    CacheRead.Miss -> miss()
 }
 
-fun <T : Any> usableValue(read: CacheRead<T>): CacheUse<T> = when (read) {
-    is CacheRead.Hit if !read.expired -> CacheUse.Available(read.value)
-    is CacheRead.Hit -> CacheUse.Expired
-    CacheRead.Miss -> CacheUse.Missing
-}
+fun <T : Any> action(read: CacheRead<T>): CacheAction = read.fold(
+    hit = { CacheAction.Serve },
+    expired = { CacheAction.Refresh },
+    miss = { CacheAction.Fetch },
+)
+
+fun <T : Any> serve(hit: CacheRead.Hit<T>): T = hit.value
 ```
 
-The second `Hit` branch covers the guarded case's remainder. Removing it is not
-an exhaustive match. Adding a new subtype should require reviewing this function.
-For an older language version, keep the predicate inside the `Hit` branch.
-`T : Any` excludes nullable contents; expiration and a cache miss retain distinct
-meaning rather than collapsing into null. Callers supply their domain value type.
+The cache adapter observes freshness at read time. Only a hit supplies a value.
+The signature of `serve` removes the need for a second test. If freshness must
+hold at a later effect, establish it there. A past read cannot guarantee it.
 
-External strings remain open until parsed. A `when` on a wire string needs an
-unknown-input branch; exhaustive handling belongs after parsing to a closed type.
+Use the direct `when` for a single decision. When several operations need
+their own handlers, the fold makes each caller supply all three functions.
+Add a sibling `Unavailable` to `CacheRead` in a compiler fixture. The compiler
+should reject the incomplete `when` in `fold`. Add a required handler and
+dispatch to it. Now `action` should fail until it supplies that handler.
+An `if` testing for a miss,
+a subjectless `when`, or an `else` could silently route the new case to an old
+action. Matching an open parent can hide new subtypes too.
 
-A predicate may read time, consume input, or mutate state. Do not reorder it,
-evaluate it twice, or lift it out of a branch without proving equivalent effects.
-Replace `?: return` with an explicit value branch under the [expression-flow policy](expression-flow.md).
-Preserve cleanup and commit or rollback behavior inside `use`, `try/finally`, and transactions.
-Use behavior assertions for the affected cases instead of source-format assertions.
+When an external predicate is unavoidable, check the repository's Kotlin
+language version before using a guard. A guarded subtype branch needs an
+unguarded branch for the remainder of that subtype. For older language
+versions, evaluate the predicate inside that case. Translate unknown external
+strings at ingress before matching on a closed type.
+
+A predicate may read time, consume input, or mutate state. Preserve evaluation
+count and order. Follow the [expression-flow policy](expression-flow.md)
+for early returns. Preserve cleanup and transaction behavior inside `use`
+and `try/finally`. Check the affected behavior and compiler diagnostics.

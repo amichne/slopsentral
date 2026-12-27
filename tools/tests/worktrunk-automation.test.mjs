@@ -9,6 +9,7 @@ const repoRoot = path.resolve(import.meta.dirname, '../..');
 const wt = spawnSync('which', ['wt'], { encoding: 'utf8' }).stdout?.trim();
 const skipWorktrunk = !wt && process.env.CI !== 'true';
 
+/** @param {import("node:test").TestContext} t */
 function fixture(t) {
   assert.ok(wt, 'Worktrunk (wt) is required for CI lifecycle checks');
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral-wt-')));
@@ -44,9 +45,14 @@ esac
     WORKTRUNK_COMMIT__GENERATION__COMMAND: "printf 'test: worktrunk fixture\\n'",
     WT_TEST_LOG: log,
   });
+  /**
+   * @param {string} command
+   * @param {string[]} args
+   */
   const run = (command, args, extraEnv = {}) => spawnSync(command, args, {
     cwd: repo, env: { ...env, ...extraEnv }, encoding: 'utf8', timeout: 30_000,
   });
+  /** @param {string[]} args */
   const git = (...args) => {
     const result = run('git', args);
     assert.equal(result.status, 0, result.stderr);

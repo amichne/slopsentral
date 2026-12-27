@@ -10,7 +10,6 @@
     "root": "..",
     "include": [
       "docs/**/*.md",
-      "openwiki/**/*.md",
       "source/skills/controlled-technical-writing/references/**/*.md"
     ],
     "exclude": [
@@ -54,7 +53,7 @@
       "term": "hook",
       "definition": "A configured action that an agent application starts when a named lifecycle event and its filter match.",
       "scope": "Slopsentral declares event handlers. A declaration does not prove that an installed host delivers the event.",
-      "example": "The `required-skill-read` handler inspects a configured event.",
+      "example": "The `generated-edit-guard` handler inspects each file edit before it runs.",
       "distinction": "An event identifies an occurrence. The handler contains the action in response.",
       "usage": [
         {
@@ -174,7 +173,7 @@
       "term": "skill",
       "definition": "A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.",
       "scope": "Slopsentral keeps these directories under `source/skills/`. Each procedure must remain useful without its installation package.",
-      "example": "`controlled-repository-knowledge` supplies writing rules, glossary guidance, and local Vale resources.",
+      "example": "`controlled-technical-writing` supplies writing rules, glossary guidance, and local Vale resources.",
       "distinction": "Instructions guide an agent. An event handler acts when its configured event occurs.",
       "usage": [
         {
@@ -227,31 +226,6 @@
         {
           "path": "source/skills/controlled-technical-writing/assets/vale/.vale.ini",
           "locator": "local configuration"
-        }
-      ],
-      "justification": "The cited domain source uses this established name for this concept.",
-      "related": [],
-      "rejectedForms": []
-    },
-    {
-      "id": "vocabulary",
-      "term": "vocabulary",
-      "definition": "A collection of accepted or rejected word forms that a prose linter uses.",
-      "scope": "Vale's `accept.txt` and `reject.txt` control lexical findings in the selected configuration.",
-      "example": "The bundled accepted forms include `Slopsentral` and `Diataxis`.",
-      "distinction": "Accepted spelling does not establish a definition, a synonym, or current domain usage.",
-      "usage": [
-        {
-          "url": "https://github.com/vale-cli/vale/tree/v3.24.0/testdata/fixtures/vocab",
-          "locator": "Vale vocabulary fixtures",
-          "examined": "2026-10-13",
-          "meaning": "A collection of accepted or rejected word forms that a prose linter uses."
-        }
-      ],
-      "localSources": [
-        {
-          "path": "source/skills/controlled-technical-writing/assets/vale/styles/config/vocabularies/Slopsentral/accept.txt",
-          "locator": "Accepted product spellings"
         }
       ],
       "justification": "The cited domain source uses this established name for this concept.",

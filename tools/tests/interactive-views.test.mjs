@@ -10,6 +10,7 @@ const skill = fileURLToPath(new URL('../../source/skills/interactive-views/', im
 const script = join(skill, 'scripts/render.mjs')
 const fragment = '<div class="ui-header"><p class="ui-title">Queue time fell</p></div><div id="chart"></div><script>{ ui.bars(document.getElementById("chart"), { items: [{ label: "Before", value: 80 }, { label: "After", value: 20, highlight: true }] }) }</script>'
 
+/** @param {import("node:test").TestContext} t */
 function workspace(t) {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), 'interactive-views-')))
 	t.after(() => rmSync(root, { recursive: true, force: true }))
@@ -19,6 +20,10 @@ function workspace(t) {
 	return { root, input, output }
 }
 
+/**
+ * @param {string} root
+ * @param {string[]} args
+ */
 function run(root, ...args) {
 	return spawnSync(process.execPath, [script, ...args], {
 		cwd: root,
@@ -87,11 +92,11 @@ test('never overwrites the source fragment', (t) => {
 	assert.equal(readFileSync(input, 'utf8'), fragment)
 })
 
-for (const [label, source, message] of [
+for (const [label, source, message] of /** @type {const} */ ([
 	['empty source', '', /empty/i],
 	['complete document', '<!doctype html><html><head></head><body>Already standalone</body></html>', /fragment/i],
 	['oversized source', 'x'.repeat(100_001), /100,?000|100 KB/],
-]) {
+])) {
 	test(`rejects ${label} before touching the output`, (t) => {
 		const { root, input, output } = workspace(t)
 		writeFileSync(input, source)

@@ -8,6 +8,7 @@ import yaml
 
 from tools import release_assets
 from tools.pi_candidate import CandidateError, Failure, mapping, sequence
+from tools.release_version import REQUIRED_JOBS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,6 +31,12 @@ def commands(job: object) -> str:
     steps = field(job, "steps")
     assert sequence(steps)
     return "\n".join(str(step.get("run", "")) for step in steps if mapping(step))
+
+
+def test_version_pr_admission_requires_every_validation_job() -> None:
+    jobs = field(workflow("validate-source.yml"), "jobs")
+    assert mapping(jobs)
+    assert sorted(str(field(job, "name")) for job in jobs.values()) == sorted(REQUIRED_JOBS)
 
 
 def test_release_only_promotes_a_successful_main_push_without_rebuilding() -> None:
@@ -83,7 +90,9 @@ def test_release_only_promotes_a_successful_main_push_without_rebuilding() -> No
 
 def test_pi_candidate_is_source_bound_and_installed_before_sealing() -> None:
     candidate = field(workflow("validate-source.yml"), "jobs", "pi-candidate")
-    assert field(candidate, "needs") == "validate"
+    # A candidate needs no other job, because every admission path requires a successful run.
+    assert mapping(candidate)
+    assert "needs" not in candidate
     assert field(candidate, "permissions") == {"contents": "read", "actions": "read"}
     assert "github.event.pull_request.head.sha || github.sha" in str(candidate)
     script = commands(candidate)

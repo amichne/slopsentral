@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="5"
+	failures="1"
+	disabled="1"
+	skipped="2"
+	hostname=""
+	time="0"
+	timestamp="2026-12-22T00:35:54"
+	>
+	<testcase name="ok" classname="ok" time="0.00706586" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="bad" classname="bad" time="0.00657558" status="fail">
+		<failure message="Failed"/>
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="dis" classname="dis" time="0" status="disabled">
+		<properties/>
+		<system-out>Disabled</system-out>
+	</testcase>
+	<testcase name="nr" classname="nr" time="0" status="notrun">
+		<skipped message="Unable to find executable"/>
+		<properties/>
+		<system-out>Unable to find executable: /nonexistent</system-out>
+	</testcase>
+	<testcase name="sk" classname="sk" time="0.00704349" status="notrun">
+		<skipped message="SKIP_RETURN_CODE=1"/>
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+</testsuite>

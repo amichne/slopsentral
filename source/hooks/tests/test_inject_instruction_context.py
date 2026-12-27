@@ -1,16 +1,32 @@
+from __future__ import annotations
+
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, override
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    # The host's response and the evidence line, as the hook prints them.
+    type Delivery = tuple[dict[str, Any], dict[str, Any]]
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "inject-instruction-context.py"
 
 
 class InstructionContextTest(unittest.TestCase):
-    def setUp(self):
+    temporary: tempfile.TemporaryDirectory[str]
+    root: Path
+    plugin: Path
+    instructions: Path
+    environment: dict[str, str]
+
+    @override
+    def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
@@ -19,91 +35,219 @@ class InstructionContextTest(unittest.TestCase):
         self.instructions.mkdir(parents=True)
         self.environment = {**os.environ, "PLUGIN_ROOT": str(self.plugin)}
 
-    def run_hook(self, names=("agent-execution",), source="startup", raw=None, environment=None):
+    def run_hook(
+        self,
+        names: Sequence[str] = ("kotlin-engineering",),
+        source: str = "startup",
+        raw: str | None = None,
+        environment: Mapping[str, str] | None = None,
+    ) -> Delivery:
         event = {"hook_event_name": "SessionStart", "source": source, "session_id": "session-123"}
         command = ["python3", str(SCRIPT)]
         for name in names:
             command.extend(["--instruction", name])
-        result = subprocess.run(command, input=json.dumps(event) if raw is None else raw,
-                                text=True, capture_output=True, env=environment or self.environment,
-                                cwd=self.root, check=False)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        result = subprocess.run(
+            command,
+            input=json.dumps(event) if raw is None else raw,
+            text=True,
+            capture_output=True,
+            env=environment or self.environment,
+            cwd=self.root,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
         return json.loads(result.stdout), json.loads(result.stderr)
 
-    def write(self, name, text):
-        (self.instructions / f"{name}.md").write_text(text, encoding="utf-8")
+    def write(self, name: str, text: str) -> None:
+        _ = (self.instructions / f"{name}.md").write_text(text, encoding="utf-8")
 
-    def assert_failure(self, output, evidence, code):
-        self.assertEqual(evidence, {"type": "INSTRUCTION_CONTEXT_FAILED", "code": code})
-        self.assertIs(output["continue"], False)
-        self.assertNotIn("hookSpecificOutput", output)
-        self.assertIn(code, output["stopReason"])
+    def assert_failure(self, delivery: Delivery, code: str) -> None:
+        output, evidence = delivery
+        assert evidence == {"type": "INSTRUCTION_CONTEXT_FAILED", "code": code}
+        assert output["continue"] is False
+        assert "hookSpecificOutput" not in output
+        assert code in output["stopReason"]
 
-    def test_complete_bundle_is_delivered_for_each_supported_lifecycle_event(self):
-        self.write("agent-execution", "# Agent Execution\n\nComplete authorized work.\n")
-        self.write("engineering-design", "# Engineering Design\n\nRetain domain proofs.\n")
+    def test_complete_bundle_is_delivered_for_each_supported_lifecycle_event(self) -> None:
+        self.write("kotlin-engineering", "# Agent Execution\n\nComplete authorized work.\n")
+        self.write("api-contract-design", "# Engineering Design\n\nRetain domain proofs.\n")
         before = sorted(str(file.relative_to(self.root)) for file in self.root.rglob("*"))
         for source in ("startup", "resume", "clear", "compact"):
             with self.subTest(source=source):
-                output, evidence = self.run_hook(("agent-execution", "engineering-design"), source)
-                self.assertEqual(output["hookSpecificOutput"]["hookEventName"], "SessionStart")
+                output, evidence = self.run_hook(
+                    ("kotlin-engineering", "api-contract-design"), source
+                )
+                assert output["hookSpecificOutput"]["hookEventName"] == "SessionStart"
                 context = output["hookSpecificOutput"]["additionalContext"]
-                self.assertIn("Complete authorized work.", context)
-                self.assertIn("Retain domain proofs.", context)
-                self.assertEqual(evidence["instructions"], ["agent-execution", "engineering-design"])
-                self.assertEqual(evidence["bytes"], len(context.encode("utf-8")))
-                self.assertEqual(len(evidence["sha256"]), 64)
-                self.assertNotIn(context, json.dumps(evidence))
-        self.assertEqual(before, sorted(str(file.relative_to(self.root)) for file in self.root.rglob("*")))
+                assert "Complete authorized work." in context
+                assert "Retain domain proofs." in context
+                assert evidence["instructions"] == ["kotlin-engineering", "api-contract-design"]
+                assert evidence["bytes"] == len(context.encode("utf-8"))
+                assert len(evidence["sha256"]) == 64
+                assert context not in json.dumps(evidence)
+        assert before == sorted(str(file.relative_to(self.root)) for file in self.root.rglob("*"))
 
-    def test_repeated_event_never_claims_previously_emitted_context_was_loaded(self):
-        self.write("agent-execution", "Preserve user authority.")
-        self.assertEqual(self.run_hook(), self.run_hook())
+    def test_repeated_event_never_claims_previously_emitted_context_was_loaded(self) -> None:
+        self.write("kotlin-engineering", "Preserve user authority.")
+        assert self.run_hook() == self.run_hook()
 
-    def test_missing_second_policy_never_delivers_partial_context(self):
-        self.write("agent-execution", "private-first-policy")
-        output, evidence = self.run_hook(("agent-execution", "engineering-design"))
-        self.assert_failure(output, evidence, "POLICY_UNAVAILABLE")
-        self.assertNotIn("private-first-policy", json.dumps(output) + json.dumps(evidence))
+    def test_missing_second_policy_never_delivers_partial_context(self) -> None:
+        self.write("kotlin-engineering", "private-first-policy")
+        output, evidence = self.run_hook(("kotlin-engineering", "api-contract-design"))
+        self.assert_failure((output, evidence), "POLICY_UNAVAILABLE")
+        assert "private-first-policy" not in json.dumps(output) + json.dumps(evidence)
 
-    def test_invalid_event_shapes_and_sources_fail_explicitly(self):
-        for raw in ("not-json", "[]", "{}", '{"hook_event_name":"Stop"}',
-                    '{"hook_event_name":"SessionStart","source":"future","session_id":"secret"}',
-                    '{"hook_event_name":"SessionStart","source":"startup","session_id":""}'):
+    def test_invalid_event_shapes_and_sources_fail_explicitly(self) -> None:
+        for raw in (
+            "not-json",
+            "[]",
+            "{}",
+            '{"hook_event_name":"Stop"}',
+            '{"hook_event_name":"SessionStart","source":"future","session_id":"secret"}',
+            '{"hook_event_name":"SessionStart","source":"startup","session_id":""}',
+        ):
             with self.subTest(raw=raw):
-                self.assert_failure(*self.run_hook(raw=raw), "INVALID_EVENT")
+                self.assert_failure(self.run_hook(raw=raw), "INVALID_EVENT")
 
-    def test_oversized_event_is_bounded(self):
-        self.assert_failure(*self.run_hook(raw="x" * (64 * 1024 + 1)), "EVENT_TOO_LARGE")
+    def test_oversized_event_is_bounded(self) -> None:
+        self.assert_failure(self.run_hook(raw="x" * (64 * 1024 + 1)), "EVENT_TOO_LARGE")
 
-    def test_selection_is_closed_and_unique(self):
-        for names in ((), ("unknown-policy",), ("../secret",), ("agent-execution", "agent-execution")):
+    def test_selection_is_closed_and_unique(self) -> None:
+        for names in (
+            (),
+            ("unknown-policy",),
+            ("../secret",),
+            ("kotlin-engineering", "kotlin-engineering"),
+        ):
             with self.subTest(names=names):
-                self.assert_failure(*self.run_hook(names), "INVALID_SELECTION")
+                self.assert_failure(self.run_hook(names), "INVALID_SELECTION")
 
-    def test_missing_root_is_not_inferred_from_cwd(self):
-        environment = {key: value for key, value in self.environment.items() if key != "PLUGIN_ROOT"}
-        self.assert_failure(*self.run_hook(environment=environment), "INVALID_PLUGIN_ROOT")
+    def test_missing_root_is_not_inferred_from_cwd(self) -> None:
+        environment = {
+            key: value for key, value in self.environment.items() if key != "PLUGIN_ROOT"
+        }
+        self.assert_failure(self.run_hook(environment=environment), "INVALID_PLUGIN_ROOT")
 
-    def test_empty_or_non_utf8_policy_is_rejected(self):
+    def test_empty_or_non_utf8_policy_is_rejected(self) -> None:
         for data in (b" \n", b"\xff"):
             with self.subTest(data=data):
-                (self.instructions / "agent-execution.md").write_bytes(data)
-                self.assert_failure(*self.run_hook(), "INVALID_POLICY")
+                _ = (self.instructions / "kotlin-engineering.md").write_bytes(data)
+                self.assert_failure(self.run_hook(), "INVALID_POLICY")
 
-    def test_oversized_individual_or_combined_context_is_rejected_without_truncation(self):
-        self.write("agent-execution", "x" * 8193)
-        self.assert_failure(*self.run_hook(), "CONTEXT_TOO_LARGE")
-        self.write("agent-execution", "x" * 4096)
-        self.write("engineering-design", "y" * 4096)
-        self.assert_failure(*self.run_hook(("agent-execution", "engineering-design")), "CONTEXT_TOO_LARGE")
+    def test_oversized_individual_or_combined_context_is_rejected_without_truncation(self) -> None:
+        self.write("kotlin-engineering", "x" * (32 * 1024 + 1))
+        self.assert_failure(self.run_hook(), "CONTEXT_TOO_LARGE")
+        self.write("kotlin-engineering", "x" * 5000)
+        self.write("api-contract-design", "y" * 5000)
+        self.assert_failure(
+            self.run_hook(("kotlin-engineering", "api-contract-design")), "CONTEXT_TOO_LARGE"
+        )
 
-    def test_policy_symlink_cannot_escape_the_installed_package(self):
+    def run_user_hook(
+        self,
+        user_file: Path | None = None,
+        environment: Mapping[str, str] | None = None,
+        policy: str = "# Agent Conduct\n\nLead with the result.\n",
+    ) -> Delivery:
+        self.write("agent-conduct", policy)
+        env = {**self.environment, "HOME": str(self.root / "home")}
+        _ = env.pop("XDG_CONFIG_HOME", None)
+        _ = env.pop("SLOPSENTRAL_USER_INSTRUCTIONS", None)
+        if user_file is not None:
+            env["SLOPSENTRAL_USER_INSTRUCTIONS"] = str(user_file)
+        env.update(environment or {})
+        event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
+        result = subprocess.run(
+            ["python3", str(SCRIPT), "--instruction", "agent-conduct", "--user-instructions"],
+            input=json.dumps(event),
+            text=True,
+            capture_output=True,
+            env=env,
+            cwd=self.root,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout), json.loads(result.stderr)
+
+    def test_user_instructions_follow_the_bundled_policy(self) -> None:
+        user = self.root / "personal.md"
+        _ = user.write_text("Merge personal pull requests once checks pass.\n", encoding="utf-8")
+        output, evidence = self.run_user_hook(user)
+        context = output["hookSpecificOutput"]["additionalContext"]
+        assert context.index("Lead with the result.") < context.index("## User instructions")
+        assert context.endswith("Merge personal pull requests once checks pass.")
+        assert evidence["userInstructions"] == str(user)
+        assert "systemMessage" not in output
+
+    def test_user_instructions_default_to_the_xdg_location(self) -> None:
+        config = self.root / "config"
+        (config / "slopsentral").mkdir(parents=True)
+        _ = (config / "slopsentral" / "instructions.md").write_text("From XDG.", encoding="utf-8")
+        output, _ = self.run_user_hook(environment={"XDG_CONFIG_HOME": str(config)})
+        assert "From XDG." in output["hookSpecificOutput"]["additionalContext"]
+        (self.root / "home" / ".config" / "slopsentral").mkdir(parents=True)
+        _ = (self.root / "home" / ".config" / "slopsentral" / "instructions.md").write_text(
+            "From HOME."
+        )
+        output, _ = self.run_user_hook()
+        assert "From HOME." in output["hookSpecificOutput"]["additionalContext"]
+
+    def test_missing_user_instructions_deliver_the_bundled_policy_alone(self) -> None:
+        output, evidence = self.run_user_hook(self.root / "absent.md")
+        assert "## User instructions" not in output["hookSpecificOutput"]["additionalContext"]
+        assert evidence["userInstructions"] is None
+        assert "systemMessage" not in output
+
+    def test_unreadable_user_instructions_warn_without_stopping_the_session(self) -> None:
+        user = self.root / "big.md"
+        _ = user.write_bytes(b"x" * (8 * 1024 + 1))
+        output, evidence = self.run_user_hook(user)
+        assert "continue" not in output
+        assert "Lead with the result." in output["hookSpecificOutput"]["additionalContext"]
+        assert "were not delivered" in output["systemMessage"]
+        assert evidence["userInstructions"] is None
+
+    def test_user_instructions_over_the_context_limit_are_skipped_whole_with_a_warning(
+        self,
+    ) -> None:
+        user = self.root / "long.md"
+        _ = user.write_text("Keep personal rules short.\n" * 150, encoding="utf-8")
+        policy = "# Agent Conduct\n\n" + "Lead with the result.\n" * 300
+        output, evidence = self.run_user_hook(user, policy=policy)
+        assert output["hookSpecificOutput"]["additionalContext"] == policy.strip()
+        assert "were not delivered: CONTEXT_OVER_LIMIT" in output["systemMessage"]
+        assert "the limit is 10000" in output["systemMessage"]
+        assert evidence["userInstructions"] is None
+
+    def test_user_flag_is_accepted_once(self) -> None:
+        event = json.dumps(
+            {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
+        )
+        result = subprocess.run(
+            [
+                "python3",
+                str(SCRIPT),
+                "--instruction",
+                "agent-conduct",
+                "--user-instructions",
+                "--user-instructions",
+            ],
+            input=event,
+            text=True,
+            capture_output=True,
+            env=self.environment,
+            check=False,
+        )
+        self.assert_failure(
+            (json.loads(result.stdout), json.loads(result.stderr)), "INVALID_SELECTION"
+        )
+
+    def test_policy_symlink_cannot_escape_the_installed_package(self) -> None:
         outside = self.root / "outside.md"
-        outside.write_text("private-outside-content")
-        (self.instructions / "agent-execution.md").symlink_to(outside)
-        self.assert_failure(*self.run_hook(), "POLICY_ESCAPES_ROOT")
+        _ = outside.write_text("private-outside-content")
+        (self.instructions / "kotlin-engineering.md").symlink_to(outside)
+        self.assert_failure(self.run_hook(), "POLICY_ESCAPES_ROOT")
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

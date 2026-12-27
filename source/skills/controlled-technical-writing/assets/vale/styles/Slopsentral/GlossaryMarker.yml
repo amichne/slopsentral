@@ -1,8 +1,16 @@
 extends: existence
-message: "Glossary markers belong only in the glossary; use the canonical term without markers."
+message: "Delete the § markers in '%s'. Write the plain canonical term."
 level: error
 nonword: true
 # A marker starts with a letter, so section citations such as 'RFC 4291 §2.7'
 # followed by a later '§6' on the same line are not markers.
 tokens:
   - '\x{00A7}[A-Za-z][^\x{00A7}\n\[\]()]*\x{00A7}'
+tests:
+  - name: flags a glossary marker
+    input: Send the §REQUEST§ now.
+    want: |
+      1:10:Slopsentral.GlossaryMarker:Delete the § markers in '§REQUEST§'. Write the plain canonical term.
+  - name: leaves section citations
+    input: See RFC 4291 §2.7 and §6.
+    want: ""

@@ -24,6 +24,9 @@ class Capabilities {
 
 function literal(value: Any): String = (new JsonRenderer {}).renderValue(value)
 
+// Project.pkl copies source/hooks/pi/instruction-context.mjs here for plugins with instructions.
+local loader: String = "hooks/instruction-context.mjs"
+
 local scriptInvocation: String =
   """
   Amp global plugins can lose bundled scripts' executable permissions. When a
@@ -47,15 +50,32 @@ function entrypoint(plugin: Schema.Plugin): String =
         .filter((ref) -> ref.type == "INSTRUCTION")
         .sortBy((ref) -> ref.name)
   )
+    let (paths = literal(instructions.map((ref) -> "instructions/" + ref.name + "." + ref.sourcePath.split(".").last)))
+    // With instructions, the shared loader applies the rules every harness uses; see
+    // source/hooks/pi/instruction-context.mjs.
+    (if (instructions.isEmpty)
+      """
+      import { existsSync, readFileSync } from 'node:fs';
+
+      export const description = \(literal(plugin.description.take(300)));
+
+      export default async function (amp) {
+        // Read required context before registering anything; a missing payload fails loading.
+        const instructions = \(paths)
+          .map(path => readFileSync(new URL(path, import.meta.url), 'utf8').trim());
+      """
+    else
+      """
+      import { existsSync } from 'node:fs';
+      import { loadInstructions } from './\(loader)';
+
+      export const description = \(literal(plugin.description.take(300)));
+
+      export default async function (amp) {
+        // Read required context before registering anything; a missing payload fails loading.
+        const instructions = loadInstructions(new URL('.', import.meta.url), \(paths));
+      """) + "\n" +
     """
-    import { existsSync, readFileSync } from 'node:fs';
-
-    export const description = \(literal(plugin.description.take(300)));
-
-    export default async function (amp) {
-      // Read required context before registering anything; a missing payload fails loading.
-      const instructions = \(literal(instructions.map((ref) -> "instructions/" + ref.name + "." + ref.sourcePath.split(".").last)))
-        .map(path => readFileSync(new URL(path, import.meta.url), 'utf8').trim());
       const scriptedSkills = new Set();
       for (const path of \(literal(skills.map((ref) -> "skills/" + ref.name)))) {
         await amp.registerSkill({ path });

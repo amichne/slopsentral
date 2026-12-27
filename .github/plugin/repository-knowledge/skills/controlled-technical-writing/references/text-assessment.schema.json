@@ -25,10 +25,10 @@
     "schemaVersion": {
       "type": "integer",
       "enum": [
-        1
+        2
       ],
       "examples": [
-        1
+        2
       ]
     },
     "engine": {
@@ -299,9 +299,8 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "category",
+        "tier",
         "rule",
-        "severity",
         "line",
         "span",
         "message"
@@ -317,77 +316,35 @@
             "FINDING"
           ]
         },
-        "category": {
+        "tier": {
           "type": "string",
           "minLength": 1,
+          "description": "BLOCKING fails a changed line in CI and names the exact edit. ADVISORY is shown only to the author.",
           "examples": [
-            "READABILITY"
+            "BLOCKING"
           ],
           "enum": [
-            "READABILITY",
-            "STRUCTURE",
-            "DICTION",
-            "TERMINOLOGY"
+            "BLOCKING",
+            "ADVISORY"
           ]
         },
         "rule": {
           "type": "string",
           "minLength": 1,
           "examples": [
-            "Slopsentral.Grade"
+            "Slopsentral.Diction"
           ],
           "enum": [
-            "Slopsentral.Grade",
-            "Slopsentral.LongSentence",
             "Slopsentral.Diction",
-            "Slopsentral.Claims",
-            "Slopsentral.Terminology",
-            "Slopsentral.GlossaryMarker",
-            "Slopsentral.Modals",
-            "Slopsentral.Contractions",
-            "Slopsentral.ProcedureLength",
-            "Slopsentral.TerminologyReview",
-            "Vale.Spelling",
-            "Vale.Terms",
-            "Vale.Avoid",
-            "Vale.Repetition",
             "Slopsentral.Repetition",
-            "Slopsentral.Vocabulary",
             "Slopsentral.Chatbot",
+            "Slopsentral.GlossaryMarker",
+            "Slopsentral.Terminology",
+            "Slopsentral.Modals",
+            "Slopsentral.Vocabulary",
             "Slopsentral.Framing",
             "Slopsentral.Trailing",
-            "Tutorial.Expectations",
-            "Tutorial.Explanation",
-            "Tutorial.Opening",
-            "Tutorial.Options",
-            "Tutorial.Steps",
-            "Tutorial.We",
-            "HowTo.Explanation",
-            "HowTo.Imperative",
-            "HowTo.Opening",
-            "HowTo.Reference",
-            "HowTo.Steps",
-            "HowTo.Teaching",
-            "HowTo.Title",
-            "Explanation.Instruction",
-            "Explanation.Reference",
-            "Explanation.Why",
-            "Reference.Examples",
-            "Reference.Instruction",
-            "Reference.Opinion",
-            "Reference.Walkthrough"
-          ]
-        },
-        "severity": {
-          "type": "string",
-          "minLength": 1,
-          "examples": [
-            "suggestion"
-          ],
-          "enum": [
-            "suggestion",
-            "warning",
-            "error"
+            "Slopsentral.TerminologyReview"
           ]
         },
         "line": {
@@ -420,22 +377,21 @@
           "minLength": 1,
           "maxLength": 2000,
           "examples": [
-            "Consider 'use' instead of 'utilize'; preserve the source meaning."
+            "Use 'use' instead of 'utilize'."
           ]
         }
       },
       "examples": [
         {
           "type": "FINDING",
-          "category": "DICTION",
+          "tier": "BLOCKING",
           "rule": "Slopsentral.Diction",
-          "severity": "warning",
           "line": 1,
           "span": [
             1,
             7
           ],
-          "message": "Consider 'use' instead of 'utilize'; preserve the source meaning."
+          "message": "Use 'use' instead of 'utilize'."
         }
       ]
     },
@@ -446,7 +402,6 @@
         "type",
         "path",
         "sourceSha256",
-        "metrics",
         "findings"
       ],
       "properties": {
@@ -471,7 +426,8 @@
           "$ref": "#/$defs/digest"
         },
         "metrics": {
-          "$ref": "#/$defs/metrics"
+          "$ref": "#/$defs/metrics",
+          "description": "Absent when Vale's metrics see no sentence, such as a document of only headings or tables."
         },
         "findings": {
           "type": "array",
@@ -483,15 +439,14 @@
             [
               {
                 "type": "FINDING",
-                "category": "DICTION",
+                "tier": "BLOCKING",
                 "rule": "Slopsentral.Diction",
-                "severity": "warning",
                 "line": 1,
                 "span": [
                   1,
                   7
                 ],
-                "message": "Consider 'use' instead of 'utilize'; preserve the source meaning."
+                "message": "Use 'use' instead of 'utilize'."
               }
             ]
           ]
@@ -637,7 +592,8 @@
                 "POLICY"
               ],
               "enum": [
-                "POLICY"
+                "POLICY",
+                "LINT"
               ]
             }
           },
@@ -904,10 +860,10 @@
         "schemaVersion": {
           "type": "integer",
           "enum": [
-            1
+            2
           ],
           "examples": [
-            1
+            2
           ]
         },
         "engine": {
@@ -947,7 +903,7 @@
       "examples": [
         {
           "type": "ASSESSED",
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "engine": {
             "type": "VALE",
             "version": "3.24.0",
@@ -1004,10 +960,10 @@
         "schemaVersion": {
           "type": "integer",
           "enum": [
-            1
+            2
           ],
           "examples": [
-            1
+            2
           ]
         },
         "engine": {
@@ -1047,7 +1003,7 @@
       "examples": [
         {
           "type": "INCOMPLETE",
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "engine": {
             "type": "VALE",
             "version": "3.24.0",
@@ -1099,10 +1055,10 @@
         "schemaVersion": {
           "type": "integer",
           "enum": [
-            1
+            2
           ],
           "examples": [
-            1
+            2
           ]
         },
         "failure": {
@@ -1112,7 +1068,7 @@
       "examples": [
         {
           "type": "REJECTED",
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "failure": {
             "type": "NO_PROSE",
             "stage": "METRICS"
@@ -1124,7 +1080,7 @@
   "examples": [
     {
       "type": "ASSESSED",
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "engine": {
         "type": "VALE",
         "version": "3.24.0",
@@ -1156,7 +1112,7 @@
     },
     {
       "type": "INCOMPLETE",
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "engine": {
         "type": "VALE",
         "version": "3.24.0",
@@ -1186,7 +1142,7 @@
     },
     {
       "type": "REJECTED",
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "failure": {
         "type": "NO_PROSE",
         "stage": "METRICS"

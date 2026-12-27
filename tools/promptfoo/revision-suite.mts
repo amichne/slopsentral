@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { ApiProvider, TestCase, UnifiedConfig } from "promptfoo";
 import { revisionCases, type RevisionCase } from "../../source/evals/promptfoo/revisions.mts";
+import { gradedBy } from "./graded-by.mts";
 import { claudeCliProvider, codexCliProvider, type Effort } from "./cli-providers.mts";
 import { gradeRevision } from "./grade-revision.mts";
 import type { EvalRuntime } from "./runtime.mts";
@@ -38,7 +39,7 @@ function supplied(paths: readonly string[]): { text: string; sources: { path: st
   };
 }
 
-export function buildRevisionTests(): TestCase[] {
+export function buildRevisionTests() {
   const skill = supplied(SKILL_FILES);
   const graderHash = hash(read("tools/promptfoo/grade-revision.mts"));
   const suiteHash = hash(JSON.stringify(revisionCases));
@@ -57,9 +58,9 @@ export function buildRevisionTests(): TestCase[] {
         skillTaskSha256: hash(skillTask),
         controlTaskSha256: hash(controlTask),
       },
-      assert: [{ type: "javascript", metric: "revision", value: (output) => gradeRevision(item, output) }],
+      assert: gradedBy("revision", (output) => gradeRevision(item, output)),
       options: { disableVarExpansion: true },
-    };
+    } satisfies TestCase;
   });
 }
 
@@ -69,9 +70,9 @@ export interface Executables {
 }
 
 // promptfoo accepts ApiProvider objects at runtime, but UnifiedConfig's inferred type omits them.
-export type RevisionConfig = Omit<UnifiedConfig, "providers"> & { providers: ApiProvider[] };
+type RevisionConfig = Omit<UnifiedConfig, "providers"> & { providers: ApiProvider[] };
 
-export function createRevisionConfig(runtime: Pick<EvalRuntime, "codexHome" | "workspace">, executables: Executables): RevisionConfig {
+export function createRevisionConfig(runtime: Pick<EvalRuntime, "codexHome" | "workspace">, executables: Executables) {
   return {
     description: "Writing revisions v1: loaded skill and no-skill control",
     sharing: false,
@@ -85,5 +86,5 @@ export function createRevisionConfig(runtime: Pick<EvalRuntime, "codexHome" | "w
         : claudeCliProvider(runtime, model, effort, executables.claude)),
     tests: buildRevisionTests(),
     evaluateOptions: { maxConcurrency: 3, cache: false },
-  };
+  } satisfies RevisionConfig;
 }

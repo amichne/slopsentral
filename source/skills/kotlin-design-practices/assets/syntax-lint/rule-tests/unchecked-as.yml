@@ -1,0 +1,22 @@
+id: unchecked-as
+valid:
+  - 'val a = b as? Foo'
+  - 'val a = read("b as Foo") as? Foo'
+  - 'val a = (b as? Foo)?.c'
+  - 'import com.acme.Foo as Bar'
+  - 'val a = when (b) { is Foo -> b.c }'
+  - 'val `as` = 1'
+  - |
+    // b as Foo
+    /** Never write `b as Foo`. */
+    val text = "b as Foo"
+invalid:
+  - 'val a = b as Foo'
+  - 'val a = b as List<Foo>'
+  - 'val a = (b as Foo).c'
+  - 'val a = b as Foo?'
+  - 'fun f() { (b as Foo).c = 1 }'
+  - 'val a = (b as? Foo) as Bar'
+  - |
+    val a = b
+      as Foo

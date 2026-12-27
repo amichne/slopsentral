@@ -1,8 +1,17 @@
 extends: existence
-message: "'%s' repeats a word."
-level: warning
+message: "Delete the repeated word in '%s'."
+level: error
 nonword: true
-# Replaces Vale.Repetition, which split dotted names: 7 of its 16 hits in a
-# 150-README human sample were '3.x.x', 'body.body', or 'glob.Glob'.
+# Case-sensitive, so an acronym after its verb ('Use USE') does not match.
+# 'that that' and 'had had' are grammatical. Hyphenated and dotted names
+# ('opt-in in', '3.x.x') do not match.
 raw:
-  - '(?i)(?<![\w.])([a-z]+)\s+\1(?![\w.])'
+  - '(?<![\w.-])(?!(?:that|had)\s)([a-z]+)\s+\1(?![\w.])'
+tests:
+  - name: flags a repeated word
+    input: Run the the check.
+    want: |
+      1:5:Slopsentral.Repetition:Delete the repeated word in 'the the'.
+  - name: leaves grammatical and dotted repeats
+    input: It said that that check had had one failure. Use USE for 3.x.x, body.body, and opt-in in Codex.
+    want: ""

@@ -1,0 +1,121 @@
+{
+  "failureMessages": [],
+  "buildOperationRecord": [
+    {
+      "path": ":app:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 820,
+      "icLogLines": [
+        "Kotlin to JVM compiler performance report\n                INIT      57 ms\n             ANALYZE     238 ms      25.182 loc/s\n   TRANSLATION to IR      71 ms      84.166 loc/s\n         IR LOWERING      71 ms      83.918 loc/s\n             BACKEND      14 ms     413.623 loc/s\nBinary class from Kotlin file performed 279 times, total time 96 ms\nGC time for PS MarkSweep is 0 ms, 0 collections\nGC time for PS Scavenge is 18 ms, 1 collections\nJIT time is 237 ms"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {
+            "IC_IS_NOT_ENABLED": 1
+          }
+        }
+      }
+    },
+    {
+      "path": ":lib:processResources",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 7,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileJava",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:classes",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:jar",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 30,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 763,
+      "icLogLines": [
+        "Kotlin to JVM compiler performance report\n                INIT      71 ms\n             ANALYZE     111 ms      35.895 loc/s\n   TRANSLATION to IR      60 ms      66.323 loc/s\n         IR LOWERING      80 ms      49.879 loc/s\n             BACKEND      11 ms     336.356 loc/s\nBinary class from Kotlin file performed 273 times, total time 85 ms\nGC time for PS MarkSweep is 0 ms, 0 collections\nGC time for PS Scavenge is 0 ms, 0 collections\nJIT time is 186 ms"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {
+            "IC_IS_NOT_ENABLED": 1
+          }
+        }
+      }
+    }
+  ]
+}

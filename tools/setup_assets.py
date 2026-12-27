@@ -9,6 +9,7 @@ from pathlib import Path
 from tools.pi_candidate import (
     CandidateError,
     Failure,
+    attempt_artifact,
     digest,
     listing,
     mapping,
@@ -18,6 +19,7 @@ from tools.pi_candidate import (
     require_identity,
     require_record,
     successful_run,
+    text_field,
 )
 from tools.slopsentral import AUDIT_FILES, COMMAND_FILES
 
@@ -106,14 +108,10 @@ def admit(repository: str, run_id: int, revision: str) -> str:
     if producer.get("event") != "push" or producer.get("head_branch") != "main":
         raise CandidateError(Failure.WRONG_PRODUCER)
     attempt = number_field(producer, "run_attempt")
-    expected = f"setup-candidate-{revision}-{attempt}"
     candidates = listing(
         observe(f"repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100"), "artifacts"
     )
-    matching = [item for item in candidates if item.get("name") == expected]
-    if len(matching) != 1 or matching[0].get("expired") is not False:
-        raise CandidateError(Failure.WRONG_PRODUCER)
-    return expected
+    return text_field(attempt_artifact(candidates, "setup-candidate", revision, attempt), "name")
 
 
 def main() -> int:

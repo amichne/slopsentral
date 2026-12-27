@@ -24,7 +24,6 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
-import urllib.error
 import urllib.request
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
@@ -93,25 +92,41 @@ def inventory(root: Path) -> dict[str, tuple[str, bool]]:
     return result
 
 
-def context_response(stdout: str, expected: str) -> None:
-    response = object_at(json.loads(stdout))
-    hook = object_at(response.get("hookSpecificOutput"))
-    require(hook.get("hookEventName") == "SessionStart", "Wrong hook event")
-    require(hook.get("additionalContext") == expected, "Bundled policy was not delivered")
-    require(response.get("continue") is not False, "Hook refused delivery")
+@dataclass(frozen=True, slots=True)
+class EditAllowed:
+    """The edit guard printed nothing, so the host proceeds with the edit."""
 
 
-def failure_response(stdout: str, code: str) -> None:
-    response = object_at(json.loads(stdout))
-    require(response.get("continue") is False, "Hook failure did not refuse delivery")
-    reason = response.get("stopReason")
-    require(isinstance(reason, str) and code in reason, f"Missing failure code: {code}")
-    require("hookSpecificOutput" not in response, "Failure also claimed policy delivery")
+@dataclass(frozen=True, slots=True)
+class EditDenied:
+    reason: str
+
+
+EditDecision = EditAllowed | EditDenied
+
+
+def edit_decision(stdout: str) -> EditDecision:
+    """Parse the generated-edit guard's PreToolUse output; anything but silence or a reasoned denial fails."""
+    if not stdout.strip():
+        return EditAllowed()
+    try:
+        response = object_at(json.loads(stdout))
+    except json.JSONDecodeError as error:
+        message = f"Edit guard printed non-JSON output: {error}"
+        raise QualificationError(message) from error
+    specific = object_at(response.get("hookSpecificOutput"))
+    require(specific.get("hookEventName") == "PreToolUse", "Edit guard answered another event")
+    require(specific.get("permissionDecision") == "deny", "Edit guard printed a non-denial")
+    reason = specific.get("permissionDecisionReason")
+    if not isinstance(reason, str) or not reason:
+        message = "Edit guard denied without a reason"
+        raise QualificationError(message)
+    return EditDenied(reason)
 
 
 ROLES = ("apm", "codex", "uv")
 VERSION = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-DEFAULT_COMPATIBILITY = Path(__file__).resolve().with_name("apm-compatibility.json")
+DEFAULT_COMPATIBILITY: Path = Path(__file__).resolve().with_name("apm-compatibility.json")
 RELEASES = {
     "apm": ("https://api.github.com/repos/microsoft/apm/releases/latest", "v"),
     "codex": ("https://api.github.com/repos/openai/codex/releases/latest", "rust-v"),
@@ -278,7 +293,7 @@ def propose_pins(record: Compatibility, digest: str, report: dict[str, object]) 
     )
     for key in (
         "native_transport",
-        "direct_session_start",
+        "direct_hook",
         "frozen",
         "owned_cleanup",
         "approval_and_scope_refusal",
@@ -461,50 +476,52 @@ def one_item(value: object) -> object:
 
 
 def hook_probe(trial: Trial, installed: Path) -> None:
-    declaration = read_object(installed / "hooks/software-engineering-context.hooks.json")
-    hooks = one_item(object_at(declaration["hooks"])["SessionStart"])
+    """Run the installed generated-edit guard: deny a generated file, allow an authored one."""
+    declaration = read_object(installed / "hooks/generated-edit-guard.hooks.json")
+    hooks = one_item(object_at(declaration["hooks"])["PreToolUse"])
     commands = one_item(object_at(hooks)["hooks"])
     command = object_at(commands)["command"]
     if not isinstance(command, str):
         message = "Missing hook command"
         raise QualificationError(message)
-    expected = "\n\n".join(
-        (installed / f"instructions/{name}.md").read_text(encoding="utf-8").strip()
-        for name in ("agent-execution", "engineering-design")
+    repository = trial.root / "hook-repository"
+    created = trial.run("hook-repository", ["git", "init", "-q", str(repository)])
+    require(created.returncode == 0, "Could not create the hook probe repository")
+    _ = (repository / ".gitattributes").write_text(
+        "generated.txt linguist-generated generator=probe\n", encoding="utf-8"
     )
-    event = json.dumps(
-        {"hook_event_name": "SessionStart", "session_id": "apm-qualification", "source": "startup"}
-    )
-    result = trial.run(
-        "hook-context",
-        ["/bin/sh", "-c", command],
-        stdin=event,
-        extra={"PLUGIN_ROOT": str(installed)},
-    )
-    require(result.returncode == 0, "Installed hook command failed")
-    context_response(result.stdout, expected)
-    failure = trial.run(
-        "hook-missing-root",
-        [
-            str(trial.programs.uv),
-            "run",
-            "--locked",
-            "--script",
-            str(installed / "hooks/inject-instruction-context.py"),
-            "--instruction",
-            "agent-execution",
-        ],
-        stdin=event,
-    )
-    require(failure.returncode == 0, "Failure probe did not reach the JSON hook protocol")
-    failure_response(failure.stdout, "INVALID_PLUGIN_ROOT")
-    malformed = trial.run(
-        "hook-invalid-event",
-        ["/bin/sh", "-c", command],
-        stdin="{}",
-        extra={"PLUGIN_ROOT": str(installed)},
-    )
-    failure_response(malformed.stdout, "INVALID_EVENT")
+
+    def decide(label: str, stdin: str) -> EditDecision:
+        result = trial.run(
+            label, ["/bin/sh", "-c", command], stdin=stdin, extra={"PLUGIN_ROOT": str(installed)}
+        )
+        require(result.returncode == 0, f"Installed hook command failed: {label}")
+        return edit_decision(result.stdout)
+
+    def write(name: str) -> str:
+        return json.dumps(
+            {
+                "hook_event_name": "PreToolUse",
+                "session_id": "apm-qualification",
+                "cwd": str(repository),
+                "tool_name": "Write",
+                "tool_input": {"file_path": str(repository / name), "content": "x"},
+            }
+        )
+
+    match decide("hook-generated", write("generated.txt")):
+        case EditDenied(reason):
+            require("generator=probe" in reason, "Edit guard denial omitted the generator")
+        case EditAllowed():
+            message = "Edit guard allowed a generated file"
+            raise QualificationError(message)
+    for label, stdin in (("hook-authored", write("authored.txt")), ("hook-invalid-event", "{}")):
+        match decide(label, stdin):
+            case EditAllowed():
+                pass
+            case EditDenied(reason):
+                message = f"Edit guard denied {label}: {reason}"
+                raise QualificationError(message)
 
 
 def check_catalog(source: Path) -> None:
@@ -627,7 +644,7 @@ def native_trial(
     return {
         "files": {name: len(files) for name, files in expected.items()},
         "native_transport": "PASS",
-        "direct_session_start": "PASS",
+        "direct_hook": "PASS",
         "frozen": "PASS",
         "owned_cleanup": "PASS",
     }
@@ -659,7 +676,13 @@ def loose_copilot_trial(trial: Trial, source: Path) -> None:
     trial.declare([package], approved=True)
     _ = trial.apm("install", "install", "-g", "--target", "copilot")
     path = Path(trial.environment["HOME"]) / ".copilot/hooks/software-engineering-hooks.json"
-    entry = one_item(object_at(read_object(path)["hooks"])["sessionStart"])
+    events = object_at(read_object(path)["hooks"])
+    require(bool(events), "Loose conversion produced no hook events")
+    first = next(iter(events.values()))
+    if not sequence(first) or not first:
+        message = "Loose conversion produced an empty hook event"
+        raise QualificationError(message)
+    entry = first[0]
     command = object_at(entry)["bash"]
     require(
         isinstance(command, str) and "$PLUGIN_ROOT/" in command,
@@ -668,16 +691,18 @@ def loose_copilot_trial(trial: Trial, source: Path) -> None:
     if not isinstance(command, str):
         message = "Missing loose command"
         raise QualificationError(message)
-    event = json.dumps(
-        {"hook_event_name": "SessionStart", "session_id": "loose-control", "source": "startup"}
-    )
+    script = re.search(r"/(hooks/[\w.-]+\.py)\b", command)
+    if script is None:
+        message = "Loose command names no hook script; reassess compatibility"
+        raise QualificationError(message)
+    event = json.dumps({"hook_event_name": "SessionStart", "session_id": "loose-control"})
     result = trial.run("unresolved-hook", ["/bin/sh", "-c", command], stdin=event)
     require(
-        result.returncode != 0 and "/hooks/inject-instruction-context.py" in result.stderr,
+        result.returncode != 0 and f"/{script.group(1)}" in result.stderr,
         "Expected unresolved loose hook failure was not observed",
     )
     require(
-        not list((path.parent / "scripts").rglob("inject-instruction-context.py")),
+        not list((path.parent / "scripts").rglob(Path(script.group(1)).name)),
         "Loose conversion unexpectedly supplied the script",
     )
     _ = trial.apm("remove", "uninstall", "-g", str(package))
@@ -685,15 +710,7 @@ def loose_copilot_trial(trial: Trial, source: Path) -> None:
 
 
 def self_test() -> None:
-    context_response(
-        json.dumps(
-            {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "policy"}}
-        ),
-        "policy",
-    )
-    failure_response(
-        json.dumps({"continue": False, "stopReason": "INVALID_PLUGIN_ROOT"}), "INVALID_PLUGIN_ROOT"
-    )
+    require(edit_decision("") == EditAllowed(), "Silence is not an allowed edit")
     with tempfile.TemporaryDirectory(prefix="apm-oracle-") as temporary:
         root = Path(temporary)
         path = root / "script.py.lock"
@@ -853,7 +870,6 @@ def main() -> int:
         QualificationError,
         OSError,
         ValueError,
-        urllib.error.URLError,
         subprocess.SubprocessError,
     ) as error:
         report = {"status": "REJECTED", "reason": str(error)}

@@ -23,9 +23,10 @@ A review request authorizes inspection and evidence collection, not implementati
    status codes, security, and examples. A component-only change does not require remodeling unrelated operations.
 6. For each changed invariant, choose the strongest supported schema construct.
    In review, identify any invariant the existing construct admits incorrectly.
-7. Exercise valid examples and the nearest illegal payload with the repository's validator or generated consumer.
-8. For review, report evidence-backed findings before scores or uncertain conclusions.
-9. For authorized edits, change the canonical owner and regenerate its consumers.
+7. Run [the contract lint](#contract-lint) on the document, before a rating and after each edit.
+8. Exercise valid examples and the nearest illegal payload with the repository's validator or generated consumer.
+9. For review, report evidence-backed findings before scores or uncertain conclusions.
+10. For authorized edits, change the canonical owner and regenerate its consumers.
 
 ## Schema Contract
 
@@ -37,6 +38,30 @@ Constrain strings, numbers, arrays, maps, and finite codes.
 Keep absent, null, empty, blank, and invalid values distinct.
 Use null only when the domain defines its meaning.
 Preserve the repository's OpenAPI profile and generator limits.
+
+## Contract Lint
+
+`uv run --locked --script scripts/openapi_lint.py [--accept FILE] DOCUMENT`
+finds the mechanical part of these rules in one OpenAPI 3.0.x or 3.1.x file.
+Run it from this skill's directory and give `DOCUMENT` as an absolute path.
+It prints one JSON object. Each finding has a `rule`, `axis`, `pointer`, `line`, and `owner`.
+`owners` lists the operations and components that use each owner.
+
+| Outcome (exit code) | Meaning | Next action |
+| --- | --- | --- |
+| `CLEAN` (0) | No rule found a weakness. | Judge what the lint does not cover. |
+| `FINDINGS` (1) | The listed places break a rule. | Correct the schema or accept the finding. |
+| `UNRESOLVED_REFERENCES` (2) | A named `$ref` was not read. | Bundle the document or correct the reference. |
+| `EMPTY_CONTRACT` (2) | No operation or schema exists. | Find the real document. |
+| `NOT_OPENAPI`, `UNSUPPORTED_VERSION` (2) | The rules do not apply. | Use the validator for that format. |
+| `UNREADABLE_INPUT`, `MALFORMED_INPUT` (2) | The file or its structure is unusable. | Correct the named problem. |
+| `INVALID_ACCEPTANCE`, `INVALID_ARGUMENTS` (2) | The call is wrong. | Correct the acceptance file or arguments. |
+
+Accept a finding only when the domain permits it, such as a null with a defined meaning.
+The acceptance file is a YAML or JSON list. Each entry has exactly `rule`, `pointer`, and `reason`.
+An entry that matches no finding becomes an `UNUSED_ACCEPTANCE` finding.
+
+The lint is not an OpenAPI validator. It does not check examples or runtime behavior.
 
 ## References
 
@@ -60,7 +85,7 @@ uv run --locked --script scripts/tests/test_validate_yaml_examples.py -q
 ```
 
 The scripts declare PyYAML and pytest dependencies without a consumer project configuration.
-For a target API, use its owning validator and generated consumers instead of
+For a target API, run the contract lint, and use its owning validator and generated consumers instead of
 treating the bundled fixture checks as acceptance of that API.
 
 ## Completion

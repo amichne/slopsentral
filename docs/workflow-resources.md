@@ -5,7 +5,7 @@ Use a `RESOURCE` reference when it needs one executable or data file.
 Both references point to canonical authored assets.
 A resource does not introduce another implementation or a skill discovery entry.
 
-The [source-ownership concept](../openwiki/concepts/source-ownership.md) explains primitive ownership.
+The [source graph guide](../guidance/source-graph.md#resources) defines primitive ownership.
 The [projection guide](pkl-projection.md) explains copied bytes and sealed reference digests.
 
 ## Decision

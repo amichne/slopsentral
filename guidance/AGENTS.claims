@@ -1,0 +1,48 @@
+# Claims hosted by guidance/*.md. `slopsentral-knowledge check` judges them in CI;
+# after re-reading changed evidence, record it with `slopsentral-knowledge confirm ID`.
+
+claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyrefly with full type coverage, and pytest under the exact uv pin."
+  in guidance/verification.md#python
+  pins symbol tools/python_checks/gates.py::plan
+  pins key pyproject.toml#/tool/pyrefly/preset
+
+claim generated-command "Run `npm run check:generated` after changing `.gitattributes`, a generator, or its source."
+  in guidance/verification.md#generated-files
+  pins key package.json#/scripts/check:generated
+  pins symbol tools/generated.py::Artifact
+
+claim generated-proof "For each artifact, the checker runs the generator in a disposable worktree and passes only when it writes exactly the attributed files, byte for byte, and nothing else."
+  in guidance/verification.md#generated-files
+  pins symbol tools/generated.py::prove
+  pins symbol tools/generated.py::classify
+  pins symbol tools/generated.py::scratch
+
+claim generated-replay "The `marketplaces` artifact replays the publication that the last `Source-Commit` trailer names, because Publish Harnesses writes both trees after merge."
+  in guidance/verification.md#generated-files
+  pins symbol tools/generated.py::publication
+  pins symbol tools/generated.py::replay
+  pins key .github/workflows/publish-harnesses.yml#/jobs/publish-main
+
+claim generated-recorded "`generator=recorded` marks a lock or other capture that no generator reproduces; only the tool that wrote it replaces it."
+  in guidance/verification.md#generated-files
+  requires file .gitattributes
+  pins symbol tools/generated.py::run_checks
+
+claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl through `PKL_BIN`; projection itself never downloads a runtime or replaces an existing tree."
+  in guidance/verification.md#source-graph
+  pins key tools/toolchain.json#/tools/pkl/environment
+  pins lines tools/project_marketplaces.py#L370-L382
+
+claim graph-identities "Keep identities unique; reject conflicting paths and cycles."
+  in guidance/source-graph.md#primitives
+  pins symbol tools/catalog.mjs::pluginClosure
+  pins symbol tools/catalog.mjs::auditCatalog
+
+claim resource-shape "Resources exclude skill entry points, directories, symlinks, and destination aliases, and depend only on resources."
+  in guidance/source-graph.md#resources
+  requires file source/schemas/primitives/resource-reference.schema.json
+  pins lines tools/validate-source-graph.mjs#L289-L299
+
+claim generated-publication "The Pkl projector publishes Codex output to `.agents/plugins` and GitHub Copilot output to `.github/plugin` on `main`, and to the `harness/codex` and `harness/github-copilot` branches."
+  in guidance/source-graph.md#generated-output
+  pins lines tools/publish.py#L28-L34

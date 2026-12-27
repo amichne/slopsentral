@@ -6,6 +6,27 @@ external tool; run commands outside npm scripts through
 `python3 tools/toolchain.py run --`. Missing tools or unassessed effects do not
 pass a gate.
 
+The manifest's `ci` key fixes the runner and `python3` for every CI job that
+uses [the toolchain action](../.github/actions/toolchain/action.yml). The action
+installs that Python, and `toolchain.py ci-preflight` stops the job with a
+`CI_RUNNER_MISMATCH` or `CI_PYTHON_MISMATCH` error on any other version. CI
+still takes `git` from the runner image. Local runs use the discovered
+`python3`, so a local pass does not show that CI passes.
+
+[Validate Source](../.github/workflows/validate-source.yml) runs its jobs side by
+side. Each job gets its tools from [one action](../.github/actions/validation-tools/action.yml).
+
+| Job | Local command |
+| --- | --- |
+| Check source, generated files, and site | `npm run check:generated`, `tools/ci.py source`, `npm run check:site`, `npm run check:evals` |
+| Check Python | `tools/ci.py python` |
+| Test Node contracts | `tools/ci.py node` |
+| Prove build rules | `tools/ci.py build-rules` |
+| Validate marketplace source | `tools/ci.py kotlin`, `tools/ci.py pkl`, `npm run verify:marketplaces` |
+| Retain tested Pi candidate | `npm run check:pi`, then the Pi tests in the workflow |
+
+Run a `tools/ci.py` task through `python3 tools/toolchain.py run --profile ci -- uv run --locked`.
+
 ## Source graph
 
 After changing primitives, references, hook metadata, plugin manifests, routing
@@ -14,30 +35,53 @@ evals, or catalogs:
 ```bash
 node tools/validate-source-graph.mjs
 node tools/catalog.mjs --check
-python3 tools/project_marketplaces.py --source . --harness codex --out /tmp/slopsentral-codex
-python3 tools/project_marketplaces.py --source . --harness github-copilot --out /tmp/slopsentral-github-copilot
-python3 tools/project_marketplaces.py --source . --harness amp --out /tmp/slopsentral-amp
-python3 tools/project_marketplaces.py --source . --harness claude --out /tmp/slopsentral-claude
-python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/slopsentral-pi
+out="$(mktemp -d)"
+python3 tools/project_marketplaces.py --source . --harness codex --out "$out/codex"
+python3 tools/project_marketplaces.py --source . --harness github-copilot --out "$out/github-copilot"
+python3 tools/project_marketplaces.py --source . --harness amp --out "$out/amp"
+python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
+python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
 git diff --check
 ```
 
 Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl
 through `PKL_BIN`; projection itself never downloads a runtime or replaces an
-existing tree. Use fresh output directories.
+existing tree. Each output path must not exist yet, so set a new `out` for every
+run.
+
+## Generated files
+
+[`.gitattributes`](../.gitattributes) is the only record of generated files.
+Each one carries `linguist-generated generator=<artifact>`, where the artifact is one of
+[the generated-file checker](../tools/generated.py)'s artifacts.
+Run `npm run check:generated` after changing `.gitattributes`, a generator, or its source.
+For each artifact, the checker runs the generator in a disposable worktree and passes only when it writes exactly the attributed files, byte for byte, and nothing else.
+A `STALE` finding prints the byte diff between the tracked and the written output.
+Regenerate an artifact with `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write ARTIFACT`.
+The `marketplaces` artifact replays the publication that the last `Source-Commit` trailer names, because Publish Harnesses writes both trees after merge.
+`generator=recorded` marks a lock or other capture that no generator reproduces; only the tool that wrote it replaces it.
 
 ## Python
 
-Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyright, and pytest under the exact
-uv pin. The `python-tooling` skill owns PEP 723, adjacent locks, and portable
+Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyrefly with full type coverage, and pytest under the exact
+uv pin. Ruff and Pyrefly read every Python file that Git lists, so a new file needs no entry.
+Exclude a file only when it is wrong on purpose. The `python-tooling` skill owns PEP 723, adjacent locks, and portable
 execution.
+
+## JavaScript and TypeScript
+
+Run `npm run check:javascript` for the strict type check of every JavaScript and TypeScript file that Git lists.
+A new file needs no entry. A file that runs in a page belongs in `tools/tsconfig.browser.json`; every other file is checked as Node code without browser globals.
+Exclude a file only when `tools/prove_build_rules.py` checks it. Put shared types in a module, because `tsc` does not check a declaration file here.
 
 ## Prose and explanations
 
-Run `python3 tools/toolchain.py run -- slopsentral-prose changed`, keep its report, and review the
-located findings. For source changes, examine affected explanations through the
-[documentation procedure](../docs/documentation.md). For changed bundled assets,
-refresh and verify the portable snapshot through its producer.
+Run `python3 tools/toolchain.py run -- slopsentral-prose changed`. Fix each BLOCKING finding with
+the edit it names, and apply an ADVISORY finding only when it improves the passage. Run `python3 tools/toolchain.py run -- slopsentral-knowledge check`
+after changing a guide, an `AGENTS.claims` ledger, or evidence that a claim pins;
+the [documentation procedure](../docs/documentation.md) says how to confirm a
+`STALE` claim. For changed bundled assets, refresh and verify the portable
+snapshot through its producer.
 
 ## Evaluations
 

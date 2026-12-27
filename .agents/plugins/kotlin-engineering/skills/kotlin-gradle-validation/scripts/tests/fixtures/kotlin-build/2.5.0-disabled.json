@@ -1,0 +1,172 @@
+{
+  "failureMessages": [],
+  "buildOperationRecord": [
+    {
+      "path": ":app:configuration",
+      "classFqName": "org.gradle.internal.operations.OperationFinishEvent",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 78,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:configuration",
+      "classFqName": "org.gradle.internal.operations.OperationFinishEvent",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 40,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 926,
+      "icLogLines": [
+        "Compiling using the daemon strategy",
+        "connected to the daemon",
+        "Options for KOTLIN DAEMON: CompilationOptions(compilerMode=NON_INCREMENTAL_COMPILER, targetPlatform=JVM, reportCategories=[0], reportSeverity=2, requestedCompilationResults=[0, 3, 2], kotlinScriptExtensions=null, generateCompilerRefIndex=true)",
+        "Kotlin to JVM compiler performance report",
+        "                     INIT     101 ms",
+        "                  ANALYZE     257 ms      23.330 loc/s",
+        "        TRANSLATION to IR      78 ms      76.555 loc/s",
+        "    KLIB METADATA WRITING       0 ms  472217.850 loc/s",
+        "              IR LOWERING     220 ms      27.271 loc/s",
+        "                  BACKEND      35 ms     170.829 loc/s",
+        "Binary class from Kotlin file performed 305 times, total time 37 ms",
+        "GC time for PS MarkSweep is 0 ms, 0 collections",
+        "GC time for PS Scavenge is 0 ms, 0 collections",
+        "JIT time is 1549 ms",
+        "",
+        "Finished executing kotlin compiler using DAEMON strategy"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:processResources",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileJava",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 3,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:classes",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:jar",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 8,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 927,
+      "icLogLines": [
+        "Compiling using the daemon strategy",
+        "Options for KOTLIN DAEMON: CompilationOptions(compilerMode=NON_INCREMENTAL_COMPILER, targetPlatform=JVM, reportCategories=[0], reportSeverity=2, requestedCompilationResults=[0, 3, 2], kotlinScriptExtensions=null, generateCompilerRefIndex=true)",
+        "Kotlin to JVM compiler performance report",
+        "                     INIT      81 ms",
+        "                  ANALYZE     198 ms      20.124 loc/s",
+        "        TRANSLATION to IR     289 ms      13.819 loc/s",
+        "    KLIB METADATA WRITING       0 ms  586596.275 loc/s",
+        "              IR LOWERING      99 ms      40.132 loc/s",
+        "                  BACKEND       4 ms     874.030 loc/s",
+        "Binary class from Kotlin file performed 292 times, total time 71 ms",
+        "GC time for PS MarkSweep is 0 ms, 0 collections",
+        "GC time for PS Scavenge is 117 ms, 1 collections",
+        "JIT time is 816 ms",
+        "",
+        "Finished executing kotlin compiler using DAEMON strategy"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    }
+  ]
+}

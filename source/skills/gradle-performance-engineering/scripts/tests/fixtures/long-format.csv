@@ -1,0 +1,9 @@
+Scenario,Tool,Tasks,Phase,Iteration,Sample,Duration,Count
+after,Gradle 8.14.3,help,WARM_UP,1,total execution time,8080.96,1
+after,Gradle 8.14.3,help,MEASURE,1,total execution time,263.76,1
+after,Gradle 8.14.3,help,MEASURE,2,total execution time,259.72,1
+flaky,Gradle 8.14.3,flaky,WARM_UP,1,total execution time,8491.48,1
+flaky,Gradle 8.14.3,flaky,MEASURE,1,total execution time,388.94,1
+flaky,Gradle 8.14.3,flaky,MEASURE,2,total execution time,362.88,1
+flaky,Gradle 8.14.3,flaky,MEASURE,3,total execution time,183.93,1
+flaky,Gradle 8.14.3,flaky,MEASURE,4,total execution time,244.08,1

@@ -25,10 +25,13 @@ import subprocess
 import tarfile
 import tempfile
 import zipfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from enum import StrEnum
 from pathlib import Path
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 WORKFLOW = ".github/workflows/validate-source.yml"
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -49,6 +52,7 @@ class Failure(StrEnum):
     INVALID_RECORD = "INVALID_RECORD"
     WRONG_PRODUCER = "WRONG_PRODUCER"
     PRODUCER_NOT_SUCCESSFUL = "PRODUCER_NOT_SUCCESSFUL"
+    EARLIER_ATTEMPT = "EARLIER_ATTEMPT"
     SOURCE_TREE_MISMATCH = "SOURCE_TREE_MISMATCH"
     PAYLOAD_MISMATCH = "PAYLOAD_MISMATCH"
     INCOMPLETE_RESPONSE = "INCOMPLETE_RESPONSE"
@@ -57,7 +61,7 @@ class Failure(StrEnum):
 
 class CandidateError(Exception):
     def __init__(self, failure: Failure) -> None:
-        self.failure = failure
+        self.failure: Failure = failure
         super().__init__(failure.value)
 
 
@@ -121,7 +125,7 @@ def number_field(document: dict[str, object], key: str) -> int:
 
 
 def decode(value: object) -> Candidate | Failure:
-    if not mapping(value) or set(value) != set(Candidate.__dataclass_fields__):
+    if not mapping(value) or set(value) != {field.name for field in fields(Candidate)}:
         return Failure.INVALID_RECORD
     schema = value.get("schema_version")
     repository = value.get("repository")
@@ -218,7 +222,7 @@ def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
 def load(data: bytes) -> object:
     try:
         return json.loads(data, object_pairs_hook=unique_object)
-    except (ValueError, UnicodeDecodeError) as error:
+    except ValueError as error:
         raise CandidateError(Failure.INVALID_RECORD) from error
 
 
@@ -351,20 +355,34 @@ def unpack(archive: Path, destination: Path) -> Candidate:
     return read(destination)
 
 
+def attempt_artifact(
+    artifacts: Sequence[dict[str, object]], kind: str, revision: str, attempt: int
+) -> dict[str, object]:
+    """Select the artifact that this exact attempt retained.
+
+    A re-run of only the failed jobs keeps the artifacts of an earlier, failed attempt. The Pi
+    installer admits only the attempt that built its candidate, so all jobs must run again.
+    """
+    current = [item for item in artifacts if item.get("expired") is False]
+    matches = [item for item in current if item.get("name") == f"{kind}-{revision}-{attempt}"]
+    if len(matches) == 1:
+        return matches[0]
+    earlier = {f"{kind}-{revision}-{number}" for number in range(1, attempt)}
+    if not matches and any(item.get("name") in earlier for item in current):
+        raise CandidateError(Failure.EARLIER_ATTEMPT)
+    raise CandidateError(Failure.INVALID_RECORD)
+
+
 def download(
     repository: str, producer: dict[str, object], revision: str, bundle: Path
 ) -> Candidate:
-    name = f"pi-candidate-{revision}-{number_field(producer, 'run_attempt')}"
+    attempt = number_field(producer, "run_attempt")
     run_id = number_field(producer, "id")
     artifacts = listing(
         observe(f"repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100"), "artifacts"
     )
-    matches = [
-        item for item in artifacts if item.get("name") == name and item.get("expired") is False
-    ]
-    if len(matches) != 1:
-        raise CandidateError(Failure.INVALID_RECORD)
-    artifact_id = number_field(matches[0], "id")
+    selected = attempt_artifact(artifacts, "pi-candidate", revision, attempt)
+    artifact_id = number_field(selected, "id")
     with tempfile.TemporaryDirectory(prefix="pi-candidate-") as temporary:
         archive = Path(temporary) / "artifact.zip"
         try:

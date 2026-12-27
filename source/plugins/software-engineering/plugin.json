@@ -2,7 +2,7 @@
   "type": "PLUGIN",
   "schemaVersion": 1,
   "name": "software-engineering",
-  "version": "4.0.21",
+  "version": "4.0.63",
   "description": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
   "interface": {
     "websiteURL": "https://github.com/amichne/slopsentral",
@@ -16,8 +16,26 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/type-driven-design",
+      "name": "type-driven-design"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/semantic-ratchet",
       "name": "semantic-ratchet"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "skills/structural-prevention",
+      "name": "structural-prevention"
     },
     {
       "type": "SKILL",
@@ -45,6 +63,15 @@
       },
       "path": "skills/tdd",
       "name": "tdd"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "skills/parallel-tracks",
+      "name": "parallel-tracks"
     },
     {
       "type": "SKILL",
@@ -92,7 +119,35 @@
       "name": "pull-request-lifecycle"
     }
   ],
-  "agents": [],
+  "agents": [
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/impact-scout.agent.md",
+      "name": "impact-scout"
+    },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/slice-owner.agent.md",
+      "name": "slice-owner"
+    },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/proof-reviewer.agent.md",
+      "name": "proof-reviewer"
+    }
+  ],
   "instructions": [],
   "hooks": [
     {
@@ -101,8 +156,8 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/software-engineering-context.hook.json",
-      "name": "software-engineering-context"
+      "path": "hooks/agent-conduct-context.hook.json",
+      "name": "agent-conduct-context"
     },
     {
       "type": "HOOK",
@@ -110,13 +165,13 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "hooks/agents-md-scope.hook.json",
-      "name": "agents-md-scope"
+      "path": "hooks/generated-edit-guard.hook.json",
+      "name": "generated-edit-guard"
     }
   ],
   "metadata": {
     "composition": "referential",
-    "dailyDriver": "Start here for typed design, invariant decomposition, Python automation, testing, refactoring, Git, PRs, and CI.",
+    "dailyDriver": "Start here for typed design, parallel agent work, Python automation, testing, refactoring, Git, PRs, and CI.",
     "notFor": "Language and platform syntax beyond the shared baseline; add the relevant specialty.",
     "owner": "software-engineering",
     "role": "default",

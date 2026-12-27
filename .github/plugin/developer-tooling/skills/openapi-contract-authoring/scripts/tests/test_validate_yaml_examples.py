@@ -20,13 +20,18 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+if TYPE_CHECKING:
+    from importlib.machinery import ModuleSpec
+    from types import ModuleType
 
 SCRIPT = Path(__file__).resolve().parents[1] / "validate-yaml-examples.py"
-SPEC = importlib.util.spec_from_file_location("validate_yaml_examples", SCRIPT)
-assert SPEC and SPEC.loader
-VALIDATOR = importlib.util.module_from_spec(SPEC)
+SPEC: ModuleSpec | None = importlib.util.spec_from_file_location("validate_yaml_examples", SCRIPT)
+assert SPEC
+assert SPEC.loader
+VALIDATOR: ModuleType = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VALIDATOR)
 
 
@@ -36,7 +41,7 @@ class ValidateYamlExamplesTest(unittest.TestCase):
             root = Path(temporary_directory).resolve()
             references = root / "references"
             references.mkdir()
-            (references / "case.openapi.yaml").write_text(document, encoding="utf-8")
+            _ = (references / "case.openapi.yaml").write_text(document, encoding="utf-8")
             stdout = io.StringIO()
             stderr = io.StringIO()
             previous_directory = Path.cwd()
@@ -57,18 +62,18 @@ class ValidateYamlExamplesTest(unittest.TestCase):
             "type: object\nproperties:\n  name:\n    type: string\n"
         )
 
-        self.assertEqual(0, return_code)
-        self.assertIn("OK references/case.openapi.yaml", stdout)
-        self.assertEqual("", stderr)
+        assert return_code == 0
+        assert "OK references/case.openapi.yaml" in stdout
+        assert stderr == ""
 
     def test_rejects_nullable_contract(self) -> None:
         return_code, stdout, stderr = self.run_validator(
             'type: object\nproperties:\n  name:\n    type: [string, "null"]\n'
         )
 
-        self.assertEqual(1, return_code)
-        self.assertEqual("", stdout)
-        self.assertIn("type unions cannot include null", stderr)
+        assert return_code == 1
+        assert stdout == ""
+        assert "type unions cannot include null" in stderr
 
 
 if __name__ == "__main__":

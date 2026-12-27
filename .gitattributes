@@ -1,0 +1,35 @@
+# Generated files. These attributes are the only record of which files are generated and by what.
+# Each generated file carries `linguist-generated generator=<artifact>`, where <artifact> is one of
+# the artifacts in `tools/generated.py`. Edit the artifact's source, then run
+# `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write <artifact>`.
+# `npm run check:generated` proves that each generator writes exactly the files attributed to it,
+# byte for byte, and nothing else. `generator=recorded` marks a capture that a tool wrote and no
+# generator reproduces from the tree; only that tool replaces it. The generated-edit guard denies
+# hand edits to every marked file, and `slopsentral-knowledge check` skips their links.
+# Within one attribute, the last matching line wins: keep the published trees last.
+
+# recorded: dependency locks resolve against a package index at lock time, `confirm` attests
+# `knowledge.lock`, and the projection fixture is a historical projector run.
+*.lock linguist-generated generator=recorded
+/package-lock.json linguist-generated generator=recorded
+/docs/tooling/package-lock.json linguist-generated generator=recorded
+/source/skills/structural-prevention/assets/build-rules/typescript/config/package-lock.json linguist-generated generator=recorded
+/tools/tests/fixtures/projection-v1/** linguist-generated generator=recorded
+
+# catalogs
+/source/CATALOG.md linguist-generated generator=catalogs
+/source/INSTALLATION.md linguist-generated generator=catalogs
+/.claude-plugin/marketplace.json linguist-generated generator=catalogs
+
+# docs-site: Mintlify publishes this tree from `main`; `slopsentral-site sync` writes it.
+/docs/public/** linguist-generated generator=docs-site
+
+# glossary
+/docs/GLOSSARY.md linguist-generated generator=glossary
+
+# xchg-shadow
+/tools/xchg-shadow.json linguist-generated generator=xchg-shadow
+
+# marketplaces: Publish Harnesses writes both trees after each merge to main.
+/.agents/plugins/** linguist-generated generator=marketplaces
+/.github/plugin/** linguist-generated generator=marketplaces

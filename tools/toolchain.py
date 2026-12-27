@@ -120,6 +120,87 @@ def load_manifest(raw: str) -> dict[str, Tool] | Failure:
         return Failure("INVALID_MANIFEST")
 
 
+@dataclass(frozen=True)
+class CiRuntime:
+    """Exact CI runner and interpreter. Local runs keep the discovered python3."""
+
+    runner: str
+    python: str
+
+
+def load_ci_runtime(raw: str) -> CiRuntime | Failure:
+    try:
+        doc: object = json.loads(raw)
+        if not record(doc):
+            return Failure("INVALID_MANIFEST")
+        ci = doc["ci"]
+        if not record(ci):
+            return Failure("INVALID_MANIFEST")
+        runtime = CiRuntime(string(ci["runner"]), string(ci["python"]))
+    except (TypeError, ValueError, KeyError):
+        return Failure("INVALID_MANIFEST")
+    if not re.fullmatch(r"ubuntu-\d+\.\d+", runtime.runner) or not re.fullmatch(
+        r"\d+\.\d+\.\d+", runtime.python
+    ):
+        return Failure("INVALID_MANIFEST")
+    return runtime
+
+
+def os_release(text: str) -> str:
+    fields = dict(
+        line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#")
+    )
+    return f"{fields.get('ID', '').strip(chr(34))}-{fields.get('VERSION_ID', '').strip(chr(34))}"
+
+
+def probe(command: list[str]) -> str:
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+    except OSError:
+        return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def preflight(runtime: CiRuntime, release: str, host: str) -> Failure | None:
+    """Assert the exact CI runner and interpreter before any check runs."""
+    found = os_release(release)
+    if found != runtime.runner or host != "linux-x64":
+        return Failure("CI_RUNNER_MISMATCH", f"{found} {host}, expected {runtime.runner} linux-x64")
+    version = "import platform, sys; print(platform.python_version(), sys.executable)"
+    on_path = probe(["python3", "-c", version]).split(" ", 1)
+    resolved = probe(["uv", "python", "find"])
+    for_uv = probe([resolved, "-c", version]).split(" ", 1) if resolved else [""]
+    if (
+        on_path[0] != runtime.python
+        or for_uv[0] != runtime.python
+        or os.path.realpath(on_path[-1]) != os.path.realpath(for_uv[-1])
+    ):
+        return Failure(
+            "CI_PYTHON_MISMATCH",
+            f"python3 {' '.join(on_path)}; uv {' '.join(for_uv)}; expected {runtime.python}",
+        )
+    return None
+
+
+def ci(command: str) -> int | Failure:
+    runtime = load_ci_runtime(MANIFEST.read_text())
+    if isinstance(runtime, Failure):
+        return runtime
+    if command == "ci-pins":
+        print(f"runner={runtime.runner}\npython={runtime.python}")
+        return 0
+    try:
+        release = Path("/etc/os-release").read_text()
+    except OSError:
+        release = ""
+    failure = preflight(runtime, release, current_platform())
+    if failure:
+        return failure
+    ready = {"runner": runtime.runner, "python": runtime.python}
+    print(json.dumps({"type": "CI_RUNTIME_READY", **ready}))
+    return 0
+
+
 def current_platform() -> str:
     arch = platform.machine().lower()
     arch = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64"}.get(arch, arch)
@@ -315,6 +396,9 @@ def execute(command: str, selected: list[Entry], child: list[str]) -> int | Fail
 
 
 def run(argv: list[str]) -> int | Failure:
+    # CI-only commands. Local commands never check the interpreter version.
+    if argv in (["ci-pins"], ["ci-preflight"]):
+        return ci(argv[0])
     if not argv or argv[0] not in {"fetch", "run", "env", "paths", "path"}:
         return Failure("INVALID_INVOCATION", "use fetch, run, path, env, or paths")
     separator = argv.index("--") if "--" in argv else len(argv)

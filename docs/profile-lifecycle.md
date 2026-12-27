@@ -50,9 +50,8 @@ Codex owns runtime hook trust. Review exact definitions through `/hooks`.
 The lifecycle never writes runtime trust state.
 It preserves a host-appended `[hooks.state]` section byte-for-byte.
 
-Software Engineering supplies concise context and instruction-scope hooks.
+Software Engineering supplies concise context, generated edit guard, and instruction-scope hooks.
 Kotlin Engineering selects no hooks. Its standalone hooks need explicit custom composition.
-The shipped profiles do not select `required-skill-read`.
 Hook inventory does not prove host trust, event delivery, or instruction adherence.
 
 ## Profile Contract
@@ -145,4 +144,3 @@ node tools/validate-source-graph.mjs
 
 The [focused tests](../tools/tests/profile-lifecycle.test.mjs) exercise planning, ownership conflicts, transaction states, and recovery.
 They do not establish fresh-session host consumption.
-The [installation concept](../openwiki/integrations/installation.md) connects profiles with native plugin selection.

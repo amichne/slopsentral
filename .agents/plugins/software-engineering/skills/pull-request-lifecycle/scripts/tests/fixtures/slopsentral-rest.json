@@ -1,0 +1,525 @@
+{
+  "captured_with": "gh version 2.89.0, `gh api --method GET -i`, X-GitHub-Api-Version 2022-11-28, 2026-12-22; trimmed to the parsed fields",
+  "responses": {
+    "repos/amichne/slopsentral/pulls/259": {
+      "status": 200,
+      "body": {
+        "number": 259,
+        "state": "closed",
+        "merged": true,
+        "draft": false,
+        "mergeable": null,
+        "mergeable_state": "unknown",
+        "head": {
+          "sha": "cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1"
+        },
+        "base": {
+          "ref": "main"
+        }
+      }
+    },
+    "repos/amichne/slopsentral/commits/cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1/check-runs?filter=all&per_page=100&page=1": {
+      "status": 200,
+      "body": {
+        "total_count": 6,
+        "check_runs": [
+          {
+            "id": 156563185136,
+            "name": "Retain tested Pi candidate",
+            "head_sha": "cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-21T05:39:50Z",
+            "completed_at": "2026-12-21T05:40:53Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 137088484143
+            }
+          },
+          {
+            "id": 156562130136,
+            "name": "BLOCKING prose findings on changed lines",
+            "head_sha": "cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-21T05:37:08Z",
+            "completed_at": "2026-12-21T05:37:26Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 137089825476
+            }
+          },
+          {
+            "id": 156560454920,
+            "name": "BLOCKING prose findings on changed lines",
+            "head_sha": "cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-21T05:32:53Z",
+            "completed_at": "2026-12-21T05:33:08Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 137088484097
+            }
+          },
+          {
+            "id": 156560454896,
+            "name": "Validate marketplace source",
+            "head_sha": "cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-21T05:32:53Z",
+            "completed_at": "2026-12-21T05:39:47Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 137088484143
+            }
+          },
+          {
+            "id": 156560454352,
+            "name": "cacheability",
+            "head_sha": "cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-21T05:32:53Z",
+            "completed_at": "2026-12-21T05:34:00Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 137088484110
+            }
+          },
+          {
+            "id": 156560427238,
+            "name": "Mintlify Deployment",
+            "head_sha": "cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-21T05:32:47Z",
+            "completed_at": "2026-12-21T05:32:47Z",
+            "app": {
+              "id": 222410,
+              "slug": "mintlify"
+            },
+            "check_suite": {
+              "id": 137088453102
+            }
+          }
+        ]
+      }
+    },
+    "repos/amichne/slopsentral/commits/cf93dde4294fe6cbfc7b98640f7a92e06e9b72d1/status?per_page=100&page=1": {
+      "status": 200,
+      "body": {
+        "state": "pending",
+        "total_count": 0,
+        "statuses": []
+      }
+    },
+    "repos/amichne/slopsentral/pulls/259/reviews?per_page=100&page=1": {
+      "status": 200,
+      "body": []
+    },
+    "repos/amichne/slopsentral/pulls/260": {
+      "status": 200,
+      "body": {
+        "number": 260,
+        "state": "closed",
+        "merged": true,
+        "draft": false,
+        "mergeable": null,
+        "mergeable_state": "unknown",
+        "head": {
+          "sha": "3390f8a8bad31fd27af001395012c9044f357e69"
+        },
+        "base": {
+          "ref": "main"
+        }
+      }
+    },
+    "repos/amichne/slopsentral/commits/3390f8a8bad31fd27af001395012c9044f357e69/check-runs?filter=all&per_page=100&page=1": {
+      "status": 200,
+      "body": {
+        "total_count": 3,
+        "check_runs": [
+          {
+            "id": 157039803727,
+            "name": "Retain tested Pi candidate",
+            "head_sha": "3390f8a8bad31fd27af001395012c9044f357e69",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-21T19:10:42Z",
+            "completed_at": "2026-12-21T19:11:34Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 137458454247
+            }
+          },
+          {
+            "id": 157034623588,
+            "name": "BLOCKING prose findings on changed lines",
+            "head_sha": "3390f8a8bad31fd27af001395012c9044f357e69",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-21T19:02:48Z",
+            "completed_at": "2026-12-21T19:02:59Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 137458453998
+            }
+          },
+          {
+            "id": 157034623419,
+            "name": "Validate marketplace source",
+            "head_sha": "3390f8a8bad31fd27af001395012c9044f357e69",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-21T19:02:48Z",
+            "completed_at": "2026-12-21T19:10:39Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 137458454247
+            }
+          }
+        ]
+      }
+    },
+    "repos/amichne/slopsentral/commits/3390f8a8bad31fd27af001395012c9044f357e69/status?per_page=100&page=1": {
+      "status": 200,
+      "body": {
+        "state": "pending",
+        "total_count": 0,
+        "statuses": []
+      }
+    },
+    "repos/amichne/slopsentral/pulls/260/reviews?per_page=100&page=1": {
+      "status": 200,
+      "body": []
+    },
+    "repos/amichne/slopsentral/pulls/176": {
+      "status": 200,
+      "body": {
+        "number": 176,
+        "state": "open",
+        "merged": false,
+        "draft": false,
+        "mergeable": false,
+        "mergeable_state": "dirty",
+        "head": {
+          "sha": "31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6"
+        },
+        "base": {
+          "ref": "main"
+        }
+      }
+    },
+    "repos/amichne/slopsentral/commits/31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6/check-runs?filter=all&per_page=100&page=1": {
+      "status": 200,
+      "body": {
+        "total_count": 7,
+        "check_runs": [
+          {
+            "id": 140924458424,
+            "name": "Retain tested Pi candidate",
+            "head_sha": "31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T08:44:55Z",
+            "completed_at": "2026-11-28T08:45:46Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 124783449983
+            }
+          },
+          {
+            "id": 140922651262,
+            "name": "Examine live documentation",
+            "head_sha": "31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-11-28T08:37:08Z",
+            "completed_at": "2026-11-28T08:37:08Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 124783449987
+            }
+          },
+          {
+            "id": 140922519695,
+            "name": "report",
+            "head_sha": "31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T08:36:37Z",
+            "completed_at": "2026-11-28T08:36:40Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 124783449900
+            }
+          },
+          {
+            "id": 140922465846,
+            "name": "assess",
+            "head_sha": "31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T08:36:24Z",
+            "completed_at": "2026-11-28T08:36:35Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 124783449900
+            }
+          },
+          {
+            "id": 140922443574,
+            "name": "pending",
+            "head_sha": "31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T08:36:18Z",
+            "completed_at": "2026-11-28T08:36:21Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 124783449900
+            }
+          },
+          {
+            "id": 140922441766,
+            "name": "Validate documentation site",
+            "head_sha": "31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T08:36:17Z",
+            "completed_at": "2026-11-28T08:37:07Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 124783449987
+            }
+          },
+          {
+            "id": 140922441695,
+            "name": "Validate marketplace source",
+            "head_sha": "31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T08:36:17Z",
+            "completed_at": "2026-11-28T08:44:53Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 124783449983
+            }
+          }
+        ]
+      }
+    },
+    "repos/amichne/slopsentral/commits/31fcb9430ce096b68a4e19a0f3b15e7c5f8afbd6/status?per_page=100&page=1": {
+      "status": 200,
+      "body": {
+        "state": "success",
+        "total_count": 1,
+        "statuses": [
+          {
+            "id": 60099174130,
+            "context": "slopsentral/prose",
+            "state": "success"
+          }
+        ]
+      }
+    },
+    "repos/amichne/slopsentral/pulls/176/reviews?per_page=100&page=1": {
+      "status": 200,
+      "body": []
+    },
+    "repos/amichne/slopsentral/pulls/243": {
+      "status": 200,
+      "body": {
+        "number": 243,
+        "state": "closed",
+        "merged": true,
+        "draft": false,
+        "mergeable": null,
+        "mergeable_state": "unknown",
+        "head": {
+          "sha": "66e06ce7fdf1eaf680f3dd29d03225fbf4be2240"
+        },
+        "base": {
+          "ref": "main"
+        }
+      }
+    },
+    "repos/amichne/slopsentral/commits/66e06ce7fdf1eaf680f3dd29d03225fbf4be2240/check-runs?filter=all&per_page=100&page=1": {
+      "status": 200,
+      "body": {
+        "total_count": 5,
+        "check_runs": [
+          {
+            "id": 150117925879,
+            "name": "Retain tested Pi candidate",
+            "head_sha": "66e06ce7fdf1eaf680f3dd29d03225fbf4be2240",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-11T16:18:07Z",
+            "completed_at": "2026-12-11T16:18:56Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 131985079442
+            }
+          },
+          {
+            "id": 150114101175,
+            "name": "BLOCKING prose findings on changed lines",
+            "head_sha": "66e06ce7fdf1eaf680f3dd29d03225fbf4be2240",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-11T16:12:28Z",
+            "completed_at": "2026-12-11T16:12:38Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 131985079170
+            }
+          },
+          {
+            "id": 150114100901,
+            "name": "Validate marketplace source",
+            "head_sha": "66e06ce7fdf1eaf680f3dd29d03225fbf4be2240",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-11T16:12:28Z",
+            "completed_at": "2026-12-11T16:18:04Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 131985079442
+            }
+          },
+          {
+            "id": 150114100551,
+            "name": "cacheability",
+            "head_sha": "66e06ce7fdf1eaf680f3dd29d03225fbf4be2240",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-11T16:12:28Z",
+            "completed_at": "2026-12-11T16:14:04Z",
+            "app": {
+              "id": 15368,
+              "slug": "github-actions"
+            },
+            "check_suite": {
+              "id": 131985079531
+            }
+          },
+          {
+            "id": 150114041686,
+            "name": "Mintlify Deployment",
+            "head_sha": "66e06ce7fdf1eaf680f3dd29d03225fbf4be2240",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-11T16:12:20Z",
+            "completed_at": "2026-12-11T16:12:20Z",
+            "app": {
+              "id": 222410,
+              "slug": "mintlify"
+            },
+            "check_suite": {
+              "id": 131985022070
+            }
+          }
+        ]
+      }
+    },
+    "repos/amichne/slopsentral/commits/66e06ce7fdf1eaf680f3dd29d03225fbf4be2240/status?per_page=100&page=1": {
+      "status": 200,
+      "body": {
+        "state": "pending",
+        "total_count": 0,
+        "statuses": []
+      }
+    },
+    "repos/amichne/slopsentral/pulls/243/reviews?per_page=100&page=1": {
+      "status": 200,
+      "body": [
+        {
+          "id": 6301642086,
+          "state": "COMMENTED",
+          "author_association": "NONE",
+          "commit_id": "255c2aeaf37189a819e6a1b08eb02053622de376",
+          "user": {
+            "login": "chatgpt-codex-connector[bot]"
+          }
+        }
+      ]
+    },
+    "repos/amichne/slopsentral/rules/branches/main?per_page=100&page=1": {
+      "status": 200,
+      "body": []
+    },
+    "repos/amichne/slopsentral/branches/main/protection/required_status_checks": {
+      "status": 404,
+      "body": {
+        "message": "Branch not protected",
+        "documentation_url": "https://docs.github.com/rest/branches/branch-protection#get-status-checks-protection",
+        "status": "404"
+      }
+    },
+    "repos/amichne/slopsentral/pulls/99999": {
+      "status": 404,
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://docs.github.com/rest/pulls/pulls#get-a-pull-request",
+        "status": "404"
+      }
+    }
+  }
+}

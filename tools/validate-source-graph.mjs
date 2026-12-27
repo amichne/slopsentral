@@ -9,15 +9,15 @@ import { validateFieldObservations, fieldObservationFindings } from "./routing-f
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { currentSourceEvidenceFindings } from "./routing-source-evidence.mjs";
 
+/** @import { PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
+/** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
+// This script tests raw JSON, field by field. A parameter that is not tested yet has the type
+// `any`, because a named shape would claim the result of the test.
+
 const args = process.argv.slice(2);
-const repoArgIndex = args.indexOf("--repo");
-const repoRoot =
-  repoArgIndex >= 0 && args[repoArgIndex + 1]
-    ? path.resolve(args[repoArgIndex + 1])
-    : process.cwd();
+const repoArgument = args.includes("--repo") ? args[args.indexOf("--repo") + 1] : undefined;
+const repoRoot = repoArgument ? path.resolve(repoArgument) : process.cwd();
 const sourceRoot = path.join(repoRoot, "source");
-
-
 
 const routingCaseTypes = new Set([
   "COVERAGE_GAP",
@@ -71,7 +71,10 @@ const pluginEvalBenchmarkKeys = new Set([
 const pluginEvalRunnerKeys = new Set(["type", "model", "sandbox", "approvalPolicy", "extraArgs"]);
 const pluginEvalWorkspaceKeys = new Set(["type", "sourcePath", "setupMode", "preserve"]);
 const pluginEvalTargetProvisioningKeys = new Set(["type", "mode"]);
-const pluginEvalVerifierKeys = new Set(["type", "commands"]);
+const pluginEvalVerifierKeys = new Set(["type", "commands", "timeoutSeconds"]);
+const pluginEvalReadOnlyVerifier = "git diff --check";
+// Matches the execution runtime's per-process ceiling.
+const pluginEvalVerifierMaxSeconds = 600;
 const pluginEvalLocalVerifierPrefixes = [
   "./gradlew ",
   "git diff --check",
@@ -90,25 +93,31 @@ const pluginEvalScenarioKeys = new Set([
   "userInput",
   "successChecklist",
   "verifierCommands",
+  "requires",
+  "absent",
 ]);
 const pluginEvalPrimitiveKeys = new Set(["type", "name"]);
 
+/** @type {string[]} */
 const findings = [];
 
+/** @param {string} message */
 function fail(message) {
   findings.push(message);
 }
 
+/** @param {string} relativePath */
 function readJson(relativePath) {
   const absolutePath = path.join(repoRoot, relativePath);
   try {
     return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
   } catch (error) {
-    fail(`${relativePath}: invalid JSON (${error.message})`);
+    fail(`${relativePath}: invalid JSON (${error instanceof Error ? error.message : error})`);
     return null;
   }
 }
 
+/** @param {string} relativePath */
 function readDirNames(relativePath) {
   const absolutePath = path.join(repoRoot, relativePath);
   if (!fs.existsSync(absolutePath)) return [];
@@ -119,10 +128,16 @@ function readDirNames(relativePath) {
     .sort();
 }
 
+/**
+ * @param {string} relativePath
+ * @param {(file: string) => boolean} [predicate]
+ */
 function listFiles(relativePath, predicate = () => true) {
   const root = path.join(repoRoot, relativePath);
   if (!fs.existsSync(root)) return [];
+  /** @type {string[]} */
   const output = [];
+  /** @param {string} directory */
   const visit = (directory) => {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const absolutePath = path.join(directory, entry.name);
@@ -137,6 +152,7 @@ function listFiles(relativePath, predicate = () => true) {
   return output.sort();
 }
 
+/** @param {string} absolutePath */
 function relativeToRepo(absolutePath) {
   return path.relative(repoRoot, absolutePath).split(path.sep).join("/");
 }
@@ -154,7 +170,7 @@ for (const root of ["bin", "source", "tools"]) {
   for (const file of listFiles(root, file => !file.split(path.sep).includes("__pycache__"))) {
     const script = fs.readFileSync(file, "utf8");
     const relative = relativeToRepo(file);
-    const launcher = script.split("\n", 1)[0];
+    const launcher = script.replace(/\n.*$/s, "");
     const executable = (fs.statSync(file).mode & 0o111) !== 0;
     if (executable && path.basename(path.dirname(file)) === "bin" && path.extname(file)) {
       fail(`${relative}: public commands in bin must have extensionless names`);
@@ -184,7 +200,14 @@ for (const root of ["bin", "source", "tools"]) {
   }
 }
 
-function parseFrontmatter(relativePath) {
+const agentFields = new Set(["name", "description", "model", "delegation"]);
+
+/**
+ * @param {string} relativePath
+ * @param {{ agent?: boolean }} [options]
+ * @returns {Record<string, string>}
+ */
+function parseFrontmatter(relativePath, { agent = false } = {}) {
   const absolutePath = path.join(repoRoot, relativePath);
   if (!fs.existsSync(absolutePath)) {
     fail(`${relativePath}: missing frontmatter file`);
@@ -195,30 +218,47 @@ function parseFrontmatter(relativePath) {
     fail(`${relativePath}: missing YAML frontmatter`);
     return {};
   }
-  const end = text.indexOf("\n---", 4);
+  const end = text.indexOf(agent ? "\n---\n" : "\n---", 4);
   if (end < 0) {
     fail(`${relativePath}: unterminated YAML frontmatter`);
     return {};
   }
+  /** @type {Record<string, string>} */
   const fields = {};
   for (const line of text.slice(4, end).split(/\r?\n/)) {
-    const match = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-    if (!match) continue;
-    fields[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
+    if (!line.trim() || line.trimStart().startsWith("#")) continue;
+    const [, name, value] = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/) ?? [];
+    if (agent && (name === undefined || !agentFields.has(name) || Object.hasOwn(fields, name))) {
+      fail(`${relativePath}: invalid agent frontmatter, use unique plain keys`);
+      continue;
+    }
+    if (name === undefined || value === undefined) continue;
+    fields[name] = value.trim().replace(/^["']|["']$/g, "");
   }
   return fields;
 }
 
+/** @param {Iterable<string>} values */
 function sorted(values) {
   return [...values].sort();
 }
 
+/**
+ * @param {Map<string, string[]>} index
+ * @param {string} name
+ * @param {string} owner
+ */
 function addOwner(index, name, owner) {
   const owners = index.get(name) ?? [];
   owners.push(owner);
   index.set(name, owners);
 }
 
+/**
+ * @param {string} owner
+ * @param {string} kind
+ * @param {Reference[] | undefined} refs
+ */
 function assertUniqueRefs(owner, kind, refs) {
   const counts = new Map();
   for (const ref of refs ?? []) {
@@ -231,6 +271,10 @@ function assertUniqueRefs(owner, kind, refs) {
   }
 }
 
+/**
+ * @param {any} ref
+ * @param {string} owner
+ */
 function validatePrimitiveRef(ref, owner) {
   if (!ref || typeof ref !== "object") {
     fail(`${owner}: invalid primitive reference`);
@@ -267,7 +311,10 @@ function validatePrimitiveRef(ref, owner) {
     }
     validateSkillDescription(skillFile, fields, owner);
   } else if (ref.type === "AGENT") {
-    const fields = parseFrontmatter(relativePath);
+    const fields = parseFrontmatter(relativePath, { agent: true });
+    if (fields.delegation !== undefined && !["read-only", "writer"].includes(fields.delegation)) {
+      fail(`${owner}: agent ${ref.name} has invalid delegation role`);
+    }
     if (fields.name !== ref.name) {
       fail(`${owner}: agent ${ref.name} path ${ref.path} has frontmatter name ${fields.name ?? "<missing>"}`);
     }
@@ -303,6 +350,7 @@ function validatePrimitiveRef(ref, owner) {
   }
 }
 
+/** @param {{ name: string, path: string, dependsOn?: Reference[] }} metadata */
 function validateInstructionContext(metadata) {
   const adapter = readJson(`source/${metadata.path}`);
   if (!adapter?.hooks) return;
@@ -311,10 +359,14 @@ function validateInstructionContext(metadata) {
     for (const group of groups) {
       if (!Array.isArray(group?.hooks)) continue;
       for (const handler of group.hooks) {
-        const match = typeof handler?.command === 'string'
-          && handler.command.match(/^uv run (?:--locked )?--script hooks\/inject-instruction-context\.py(?:\s+(.*))?$/u);
+        const command = typeof handler?.command === 'string' ? String(handler.command) : '';
+        const match = command.match(/^uv run (?:--locked )?--script hooks\/inject-instruction-context\.py(?:\s+(.*))?$/u);
         if (!match) continue;
-        const args = match[1]?.split(/\s+/u) ?? [];
+        const words = match[1]?.split(/\s+/u) ?? [];
+        // One optional flag appends the user's private instruction file; the rest name policies.
+        const userFlags = words.filter(word => word === '--user-instructions').length;
+        if (userFlags > 1) fail(`${metadata.name}: --user-instructions may appear once`);
+        const args = words.filter(word => word !== '--user-instructions');
         const selected = args.filter((_, index) => index % 2 === 1);
         const declarations = (metadata.dependsOn ?? []).filter(ref => ref.type === 'INSTRUCTION');
         const names = declarations.map(ref => ref.name);
@@ -338,11 +390,16 @@ function validateInstructionContext(metadata) {
   }
 }
 
+/**
+ * @param {string} hookName
+ * @param {string} adapterPath
+ */
 function validateHookAdapter(hookName, adapterPath) {
   const relativePath = `source/${adapterPath}`;
   const adapter = readJson(relativePath);
   if (!adapter) return;
   validateCodexHookAdapterShape(hookName, relativePath, adapter);
+  /** @type {string[]} */
   const commands = [];
   collectHookCommands(adapter, commands);
   if (commands.length === 0) {
@@ -355,7 +412,7 @@ function validateHookAdapter(hookName, adapterPath) {
       fail(`${relativePath}: hook command must call uv run --locked --script hooks/<script>: ${command}`);
       continue;
     }
-    for (const [, locked, hookScript] of launches) {
+    for (const [, locked, hookScript = ""] of launches) {
       const scriptPath = path.join(sourceRoot, hookScript);
       if (!locked) {
         fail(`${relativePath}: uv hook command must use --locked: ${hookScript}`);
@@ -371,6 +428,11 @@ function validateHookAdapter(hookName, adapterPath) {
   }
 }
 
+/**
+ * @param {string} owner
+ * @param {object} value
+ * @param {ReadonlySet<string>} allowedKeys
+ */
 function validateAllowedKeys(owner, value, allowedKeys) {
   for (const key of Object.keys(value)) {
     if (!allowedKeys.has(key)) {
@@ -379,6 +441,11 @@ function validateAllowedKeys(owner, value, allowedKeys) {
   }
 }
 
+/**
+ * @param {string} hookName
+ * @param {string} relativePath
+ * @param {any} adapter
+ */
 function validateCodexHookAdapterShape(hookName, relativePath, adapter) {
   if (!adapter || typeof adapter !== "object" || Array.isArray(adapter)) {
     fail(`${relativePath}: Codex hook config ${hookName} must be an object`);
@@ -449,16 +516,25 @@ function validateCodexHookAdapterShape(hookName, relativePath, adapter) {
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string[]} commands
+ */
 function collectHookCommands(value, commands) {
   if (Array.isArray(value)) {
     for (const item of value) collectHookCommands(item, commands);
     return;
   }
   if (!value || typeof value !== "object") return;
-  if (typeof value.command === "string") commands.push(value.command);
+  if ("command" in value && typeof value.command === "string") commands.push(value.command);
   for (const child of Object.values(value)) collectHookCommands(child, commands);
 }
 
+/**
+ * @param {string} relativePath
+ * @param {Record<string, string>} fields
+ * @param {string} owner
+ */
 function validateSkillDescription(relativePath, fields, owner) {
   const description = fields.description ?? "";
   const wordCount = description.split(/\s+/).filter(Boolean).length;
@@ -473,6 +549,7 @@ function validateSkillDescription(relativePath, fields, owner) {
   }
 }
 
+/** @param {string} pluginName */
 function pluginManifestPath(pluginName) {
   return `source/plugins/${pluginName}/plugin.json`;
 }
@@ -481,6 +558,7 @@ const marketplace = readJson("source/adaptable.marketplace.json");
 if (!marketplace) process.exit(1);
 
 const pluginDirs = readDirNames("source/plugins");
+/** @type {Map<string, PluginManifest>} */
 const pluginManifests = new Map();
 for (const pluginName of pluginDirs) {
   const manifest = readJson(pluginManifestPath(pluginName));
@@ -531,13 +609,16 @@ for (const ref of marketplace.resources ?? []) {
   validatePrimitiveRef(ref, "source/adaptable.marketplace.json");
 }
 
+/** @type {Map<string, string[]>} */
 const skillOwners = new Map();
+/** @type {Map<string, string[]>} */
 const agentOwners = new Map();
+/** @type {Map<string, string[]>} */
 const hookOwners = new Map();
 
 for (const [pluginName, manifest] of pluginManifests) {
   const owner = pluginManifestPath(pluginName);
-  for (const field of ["role", "scope", "dailyDriver", "notFor"]) {
+  for (const field of /** @type {const} */ (["role", "scope", "dailyDriver", "notFor"])) {
     if (!manifest.metadata?.[field]) {
       fail(`${owner}: metadata.${field} is required for routing and disambiguation`);
     }
@@ -573,7 +654,7 @@ for (const [pluginName, manifest] of pluginManifests) {
 try {
   for (const finding of auditCatalog(loadCatalog(repoRoot))) fail(finding);
 } catch (error) {
-  fail(`catalog: ${error.message}`);
+  fail(`catalog: ${error instanceof Error ? error.message : error}`);
 }
 
 for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.json"))) {
@@ -583,7 +664,12 @@ for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.
   if (Object.hasOwn(hook, "codexActivation") && !["automatic", "opt-in"].includes(hook.codexActivation)) {
     fail(`${relativePath}: codexActivation must be automatic or opt-in`);
   }
-  if (!(marketplace.hooks ?? []).some(ref => ref.name === hook.name && ref.path === path.relative(sourceRoot, hookPath))) {
+  if (Object.hasOwn(hook, "claudeActivation") && !["automatic", "opt-in"].includes(hook.claudeActivation)) {
+    fail(`${relativePath}: claudeActivation must be automatic or opt-in`);
+  }
+  /** @type {Reference[]} */
+  const references = marketplace.hooks ?? [];
+  if (!references.some(ref => ref.name === hook.name && ref.path === path.relative(sourceRoot, hookPath))) {
     fail(`${relativePath}: hook ${hook.name} must have a canonical marketplace reference`);
   }
 }
@@ -595,7 +681,7 @@ for (const profilePath of listFiles("source/profiles", (file) => file.endsWith("
   try {
     validateWorkflowProfile(profile, relativePath);
   } catch (error) {
-    fail(error.message);
+    fail(error instanceof Error ? error.message : String(error));
     continue;
   }
   if (profile.name !== path.basename(profilePath, ".json")) {
@@ -612,9 +698,6 @@ for (const profilePath of listFiles("source/profiles", (file) => file.endsWith("
   }
 }
 
-for (const requirementsPath of listFiles("source/hooks", (file) => file.endsWith(".requirements.json"))) {
-  validateHookRequirements(relativeToRepo(requirementsPath));
-}
 if (fs.existsSync(path.join(repoRoot, ".codex/hooks.json"))) {
   const codexHooks = readJson(".codex/hooks.json");
   if (codexHooks) validateCodexHookAdapterShape("repo-local", ".codex/hooks.json", codexHooks);
@@ -629,6 +712,7 @@ validatePluginRoutingCoverage(routingCases);
 for (const observationsPath of listFiles("source/evals", (file) => file.endsWith(".json"))) {
   validateRoutingFieldObservationSet(relativeToRepo(observationsPath), routingCases);
 }
+/** @type {Map<string, string[]>} */
 const pluginBenchmarkPaths = new Map();
 for (const benchmarkPath of listFiles("source/evals", (file) => file.endsWith(".json"))) {
   const relativePath = relativeToRepo(benchmarkPath);
@@ -641,12 +725,14 @@ validatePluginBenchmarkCoverage(pluginBenchmarkPaths);
 for (const skillDir of readDirNames("source/skills")) {
   const skillFile = `source/skills/${skillDir}/SKILL.md`;
   const fields = parseFrontmatter(skillFile);
-  if (fields.description === "Internal consolidated skill from a prior migration source." && catalogSkillNames.has(fields.name)) {
+  if (fields.description === "Internal consolidated skill from a prior migration source." && catalogSkillNames.has(fields.name ?? "")) {
     fail(`${skillFile}: placeholder skill must not be marketplace-visible`);
   }
 }
 
+/** @returns {PrimitiveIndex} */
 function buildPrimitiveIndex() {
+  /** @type {PrimitiveIndex} */
   const index = {
     AGENT: new Set(),
     HOOK: new Set(),
@@ -660,7 +746,7 @@ function buildPrimitiveIndex() {
     if (fields.name) index.SKILL.add(fields.name);
   }
   for (const agentPath of listFiles("source/agents", (file) => file.endsWith(".agent.md") || file.endsWith("/AGENT.md"))) {
-    const fields = parseFrontmatter(relativeToRepo(agentPath));
+    const fields = parseFrontmatter(relativeToRepo(agentPath), { agent: true });
     if (fields.name) index.AGENT.add(fields.name);
   }
   for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.json"))) {
@@ -675,50 +761,10 @@ function buildPrimitiveIndex() {
   return index;
 }
 
-function validateHookRequirements(relativePath) {
-  const payload = readJson(relativePath);
-  if (!payload) return;
-  if (payload.type !== "HOOK_SKILL_REQUIREMENTS") {
-    fail(`${relativePath}: requirements file must use type HOOK_SKILL_REQUIREMENTS`);
-  }
-  if (payload.schemaVersion !== 1) {
-    fail(`${relativePath}: schemaVersion must be 1`);
-  }
-  if (!["ADVISORY", "BLOCKING"].includes(payload.mode)) {
-    fail(`${relativePath}: mode must be ADVISORY or BLOCKING`);
-  }
-  if (!payload.$schema) {
-    fail(`${relativePath}: missing $schema`);
-  } else {
-    const schemaPath = path.normalize(path.join(path.dirname(path.join(repoRoot, relativePath)), payload.$schema));
-    if (!schemaPath.startsWith(repoRoot) || !fs.existsSync(schemaPath)) {
-      fail(`${relativePath}: $schema points at missing ${payload.$schema}`);
-    }
-  }
-  if (!Array.isArray(payload.skills)) {
-    fail(`${relativePath}: skills must be an array`);
-    return;
-  }
-  for (const [index, skill] of payload.skills.entries()) {
-    const owner = `${relativePath}: skills[${index}]`;
-    if (skill.type !== "REQUIRED_SKILL") fail(`${owner}: type must be REQUIRED_SKILL`);
-    if (typeof skill.id !== "string" || !skill.id) fail(`${owner}: id is required`);
-    if (typeof skill.skillPath !== "string" || !skill.skillPath) fail(`${owner}: skillPath is required`);
-    if (typeof skill.requireRead !== "boolean") fail(`${owner}: requireRead must be boolean`);
-    if (typeof skill.notes !== "string" || !skill.notes.trim()) fail(`${owner}: notes is required`);
-    if (skill.skillPath) {
-      const skillFile = `source/${skill.skillPath}`;
-      const fields = parseFrontmatter(skillFile);
-      if (fields.name !== skill.id) {
-        fail(`${owner}: skillPath ${skill.skillPath} has frontmatter name ${fields.name ?? "<missing>"}`);
-      }
-      if (!catalogSkillNames.has(skill.id)) {
-        fail(`${owner}: required skill ${skill.id} must be marketplace-visible`);
-      }
-    }
-  }
-}
-
+/**
+ * @param {string} relativePath
+ * @param {PrimitiveIndex} primitiveIndex
+ */
 function validateRoutingCaseSet(relativePath, primitiveIndex) {
   const payload = readJson(relativePath);
   if (!payload) return;
@@ -787,6 +833,7 @@ function validateRoutingCaseSet(relativePath, primitiveIndex) {
 }
 
 function buildRoutingCaseIndex() {
+  /** @type {Map<string, RoutingCase>} */
   const cases = new Map();
   for (const casesPath of listFiles("source/evals", (file) => file.endsWith(".json"))) {
     const relativePath = relativeToRepo(casesPath);
@@ -801,6 +848,7 @@ function buildRoutingCaseIndex() {
   return cases;
 }
 
+/** @param {ReadonlyMap<string, RoutingCase>} routingCases */
 function validatePluginRoutingCoverage(routingCases) {
   const routedPrimitives = new Set(
     [...routingCases.values()].map(
@@ -821,6 +869,10 @@ function validatePluginRoutingCoverage(routingCases) {
   }
 }
 
+/**
+ * @param {string} relativePath
+ * @param {ReadonlyMap<string, RoutingCase>} routingCases
+ */
 function validateRoutingFieldObservationSet(relativePath, routingCases) {
   const payload = readJson(relativePath);
   if (!payload) return;
@@ -833,6 +885,11 @@ function validateRoutingFieldObservationSet(relativePath, routingCases) {
   for (const finding of fieldObservationFindings(result)) fail(`${relativePath}: ${finding}`);
 }
 
+/**
+ * @param {string} relativePath
+ * @param {ReadonlyMap<string, RoutingCase>} routingCases
+ * @returns {string | null}
+ */
 function validatePluginEvalBenchmark(relativePath, routingCases) {
   const payload = readJson(relativePath);
   if (!payload) return null;
@@ -875,11 +932,13 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
   }
   validateNonEmptyStringArray(`${relativePath}: verifiers.commands`, payload.verifiers?.commands);
   validatePluginEvalVerifierCommands(`${relativePath}: verifiers.commands`, payload.verifiers?.commands);
+  validatePluginEvalVerifierTimeouts(`${relativePath}: verifiers.timeoutSeconds`, payload.verifiers);
+  const benchmarkVerifiers = new Set(Array.isArray(payload.verifiers?.commands) ? payload.verifiers.commands : []);
   validateNonEmptyStringArray(`${relativePath}: notes`, payload.notes);
   validateNonEmptyStringArray(`${relativePath}: setupQuestions`, payload.setupQuestions);
   if (!Array.isArray(payload.scenarios) || payload.scenarios.length === 0) {
     fail(`${relativePath}: scenarios must be a non-empty array`);
-    return;
+    return null;
   }
 
   const ids = new Set();
@@ -911,9 +970,9 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
       fail(`${owner}: userInput must forbid remote writes`);
     }
     validateNonEmptyStringArray(`${owner}: successChecklist`, scenario.successChecklist);
-    if (scenario.verifierCommands !== undefined &&
-      (!Array.isArray(scenario.verifierCommands) || scenario.verifierCommands.length !== 1 || scenario.verifierCommands[0] !== "git diff --check"))
-      fail(`${owner}: verifierCommands must select the read-only fixture diff check`);
+    if (scenario.verifierCommands !== undefined) {
+      validateScenarioVerifierCommands(`${owner}: verifierCommands`, scenario.verifierCommands, benchmarkVerifiers);
+    }
     validateNonEmptyStringArray(`${owner}: routingCaseIds`, scenario.routingCaseIds);
     if (!scenario.expectedPrimitive || typeof scenario.expectedPrimitive !== "object") {
       fail(`${owner}: expectedPrimitive is required`);
@@ -923,6 +982,7 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
     if (benchmarkPrimitiveBelongsToPlugin(payload.targetName, scenario.expectedPrimitive)) {
       targetCovered = true;
     }
+    validateScenarioSkills(owner, payload.targetName, scenario);
     for (const caseId of scenario.routingCaseIds ?? []) {
       const routingCase = routingCases.get(caseId);
       if (!routingCase) {
@@ -949,6 +1009,10 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
   return payload.targetName;
 }
 
+/**
+ * @param {string} pluginName
+ * @param {{ type?: unknown, name?: any }} primitive
+ */
 function benchmarkPrimitiveBelongsToPlugin(pluginName, primitive) {
   if (primitive.type === "PLUGIN") return primitive.name === pluginName;
   const owners =
@@ -962,6 +1026,7 @@ function benchmarkPrimitiveBelongsToPlugin(pluginName, primitive) {
   return (owners ?? []).includes(pluginName);
 }
 
+/** @param {ReadonlyMap<string, string[]>} pluginBenchmarkPaths */
 function validatePluginBenchmarkCoverage(pluginBenchmarkPaths) {
   for (const pluginName of sorted(pluginManifests.keys())) {
     const paths = pluginBenchmarkPaths.get(pluginName) ?? [];
@@ -971,6 +1036,10 @@ function validatePluginBenchmarkCoverage(pluginBenchmarkPaths) {
   }
 }
 
+/**
+ * @param {string} owner
+ * @param {any} runner
+ */
 function validatePluginEvalRunner(owner, runner) {
   if (!runner || typeof runner !== "object") {
     fail(`${owner}: runner is required`);
@@ -989,6 +1058,10 @@ function validatePluginEvalRunner(owner, runner) {
   if (runner.approvalPolicy !== "never") fail(`${owner}: approvalPolicy must be never`);
 }
 
+/**
+ * @param {string} owner
+ * @param {any} workspace
+ */
 function validatePluginEvalWorkspace(owner, workspace) {
   if (!workspace || typeof workspace !== "object") {
     fail(`${owner}: workspace is required`);
@@ -1012,6 +1085,10 @@ function validatePluginEvalWorkspace(owner, workspace) {
   if (workspace.preserve !== "never") fail(`${owner}: preserve must be never`);
 }
 
+/**
+ * @param {string} owner
+ * @param {unknown} commands
+ */
 function validatePluginEvalVerifierCommands(owner, commands) {
   if (!Array.isArray(commands)) return;
   for (const [index, command] of commands.entries()) {
@@ -1028,6 +1105,106 @@ function validatePluginEvalVerifierCommands(owner, commands) {
   }
 }
 
+// The harness provisions the target plugin and, only when a required skill needs
+// it, the target's delivery companion. Every other plugin is absent from the run.
+/**
+ * @param {string} owner
+ * @param {string} targetName
+ * @param {any} scenario
+ */
+function validateScenarioSkills(owner, targetName, scenario) {
+  const companion = pluginManifests.get(targetName)?.metadata?.deliveryCompanion;
+  /** @type {(field: string, index: number, entry: unknown) => string | undefined} */
+  const resolve = (field, index, entry) => {
+    const [, plugin, skill] =
+      (typeof entry === "string" ? entry.match(/^([a-z0-9][a-z0-9-]*):([a-z0-9][a-z0-9-]*)$/u) : null) ?? [];
+    if (plugin === undefined || skill === undefined) {
+      fail(`${owner}: ${field}[${index}] must be PLUGIN:SKILL`);
+      return undefined;
+    }
+    if (!(skillOwners.get(skill) ?? []).includes(plugin)) {
+      fail(`${owner}: ${field}[${index}] ${entry} names no skill in the marketplace`);
+      return undefined;
+    }
+    return plugin;
+  };
+  if (!Array.isArray(scenario.requires)) {
+    fail(`${owner}: requires must be an array of PLUGIN:SKILL entries`);
+    return;
+  }
+  const provisioned = [targetName];
+  for (const [index, entry] of scenario.requires.entries()) {
+    const plugin = resolve("requires", index, entry);
+    if (plugin === undefined || provisioned.includes(plugin)) continue;
+    if (plugin === companion) provisioned.push(plugin);
+    else fail(`${owner}: requires[${index}] ${entry} cannot be provisioned with ${targetName}`);
+  }
+  if (new Set(scenario.requires).size !== scenario.requires.length) fail(`${owner}: requires has duplicates`);
+  const absent = scenario.absent ?? [];
+  if (scenario.absent !== undefined && (!Array.isArray(absent) || absent.length === 0)) {
+    fail(`${owner}: absent must be a non-empty array of PLUGIN:SKILL entries`);
+    return;
+  }
+  for (const [index, entry] of absent.entries()) {
+    const plugin = resolve("absent", index, entry);
+    if (plugin !== undefined && provisioned.includes(plugin)) {
+      fail(`${owner}: absent[${index}] ${entry} is provisioned with ${provisioned.join(", ")}`);
+    }
+  }
+  const expected = scenario.expectedPrimitive;
+  if (
+    expected?.type === "SKILL" &&
+    ![...scenario.requires, ...absent].some((entry) => typeof entry === "string" && entry.endsWith(`:${expected.name}`))
+  ) {
+    fail(`${owner}: expected skill ${expected.name} must appear in requires or absent`);
+  }
+}
+
+// A scenario narrows the benchmark's admitted commands; it never adds one,
+// except the read-only fixture diff check.
+/**
+ * @param {string} owner
+ * @param {unknown} commands
+ * @param {ReadonlySet<string>} benchmarkVerifiers
+ */
+function validateScenarioVerifierCommands(owner, commands, benchmarkVerifiers) {
+  validateNonEmptyStringArray(owner, commands);
+  if (!Array.isArray(commands)) return;
+  /** @type {Set<unknown>} */
+  const seen = new Set();
+  for (const [index, command] of commands.entries()) {
+    if (seen.has(command)) fail(`${owner}[${index}] duplicates ${command}`);
+    seen.add(command);
+    if (command !== pluginEvalReadOnlyVerifier && !benchmarkVerifiers.has(command)) {
+      fail(`${owner}[${index}] must be ${pluginEvalReadOnlyVerifier} or a benchmark verifier command`);
+    }
+  }
+}
+
+/**
+ * @param {string} owner
+ * @param {any} verifiers
+ */
+function validatePluginEvalVerifierTimeouts(owner, verifiers) {
+  const timeouts = verifiers?.timeoutSeconds;
+  if (timeouts === undefined) return;
+  if (!timeouts || typeof timeouts !== "object" || Array.isArray(timeouts)) {
+    fail(`${owner} must be an object keyed by verifier command`);
+    return;
+  }
+  const commands = new Set(Array.isArray(verifiers.commands) ? verifiers.commands : []);
+  for (const [command, seconds] of Object.entries(timeouts)) {
+    if (!commands.has(command)) fail(`${owner} names ${command} outside verifiers.commands`);
+    if (!Number.isInteger(seconds) || seconds < 1 || seconds > pluginEvalVerifierMaxSeconds) {
+      fail(`${owner}[${command}] must be an integer from 1 to ${pluginEvalVerifierMaxSeconds}`);
+    }
+  }
+}
+
+/**
+ * @param {string} relativePath
+ * @param {unknown} schemaRef
+ */
 function validateSchemaLink(relativePath, schemaRef) {
   if (typeof schemaRef !== "string" || !schemaRef.trim()) {
     fail(`${relativePath}: missing $schema`);
@@ -1039,6 +1216,10 @@ function validateSchemaLink(relativePath, schemaRef) {
   }
 }
 
+/**
+ * @param {string} owner
+ * @param {unknown} value
+ */
 function validateNonEmptyStringArray(owner, value) {
   if (!Array.isArray(value) || value.length === 0) {
     fail(`${owner} must be a non-empty array`);
@@ -1051,6 +1232,10 @@ function validateNonEmptyStringArray(owner, value) {
   }
 }
 
+/**
+ * @param {string} owner
+ * @param {any} source
+ */
 function validateRoutingSource(owner, source) {
   if (!source || typeof source !== "object") {
     fail(`${owner}: source is required`);
@@ -1081,12 +1266,17 @@ function validateRoutingSource(owner, source) {
   }
 }
 
+/**
+ * @param {string} owner
+ * @param {any} primitive
+ * @param {PrimitiveIndex} primitiveIndex
+ */
 function validateExpectedPrimitive(owner, primitive, primitiveIndex) {
   if (!primitive || typeof primitive !== "object") {
     fail(`${owner}: expectedPrimitive is required`);
     return;
   }
-  const names = primitiveIndex[primitive.type];
+  const names = new Map(Object.entries(primitiveIndex)).get(primitive.type);
   if (!names) {
     fail(`${owner}: expectedPrimitive.type is invalid`);
     return;
@@ -1100,6 +1290,10 @@ function validateExpectedPrimitive(owner, primitive, primitiveIndex) {
   }
 }
 
+/**
+ * @param {string} owner
+ * @param {any} observedRoute
+ */
 function validateObservedRoute(owner, observedRoute) {
   if (!observedRoute || typeof observedRoute !== "object") {
     fail(`${owner}: observedRoute is required`);
@@ -1119,6 +1313,10 @@ function validateObservedRoute(owner, observedRoute) {
   }
 }
 
+/**
+ * @param {string} owner
+ * @param {unknown} value
+ */
 function validateNoPrivateLocalStrings(owner, value) {
   if (typeof value === "string") {
     if (value.includes("/Users/")) {

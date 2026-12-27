@@ -25,6 +25,11 @@ Language-specific examples live beside this file. Kotlin representations are in
    value after a successful check.
 5. Make changes to variants, invariants, and transitions fail loudly through
    compilation, schema validation, exhaustive handling, or a focused check.
+6. Trace each path to the operation. Show which entry establishes its
+   precondition and why every later edge preserves it. Revisit a loop with
+   the same invariant. Check every other entry into the loop as well.
+   Use the static proof for obligations it settles. Test only the remaining
+   behavior, such as what a parser accepts.
 
 ## Representation Guide
 
@@ -89,6 +94,10 @@ compatible.
 - `kotlin/config-value.kt`: typed dispatch over primitive tags.
 - `kotlin/command-metadata.kt`: metadata attached to variants.
 - `kotlin/email-display.kt`: deliberate wrapper display.
+- `kotlin/bound-rule.kt`: one inspectable rule bound separately to each owner.
+- `kotlin/independent-outcomes.kt`: an exit paired with a later observation.
+- `kotlin/leaf-handlers.kt`: one dispatcher with mandatory choices at each caller.
+- `kotlin/retry-queue.kt`: shared admission for decoded batches and safe retries.
 
 ## Conflict Handling
 

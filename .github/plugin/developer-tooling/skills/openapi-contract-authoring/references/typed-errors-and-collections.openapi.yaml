@@ -69,7 +69,7 @@ components:
                 type: API_ERROR
                 code: VALIDATION_FAILED
                 message: tenantId is required.
-                correlationId: req_01HZX8B7Y01E0EXAMPLE00001
+                correlationId: req_01HZX8B7Y01E00000000000001
                 fields:
                   - path: /tenantId
                     code: REQUIRED
@@ -86,7 +86,7 @@ components:
                 type: API_ERROR
                 code: UNAUTHORIZED
                 message: Bearer token is required.
-                correlationId: req_01HZX8B7Y01E0EXAMPLE00002
+                correlationId: req_01HZX8B7Y01E00000000000002
                 fields: []
   schemas:
     TenantId:
@@ -103,7 +103,7 @@ components:
       type: string
       pattern: "^req_[0-9A-HJKMNP-TV-Z]{26}$"
       examples:
-        - req_01HZX8B7Y01E0EXAMPLE00003
+        - req_01HZX8B7Y01E00000000000003
     Metadata:
       type: object
       description: User-defined metadata with constrained keys and values.

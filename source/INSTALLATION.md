@@ -16,15 +16,17 @@ Profiles provide repeatable setup selections. See [migration](MIGRATION.md) befo
 
 Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.
 
-Start here for typed design, invariant decomposition, Python automation, testing, refactoring, Git, PRs, and CI.
+Start here for typed design, parallel agent work, Python automation, testing, refactoring, Git, PRs, and CI.
 
 Outside this plugin: Language and platform syntax beyond the shared baseline; add the relevant specialty.
 
-**Skills:** [`directory-design`](skills/directory-design/SKILL.md), [`git-change-flow`](skills/git-change-flow/SKILL.md), [`github-ci-operations`](skills/github-ci-operations/SKILL.md), [`issue-tracker-operations`](skills/issue-tracker-operations/SKILL.md), [`mise-project-tooling`](skills/mise-project-tooling/SKILL.md), [`pull-request-lifecycle`](skills/pull-request-lifecycle/SKILL.md), [`python-tooling`](skills/python-tooling/SKILL.md), [`semantic-ratchet`](skills/semantic-ratchet/SKILL.md), [`tdd`](skills/tdd/SKILL.md).
+**Skills:** [`directory-design`](skills/directory-design/SKILL.md), [`git-change-flow`](skills/git-change-flow/SKILL.md), [`github-ci-operations`](skills/github-ci-operations/SKILL.md), [`issue-tracker-operations`](skills/issue-tracker-operations/SKILL.md), [`mise-project-tooling`](skills/mise-project-tooling/SKILL.md), [`parallel-tracks`](skills/parallel-tracks/SKILL.md), [`pull-request-lifecycle`](skills/pull-request-lifecycle/SKILL.md), [`python-tooling`](skills/python-tooling/SKILL.md), [`semantic-ratchet`](skills/semantic-ratchet/SKILL.md), [`structural-prevention`](skills/structural-prevention/SKILL.md), [`tdd`](skills/tdd/SKILL.md), [`type-driven-design`](skills/type-driven-design/SKILL.md).
 
-**Hooks:** [`agents-md-scope`](hooks/agents-md-scope.hook.json), [`software-engineering-context`](hooks/software-engineering-context.hook.json).
+**Agents:** [`impact-scout`](agents/impact-scout.agent.md), [`proof-reviewer`](agents/proof-reviewer.agent.md), [`slice-owner`](agents/slice-owner.agent.md).
 
-**Instructions:** [`agent-execution`](instructions/agent-execution.md), [`engineering-design`](instructions/engineering-design.md).
+**Hooks:** [`agent-conduct-context`](hooks/agent-conduct-context.hook.json), [`generated-edit-guard`](hooks/generated-edit-guard.hook.json).
+
+**Instructions:** [`agent-conduct`](instructions/agent-conduct.md), [`type-driven-design`](instructions/type-driven-design.md).
 
 ## Specialties
 
@@ -62,37 +64,37 @@ Outside this plugin: Everyday Git and hosted delivery, shell integration, and In
 
 ### repository-knowledge
 
-Write technical documentation with source-backed glossaries and maintain OKF knowledge, OpenWiki handoffs, navigation, and overlays.
+Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.
 
-Choose for documentation, reviewable HTML artifacts, interactive visualizations, glossary bootstrapping, source-backed OKF knowledge, OpenWiki handoffs, navigation, or sibling knowledge overlays.
+Choose for documentation, reviewable HTML artifacts, interactive visualizations, glossary bootstrapping, or AGENTS.md and OKF 0.2 claims pinned to source evidence.
 
 Outside this plugin: Automatic knowledge generation during ordinary code tasks or treating documentation as source authority.
 
-**Skills:** [`code-knowledge-base`](skills/code-knowledge-base/SKILL.md), [`controlled-technical-writing`](skills/controlled-technical-writing/SKILL.md), [`interactive-views`](skills/interactive-views/SKILL.md), [`local-repository-navigation`](skills/local-repository-navigation/SKILL.md), [`reviewable-artifacts`](skills/reviewable-artifacts/SKILL.md), [`technical-documentation`](skills/technical-documentation/SKILL.md).
-
-**Hooks:** [`code-knowledge-drift`](hooks/code-knowledge-drift.hook.json), [`knowledge-overlay`](hooks/knowledge-overlay.hook.json).
+**Skills:** [`code-knowledge-base`](skills/code-knowledge-base/SKILL.md), [`controlled-technical-writing`](skills/controlled-technical-writing/SKILL.md), [`interactive-views`](skills/interactive-views/SKILL.md), [`reviewable-artifacts`](skills/reviewable-artifacts/SKILL.md), [`technical-documentation`](skills/technical-documentation/SKILL.md), [`technical-writing`](skills/technical-writing/SKILL.md).
 
 ## Advanced repository policy
 
+No plugin has the `advanced` role.
+
 ## Profiles
 
-- [`agent-authoring-default`](profiles/agent-authoring-default.json): software-engineering + developer-tooling. 1138 instruction words.
+- [`agent-authoring-default`](profiles/agent-authoring-default.json): software-engineering + developer-tooling. 730 instruction words.
 
-- [`developer-tooling-default`](profiles/developer-tooling-default.json): software-engineering + developer-tooling. 1138 instruction words.
+- [`developer-tooling-default`](profiles/developer-tooling-default.json): software-engineering + developer-tooling. 730 instruction words.
 
 - [`documentation-default`](profiles/documentation-default.json): repository-knowledge. 0 instruction words.
 
-- [`intellij-plugin-default`](profiles/intellij-plugin-default.json): software-engineering + kotlin-engineering + intellij-plugin-development. 1138 instruction words.
+- [`intellij-plugin-default`](profiles/intellij-plugin-default.json): software-engineering + kotlin-engineering + intellij-plugin-development. 730 instruction words.
 
-- [`kotlin-repo-default`](profiles/kotlin-repo-default.json): software-engineering + kotlin-engineering. 1138 instruction words.
+- [`kotlin-repo-default`](profiles/kotlin-repo-default.json): software-engineering + kotlin-engineering. 730 instruction words.
 
-- [`local-development-default`](profiles/local-development-default.json): software-engineering. 1138 instruction words.
+- [`local-development-default`](profiles/local-development-default.json): software-engineering. 730 instruction words.
 
 - [`personal-configuration-default`](profiles/personal-configuration-default.json): developer-tooling. 0 instruction words.
 
-- [`pkl-checked-repository`](profiles/pkl-checked-repository.json): software-engineering + developer-tooling. 1138 instruction words.
+- [`pkl-checked-repository`](profiles/pkl-checked-repository.json): software-engineering + developer-tooling. 730 instruction words.
 
-- [`pkl-workflow-default`](profiles/pkl-workflow-default.json): software-engineering + developer-tooling. 1138 instruction words.
+- [`pkl-workflow-default`](profiles/pkl-workflow-default.json): software-engineering + developer-tooling. 730 instruction words.
 
 ## Reused assets
 
@@ -108,7 +110,7 @@ Profiles may share skills, agents, and instructions. Select each hook through on
 
 Advanced alternatives outside the plugin chooser. They require explicit standalone setup; normal plugin selection does not depend on installing individual skills.
 
-.
+Every marketplace skill is composed by a plugin.
 
 ## Evidence
 

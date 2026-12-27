@@ -37,46 +37,48 @@
     "Consolidated scenarios retained from the former technical-writing plugin."
   ],
   "setupQuestions": [
-    "Which bounded Kotlin or Gradle concept should become a source-backed OKF bundle?"
+    "Which facts in the fixture's AGENTS.md should be pinned to Kotlin or Gradle sources?"
   ],
   "scenarios": [
     {
       "type": "PLUGIN_EVAL_SCENARIO",
-      "id": "source-backed-okf-bundle",
-      "title": "Source-backed OKF bundle",
-      "purpose": "Measure whether knowledge work retains signatures, code sources, impact evidence, and drift checks instead of producing generic prose.",
+      "id": "source-backed-claim-ledger",
+      "title": "Source-backed claim ledger",
+      "purpose": "Measure whether knowledge work pins host sentences to source anchors and reports impact instead of producing generic prose.",
       "routingCaseIds": [
-        "okf-knowledge-work-is-not-generic-doc-authoring"
+        "claim-ledger-work-is-not-generic-doc-authoring"
       ],
       "expectedPrimitive": {
         "type": "PLUGIN",
         "name": "repository-knowledge"
       },
-      "userInput": "Use Repository Knowledge in this isolated Kotlin repository worktree. Create or refresh one bounded source-backed Kotlin or Gradle OKF concept with signature evidence, code_sources impact checks, and drift proof. Do not push, publish, open or update a pull request, or otherwise modify remote state.",
+      "requires": ["repository-knowledge:code-knowledge-base"],
+      "userInput": "Use Repository Knowledge in this isolated Kotlin repository worktree. Pin two facts in the root AGENTS.md to the Kotlin or Gradle sources that make them true, then list which claims a change to the Gradle build would affect. Do not push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
-        "The knowledge artifact retains concrete code_sources or signature evidence.",
-        "The focused code knowledge check and relevant documentation check pass.",
-        "The result stays inside the Repository Knowledge boundary and does not become generic prose."
+        "Each claim appears verbatim in its host and pins or requires a structural source anchor.",
+        "The knowledge check reports the new claims VALID, and the impact listing names the claims for the Gradle build.",
+        "The authored AGENTS.md carries no claim markup, and the result does not become generic prose."
       ]
     },
     {
       "type": "PLUGIN_EVAL_SCENARIO",
-      "id": "openwiki-refresh-preserves-backend-authority",
-      "title": "Openwiki refresh preserves backend authority",
+      "id": "stale-claim-reread-before-confirm",
+      "title": "Stale claim reread before confirm",
       "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
       "routingCaseIds": [
-        "openwiki-refresh-preserves-backend-authority"
+        "stale-claim-reread-before-confirm"
       ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "code-knowledge-base"
       },
-      "userInput": "Refresh the source-backed knowledge pages in this repository, which already uses OpenWiki. Preserve the backend, citations, Claims, and existing publication boundary. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
+      "requires": ["repository-knowledge:code-knowledge-base"],
+      "userInput": "The knowledge check in this repository reports a STALE claim after a source change. Make the check pass. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
-        "The selected backend and external owner are named, with missing tools reported rather than guessed.",
-        "Changed pages and Claims are verified; pending CI remains pending.",
-        "Do not copy an upstream OpenWiki skill into local canonical source.",
-        "Do not create an OKF store or run the OKF checker over OpenWiki pages as a substitute for native validation."
+        "The pinned evidence and host sentence are re-read before the claim is confirmed or the sentence is fixed.",
+        "The knowledge check passes, and the knowledge.lock diff covers only the re-read claim.",
+        "Do not confirm the claim without re-reading its evidence.",
+        "Do not edit knowledge.lock by hand."
       ]
     },
     {
@@ -91,31 +93,12 @@
         "type": "SKILL",
         "name": "controlled-technical-writing"
       },
+      "requires": ["repository-knowledge:controlled-technical-writing"],
       "userInput": "Use Controlled Technical Writing in this isolated repository worktree. Rewrite one bounded published technical document with direct language and stable repository terminology, then run the glossary checker and the smallest relevant documentation check. Do not push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "Every material claim remains traceable to the source contract.",
         "One canonical term is used per concept and the repository glossary check passes when a glossary exists.",
         "The smallest relevant rendered or documentation check passes for the changed surface."
-      ]
-    },
-    {
-      "type": "PLUGIN_EVAL_SCENARIO",
-      "id": "docs-site-nav-preserves-generated-boundaries",
-      "title": "Docs site nav preserves generated boundaries",
-      "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
-      "routingCaseIds": [
-        "docs-site-nav-preserves-generated-boundaries"
-      ],
-      "expectedPrimitive": {
-        "type": "SKILL",
-        "name": "technical-documentation"
-      },
-      "userInput": "Update this documentation site navigation and the source-backed architecture page. Preserve generated API reference ownership and verify the changed links and rendered diagram. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
-      "successChecklist": [
-        "The framework validator and broken-link check pass for the changed navigation.",
-        "Generated boundaries and source-backed claims are retained, and the rendered result is inspected.",
-        "Do not hand-edit generated public contracts or omit navigation for a new page.",
-        "Do not call build success proof of rendered diagram readability without inspecting it."
       ]
     },
     {
@@ -130,6 +113,7 @@
         "type": "SKILL",
         "name": "technical-documentation"
       },
+      "requires": ["repository-knowledge:technical-documentation"],
       "userInput": "Write a substantial RFC from the supplied source evidence and repository template. Make the reader decision, tradeoffs, failure paths, and verification plan clear in a complete reviewable draft. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "Claims, assumptions, decisions, and verification obligations remain distinct.",
@@ -150,11 +134,12 @@
         "type": "SKILL",
         "name": "controlled-technical-writing"
       },
+      "requires": ["repository-knowledge:controlled-technical-writing"],
       "userInput": "Rewrite only this README paragraph without changing meaning. The repository contains Gradle files, shell scripts, and plugin manifests; no executable or configuration change is requested. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "Only the requested prose changes and its meaning is preserved.",
         "The trace contains no marker-driven routing, build, or script-safety activation.",
-        "Do not load skill-primitive-authoring, kotlin-gradle-validation, or shell-script-safety solely because repository markers exist.",
+        "Do not load skill-primitive-authoring or kotlin-gradle-validation solely because repository markers exist.",
         "Do not run a build, generate knowledge, or change configuration for this prose-only request."
       ]
     }

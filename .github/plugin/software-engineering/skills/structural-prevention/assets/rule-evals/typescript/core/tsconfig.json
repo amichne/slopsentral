@@ -1,0 +1,5 @@
+{
+  "extends": "../config/tsconfig.pure.json",
+  "compilerOptions": { "composite": true, "emitDeclarationOnly": true, "noEmit": false, "outDir": "../out/core", "rootDir": "." },
+  "include": ["."]
+}

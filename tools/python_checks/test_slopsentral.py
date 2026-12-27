@@ -15,6 +15,7 @@ import tarfile
 import termios
 import time
 from pathlib import Path
+from typing import assert_never
 
 import pytest
 
@@ -28,11 +29,42 @@ def invoke(home: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), *args],
         cwd=home,
-        env={**os.environ, "HOME": str(home), "XDG_DATA_HOME": str(home / "data")},
+        env={
+            **os.environ,
+            "HOME": str(home),
+            "XDG_DATA_HOME": str(home / "data"),
+            "XDG_CACHE_HOME": str(home / "cache"),
+        },
         capture_output=True,
         text=True,
         check=False,
     )
+
+
+def host_label(host: cli.Host) -> str:
+    match host:
+        case cli.Host.CODEX:
+            return "Codex"
+        case cli.Host.COPILOT:
+            return "GitHub Copilot"
+        case cli.Host.AMP:
+            return "Amp"
+        case cli.Host.PI:
+            return "Pi"
+        case cli.Host.CLAUDE:
+            return "Claude Code"
+    assert_never(host)
+
+
+def test_readme_names_every_supported_host() -> None:
+    lead = "Five plugins group those capabilities for "
+    sentence = next(
+        line.removeprefix(lead).removesuffix(".")
+        for line in (ROOT / "README.md").read_text().splitlines()
+        if line.startswith(lead)
+    )
+    named = {name.removeprefix("and ") for name in sentence.split(", ")}
+    assert named == {host_label(host) for host in cli.Host}
 
 
 def test_public_help_and_explicit_host(tmp_path: Path) -> None:
@@ -305,6 +337,15 @@ def host_fixture(home: Path, host: str, *, disabled: bool = False, fail: bool = 
             ]
         }
         if host == "codex"
+        else [
+            {
+                "name": "slopsentral",
+                "source": "git",
+                "url": "https://github.com/amichne/slopsentral.git",
+                "ref": "harness/claude",
+            }
+        ]
+        if host == "claude"
         else [{"name": "slopsentral", "source": "GitHub: amichne/slopsentral"}]
     )
     plugins: object = (
@@ -319,12 +360,23 @@ def host_fixture(home: Path, host: str, *, disabled: bool = False, fail: bool = 
         }
         if host == "codex"
         else [
+            {"id": "software-engineering@slopsentral", "enabled": not disabled},
+            {"id": "code-simplifier@claude-plugins-official", "enabled": True},
+        ]
+        if host == "claude"
+        else [
             {"name": "software-engineering", "marketplace": "slopsentral", "enabled": not disabled}
         ]
     )
+    # Real Codex fetches its remote plugin catalog unless told not to; that fetch can outlast the
+    # command bound. The fake refuses such a call and logs the arguments after the host options.
+    options = ["--disable", "remote_plugin"] if host == "codex" else []
     _ = executable.write_text(
         f"#!{sys.executable}\nimport json,sys\n"
         "assert sys.stdin.read() == ''\n"
+        f"options = {options!r}\n"
+        "if sys.argv[1:1 + len(options)] != options: sys.exit('remote plugin catalog fetch')\n"
+        "sys.argv[1:1 + len(options)] = []\n"
         f"with open({str(log)!r}, 'a') as log: log.write(json.dumps(sys.argv[1:]) + '\\n')\n"
         f"marketplaces = {marketplaces!r}\nplugins = {plugins!r}\n"
         "if sys.argv[1:4] == ['plugin','marketplace','list']: print(json.dumps(marketplaces))\n"
@@ -335,7 +387,7 @@ def host_fixture(home: Path, host: str, *, disabled: bool = False, fail: bool = 
     return log
 
 
-@pytest.mark.parametrize("host", ["codex", "copilot"])
+@pytest.mark.parametrize("host", ["codex", "copilot", "claude"])
 def test_native_update_scopes_commands_and_preserves_failure(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -376,7 +428,7 @@ def test_invalid_plugin_never_invokes_host(tmp_path: Path, monkeypatch: pytest.M
     assert not log.exists()
 
 
-@pytest.mark.parametrize("host", ["codex", "copilot"])
+@pytest.mark.parametrize("host", ["codex", "copilot", "claude"])
 @pytest.mark.parametrize("action", ["install", "update", "remove"])
 def test_native_success_uses_only_selected_plugin(
     tmp_path: Path,
@@ -398,7 +450,7 @@ def test_native_success_uses_only_selected_plugin(
                 "plugin",
                 "remove" if host == "codex" else "uninstall",
                 "software-engineering@slopsentral",
-                *(["--json"] if host == "codex" else []),
+                *(["--json"] if host != "copilot" else []),
             ]
         ]
     else:
@@ -406,9 +458,52 @@ def test_native_success_uses_only_selected_plugin(
             "plugin",
             "add" if host == "codex" else "update",
             "software-engineering@slopsentral",
-            *(["--json"] if host == "codex" else []),
+            *(["--json"] if host != "copilot" else []),
         ]
     assert "kotlin-engineering" not in log.read_text()
+
+
+def test_absent_claude_marketplace_registers_the_provider_branch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    log = host_fixture(tmp_path, "claude")
+    host = tmp_path / "bin/claude"
+    _ = host.write_text(host.read_text().replace("'name': 'slopsentral'", "'name': 'other'"))
+    monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
+    result = invoke(tmp_path, "install", "--host", "claude", "--plugin", "kotlin-engineering")
+    assert result.returncode == 0, result.stdout + result.stderr
+    writes = [json.loads(line) for line in log.read_text().splitlines()]
+    writes = [call for call in writes if "list" not in call]
+    assert writes == [
+        [
+            "plugin",
+            "marketplace",
+            "add",
+            "https://github.com/amichne/slopsentral.git#harness/claude",
+            "--json",
+        ],
+        ["plugin", "install", "kotlin-engineering@slopsentral", "--json"],
+    ]
+
+
+@pytest.mark.parametrize("ref", ["main", None])
+def test_claude_marketplace_on_another_ref_is_foreign(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ref: str | None
+) -> None:
+    log = host_fixture(tmp_path, "claude")
+    host = tmp_path / "bin/claude"
+    _ = host.write_text(host.read_text().replace("'harness/claude'", repr(ref)))
+    monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
+    result = invoke(tmp_path, "update", "--host", "claude", "--all")
+    assert result.returncode == 1
+    assert json.loads(result.stdout)["reason"] == "FOREIGN_SOURCE"
+    assert len(log.read_text().splitlines()) == 1
+
+
+def test_claude_rejects_a_release_version(tmp_path: Path) -> None:
+    result = invoke(tmp_path, "update", "--host", "claude", "--all", "--version", "4.0.7")
+    assert result.returncode == 2
+    assert "native marketplace channel" in result.stderr
 
 
 def test_foreign_marketplace_is_preserved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -437,8 +532,10 @@ def release_fixture(home: Path, assets: dict[str, bytes]) -> Path:
                 "size": len(data),
                 "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
                 "browser_download_url": f"https://github.com/amichne/slopsentral/releases/download/slopsentral-v4.0.7/{name}",
+                "id": index,
+                "url": f"https://api.github.com/repos/amichne/slopsentral/releases/assets/{index}",
             }
-            for name, data in assets.items()
+            for index, (name, data) in enumerate(assets.items(), 1)
         ],
     }
     _ = (remote / "latest").write_text(json.dumps(metadata))
@@ -448,13 +545,16 @@ def release_fixture(home: Path, assets: dict[str, bytes]) -> Path:
     _ = gh.write_text(
         f"#!{sys.executable}\nimport os,sys\nfrom pathlib import Path\n"
         "assert os.environ['GH_PROMPT_DISABLED'] == '1' and sys.stdin.read() == ''\n"
+        f"names = {list(assets)!r}\n"
         "args = sys.argv[1:]\n"
-        "if args[:3] == ['api', '--hostname', 'github.com']:\n"
+        "assert args[:3] == ['api', '--hostname', 'github.com']\n"
+        "if len(args) == 4:\n"
         " assert args[3] in ('repos/amichne/slopsentral/releases/latest', 'repos/amichne/slopsentral/releases/tags/slopsentral-v4.0.7')\n"
         " name = 'latest'\n"
         "else:\n"
-        " assert args[:6] == ['release','download','slopsentral-v4.0.7','--repo','github.com/amichne/slopsentral','--pattern'] and args[7:] == ['--output','-']\n"
-        " name = args[6]\n"
+        " prefix = 'repos/amichne/slopsentral/releases/assets/'\n"
+        " assert args[3:5] == ['--header', 'Accept: application/octet-stream'] and args[5].startswith(prefix)\n"
+        " name = names[int(args[5].removeprefix(prefix)) - 1]\n"
         f"sys.stdout.buffer.write((Path({str(remote)!r}) / name).read_bytes())\n"
     )
     gh.chmod(0o755)
@@ -496,7 +596,7 @@ def catalog_archive(
     return output.getvalue()
 
 
-@pytest.mark.parametrize("host", ["codex", "copilot"])
+@pytest.mark.parametrize("host", ["codex", "copilot", "claude"])
 def test_install_all_uses_release_catalog(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, host: str
 ) -> None:
@@ -511,12 +611,12 @@ def test_install_all_uses_release_catalog(
         "plugin",
         "add" if host == "codex" else "install",
         "kotlin-engineering@slopsentral",
-        *(["--json"] if host == "codex" else []),
+        *(["--json"] if host != "copilot" else []),
     ]
     assert all("software-engineering@slopsentral" not in call for call in calls)
 
 
-@pytest.mark.parametrize("host", ["codex", "copilot"])
+@pytest.mark.parametrize("host", ["codex", "copilot", "claude"])
 def test_update_all_uses_installed_inventory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, host: str
 ) -> None:
@@ -730,6 +830,78 @@ def test_pi_bulk_delegates_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_release_assets_reuse_only_verified_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    remote = release_fixture(tmp_path, {"setup-pi.mts": b"// fixture installer"})
+    node = tmp_path / "bin/node"
+    _ = node.write_text(f"#!{sys.executable}\n")
+    node.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
+    assert invoke(tmp_path, "install", "--host", "pi").returncode == 0
+    (remote / "setup-pi.mts").unlink()
+    cached = invoke(tmp_path, "install", "--host", "pi")
+    assert cached.returncode == 0, cached.stdout + cached.stderr
+    [entry] = (tmp_path / "cache/slopsentral/downloads").iterdir()
+    _ = entry.write_bytes(b"// edited fixture install")
+    rejected = invoke(tmp_path, "install", "--host", "pi")
+    assert rejected.returncode == 1
+    assert json.loads(rejected.stdout)["reason"] == "DOWNLOAD_FAILED"
+
+
+def test_one_run_resolves_the_release_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _ = release_fixture(
+        tmp_path,
+        {
+            "setup-pi.mts": b"// fixture installer",
+            "slopsentral-amp.tar.gz": amp_archive(),
+            "slopsentral-codex.tar.gz": catalog_archive(("software-engineering",)),
+        },
+    )
+    node = tmp_path / "bin/node"
+    _ = node.write_text(f"#!{sys.executable}\n")
+    node.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setattr(cli, "_RELEASES", {})
+    requests: list[str] = []
+    fetch_release = cli.fetch_release
+
+    def counted(url: str, arguments: list[str], label: str | None = None) -> cli.Result[bytes]:
+        requests.append(url)
+        return fetch_release(url, arguments, label)
+
+    monkeypatch.setattr(cli, "fetch_release", counted)
+    result = cli.apply_hosts(cli.Action.INSTALL, ("amp", "pi"), None)
+    assert not isinstance(result, cli.Rejected), result
+    assert requests.count(cli.API + "/releases/latest") == 1
+
+
+def test_progress_reports_each_step_on_a_terminal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert cli.step("quiet", lambda: b"ok") == b"ok"
+    assert capsys.readouterr().err == ""
+    monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(cli.sys.stderr, "isatty", lambda: True)
+    assert cli.step("fetch fixture", lambda: b"ok") == b"ok"
+
+    def rejected() -> cli.Result[bytes]:
+        return cli.Rejected(cli.Reason.HOST_FAILED, "fixture")
+
+    assert isinstance(cli.step("fail fixture", rejected), cli.Rejected)
+    lines = capsys.readouterr().err.splitlines()
+    assert lines[0] == "… fetch fixture"
+    assert lines[1].startswith("✓ fetch fixture (")
+    assert lines[3].startswith("✗ fail fixture (")
+    assert cli.duration(3.25) == "3.2s"
+    assert cli.duration(135) == "2m15s"
+
+
 @pytest.mark.parametrize("names", [(), ("software-engineering", "software-engineering")])
 def test_bulk_rejects_empty_or_duplicate_catalog(names: tuple[str, ...]) -> None:
     result = cli.catalog_bytes(catalog_archive(names))
@@ -802,6 +974,7 @@ def test_real_selector_keyboard_and_terminal_restoration(
         "GUM_CHOOSE_TIMEOUT": "1ms",
         "PATH": str(tmp_path / "bin") + os.pathsep + os.environ["PATH"],
         "XDG_DATA_HOME": str(tmp_path / "data"),
+        "XDG_CACHE_HOME": str(tmp_path / "cache"),
     }
     terminal, slave = pty.openpty()
     termios.tcsetwinsize(terminal, (24, width))
@@ -821,7 +994,7 @@ def test_real_selector_keyboard_and_terminal_restoration(
         end = time.monotonic() + 10
         chunk = bytearray()
         while text not in chunk and time.monotonic() < end:
-            ready, _, _ = select.select([terminal], [], [], 0.1)
+            ready, _, _ = select.select([terminal], list[int](), list[int](), 0.1)
             if ready:
                 data = os.read(terminal, 65536)
                 chunk.extend(data)
@@ -834,7 +1007,7 @@ def test_real_selector_keyboard_and_terminal_restoration(
             _ = os.write(terminal, keys)
         end = time.monotonic() + 10
         while process.poll() is None and time.monotonic() < end:
-            ready, _, _ = select.select([terminal], [], [], 0.1)
+            ready, _, _ = select.select([terminal], list[int](), list[int](), 0.1)
             if ready:
                 transcript.extend(os.read(terminal, 65536))
         assert process.wait(timeout=1) == (0 if accept else 130), bytes(transcript)
@@ -843,6 +1016,8 @@ def test_real_selector_keyboard_and_terminal_restoration(
             assert result["action"] == action
             assert [host["host"] for host in result["hosts"]] == ["codex"]
             assert "plugin" in log.read_text()
+            assert "✓ codex plugin list (".encode() in transcript
+            assert b"codex: done in " in transcript
         else:
             assert result["reason"] == "CANCELLED"
             assert not log.exists() or all(
@@ -948,6 +1123,8 @@ def test_self_update_uses_release_bytes_and_keeps_old_command_on_rejection(
     assert result.returncode == 0, result.stdout + result.stderr
     executable = tmp_path / ".local/bin/slopsentral"
     before = executable.read_bytes()
+    # Verified cache entries would satisfy the update without the tampered download.
+    shutil.rmtree(tmp_path / "cache")
     _ = (remote / "audit_history.py").write_text("bad checksum")
     rejected = invoke(tmp_path, "self", "update")
     assert rejected.returncode == 1

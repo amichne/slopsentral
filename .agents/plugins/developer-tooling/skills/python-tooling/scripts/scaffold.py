@@ -14,9 +14,9 @@
 
 from __future__ import annotations
 
-import argparse
 import os
 import shutil
+import sys
 from pathlib import Path
 
 
@@ -47,10 +47,16 @@ def scaffold(destination: Path) -> None:
     )
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("--out", required=True, type=Path)
-    destination: Path = parser.parse_args().out
+def main(arguments: list[str]) -> int:
+    match arguments:
+        case ["--help"] | ["-h"]:
+            print(f"usage: python-scaffold --out PATH\n\n{__doc__}")
+            return 0
+        case ["--out", path] if path != "":
+            destination = Path(path)
+        case _:
+            print("scaffold: expected --out PATH")
+            return 2
     try:
         scaffold(destination)
     except FileExistsError:
@@ -67,4 +73,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

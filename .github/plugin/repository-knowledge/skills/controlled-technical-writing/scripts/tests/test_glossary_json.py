@@ -3,12 +3,12 @@
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-
 from glossary_json import (
     Canonical,
     FailureCode,
@@ -68,7 +68,7 @@ def rejected_form(action: str, form: str) -> dict[str, object]:
 def test_repository_entries_remain_provisional_without_invented_aliases() -> None:
     result = load_glossary(ROOT / "docs/glossary.json")
     assert not isinstance(result, Rejected)
-    assert len(result.entries) == 8
+    assert len(result.entries) == 7
     assert all(
         entry.usage and entry.local_sources and not entry.rejected_forms for entry in result.entries
     )
@@ -100,7 +100,7 @@ def test_schema_rejects_incomplete_or_unknown_shape(tmp_path: Path, damage: str)
     elif damage == "type":
         data["type"] = "FREEFORM"
     elif damage == "empty-source":
-        entry["usage"] = []
+        entry["usage"] = list[str]()
     elif damage == "invalid-date":
         usages: list[dict[str, object]] = json.loads(json.dumps(entry["usage"]))
         usages[0]["examined"] = "2026-99-99"
@@ -142,7 +142,7 @@ def test_semantic_rejection_keeps_distinct_concepts_distinct(tmp_path: Path, dam
         first["related"] = ["missing-concept"]
         expected = FailureCode.REFERENCE
     else:
-        data["scope"] = {"root": ".", "include": ["../*.md"], "exclude": []}
+        data["scope"] = {"root": ".", "include": ["../*.md"], "exclude": list[str]()}
         expected = FailureCode.SCOPE
     result = load_glossary(write_fixture(tmp_path, data))
     assert isinstance(result, Rejected)
@@ -246,13 +246,12 @@ def test_real_assessment_uses_json_rules_and_preserves_scope(tmp_path: Path) -> 
     assert result.returncode == 1, report
     assert report["type"] == "ASSESSED"
     first, second = report["documents"]
-    assert {finding["rule"] for finding in first["findings"]} == {
-        "Slopsentral.Terminology",
-        "Slopsentral.TerminologyReview",
-        "Vale.Spelling",
+    assert {(finding["rule"], finding["tier"]) for finding in first["findings"]} == {
+        ("Slopsentral.Terminology", "BLOCKING"),
+        ("Slopsentral.TerminologyReview", "ADVISORY"),
     }
     assert first["terminology"]["type"] == "IN_SCOPE"
-    assert {finding["rule"] for finding in second["findings"]} == {"Vale.Spelling"}
+    assert second["findings"] == []
     assert second["terminology"]["type"] == "OUT_OF_SCOPE"
     assert report["comprehension"]["type"] == "NOT_ASSESSED"
 
@@ -260,9 +259,7 @@ def test_real_assessment_uses_json_rules_and_preserves_scope(tmp_path: Path) -> 
 def test_citation_urls_never_reach_a_network_adapter(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import socket
-
-    def forbidden(*args: object, **kwargs: object) -> object:
+    def forbidden(*_args: object, **_kwargs: object) -> object:
         pytest.fail("Glossary parsing opened a socket for a citation.")
 
     monkeypatch.setattr(socket, "socket", forbidden)

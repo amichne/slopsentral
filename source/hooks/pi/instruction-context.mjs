@@ -1,0 +1,136 @@
+// Load a plugin's instruction context for in-process hosts (Pi, Amp). It lives beside
+// the Pi runtime so the adapter's relative import holds in source and in each bundle,
+// where it ships as hooks/instruction-context.mjs.
+//
+// The rules match hooks/inject-instruction-context.py, which command-hook hosts
+// (Claude Code, Codex) run at SessionStart; a conformance test holds the two to
+// byte-identical context:
+// - each bundled file stays inside the plugin, holds at most 32 KiB of UTF-8,
+//   is trimmed, and is not empty; together they hold at most 10,000 characters
+//   (UTF-16 code units), Claude Code's cap on one additionalContext string;
+// - when instructions/context.json sets "userInstructions": true, the user's private
+//   file follows under "## User instructions": $SLOPSENTRAL_USER_INSTRUCTIONS, else
+//   $XDG_CONFIG_HOME/slopsentral/instructions.md, else ~/.config/slopsentral/instructions.md.
+//   A missing file adds nothing; an unusable one, or one that would take the context
+//   past 10,000 characters, is skipped whole with a warning.
+// A bundled failure throws, so the host refuses to load partial policy.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const MAX_CONTEXT_CHARS = 10_000;
+export const MAX_POLICY_BYTES = 32 * 1024;
+export const MAX_USER_BYTES = 8 * 1024;
+export const USER_HEADING = '## User instructions';
+export const CONTEXT_FILE = 'instructions/context.json';
+
+export class InstructionContextError extends Error {
+  /** @param {string} code */
+  constructor(code) {
+    super(`Instruction context unavailable: ${code}`);
+    this.code = code;
+  }
+}
+
+/** @param {string | URL} base */
+const rootOf = (base) => path.resolve(base instanceof URL ? fileURLToPath(base) : String(base));
+
+/**
+ * @param {string} root
+ * @param {string} relativePath
+ */
+function readBundled(root, relativePath) {
+  const file = path.resolve(root, relativePath);
+  let real;
+  try {
+    real = fs.realpathSync(file);
+  } catch {
+    throw new InstructionContextError('POLICY_UNAVAILABLE');
+  }
+  if (path.relative(fs.realpathSync(root), real).startsWith('..')) throw new InstructionContextError('POLICY_ESCAPES_ROOT');
+  const raw = fs.readFileSync(real);
+  if (raw.length > MAX_POLICY_BYTES) throw new InstructionContextError('CONTEXT_TOO_LARGE');
+  let text;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(raw).trim();
+  } catch {
+    throw new InstructionContextError('INVALID_POLICY');
+  }
+  if (!text) throw new InstructionContextError('INVALID_POLICY');
+  return text;
+}
+
+/** @returns {string | null} */
+export function userInstructionsPath(env = process.env) {
+  const explicit = env.SLOPSENTRAL_USER_INSTRUCTIONS;
+  if (explicit) return path.isAbsolute(explicit) ? explicit : null;
+  const config = env.XDG_CONFIG_HOME || (env.HOME ? path.join(env.HOME, '.config') : null);
+  if (!config || !path.isAbsolute(config)) return null;
+  return path.join(config, 'slopsentral', 'instructions.md');
+}
+
+/** @param {string} root */
+function wantsUserInstructions(root) {
+  const file = path.join(root, CONTEXT_FILE);
+  if (!fs.existsSync(file)) return false;
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8')).userInstructions === true;
+  } catch {
+    throw new InstructionContextError('INVALID_POLICY');
+  }
+}
+
+/**
+ * The warning is null or the message the Python injector reports as its systemMessage.
+ * @param {string | null} file
+ * @returns {{ text: string, warning: string | null }}
+ */
+export function readUserInstructions(file) {
+  if (file === null || !fs.existsSync(file)) return { text: '', warning: null };
+  let reason = null;
+  let text = '';
+  try {
+    const raw = fs.readFileSync(file);
+    if (raw.length > MAX_USER_BYTES) reason = `larger than ${MAX_USER_BYTES} bytes`;
+    else text = new TextDecoder('utf-8', { fatal: true }).decode(raw).trim();
+  } catch (error) {
+    reason = error instanceof TypeError ? 'not UTF-8 text' : 'unreadable';
+  }
+  if (reason !== null) return { text: '', warning: `User instructions at ${file} were not delivered: ${reason}` };
+  return { text, warning: null };
+}
+
+/**
+ * The context blocks, in order; joining them with a blank line gives the injector's text.
+ * @param {string | URL} base
+ * @param {readonly string[]} paths
+ * @returns {{ blocks: string[], warning: string | null }}
+ */
+export function loadInstructionContext(base, paths, env = process.env) {
+  const root = rootOf(base);
+  const blocks = paths.map((p) => readBundled(root, p));
+  const policy = blocks.join('\n\n');
+  if (policy.length > MAX_CONTEXT_CHARS) throw new InstructionContextError('CONTEXT_TOO_LARGE');
+  if (!wantsUserInstructions(root)) return { blocks, warning: null };
+  const file = userInstructionsPath(env);
+  const user = readUserInstructions(file);
+  if (!user.text) return { blocks, warning: user.warning };
+  const block = `${USER_HEADING}\n\n${user.text}`;
+  const length = `${policy}\n\n${block}`.length;
+  if (length > MAX_CONTEXT_CHARS) {
+    const reason = `CONTEXT_OVER_LIMIT, ${length} characters with the bundled policy; the limit is ${MAX_CONTEXT_CHARS}`;
+    return { blocks, warning: `User instructions at ${file} were not delivered: ${reason}` };
+  }
+  return { blocks: [...blocks, block], warning: null };
+}
+
+/**
+ * Amp entrypoint form: the blocks, with any warning reported on stderr.
+ * @param {string | URL} base
+ * @param {readonly string[]} paths
+ */
+export function loadInstructions(base, paths) {
+  const { blocks, warning } = loadInstructionContext(base, paths);
+  if (warning) console.error(warning);
+  return blocks;
+}

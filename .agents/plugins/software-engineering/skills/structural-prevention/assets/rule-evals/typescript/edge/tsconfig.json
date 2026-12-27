@@ -1,0 +1,6 @@
+{
+  "extends": "../config/tsconfig.json",
+  "compilerOptions": { "composite": true, "emitDeclarationOnly": true, "noEmit": false, "outDir": "../out/edge", "rootDir": "." },
+  "include": ["."],
+  "references": [{ "path": "../core" }]
+}

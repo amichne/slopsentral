@@ -10,12 +10,13 @@ const root = path.resolve(import.meta.dirname, '../..');
 const setup = path.join(root, 'tools/setup-pi.mts');
 const launcher = path.join(root, 'tools/install-pi.sh');
 
+/** @param {import("node:test").TestContext} t */
 function fixture(t, { version = '1.4.0', status = '0', missing = false, timeout = false } = {}) {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi compatibility ')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const bin = path.join(directory, 'bin');
   fs.mkdirSync(bin);
-  for (const [name, target] of [['node', process.execPath], ['uname', '/usr/bin/uname'], ['tar', '/usr/bin/tar']]) {
+  for (const [name, target] of Object.entries({ node: process.execPath, uname: '/usr/bin/uname', tar: '/usr/bin/tar' })) {
     fs.symlinkSync(target, path.join(bin, name));
   }
   if (!missing) fs.writeFileSync(path.join(bin, 'pi'), `#!/bin/sh
@@ -52,7 +53,7 @@ syncBuiltinESMExports();
 `);
   return {
     cwd: directory,
-    encoding: 'utf8',
+    encoding: /** @type {const} */ ('utf8'),
     timeout: 20000,
     env: { ...process.env, HOME: directory, TMPDIR: directory, PATH: bin,
       PI_CODING_AGENT_DIR: path.join(directory, 'agent'),

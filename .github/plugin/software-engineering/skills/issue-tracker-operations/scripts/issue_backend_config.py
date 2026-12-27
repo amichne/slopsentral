@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
 import re
-from typing import Mapping
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from issue_backend_types import Backend, IssueBackendError
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 BACKEND_ENVIRONMENT_VARIABLE = "EFFECTIVE_DELIVERY_ISSUE_BACKEND"
 GITHUB_REPOSITORY_ENVIRONMENT_VARIABLE = "EFFECTIVE_DELIVERY_GITHUB_REPOSITORY"
@@ -19,11 +21,12 @@ class GitHubRepository:
     name: str
 
     @classmethod
-    def parse(cls, raw: str) -> "GitHubRepository":
+    def parse(cls, raw: str) -> GitHubRepository:
         value = raw.strip()
         if not GITHUB_REPOSITORY_PATTERN.fullmatch(value):
+            failure_id = "GITHUB_REPOSITORY_INVALID"
             raise IssueBackendError(
-                "GITHUB_REPOSITORY_INVALID",
+                failure_id,
                 f"{GITHUB_REPOSITORY_ENVIRONMENT_VARIABLE} must use owner/repository syntax.",
                 "SET_GITHUB_REPOSITORY",
             )
@@ -40,8 +43,9 @@ def resolve_backend(
 ) -> Backend:
     raw = explicit if explicit is not None else environment.get(BACKEND_ENVIRONMENT_VARIABLE)
     if raw is None or not raw.strip():
+        failure_id = "BACKEND_REQUIRED"
         raise IssueBackendError(
-            "BACKEND_REQUIRED",
+            failure_id,
             f"Set --backend or {BACKEND_ENVIRONMENT_VARIABLE} to github or jira.",
             "SELECT_SUPPORTED_BACKEND",
         )
@@ -49,8 +53,9 @@ def resolve_backend(
     try:
         return Backend(normalized)
     except ValueError as error:
+        failure_id = "BACKEND_UNSUPPORTED"
         raise IssueBackendError(
-            "BACKEND_UNSUPPORTED",
+            failure_id,
             f"Set --backend or {BACKEND_ENVIRONMENT_VARIABLE} to github or jira.",
             "SELECT_SUPPORTED_BACKEND",
         ) from error
@@ -61,8 +66,9 @@ def resolve_github_repository(
 ) -> GitHubRepository:
     raw = environment.get(GITHUB_REPOSITORY_ENVIRONMENT_VARIABLE)
     if raw is None:
+        failure_id = "GITHUB_REPOSITORY_REQUIRED"
         raise IssueBackendError(
-            "GITHUB_REPOSITORY_REQUIRED",
+            failure_id,
             f"Set {GITHUB_REPOSITORY_ENVIRONMENT_VARIABLE} to owner/repository.",
             "SET_GITHUB_REPOSITORY",
         )

@@ -19,9 +19,8 @@ Add the language or platform specialty for the implementation in scope.
 Use Repository Knowledge for substantial knowledge or documentation work.
 The [installation catalog](/reference/installation) lists current names and composition.
 
-The [context hook](https://github.com/amichne/slopsentral/blob/main/source/hooks/software-engineering-context.hook.json) delivers the shared policies.
-The host owns discovery and trust. A projected hook does not prove native consumption.
-Task-selected skills keep their own procedures and references.
+The Software Engineering context hook supplies agent conduct and type-driven design principles.
+The [Type-Driven Design skill](https://github.com/amichne/slopsentral/blob/main/source/skills/type-driven-design/SKILL.md) applies those principles when you design, change, or review code in any language.
 
 ## Use The Standard
 
@@ -33,19 +32,34 @@ Choose reuse, extension, a new owner, or investigation from that evidence.
 Use [Directory Design](https://github.com/amichne/slopsentral/blob/main/source/skills/directory-design/SKILL.md) when several distinctions describe the same files.
 Compare the branches a reader must visit for the same tasks under each proposed order.
 
+Start by looking for runtime checks the input type could remove.
+For example, a label printer that accepts only shipments with a destination can use that destination directly.
+Trace every entry, including recovery and retries. A retry that forwards the same immutable shipment preserves the destination.
+A loader that rebuilds shipments from storage must establish it again.
+Once every route into the printer requires a destination, a unit test for printing without one has no legal input.
+Test how the loader handles a missing destination.
+
+When several alternatives remain, give one pure function the decision.
+For independent policies, require one handler per leaf from each caller.
+Try adding a case temporarily. After you extend the dispatcher, the compiler should still flag each caller that owes a decision.
+The [Kotlin examples](https://github.com/amichne/slopsentral/blob/main/source/concepts/type-safety/core.md#reference-map) also show how to bind inspectable rules and preserve two independent failures.
+
 Use [Semantic Ratchet](https://github.com/amichne/slopsentral/blob/main/source/skills/semantic-ratchet/SKILL.md) when later consumers need facts that an earlier operation establishes.
 Parse input once into constrained values or closed failures.
 Make consumer contracts accept those values. Keep unchecked construction under the invariant owner.
 
+Use [Structural Prevention](https://github.com/amichne/slopsentral/blob/main/source/skills/structural-prevention/SKILL.md) when a class of defect keeps returning.
+Give each serialized shape one author and generate the other copies.
+Make the build reject the wrong form, and prove this with a deliberate break.
+
 Give sequencing, cancellation, state transitions, and completion one coordinator when they belong to one operation.
 Keep domain decisions deterministic. Pass effect results through explicit adapters.
 Preserve expected failure identities and unknown failures.
-The [engineering baseline](/reference/engineering-standard) defines the shared rules.
 
 ## Keep the explanation with the software
 
-Use the existing OKF owner for the system explanation.
-In this repository, OpenWiki owns [source-linked concepts](/knowledge/quickstart) and their native Claims lifecycle.
+Use the existing documentation owner for the system explanation.
+In this repository, the guides in `docs/` and `guidance/` hold those explanations, and the [claim ledger](/maintainers/documentation) checks their facts against source.
 A second wiki or copied explanation adds a competing owner.
 Operational commands stay in their authored guides and link to the system concepts.
 
@@ -56,9 +70,9 @@ Distinguish current behavior, accepted decisions, proposals, and unresolved ques
 
 After a source change, examine the affected source links and freshness result.
 Recheck the claim against current source before the page becomes current.
-If the explanation remains accurate, record that review without an unnecessary prose change.
+If the explanation remains accurate, confirm that review without an unnecessary prose change.
 A resolving link or recent timestamp cannot establish factual freshness.
-The [documentation practice](/maintainers/documentation) defines coverage, links, stale evidence, and completion.
+The [documentation practice](/maintainers/documentation) defines claims, links, stale evidence, and completion.
 
 An ordinary code change needs proportionate review of affected knowledge.
 It does not authorize an unrelated documentation expansion, model evaluation, or publication.

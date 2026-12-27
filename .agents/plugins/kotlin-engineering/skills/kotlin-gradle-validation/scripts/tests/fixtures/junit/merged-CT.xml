@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.CT" tests="7" skipped="1" failures="3" errors="0" timestamp="2026-12-22T00:16:04.571Z" hostname="host" time="6.084">
+  <properties/>
+  <testcase name="[1] 1" classname="app.CT" time="0.065"/>
+  <testcase name="[2] 2" classname="app.CT" time="0.001"/>
+  <testcase name="ok()" classname="app.CT" time="0.021"/>
+  <testcase name="bad()" classname="app.CT" time="0.015">
+    <failure message="org.opentest4j.AssertionFailedError: expected: &lt;3&gt; but was: &lt;2&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;3&gt; but was: &lt;2&gt;
+</failure>
+    <rerunFailure message="org.opentest4j.AssertionFailedError: expected: &lt;3&gt; but was: &lt;2&gt;" type="org.opentest4j.AssertionFailedError">
+      <stackTrace>org.opentest4j.AssertionFailedError: expected: &lt;3&gt; but was: &lt;2&gt;
+</stackTrace>
+    </rerunFailure>
+    <rerunFailure message="org.opentest4j.AssertionFailedError: expected: &lt;3&gt; but was: &lt;2&gt;" type="org.opentest4j.AssertionFailedError">
+      <stackTrace>org.opentest4j.AssertionFailedError: expected: &lt;3&gt; but was: &lt;2&gt;
+</stackTrace>
+    </rerunFailure>
+  </testcase>
+  <testcase name="skip()" classname="app.CT" time="0.001">
+    <skipped/>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

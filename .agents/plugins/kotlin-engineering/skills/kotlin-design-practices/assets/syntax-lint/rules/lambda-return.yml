@@ -1,0 +1,16 @@
+id: lambda-return
+language: Kotlin
+severity: error
+message: 'This return leaves a lambda that does not own it. Give the lambda a result and decide outside it.'
+rule:
+  kind: jump_expression
+  regex: '^return([^@]|$)'
+  inside:
+    kind: lambda_literal
+    stopBy:
+      any:
+        - kind: function_declaration
+        - kind: anonymous_function
+        - kind: secondary_constructor
+        - kind: getter
+        - kind: setter

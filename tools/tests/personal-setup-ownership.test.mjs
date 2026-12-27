@@ -4,13 +4,23 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { required } from './fixtures/required.mjs';
+
+/** @import { RoutingCase } from '../source-types.mts' */
 
 const root = path.resolve(import.meta.dirname, '../..');
 const directory = 'source/skills/personal-setup-management';
+/** @param {string} name */
 const read = name => fs.readFileSync(path.join(root, directory, name), 'utf8');
 const reference = read('references/shell-config-layout.md');
-const commands = reference.match(/```sh\n([\s\S]*?)```/)[1];
+const commands = required(reference.match(/```sh\n([\s\S]*?)```/)?.[1], 'documented shell commands');
 
+/**
+ * @param {string} cwd
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string} command
+ * @param {string[]} args
+ */
 function run(cwd, env, command, args) {
   const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', timeout: 10000 });
   assert.ifError(result.error);
@@ -24,6 +34,7 @@ test('documented native HOME reads preserve private files, unrelated links and t
   const env = { PATH: process.env.PATH, HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
   const metadata = path.join(home, '.dotfiles.git');
   run(home, env, 'git', ['init', '--bare', metadata]);
+  /** @param {string[]} args */
   const git = args => run(home, env, 'git', [`--git-dir=${metadata}`, `--work-tree=${home}`, ...args]);
   git(['remote', 'add', 'origin', 'https://github.com/amichne/dotfiles.git']);
   fs.mkdirSync(path.join(home, '.local/bin'), { recursive: true });
@@ -76,7 +87,8 @@ test('standalone skill retains discovery, archive, legacy, privacy and activatio
   assert.match(reference, /It need not have an\norigin/);
   assert.match(reference, /Missing or conflicting evidence stops\ndependent writes/);
   assert.match(reference, /do not establish model routing, better model outcomes/);
-  const cases = JSON.parse(fs.readFileSync(path.join(root, 'source/evals/routing/personal-setup-workflows.json'))).cases;
+  /** @type {(RoutingCase & { observedRoute: { loadedPrimitives: string[] }, notes: string })[]} */
+  const cases = JSON.parse(fs.readFileSync(path.join(root, 'source/evals/routing/personal-setup-workflows.json'), 'utf8')).cases;
   for (const id of ['personal-setup-verifies-current-dotfiles-authority',
     'personal-setup-retains-verified-legacy-layout', 'personal-setup-resolves-ayi-archive-registry']) {
     const entry = cases.find(value => value.id === id);
@@ -87,9 +99,12 @@ test('standalone skill retains discovery, archive, legacy, privacy and activatio
 });
 
 test('consumer setup contract follows the current installer without manufacturing field evidence', () => {
+  /** @param {string} file */
   const readJson = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
   const id = 'repository-consumer-setup-uses-current-marketplace-cli';
-  const entry = readJson('source/evals/routing/marketplace-workflows.json').cases.find(value => value.id === id);
+  /** @type {{ cases: (RoutingCase & { source: { evidenceRefs: string[] }, allowedActions: string[], forbiddenActions: string[], observedRoute: { loadedPrimitives: string[] } })[] }} */
+  const corpus = readJson('source/evals/routing/marketplace-workflows.json');
+  const entry = required(corpus.cases.find(value => value.id === id), `case ${id}`);
   assert.equal(entry.source.type, 'CURRENT_SOURCE');
   assert.ok(entry.source.evidenceRefs.includes('tools/slopsentral.py'));
   assert.ok(entry.source.evidenceRefs.includes('tools/slopsentral.py.lock'),
@@ -99,8 +114,9 @@ test('consumer setup contract follows the current installer without manufacturin
   assert.ok(entry.allowedActions.some(value => value.includes('--host') && value.includes('--plugin')));
   assert.ok(!entry.allowedActions.some(value => /intelligence/i.test(value)));
   assert.deepEqual(entry.observedRoute.loadedPrimitives, []);
-  const golden = readJson('source/evals/routing/fixtures/golden-routing-observations.json')
-    .observations.find(value => value.caseId === id);
+  /** @type {{ observations: { caseId: string, notes: string, satisfiedAllowedActions: string[], avoidedForbiddenActions: string[] }[] }} */
+  const fixtures = readJson('source/evals/routing/fixtures/golden-routing-observations.json');
+  const golden = required(fixtures.observations.find(value => value.caseId === id), `golden observation ${id}`);
   assert.deepEqual(golden.satisfiedAllowedActions, entry.allowedActions);
   assert.deepEqual(golden.avoidedForbiddenActions, entry.forbiddenActions);
   assert.match(golden.notes, /Synthetic golden contract fixture/);

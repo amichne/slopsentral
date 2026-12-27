@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="0.061" timestamp="2026-12-22T00:07:48.939507+00:00" hostname="host"><testcase classname="test_page" name="test_resumes_in_order" time="0.001"><failure message="AssertionError: page lost an identity&#10;assert [1, 2, 3] == [1, 2, 3, 4]&#10;  &#10;  Right contains one more item: 4&#10;  Use -v to get more diff">def test_resumes_in_order():
+&gt;       assert page() == [1, 2, 3, 4], "page lost an identity"
+E       AssertionError: page lost an identity
+E       assert [1, 2, 3] == [1, 2, 3, 4]
+E
+E         Right contains one more item: 4
+E         Use -v to get more diff
+
+test_page.py:4: AssertionError</failure></testcase><testcase classname="test_page" name="test_keeps_size" time="0.000" /></testsuite></testsuites>

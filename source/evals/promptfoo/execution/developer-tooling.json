@@ -52,6 +52,7 @@
         "type": "PLUGIN",
         "name": "developer-tooling"
       },
+      "requires": [],
       "userInput": "Audit Developer Tooling. Prove its tool and configuration procedures remain task-selected and install no automatic hooks or MCP connections. Use only the supplied disposable fixture. Do not install, publish, push, or modify remote state.",
       "successChecklist": [
         "Resolve each canonical skill and agent reference in Developer Tooling.",
@@ -72,6 +73,7 @@
         "type": "PLUGIN",
         "name": "developer-tooling"
       },
+      "requires": [],
       "userInput": "Use API Contracts in this isolated workspace. Design or revise a persisted JSON and OpenAPI boundary with discriminated variants, typed errors, examples, and validation evidence. Do not push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The contract encodes variant and error invariants instead of relying on prose or unconstrained primitives.",
@@ -91,6 +93,7 @@
         "type": "SKILL",
         "name": "openapi-contract-authoring"
       },
+      "requires": ["developer-tooling:openapi-contract-authoring"],
       "userInput": "Add an OpenAPI operation with a validated request, discriminated success and failure responses, and explicit security. Preserve existing component ownership and validate valid and invalid examples. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "The operation has source-backed request, response, failure, and security contracts.",
@@ -111,6 +114,7 @@
         "type": "SKILL",
         "name": "openapi-contract-authoring"
       },
+      "requires": ["developer-tooling:openapi-contract-authoring"],
       "userInput": "Review this OpenAPI specification and rate the operations, schemas, failures, and security boundaries with evidence. Explain the highest priority fixes without changing source. Use only the supplied local or disposable fixture. Do not commit, push, publish, install into a live environment, or otherwise modify remote state.",
       "successChecklist": [
         "The rating cites the concrete contract boundaries and observed validator results.",
@@ -131,6 +135,7 @@
         "type": "PLUGIN",
         "name": "developer-tooling"
       },
+      "requires": [],
       "userInput": "Audit the personal configuration procedure in Developer Tooling. Prove that unrelated agent authoring stays idle and that no automatic hook changes personal state. Use only the supplied disposable fixture. Do not install, publish, push, or modify remote state.",
       "successChecklist": [
         "Resolve personal setup and CLI procedures from canonical source.",
@@ -151,6 +156,7 @@
         "type": "PLUGIN",
         "name": "developer-tooling"
       },
+      "requires": [],
       "userInput": "Audit Pkl Engineering within Developer Tooling. Prove the bundle has one Pkl procedure and no automatic Pkl hooks. Use only the supplied disposable fixture. Do not install, publish, push, or modify remote state.",
       "successChecklist": [
         "Resolve canonical references and inspect discovery entries.",
@@ -171,6 +177,7 @@
         "type": "SKILL",
         "name": "pkl-engineering"
       },
+      "requires": ["developer-tooling:pkl-engineering"],
       "userInput": "Use Pkl Engineering in this isolated workspace. Change one bounded Pkl configuration contract, evaluate its real entry module under an explicit policy, run focused tests without snapshot updates, and derive the consumer JSON from the typed model. Do not push, publish, open or update a pull request, or otherwise modify remote state.",
       "successChecklist": [
         "The real Pkl entry module evaluates under an explicit resource and module policy.",

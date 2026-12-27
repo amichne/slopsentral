@@ -1,6 +1,6 @@
 ---
 name: "github-ci-operations"
-description: "Design, inspect, diagnose, or change GitHub Actions workflows, PR checks, dispatches, caches, artifacts, secrets, permissions, release pipelines, and CI performance. Select diagnosis, design, observation, or repair from the request; a design task need not have a failing run."
+description: "Design, inspect, diagnose, or change GitHub Actions workflows, PR checks, dispatches, caches, artifacts, secrets, permissions, release pipelines, artifact promotion, and CI performance. Select diagnosis, design, observation, or repair from the request; a design task need not have a failing run."
 ---
 
 # GitHub CI Operations
@@ -22,6 +22,11 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
   full label set with the observer's `capacity` command. Report API failures separately.
 - When a linked worktree already owns the wait, use the local `status` result.
   Report the required PR checks and native qualification jobs as separate facts.
+- Wait through the observer, not a hand-written loop over `gh` reads. On
+  github.com it listens for pull request events when the account has them and
+  polls otherwise; its result names which one happened.
+- A stacked pull request has one head and one check set per layer. Observe and
+  report each layer separately, from the bottom up.
 - Prefer `--timeout auto`; inspect its duration-informed choice and override it
   deliberately when needed.
 - Treat non-GitHub providers as external checks unless the repo has local
@@ -77,8 +82,9 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
 5. Validate.
    For an implemented change, run the local equivalent and `actionlint` for
    workflow changes when present.
-   For dependency, matrix, cache, or startup-latency changes, run the deterministic
-   workflow graph model and preserve the baseline proof-output set.
+   For dependency, matrix, cache, or startup-latency changes, derive the graph with
+   `scripts/workflow_graph.py`. Add by hand only the facts that it lists as unresolved.
+   Then run the deterministic workflow graph model and preserve the baseline proof-output set.
    Re-read the PR head with `gh pr view`. For pending checks, use the local
    observer when available, or read `gh pr checks` JSON at meaningful transitions.
 
@@ -93,18 +99,21 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
   checks, failing runs, log extraction, or rerun decisions.
 - Load [event-driven-observation.md](references/event-driven-observation.md)
   when waiting, selecting an event predicate, choosing a timeout, inspecting
-  evidence, or sharing duration knowledge.
+  evidence, or sharing duration knowledge. It also covers pull request events
+  and observing the layers of a stacked pull request.
 - Load [actions-workflows.md](references/actions-workflows.md) when creating or
   editing `.github/workflows/*.yml`.
 - Load [workflow-graph-optimization.md](references/workflow-graph-optimization.md)
   when changing `needs`, matrices, fan-out gates, Gradle/cache grouping, OCI
-  image validation, or workflow/task cardinality.
+  image validation, or workflow/task cardinality. It derives the critical path
+  and the slack of each job from the workflow file and saved run records.
 - For partial retries, use the [artifact retry fixture](references/artifact-retry.md).
 - For a PR performance report, use the [attempt signals](references/attempt-signals.md).
 - Load [Gradle CI performance](references/gradle-ci-performance.md) for
   Gradle on GitHub Actions, Develocity correlation, cache ownership, affected-task
   selection, measured latency/runner consumption, and CI/CD handoff. Use
-  `gradle-performance-engineering` for build-internal diagnosis and experiments.
+  `gradle-performance-engineering` for build-internal diagnosis and experiments
+  when installed; otherwise report build-internal causes as unassessed.
 - Load [release-flow.md](references/release-flow.md) for GitHub releases, tags,
   generated notes, artifacts, or release automation.
 

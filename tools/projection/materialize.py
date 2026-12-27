@@ -154,8 +154,8 @@ TREES = {
     "github-copilot": ".github/plugin",
     "amp": ".amp/plugins",
     "pi": ".pi/slopsentral",
-    "claude": "plugins",
 }
+# Claude Code is projected by xchg: tools/xchg_project.py.
 
 
 @dataclass(frozen=True)
@@ -165,7 +165,7 @@ class Layout:
 
     @property
     def catalog(self) -> str:
-        return ".claude-plugin" if self.harness == "claude" else self.tree
+        return self.tree
 
     def plugin(
         self,
@@ -195,7 +195,6 @@ class Layout:
             payload.reference(ref, name, root, expected)
         required = {
             "amp": ("index.js", "package.json", "capabilities.json"),
-            "claude": (".claude-plugin/plugin.json",),
         }.get(self.harness, ())
         if expected or any(root + "/" + file not in payload.files for file in required):
             raise ValueError(InvalidPlan.MISSING)

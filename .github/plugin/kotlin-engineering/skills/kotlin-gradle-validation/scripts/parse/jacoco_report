@@ -10,96 +10,405 @@
 # url = "https://pypi.org/simple"
 # default = true
 # ///
-"""Parse JaCoCo XML coverage reports into structured JSON.
-Usage: uv run --locked --script jacoco_report <project_root> [--module :name] [--threshold N]
+"""Judge line coverage from native JaCoCo XML reports.
+
+Reads every `build/reports/jacoco/**/*.xml` under the project, one module with `--module`,
+or only the files given with `--report`. An aggregate appears only when every selected report
+is usable and no class occurs twice; otherwise the usable modules stay under `partial`.
+
+Exit 0: COVERAGE_REPORTED (no threshold given) or THRESHOLD_MET. Exit 1: BELOW_THRESHOLD.
+Exit 2: NO_REPORTS, NO_LINE_DATA, INCOMPLETE, OVERLAPPING_REPORTS, or INVALID_ARGUMENTS.
+
+A directory that cannot be read, or a link that could lead to reports, gives INCOMPLETE and is
+named in `errors`; `build_tree.py` states which links count. `.git`, `.gradle`, and
+`node_modules` are not searched.
+Select `--module` or `--report` to avoid obstacles elsewhere.
+
+Within one module, a class name may occur in one report only. Across modules, equal names with
+different bytecode sizes count as different classes, so a stale aggregate report can pass.
+`classes_without_lines` lists coroutine classes that Kotlin copies from inline library functions
+without line numbers. Any other class with instructions but no lines makes the report unusable.
+
+This does not establish that the tests passed, that the reports belong to the current
+checkout, or that every module produced a report. Compare `modules` with the build.
 """
-import json, os, sys
-import xml.etree.ElementTree as ET
+
+import argparse
+import json
+import sys
+from collections.abc import Iterator
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from enum import StrEnum
 from pathlib import Path
+from typing import NoReturn, assert_never, override
+from xml.etree import ElementTree as ET
 
-def find_jacoco_files(project_root, module_filter=None):
-    root = Path(project_root); results = []; seen = set()
-    for pattern in ["build/reports/jacoco/**/jacocoTestReport.xml", "build/reports/jacoco/**/*.xml"]:
-        for xf in root.rglob(pattern):
-            if xf in seen: continue
-            seen.add(xf)
-            rel = xf.relative_to(root); parts = list(rel.parts)
-            module = ":"
-            for i, p in enumerate(parts):
-                if p == "build":
-                    mp = parts[:i]
-                    module = ":" + ":".join(mp) if mp else ":"
-                    break
-            if module_filter and module != module_filter: continue
-            results.append((xf, module))
-    return results
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_tree import ObstacleKind, search
 
-def parse_counter(elem, ctype):
-    for c in elem.findall("counter"):
-        if c.get("type") == ctype:
-            m, cv = int(c.get("missed",0)), int(c.get("covered",0))
-            t = m + cv
-            return {"missed":m,"covered":cv,"total":t,"percent":round((cv/t)*100,1) if t>0 else 0.0}
-    return {"missed":0,"covered":0,"total":0,"percent":0.0}
+ROUTE = ("build", "reports", "jacoco")
+KOTLIN_INLINED_COPY = "$$inlined$"
+LOWEST_CLASS_LIMIT = 20
+LOWEST_CLASS_MINIMUM_LINES = 10
 
-def parse_jacoco_xml(xml_path, module):
-    try: tree = ET.parse(xml_path)
-    except ET.ParseError: return None, []
-    root = tree.getroot()
-    if root.tag != "report": return None, []
-    line, branch = parse_counter(root,"LINE"), parse_counter(root,"BRANCH")
-    cls, method = parse_counter(root,"CLASS"), parse_counter(root,"METHOD")
-    lowest = []
-    for pkg in root.findall(".//package"):
-        for ce in pkg.findall("class"):
-            cn = ce.get("name","").replace("/",".")
-            cl = parse_counter(ce, "LINE")
-            if cl["total"] > 10:
-                lowest.append({"class":cn,"module":module,"line_percent":cl["percent"],
-                               "lines_missed":cl["missed"],"lines_total":cl["total"]})
-    lowest.sort(key=lambda c: c["line_percent"])
-    return {"module":module,"line":line,"branch":branch,"class":cls,"method":method}, lowest[:20]
 
-def main():
-    if len(sys.argv)<2:
-        json.dump({"ok":False,"error":"Usage: jacoco_report <project_root> [--module :name] [--threshold N]"}, sys.stdout); sys.exit(1)
-    project_root = os.path.abspath(sys.argv[1])
-    mf = None; threshold = None; args = sys.argv[2:]; i = 0
-    while i < len(args):
-        if args[i]=="--module" and i+1<len(args): mf=args[i+1]; i+=2
-        elif args[i]=="--threshold" and i+1<len(args):
-            try: threshold=float(args[i+1])
-            except ValueError: pass
-            i+=2
-        else: i+=1
-    xml_files = find_jacoco_files(project_root, mf)
-    if not xml_files:
-        json.dump({"ok":True,"aggregate":{"line_percent":None,"branch_percent":None,
-            "class_percent":None,"method_percent":None,"covered_lines":0,"missed_lines":0,
-            "total_lines":0},"modules":[],"lowest_coverage_classes":[],
-            "note":"No JaCoCo XML reports found. Run jacocoTestReport first."}, sys.stdout, indent=2)
-        return
-    modules = []; all_lowest = []
-    agg = {k:{"missed":0,"covered":0,"total":0} for k in ["line","branch","class","method"]}
-    for xp, mod in xml_files:
-        result, lowest = parse_jacoco_xml(xp, mod)
-        if result is None: continue
-        modules.append(result); all_lowest.extend(lowest or [])
-        for key in agg:
-            c = result[key]
-            agg[key]["missed"]+=c["missed"]; agg[key]["covered"]+=c["covered"]; agg[key]["total"]+=c["total"]
-    pct = lambda a: round((a["covered"]/a["total"])*100,1) if a["total"]>0 else None
-    all_lowest.sort(key=lambda c: c["line_percent"])
-    aggregate = {"line_percent":pct(agg["line"]),"branch_percent":pct(agg["branch"]),
-                 "class_percent":pct(agg["class"]),"method_percent":pct(agg["method"]),
-                 "covered_lines":agg["line"]["covered"],"missed_lines":agg["line"]["missed"],
-                 "total_lines":agg["line"]["total"]}
-    output = {"ok":True,"aggregate":aggregate,"modules":modules,"lowest_coverage_classes":all_lowest[:20]}
-    if threshold is not None:
-        lp = aggregate["line_percent"]
-        output["meets_threshold"] = lp is not None and lp >= threshold
-        output["threshold"] = threshold
-    json.dump(output, sys.stdout, indent=2)
+class Verdict(StrEnum):
+    COVERAGE_REPORTED = "COVERAGE_REPORTED"
+    THRESHOLD_MET = "THRESHOLD_MET"
+    BELOW_THRESHOLD = "BELOW_THRESHOLD"
+    NO_REPORTS = "NO_REPORTS"
+    NO_LINE_DATA = "NO_LINE_DATA"
+    INCOMPLETE = "INCOMPLETE"
+    OVERLAPPING_REPORTS = "OVERLAPPING_REPORTS"
+    INVALID_ARGUMENTS = "INVALID_ARGUMENTS"
+
+
+class ReportFailure(StrEnum):
+    UNREADABLE = "unreadable-report"
+    MALFORMED = "malformed-xml"
+    UNSUPPORTED = "unsupported-root"
+    INVALID_DATA = "invalid-data"
+    NO_LINE_COUNTER = "missing-line-counter"
+
+
+class InvalidArgumentsError(ValueError):
+    """The command line does not name a legal request."""
+
+
+class Parser(argparse.ArgumentParser):
+    @override
+    def error(self, message: str) -> NoReturn:
+        raise InvalidArgumentsError(message)
+
+
+@dataclass(frozen=True, slots=True)
+class Counter:
+    missed: int = 0
+    covered: int = 0
+
+    @property
+    def total(self) -> int:
+        return self.missed + self.covered
+
+    @property
+    def percent(self) -> float | None:
+        return round(self.covered / self.total * 100, 1) if self.total else None
+
+    def __add__(self, other: "Counter") -> "Counter":
+        return Counter(self.missed + other.missed, self.covered + other.covered)
+
+    def meets(self, threshold: Decimal) -> bool:
+        """Compare exactly; the rounded percentage can hide a small shortfall."""
+        return self.covered * 100 >= threshold * self.total
+
+    def fields(self) -> dict[str, object]:
+        return {
+            "missed": self.missed,
+            "covered": self.covered,
+            "total": self.total,
+            "percent": self.percent,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Coverage:
+    line: Counter = Counter()
+    branch: Counter = Counter()
+    class_: Counter = Counter()
+    method: Counter = Counter()
+
+    def __add__(self, other: "Coverage") -> "Coverage":
+        return Coverage(
+            self.line + other.line,
+            self.branch + other.branch,
+            self.class_ + other.class_,
+            self.method + other.method,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ClassCoverage:
+    name: str
+    instructions: int
+    line: Counter
+
+    @property
+    def without_lines(self) -> bool:
+        return bool(self.instructions) and not self.line.total
+
+
+@dataclass(frozen=True, slots=True)
+class Source:
+    path: Path
+    module: str
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleReport:
+    source: Source
+    coverage: Coverage
+    classes: tuple[ClassCoverage, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class RejectedReport:
+    source: Source
+    kind: ReportFailure | ObstacleKind
+    classes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Request:
+    root: Path
+    module: str | None
+    reports: tuple[Path, ...]
+    threshold: Decimal | None
+
+
+def percentage(text: str) -> Decimal:
+    message = "expected a number from 0 to 100 without a percent sign"
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError(message) from None
+    if not value.is_finite() or not 0 <= value <= 100:  # noqa: PLR2004 -- percentage bounds
+        raise argparse.ArgumentTypeError(message)
+    return value
+
+
+def parse_arguments(argv: list[str]) -> Request:
+    parser = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    _ = parser.add_argument("project_root", type=Path)
+    _ = parser.add_argument("--threshold", type=percentage, help="minimum line percentage")
+    selection = parser.add_mutually_exclusive_group()
+    _ = selection.add_argument("--module", help="Gradle module path, such as :app")
+    _ = selection.add_argument(
+        "--report", type=Path, action="append", default=[], help="use this file only; repeatable"
+    )
+    args = parser.parse_args(argv)
+    root: Path = args.project_root.resolve()
+    if not root.is_dir():
+        parser.error("project_root is not a directory")
+    reports = tuple(dict.fromkeys(path.resolve() for path in args.report))
+    return Request(root, args.module, reports, args.threshold)
+
+
+def source_of(path: Path, root: Path) -> Source:
+    parts = path.relative_to(root).parts if path.is_relative_to(root) else ()
+    return Source(path, ":" + ":".join(parts[: parts.index("build")] if "build" in parts else ()))
+
+
+def find_reports(request: Request) -> tuple[list[Source], list[RejectedReport]]:
+    if request.reports:
+        return [source_of(path, request.root) for path in request.reports], []
+    found = search(request.root, request.module, ROUTE)
+    sources = [source_of(path, request.root) for path in found.files if path.suffix == ".xml"]
+    return (
+        [source for source in sources if request.module in (None, source.module)],
+        [
+            RejectedReport(source_of(obstacle.path, request.root), obstacle.kind)
+            for obstacle in found.obstacles
+        ],
+    )
+
+
+def read_counter(element: ET.Element, kind: str) -> Counter:
+    """JaCoCo omits a counter whose total is zero."""
+    counters = [
+        Counter(int(counter.get("missed", "")), int(counter.get("covered", "")))
+        for counter in element.findall("counter")
+        if counter.get("type") == kind
+    ]
+    if len(counters) > 1 or any(min(item.missed, item.covered) < 0 for item in counters):
+        raise ValueError(kind)
+    return counters[0] if counters else Counter()
+
+
+def read_coverage(element: ET.Element) -> Coverage:
+    return Coverage(
+        read_counter(element, "LINE"),
+        read_counter(element, "BRANCH"),
+        read_counter(element, "CLASS"),
+        read_counter(element, "METHOD"),
+    )
+
+
+def read_root(path: Path) -> ET.Element | ReportFailure:
+    try:
+        root = ET.parse(path).getroot()  # noqa: S314 -- the local build wrote this file
+    except ET.ParseError:
+        return ReportFailure.MALFORMED
+    except OSError:
+        return ReportFailure.UNREADABLE
+    return root if root.tag == "report" else ReportFailure.UNSUPPORTED
+
+
+def parse_report(source: Source) -> ModuleReport | RejectedReport:
+    root = read_root(source.path)
+    if isinstance(root, ReportFailure):
+        return RejectedReport(source, root)
+    try:
+        coverage = read_coverage(root)
+        children = [*root.findall("group"), *root.findall("package")]
+        if coverage != sum((read_coverage(child) for child in children), Coverage()):
+            return RejectedReport(source, ReportFailure.INVALID_DATA)
+        classes = tuple(
+            ClassCoverage(
+                element.get("name", "").replace("/", "."),
+                read_counter(element, "INSTRUCTION").total,
+                read_counter(element, "LINE"),
+            )
+            for element in root.iter("class")
+        )
+    except ValueError:
+        return RejectedReport(source, ReportFailure.INVALID_DATA)
+    # Classes compiled without debug information have instructions but no lines to count.
+    unknown = tuple(
+        item.name for item in classes if item.without_lines and KOTLIN_INLINED_COPY not in item.name
+    )
+    if unknown:
+        return RejectedReport(source, ReportFailure.NO_LINE_COUNTER, unknown)
+    return ModuleReport(source, coverage, classes)
+
+
+def overlaps(reports: list[ModuleReport]) -> list[str]:
+    """Name classes counted twice, by name in one module and also by size across modules."""
+    seen: set[tuple[str, str | int]] = set()
+    repeated: set[str] = set()
+    for report in reports:
+        for item in report.classes:
+            if item.instructions:
+                keys = {(item.name, report.source.module), (item.name, item.instructions)}
+                if keys & seen:
+                    repeated.add(item.name)
+                seen |= keys
+    return sorted(repeated)
+
+
+def shown(source: Source, root: Path) -> str:
+    path = source.path
+    return (path.relative_to(root) if path.is_relative_to(root) else path).as_posix()
+
+
+def module_fields(reports: list[ModuleReport], root: Path) -> list[dict[str, object]]:
+    return [
+        {
+            "module": report.source.module,
+            "report": shown(report.source, root),
+            "line": report.coverage.line.fields(),
+            "branch": report.coverage.branch.fields(),
+            "class": report.coverage.class_.fields(),
+            "method": report.coverage.method.fields(),
+        }
+        for report in reports
+    ]
+
+
+def aggregate_fields(total: Coverage) -> dict[str, object]:
+    return {
+        "line_percent": total.line.percent,
+        "branch_percent": total.branch.percent,
+        "class_percent": total.class_.percent,
+        "method_percent": total.method.percent,
+        "covered_lines": total.line.covered,
+        "missed_lines": total.line.missed,
+        "total_lines": total.line.total,
+    }
+
+
+def lowest_classes(reports: list[ModuleReport]) -> Iterator[dict[str, object]]:
+    candidates = sorted(
+        (item.line.covered / item.line.total, item.name, report.source.module, item.line)
+        for report in reports
+        for item in report.classes
+        if item.line.total > LOWEST_CLASS_MINIMUM_LINES
+    )
+    for _, name, module, line in candidates[:LOWEST_CLASS_LIMIT]:
+        yield {
+            "class": name,
+            "module": module,
+            "line_percent": line.percent,
+            "lines_missed": line.missed,
+            "lines_total": line.total,
+        }
+
+
+def judge(line: Counter, threshold: Decimal | None) -> Verdict:
+    if not line.total:
+        return Verdict.NO_LINE_DATA
+    if threshold is None:
+        return Verdict.COVERAGE_REPORTED
+    return Verdict.THRESHOLD_MET if line.meets(threshold) else Verdict.BELOW_THRESHOLD
+
+
+def exit_code(verdict: Verdict) -> int:
+    match verdict:
+        case Verdict.COVERAGE_REPORTED | Verdict.THRESHOLD_MET:
+            return 0
+        case Verdict.BELOW_THRESHOLD:
+            return 1
+        case (
+            Verdict.NO_REPORTS
+            | Verdict.NO_LINE_DATA
+            | Verdict.INCOMPLETE
+            | Verdict.OVERLAPPING_REPORTS
+            | Verdict.INVALID_ARGUMENTS
+        ):
+            return 2
+        case _:
+            assert_never(verdict)
+
+
+def examine(argv: list[str]) -> tuple[Verdict, dict[str, object]]:
+    try:
+        request = parse_arguments(argv)
+    except InvalidArgumentsError as error:
+        return Verdict.INVALID_ARGUMENTS, {"error": str(error)}
+    sources, obstacles = find_reports(request)
+    results = [*obstacles, *(parse_report(source) for source in sources)]
+    if not results:
+        return Verdict.NO_REPORTS, {
+            "note": "No JaCoCo XML report matches. Enable reports.xml and run jacocoTestReport."
+        }
+    reports = [result for result in results if isinstance(result, ModuleReport)]
+    errors = [
+        {"kind": result.kind, "path": shown(result.source, request.root)}
+        | ({"classes": result.classes[:LOWEST_CLASS_LIMIT]} if result.classes else {})
+        for result in results
+        if isinstance(result, RejectedReport)
+    ]
+    modules = module_fields(reports, request.root)
+    if errors:
+        return Verdict.INCOMPLETE, {"errors": errors, "partial": {"modules": modules}}
+    if repeated := overlaps(reports):
+        return Verdict.OVERLAPPING_REPORTS, {
+            "note": "Reports count the same classes twice. Select one set with --report.",
+            "overlapping_classes": repeated[:LOWEST_CLASS_LIMIT],
+            "partial": {"modules": modules},
+        }
+    total = sum((report.coverage for report in reports), Coverage())
+    verdict = judge(total.line, request.threshold)
+    evidence: dict[str, object] = {
+        "aggregate": aggregate_fields(total),
+        "modules": modules,
+        "lowest_coverage_classes": list(lowest_classes(reports)),
+        "classes_without_lines": sorted(
+            item.name for report in reports for item in report.classes if item.without_lines
+        ),
+    }
+    if request.threshold is not None:
+        evidence["meets_threshold"] = verdict is Verdict.THRESHOLD_MET
+        evidence["threshold"] = float(request.threshold)
+    return verdict, evidence
+
+
+def main() -> int:
+    verdict, evidence = examine(sys.argv[1:])
+    code = exit_code(verdict)
+    print(json.dumps({"ok": code == 0, "verdict": verdict, **evidence}, indent=2))
+    return code
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

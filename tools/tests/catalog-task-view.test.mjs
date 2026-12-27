@@ -5,24 +5,39 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import * as views from '../catalog.mjs';
+import { required } from './fixtures/required.mjs';
 const { renderCatalog } = views;
 
+/** @typedef {import('../source-types.mts').Catalog} Catalog */
+
+/** @returns {Catalog & { plugins: [Catalog['plugins'][number], ...Catalog['plugins']] }} */
 function fixture(text = '---\nname: example\ndescription: "Use when changing the existing example owner; preserve its boundary."\n---\n\n# Example\n\nPrivate procedure detail stays in the selected skill.\n') {
+  /** @type {import('../source-types.mts').Reference} */
   const skill = { type: 'SKILL', name: 'example', path: 'skills/example', source: { type: 'LOCAL_SOURCE', path: './' } };
-  const plugin = { name: 'software-engineering', description: 'Shared engineering procedures.',
-    metadata: { role: 'default', workstream: 'software-engineering', dailyDriver: 'Choose for software work.', notFor: 'Unrelated setup.' },
+  /** @type {Catalog['plugins'][number]} */
+  const plugin = { name: 'software-engineering', directoryName: 'software-engineering', version: '1.0.0',
+    description: 'Shared engineering procedures.',
+    metadata: { role: 'default', workstream: 'software-engineering', scope: 'Fixture.', dailyDriver: 'Choose for software work.', notFor: 'Unrelated setup.' },
     files: ['plugin.json'], skills: [skill], agents: [], hooks: [], instructions: [], resources: [] };
-  return { marketplace: { skills: [skill], plugins: [{ name: plugin.name }] }, plugins: [plugin], profiles: [],
+  return { marketplace: { name: 'fixture', description: 'Fixture marketplace.', owner: { name: 'Fixture' },
+    skills: [skill], plugins: [marketplaceEntry(plugin)] }, plugins: [plugin], profiles: [],
     definitions: new Map(), contents: new Map([['SKILL/example', text]]) };
+}
+
+/** @param {{ name: string, description: string, version: string }} plugin */
+function marketplaceEntry({ name, description, version }) {
+  return { name, description, plugin: { name, version, source: { type: 'LOCAL_SOURCE', path: `./plugins/${name}` } } };
 }
 
 test('task selection exposes the canonical trigger once without loading procedure detail', () => {
   const catalog = fixture();
-  catalog.plugins[0].skills.push(catalog.marketplace.skills[0]);
-  const specialty = { ...catalog.plugins[0], name: 'example-specialty',
-    metadata: { ...catalog.plugins[0].metadata, role: 'specialty', workstream: 'example-specialty' } };
+  const plugin = catalog.plugins[0];
+  required(plugin.skills, 'plugin skills').push(required(catalog.marketplace.skills?.[0], 'marketplace skill'));
+  /** @type {Catalog['plugins'][number]} */
+  const specialty = { ...plugin, name: 'example-specialty',
+    metadata: { ...plugin.metadata, role: 'specialty', workstream: 'example-specialty' } };
   catalog.plugins.push(specialty);
-  catalog.marketplace.plugins.push({ name: specialty.name });
+  catalog.marketplace.plugins.push(marketplaceEntry(specialty));
   const rendered = renderCatalog(catalog);
   assert.equal(rendered.match(/\]\(skills\/example\/SKILL\.md\)/g)?.length, 1);
   assert.match(rendered, /Use when changing the existing example owner; preserve its boundary\./);
@@ -86,6 +101,14 @@ test('installation detail has its own view and legacy task-catalog anchors still
   assert.match(installation, /\]\(CATALOG\.md\)/);
 });
 
+test('installation sections without entries state that they are empty', () => {
+  const installation = views.renderInstallationCatalog(fixture());
+  assert.match(installation, /## Advanced repository policy\n\nNo plugin has the `advanced` role\.\n/);
+  assert.match(installation, /## Standalone skills\n\n[^\n]+\n\nEvery marketplace skill is composed by a plugin\.\n/);
+  assert.doesNotMatch(installation, /^\.$/m);
+});
+
+/** @param {import("node:test").TestContext} t */
 function sourceFixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-views-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -95,11 +118,8 @@ function sourceFixture(t) {
   }
   fs.writeFileSync(path.join(directory, 'source/adaptable.marketplace.json'), JSON.stringify(catalog.marketplace));
   fs.writeFileSync(path.join(directory, 'source/plugins/software-engineering/plugin.json'), JSON.stringify(catalog.plugins[0]));
-  fs.writeFileSync(path.join(directory, 'source/skills/example/SKILL.md'), catalog.contents.get('SKILL/example'));
-  fs.mkdirSync(path.join(directory, 'source/instructions'), { recursive: true });
-  fs.mkdirSync(path.join(directory, 'docs/examples/global'), { recursive: true });
-  fs.writeFileSync(path.join(directory, 'source/instructions/agent-execution.md'), '# Agent Execution\n\nFinish the authorized outcome.\n');
-  fs.writeFileSync(path.join(directory, 'source/instructions/engineering-design.md'), '# Engineering Baseline\n\n## Select the existing contract\n\nReuse the owner.\n');
+  fs.writeFileSync(path.join(directory, 'source/skills/example/SKILL.md'), required(catalog.contents.get('SKILL/example'), 'skill text'));
+  /** @param {string} flag */
   const run = flag => spawnSync(process.execPath, [path.resolve(import.meta.dirname, '../catalog.mjs'), '--repo', directory, flag], { encoding: 'utf8' });
   return { directory, run };
 }
@@ -109,17 +129,14 @@ test('write and check cover both generated views while JSON keeps the installati
   const written = run('--write');
   assert.equal(written.status, 0, written.stderr);
   assert.equal(run('--check').status, 0);
-  for (const relative of ['source/CATALOG.md', 'source/INSTALLATION.md', 'docs/examples/global/AGENTS.md']) {
+  for (const relative of ['source/CATALOG.md', 'source/INSTALLATION.md']) {
     fs.writeFileSync(path.join(directory, relative), 'stale view\n');
     const stale = run('--check');
     assert.equal(stale.status, 1);
     assert.ok(stale.stderr.includes(`${relative} is stale`));
     assert.equal(run('--write').status, 0);
   }
-  const global = fs.readFileSync(path.join(directory, 'docs/examples/global/AGENTS.md'), 'utf8');
-  assert.match(global, /^# Engineering principles\n/);
-  assert.match(global, /Finish the authorized outcome\.\n\n## Select the existing contract\n\nReuse the owner\.\n$/);
-  assert.doesNotMatch(global, /# Agent Execution|# Engineering Baseline/);
+  assert.equal(fs.existsSync(path.join(directory, 'docs/examples/global/AGENTS.md')), false);
   const report = JSON.parse(run('--json').stdout);
   assert.equal(report.type, 'CATALOG_REPORT');
   assert.equal(report.schemaVersion, 3);

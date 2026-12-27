@@ -1,0 +1,215 @@
+{
+  "failureMessages": [],
+  "buildOperationRecord": [
+    {
+      "path": ":app:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 12,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 4386,
+      "icLogLines": [
+        "Source changes: Unknown",
+        "Non-incremental compilation will be performed: UNKNOWN_CHANGES_IN_GRADLE_INPUTS",
+        "Cleaning 3 output directories",
+        "[ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = NonIncremental), retained 0 / 839 classes"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {
+            "UNKNOWN_CHANGES_IN_GRADLE_INPUTS": 1
+          }
+        }
+      }
+    },
+    {
+      "path": ":lib:processResources",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 6,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:processResources",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 2,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileJava",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 3,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:classes",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:jar",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 59,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 776,
+      "icLogLines": [
+        "Source changes: Unknown",
+        "Non-incremental compilation will be performed: UNKNOWN_CHANGES_IN_GRADLE_INPUTS",
+        "Cleaning 3 output directories",
+        "[ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = NonIncremental), retained 1 / 841 classes"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {
+            "UNKNOWN_CHANGES_IN_GRADLE_INPUTS": 1
+          }
+        }
+      }
+    },
+    {
+      "path": ":lib:compileTestKotlin",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 4,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:compileJava",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 2,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:classes",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:jar",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 11,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:compileTestKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 2929,
+      "icLogLines": [
+        "Source changes: Unknown",
+        "Non-incremental compilation will be performed: UNKNOWN_CHANGES_IN_GRADLE_INPUTS",
+        "Cleaning 3 output directories",
+        "[ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = NonIncremental), retained 6 / 1398 classes"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {
+            "UNKNOWN_CHANGES_IN_GRADLE_INPUTS": 1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -20,7 +20,7 @@ jobs:
   validate:
     name: Validate marketplace source
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -30,6 +30,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
+          node-version: '24.21.0'
           cache: npm
 
       - name: Install schema validation dependencies
@@ -43,7 +44,7 @@ jobs:
     needs: validate
     permissions:
       contents: write
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -70,6 +71,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
+          node-version: '24.21.0'
           cache: npm
 
       - name: Install schema validation dependencies
@@ -79,7 +81,12 @@ jobs:
         id: projection
         run: |
           projection_path="$RUNNER_TEMP/projected-${{ matrix.harness }}"
-          python3 tools/project_marketplaces.py --source . --harness '${{ matrix.harness }}' --out "$projection_path"
+          if [ '${{ matrix.harness }}' = claude ]; then
+            # xchg owns the Claude Code projection; the others still use the Pkl projector.
+            python3 tools/xchg_project.py --source . --harness claude --out "$projection_path"
+          else
+            python3 tools/project_marketplaces.py --source . --harness '${{ matrix.harness }}' --out "$projection_path"
+          fi
           echo "projection-path=$projection_path" >> "$GITHUB_OUTPUT"
 
       - name: Verify Amp adapter and installed schema commands before publication
@@ -129,14 +136,27 @@ jobs:
     name: Publish both marketplaces to main
     needs: publish
     permissions:
-      contents: write
-    runs-on: ubuntu-latest
+      contents: read
+    runs-on: ubuntu-24.04
     steps:
+      # A main ruleset can require Validate Source, and a personal repository cannot let
+      # GITHUB_TOKEN bypass one. The release app can be the bypass actor, so it pushes.
+      # Its push triggers workflows, unlike GITHUB_TOKEN's: Publish Harnesses and Validate
+      # Source ignore pushes that change only the two published trees, so neither reruns.
+      - name: Create repository-scoped publication token
+        id: app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.RELEASE_PLEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Check out source
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
+          token: ${{ steps.app.outputs.token }}
 
       - uses: ./.github/actions/toolchain
 

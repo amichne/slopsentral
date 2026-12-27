@@ -1,0 +1,59 @@
+{
+  "name": "slopsentral",
+  "owner": {
+    "name": "Amichne"
+  },
+  "description": "Kotlin-first engineering with proof-preserving design, focused tests, and locked uv Python automation.",
+  "plugins": [
+    {
+      "name": "software-engineering",
+      "description": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/amichne/slopsentral.git",
+        "path": "plugins/software-engineering",
+        "ref": "harness/claude"
+      }
+    },
+    {
+      "name": "kotlin-engineering",
+      "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/amichne/slopsentral.git",
+        "path": "plugins/kotlin-engineering",
+        "ref": "harness/claude"
+      }
+    },
+    {
+      "name": "intellij-plugin-development",
+      "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/amichne/slopsentral.git",
+        "path": "plugins/intellij-plugin-development",
+        "ref": "harness/claude"
+      }
+    },
+    {
+      "name": "repository-knowledge",
+      "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/amichne/slopsentral.git",
+        "path": "plugins/repository-knowledge",
+        "ref": "harness/claude"
+      }
+    },
+    {
+      "name": "developer-tooling",
+      "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/amichne/slopsentral.git",
+        "path": "plugins/developer-tooling",
+        "ref": "harness/claude"
+      }
+    }
+  ]
+}

@@ -5,69 +5,105 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { loadCatalog, pluginClosure } from '../catalog.mjs';
+import { required } from './fixtures/required.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const catalog = loadCatalog(root);
-const bundles = {
-  'software-engineering': ['agent-execution', 'engineering-design'],
-};
-
-for (const [name, instructions] of Object.entries(bundles)) {
-  test(`${name} delivers its complete policy through a bounded SessionStart hook`, () => {
-    const plugin = catalog.plugins.find(p => p.name === name);
-    const hook = plugin.hooks.find(ref => ref.name === `${name}-context`);
-    assert.ok(hook, 'packaging an instruction index does not deliver model context');
-    const metadata = JSON.parse(fs.readFileSync(path.join(root, 'source', hook.path)));
-    assert.deepEqual(metadata.dependsOn.map(ref => ref.name), instructions);
-    const closure = pluginClosure(catalog, plugin);
-    assert.ok(instructions.every(id => closure.refs.has(`INSTRUCTION/${id}`)));
-    const config = JSON.parse(fs.readFileSync(path.join(root, 'source', metadata.path)));
-    const group = config.hooks.SessionStart[0];
-    for (const source of ['startup', 'resume', 'clear', 'compact']) {
-      assert.match(source, new RegExp(group.matcher));
-    }
-    assert.ok(group.hooks[0].additionalContextLimit > 0);
-    const projected = process.env.INSTRUCTION_MARKETPLACE_ROOT;
-    const pluginRoot = projected ? path.join(projected, '.agents/plugins', name) : path.join(root, 'source');
-    const adapter = projected ? path.join(pluginRoot, 'hooks', path.basename(metadata.path)) : path.join(root, 'source', metadata.path);
-    const command = JSON.parse(fs.readFileSync(adapter)).hooks.SessionStart[0].hooks[0].command;
-    const result = spawnSync('bash', ['-c', command], {
-      cwd: projected || pluginRoot,
-      env: { ...process.env, PLUGIN_ROOT: pluginRoot },
-      input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'delivery-test' }),
-      encoding: 'utf8',
-    });
-    assert.equal(result.status, 0, result.stderr);
-    const output = JSON.parse(result.stdout);
-    assert.equal(output.hookSpecificOutput.hookEventName, 'SessionStart');
-    assert.notEqual(output.continue, false);
-    for (const id of instructions) {
-      const content = fs.readFileSync(path.join(root, 'source/instructions', `${id}.md`), 'utf8').trim();
-      assert.ok(output.hookSpecificOutput.additionalContext.includes(content));
-    }
-  });
-}
-
-test('native startup trace contains the complete canonical policy as developer context', {
-  skip: !process.env.NATIVE_CONTEXT_TRANSCRIPT,
-}, () => {
-  const items = fs.readFileSync(process.env.NATIVE_CONTEXT_TRANSCRIPT, 'utf8')
-    .trim().split('\n').map(line => JSON.parse(line));
-  const developer = items.filter(item => item.type === 'response_item' && item.payload?.role === 'developer')
-    .map(item => item.payload.content.map(part => part.text ?? '').join('\n'));
-  for (const id of Object.values(bundles).flat()) {
-    const text = fs.readFileSync(path.join(root, 'source/instructions', `${id}.md`), 'utf8').trim();
-    assert.ok(developer.some(message => message.includes(text)), `${id} must be delivered before claiming native loading`);
+// Agent conduct and type-driven design are the always-on instructions; procedures stay in skills.
+const alwaysOn = ['agent-conduct', 'type-driven-design'];
+test('only Software Engineering injects always-on instruction context, and only the always-on set', () => {
+  for (const plugin of catalog.plugins) {
+    const closure = pluginClosure(catalog, plugin).refs;
+    const always = plugin.name === 'software-engineering';
+    assert.deepEqual([...closure.keys()].filter(ref => ref.startsWith('INSTRUCTION/')).sort(),
+      always ? alwaysOn.map(name => `INSTRUCTION/${name}`) : [], plugin.name);
+    assert.deepEqual((plugin.hooks ?? []).filter(ref => ref.name.endsWith('-context')).map(ref => ref.name),
+      always ? ['agent-conduct-context'] : [], plugin.name);
   }
 });
 
+/** @param {string} name */
+const hookDefinition = name => required(catalog.definitions.get(`HOOK/${name}`), `hook ${name}`);
+const conduct = hookDefinition('agent-conduct-context');
+const conductHandler = JSON.parse(fs.readFileSync(path.join(root, 'source', conduct.path), 'utf8'))
+  .hooks.SessionStart[0].hooks[0];
+/** @param {string} name */
+const instructionText = name => fs.readFileSync(path.join(root, 'source/instructions', `${name}.md`), 'utf8').trim();
+
+// Room kept for personal instructions: about twice a short personal file.
+const PERSONAL_RESERVE_CHARS = 2_500;
+// Token cost is a review choice, not a gate: the always-on text may grow until the reserve no longer fits.
+// The documented cap on one delivered context string for each host that runs this command hook.
+// Pi and Amp load the same text in process (see the conformance test) and document no cap.
+/** @type {{ host: string, unit: string, limit: number, measure: (text: string) => number, source: string }[]} */
+const hostCaps = [
+  { host: 'Claude Code', unit: 'characters', limit: 10_000, measure: text => text.length,
+    source: 'https://code.claude.com/docs/en/hooks#json-output' },
+  { host: 'Codex', unit: 'approximate tokens (UTF-8 bytes / 4)', limit: conductHandler.additionalContextLimit,
+    measure: text => Math.ceil(Buffer.byteLength(text, 'utf8') / 4),
+    source: 'https://github.com/openai/codex/blob/main/codex-rs/protocol/src/hooks.rs' },
+  { host: 'GitHub Copilot', unit: 'bytes', limit: 10 * 1024 * 1024, measure: text => Buffer.byteLength(text, 'utf8'),
+    source: 'https://docs.github.com/en/copilot/reference/hooks-reference#sessionstart' },
+];
+
+/** @param {string} userInstructions */
+function runConductHook(userInstructions) {
+  const result = spawnSync('bash', ['-c', conductHandler.command], {
+    cwd: path.join(root, 'source'),
+    env: { ...process.env, PLUGIN_ROOT: path.join(root, 'source'), SLOPSENTRAL_USER_INSTRUCTIONS: userInstructions },
+    input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'always-on-policy-test' }), encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
+// A synthetic personal file of exactly `chars` characters, outside the repository.
+/** @param {number} chars */
+function personalInstructions(chars) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral-personal-'));
+  const line = '- Merge personal pull requests once checks pass; never force-push.\n';
+  const file = path.join(directory, 'instructions.md');
+  fs.writeFileSync(file, line.repeat(Math.ceil(chars / line.length)).slice(0, chars - 1) + '.');
+  return file;
+}
+
+test(`always-on instructions and a ${PERSONAL_RESERVE_CHARS}-character personal reserve fit every host's context cap`, () => {
+  const personal = personalInstructions(PERSONAL_RESERVE_CHARS);
+  const output = runConductHook(personal);
+  assert.equal(output.systemMessage, undefined,
+    `CONTEXT_OVER_HOST_CAP: the hook dropped the personal reserve: ${output.systemMessage}`);
+  const context = output.hookSpecificOutput.additionalContext;
+  assert.ok(context.endsWith(fs.readFileSync(personal, 'utf8').trim()), 'the personal reserve must be delivered');
+  for (const { host, unit, limit, measure, source } of hostCaps) {
+    assert.ok(Number.isInteger(limit), `${host} cap must be declared`);
+    const size = measure(context);
+    assert.ok(size <= limit, `CONTEXT_OVER_HOST_CAP: ${host} receives ${size} ${unit}, over its cap of ${limit} (${source}). ` +
+      'Shorten the always-on instructions or justify a smaller PERSONAL_RESERVE_CHARS.');
+  }
+});
+
+test('the agent conduct hook injects every always-on instruction', () => {
+  assert.deepEqual(conduct.dependsOn?.map(ref => ref.name), alwaysOn);
+  const context = runConductHook(path.join(os.tmpdir(), 'slopsentral-absent-user-instructions.md'))
+    .hookSpecificOutput.additionalContext;
+  assert.equal(context, alwaysOn.map(name => instructionText(name)).join('\n\n'));
+});
+
+test('oversized personal instructions are skipped whole with a named warning, never truncated', () => {
+  const output = runConductHook(personalInstructions(8_000));
+  assert.match(output.systemMessage, /were not delivered: CONTEXT_OVER_LIMIT/);
+  const context = output.hookSpecificOutput.additionalContext;
+  assert.equal(context, alwaysOn.map(name => instructionText(name)).join('\n\n'));
+  assert.ok(context.length <= required(hostCaps[0], 'Claude Code cap').limit);
+});
+
 // Uncomposed context hooks remain usable as explicit standalone primitives.
-for (const [name, instruction] of [['api-contracts-context', 'api-contract-design'],
-  ['kotlin-engineering-context', 'kotlin-engineering']]) {
+for (const [name, instruction] of Object.entries({ 'api-contracts-context': 'api-contract-design',
+  'kotlin-engineering-context': 'kotlin-engineering' })) {
 test(`standalone ${name} preserves the complete output contract`, () => {
-  const metadata = catalog.definitions.get(`HOOK/${name}`);
-  assert.deepEqual(metadata.dependsOn.map(ref => ref.name), [instruction]);
-  const config = JSON.parse(fs.readFileSync(path.join(root, 'source', metadata.path)));
+  const metadata = hookDefinition(name);
+  assert.deepEqual(metadata.dependsOn?.map(ref => ref.name), [instruction]);
+  const config = JSON.parse(fs.readFileSync(path.join(root, 'source', metadata.path), 'utf8'));
   const command = config.hooks.SessionStart[0].hooks[0].command;
   const result = spawnSync('bash', ['-c', command], {
     cwd: path.join(root, 'source'), env: { ...process.env, PLUGIN_ROOT: path.join(root, 'source') },
@@ -77,69 +113,6 @@ test(`standalone ${name} preserves the complete output contract`, () => {
   const output = JSON.parse(result.stdout);
   assert.ok(output.hookSpecificOutput.additionalContext.includes(
     fs.readFileSync(path.join(root, 'source/instructions', `${instruction}.md`), 'utf8').trim()));
-  assert.ok(catalog.plugins.every(plugin => !plugin.hooks.some(ref => ref.name === name)));
+  assert.ok(catalog.plugins.every(plugin => !plugin.hooks?.some(ref => ref.name === name)));
 });
 }
-
-test('software-engineering maintains scoped instructions through its configured hooks', t => {
-  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-scope-contract-'));
-  t.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
-  const repository = path.join(temporary, 'repository with spaces;literal');
-  fs.mkdirSync(path.join(repository, 'module'), { recursive: true });
-  const git = (...args) => {
-    const result = spawnSync('git', ['-C', repository, ...args], { encoding: 'utf8' });
-    assert.equal(result.status, 0, result.stderr);
-  };
-  git('init', '-q');
-  git('config', 'user.name', 'Fixture');
-  git('config', 'user.email', 'fixture@example.com');
-  fs.writeFileSync(path.join(repository, 'AGENTS.md'), '# Repository\nUse the original command.\n');
-  fs.writeFileSync(path.join(repository, 'module/main.py'), 'original\n');
-  git('add', '.');
-  git('commit', '-qm', 'fixture');
-
-  const projected = process.env.INSTRUCTION_MARKETPLACE_ROOT;
-  const pluginRoot = projected
-    ? path.join(projected, '.agents/plugins/software-engineering')
-    : path.join(root, 'source');
-  const adapter = projected
-    ? path.join(pluginRoot, 'hooks/agents-md-scope.hooks.json')
-    : path.join(root, 'source/hooks/codex/agents-md-scope.hooks.json');
-  const config = JSON.parse(fs.readFileSync(adapter));
-  const environment = { ...process.env, PLUGIN_ROOT: pluginRoot, CODEX_HOME: path.join(temporary, 'codex') };
-  const run = (command, input) => {
-    const result = spawnSync('bash', ['-c', command], {
-      cwd: projected || pluginRoot, env: environment, input, encoding: 'utf8',
-    });
-    assert.equal(result.status, 0, result.stderr);
-    return JSON.parse(result.stdout);
-  };
-  const hook = (event, raw) => run(config.hooks[event][0].hooks[0].command, raw ?? JSON.stringify({
-    hook_event_name: event, session_id: 'scope-contract', cwd: repository,
-    tool_name: 'Bash', tool_input: {}, tool_response: { exit_code: 1 }, stop_hook_active: false,
-  }));
-  assert.deepEqual(Object.keys(config.hooks).sort(), ['Stop', 'UserPromptSubmit']);
-  assert.deepEqual(hook('UserPromptSubmit'), {});
-  fs.writeFileSync(path.join(repository, 'module/pyproject.toml'), '[project]\nname = "module"\n');
-  const manifestChange = hook('Stop');
-  assert.match(manifestChange.reason, /module\/pyproject\.toml/);
-  assert.doesNotMatch(manifestChange.reason, /module\/AGENTS\.md/);
-  assert.equal(fs.existsSync(path.join(repository, 'module/AGENTS.md')), false);
-  assert.equal(manifestChange.decision, 'block');
-
-  fs.writeFileSync(path.join(repository, 'module/AGENTS.md'), '# Module\nUse the module command.\n');
-  fs.writeFileSync(path.join(repository, 'AGENTS.md'), '# Repository\nUse the new root command.\n');
-  const refreshed = hook('Stop').reason;
-  assert.match(refreshed, /Use the new root command\./);
-  assert.match(refreshed, /module\/AGENTS\.md/);
-  const stopped = hook('Stop');
-  assert.equal(stopped.decision, 'block');
-  const statusCommand = stopped.reason.split('Full path inventory:\n').at(-1);
-  const status = run(statusCommand);
-  assert.equal(status.type, 'SCOPE_STATUS');
-  const receipt = run(status.reviewCommand.replace('REPLACE WITH SOURCE-BACKED REVIEW RESULT',
-    'The root and module instructions now describe their fixture source.'));
-  assert.equal(receipt.type, 'REVIEW_RECORDED');
-  assert.deepEqual(hook('Stop'), {});
-  assert.match(hook('Stop', '[]').systemMessage, /INVALID_EVENT/);
-});

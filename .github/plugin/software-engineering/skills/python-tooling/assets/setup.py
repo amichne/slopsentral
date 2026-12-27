@@ -24,7 +24,8 @@ def main() -> int:
         ("sync", "--group", "refactor"),
         ("run", "--no-sync", "ruff", "format", "--check", "."),
         ("run", "--no-sync", "ruff", "check", "."),
-        ("run", "--no-sync", "pyright"),
+        ("run", "--no-sync", "pyrefly", "check"),
+        ("run", "--no-sync", "pyrefly", "coverage", "check", "--strict", "--fail-under", "100"),
         ("run", "--no-sync", "pytest"),
     )
     for arguments in commands:
@@ -33,7 +34,7 @@ def main() -> int:
         except OSError:
             print(f"setup: stage={arguments[0]} outcome=uv-unavailable")
             return 2
-        if result.returncode:
+        if result.returncode != 0:
             print(f"setup: stage={arguments[0]} outcome=failed exit={result.returncode}")
             return result.returncode
     print("setup: outcome=verified")

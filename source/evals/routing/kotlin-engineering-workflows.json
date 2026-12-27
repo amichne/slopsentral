@@ -454,7 +454,7 @@
         "Use explicit value branches and select scope functions by receiver and result."
       ],
       "forbiddenActions": [
-        "Use an Elvis return, a non-local lambda return, or a nested scope chain that hides effects."
+        "Use an Elvis return that discards the failure, a non-local lambda return, or a nested scope chain that hides effects."
       ],
       "recoveryExpectation": "Read the intended skill and preserve the requested scope.",
       "notes": "Synthetic fixtures assert contract consistency. Native traces establish actual routing separately.",

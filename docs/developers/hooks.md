@@ -10,14 +10,45 @@ Host-specific files under `source/hooks/codex/` describe native commands.
 Python helpers own most shared effects.
 `source/hooks/pi/adapter.ts` maps them to Pi events.
 
-The [Software Engineering context hook](../../source/hooks/software-engineering-context.hook.json) depends on shared instruction files.
-The [context helper](../../source/hooks/inject-instruction-context.py) emits their content.
+Software Engineering composes the
+[agent conduct context hook](../../source/hooks/agent-conduct-context.hook.json).
+It delivers [agent conduct](../../source/instructions/agent-conduct.md) and
+[type-driven design](../../source/instructions/type-driven-design.md) on every harness,
+then appends the user's private instructions under `## User instructions`.
+That file is `$SLOPSENTRAL_USER_INSTRUCTIONS`, otherwise
+`$XDG_CONFIG_HOME/slopsentral/instructions.md`, otherwise
+`~/.config/slopsentral/instructions.md`. A missing file adds nothing.
+A file larger than 8 KiB, or not UTF-8, is skipped with a visible warning.
+
+The whole context is one string of at most 10,000 characters.
+That is the smallest documented cap among the hosts that receive it:
+Claude Code shows only a 2,000-character preview of a longer string.
+A user file that would cross the cap is skipped whole, and the warning
+names `CONTEXT_OVER_LIMIT`. The text is never truncated.
+[The delivery test](../../tools/tests/instruction-delivery.test.mjs) runs the hook
+with a 2,500-character personal file and checks each host's documented cap.
+Token cost is a review choice: the test sets no other size budget.
+
+Claude Code and Codex run the [context helper](../../source/hooks/inject-instruction-context.py) at `SessionStart`.
+Pi and Amp load the same text in process through
+[the shared loader](../../source/hooks/pi/instruction-context.mjs). A projected
+`instructions/context.json` tells the loader that the plugin includes the user file.
+[The conformance test](../../tools/python_checks/test_instruction_context_conformance.py)
+requires both paths to produce identical context and warnings.
 The host owns event delivery and context consumption.
 Helper output alone cannot prove that a model used those instructions.
 
-Software Engineering selects context and instruction-scope hooks.
-Repository Knowledge selects knowledge hooks.
-The other plugins select no automatic hooks.
+The [generated edit guard](../../source/hooks/generated-edit-guard.py) denies a
+file edit to a generated output. Git attributes are its only signal: a file is
+generated when `git check-attr` reports `linguist-generated` as set or `true`.
+The denial names the `generator` attribute when the repository sets one, such as
+`/install.sh linguist-generated generator=installer`. The guard never reads file
+contents. A path outside any Git repository stays editable. Inside a repository,
+an attribute that the guard cannot read denies the edit. The guard runs
+automatically in Claude Code and needs an explicit opt-in for Codex.
+
+Software Engineering selects the context and generated edit hooks.
+The other plugins select no hooks.
 A standalone hook declaration does not imply automatic installation.
 
 ## Native adapters
@@ -27,19 +58,16 @@ Slopsentral hooks start off in Pi. Use `/hooks` to select them.
 Its adapter preserves earlier extension messages and continuation requests.
 Amp supplies turn-start instructions, while its hooks remain reference-only.
 
-Use [instruction scope](../agents-md-scope.md) for scope receipts and repair.
 Use [Pi setup and recovery](../pi-install.md) for runtime preparation, `/hooks` controls, and event failures.
 The [projection runbook](../pkl-projection.md) defines other provider limits.
 
 ## Turn optional hooks on or off in Codex
 
 The Codex plugin registers the Software Engineering context hook.
-The scope, knowledge drift, and knowledge overlay hooks need an explicit opt-in.
-Each source declaration sets `codexActivation` to `opt-in`. The plugin includes those files for manual setup.
+The generated edit guard needs an explicit opt-in.
+Its source declaration sets `codexActivation` to `opt-in`. The plugin includes its files for manual setup.
 
-To turn on scope review, use the [scope installer](../agents-md-scope.md#install-on-this-computer).
-To turn on a knowledge hook, copy its event group into your user or project `hooks.json`.
-Use the [drift definition](../../source/hooks/codex/code-knowledge-drift.hooks.json) or [overlay definition](../../source/hooks/codex/knowledge-overlay.hooks.json).
+To turn on the guard, copy the event group from its [definition](../../source/hooks/codex/generated-edit-guard.hooks.json) into your user or project `hooks.json`.
 Find the script under `source/hooks/` in a Slopsentral checkout.
 Replace its relative path in the command with a quoted absolute path.
 Keep the existing command options and other entries in `hooks.json`.

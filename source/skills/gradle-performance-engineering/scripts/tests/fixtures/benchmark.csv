@@ -1,0 +1,16 @@
+scenario,after,after,after_again,after_again,before,before,flaky,flaky
+version,Gradle 8.14.3,Gradle 8.14.3,Gradle 8.14.3,Gradle 8.14.3,Gradle 8.14.3,Gradle 8.14.3,Gradle 8.14.3,Gradle 8.14.3
+tasks,work,work,work,work,work,work,flaky,flaky
+value,total execution time,garbage collection time,total execution time,garbage collection time,total execution time,garbage collection time,total execution time,garbage collection time
+warm-up build #1,15865.33,299.00,12734.27,265.00,15013.64,332.00,10509.56,180.00
+warm-up build #2,326.53,0.00,382.93,0.00,637.88,0.00,,
+warm-up build #3,233.73,0.00,332.39,0.00,570.22,0.00,,
+warm-up build #4,250.12,0.00,281.37,0.00,611.20,0.00,,
+measured build #1,231.49,0.00,388.63,0.00,678.34,0.00,305.76,0.00
+measured build #2,201.06,0.00,293.32,0.00,656.54,0.00,277.72,0.00
+measured build #3,236.79,0.00,337.95,0.00,545.70,0.00,245.81,32.00
+measured build #4,357.76,0.00,334.72,0.00,615.36,61.00,201.23,0.00
+measured build #5,390.97,60.00,267.61,27.00,608.30,0.00,203.00,0.00
+measured build #6,383.01,0.00,341.84,25.00,601.05,0.00,188.07,0.00
+measured build #7,292.92,0.00,203.49,0.00,660.99,0.00,,
+measured build #8,348.90,54.00,184.71,0.00,636.74,0.00,,

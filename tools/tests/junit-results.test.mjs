@@ -7,6 +7,10 @@ import test from "node:test";
 
 const parser = path.resolve(process.env.KOTLIN_PLUGIN_ROOT || "source", "skills/kotlin-gradle-validation/scripts/parse/junit_results");
 
+/**
+ * @param {import("node:test").TestContext} context
+ * @param {string[]} reports
+ */
 function parse(context, reports) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "junit-parser-"));
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -31,18 +35,20 @@ test("JUnit preserves assertion and error details alongside pass and skip counts
   assert.equal(output.failed, 2);
   assert.equal(output.passed, 1);
   assert.equal(output.skipped, 1);
-  assert.deepEqual(output.failures.map(({ method, message }) => ({ method, message })), [
+  /** @type {{ method: string, message: string }[]} */
+  const failures = output.failures;
+  assert.deepEqual(failures.map(({ method, message }) => ({ method, message })), [
     { method: "assertion", message: "expected true" }, { method: "error", message: "broken" },
   ]);
 });
 
-for (const [kind, xml] of [
+for (const [kind, xml] of /** @type {const} */ ([
   ["malformed-xml", "<testsuite><testcase"],
   ["unsupported-root", "<other/>"],
   ["invalid-data", '<testsuite tests="invalid"/>'],
   ["invalid-data", '<testsuite tests="1" time="NaN"/>'],
   ["invalid-data", '<testsuite tests="1" failures="2"/>'],
-]) {
+])) {
   test(`JUnit rejects ${kind} without erasing valid reports`, (context) => {
     const { status, output } = parse(context, [passed, xml]);
     assert.equal(status, 1);

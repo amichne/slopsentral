@@ -1,0 +1,3 @@
+# PATH	RULE	COUNT
+edge/service/legacy.py	no-type-escape	1
+no-catch-all	0

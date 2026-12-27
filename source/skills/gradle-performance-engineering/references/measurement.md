@@ -26,15 +26,116 @@ configuration caches. `--rerun-tasks` changes reuse behavior. Neither silently
 stands in for a cold or representative incremental workload. Do not delete shared
 caches to simulate cold builds; isolate the experiment.
 
-Use a declared warm-up policy and several measured repetitions per variant and
-scenario. Five per variant is a pilot, not a tail-latency proof. Alternate or
-randomize baseline/candidate order to reduce time-dependent runner noise. Report
-sample count, median and dispersion (IQR or MAD). Name the percentile estimator;
-report p95 only with a sample count sufficient for the intended tail claim, and
-label a small-sample tail estimate unstable. Increase samples when the effect is
-within noise; an overlapping uncertainty range is inconclusive. For controlled
-paired runs, retain pair identity and analyze paired deltas. For historical
-cohorts, describe confounders and avoid causal claims without reproduction.
+Declare the warm-up policy. Measure at least six successful runs per variant and
+scenario; fewer cannot support a verdict. Alternate or randomize the
+baseline/candidate order to reduce time-dependent runner noise. For controlled
+paired runs, give both runs of a pair the same label. Name the percentile
+estimator. Report p95 only with a sample count sufficient for the intended tail
+claim, and label a small-sample tail estimate unstable. For historical cohorts,
+describe confounders and avoid causal claims without reproduction.
+
+## Get the Verdict
+
+Do not judge the samples yourself. Write them to a JSON file and run one command,
+where `<skill-dir>` is this skill's installed directory:
+
+```sh
+uv run --locked --script <skill-dir>/scripts/compare_samples.py samples.json
+```
+
+```json
+{
+  "schema_version": 1,
+  "metric": "Gradle elapsed",
+  "unit": "ms",
+  "direction": "lower",
+  "minimum_effect": {"kind": "percent", "value": 5},
+  "design": "paired",
+  "intervention": "revision",
+  "baseline": {
+    "identity": {"revision": "4f1c2ab", "scenario": "warm no-change", "invocation": "./gradlew assemble"},
+    "unit": "ms",
+    "samples": [
+      {"pair": "1", "outcome": "success", "value": 8120},
+      {"pair": "2", "outcome": "failed"}
+    ]
+  },
+  "candidate": {
+    "identity": {"revision": "9d03e77", "scenario": "warm no-change", "invocation": "./gradlew assemble"},
+    "unit": "ms",
+    "samples": [
+      {"pair": "1", "outcome": "success", "value": 7450},
+      {"pair": "2", "outcome": "success", "value": 7510}
+    ]
+  }
+}
+```
+
+- `direction` names the better side: `lower` or `higher`.
+- `minimum_effect` is `absolute`, in the metric unit, or `percent` of the baseline median.
+- `design` is `paired` or `independent`. Omit `pair` in an independent design.
+- `intervention` is `revision` or `invocation`. Only that identity field may differ.
+- `outcome` is `success`, `failed`, or `cancelled`. Include every run. Only
+  successful runs supply timing.
+
+You make three decisions before you measure: the scenario, the minimum effect
+that matters, and whether the cohorts are comparable. The command checks only
+the identities that you declare.
+
+| Outcome | Exit | Meaning | Next action |
+| --- | --- | --- | --- |
+| `IMPROVEMENT_DEMONSTRATED` | 0 | The uncertainty is separated and the median effect reaches the minimum | Check correctness, tails, and cost before acceptance |
+| `REGRESSION_DEMONSTRATED` | 1 | The same evidence, in the worse direction | Revert the change or find the cause |
+| `INCONCLUSIVE` | 1 | The evidence supports no claim; read `reason` | Follow the reason table |
+| `EVIDENCE_UNAVAILABLE` | 2 | The input cannot be compared; read `reason` and `detail` | Correct the named problem; never supply a value that you did not measure |
+
+| `INCONCLUSIVE` reason | Next action |
+| --- | --- |
+| `TOO_FEW_SAMPLES` | Measure at least six successful runs per variant, or six complete pairs |
+| `UNCERTAINTY_OVERLAPS` | Plan a larger sample count, then measure both variants again |
+| `BELOW_MINIMUM_EFFECT` | Report the effect as real but too small; do not lower the minimum |
+| `CANDIDATE_FAILS_MORE_OFTEN` | Find the cause of the failures first |
+| `CANDIDATE_CANCELLED_MORE_OFTEN` | The candidate looks better only among surviving runs; find the cause of the cancellations, then measure both variants again |
+| `BASELINE_CANCELLED_MORE_OFTEN` | The baseline looks better only among surviving runs; take the same action |
+
+A cancelled run is usually a slow run, so the runs that survive look better. The
+cancellation rate is cancelled / all attempts, including failed attempts. The
+failure rate is failed / (successful + failed). When both rates block an
+improvement, the command reports the failure reason. A paired design drops a pair
+that loses either run, but each lost run still counts in the rate of its cohort.
+
+Some bias remains. The command accepts equal cancellation rates, even high ones.
+It also accepts a regression when the baseline fails more often. Before you
+report a verdict, read `attempts` and `compared`, and explain every lost run.
+
+Do not add runs one at a time until the outcome changes. Repeated looks at the
+data make a false verdict more likely.
+
+The output gives the count, median, MAD, both rates, and exact median interval
+of each cohort. The interval comes from binomial order statistics, with a
+confidence of at least 95%. An independent design compares the two cohort
+intervals. A paired design compares the interval of the paired deltas with zero.
+
+### gradle-profiler samples
+
+For an independent design, a cohort can name a column of `benchmark.csv` instead
+of `samples`. The path is relative to the JSON file:
+
+```json
+"gradle_profiler_csv": {
+  "path": "benchmark.csv",
+  "scenario": "assemble_before",
+  "sample": "total execution time",
+  "iterations": 10
+}
+```
+
+Copy `iterations` from the scenario configuration. A failed build stops its
+scenario and leaves no row, so the CSV does not show the failure. The command
+returns `INCOMPLETE_BENCHMARK` when the counts differ. Add `tool`, such as
+`Gradle 8.14.3`, when one scenario ran with several versions. The command reads
+only the default wide format. It rejects a title that contains a comma, because
+gradle-profiler does not quote it.
 
 ## Metric Definitions
 
@@ -57,9 +158,9 @@ server reports a different cache ratio, retain its name/denominator instead of
 presenting it as this ratio. Zero denominators produce an unavailable ratio.
 Configuration reuse and task-output caching are independent layers.
 
-For lower-is-better metrics, report `candidate - baseline` in native units and
+The command reports `candidate - baseline` in native units and
 `100 * (candidate - baseline) / baseline` as percent change. A zero baseline has
-no relative delta. Do not sum overlapping phase durations or scan builds executed
+no percent change, so declare an absolute minimum for it. Do not sum overlapping phase durations or scan builds executed
 concurrently in one job. A faster build that increases tail latency, failures, or
 runner consumption beyond agreed limits fails acceptance.
 

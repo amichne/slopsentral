@@ -2,6 +2,29 @@
 
 Use this rubric to rate an OpenAPI specification as a boundary contract.
 
+## Start With The Lint
+
+Run the contract lint from this skill's `SKILL.md` before you score an axis.
+Cite its findings by `rule`, `pointer`, and `line`. Do not search for the same facts again.
+Then rate only the judgment that remains.
+
+The lint covers four of the seven axes, each in part:
+
+| Axis | Lint value of `axis` | The lint decides | You judge |
+| --- | --- | --- | --- |
+| 1. Boundary authority | none | nothing | all checks |
+| 2. Operation completeness | `OPERATION_COMPLETENESS` | operation IDs, path parameters, missing JSON or parameter schemas, `204` bodies | names, descriptions, headers, status codes, idempotency, pagination |
+| 3. Schema invariants | `SCHEMA_INVARIANTS` | open or catch-all objects, map keys, untyped arrays, strings and numbers without a constraint, null | whether the constraint fits the domain, required facts, array bounds, defaults |
+| 4. Variant and subtype modeling | `VARIANT_MODELING` | `oneOf` families without a discriminator, discriminator defects, closed `allOf` branches | `anyOf` and `not` meaning, nested variants, impossible combinations |
+| 5. Error, security, and failure contracts | `ERROR_AND_SECURITY` | operations without an error response, error responses without a schema, undefined security schemes | error codes, retry rules, scopes, missing security, correlation headers |
+| 6. Self-description and examples | none | nothing | all checks |
+| 7. Evolution and compatibility | none | nothing | all checks |
+
+`CLEAN` does not earn a score. An axis without findings can still be weak.
+With `UNRESOLVED_REFERENCES`, rate an axis `unknown` when the unread part could change it.
+Other outcomes with exit code 2 give no lint evidence. Name the outcome in the review.
+Read each accepted finding and its reason. Report an acceptance that the domain does not support.
+
 ## Score Levels
 
 Use `0` through `4` for each axis:
@@ -32,9 +55,9 @@ Checks:
 
 Checks:
 
-- stable `operationId`, tags, descriptions, request bodies, response bodies,
-  response headers, content types, status codes, and deprecation metadata;
-- path, query, header, and cookie parameters have named constraints;
+- stable operation names, tags, descriptions, response headers, content types,
+  status codes, and deprecation metadata;
+- path, query, header, and cookie parameters use named schemas;
 - idempotency, pagination, async behavior, and caching are modeled when
   contractual.
 
@@ -43,17 +66,16 @@ Checks:
 Checks:
 
 - required facts are required;
-- objects are closed unless extension is intentional;
-- identifiers, statuses, modes, and codes use named constrained schemas;
-- strings, numbers, arrays, maps, nullability, and defaults are constrained;
+- each accepted open object is an intentional extension point;
+- identifiers, statuses, modes, and codes use named schemas;
+- each constraint, array bound, null, and default fits the domain;
 - examples demonstrate constraints.
 
 ### 4. Variant And Subtype Modeling
 
 Checks:
 
-- finite families use `oneOf` with a required discriminator;
-- discriminator values are finite and documented by schema, not prose;
+- no finite family hides behind optional fields, raw strings, or prose;
 - `allOf`, `anyOf`, and `not` are used only for their real semantics;
 - nested variants are used when a parent type owns shared state;
 - impossible field combinations are rejected.
@@ -65,7 +87,7 @@ Checks:
 - errors use a stable typed envelope or variant family;
 - expected failures have status codes, typed error codes, examples, and retry
   semantics when applicable;
-- security schemes, scopes, roles, and operation overrides are modeled;
+- required security, scopes, roles, and operation overrides are modeled;
 - correlation, rate-limit, idempotency, and version headers are modeled when
   clients can rely on them.
 

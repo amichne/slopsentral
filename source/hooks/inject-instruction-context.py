@@ -10,28 +10,45 @@
 # url = "https://pypi.org/simple"
 # default = true
 # ///
-"""Read canonical bundled policy; emit Codex SessionStart context without writes."""
+"""Read canonical bundled policy; emit SessionStart context without writes.
+
+With `--user-instructions`, append the user's private instruction file when it exists:
+`$SLOPSENTRAL_USER_INSTRUCTIONS`, else `$XDG_CONFIG_HOME/slopsentral/instructions.md`
+(default `~/.config/slopsentral/instructions.md`). The file stays outside any package.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import Enum
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
+from dataclasses import dataclass
+from enum import Enum
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from typing import TypeGuard
 
 
 MAX_EVENT_BYTES = 64 * 1024
-MAX_CONTEXT_BYTES = 8 * 1024
+# Claude Code caps each additionalContext string at 10,000 characters, the smallest
+# documented cap among the hosts that run this hook (https://code.claude.com/docs/en/hooks).
+# Over it, the model sees only a file path and a 2,000-character preview.
+MAX_CONTEXT_CHARS = 10_000
+# Read bounds only; MAX_CONTEXT_CHARS decides what is delivered.
+MAX_POLICY_BYTES = 32 * 1024
+MAX_USER_BYTES = 8 * 1024
+USER_HEADING = "## User instructions"
 
 
 class InstructionName(str, Enum):
-    AGENT_EXECUTION = "agent-execution"
-    ENGINEERING_DESIGN = "engineering-design"
     KOTLIN_ENGINEERING = "kotlin-engineering"
     API_CONTRACT_DESIGN = "api-contract-design"
+    AGENT_CONDUCT = "agent-conduct"
+    TYPE_DRIVEN_DESIGN = "type-driven-design"
 
 
 class SessionSource(str, Enum):
@@ -60,6 +77,7 @@ class Failure:
 @dataclass(frozen=True)
 class Selection:
     names: tuple[InstructionName, ...]
+    user: bool = False
 
 
 @dataclass(frozen=True)
@@ -77,13 +95,24 @@ class Policy:
 class Context:
     text: str
     policies: tuple[Policy, ...]
+    user: Path | None = None
+    warning: str | None = None
 
 
 def select(arguments: list[str]) -> Selection | Failure:
+    user = "--user-instructions" in arguments
+    if arguments.count("--user-instructions") > 1:
+        return Failure(FailureCode.INVALID_SELECTION)
+    arguments = [a for a in arguments if a != "--user-instructions"]
+    selection = select_names(arguments)
+    return Selection(selection.names, user) if isinstance(selection, Selection) else selection
+
+
+def select_names(arguments: list[str]) -> Selection | Failure:
     if not arguments or len(arguments) % 2:
         return Failure(FailureCode.INVALID_SELECTION)
-    names = []
-    for option, value in zip(arguments[::2], arguments[1::2]):
+    names: list[InstructionName] = []
+    for option, value in zip(arguments[::2], arguments[1::2], strict=True):
         if option != "--instruction":
             return Failure(FailureCode.INVALID_SELECTION)
         try:
@@ -96,6 +125,11 @@ def select(arguments: list[str]) -> Selection | Failure:
     return Selection(tuple(names))
 
 
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    # Every value comes from `json.loads`, so its keys are strings.
+    return isinstance(value, dict)
+
+
 def parse_event(raw: bytes) -> SessionStart | Failure:
     if len(raw) > MAX_EVENT_BYTES:
         return Failure(FailureCode.EVENT_TOO_LARGE)
@@ -103,9 +137,10 @@ def parse_event(raw: bytes) -> SessionStart | Failure:
         event = json.loads(raw)
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
         return Failure(FailureCode.INVALID_EVENT)
-    if not isinstance(event, dict) or event.get("hook_event_name") != "SessionStart":
+    if not is_object(event) or event.get("hook_event_name") != "SessionStart":
         return Failure(FailureCode.INVALID_EVENT)
-    if not isinstance(event.get("session_id"), str) or not event["session_id"].strip():
+    session = event.get("session_id")
+    if not isinstance(session, str) or not session.strip():
         return Failure(FailureCode.INVALID_EVENT)
     try:
         source = SessionSource(event.get("source"))
@@ -120,10 +155,10 @@ def read_policy(root: Path, name: InstructionName) -> Policy | Failure:
         if not file.resolve().is_relative_to(root.resolve()):
             return Failure(FailureCode.POLICY_ESCAPES_ROOT)
         with file.open("rb") as stream:
-            raw = stream.read(MAX_CONTEXT_BYTES + 1)
+            raw = stream.read(MAX_POLICY_BYTES + 1)
     except (OSError, RuntimeError):
         return Failure(FailureCode.POLICY_UNAVAILABLE)
-    if len(raw) > MAX_CONTEXT_BYTES:
+    if len(raw) > MAX_POLICY_BYTES:
         return Failure(FailureCode.CONTEXT_TOO_LARGE)
     try:
         text = raw.decode("utf-8").strip()
@@ -134,9 +169,14 @@ def read_policy(root: Path, name: InstructionName) -> Policy | Failure:
     return Policy(name, text)
 
 
+def characters(text: str) -> int:
+    """Length in UTF-16 code units, as JavaScript hosts measure strings."""
+    return len(text.encode("utf-16-le")) // 2
+
+
 def compose(policies: tuple[Policy, ...]) -> Context | Failure:
     text = "\n\n".join(policy.text for policy in policies)
-    if len(text.encode("utf-8")) > MAX_CONTEXT_BYTES:
+    if characters(text) > MAX_CONTEXT_CHARS:
         return Failure(FailureCode.CONTEXT_TOO_LARGE)
     return Context(text, policies)
 
@@ -145,26 +185,89 @@ def deliver(selection: Selection) -> Context | Failure:
     root_value = os.environ.get("PLUGIN_ROOT")
     if not root_value or not Path(root_value).is_absolute() or not Path(root_value).is_dir():
         return Failure(FailureCode.INVALID_PLUGIN_ROOT)
-    policies = []
+    policies: list[Policy] = []
     for name in selection.names:
         policy = read_policy(Path(root_value), name)
         if isinstance(policy, Failure):
             return policy
         policies.append(policy)
-    return compose(tuple(policies))
+    context = compose(tuple(policies))
+    if isinstance(context, Failure) or not selection.user:
+        return context
+    return with_user_instructions(context, user_instructions_path(os.environ))
+
+
+def user_instructions_path(environ: Mapping[str, str]) -> Path | None:
+    """The private user file: $SLOPSENTRAL_USER_INSTRUCTIONS, else the XDG config location."""
+    explicit = environ.get("SLOPSENTRAL_USER_INSTRUCTIONS")
+    if explicit:
+        return Path(explicit) if Path(explicit).is_absolute() else None
+    config = environ.get("XDG_CONFIG_HOME") or (
+        str(Path(environ["HOME"]) / ".config") if environ.get("HOME") else None
+    )
+    if not config or not Path(config).is_absolute():
+        return None
+    return Path(config) / "slopsentral" / "instructions.md"
+
+
+def with_user_instructions(context: Context, path: Path | None) -> Context:
+    """Append the optional private user file. A missing file adds nothing; a bad one warns.
+
+    A file that would push the context over MAX_CONTEXT_CHARS is skipped whole, with a
+    warning, so the host never replaces the bundled policy with a truncated preview.
+    """
+    if path is None or not path.exists():
+        return context
+    reason = None
+    text = ""
+    try:
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_USER_BYTES + 1)
+        if len(raw) > MAX_USER_BYTES:
+            reason = f"larger than {MAX_USER_BYTES} bytes"
+        else:
+            text = raw.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        reason = "not UTF-8 text"
+    except OSError:
+        reason = "unreadable"
+    if reason is not None:
+        # instruction-context.mjs reports the same text for Pi and Amp.
+        warning = f"User instructions at {path} were not delivered: {reason}"
+        return Context(context.text, context.policies, None, warning)
+    if not text:
+        return context
+    combined = f"{context.text}\n\n{USER_HEADING}\n\n{text}"
+    length = characters(combined)
+    if length > MAX_CONTEXT_CHARS:
+        reason = f"CONTEXT_OVER_LIMIT, {length} characters with the bundled policy; the limit is {MAX_CONTEXT_CHARS}"
+        warning = f"User instructions at {path} were not delivered: {reason}"
+        return Context(context.text, context.policies, None, warning)
+    return Context(combined, context.policies, path)
 
 
 def emit(result: Context | Failure) -> None:
+    output: dict[str, object]
+    evidence: dict[str, object]
     if isinstance(result, Failure):
         reason = f"Instruction context unavailable: {result.code.value}. Required policy was not delivered."
         output = {"continue": False, "stopReason": reason, "systemMessage": reason}
         evidence = {"type": "INSTRUCTION_CONTEXT_FAILED", "code": result.code.value}
     else:
-        output = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": result.text}}
+        output = {
+            "hookSpecificOutput": {
+                "hookEventName": "SessionStart",
+                "additionalContext": result.text,
+            }
+        }
+        if result.warning:
+            output["systemMessage"] = result.warning
         evidence = {
             "type": "INSTRUCTION_CONTEXT_EMITTED",
             "instructions": [policy.name.value for policy in result.policies],
+            "userInstructions": None if result.user is None else str(result.user),
             "bytes": len(result.text.encode("utf-8")),
+            "characters": characters(result.text),
             "sha256": hashlib.sha256(result.text.encode("utf-8")).hexdigest(),
         }
     print(json.dumps(output, ensure_ascii=False))

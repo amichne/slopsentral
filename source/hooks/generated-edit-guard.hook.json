@@ -1,0 +1,8 @@
+{
+  "type": "HOOK",
+  "source": {"type": "LOCAL_SOURCE", "path": "./"},
+  "path": "hooks/codex/generated-edit-guard.hooks.json",
+  "name": "generated-edit-guard",
+  "codexActivation": "opt-in",
+  "claudeActivation": "automatic"
+}

@@ -22,15 +22,17 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import socket
 import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import zlib
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Literal, Self, TypeGuard
@@ -70,9 +72,12 @@ class Host(StrEnum):
     COPILOT = "copilot"
     AMP = "amp"
     PI = "pi"
+    CLAUDE = "claude"
 
 
-type NativeHost = Literal[Host.CODEX, Host.COPILOT]
+type NativeHost = Literal[Host.CODEX, Host.COPILOT, Host.CLAUDE]
+NATIVE_HOSTS = frozenset({Host.CODEX, Host.COPILOT, Host.CLAUDE})
+CLAUDE_REF = "harness/claude"
 
 
 class AllPlugins(StrEnum):
@@ -125,15 +130,120 @@ def sequence(value: object) -> TypeGuard[list[object]]:
 def parse(data: bytes) -> Result[object]:
     try:
         result: object = json.loads(data)
-    except (ValueError, UnicodeError):
+    except ValueError:
         return Rejected(Reason.INVALID_RECORD, "Expected JSON.")
     return result
 
 
-def process(arguments: list[str]) -> Result[bytes]:
-    stage = " ".join(arguments) if arguments[0] != "node" else "Pi setup"
-    if sys.stderr.isatty():
-        print(stage, file=sys.stderr, flush=True)
+def gum_environment() -> dict[str, str]:
+    # Personal GUM_* options would change selector and spinner behavior.
+    return {key: value for key, value in os.environ.items() if not key.startswith("GUM_")}
+
+
+def duration(seconds: float) -> str:
+    if seconds < 10:  # noqa: PLR2004
+        return f"{seconds:.1f}s"
+    minutes, rest = divmod(round(seconds), 60)
+    return f"{minutes}m{rest:02d}s" if minutes else f"{rest}s"
+
+
+# The spinner child exits when the step ends or when this process disappears.
+SPINNER_CHILD = 'while [ ! -e "$1" ] && kill -0 "$2" 2>/dev/null; do sleep 0.1; done'
+
+
+@dataclass
+class Spinner:
+    child: subprocess.Popen[bytes]
+    stop: Path
+    directory: tempfile.TemporaryDirectory[str]
+    stopping: threading.Event = field(default_factory=threading.Event)
+    watcher: threading.Thread | None = None
+
+    @staticmethod
+    def start(label: str) -> Spinner | None:
+        gum = shutil.which("gum")
+        if gum is None or not sys.stdin.isatty():
+            return None
+        directory = tempfile.TemporaryDirectory(prefix="slopsentral-progress-")
+        stop = Path(directory.name) / "stop"
+        try:
+            spin = (gum, "spin", "--title", label, "--", "sh", "-c", SPINNER_CHILD)
+            child = subprocess.Popen(
+                [*spin, "sh", str(stop), str(os.getpid())],
+                stdout=subprocess.DEVNULL,
+                env=gum_environment(),
+            )
+        except OSError:
+            directory.cleanup()
+            return None
+        spinner = Spinner(child, stop, directory)
+        spinner.watcher = threading.Thread(target=spinner.watch, daemon=True)
+        spinner.watcher.start()
+        return spinner
+
+    def watch(self) -> None:
+        # Gum reads Ctrl-C as a key; forward it so the step stops like a terminal interrupt.
+        if self.child.wait() == 130 and not self.stopping.is_set():  # noqa: PLR2004
+            os.kill(os.getpid(), signal.SIGINT)
+
+    def finish(self) -> None:
+        self.stopping.set()
+        self.stop.touch()
+        try:
+            _ = self.child.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            self.child.terminate()
+            _ = self.child.wait()
+        if self.watcher is not None:
+            self.watcher.join()
+        self.directory.cleanup()
+
+
+def step[T](label: str, work: Callable[[], Result[T]]) -> Result[T]:
+    """Show a Gum spinner, or a plain line, while work runs; then its outcome and duration."""
+    if not sys.stderr.isatty():
+        return work()
+    started = time.monotonic()
+    spinner = Spinner.start(label)
+    if spinner is None:
+        print(f"… {label}", file=sys.stderr, flush=True)
+    succeeded = False
+    try:
+        result = work()
+        succeeded = not isinstance(result, Rejected)
+    finally:
+        if spinner is not None:
+            spinner.finish()
+        mark = "✓" if succeeded else "✗"
+        elapsed = duration(time.monotonic() - started)
+        print(f"{mark} {label} ({elapsed})", file=sys.stderr, flush=True)
+    return result
+
+
+def process(arguments: list[str], label: str | None = None) -> Result[bytes]:
+    stage = label or " ".join(item for item in arguments if item != "--json")
+    diagnostics = bytearray()
+    result = step(stage, lambda: run(arguments, stage, diagnostics))
+    # Native commands own their diagnostics; stdout of this command stays JSON.
+    # They print after the spinner stops so that its redraws keep them intact.
+    _ = sys.stderr.buffer.write(diagnostics)
+    return result
+
+
+# Codex downloads its remote plugin catalog, over 100 MB, when that cache expires; `plugin list`
+# then outlasts the command bound. The slopsentral marketplace is a Git source, so Codex skips it.
+CODEX_OPTIONS = ("--disable", "remote_plugin")
+
+
+def native_process(arguments: list[str], label: str | None = None) -> Result[bytes]:
+    """Run one native host command; its label names the command without host options."""
+    host, *rest = arguments
+    options = CODEX_OPTIONS if host == Host.CODEX else ()
+    stage = label or " ".join(item for item in arguments if item != "--json")
+    return process([host, *options, *rest], stage)
+
+
+def run(arguments: list[str], stage: str, diagnostics: bytearray) -> Result[bytes]:
     try:
         result = subprocess.run(
             arguments,
@@ -148,8 +258,7 @@ def process(arguments: list[str]) -> Result[bytes]:
     except subprocess.TimeoutExpired:
         return Rejected(Reason.HOST_FAILED, f"{stage} exceeded 120 seconds.")
     if result.returncode:
-        # Native commands own their diagnostics; stdout of this command stays JSON.
-        _ = sys.stderr.buffer.write(result.stderr[:8192] + result.stdout[:8192])
+        diagnostics.extend(result.stderr[:8192] + result.stdout[:8192])
         return Rejected(Reason.HOST_FAILED, f"{stage} exited {result.returncode}.")
     return result.stdout
 
@@ -192,9 +301,15 @@ def gh_download(arguments: list[str]) -> tuple[int, bytes]:
                 child.kill()
 
 
-def fetch_release(url: str, gh_arguments: list[str]) -> Result[bytes]:
-    if sys.stderr.isatty():
-        print(f"Downloading {url}", file=sys.stderr, flush=True)
+def fetch_release(url: str, gh_arguments: list[str], label: str | None = None) -> Result[bytes]:
+    notes: list[str] = []
+    result = step(label or f"download {url}", lambda: download(url, gh_arguments, notes))
+    for note in notes:
+        print(note, file=sys.stderr, flush=True)
+    return result
+
+
+def download(url: str, gh_arguments: list[str], notes: list[str]) -> Result[bytes]:
     try:
         status, data = gh_download(gh_arguments)
     except FileNotFoundError:
@@ -210,7 +325,7 @@ def fetch_release(url: str, gh_arguments: list[str]) -> Result[bytes]:
             return data
         if status != GH_AUTH_REQUIRED:
             return Rejected(Reason.DOWNLOAD_FAILED, f"gh exited {status} for {url}. See stderr.")
-        print("GitHub CLI needs a login. Using curl for this public download.", file=sys.stderr)
+        notes.append(f"GitHub CLI needs a login. Used curl for this public download: {url}")
     return fetch(url)
 
 
@@ -283,6 +398,54 @@ def download_failure(url: str, code: int, status: bytes) -> Rejected:
     return Rejected(Reason.DOWNLOAD_FAILED, f"{url}: {detail}.")
 
 
+DIGEST = re.compile(r"sha256:([a-f0-9]{64})\Z")
+CACHE_DAYS = 30
+
+
+def cache_home() -> Path:
+    cache = os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))
+    return Path(cache) / "slopsentral/downloads"
+
+
+def cache_read(digest: str, size: int) -> bytes | None:
+    """Return verified bytes for a release digest, or None to download them."""
+    path = cache_home() / digest
+    try:
+        if not direct(path) or not path.is_file() or path.stat().st_size != size:
+            return None
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            return None
+        os.utime(path)
+    except OSError:
+        return None
+    return data
+
+
+def cache_write(digest: str, data: bytes) -> None:
+    # The cache is an optimization: a failed write or prune never fails the operation.
+    directory = cache_home()
+    try:
+        if not direct(directory):
+            return
+        atomic(directory / digest, data)
+        cutoff = time.time() - CACHE_DAYS * 86400
+        for entry in directory.iterdir():
+            if (
+                re.fullmatch(r"[a-f0-9]{64}", entry.name)
+                and entry.is_file()
+                and not entry.is_symlink()
+                and entry.stat().st_mtime < cutoff
+            ):
+                entry.unlink()
+    except OSError:
+        return
+
+
+# One command run resolves each release once, even across several harnesses.
+_RELEASES: dict[str | None, _Release] = {}
+
+
 @dataclass(frozen=True)
 class _Release:
     version: str
@@ -290,9 +453,14 @@ class _Release:
 
     @staticmethod
     def latest(version: str | None = None) -> Result[_Release]:
+        known = _RELEASES.get(version)
+        if known is not None:
+            return known
         route = f"/releases/tags/slopsentral-v{version}" if version else "/releases/latest"
         data = fetch_release(
-            API + route, ["api", "--hostname", "github.com", f"repos/{REPOSITORY}{route}"]
+            API + route,
+            ["api", "--hostname", "github.com", f"repos/{REPOSITORY}{route}"],
+            f"resolve release {version or 'latest'}",
         )
         if isinstance(data, Rejected):
             return data
@@ -313,34 +481,50 @@ class _Release:
         selected = tag.removeprefix("slopsentral-v")
         if version is not None and selected != version:
             return Rejected(Reason.INVALID_RELEASE, "Requested version differs.")
-        return _Release(selected, tuple(item for item in assets if mapping(item)))
+        release = _Release(selected, tuple(item for item in assets if mapping(item)))
+        _RELEASES[version] = release
+        return release
 
     def asset(self, name: str) -> Result[bytes]:
         matches = [item for item in self.assets if item.get("name") == name]
         url = f"{DOWNLOAD}/slopsentral-v{self.version}/{name}"
-        if len(matches) != 1 or matches[0].get("browser_download_url") != url:
+        identifier = matches[0].get("id") if len(matches) == 1 else None
+        route = f"/releases/assets/{identifier}"
+        if (
+            not isinstance(identifier, int)
+            or matches[0].get("browser_download_url") != url
+            or matches[0].get("url") != API + route
+        ):
             return Rejected(Reason.INVALID_RELEASE, f"Missing unique release asset: {name}")
+        size, digest = matches[0].get("size"), matches[0].get("digest")
+        found = DIGEST.fullmatch(digest) if isinstance(digest, str) else None
+        if found is None or not isinstance(size, int):
+            return Rejected(Reason.CHECKSUM_MISMATCH, name)
+        # Bytes are addressed by the digest that fresh release metadata names.
+        cached = cache_read(found.group(1), size)
+        if cached is not None:
+            if sys.stderr.isatty():
+                print(f"✓ {name} (cached)", file=sys.stderr, flush=True)
+            return cached
         data = fetch_release(
             url,
+            # The REST asset route; `gh release download TAG` also queries GraphQL, which
+            # some proxies refuse, such as the one in Claude Code cloud sessions.
             [
-                "release",
-                "download",
-                f"slopsentral-v{self.version}",
-                "--repo",
-                f"github.com/{REPOSITORY}",
-                "--pattern",
-                name,
-                "--output",
-                "-",
+                "api",
+                "--hostname",
+                "github.com",
+                "--header",
+                "Accept: application/octet-stream",
+                f"repos/{REPOSITORY}{route}",
             ],
+            f"download {name} ({max(1, round(size / 1024))} KiB)",
         )
         if isinstance(data, Rejected):
             return data
-        if (
-            matches[0].get("size") != len(data)
-            or matches[0].get("digest") != "sha256:" + hashlib.sha256(data).hexdigest()
-        ):
+        if size != len(data) or hashlib.sha256(data).hexdigest() != found.group(1):
             return Rejected(Reason.CHECKSUM_MISMATCH, name)
+        cache_write(found.group(1), data)
         return data
 
 
@@ -587,7 +771,7 @@ def locked_command(
 
 
 def native_marketplace(host: NativeHost) -> Result[Marketplace]:
-    catalog = process([host, "plugin", "marketplace", "list", "--json"])
+    catalog = native_process([host, "plugin", "marketplace", "list", "--json"])
     if isinstance(catalog, Rejected):
         return catalog
     value = parse(catalog)
@@ -597,18 +781,33 @@ def native_marketplace(host: NativeHost) -> Result[Marketplace]:
     selected = [item for item in sources if mapping(item) and item.get("name") == "slopsentral"]
     if len(selected) > 1:
         return Rejected(Reason.FOREIGN_SOURCE, "Ambiguous marketplace.")
-    if selected:
-        origin = (
-            selected[0].get("marketplaceSource") if host == "codex" else selected[0].get("source")
-        )
-        source = origin.get("source") if mapping(origin) else origin
-        if not isinstance(source, str) or source not in {
-            f"https://github.com/{REPOSITORY}.git",
-            f"https://github.com/{REPOSITORY}",
-            f"GitHub: {REPOSITORY}",
-        }:
-            return Rejected(Reason.FOREIGN_SOURCE, "Existing slopsentral marketplace differs.")
+    if selected and not own_marketplace(host, selected[0]):
+        return Rejected(Reason.FOREIGN_SOURCE, "Existing slopsentral marketplace differs.")
     return Marketplace.REGISTERED if selected else Marketplace.ABSENT
+
+
+def own_marketplace(host: NativeHost, record: Mapping[object, object]) -> bool:
+    repositories = {f"https://github.com/{REPOSITORY}.git", f"https://github.com/{REPOSITORY}"}
+    if host is Host.CLAUDE:
+        # Claude Code reads its projection from the published provider branch.
+        return (
+            record.get("source") == "git"
+            and record.get("url") in repositories
+            and record.get("ref") == CLAUDE_REF
+        )
+    origin = record.get("marketplaceSource") if host is Host.CODEX else record.get("source")
+    source = origin.get("source") if mapping(origin) else origin
+    return isinstance(source, str) and source in {*repositories, f"GitHub: {REPOSITORY}"}
+
+
+def installed_identity(host: NativeHost, item: Mapping[object, object]) -> tuple[object, object]:
+    if host is Host.CLAUDE:
+        identifier = item.get("id")
+        if not isinstance(identifier, str) or "@" not in identifier:
+            return None, None
+        name, _, marketplace = identifier.rpartition("@")
+        return name, marketplace
+    return item.get("name"), item.get("marketplaceName" if host is Host.CODEX else "marketplace")
 
 
 @dataclass(frozen=True)
@@ -617,7 +816,7 @@ class InstalledPlugin:
 
 
 def native_plugins(host: NativeHost) -> Result[dict[PluginName, InstalledPlugin]]:
-    installed = process([host, "plugin", "list", "--json"])
+    installed = native_process([host, "plugin", "list", "--json"])
     if isinstance(installed, Rejected):
         return installed
     value = parse(installed)
@@ -626,12 +825,12 @@ def native_plugins(host: NativeHost) -> Result[dict[PluginName, InstalledPlugin]
         return Rejected(Reason.INVALID_RECORD, "Unknown plugin list format.")
     own: dict[PluginName, InstalledPlugin] = {}
     for item in rows:
-        if (
-            not mapping(item)
-            or item.get("marketplaceName" if host == "codex" else "marketplace") != "slopsentral"
-        ):
+        if not mapping(item):
             continue
-        name, enabled = item.get("name"), item.get("enabled")
+        name, marketplace = installed_identity(host, item)
+        if marketplace != "slopsentral":
+            continue
+        enabled = item.get("enabled")
         if not isinstance(name, str) or not isinstance(enabled, bool):
             return Rejected(
                 Reason.INVALID_RECORD, "Invalid installed plugin identity or enabled state."
@@ -668,44 +867,33 @@ def native_plan(
         )
     if selected is Marketplace.ABSENT and action != Action.INSTALL:
         return Rejected(Reason.NOT_INSTALLED, "Slopsentral marketplace is absent.")
+    machine = ["--json"] if host is not Host.COPILOT else []
     commands: list[list[str]] = []
     if selected is Marketplace.ABSENT:
-        commands.append(
-            [
-                host,
-                "plugin",
-                "marketplace",
-                "add",
-                REPOSITORY,
-                *(["--ref", "harness/codex", "--json"] if host == "codex" else []),
-            ]
-        )
+        source = {
+            Host.CODEX: [REPOSITORY, "--ref", "harness/codex"],
+            Host.COPILOT: [REPOSITORY],
+            Host.CLAUDE: [f"https://github.com/{REPOSITORY}.git#{CLAUDE_REF}"],
+        }[host]
+        commands.append([host, "plugin", "marketplace", "add", *source, *machine])
     if action == "update":
         commands.append(
             [
                 host,
                 "plugin",
                 "marketplace",
-                "upgrade" if host == "codex" else "update",
+                "upgrade" if host is Host.CODEX else "update",
                 "slopsentral",
-                *(["--json"] if host == "codex" else []),
+                *(["--json"] if host is Host.CODEX else []),
             ]
         )
     for plugin in plugins:
         if (action == "install" and plugin in own) or (action == "remove" and plugin not in own):
             continue
         verb = "remove" if action == "remove" else "add"
-        if host == "copilot":
+        if host is not Host.CODEX:
             verb = {"install": "install", "update": "update", "remove": "uninstall"}[action]
-        commands.append(
-            [
-                host,
-                "plugin",
-                verb,
-                f"{plugin}@slopsentral",
-                *(["--json"] if host == "codex" else []),
-            ]
-        )
+        commands.append([host, "plugin", verb, f"{plugin}@slopsentral", *machine])
     return commands
 
 
@@ -730,8 +918,9 @@ def native(action: Action, host: NativeHost, plugins: Selection) -> Result[dict[
     commands = native_plan(action, host, plugins, selected, own)
     if isinstance(commands, Rejected):
         return commands
-    for arguments in commands:
-        result = process(arguments)
+    for index, arguments in enumerate(commands, start=1):
+        shown = " ".join(item for item in arguments if item != "--json")
+        result = native_process(arguments, f"{shown} [{index}/{len(commands)}]")
         if isinstance(result, Rejected):
             return result
     return {
@@ -940,7 +1129,8 @@ def pi(action: Action, version: str | None) -> Result[dict[str, object]]:
                 "--version",
                 release.version,
                 *(["--remove"] if action == "remove" else []),
-            ]
+            ],
+            f"Pi release installer {release.version} ({action.value})",
         )
     if isinstance(result, Rejected):
         return result
@@ -992,7 +1182,7 @@ def gum(arguments: list[str]) -> Result[str]:
             stdout=subprocess.PIPE,
             text=True,
             check=False,
-            env={key: value for key, value in os.environ.items() if not key.startswith("GUM_")},
+            env=gum_environment(),
         )
     except FileNotFoundError:
         return Rejected(
@@ -1043,7 +1233,7 @@ def choose(
 def dispatch(
     action: Action, host: Host, plugins: Selection, version: str | None
 ) -> Result[dict[str, object]]:
-    if host is Host.CODEX or host is Host.COPILOT:
+    if host is Host.CODEX or host is Host.COPILOT or host is Host.CLAUDE:
         return native(action, host, plugins)
     if host is Host.AMP:
         return amp(action, plugins, version)
@@ -1112,10 +1302,10 @@ def setup(action: Action | None = None, version: str | None = None) -> Result[di
     hosts = choose_hosts(multiple=True)
     if isinstance(hosts, Rejected):
         return hosts
-    if version is not None and any(host in {"codex", "copilot"} for host in hosts):
+    if version is not None and any(host in NATIVE_HOSTS for host in hosts):
         return Rejected(
             Reason.INVALID_RELEASE,
-            "Codex and Copilot use their native marketplace channel; omit --version.",
+            "Codex, Copilot, and Claude Code use their native marketplace channel; omit --version.",
         )
     accepted = confirm(f"{action.value.title()} all for {', '.join(hosts)}?")
     if isinstance(accepted, Rejected):
@@ -1127,9 +1317,18 @@ def apply_hosts(
     action: Action, hosts: tuple[str, ...], version: str | None
 ) -> Result[dict[str, object]]:
     completed: list[dict[str, object]] = []
-    for selected_host in hosts:
-        print(f"{action.value}: {selected_host}", file=sys.stderr, flush=True)
+    for position, selected_host in enumerate(hosts, start=1):
+        print(
+            f"{action.value}: {selected_host} [{position}/{len(hosts)}]",
+            file=sys.stderr,
+            flush=True,
+        )
+        started = time.monotonic()
         result = dispatch(action, Host(selected_host), AllPlugins.ALL, version)
+        if sys.stderr.isatty():
+            outcome = "stopped" if isinstance(result, Rejected) else "done"
+            elapsed = duration(time.monotonic() - started)
+            print(f"{selected_host}: {outcome} in {elapsed}\n", file=sys.stderr, flush=True)
         if isinstance(result, Rejected):
             print(
                 f"Stopped at {selected_host}. Completed harnesses: {', '.join(hosts[: len(completed)]) or 'none'}.",
@@ -1156,8 +1355,10 @@ def host_operation(
         host = Host(selected[0])
     else:
         host = Host(args.host)
-    if host in {Host.CODEX, Host.COPILOT} and args.version is not None:
-        parser.error("Codex and Copilot use their configured native marketplace channel.")
+    if host in NATIVE_HOSTS and args.version is not None:
+        parser.error(
+            "Codex, Copilot, and Claude Code use their configured native marketplace channel."
+        )
     if action is Action.REMOVE and args.host is None:
         return guided_removal(host, args.version)
     plugins: Selection = AllPlugins.ALL if all_plugins else tuple(dict.fromkeys(args.plugin))

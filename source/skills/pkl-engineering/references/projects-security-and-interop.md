@@ -56,7 +56,7 @@ host programs and therefore remain outside the façade.
 
 ## Versioned sources
 
-- [Pkl 0.32 CLI reference](https://pkl-lang.org/main/0.32.0/pkl-cli/index.html)
+- [Pkl 0.32 CLI reference](https://pkl-lang.org/main/0.32/pkl-cli/index.html)
 - [`pkl:Project` package docs](https://pkl-lang.org/package-docs/pkl/0.32.0/Project/index.html)
-- [Pkl 0.32 release notes](https://pkl-lang.org/main/0.32.0/release-notes/0.32.html)
+- [Pkl 0.32 release notes](https://pkl-lang.org/main/0.32/release-notes/0.32.html)
 - [Pkl language server integration](https://pkl-lang.org/lsp/current/integration.html)

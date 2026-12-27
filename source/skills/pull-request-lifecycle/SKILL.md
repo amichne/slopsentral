@@ -18,10 +18,8 @@ for the affected workflow and observation procedure.
 - For work in a checkout, start with the nearest repo instructions and
   `git status --short --branch`. A remote status request can resolve the PR
   directly without creating a checkout.
-- Treat unrelated dirty files as user work. Do not stage, stash, rebase, amend,
-  or overwrite them unless the user asks for that exact operation.
-- Branch before commit-worthy work when currently on `main`, `master`, `trunk`,
-  or another shared branch.
+- Apply `git-change-flow`'s user-work protection and branching rules before
+  any local Git change.
 - Derive publication authority from the requested end state or applicable repository policy. A task description, ticket, or linked deliverable alone does not authorize publication. Preserve explicit local-only scope; do not request permission again for publication already authorized.
 - Run the narrowest local validation that corresponds to the changed surface
   before pushing.
@@ -98,6 +96,8 @@ for the affected workflow and observation procedure.
    Zero checks stay pending. A changed head returns an error.
    After a timeout, use `resume --timeout auto --json` before `await --json`.
    Renewal keeps the original target and head SHA.
+   On github.com the observer listens for pull request events when the account
+   has them and polls otherwise. Do not write your own loop over `gh` reads.
    For failing Actions runs, read the logs with `gh run view <run-id> --log-failed`.
    An unavailable local observer does not block the PR handoff. Separate
    product or test failures, generated drift, dependency setup, permissions,
@@ -110,6 +110,61 @@ for the affected workflow and observation procedure.
    the branch. For pending checks, report
    the pending names and URLs. For external or inaccessible checks, state the
    exact signal that could not be verified.
+
+8. Merge when authorized.
+   Merge only when the user or applicable repository policy names merging;
+   commit, push, and PR authority do not imply it. Then get a
+   [merge verdict](#merge-verdict) for the reviewed head and continue only on `READY`.
+   Use the repository's merge path, and always pass the `head` that the verdict
+   printed. When trunk requires a merge queue, enqueue the PR
+   with `gh pr merge <pr-number> --match-head-commit <head-sha>`, which
+   joins the queue; otherwise add the repository's allowed method, such as
+   `--squash`. For a REST merge, send the same value as `sha`. Report the PR as merged only after `gh pr view <pr-number> --json
+   state,mergeCommit` shows `MERGED`; queue admission alone is not a merge.
+   For a stack, follow [remote stacks](references/remote-stacks.md).
+
+## Merge verdict
+
+Run this command immediately before a merge:
+
+```sh
+uv run --locked --script "<path-to-this-skill>/scripts/merge_verdict.py" \
+  --repo OWNER/NAME --pr <pr-number> --head <full-head-sha> \
+  --require "<check name>"
+```
+
+It reads GitHub once and prints one JSON object. It never merges or approves.
+It already includes the checks that the base branch requires. Use `--require` for each check
+that repository policy requires and GitHub does not enforce.
+Exit code 0 means `READY`. Code 1 means that the head may not merge.
+Code 2 means that evidence is missing.
+
+The first matching row, from top to bottom, becomes `type`. `problems` lists every problem found.
+
+| `type` | Meaning | Next action |
+| --- | --- | --- |
+| `INVALID_ARGUMENTS` | An argument is missing or malformed. | Correct the command. |
+| `GH_MISSING`, `GH_UNAUTHENTICATED` | `gh` cannot start or has no valid account. | Repair `gh`, then run again. |
+| `RATE_LIMITED`, `GITHUB_UNAVAILABLE` | GitHub did not answer the question. | Run again later. |
+| `ACCESS_DENIED`, `NOT_FOUND` | The account cannot see the record that `detail` names. | Use an account that can read it, or report the gap. |
+| `INCOMPLETE_PAGES`, `MALFORMED_RESPONSE`, `SNAPSHOT_CHANGED` | The records were partial, unknown, or changed during the reads. | Run again once, then report `detail`. |
+| `HEAD_MOVED` | The PR has a different head. | Review the new head before you ask about it. |
+| `ALREADY_MERGED`, `CLOSED` | The PR is not open. | Stop and report the state. |
+| `DRAFT` | The PR is a draft. | Mark it ready only when that is in scope. |
+| `CONFLICTED` | The head conflicts with its base. | Resolve the conflict and push. |
+| `CHECKS_FAILED` | A required check did not pass. | Use `github-ci-operations` to diagnose it. |
+| `CHANGES_REQUESTED` | A reviewer's latest decision requests changes. | Address the review. |
+| `BEHIND_BASE` | A rule requires the latest base. | Update the branch, then wait for new checks. |
+| `NO_CHECKS` | No required check is known. | Find the checks that policy requires and name them. |
+| `CHECKS_MISSING` | A required check has no run for this head. | Compare the name with `other_checks`, then find why it did not start. |
+| `REVIEW_REQUIRED` | Approvals are missing. | Ask for a review. |
+| `CHECKS_PENDING` | A required check is not finished. | Use `github-ci-operations` to wait. |
+| `MERGEABILITY_UNKNOWN` | GitHub is still computing the merge. | Run again after a few seconds. |
+| `BLOCKED_BY_RULES` | GitHub blocks the merge for a reason that the command cannot name. | Read `rule_types` and the branch settings. Do not bypass the rule. |
+| `READY` | The records read show no obstacle for this head. | Merge this exact head, if the user authorized it. |
+
+`READY` is not an authorization. You decide whether the user or repository
+policy authorized this merge. You also decide which checks policy requires.
 
 ## Stacked pull requests
 
@@ -128,7 +183,10 @@ should land together, follow [remote stacks](references/remote-stacks.md).
   It pushes the branches, creates draft PRs by default, and can retarget
   existing PRs. For a branch-only push, push just the named branch with Git.
 - Confirm each published PR's base and head with `gh pr view`. Check each
-  head separately when reporting CI for the stack.
+  head separately when reporting CI for the stack. GitHub evaluates every
+  layer's required checks against the stack's trunk, and a layer merges only
+  when the layers below it also pass. Observe the layers one at a time from the
+  bottom up, and arm each observation again after a stack rebase moves its head.
 
 ## Check Green Loop
 
@@ -162,7 +220,7 @@ Report:
 
 ## Completion Criteria
 
-- The requested branch, commit, push, PR, or ready-for-review state exists.
+- The requested branch, commit, push, PR, ready-for-review, or merged state exists.
 - User-owned unrelated work remains untouched.
 - Local validation for changed source was run or the missing tool/environment is named.
 - When check status or readiness is part of the result, remote checks were read

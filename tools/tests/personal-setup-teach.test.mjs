@@ -5,11 +5,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import Ajv from 'ajv/dist/2020.js';
+import { Ajv2020 as Ajv } from 'ajv/dist/2020.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const skill = path.join(root, 'source/skills/cli-creator');
 const helper = path.join(skill, 'scripts/teach.mjs');
+/** @param {import("node:test").TestContext} t */
 function fixture(t) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'personal teach '));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
@@ -17,28 +18,48 @@ function fixture(t) {
   fs.writeFileSync(path.join(cwd, '.private'), 'never read this');
   return cwd;
 }
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ */
 function run(cwd, args = [], input = '') {
   assert.ok(fs.existsSync(helper), 'source-backed teach building block must be provided');
   return spawnSync(process.execPath, [helper, '--command', 'inspect', '--source', 'tool.mjs', ...args], {
     cwd, encoding: 'utf8', input, timeout: 10000,
   });
 }
+/**
+ * The parts of `teach-result.schema.json` that these tests read.
+ * @typedef {{
+ *   type: string, command: string, directory: { path: string, entries: string[] },
+ *   question: { type: string, text?: string }, history: { type: string, commands: string[] },
+ *   sources: [{ content: string, sha256: string }, ...{ content: string, sha256: string }[]],
+ * }} TeachContext
+ */
+
+/** @param {import("node:child_process").SpawnSyncReturns<string>} result */
 function packet(result) {
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   const value = JSON.parse(result.stdout);
   const schema = JSON.parse(fs.readFileSync(path.join(skill, 'references/teach-result.schema.json'), 'utf8'));
-  const validate = new Ajv({ strict: true }).compile(schema);
+  const validate = /** @type {import('ajv').ValidateFunction<TeachContext>} */ (new Ajv({ strict: true }).compile(schema));
   assert.ok(validate(value), JSON.stringify(validate.errors));
   return value;
 }
+/**
+ * @param {import("node:child_process").SpawnSyncReturns<string>} result
+ * @param {string} type
+ */
 function failure(result, type) {
   assert.notEqual(result.status, 0);
   assert.equal(result.stdout, '');
+  /** @type {{ type: string, exitCode?: number }} */
   const value = JSON.parse(result.stderr);
   assert.equal(value.type, type);
   const schema = JSON.parse(fs.readFileSync(path.join(skill, 'references/teach-result.schema.json'), 'utf8'));
-  assert.ok(new Ajv({ strict: true }).compile(schema)(value));
+  const validate = new Ajv({ strict: true }).compile(schema);
+  assert.equal(validate(value), true, JSON.stringify(validate.errors));
   return value;
 }
 
@@ -102,12 +123,14 @@ test('adapter receives structured context on stdin without a shell and failure i
 test('sample tool composes filters, JSON, teach and offline Zsh completion', t => {
   const cwd = fixture(t);
   const sample = path.join(skill, 'assets/personal-size.mjs');
+  /** @param {string[]} args */
   const exec = args => spawnSync(process.execPath, [sample, ...args], { cwd, encoding: 'utf8' });
   fs.writeFileSync(path.join(cwd, 'large file'), '1234567890');
   const normal = exec(['--min-bytes', '10', '--json']);
   assert.equal(normal.status, 0, normal.stderr);
   const resultSchema = JSON.parse(fs.readFileSync(path.join(skill, 'assets/personal-size-result.schema.json'), 'utf8'));
-  const validateResult = new Ajv({ strict: true }).compile(resultSchema);
+  const validateResult = /** @type {import('ajv').ValidateFunction<{ files: { name: string }[] }>} */ (
+    new Ajv({ strict: true }).compile(resultSchema));
   const normalValue = JSON.parse(normal.stdout);
   assert.ok(validateResult(normalValue), JSON.stringify(validateResult.errors));
   assert.deepEqual(normalValue.files.map(f => f.name), ['large file', 'tool.mjs']);
@@ -130,8 +153,8 @@ test('sample tool composes filters, JSON, teach and offline Zsh completion', t =
   assert.equal(loaded.status, 0, loaded.stderr);
   assert.match(loaded.stdout, /--teach\[/);
   assert.match(loaded.stdout, /--min-bytes/);
-  for (const flag of exec(['--help']).stdout.matchAll(/^  (--\S+)/gm)) {
-    assert.ok(loaded.stdout.includes(flag[1]), `${flag[1]} must be completed from the option definitions`);
+  for (const [, flag = ''] of exec(['--help']).stdout.matchAll(/^  (--\S+)/gm)) {
+    assert.ok(loaded.stdout.includes(flag), `${flag} must be completed from the option definitions`);
   }
 });
 

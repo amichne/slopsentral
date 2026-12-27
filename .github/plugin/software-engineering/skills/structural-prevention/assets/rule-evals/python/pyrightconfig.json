@@ -1,0 +1,8 @@
+{
+  "extends": "config/pyrightconfig.json",
+  "include": ["core", "edge"],
+  "executionEnvironments": [
+    { "root": "core" },
+    { "root": "edge", "extraPaths": ["core"] }
+  ]
+}

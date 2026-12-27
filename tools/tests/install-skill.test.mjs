@@ -9,6 +9,10 @@ const repoRoot = path.resolve(import.meta.dirname, "../..");
 const installer = path.join(repoRoot, "tools/install_skill.py");
 const sourceSkill = path.join(repoRoot, "source/skills/pkl-engineering");
 
+/**
+ * @param {string} codexHome
+ * @param {string[]} args
+ */
 function run(codexHome, ...args) {
   return spawnSync(installer, ["pkl-engineering", "--codex-home", codexHome, ...args], {
     cwd: repoRoot,
@@ -16,10 +20,12 @@ function run(codexHome, ...args) {
   });
 }
 
+/** @param {import("node:child_process").SpawnSyncReturns<string>} result */
 function diagnostic(result) {
   return result.stdout || result.stderr || result.error?.message || "installer failed without diagnostics";
 }
 
+/** @param {import("node:test").TestContext} t */
 function withCodexHome(t) {
   const codexHome = fs.mkdtempSync(path.join(os.tmpdir(), "install-skill-test-"));
   t.after(() => fs.rmSync(codexHome, { recursive: true, force: true }));

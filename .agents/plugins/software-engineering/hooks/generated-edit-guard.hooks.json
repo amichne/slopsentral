@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
+            "statusMessage": "Checking for edits to generated files",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch"
+      }
+    ]
+  }
+}

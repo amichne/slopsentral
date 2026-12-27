@@ -5,9 +5,11 @@ import enum
 import json
 import re
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Protocol, Sequence
+from typing import TYPE_CHECKING, Any, Protocol
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
 
 GH_PREFIX = ("gh",)
 FAILURE_CONCLUSIONS = {
@@ -56,7 +58,15 @@ class CommandResult:
 
 
 class CommandRunner(Protocol):
-    def __call__(self, args: Sequence[str], cwd: Path) -> CommandResult: ...
+    def __call__(self, args: Sequence[str], cwd: Path, /) -> CommandResult: ...
+
+
+@dataclass(frozen=True)
+class Origin:
+    """The host and `OWNER/REPO` that the origin remote names."""
+
+    host: str
+    slug: str
 
 
 @dataclass(frozen=True)
@@ -65,7 +75,8 @@ class Commit:
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[0-9a-f]{40}", self.value):
-            raise ObserverError("head SHA must be a full lowercase 40-character commit SHA")
+            msg = "head SHA must be a full lowercase 40-character commit SHA"
+            raise ObserverError(msg)
 
 
 @dataclass(frozen=True)
@@ -77,7 +88,8 @@ class Target:
 
     def __post_init__(self) -> None:
         if self.kind == TargetKind.RUN and self.required:
-            raise ObserverError("required checks apply to PR targets only")
+            msg = "required checks apply to PR targets only"
+            raise ObserverError(msg)
 
 
 @dataclass(frozen=True)
@@ -124,9 +136,11 @@ class ActiveRequest:
 
     def __post_init__(self) -> None:
         if self.target != self.baseline.target:
-            raise ObserverError("active target does not match its baseline")
+            msg = "active target does not match its baseline"
+            raise ObserverError(msg)
         if self.target.kind == TargetKind.PR and self.target.head is None:
-            raise ObserverError("active PR observation needs a bound head SHA; arm it again")
+            msg = "active PR observation needs a bound head SHA; arm it again"
+            raise ObserverError(msg)
 
 
 @dataclass(frozen=True)
@@ -143,6 +157,31 @@ class DurationSample:
     observed_at: str
 
 
+class WakeSource(str, enum.Enum):
+    """What ended each pause between two reads of the remote state."""
+
+    NONE = "none"  # the first read already satisfied the predicate
+    EVENTS = "events"  # a pull request event, or the bounded quiet listen
+    POLLING = "polling"  # a timed sleep
+
+
+class PollingReason(str, enum.Enum):
+    """Why a wait slept on a timer instead of listening for events."""
+
+    RUN_TARGET = "run-target"  # events exist for pull requests only
+    OTHER_HOST = "other-host"  # events exist on github.com only
+    ORIGIN_UNRESOLVED = "origin-unresolved"  # the origin remote names no repository
+    LISTENER_REFUSED = "listener-refused"  # `gh event listen` exited with an error
+
+
+@dataclass(frozen=True)
+class WakeReport:
+    source: WakeSource
+    events: int
+    reason: PollingReason | None = None
+    detail: str = ""
+
+
 @dataclass(frozen=True)
 class WaitResult:
     target: Target
@@ -156,3 +195,4 @@ class WaitResult:
     timeout: TimeoutRecommendation
     failure_logs: list[dict[str, Any]]
     error: str | None = None
+    wake: WakeReport = WakeReport(WakeSource.NONE, events=0)

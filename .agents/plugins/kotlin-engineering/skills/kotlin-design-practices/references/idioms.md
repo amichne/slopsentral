@@ -2,7 +2,7 @@
 
 Use as a compact expression-style reminder.
 
-Prefer expression-body functions. Read [expression flow](expression-flow.md) for scope selection and the prohibition of `?: return`.
+Prefer expression-body functions. Read [expression flow](expression-flow.md) for scope selection and the returns that are prohibited.
 
 Prefer `map`, `flatMap`, `fold`, `associate`, `groupBy`, `partition`, `filter`,
 `let`, and sealed `when` when they state the data flow directly.

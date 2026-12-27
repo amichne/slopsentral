@@ -6,12 +6,19 @@ import { execFileSync } from "node:child_process";
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
+/** @import { Marketplace, PluginManifest, PrimitiveField } from "../source-types.mts" */
+
+/** @param {string} relativePath */
 function readJson(relativePath) {
   const file = path.join(repoRoot, relativePath);
   assert.ok(fs.existsSync(file), `${relativePath} must exist`);
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
+/**
+ * @param {PluginManifest} manifest
+ * @param {PrimitiveField} field
+ */
 function names(manifest, field) {
   return (manifest[field] ?? []).map((entry) => entry.name);
 }
@@ -22,7 +29,8 @@ test("software engineering keeps explicit CI observation without automatic CI ho
     "pull-request-lifecycle"]) {
     assert.ok(names(engineering, "skills").includes(skill));
   }
-  assert.deepEqual(names(engineering, "hooks"), ["software-engineering-context", "agents-md-scope"]);
+  assert.deepEqual(names(engineering, "hooks"),
+    ["agent-conduct-context", "generated-edit-guard"]);
   assert.equal(
     fs.existsSync(path.join(repoRoot, "source/skills/github-ci-operations/scripts/ci_wait_for_actions")),
     true,
@@ -37,6 +45,7 @@ test("software engineering keeps explicit CI observation without automatic CI ho
 });
 
 test("default delivery composition does not activate automatic CI hooks", () => {
+  /** @type {Marketplace} */
   const marketplace = readJson("source/adaptable.marketplace.json");
   const profile = readJson("source/profiles/kotlin-repo-default.json");
   const benchmark = readJson("source/evals/promptfoo/execution/software-engineering.json");
@@ -57,9 +66,12 @@ test("source validation executes the issue backend contracts", () => {
     "utf8",
   );
 
+  // tools/check.py runs pytest once over pyproject's testpaths, which include
+  // source/ and so the issue backend's tests.
+  assert.match(workflow, /"uv", "run", "--locked", "tools\/check\.py"/);
   assert.match(
-    workflow,
-    /"pytest", "source", "tools\/python_checks"/,
+    fs.readFileSync(path.join(repoRoot, "pyproject.toml"), "utf8"),
+    /^testpaths = \[[^\]]*"source"[,\]]/mu,
   );
   assert.match(
     workflow,

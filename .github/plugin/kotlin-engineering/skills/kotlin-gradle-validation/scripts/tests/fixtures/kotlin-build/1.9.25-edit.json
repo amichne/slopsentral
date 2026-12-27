@@ -1,0 +1,131 @@
+{
+  "failureMessages": [],
+  "buildOperationRecord": [
+    {
+      "path": ":app:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 526,
+      "icLogLines": [
+        "Classpath changes info passed from Gradle task: NoChanges",
+        "Process SignatureChanged(fqName = .kotlin_module)",
+        "Compile iteration:",
+        "  lib/src/main/kotlin/B.kt <- was modified since last time",
+        "[ClasspathSnapshot] Shrunk current classpath snapshot after compilation (shrink mode = UnchangedLookupsUnchangedClasspath), no updates since previous run",
+        "Incremental compilation completed"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:processResources",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 2,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileJava",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 3,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:classes",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:jar",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 11,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":app:compileKotlin",
+      "classFqName": "unknown",
+      "didWork": true,
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 28,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": "ClasspathEntrySnapshotTransform for /project/lib/build/libs/lib.jar",
+      "classFqName": "org.jetbrains.kotlin.gradle.internal.transforms.ClasspathEntrySnapshotTransform",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    }
+  ]
+}

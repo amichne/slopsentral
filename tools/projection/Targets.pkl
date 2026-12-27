@@ -18,27 +18,6 @@ class CodexInterface {
 
 typealias Category = "Coding" | "Engineering" | "Productivity"
 
-class ClaudeEntry {
-  name: Schema.Identity
-  source: Schema.RelativePath(startsWith("./plugins/"))
-}
-
-class ClaudeMarketplace {
-  description: String
-  name: Schema.Identity
-  owner: Schema.Person
-  plugins: List<ClaudeEntry>
-}
-
-class ClaudePlugin {
-  name: Schema.Identity
-  version: String
-  description: String
-  author: Schema.Person
-  license: "UNLICENSED" = "UNLICENSED"
-  keywords: List<String>
-}
-
 class CodexPlugin {
   name: Schema.Identity
   version: String

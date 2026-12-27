@@ -1,0 +1,52 @@
+# Reduced from release-pi.yml at f0b0433. It keeps every job key and each artifact step.
+name: Release Slopsentral
+
+on:
+  workflow_run:
+    workflows: [Validate Source]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-slopsentral
+  cancel-in-progress: false
+
+jobs:
+  select:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+
+  release:
+    needs: select
+    if: needs.select.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Download verified Codex Copilot and Amp archives
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.providers.outputs.artifact }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+      - name: Download the qualified native installer
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.setup.outputs.artifact }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}

@@ -19,12 +19,13 @@ from tools.qualify_apm import (
     DEFAULT_COMPATIBILITY,
     PLUGINS,
     Compatibility,
+    EditAllowed,
+    EditDenied,
     Programs,
     QualificationError,
     Trial,
     compatibility_at,
-    context_response,
-    failure_response,
+    edit_decision,
     inventory,
     propose_pins,
     qualify,
@@ -33,23 +34,49 @@ from tools.qualify_apm import (
 )
 
 
-def test_zero_exit_json_failure_cannot_establish_context() -> None:
-    refused = json.dumps({"continue": False, "stopReason": "INVALID_PLUGIN_ROOT"})
-    failure_response(refused, "INVALID_PLUGIN_ROOT")
-    with pytest.raises(QualificationError):
-        context_response(refused, "expected bundled policy")
-    with pytest.raises(QualificationError):
-        failure_response('{"continue": true}', "INVALID_PLUGIN_ROOT")
+def test_edit_guard_silence_allows_and_a_reasoned_denial_denies() -> None:
+    assert edit_decision("") == EditAllowed()
+    denied = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": "generated.txt is generated",
+        }
+    }
+    assert edit_decision(json.dumps(denied)) == EditDenied("generated.txt is generated")
 
 
-def test_context_requires_exact_policy_and_event() -> None:
-    value = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "policy"}}
-    context_response(json.dumps(value), "policy")
+@pytest.mark.parametrize(
+    "stdout",
+    [
+        "not json",
+        "{}",
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "UserPromptSubmit",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": "x",
+                }
+            }
+        ),
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "allow",
+                    "permissionDecisionReason": "x",
+                }
+            }
+        ),
+        json.dumps(
+            {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny"}}
+        ),
+    ],
+)
+def test_edit_guard_output_other_than_silence_or_a_reasoned_denial_fails(stdout: str) -> None:
     with pytest.raises(QualificationError):
-        context_response(json.dumps(value), "another policy")
-    value["hookSpecificOutput"]["hookEventName"] = "Stop"
-    with pytest.raises(QualificationError):
-        context_response(json.dumps(value), "policy")
+        _ = edit_decision(stdout)
 
 
 def test_inventory_includes_locks_bytes_modes_and_rejects_symlinks(tmp_path: Path) -> None:
@@ -195,7 +222,7 @@ def passing_candidate() -> dict[str, object]:
         "executable_sha256": dict.fromkeys(("apm", "codex", "uv", "python"), "a" * 64),
         "files": dict.fromkeys(PLUGINS, 1),
         "native_transport": "PASS",
-        "direct_session_start": "PASS",
+        "direct_hook": "PASS",
         "frozen": "PASS",
         "owned_cleanup": "PASS",
         "approval_and_scope_refusal": "PASS",

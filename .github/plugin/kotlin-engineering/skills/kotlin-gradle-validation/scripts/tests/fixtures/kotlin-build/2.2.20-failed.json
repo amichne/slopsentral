@@ -1,0 +1,71 @@
+{
+  "failureMessages": [
+    "Execution failed for task ':lib:compileKotlin'."
+  ],
+  "buildOperationRecord": [
+    {
+      "path": ":app:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 1,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:checkKotlinGradlePluginConfigurationErrors",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "SKIPPED",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 0,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:compileKotlin",
+      "classFqName": "org.jetbrains.kotlin.gradle.tasks.KotlinCompile_Decorated",
+      "didWork": true,
+      "isFromKotlinPlugin": true,
+      "totalTimeMs": 297,
+      "icLogLines": [
+        "Source changes: Known(modified=[/project/lib/src/main/kotlin/B.kt], removed=[], forDependencies=false)",
+        "Classpath changes info passed from Gradle task: NoChanges",
+        "Process SignatureChanged(fqName = .kotlin_module)",
+        "Compile iteration:",
+        "  lib/src/main/kotlin/B.kt <- was modified since last time",
+        "Reverting changes",
+        "Cleaning up stash",
+        "Incremental compilation completed"
+      ],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    },
+    {
+      "path": ":lib:processResources",
+      "classFqName": "unknown",
+      "didWork": false,
+      "skipMessage": "NO-SOURCE",
+      "isFromKotlinPlugin": false,
+      "totalTimeMs": 2,
+      "icLogLines": [],
+      "buildMetrics": {
+        "buildAttributes": {
+          "myAttributes": {}
+        }
+      }
+    }
+  ]
+}

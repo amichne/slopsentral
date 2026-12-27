@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { auditCatalog, loadCatalog, pluginClosure, renderCatalog } from '../catalog.mjs';
+import { required } from './fixtures/required.mjs';
 
 const catalog = loadCatalog(path.resolve(import.meta.dirname, '../..'));
-const plugin = name => catalog.plugins.find(p => p.name === name);
+/** @param {string} name */
+const plugin = name => required(catalog.plugins.find(p => p.name === name), `plugin ${name}`);
 
 test('everyday implementation and delivery need only one plugin', () => {
-  const engineering = plugin('software-engineering');
-  assert.ok(engineering, 'Software Engineering must be an installable plugin');
-  const closure = pluginClosure(catalog, engineering).refs;
+  const closure = pluginClosure(catalog, plugin('software-engineering')).refs;
   for (const name of ['tdd', 'git-change-flow', 'python-tooling',
     'semantic-ratchet', 'mise-project-tooling', 'github-ci-operations',
     'issue-tracker-operations', 'pull-request-lifecycle']) {
@@ -55,12 +55,12 @@ test('consolidated specialties expose one owner per kept workflow', () => {
   }
   assert.ok([...developer.values()].every(ref => ['SKILL', 'AGENT'].includes(ref.type)));
   const knowledge = pluginClosure(catalog, plugin('repository-knowledge')).refs;
-  for (const name of ['code-knowledge-base', 'local-repository-navigation',
+  for (const name of ['code-knowledge-base',
     'controlled-technical-writing', 'technical-documentation']) {
     assert.ok(knowledge.has(`SKILL/${name}`), `Repository Knowledge must include ${name}`);
   }
   for (const name of ['cli-development', 'agent-tooling', 'technical-writing', 'personal-configuration',
     'api-contracts', 'pkl-workflows', 'repository-source-checks', 'skill-read-policy', 'pkl-repository-checks']) {
-    assert.equal(plugin(name), undefined, `${name} must no longer be a competing install`);
+    assert.ok(!catalog.plugins.some(p => p.name === name), `${name} must no longer be a competing install`);
   }
 });

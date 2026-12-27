@@ -17,14 +17,20 @@ Design proof-preserving boundaries and implement, verify, and deliver software w
 - Treat this file as an adapter, not a new source of truth.
 - Use bundled skills for step-by-step workflows.
 - Apply bundled instructions as normative guidance when their scope matches the task.
-- Treat bundled agent profiles as review criteria or focused review passes.
+- Use the assigned profile and respect its tools and write scope.
 - Keep hook behavior in bundled hook files and runtime adapter configs.
 - When guidance conflicts with the target repository's nearest `AGENTS.md`, follow the target repository unless the user explicitly chooses this plugin's rule.
 
 ## Instruction Primitives
 
-- `agent-execution`: `instructions/agent-execution.md` (source: `source/instructions/agent-execution.md`)
-- `engineering-design`: `instructions/engineering-design.md` (source: `source/instructions/engineering-design.md`)
+- `agent-conduct`: `instructions/agent-conduct.md` (source: `source/instructions/agent-conduct.md`)
+- `type-driven-design`: `instructions/type-driven-design.md` (source: `source/instructions/type-driven-design.md`)
+
+## Agent Profile Primitives
+
+- `impact-scout`: `agents/impact-scout.agent.md` (source: `source/agents/impact-scout.agent.md`)
+- `proof-reviewer`: `agents/proof-reviewer.agent.md` (source: `source/agents/proof-reviewer.agent.md`)
+- `slice-owner`: `agents/slice-owner.agent.md` (source: `source/agents/slice-owner.agent.md`)
 
 ## Skill Primitives
 
@@ -33,12 +39,15 @@ Design proof-preserving boundaries and implement, verify, and deliver software w
 - `github-ci-operations`: `skills/github-ci-operations` (source: `source/skills/github-ci-operations`)
 - `issue-tracker-operations`: `skills/issue-tracker-operations` (source: `source/skills/issue-tracker-operations`)
 - `mise-project-tooling`: `skills/mise-project-tooling` (source: `source/skills/mise-project-tooling`)
+- `parallel-tracks`: `skills/parallel-tracks` (source: `source/skills/parallel-tracks`)
 - `pull-request-lifecycle`: `skills/pull-request-lifecycle` (source: `source/skills/pull-request-lifecycle`)
 - `python-tooling`: `skills/python-tooling` (source: `source/skills/python-tooling`)
 - `semantic-ratchet`: `skills/semantic-ratchet` (source: `source/skills/semantic-ratchet`)
+- `structural-prevention`: `skills/structural-prevention` (source: `source/skills/structural-prevention`)
 - `tdd`: `skills/tdd` (source: `source/skills/tdd`)
+- `type-driven-design`: `skills/type-driven-design` (source: `source/skills/type-driven-design`)
 
 ## Hook Primitives
 
-- `agents-md-scope`: `hooks/agents-md-scope.hooks.json` (source: `source/hooks/agents-md-scope.hook.json`)
-- `software-engineering-context`: `hooks/software-engineering-context.hooks.json` (source: `source/hooks/software-engineering-context.hook.json`)
+- `agent-conduct-context`: `hooks/agent-conduct-context.hooks.json` (source: `source/hooks/agent-conduct-context.hook.json`)
+- `generated-edit-guard`: `hooks/generated-edit-guard.hooks.json` (source: `source/hooks/generated-edit-guard.hook.json`)

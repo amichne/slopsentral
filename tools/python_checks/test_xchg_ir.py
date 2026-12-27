@@ -1,0 +1,226 @@
+"""The xchg IR emitter reproduces Slopsentral's projection policy byte for byte."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+
+from tools.xchg_ir import (
+    ModelError,
+    agent_toml,
+    agents_index,
+    emit,
+    frontmatter,
+    keywords,
+    rewritten,
+    title,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+AGENT = "source/agents/schema-type-enforcer.agent.md"
+
+
+def _agent() -> dict[str, object]:
+    return {
+        "type": "AGENT",
+        "name": "schema-type-enforcer",
+        "sourcePath": AGENT,
+        "text": (ROOT / AGENT).read_text(),
+    }
+
+
+def test_titles_keep_acronyms_and_split_separators() -> None:
+    assert title("github-ci_operations") == "GitHub CI Operations"
+    assert title("tdd") == "TDD"
+
+
+def test_keywords_join_name_and_tags_sorted_and_unique() -> None:
+    assert keywords({"name": "b", "tags": ["c", "a", "b"]}) == ["a", "b", "c"]
+
+
+def test_command_paths_are_rooted_once_per_reference() -> None:
+    assert rewritten("uv run --locked --script hooks/scope.py --x hooks/y.json") == (
+        'uv run --locked --script "$PLUGIN_ROOT/hooks/scope.py" --x "$PLUGIN_ROOT/hooks/y.json"'
+    )
+
+
+def test_frontmatter_reads_plain_and_quoted_scalars() -> None:
+    text = "---\nname: a\ndescription: \"x: y\"\nmodel: 'it''s'\n---\nbody\n"
+    assert frontmatter(text) == {"name": "a", "description": "x: y", "model": "it's"}
+
+
+@pytest.mark.parametrize("text", ["name: a\n---\nbody\n", "---\nname: a\n---note: value\n"])
+def test_agent_requires_complete_delimiter_lines(text: str) -> None:
+    with pytest.raises(ModelError, match="Invalid agent frontmatter delimiters"):
+        _ = frontmatter(text)
+
+
+def test_agent_toml_matches_the_published_codex_file() -> None:
+    # One publication wrote both files. The authored source can be ahead of it until the next merge.
+    published = ROOT / ".agents/plugins/developer-tooling/agents/schema-type-enforcer.agent.toml"
+    agent = _agent() | {"text": published.with_suffix(".md").read_text(encoding="utf-8")}
+    assert agent_toml(agent) == published.read_bytes()
+
+
+def test_agents_index_lists_sections_by_source_path() -> None:
+    plugin: dict[str, object] = {
+        "name": "developer-tooling",
+        "description": "Tools.",
+        "references": [
+            {"type": "SKILL", "name": "z", "sourcePath": "source/skills/z"},
+            _agent(),
+            {"type": "SKILL", "name": "a", "sourcePath": "source/skills/a"},
+        ],
+    }
+    text = agents_index(plugin).decode()
+    assert text.startswith("# Developer Tooling Plugin Instructions\n")
+    assert text.index("## Agent Profile Primitives") < text.index("## Skill Primitives")
+    assert text.index("`a`") < text.index("`z`")
+    assert text.endswith("(source: `source/skills/z`)\n")
+
+
+def _model() -> dict[str, object]:
+    return {
+        "name": "slopsentral",
+        "owner": {"name": "Owner"},
+        "description": "Market.",
+        "sourceSha": "0" * 40,
+        "generatedAt": "2026-11-30T00:00:00Z",
+        "plugins": [
+            {
+                "name": "kit",
+                "version": "1.0.0",
+                "description": "Kit.",
+                "interface": {},
+                "tags": ["kotlin"],
+                "references": [{"type": "SKILL", "name": "s", "sourcePath": "source/skills/s"}],
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize("harness", ["codex", "github-copilot", "amp", "pi", "claude"])
+def test_every_harness_emits_composed_ir_with_provenance(harness: str) -> None:
+    document, generated = emit(harness, _model())
+    plugins = document["plugins"]
+    assert isinstance(plugins, list)
+    plugin = plugins[0]
+    assert isinstance(plugin, dict)
+    assert document["provenance"] == {
+        "sourceDigest": "0" * 40,
+        "generatedAt": "2026-11-30T00:00:00Z",
+    }
+    assert plugin["source"] == {"type": "COMPOSED"}
+    assert all(name.startswith(f".xchg/{harness}/kit/") for name in generated)
+    assert json.loads(json.dumps(document)) == document
+
+
+def _hook(name: str, event: str, command: str, **activation: str) -> dict[str, object]:
+    group: dict[str, object] = {"hooks": [{"type": "command", "command": command, "timeout": 10}]}
+    if event == "PreToolUse":
+        group["matcher"] = "Bash"
+    return {
+        "type": "HOOK",
+        "name": name,
+        "sourcePath": f"source/hooks/{name}.hook.json",
+        "hook": {
+            "type": "HOOK",
+            "name": name,
+            "source": {"type": "LOCAL_SOURCE", "path": "./"},
+            "path": f"hooks/codex/{name}.hooks.json",
+            "adapter": {"hooks": {event: [group]}},
+            **activation,
+        },
+    }
+
+
+def _context_model() -> dict[str, object]:
+    model = _model()
+    plugin = _first_plugin(model)
+    plugin["references"] = [
+        {"type": "SKILL", "name": "s", "sourcePath": "source/skills/s"},
+        {"type": "INSTRUCTION", "name": "conduct", "sourcePath": "source/instructions/conduct.md"},
+        _hook(
+            "conduct-context",
+            "SessionStart",
+            "uv run --locked --script hooks/inject-instruction-context.py "
+            "--instruction conduct --user-instructions",
+            claudeActivation="automatic",
+        ),
+        _hook(
+            "guard",
+            "PreToolUse",
+            "uv run --locked --script hooks/guard.py",
+            claudeActivation="automatic",
+            codexActivation="opt-in",
+        ),
+        _hook("scope", "Stop", "uv run --locked --script hooks/scope.py"),
+    ]
+    return model
+
+
+def test_claude_registers_only_hooks_that_declare_claude_activation() -> None:
+    _, generated = emit("claude", _context_model())
+    hooks = json.loads(generated[".xchg/claude/kit/hooks/hooks.json"])["hooks"]
+    assert sorted(hooks) == ["PreToolUse", "SessionStart"]
+    guard = hooks["PreToolUse"][0]
+    assert guard["matcher"] == "Bash"
+    assert guard["hooks"][0]["command"] == (
+        'PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" uv run --locked --script '
+        '"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py"'
+    )
+    assert "--user-instructions" in hooks["SessionStart"][0]["hooks"][0]["command"]
+
+
+def _first_plugin(document: object) -> dict[str, Any]:
+    return cast("dict[str, Any]", cast("dict[str, Any]", document)["plugins"][0])
+
+
+def test_in_process_hosts_load_instructions_through_the_shared_loader() -> None:
+    for harness in ("pi", "amp"):
+        document, generated = emit(harness, _context_model())
+        files = {f["path"]: f["source"] for f in _first_plugin(document)["files"]}
+        assert files["hooks/instruction-context.mjs"] == "source/hooks/pi/instruction-context.mjs"
+        assert json.loads(generated[f".xchg/{harness}/kit/instructions/context.json"]) == {
+            "userInstructions": True
+        }
+    amp, _ = emit("amp", _context_model())
+    entry = _first_plugin(amp)["extensions"]["amp"]["entrypoint"]
+    assert entry["instructionLoader"] == "hooks/instruction-context.mjs"
+
+
+def test_pi_skips_hooks_for_events_it_never_receives() -> None:
+    document, _ = emit("pi", _context_model())
+    components = _first_plugin(document)["components"]
+    registered = {c["name"] for c in components if c["kind"] == "HOOKS"}
+    assert registered == {"scope"}
+
+
+def test_an_unknown_harness_is_rejected() -> None:
+    with pytest.raises(ModelError):
+        _ = emit("vscode", _model())
+
+
+def test_unknown_delegation_cannot_enable_writes() -> None:
+    model = _model()
+    agent = _agent()
+    agent["text"] = "---\nname: example\ndescription: Example\ndelegation: editor\n---\n"
+    _first_plugin(model)["references"] = [agent]
+    with pytest.raises(ModelError, match="Unknown delegation"):
+        _ = emit("claude", model)
+
+
+@pytest.mark.parametrize(
+    "key",
+    ['"delegation"', "delegaton", "delegation: writer\ndelegation", "---note: value\ndelegation"],
+)
+def test_ambiguous_agent_header_cannot_fall_back_to_inherited_tools(key: str) -> None:
+    model = _model()
+    agent = _agent()
+    agent["text"] = f"---\nname: example\ndescription: Example\n{key}: read-only\n---\nBody\n"
+    _first_plugin(model)["references"] = [agent]
+    with pytest.raises(ModelError, match="Invalid agent frontmatter"):
+        _ = emit("claude", model)

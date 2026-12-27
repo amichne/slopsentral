@@ -31,7 +31,6 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Thread
-from typing import assert_never
 
 ROOT = Path(__file__).resolve().parents[1]
 # Debian trixie zsh-static 5.9-8+b24 for amd64.
@@ -41,12 +40,14 @@ ZSH_SHA256 = "ca5ea751bcbf805759b335743776ebd05ce8f2ab02459e9ef3ffd08c4b7c2800"
 
 class Task(StrEnum):
     NATIVE = "native"
-    VALIDATE = "validate"
-    UNIT = "unit"
+    SOURCE = "source"
+    PYTHON = "python"
+    NODE = "node"
     KOTLIN = "kotlin"
+    BUILD_RULES = "build-rules"
     PKL = "pkl"
     DOCS = "docs"
-    PREVIEW = "preview"
+    SITE_LINKS = "site-links"
 
 
 class SetupFailure(StrEnum):
@@ -242,19 +243,63 @@ def pkl_fixture(temporary: Path, registry_port: int) -> int:
 
 
 def documentation(task: Task) -> int:
-    status = commands((("uv", "run", "--locked", "--script", "tools/public_docs.py", "check"),))
-    if status:
-        return status
+    """Examine `docs/public` with the `mint` that `docs/tooling`'s lockfile pins.
+
+    `docs` reads only local files: the rules and strict build of `validate`, then local links,
+    anchors, and redirects. `site-links` probes external links, so it runs only on schedule or
+    on request.
+    """
     mint = str(ROOT / "docs/tooling/node_modules/.bin/mint")
     operations = (
-        ((mint, "dev", "--no-open"),)
-        if task is Task.PREVIEW
+        ((mint, "broken-links", "--check-external"),)
+        if task is Task.SITE_LINKS
         else (
             (mint, "validate"),
             (mint, "broken-links", "--check-anchors", "--check-redirects"),
         )
     )
-    return commands(operations, cwd=ROOT / "docs/public")
+    return commands(
+        operations,
+        env={**os.environ, "MINTLIFY_TELEMETRY_DISABLED": "1"},
+        cwd=ROOT / "docs/public",
+    )
+
+
+def source_checks() -> int:
+    """Every contract that needs neither pytest nor the Node test runner."""
+    schemas = (
+        "source/schemas/catalog/catalog.schema.json",
+        "source/schemas/primitives/resource-reference.schema.json",
+        "source/schemas/evals/routing-field-observations.schema.json",
+        "source/skills/issue-tracker-operations/references/issue-backend-result.schema.json",
+        "source/skills/controlled-technical-writing/references/glossary.schema.json",
+    )
+    return commands(
+        (
+            ("npm", "run", "check:javascript"),
+            ("npm", "run", "check:source"),
+            ("slopsentral-knowledge", "check"),
+            ("shellcheck", "cloud-setup.sh"),
+            ("node", "tools/run-routing-evals.mjs", "--require-all-fixtures"),
+            *(
+                (
+                    "node",
+                    "source/skills/manage-json-schemas/scripts/schema-contracts.js",
+                    "policy",
+                    "--schema",
+                    schema,
+                )
+                for schema in schemas
+            ),
+            (
+                "node",
+                "source/skills/manage-json-schemas/scripts/schema-contracts.js",
+                "profile",
+                "--schema",
+                "source/schemas/evals/routing-cases.schema.json",
+            ),
+        )
+    )
 
 
 def main() -> int:
@@ -264,54 +309,23 @@ def main() -> int:
     temporary = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "slopsentral-ci"
     temporary.mkdir(exist_ok=True)
     match task:
-        case Task.DOCS | Task.PREVIEW:
-            return documentation(task)
+        case Task.DOCS | Task.SITE_LINKS:
+            status = documentation(task)
         case Task.NATIVE:
-            return native(temporary)
-        case Task.UNIT:
-            # All retained unittest suites are collected by pytest; no parallel
-            # shell list can silently omit newly added Python tests.
-            return commands((("uv", "run", "--locked", "pytest", "source", "tools/python_checks"),))
+            status = native(temporary)
         case Task.KOTLIN:
-            return commands((("uv", "run", "--locked", "tools/compile_kotlin_concepts.py"),))
+            status = commands((("uv", "run", "--locked", "tools/compile_kotlin_concepts.py"),))
+        case Task.BUILD_RULES:
+            status = commands((("uv", "run", "--locked", "tools/prove_build_rules.py"),))
         case Task.PKL:
-            return pkl_smoke(temporary)
-        case Task.VALIDATE:
-            schemas = (
-                "source/schemas/catalog/catalog.schema.json",
-                "source/schemas/primitives/resource-reference.schema.json",
-                "source/schemas/evals/routing-field-observations.schema.json",
-                "source/skills/issue-tracker-operations/references/issue-backend-result.schema.json",
-                "source/skills/controlled-technical-writing/references/glossary.schema.json",
-            )
-            return commands(
-                (
-                    ("npm", "run", "check:source"),
-                    ("slopsentral-docs", "check"),
-                    ("slopsentral-site", "check"),
-                    ("uv", "run", "--locked", "tools/check.py"),
-                    ("node", "tools/run-routing-evals.mjs", "--require-all-fixtures"),
-                    *(
-                        (
-                            "node",
-                            "source/skills/manage-json-schemas/scripts/schema-contracts.js",
-                            "policy",
-                            "--schema",
-                            schema,
-                        )
-                        for schema in schemas
-                    ),
-                    (
-                        "node",
-                        "source/skills/manage-json-schemas/scripts/schema-contracts.js",
-                        "profile",
-                        "--schema",
-                        "source/schemas/evals/routing-cases.schema.json",
-                    ),
-                    ("npm", "test"),
-                )
-            )
-    assert_never(task)
+            status = pkl_smoke(temporary)
+        case Task.PYTHON:
+            status = commands((("uv", "run", "--locked", "tools/check.py"),))
+        case Task.NODE:
+            status = commands((("npm", "test"),))
+        case Task.SOURCE:
+            status = source_checks()
+    return status
 
 
 if __name__ == "__main__":

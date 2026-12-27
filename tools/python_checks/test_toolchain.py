@@ -13,9 +13,10 @@ import threading
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
+import yaml
 
 from tools import toolchain
 
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 BINARY = b"#!/bin/sh\necho fixture\n"
-DIGEST = hashlib.sha256(BINARY).hexdigest()
+DIGEST: str = hashlib.sha256(BINARY).hexdigest()
 
 
 def fixture(**overrides: str) -> str:
@@ -66,7 +67,16 @@ def write_binary(_url: str, path: Path) -> None:
 def test_project_pins_match_all_bootstraps() -> None:
     manifest = toolchain.load_manifest(toolchain.MANIFEST.read_text())
     assert isinstance(manifest, dict)
-    assert set(manifest) == {"gum", "kotlin", "pkl", "uv", "vale", "worktrunk"}
+    assert set(manifest) == {
+        "detekt",
+        "gum",
+        "kotlin",
+        "pkl",
+        "shellcheck",
+        "uv",
+        "vale",
+        "worktrunk",
+    }
     for name in ("gum", "uv", "pkl", "vale"):
         assert "core" in manifest[name].profiles
         assert set(manifest[name].assets) == {
@@ -225,3 +235,102 @@ def test_cli_uses_checkout_manifest_cache_and_child_environment(tmp_path: Path) 
         entry.executable
     )
     assert cli("run", "--", sys.executable, "-c", "raise SystemExit(17)").returncode == 17
+
+
+UBUNTU = 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="24.04"\n'
+
+
+def ci_runtime(python: str = "3.12.16") -> toolchain.CiRuntime:
+    runtime = toolchain.load_ci_runtime(toolchain.MANIFEST.read_text())
+    assert isinstance(runtime, toolchain.CiRuntime)
+    return replace(runtime, python=python)
+
+
+def test_ci_pins_one_runner_and_an_exact_interpreter() -> None:
+    assert ci_runtime().runner == "ubuntu-24.04"
+    manifest = json.loads(toolchain.MANIFEST.read_text())
+    manifest["ci"]["python"] = "3.12"
+    assert toolchain.load_ci_runtime(json.dumps(manifest)) == toolchain.Failure("INVALID_MANIFEST")
+
+
+def test_ci_preflight_rejects_another_runner_or_interpreter_by_name() -> None:
+    runtime = ci_runtime()
+    other = toolchain.preflight(runtime, UBUNTU.replace("24.04", "26.04"), "linux-x64")
+    assert isinstance(other, toolchain.Failure)
+    assert other.reason == "CI_RUNNER_MISMATCH"
+    arm = toolchain.preflight(runtime, UBUNTU, "linux-arm64")
+    assert isinstance(arm, toolchain.Failure)
+    assert arm.reason == "CI_RUNNER_MISMATCH"
+    python = toolchain.preflight(ci_runtime("0.0.1"), UBUNTU, "linux-x64")
+    assert isinstance(python, toolchain.Failure)
+    assert python.reason == "CI_PYTHON_MISMATCH"
+
+
+def test_local_commands_never_check_the_ci_interpreter(tmp_path: Path) -> None:
+    scripts = tmp_path / "tools"
+    scripts.mkdir()
+    _ = shutil.copyfile(toolchain.ROOT / "tools/toolchain.py", scripts / "toolchain.py")
+    # No fixture tool matches this host, so `run` fetches nothing on any platform.
+    manifest = json.loads(fixture().replace("linux-x64", "plan9-mips"))
+    manifest["ci"] = json.loads(toolchain.MANIFEST.read_text())["ci"]
+    manifest["ci"]["python"] = "0.0.1"
+    _ = (scripts / "toolchain.json").write_text(json.dumps(manifest))
+    env = {**os.environ, "SLOPSENTRAL_TOOLCHAIN_CACHE": str(tmp_path / "cache")}
+
+    def cli(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(scripts / "toolchain.py"), *args],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    local = cli("run", "--", sys.executable, "-c", "")
+    assert local.returncode == 0, local.stderr
+    assert cli("ci-pins").stdout.splitlines() == ["runner=ubuntu-24.04", "python=0.0.1"]
+
+
+# `validation-tools` wraps `toolchain`, so its jobs need the pinned runner too.
+TOOLCHAIN_ACTIONS = ("./.github/actions/toolchain", "./.github/actions/validation-tools")
+
+
+def test_every_job_using_the_toolchain_action_runs_on_the_pinned_runner() -> None:
+    runner = ci_runtime().runner
+    jobs = 0
+    for workflow in sorted((toolchain.ROOT / ".github/workflows").glob("*.yml")):
+        document = cast("dict[str, object]", yaml.safe_load(workflow.read_text()))
+        for name, job in cast("dict[str, dict[str, object]]", document["jobs"]).items():
+            steps = cast("list[dict[str, object]]", job.get("steps", []))
+            if any(step.get("uses") in TOOLCHAIN_ACTIONS for step in steps):
+                jobs += 1
+                assert job["runs-on"] == runner, f"{workflow.name}:{name}"
+    assert jobs >= 9
+    tools = (toolchain.ROOT / ".github/actions/validation-tools/action.yml").read_text()
+    assert "uses: ./.github/actions/toolchain\n" in tools
+
+
+def setup_node_versions() -> list[tuple[str, str]]:
+    """The owner and the Node version of each setup-node step in a workflow or a local action."""
+    files = sorted((toolchain.ROOT / ".github").glob("workflows/*.yml"))
+    files += sorted((toolchain.ROOT / ".github/actions").glob("*/action.yml"))
+    versions: list[tuple[str, str]] = []
+    for file in files:
+        document = cast("dict[str, object]", yaml.safe_load(file.read_text()))
+        jobs = cast("dict[str, dict[str, object]]", document.get("jobs", {}))
+        jobs = jobs or {"runs": cast("dict[str, object]", document["runs"])}
+        for name, job in jobs.items():
+            for step in cast("list[dict[str, object]]", job.get("steps", [])):
+                if str(step.get("uses", "")).startswith("actions/setup-node@"):
+                    options = cast("dict[str, object]", step.get("with", {}))
+                    owner = f"{file.relative_to(toolchain.ROOT)}:{name}"
+                    versions.append((owner, str(options.get("node-version", ""))))
+    return versions
+
+
+def test_every_setup_node_step_names_an_exact_version() -> None:
+    # Without a version, setup-node keeps the runner image's Node, which changes with the image.
+    versions = setup_node_versions()
+    for owner, version in versions:
+        assert re.fullmatch(r"\d+\.\d+\.\d+", version), owner
+    assert len(versions) >= 5

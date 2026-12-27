@@ -1,8 +1,16 @@
 extends: existence
-message: "Review '%s'. Give the instruction directly or state the condition that makes it optional."
-level: warning
+message: "Replace '%s' with the direct instruction, or state the condition that makes it optional."
+level: suggestion
 ignorecase: true
 tokens:
   - 'you should'
   - 'you (?:may|might|could) want to'
   - '(?:may|might|could) (?:possibly|potentially)'
+tests:
+  - name: flags a hedged instruction
+    input: You should run the check.
+    want: |
+      1:1:Slopsentral.Modals:Replace 'You should' with the direct instruction, or state the condition that makes it optional.
+  - name: leaves a stated possibility
+    input: The check may fail when the network is down.
+    want: ""

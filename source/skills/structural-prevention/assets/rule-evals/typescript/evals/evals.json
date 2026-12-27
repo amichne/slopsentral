@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "inputs": [
+    "core",
+    "edge",
+    "writer",
+    "config",
+    "eslint.config.mjs",
+    "eslint-suppressions.json",
+    "package.json",
+    "tsconfig.json",
+    "check.py"
+  ],
+  "tools": [
+    "node_modules"
+  ],
+  "command": [
+    "python3",
+    "-B",
+    "check.py"
+  ],
+  "cases": [
+    {
+      "name": "core without source",
+      "rule": "check-can-fail",
+      "reason": "TS18003",
+      "edits": [
+        {
+          "delete": "core/**/*.ts"
+        }
+      ]
+    },
+    {
+      "name": "edge without source",
+      "rule": "check-can-fail",
+      "reason": "TS18003|STALE",
+      "edits": [
+        {
+          "delete": "edge/**/*.ts"
+        }
+      ]
+    },
+    {
+      "name": "a violation outside core",
+      "rule": "check-can-fail",
+      "reason": "TS2322",
+      "edits": [
+        {
+          "write": "edge/edge-escape.ts",
+          "from": "plant/edge-escape.ts"
+        }
+      ]
+    },
+    {
+      "name": "a new violation",
+      "rule": "debt-decreases",
+      "reason": "new-debt.ts[\\s\\S]*consistent-type-assertions",
+      "edits": [
+        {
+          "write": "edge/new-debt.ts",
+          "from": "plant/new-debt.ts"
+        }
+      ]
+    },
+    {
+      "name": "a repair without a lower row",
+      "rule": "debt-decreases",
+      "reason": "suppressions left that do not occur",
+      "edits": [
+        {
+          "replace": "edge/legacy.ts",
+          "old": "raw as string",
+          "new": "String(raw)"
+        }
+      ]
+    },
+    {
+      "name": "core reads the clock",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: take the time",
+      "edits": [
+        {
+          "write": "core/reads-clock.ts",
+          "from": "plant/reads-clock.ts"
+        }
+      ]
+    },
+    {
+      "name": "core takes a random value",
+      "rule": "effects-at-edges",
+      "reason": "effects-at-edges: take the random value",
+      "edits": [
+        {
+          "write": "core/takes-random-value.ts",
+          "from": "plant/takes-random-value.ts"
+        }
+      ]
+    },
+    {
+      "name": "core reads a file",
+      "rule": "effects-at-edges",
+      "reason": "TS2591.*node:fs",
+      "edits": [
+        {
+          "write": "core/reads-file.ts",
+          "from": "plant/reads-file.ts"
+        }
+      ]
+    },
+    {
+      "name": "core reads the environment",
+      "rule": "effects-at-edges",
+      "reason": "TS2591.*process",
+      "edits": [
+        {
+          "write": "core/reads-environment.ts",
+          "from": "plant/reads-environment.ts"
+        }
+      ]
+    },
+    {
+      "name": "core uses the network",
+      "rule": "effects-at-edges",
+      "reason": "TS2304.*fetch",
+      "edits": [
+        {
+          "write": "core/uses-network.ts",
+          "from": "plant/uses-network.ts"
+        }
+      ]
+    },
+    {
+      "name": "core imports edge",
+      "rule": "inward-dependencies",
+      "reason": "TS6059|TS6307",
+      "edits": [
+        {
+          "write": "core/imports-edge.ts",
+          "from": "plant/imports-edge.ts"
+        }
+      ]
+    },
+    {
+      "name": "the author renames a field",
+      "rule": "one-author",
+      "reason": "STALE",
+      "edits": [
+        {
+          "replace": "writer/window_record.py",
+          "old": "started_at",
+          "new": "opened_at"
+        }
+      ]
+    },
+    {
+      "name": "the author renames a field and generates the copy",
+      "rule": "one-author",
+      "reason": "TS2339.*started_at",
+      "edits": [
+        {
+          "replace": "writer/window_record.py",
+          "old": "started_at",
+          "new": "opened_at"
+        },
+        {
+          "replace": "edge/generated/window-record.ts",
+          "old": "started_at",
+          "new": "opened_at"
+        }
+      ]
+    },
+    {
+      "name": "a person changes the copy",
+      "rule": "one-author",
+      "reason": "STALE",
+      "edits": [
+        {
+          "replace": "edge/generated/window-record.ts",
+          "old": "length: number",
+          "new": "length?: number"
+        }
+      ]
+    }
+  ],
+  "programs": [
+    {
+      "language": "typescript",
+      "source_root": "core"
+    }
+  ]
+}

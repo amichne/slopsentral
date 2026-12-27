@@ -4,7 +4,7 @@ Slopsentral separates authored procedures, plugin composition, provider output, 
 Each representation has one owner. A downstream representation cannot replace its source authority.
 
 Use the [documentation index](../docs/index.md) to choose a guide.
-Use [source ownership](../openwiki/concepts/source-ownership.md) for the linked OKF explanation.
+Use the [source graph guide](../guidance/source-graph.md) for ownership rules.
 
 ## Owners
 
@@ -17,12 +17,12 @@ Use [source ownership](../openwiki/concepts/source-ownership.md) for the linked 
 | `hooks/` | Event contracts, effects, and adapter behavior | Native host lifecycle |
 | `schemas/` | External record shapes | Parsers, validators, and generators |
 | `../tools/projection/` | Provider models and no-replace publication | Generated provider trees |
-| `../openwiki/` | Source-backed OKF explanations and native Claims | Readers and repository retrieval |
+| `../docs/` and `../guidance/` | Operational guides and their ledger claims | Readers and agents |
 
 Software Engineering supplies the default engineering procedures.
 Kotlin Engineering adds Kotlin and Gradle. IntelliJ Plugin Development adds the platform specialty.
 Developer Tooling supplies CLI, schema, resource, and configuration procedures.
-Repository Knowledge supplies knowledge, navigation, document, and prose procedures.
+Repository Knowledge supplies claim ledger, document, and prose procedures.
 The [installation catalog](INSTALLATION.md) lists their exact composition.
 
 ## From an authored primitive to a provider
@@ -38,7 +38,7 @@ The [Python materializer](../tools/projection/materialize.py) copies resources a
 The [directory publisher](../tools/projection/publish_directory.py) rejects an existing destination. It never replaces that destination.
 
 Codex and Copilot output appears on their harness branches and in the corresponding trees on `main`.
-Amp publishes to `harness/amp`. Claude Code publishes its native marketplace to `harness/claude`.
+Amp publishes to `harness/amp`. Claude Code publishes its native marketplace to `harness/claude`; xchg projects it.
 Pi projection produces native packages for the catalog plugins.
 See the [projection guide](../docs/pkl-projection.md) for commands and provider limits.
 
@@ -50,12 +50,16 @@ The [resource guide](../docs/workflow-resources.md) links the schemas and reject
 
 ## Guidance and runtime effects
 
-The [engineering baseline](instructions/engineering-design.md) owns shared rules for invariant decomposition, proof preservation, effects, failures, and evidence.
-Semantic Ratchet owns the design procedure. TDD owns the executable oracle and its evidence limits.
+Software Engineering ships two session-wide instructions through its context hook: [agent conduct](instructions/agent-conduct.md) and [type-driven design](instructions/type-driven-design.md), which summarizes the design principles every code change follows.
+[Type-Driven Design](skills/type-driven-design/SKILL.md) guides everyday design and review across languages.
+It covers domain values, legal states, exhaustive decisions, effects, and failure handling.
+[Semantic Ratchet](skills/semantic-ratchet/SKILL.md) traces established facts from their source to consumers that require them.
+[Structural Prevention](skills/structural-prevention/SKILL.md) makes the build reject a class of defect across a repository.
+TDD owns the executable oracle and its evidence limits.
 Language and platform skills own their syntax and local mechanisms.
 
-Software Engineering composes its context and instruction-scope hooks.
-Repository Knowledge composes its knowledge hooks.
+Software Engineering composes its context and generated edit guard hooks.
+Repository Knowledge selects no hooks.
 Kotlin Engineering selects no hooks. Its four hook primitives remain available for explicit custom composition.
 Developer Tooling and IntelliJ Plugin Development add no automatic hooks.
 Source-graph, Pkl, API-context, and skill-read hooks also need explicit composition.
@@ -63,7 +67,7 @@ Source-graph, Pkl, API-context, and skill-read hooks also need explicit composit
 The host owns discovery, trust, event delivery, and context consumption.
 An adapter result establishes its own output. It does not prove that a host used that output or a model obeyed it.
 Each skill carries its procedure and necessary bundled references so it remains useful without context hooks.
-See [instruction scope](../docs/agents-md-scope.md) and [profile lifecycle](../docs/profile-lifecycle.md).
+See [profile lifecycle](../docs/profile-lifecycle.md).
 
 ## Installation and release state
 
@@ -82,10 +86,10 @@ The [release guide](../docs/releases.md) explains admission, credentials, and in
 
 ## Knowledge and executable evidence
 
-The OKF bundle explains responsibility, flow, relationships, failures, and recovery.
-OpenWiki owns its page queue, Claim identities, evidence versions, indexes, provenance, and finalization.
+Each guide explains responsibility, flow, failures, and recovery for its owner.
+`AGENTS.claims` ledgers pin each guide's material facts to source evidence.
 Source code, contracts, and executed behavior remain the authorities for system claims.
-The [documentation practice](../docs/documentation.md) joins source coverage, links, stale evidence, and review.
+The [documentation practice](../docs/documentation.md) defines how to check and confirm those claims.
 
 The [catalog budget test](../tools/tests/catalog-budget.test.mjs) limits distribution size and protects the Kotlin default selection.
 Graph and projection tests exercise composition and packaged bytes.
@@ -99,14 +103,4 @@ A retired route needs replay before a replacement outcome can pass.
 The [eval guide](../docs/skill-evals.md) defines these distinct evidence surfaces.
 
 The [migration map](MIGRATION.md) records previous owners and replacements.
-Historical audits remain evidence of their original runs, not current qualification.
-
-
-## Portable knowledge admission
-
-Code Knowledge Base owns the distributed documentation runtime, schema, adoption procedure, and example project.
-Slopsentral's `bin/slopsentral-docs` uses that exact runtime.
-`docs/coverage.json` selects this project's roots, OpenWiki backend, and fingerprint exceptions.
-Another project can select its own roots and plain OKF without native OpenWiki state.
-Fresh projections for all four providers exercise the runtime in independent projects.
-These assertions establish package bytes and portable behavior, without model or native host consumption evidence.
+Git history keeps retired audits as evidence of their original runs, not current qualification.

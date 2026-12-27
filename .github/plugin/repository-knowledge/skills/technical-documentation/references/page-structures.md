@@ -1,19 +1,17 @@
 # Page Structures
 
-Choose a page structure before drafting. The structure should match the reader's
-job and the surrounding site.
+Choose a document structure before drafting. The structure should match the
+reader's job and the documents around it.
 
-## Landing Or Index Page
+## Index Or Entry Document
 
-Use for section entry points and product-level orientation.
+Use for a README, a directory guide, or another entry point.
 
-- Front matter when the site uses page titles, descriptions, icons, or hidden
-  navigation controls.
 - One H1 matching the product, section, or capability.
 - A short lead that states what the reader can do here.
-- Route cards or grouped links for the main paths.
+- Grouped links for the main paths.
 - One concrete starter example or workflow when useful.
-- A final "next paths" section only when it helps navigation.
+- A final "next paths" section only when it helps the reader choose.
 
 ## Tutorial Or How-To
 
@@ -23,7 +21,7 @@ Use when the reader needs to complete a task.
 - Use numbered steps for sequential work.
 - Include commands from the repo root.
 - Show verification immediately after the action it proves.
-- Put alternatives in tabs or separate subsections.
+- Put alternatives in separate subsections.
 
 ## Reference Page
 

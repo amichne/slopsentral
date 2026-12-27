@@ -28,14 +28,14 @@ export function resolveExecutable(name: string, pathValue: string): string | und
   return undefined;
 }
 
-interface Exit {
+export interface Exit {
   readonly code: number | null;
   readonly stdout: string;
   readonly stderr: string;
   readonly timedOut: boolean;
 }
 
-function run(command: string, args: readonly string[], input: string, cwd: string, env: NodeJS.ProcessEnv): Promise<Exit> {
+export function run(command: string, args: readonly string[], input: string, cwd: string, env: NodeJS.ProcessEnv): Promise<Exit> {
   return new Promise((resolve) => {
     const child = spawn(command, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";

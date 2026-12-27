@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 const executable = fileURLToPath(new URL('./project_marketplaces.py', import.meta.url));
 
+/** @param {{ source?: string, harness?: string, out?: string, pkl?: string | undefined }} options */
 export function project({source, harness, out, pkl}) {
   const args = ['--source', source ?? '', '--harness', harness ?? '', '--out', out ?? ''];
   if (pkl !== undefined) args.push('--pkl-bin', pkl);

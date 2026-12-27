@@ -11,8 +11,10 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - Each skill, agent, hook, instruction, concept, profile, eval, and schema is an
   atomic primitive with one responsibility, owned under its kind's root in
   `source/`. It stays useful without any plugin.
-- `source/adaptable.marketplace.json` owns each primitive's single identity.
-  Keep identities unique; reject conflicting paths and cycles.
+- `source/adaptable.marketplace.json` owns the single identity of each
+  distributed primitive: plugins, skills, agents, instructions, hooks, and
+  resources. Profiles, concepts, evals, and schemas are identified by their path
+  under their own root. Keep identities unique; reject conflicting paths and cycles.
 - Reference related primitives by stable path or name; do not copy their content.
 - Enforce JSON and executable contracts with manifests, schemas, scripts, or
   tests rather than prose agreements.
@@ -40,11 +42,44 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - A skill stands alone. Address other skills by name and link only its own
   bundled resources. Do not assume plugin instructions or other context loaded.
 
+## Look up a section
+
+Run the context map from a checkout with the locked Node dependencies.
+Start with the task list. Read a task by address or outline its branch to
+locate an example. Use tags when collecting a category across files.
+
+```sh
+node tools/context-map.mjs starter
+node tools/context-map.mjs --plugin developer-tooling starter
+node tools/context-map.mjs read source/skills/skill-primitive-authoring/SKILL.md#workflow
+node tools/context-map.mjs outline source/skills/skill-primitive-authoring/references/progressive-disclosure.md#structure-a-bounded-read
+node tools/context-map.mjs tags --limit 100
+node tools/context-map.mjs search topic/authoring/layout kind/example
+```
+
+Repeat `--plugin` to select multiple plugins. By default the starter covers all
+plugin closures, with a budget of 100 lines and 10,000 bytes. The map indexes
+the root guide, skill entry points, agents, injected instructions and the
+[authoring skill](../source/skills/skill-primitive-authoring/SKILL.md)'s references.
+Required host loading and guide scope still apply.
+
+The authoring skill pilots the [section limits](../source/skills/skill-primitive-authoring/references/progressive-disclosure.md#structure-a-bounded-read).
+A violation stops generation. Elsewhere an asterisk marks an oversized task.
+Use `outline FILE` to locate the original. Omit the asterisk from addresses.
+No read can return a partial section.
+
+Use `tags FILE#slug` for inherited and local tags. Use `tags` for exact counts.
+Search accepts any listed tag or parent path, ignores case and returns each
+address once. Omit the hash or quote it in the shell. The defaults allow 64
+distinct tags (`--max-tags`), eight effective tags per section (`--per-section`)
+and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
+
 ## Agents
 
 - Store provider-neutral profiles in Markdown; adapters project them later.
 - Reference concepts by repository-relative path, such as
-  `source/concepts/type-safety/core.md`.
+  `source/concepts/type-safety/core.md`. Projection does not ship concepts, so
+  an agent states its own checks and treats a concept as optional context.
 - Review agents lead with findings by severity. Each finding names the object,
   criteria, evidence, baseline, and confidence. With no finding, say so and name
   the residual uncertainty.

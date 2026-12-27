@@ -9,6 +9,8 @@ import { promisify } from 'node:util';
 const execute = promisify(execFile);
 const launcher = path.resolve(import.meta.dirname, '../install-pi.sh');
 
+/** @import { CommandFailure } from './fixtures/command-failure.mts' */
+/** @param {import("node:test").TestContext} t */
 function fixture(t, failure = '', version = '0.1.999') {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-bootstrap-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
@@ -55,7 +57,7 @@ syncBuiltinESMExports();
 for (const args of [[], ['--project'], ['--version', '0.1.999']]) {
   test(`documented shell launcher selects a release and preserves ${JSON.stringify(args)}`, async t => {
     const options = fixture(t);
-    await assert.rejects(execute('/bin/sh', [launcher, ...args], options), error => {
+    await assert.rejects(execute('/bin/sh', [launcher, ...args], options), (/** @type {CommandFailure} */ error) => {
       assert.equal(error.code, 23);
       assert.deepEqual(JSON.parse(error.stdout), args.includes('--version') ? args : [...args, '--version', '0.1.999']);
       return true;
@@ -65,9 +67,9 @@ for (const args of [[], ['--project'], ['--version', '0.1.999']]) {
   });
 }
 
-for (const [failure, message] of [['404', 'DOWNLOAD_FAILED: HTTP 404'], ['digest', 'CHECKSUM_MISMATCH']]) {
+for (const [failure, message] of Object.entries({ 404: 'DOWNLOAD_FAILED: HTTP 404', digest: 'CHECKSUM_MISMATCH' })) {
   test(`the launcher rejects ${failure} before installer effects`, async t => {
-    await assert.rejects(execute('/bin/sh', [launcher], fixture(t, failure)), error => {
+    await assert.rejects(execute('/bin/sh', [launcher], fixture(t, failure)), (/** @type {CommandFailure} */ error) => {
       assert.equal(error.code, 1);
       assert.equal(error.stdout, '');
       assert.ok(error.stderr.includes(message), error.stderr);
@@ -77,7 +79,7 @@ for (const [failure, message] of [['404', 'DOWNLOAD_FAILED: HTTP 404'], ['digest
 }
 
 test('the launcher admits a pinned unified release version', async t => {
-  await assert.rejects(execute('/bin/sh', [launcher, '--version', '4.0.1'], fixture(t, '', '4.0.1')), error => {
+  await assert.rejects(execute('/bin/sh', [launcher, '--version', '4.0.1'], fixture(t, '', '4.0.1')), (/** @type {CommandFailure} */ error) => {
     assert.equal(error.code, 23);
     assert.deepEqual(JSON.parse(error.stdout), ['--version', '4.0.1']);
     return true;
@@ -92,7 +94,7 @@ test('the documented curl-to-shell entry point has local help', async t => {
 test('the launcher rejects malformed credentials before a request', async t => {
   const options = fixture(t);
   options.env.GH_TOKEN = 'invalid\nheader';
-  await assert.rejects(execute('/bin/sh', [launcher], options), error => {
+  await assert.rejects(execute('/bin/sh', [launcher], options), (/** @type {CommandFailure} */ error) => {
     assert.match(error.stderr, /INVALID_CREDENTIAL/);
     assert.equal(error.stdout, '');
     return true;

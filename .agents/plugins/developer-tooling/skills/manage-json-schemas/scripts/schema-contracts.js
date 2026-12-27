@@ -3,6 +3,19 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+/** @typedef {Record<string, string>} Options */
+/**
+ * The keywords that this script writes or merges. A schema from a file stays `any` until
+ * `assertSchemaProfile` and `assertSchemaPolicy` tested it, because its shape is what they test.
+ * @typedef {{ $schema?: string, $id?: string, title?: string, $ref?: string, type?: string,
+ *   enum?: unknown[], pattern?: string, minimum?: number, minLength?: number,
+ *   properties?: Record<string, Schema>, required?: string[], additionalProperties?: false,
+ *   items?: Schema, additionalItems?: false, examples?: unknown[],
+ *   oneOf?: Schema[], anyOf?: Schema[], allOf?: Schema[] }} Schema
+ */
+/** @typedef {{ schemaPath: string, schema: any, relativePath: string }} SchemaFile */
+/** @typedef {{ rootSchema: SchemaFile | null, variants: (SchemaFile & { schemaName: string })[] }} Hierarchy */
+
 const DRAFT = "https://json-schema.org/draft/2020-12/schema";
 const CAPS_CASE = /^[A-Z][A-Z0-9_]*$/;
 const BUNDLED_PROFILE_PATH = path.join(__dirname, "../references/schema-profile/schema-profile.schema.json");
@@ -39,8 +52,13 @@ function main() {
     if (command === "validate") return validateCommand(args);
     fail(`Unknown command: ${command}`);
   } catch (error) {
-    fail(error.message);
+    fail(messageOf(error));
   }
+}
+
+/** @param {unknown} error */
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function printHelp() {
@@ -65,6 +83,7 @@ Policy:
   Ajv is the validation engine for validate.`);
 }
 
+/** @param {Options} options */
 function initSchema(options) {
   const name = required(options, "name");
   const out = required(options, "out");
@@ -78,6 +97,7 @@ function initSchema(options) {
   console.log(`Wrote ${out}`);
 }
 
+/** @param {Options} options */
 function extractSchema(options) {
   const samplePath = required(options, "sample");
   const name = required(options, "name");
@@ -85,6 +105,7 @@ function extractSchema(options) {
   assertCapsCase(name, "name");
   const sample = readJson(samplePath);
   const inferred = inferSchema(sample, ["#"]);
+  /** @type {Schema} */
   const schema = {
     $schema: DRAFT,
     $id: normalizeId(out),
@@ -104,6 +125,7 @@ function extractSchema(options) {
   console.log(`Wrote ${out}`);
 }
 
+/** @param {Options} options */
 function checkPolicyCommand(options) {
   const schemaPath = required(options, "schema");
   rejectOptions(options, ["profile", "policy", "policy-schema"]);
@@ -113,6 +135,7 @@ function checkPolicyCommand(options) {
   console.log(`Policy OK: ${schemaPath}`);
 }
 
+/** @param {Options} options */
 function checkProfileCommand(options) {
   const schemaPath = required(options, "schema");
   rejectOptions(options, ["profile", "policy", "policy-schema"]);
@@ -121,13 +144,16 @@ function checkProfileCommand(options) {
   console.log(`Profile OK: ${schemaPath}`);
 }
 
+/** @param {Options} options */
 function checkPolicyTreeCommand(options) {
   rejectOptions(options, ["profile", "policy", "policy-schema"]);
   const context = FIXED_CONTEXT;
   const root = path.resolve(required(options, "root"));
   const files = walkSchemaFiles(root);
   if (files.length === 0) throw new Error(`No .schema.json files found under ${root}`);
+  /** @type {string[]} */
   const errors = [];
+  /** @type {Map<string, Hierarchy>} */
   const hierarchies = new Map();
 
   for (const schemaPath of files) {
@@ -137,16 +163,16 @@ function checkPolicyTreeCommand(options) {
       assertSchemaProfile(schema, schemaPath);
       assertSchemaPolicy(schema);
     } catch (error) {
-      errors.push(`${schemaPath}: ${error.message}`);
+      errors.push(`${schemaPath}: ${messageOf(error)}`);
       continue;
     }
     const relativePath = normalizePath(path.relative(root, schemaPath));
     const parts = relativePath.split("/");
-    if (context.fileTree.layout === "HIERARCHY_DIRECTORY" && parts.length !== 2) {
+    const [parentDir, filename, ...deeper] = parts;
+    if (parentDir === undefined || filename === undefined || deeper.length > 0) {
       errors.push(`${relativePath}: schema files must live at schemas/<node>/<type>.schema.json`);
       continue;
     }
-    const [parentDir, filename] = parts;
     const schemaName = filename.replace(/\.schema\.json$/, "");
     if (!filename.endsWith(context.fileTree.schemaExtension)) {
       errors.push(`${relativePath}: schema filename must end with ${context.fileTree.schemaExtension}`);
@@ -221,6 +247,7 @@ function checkPolicyTreeCommand(options) {
   console.log(`Schema tree policy OK: ${root} (${files.length} files)`);
 }
 
+/** @param {string[]} rawArgs */
 function validateCommand(rawArgs) {
   const options = parseArgs(rawArgs);
   const schemaPath = required(options, "schema");
@@ -240,10 +267,15 @@ function validateCommand(rawArgs) {
   throw new Error(`Validation failed: ${JSON.stringify(validate.errors, null, 2)}`);
 }
 
+/**
+ * @param {any} schema
+ * @param {string} schemaPath
+ */
 function assertSchemaProfile(schema, schemaPath) {
   const profile = readBundledProfile();
   const allowedKeywords = allowedProfileKeywords(profile);
   const allowedSchemaUris = allowedProfileSchemaUris(profile);
+  /** @type {string[]} */
   const errors = [];
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
     throw new Error("Schema profile failed:\n- #: schema document must be an object");
@@ -273,6 +305,7 @@ function readBundledProfile() {
   return readJson(BUNDLED_PROFILE_PATH);
 }
 
+/** @param {any} profile */
 function allowedProfileKeywords(profile) {
   const properties = profile && profile.$defs && profile.$defs.schemaNode && profile.$defs.schemaNode.properties;
   if (!properties || typeof properties !== "object") {
@@ -281,14 +314,24 @@ function allowedProfileKeywords(profile) {
   return new Set(Object.keys(properties));
 }
 
+/**
+ * @param {any} profile
+ * @returns {string[]}
+ */
 function allowedProfileSchemaUris(profile) {
   const values = profile && profile.properties && profile.properties.$schema && profile.properties.$schema.enum;
-  if (!Array.isArray(values) || values.length === 0 || !values.every((value) => typeof value === "string")) {
+  if (!Array.isArray(values) || values.length === 0 || !values.every((/** @type {unknown} */ value) => typeof value === "string")) {
     throw new Error(`Bundled schema profile is missing properties.$schema.enum: ${BUNDLED_PROFILE_PATH}`);
   }
   return values;
 }
 
+/**
+ * @param {any} schema
+ * @param {string} pointer
+ * @param {ReadonlySet<string>} allowedKeywords
+ * @param {string[]} errors
+ */
 function visitProfileNode(schema, pointer, allowedKeywords, errors) {
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
     errors.push(`${pointer}: schema node must be an object`);
@@ -325,7 +368,7 @@ function visitProfileNode(schema, pointer, allowedKeywords, errors) {
   if (Object.prototype.hasOwnProperty.call(schema, "discriminator") && !hasTypeDiscriminator(schema)) {
     errors.push(`${pointer}/discriminator: discriminator must be { "propertyName": "type" }`);
   }
-  if (schema.required && (!Array.isArray(schema.required) || !schema.required.every((value) => typeof value === "string"))) {
+  if (schema.required && (!Array.isArray(schema.required) || !schema.required.every((/** @type {unknown} */ value) => typeof value === "string"))) {
     errors.push(`${pointer}/required: required must be an array of strings`);
   }
   if (schema.examples && !Array.isArray(schema.examples)) {
@@ -355,7 +398,7 @@ function visitProfileNode(schema, pointer, allowedKeywords, errors) {
       errors.push(`${pointer}/${key}: ${key} must be a non-empty array`);
       continue;
     }
-    schema[key].forEach((branch, index) => visitProfileNode(branch, `${pointer}/${key}/${index}`, allowedKeywords, errors));
+    schema[key].forEach((/** @type {unknown} */ branch, /** @type {number} */ index) => visitProfileNode(branch, `${pointer}/${key}/${index}`, allowedKeywords, errors));
   }
   if (schema.properties) {
     if (typeof schema.properties !== "object" || Array.isArray(schema.properties)) {
@@ -371,6 +414,7 @@ function visitProfileNode(schema, pointer, allowedKeywords, errors) {
   if (schema.items) visitProfileNode(schema.items, `${pointer}/items`, allowedKeywords, errors);
 }
 
+/** @param {any} schema */
 function hasTypeDiscriminator(schema) {
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) return false;
   const discriminator = schema.discriminator;
@@ -379,6 +423,12 @@ function hasTypeDiscriminator(schema) {
   return keys.length === 1 && discriminator.propertyName === "type";
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} pointer
+ * @param {ReadonlySet<string>} allowedKeywords
+ * @param {string[]} errors
+ */
 function visitSchemaMap(value, pointer, allowedKeywords, errors) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     errors.push(`${pointer}: must be an object`);
@@ -389,6 +439,11 @@ function visitSchemaMap(value, pointer, allowedKeywords, errors) {
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string[]} pointer
+ * @returns {Schema}
+ */
 function inferSchema(value, pointer) {
   if (value === null) return { type: "null", examples: [null] };
   if (Array.isArray(value)) {
@@ -401,10 +456,12 @@ function inferSchema(value, pointer) {
   }
   if (typeof value === "object") {
     const entries = Object.entries(value);
+    /** @type {Record<string, Schema>} */
     const properties = {};
     for (const [key, child] of entries) {
       properties[key] = inferSchema(child, pointer.concat(key));
     }
+    /** @type {Schema} */
     const schema = {
       type: "object",
       properties,
@@ -412,12 +469,12 @@ function inferSchema(value, pointer) {
       additionalProperties: false,
       examples: [value],
     };
-    if (Object.prototype.hasOwnProperty.call(value, "type")) {
+    if ("type" in value) {
       if (typeof value.type !== "string") {
         throw new Error(`${pointer.join("/")}/type must be a string discriminator`);
       }
       assertCapsCase(value.type, `${pointer.join("/")}/type`);
-      schema.properties.type = { type: "string", enum: [value.type] };
+      properties.type = { type: "string", enum: [value.type] };
     }
     return schema;
   }
@@ -432,23 +489,28 @@ function inferSchema(value, pointer) {
   throw new Error(`Unsupported JSON value at ${pointer.join("/")}`);
 }
 
+/**
+ * @param {Schema[]} schemas
+ * @returns {Schema}
+ */
 function mergeSchemas(schemas) {
-  const [first, ...rest] = schemas;
-  return rest.reduce(mergeTwoSchemas, first);
+  return schemas.reduce((left, right) => mergeTwoSchemas(left, right));
 }
 
+/**
+ * @param {Schema} left
+ * @param {Schema} right
+ * @returns {Schema}
+ */
 function mergeTwoSchemas(left, right) {
   if (left.type !== right.type) return { anyOf: uniqueSchemas([left, right]) };
   if (left.type === "object") {
-    const keys = Array.from(new Set([...Object.keys(left.properties || {}), ...Object.keys(right.properties || {})])).sort();
-    const properties = {};
-    for (const key of keys) {
-      if (left.properties && right.properties && left.properties[key] && right.properties[key]) {
-        properties[key] = mergeTwoSchemas(left.properties[key], right.properties[key]);
-      } else {
-        properties[key] = (left.properties && left.properties[key]) || (right.properties && right.properties[key]);
-      }
+    const merged = new Map(Object.entries(left.properties || {}));
+    for (const [key, schema] of Object.entries(right.properties || {})) {
+      const known = merged.get(key);
+      merged.set(key, known ? mergeTwoSchemas(known, schema) : schema);
     }
+    const properties = Object.fromEntries([...merged].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     const required = (left.required || []).filter((key) => (right.required || []).includes(key)).sort();
     return { type: "object", properties, required, additionalProperties: false };
   }
@@ -458,6 +520,7 @@ function mergeTwoSchemas(left, right) {
   return JSON.stringify(left) === JSON.stringify(right) ? left : { anyOf: uniqueSchemas([left, right]) };
 }
 
+/** @param {Schema[]} schemas */
 function uniqueSchemas(schemas) {
   const seen = new Set();
   return schemas.filter((schema) => {
@@ -468,7 +531,13 @@ function uniqueSchemas(schemas) {
   });
 }
 
+/**
+ * @param {string} name
+ * @param {Record<string, Schema>} properties
+ * @param {string[]} requiredFields
+ */
 function objectSchema(name, properties, requiredFields) {
+  /** @type {Schema} */
   const schema = {
     $schema: DRAFT,
     $id: `${name.toLowerCase().replaceAll("_", "-")}.schema.json`,
@@ -482,12 +551,19 @@ function objectSchema(name, properties, requiredFields) {
   return schema;
 }
 
+/** @param {unknown} schema */
 function assertSchemaPolicy(schema) {
+  /** @type {string[]} */
   const errors = [];
   visitSchema(schema, "#", errors);
   if (errors.length > 0) throw new Error(`Schema policy failed:\n${errors.map((error) => `- ${error}`).join("\n")}`);
 }
 
+/**
+ * @param {any} schema
+ * @param {string} pointer
+ * @param {string[]} errors
+ */
 function visitSchema(schema, pointer, errors) {
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) return;
   if (shouldHaveExamples(schema) && !Array.isArray(schema.examples)) {
@@ -513,10 +589,10 @@ function visitSchema(schema, pointer, errors) {
   }
   for (const key of ["oneOf", "anyOf"]) {
     if (Array.isArray(schema[key])) {
-      schema[key].forEach((branch, index) => visitSchema(branch, `${pointer}/${key}/${index}`, errors));
+      schema[key].forEach((/** @type {unknown} */ branch, /** @type {number} */ index) => visitSchema(branch, `${pointer}/${key}/${index}`, errors));
     }
   }
-  if (schema.allOf) schema.allOf.forEach((branch, index) => visitSchema(branch, `${pointer}/allOf/${index}`, errors));
+  if (schema.allOf) schema.allOf.forEach((/** @type {unknown} */ branch, /** @type {number} */ index) => visitSchema(branch, `${pointer}/allOf/${index}`, errors));
   if (schema.$defs) {
     for (const [key, value] of Object.entries(schema.$defs)) visitSchema(value, `${pointer}/$defs/${key}`, errors);
   }
@@ -529,14 +605,18 @@ function visitSchema(schema, pointer, errors) {
   if (schema.items && typeof schema.items === "object") visitSchema(schema.items, `${pointer}/items`, errors);
 }
 
+/** @param {Schema} schema */
 function shouldHaveExamples(schema) {
   if (schema.$ref) return false;
   if (schema.oneOf || schema.anyOf || schema.allOf) return true;
   return Boolean(schema.type || schema.enum);
 }
 
+/** @param {string} root */
 function walkSchemaFiles(root) {
+  /** @type {string[]} */
   const results = [];
+  /** @param {string} current */
   function walk(current) {
     if (!fs.existsSync(current)) throw new Error(`Missing root: ${root}`);
     const stat = fs.statSync(current);
@@ -550,6 +630,10 @@ function walkSchemaFiles(root) {
   return results.sort();
 }
 
+/**
+ * @param {import("ajv").default} validator
+ * @param {string} schemaPath
+ */
 function addRelatedSchemas(validator, schemaPath) {
   const root = schemaRootFor(schemaPath);
   if (!root || !fs.existsSync(root)) return;
@@ -559,6 +643,7 @@ function addRelatedSchemas(validator, schemaPath) {
   }
 }
 
+/** @param {string} schemaPath */
 function schemaRootFor(schemaPath) {
   const parts = path.resolve(schemaPath).split(path.sep);
   const schemaIndex = parts.lastIndexOf("schemas");
@@ -566,43 +651,61 @@ function schemaRootFor(schemaPath) {
   return parts.slice(0, schemaIndex + 1).join(path.sep) || path.sep;
 }
 
+/**
+ * @param {Map<string, Hierarchy>} hierarchies
+ * @param {string} parentDir
+ */
 function ensureHierarchy(hierarchies, parentDir) {
-  if (!hierarchies.has(parentDir)) hierarchies.set(parentDir, { rootSchema: null, variants: [] });
-  return hierarchies.get(parentDir);
+  const known = hierarchies.get(parentDir);
+  if (known) return known;
+  /** @type {Hierarchy} */
+  const created = { rootSchema: null, variants: [] };
+  hierarchies.set(parentDir, created);
+  return created;
 }
 
+/**
+ * @param {any} schema
+ * @returns {string[]}
+ */
 function discriminatorEnums(schema) {
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) return [];
   if (schema.type === "object" && schema.properties && schema.properties.type) {
     const typeSchema = schema.properties.type;
-    if (Array.isArray(typeSchema.enum)) return typeSchema.enum.filter((value) => typeof value === "string");
+    if (Array.isArray(typeSchema.enum)) return typeSchema.enum.filter((/** @type {unknown} */ value) => typeof value === "string");
   }
   return [];
 }
 
+/** @param {unknown} schema */
 function collectRefs(schema) {
+  /** @type {string[]} */
   const refs = [];
+  /** @param {unknown} value */
   function visit(value) {
     if (!value || typeof value !== "object") return;
     if (Array.isArray(value)) {
       value.forEach(visit);
       return;
     }
-    if (typeof value.$ref === "string") refs.push(value.$ref);
+    if ("$ref" in value && typeof value.$ref === "string") refs.push(value.$ref);
     for (const child of Object.values(value)) visit(child);
   }
   visit(schema);
   return refs;
 }
 
+/** @param {string} value */
 function isKebabCase(value) {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }
 
+/** @param {string} value */
 function kebabToCaps(value) {
   return value.toUpperCase().replaceAll("-", "_");
 }
 
+/** @param {string} value */
 function camelCaseFromCaps(value) {
   return value
     .toLowerCase()
@@ -611,13 +714,18 @@ function camelCaseFromCaps(value) {
     .join("");
 }
 
+/**
+ * @param {Schema} schema
+ * @param {unknown} example
+ */
 function addExamples(schema, example) {
   if (example === undefined) return schema;
   schema.examples = [example];
   if (schema.type === "object" && schema.properties && example && typeof example === "object" && !Array.isArray(example)) {
+    const values = new Map(Object.entries(example));
     for (const [key, childSchema] of Object.entries(schema.properties)) {
       if (childSchema && typeof childSchema === "object" && !Array.isArray(childSchema)) {
-        addExamples(childSchema, Object.prototype.hasOwnProperty.call(example, key) ? example[key] : exampleForSchema(childSchema));
+        addExamples(childSchema, values.has(key) ? values.get(key) : exampleForSchema(childSchema));
       }
     }
   }
@@ -627,6 +735,10 @@ function addExamples(schema, example) {
   return schema;
 }
 
+/**
+ * @param {Schema | undefined} schema
+ * @returns {unknown}
+ */
 function exampleForSchema(schema) {
   if (!schema || typeof schema !== "object") return undefined;
   if (Array.isArray(schema.enum) && schema.enum.length > 0) return schema.enum[0];
@@ -640,21 +752,26 @@ function exampleForSchema(schema) {
     return item === undefined ? [] : [item];
   }
   if (schema.type === "object") {
+    /** @type {Record<string, unknown>} */
     const example = {};
     for (const key of schema.required || Object.keys(schema.properties || {})) {
-      if (schema.properties && schema.properties[key]) {
-        example[key] = exampleForSchema(schema.properties[key]);
-      }
+      const property = schema.properties?.[key];
+      if (property) example[key] = exampleForSchema(property);
     }
     return example;
   }
   return undefined;
 }
 
+/**
+ * @param {string[]} args
+ * @returns {Options}
+ */
 function parseArgs(args) {
+  /** @type {Options} */
   const parsed = {};
   for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index];
+    const arg = args[index] ?? "";
     if (!arg.startsWith("--")) throw new Error(`Unexpected argument: ${arg}`);
     const key = arg.slice(2);
     const value = args[index + 1];
@@ -665,11 +782,20 @@ function parseArgs(args) {
   return parsed;
 }
 
+/**
+ * @param {Options} options
+ * @param {string} key
+ */
 function required(options, key) {
-  if (!options[key]) throw new Error(`Missing --${key}`);
-  return options[key];
+  const value = options[key];
+  if (!value) throw new Error(`Missing --${key}`);
+  return value;
 }
 
+/**
+ * @param {Options} options
+ * @param {string[]} keys
+ */
 function rejectOptions(options, keys) {
   for (const key of keys) {
     if (Object.prototype.hasOwnProperty.call(options, key)) {
@@ -678,14 +804,20 @@ function rejectOptions(options, keys) {
   }
 }
 
+/**
+ * @param {string} value
+ * @param {string} label
+ */
 function assertCapsCase(value, label) {
   if (!CAPS_CASE.test(value)) throw new Error(`${label} must be CAPS_CASE`);
 }
 
+/** @param {string} filePath */
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
 }
 
+/** @param {{ $schema?: unknown }} schema */
 function validatorFor(schema) {
   const uri = String(schema.$schema || "");
   const options = {
@@ -706,27 +838,35 @@ function validatorFor(schema) {
   return addFormats(new Ajv(options));
 }
 
+/** @param {string} name */
 function loadModule(name) {
   try {
     return require(require.resolve(name, { paths: [process.cwd(), __dirname] }));
-  } catch (error) {
+  } catch {
     throw new Error(`Missing ${name}. Install repo schema tooling with npm install.`);
   }
 }
 
+/**
+ * @param {string} filePath
+ * @param {unknown} value
+ */
 function writeJson(filePath, value) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+/** @param {string} filePath */
 function normalizeId(filePath) {
   return filePath.split(path.sep).join("/");
 }
 
+/** @param {string} filePath */
 function normalizePath(filePath) {
   return filePath.split(path.sep).join("/");
 }
 
+/** @param {string} message */
 function fail(message) {
   console.error(message);
   process.exit(1);

@@ -12,22 +12,27 @@
 # ///
 """Explicit checkout setup. uv is a prerequisite, never downloaded implicitly."""
 
+from concurrent.futures import ThreadPoolExecutor
+from itertools import repeat
 from pathlib import Path
 
 from python_checks.gates import Command, Completed, Stage, run
+
+# The lockfile fixes every version and digest; the audit and funding requests add only network time.
+QUIET = ("--no-audit", "--no-fund")
 
 
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
     commands = (
         Command(Stage.SETUP, "uv", ("sync", "--locked", "--group", "refactor")),
-        Command(Stage.SETUP, "npm", ("ci", "--ignore-scripts")),
-        Command(Stage.SETUP, "npm", ("ci", "--ignore-scripts", "--prefix", "docs/tooling")),
+        Command(Stage.SETUP, "npm", ("ci", "--ignore-scripts", *QUIET)),
+        Command(Stage.SETUP, "npm", ("ci", "--ignore-scripts", *QUIET, "--prefix", "docs/tooling")),
     )
-    for command in commands:
-        if not isinstance(run(command, root), Completed):
-            return 1
-    return 0
+    # Each command installs into its own directory, so they can run side by side.
+    with ThreadPoolExecutor(len(commands)) as pool:
+        outcomes = tuple(pool.map(run, commands, repeat(root)))
+    return 0 if all(isinstance(outcome, Completed) for outcome in outcomes) else 1
 
 
 if __name__ == "__main__":

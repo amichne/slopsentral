@@ -12,27 +12,80 @@ import {
   validateWorkflowProfile,
 } from "./validate-profile-contracts.mjs";
 
+/** @import { Reference, SourceLocation } from "./source-types.mts" */
+/**
+ * @import { FileAbsent, FileChange, FileContent, ProfileOperation, ProfileTransaction,
+ *   StoredFileContent, WorkflowProfile } from "./profile-types.mts"
+ */
+/** @typedef {FileAbsent | (FileContent & { content: Buffer })} FileImage */
+/**
+ * @typedef {object} Options
+ * @property {string} codexHome
+ * @property {string} backupRoot
+ * @property {string} [profile]
+ * @property {string} [transaction]
+ * @property {string} [codexBin]
+ * @property {number} [commandTimeoutMs]
+ * @property {boolean} [replaceExisting]
+ */
+/** @typedef {"plan" | "apply" | "status" | "rollback"} Command */
+/** @typedef {ReturnType<typeof parseWorkflowProfile>} Profile */
+/** @typedef {Exclude<ReturnType<typeof observeCodex>, { type: "PLUGIN_INVENTORY_FAILED" }>} Observation */
+/** @typedef {{ type: "SKILL_INSTALL_PLANNED", name: string, destination: string }} SkillInstall */
+/**
+ * @typedef {SkillInstall
+ *   | { type: "MARKETPLACE_ADD_PLANNED", name: string, repository: string, ref: string }
+ *   | { type: "PLUGIN_INSTALL_PLANNED", pluginId: string }
+ *   | { type: "PLUGIN_REMOVE_PLANNED", pluginId: string }
+ *   | { type: "FILE_UNCHANGED" | "FILE_CREATE_PLANNED" | "FILE_REPLACE_PLANNED", target: string }} PlannedOperation
+ */
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const managedMarker = "# slopsentral-managed-profile:";
 const codexOutputLimitBytes = 32 * 1024 * 1024;
 
+/** @param {Buffer} content */
 function sha256(content) {
   return `sha256:${crypto.createHash("sha256").update(content).digest("hex")}`;
 }
 
+/** @param {unknown} error */
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** @param {unknown} error */
+function isMissingFile(error) {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+
+/**
+ * @param {Iterable<string>} values
+ * @returns {string[]}
+ */
 function ordered(values) {
   return [...values].sort((left, right) => left.localeCompare(right, "en"));
 }
 
+/** @param {string} file */
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
+/**
+ * @param {object} value
+ * @param {readonly string[]} expected
+ * @param {string} label
+ */
 function assertExactKeys(value, expected, label) {
   const unexpected = Object.keys(value).filter((key) => !expected.includes(key));
   if (unexpected.length > 0) throw new UsageError(`${label} has unsupported fields: ${unexpected.join(", ")}`);
 }
 
+/**
+ * @param {WorkflowProfile} value
+ * @param {string} expectedName
+ */
 function parseWorkflowProfile(value, expectedName) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new UsageError(`profile ${expectedName} must be an object`);
@@ -67,7 +120,7 @@ function parseWorkflowProfile(value, expectedName) {
   }
   return Object.freeze({
     name: value.name,
-    marketplaces: Object.freeze(value.marketplaces.map((marketplace) => Object.freeze({ ...marketplace }))),
+    marketplaces: Object.freeze(/** @type {const} */ ([Object.freeze({ ...value.marketplaces[0] })])),
     plugins: Object.freeze([...value.plugins]),
     standaloneSkills: Object.freeze(value.standaloneSkills.map((skill) => Object.freeze({ ...skill }))),
     hookPolicy: Object.freeze({ ...value.hookPolicy }),
@@ -75,6 +128,7 @@ function parseWorkflowProfile(value, expectedName) {
   });
 }
 
+/** @param {string} profileName */
 function loadInputs(profileName) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(profileName)) {
     throw new UsageError("profile name must be kebab-case");
@@ -82,8 +136,9 @@ function loadInputs(profileName) {
   const profilePath = path.join(repoRoot, "source/profiles", `${profileName}.json`);
   if (!fs.existsSync(profilePath)) throw new UsageError(`unknown profile: ${profileName}`);
   const rawProfile = readJson(profilePath);
-  validateWorkflowProfile(rawProfile, path.relative(repoRoot, profilePath));
-  const profile = parseWorkflowProfile(rawProfile, profileName);
+  const validProfile = validateWorkflowProfile(rawProfile, path.relative(repoRoot, profilePath));
+  const profile = parseWorkflowProfile(validProfile, profileName);
+  /** @type {{ plugins?: { name: string }[], skills?: Reference[] }} */
   const marketplace = readJson(path.join(repoRoot, "source/adaptable.marketplace.json"));
   const available = ordered((marketplace.plugins ?? []).map((entry) => entry.name));
   const unknown = profile.plugins.filter((name) => !available.includes(name));
@@ -95,7 +150,7 @@ function loadInputs(profileName) {
   }
   const skills = new Map((marketplace.skills ?? []).map((entry) => [entry.name, Object.freeze({ ...entry })]));
   const catalog = loadCatalog(repoRoot);
-  const compositionFindings = auditProfileComposition(catalog, rawProfile);
+  const compositionFindings = auditProfileComposition(catalog, validProfile);
   if (compositionFindings.length) throw new UsageError(compositionFindings.join("; "));
   const hooks = ordered(new Set(catalog.plugins.filter(plugin => profile.plugins.includes(plugin.name))
     .flatMap(plugin => [...pluginClosure(catalog, plugin).refs.values()]
@@ -103,40 +158,65 @@ function loadInputs(profileName) {
   return { profile, available, skills, hooks };
 }
 
+/** @param {Pick<Options, "codexHome">} options */
 function codexEnvironment(options) {
   return { ...process.env, CODEX_HOME: options.codexHome };
 }
 
+/**
+ * @param {Options} options
+ * @param {string[]} args
+ */
 function invokeCodex(options, args) {
   return spawnSync(options.codexBin ?? "codex", args, {
     cwd: repoRoot,
     encoding: "utf8",
     env: codexEnvironment(options),
     maxBuffer: codexOutputLimitBytes,
-    timeout: options.commandTimeoutMs,
+    ...(options.commandTimeoutMs === undefined ? {} : { timeout: options.commandTimeoutMs }),
   });
 }
 
-function runCodex(options, args, { json = false } = {}) {
+/**
+ * @param {Options} options
+ * @param {string[]} args
+ */
+function runCodex(options, args) {
   const result = invokeCodex(options, args);
   if (result.error) throw new Error(`could not run Codex CLI: ${result.error.message}`);
   if (result.status !== 0) {
     const detail = result.stderr.trim() || result.stdout.trim() || `exit ${result.status}`;
     throw new Error(`Codex CLI ${args.join(" ")} failed: ${detail}`);
   }
-  if (!json) return result.stdout.trim();
+  return result.stdout.trim();
+}
+
+/**
+ * @param {Options} options
+ * @param {string[]} args
+ */
+function runCodexJson(options, args) {
+  const output = runCodex(options, args);
   try {
-    return JSON.parse(result.stdout);
+    return JSON.parse(output);
   } catch (error) {
-    throw new Error(`Codex CLI ${args.join(" ")} returned invalid JSON: ${error.message}`);
+    throw new Error(`Codex CLI ${args.join(" ")} returned invalid JSON: ${messageOf(error)}`);
   }
 }
 
+/**
+ * @param {Options} options
+ * @param {string} marketplaceName
+ */
 function observePluginInventory(options, marketplaceName) {
   const evidence = { stage: "PLUGIN_INVENTORY", marketplaceName };
-  const failed = (reason) => Object.freeze({ type: "PLUGIN_INVENTORY_FAILED", ...evidence, reason });
+  /** @param {string} reason */
+  const failed = (reason) =>
+    Object.freeze({ type: /** @type {const} */ ("PLUGIN_INVENTORY_FAILED"), ...evidence, reason });
   const result = invokeCodex(options, ["plugin", "list", "--marketplace", marketplaceName, "--json"]);
-  if (result.error) return failed(result.error.code === "ETIMEDOUT" ? "TIMED_OUT" : "SPAWN_FAILED");
+  if (result.error) {
+    return failed("code" in result.error && result.error.code === "ETIMEDOUT" ? "TIMED_OUT" : "SPAWN_FAILED");
+  }
   if (result.status !== 0) return failed("COMMAND_FAILED");
   let value;
   try {
@@ -144,39 +224,58 @@ function observePluginInventory(options, marketplaceName) {
   } catch {
     return failed("INVALID_JSON");
   }
-  if (!value || !Array.isArray(value.installed) || value.installed.some(plugin =>
-    !plugin || typeof plugin.name !== "string" || !plugin.name ||
-    typeof plugin.marketplaceName !== "string" || plugin.installed !== true)) {
+  if (!value || !Array.isArray(value.installed) || !value.installed.every(isInstalledPlugin)) {
     return failed("INVALID_RESPONSE");
   }
-  if (value.installed.some(plugin => plugin.marketplaceName !== marketplaceName)) return failed("SCOPE_MISMATCH");
-  const names = Object.freeze(ordered(new Set(value.installed.map(plugin => plugin.name))));
+  /** @type {InstalledPlugin[]} */
+  const plugins = value.installed;
+  if (plugins.some(plugin => plugin.marketplaceName !== marketplaceName)) return failed("SCOPE_MISMATCH");
+  const names = Object.freeze(ordered(new Set(plugins.map(plugin => plugin.name))));
   return Object.freeze({
-    type: "VALIDATED_PLUGIN_INVENTORY", names,
+    type: /** @type {const} */ ("VALIDATED_PLUGIN_INVENTORY"), names,
     observation: Object.freeze({ type: "PLUGIN_INVENTORY_OBSERVED", ...evidence, installedCount: names.length }),
   });
 }
 
+/** @typedef {{ name: string, marketplaceName: string, installed: true }} InstalledPlugin */
+/**
+ * @param {any} plugin
+ * @returns {plugin is InstalledPlugin}
+ */
+function isInstalledPlugin(plugin) {
+  return Boolean(plugin) && typeof plugin.name === "string" && plugin.name !== "" &&
+    typeof plugin.marketplaceName === "string" && plugin.installed === true;
+}
+
+/** @param {Options} options */
 function assertSupportedCodex(options) {
   const output = runCodex(options, ["--version"]);
   const match = /codex-cli\s+(\d+)\.(\d+)\.(\d+)/u.exec(output);
   if (!match) throw new Error(`Codex CLI returned an unrecognized version: ${output}`);
-  const [major, minor] = match.slice(1, 3).map(Number);
-  if (major === 0 && minor < 134) throw new UnsupportedCodexError(output, ">=0.134.0");
+  if (Number(match[1]) === 0 && Number(match[2]) < 134) throw new UnsupportedCodexError(output, ">=0.134.0");
   return output;
 }
 
+/** @param {Profile["marketplaces"][0]} marketplace */
 function gitMarketplaceSource(marketplace) {
-  const match = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/tree\/(.+)$/u.exec(marketplace.source);
-  if (!match) throw new UsageError(`profile marketplace ${marketplace.name} has an unsupported source`);
-  return Object.freeze({ repository: `https://github.com/${match[1]}/${match[2]}.git`, ref: match[3] });
+  const [, owner, repository, ref] =
+    /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/tree\/(.+)$/u.exec(marketplace.source) ?? [];
+  if (!owner || !repository || !ref) {
+    throw new UsageError(`profile marketplace ${marketplace.name} has an unsupported source`);
+  }
+  return Object.freeze({ repository: `https://github.com/${owner}/${repository}.git`, ref });
 }
 
+/**
+ * @param {Options} options
+ * @param {Profile} profile
+ */
 function observeCodex(options, profile) {
   const version = assertSupportedCodex(options);
   const declaredMarketplace = profile.marketplaces[0];
   const source = gitMarketplaceSource(declaredMarketplace);
-  const marketplaceResult = runCodex(options, ["plugin", "marketplace", "list", "--json"], { json: true });
+  /** @type {{ marketplaces?: { name: string, marketplaceSource?: { source?: string } }[] }} */
+  const marketplaceResult = runCodexJson(options, ["plugin", "marketplace", "list", "--json"]);
   const marketplace = (marketplaceResult.marketplaces ?? []).find(({ name }) => name === declaredMarketplace.name);
   if (marketplace && marketplace.marketplaceSource?.source !== source.repository) {
     throw new ConflictError(options.codexHome, {
@@ -186,9 +285,11 @@ function observeCodex(options, profile) {
       actual: marketplace.marketplaceSource?.source ?? null,
     });
   }
+  /** @type {Readonly<{ type: string, stage: string, marketplaceName: string, installedCount?: number }>} */
   let inventoryObservation = Object.freeze({
     type: "PLUGIN_INVENTORY_NOT_CONFIGURED", stage: "PLUGIN_INVENTORY", marketplaceName: declaredMarketplace.name,
   });
+  /** @type {Set<string>} */
   let installed = new Set();
   if (marketplace) {
     const inventory = observePluginInventory(options, declaredMarketplace.name);
@@ -196,13 +297,20 @@ function observeCodex(options, profile) {
     installed = new Set(inventory.names);
     inventoryObservation = inventory.observation;
   }
-  return Object.freeze({ version, marketplace: Boolean(marketplace), installed, source, inventoryObservation });
+  return Object.freeze({
+    type: /** @type {const} */ ("CODEX_OBSERVED"), version, marketplace: Boolean(marketplace), installed, source, inventoryObservation });
 }
 
+/** @param {string} value */
 function quoteTomlKey(value) {
   return JSON.stringify(value);
 }
 
+/**
+ * @param {Profile} profile
+ * @param {string[]} available
+ * @param {string} codexHome
+ */
 function renderProfile(profile, available, codexHome) {
   const selected = new Set(profile.plugins);
   const marketplaceName = profile.marketplaces[0].name;
@@ -231,8 +339,11 @@ function renderProfile(profile, available, codexHome) {
   return Buffer.from(lines.join("\n"));
 }
 
+/** @param {string} root */
 function directoryFingerprint(root) {
+  /** @type {({ type: "DIRECTORY", path: string } | { type: "FILE", path: string, mode: number, sha256: string })[]} */
   const entries = [];
+  /** @type {(directory: string, relativeDirectory?: string) => void} */
   const visit = (directory, relativeDirectory = "") => {
     const children = fs.readdirSync(directory, { withFileTypes: true })
       .sort((left, right) => left.name.localeCompare(right.name, "en"));
@@ -260,10 +371,18 @@ function directoryFingerprint(root) {
   return sha256(Buffer.from(JSON.stringify(entries)));
 }
 
+/**
+ * @param {Pick<Profile, "standaloneSkills">} profile
+ * @param {ReadonlyMap<string, { path: string }>} skills
+ * @param {string} codexHome
+ */
 function plannedSkillInstalls(profile, skills, codexHome) {
+  /** @type {SkillInstall[]} */
   const operations = [];
   for (const desired of profile.standaloneSkills.filter(({ state }) => state === "PRESENT")) {
-    const source = path.join(repoRoot, "source", skills.get(desired.name).path);
+    const skill = skills.get(desired.name);
+    if (!skill) throw new UsageError(`unknown standalone skill: ${desired.name}`);
+    const source = path.join(repoRoot, "source", skill.path);
     const destination = path.join(codexHome, "skills", desired.name);
     if (!fs.existsSync(path.join(source, "SKILL.md"))) {
       throw new UsageError(`standalone skill source is incomplete: ${desired.name}`);
@@ -272,7 +391,7 @@ function plannedSkillInstalls(profile, skills, codexHome) {
     try {
       target = fs.lstatSync(destination);
     } catch (error) {
-      if (error.code === "ENOENT") {
+      if (isMissingFile(error)) {
         operations.push({ type: "SKILL_INSTALL_PLANNED", name: desired.name, destination });
         continue;
       }
@@ -288,6 +407,10 @@ function plannedSkillInstalls(profile, skills, codexHome) {
   return operations;
 }
 
+/**
+ * @param {Pick<Options, "codexHome">} options
+ * @param {string} name
+ */
 function installSkill(options, name) {
   const installer = path.join(repoRoot, "tools/install_skill.py");
   const result = spawnSync(installer, [name, "--codex-home", options.codexHome], {
@@ -302,12 +425,16 @@ function installSkill(options, name) {
   }
 }
 
+/**
+ * @param {string} file
+ * @returns {Readonly<FileImage>}
+ */
 function fileImage(file) {
   let stat;
   try {
     stat = fs.lstatSync(file);
   } catch (error) {
-    if (error.code === "ENOENT") return Object.freeze({ type: "FILE_ABSENT" });
+    if (isMissingFile(error)) return Object.freeze({ type: "FILE_ABSENT" });
     throw error;
   }
   if (!stat.isFile()) throw new ConflictError(file, { type: "TARGET_NOT_REGULAR_FILE" });
@@ -321,22 +448,49 @@ function fileImage(file) {
   });
 }
 
+/**
+ * @overload
+ * @param {Readonly<FileContent>} image
+ * @returns {FileContent}
+ */
+/**
+ * @overload
+ * @param {Readonly<FileAbsent | FileContent | StoredFileContent>} image
+ * @returns {FileAbsent | FileContent}
+ */
+/**
+ * @param {Readonly<FileAbsent | FileContent | StoredFileContent>} image
+ * @returns {FileAbsent | FileContent}
+ */
 function publicImage(image) {
   if (image.type === "FILE_ABSENT") return image;
   return { type: "FILE_CONTENT", sha256: image.sha256, sizeBytes: image.sizeBytes, mode: image.mode };
 }
 
+/**
+ * @param {Readonly<FileAbsent | FileContent>} left
+ * @param {Readonly<FileAbsent | FileContent>} right
+ */
 function sameImage(left, right) {
-  if (left.type !== right.type) return false;
-  return left.type === "FILE_ABSENT" ||
-    (left.sha256 === right.sha256 && left.sizeBytes === right.sizeBytes && left.mode === right.mode);
+  if (left.type === "FILE_ABSENT" || right.type === "FILE_ABSENT") return left.type === right.type;
+  return (left.sha256 === right.sha256 && left.sizeBytes === right.sizeBytes && left.mode === right.mode);
 }
 
+/**
+ * @param {Readonly<FileImage>} image
+ * @param {string} profileName
+ * @returns {image is FileContent & { content: Buffer }}
+ */
 function isManagedProfile(image, profileName) {
   return image.type === "FILE_CONTENT" &&
     image.content.toString("utf8").split("\n", 1)[0] === `${managedMarker} ${profileName}`;
 }
 
+/**
+ * @param {Buffer} content
+ * @param {Readonly<FileImage>} before
+ * @param {string} profileName
+ */
 function preserveCodexHookState(content, before, profileName) {
   if (!isManagedProfile(before, profileName)) return content;
   const current = before.content.toString("utf8");
@@ -351,6 +505,10 @@ function newTransactionId(now = new Date()) {
   return `${timestamp}-${crypto.randomUUID()}`;
 }
 
+/**
+ * @param {string} file
+ * @param {Buffer} content
+ */
 function atomicWrite(file, content, mode = 0o600) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${crypto.randomUUID()}.tmp`);
@@ -363,12 +521,21 @@ function atomicWrite(file, content, mode = 0o600) {
   }
 }
 
+/**
+ * @param {string} transactionDirectory
+ * @param {ProfileTransaction} manifest
+ */
 function writeManifest(transactionDirectory, manifest) {
   const manifestPath = path.join(transactionDirectory, "manifest.json");
   atomicWrite(manifestPath, Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
   return manifestPath;
 }
 
+/**
+ * @param {string} transactionDirectory
+ * @param {Readonly<FileImage>} image
+ * @returns {FileAbsent | StoredFileContent}
+ */
 function storedBefore(transactionDirectory, image) {
   if (image.type === "FILE_ABSENT") return image;
   const backupPath = "files/000-before";
@@ -380,6 +547,12 @@ function storedBefore(transactionDirectory, image) {
   return { ...publicImage(image), type: "STORED_FILE_CONTENT", backupPath };
 }
 
+/**
+ * @param {string} target
+ * @param {FileAbsent | StoredFileContent} before
+ * @param {Readonly<FileImage>} after
+ * @returns {FileChange}
+ */
 function changeFor(target, before, after) {
   if (before.type === "FILE_ABSENT" && after.type === "FILE_CONTENT") {
     return { type: "FILE_CREATED", target, before, after: publicImage(after) };
@@ -393,16 +566,18 @@ function changeFor(target, before, after) {
   throw new Error("unchanged images cannot form a transaction change");
 }
 
+/**
+ * @param {{ backupRoot: string, operation: ProfileOperation, target: string,
+ *   before: Readonly<FileImage>, desired: Readonly<FileImage> }} mutation
+ */
 function commitMutation({ backupRoot, operation, target, before, desired }) {
   const id = newTransactionId();
   const transactionDirectory = path.join(backupRoot, operation.profileName, id);
   fs.mkdirSync(path.dirname(transactionDirectory), { recursive: true });
   fs.mkdirSync(transactionDirectory);
   const backedUpBefore = storedBefore(transactionDirectory, before);
-  const after = desired.type === "FILE_ABSENT"
-    ? desired
-    : { ...publicImage(desired), content: desired.content };
-  const change = changeFor(target, backedUpBefore, after);
+  const change = changeFor(target, backedUpBefore, desired);
+  /** @type {ProfileTransaction} */
   const base = {
     type: "PROFILE_TRANSACTION",
     schemaVersion: 1,
@@ -421,6 +596,7 @@ function commitMutation({ backupRoot, operation, target, before, desired }) {
     atomicWrite(target, desired.content, desired.mode);
   }
 
+  /** @type {ProfileTransaction} */
   const committed = {
     ...base,
     lifecycle: { type: "COMMITTED_TRANSACTION", committedAt: new Date().toISOString() },
@@ -430,6 +606,11 @@ function commitMutation({ backupRoot, operation, target, before, desired }) {
   return { type: "COMMITTED_TRANSACTION", id, manifestPath };
 }
 
+/**
+ * @param {Buffer} content
+ * @param {number} mode
+ * @returns {Readonly<FileContent & { content: Buffer }>}
+ */
 function desiredImage(content, mode) {
   return Object.freeze({
     type: "FILE_CONTENT",
@@ -440,6 +621,8 @@ function desiredImage(content, mode) {
   });
 }
 
+/** @typedef {ReturnType<typeof profileContext>} Context */
+/** @param {Options} options */
 function profileContext(options) {
   const { profile, available, skills, hooks } = loadInputs(requiredOption(options, "profile"));
   const target = path.join(options.codexHome, `${profile.name}.config.toml`);
@@ -458,6 +641,10 @@ function profileContext(options) {
   return { profile, available, target, before, desired, hooks, skillOperations };
 }
 
+/**
+ * @param {Context} context
+ * @returns {PlannedOperation}
+ */
 function fileOperation(context) {
   return sameImage(context.before, context.desired)
     ? { type: "FILE_UNCHANGED", target: context.target }
@@ -466,13 +653,19 @@ function fileOperation(context) {
       : { type: "FILE_REPLACE_PLANNED", target: context.target };
 }
 
+/** @param {Context} context */
 function hookReview(context) {
   return context.hooks.length === 0
     ? { type: "NO_HOOK_REVIEW_REQUIRED" }
     : { type: "HOOK_REVIEW_REQUIRED", policy: context.profile.hookPolicy.mode, hooks: context.hooks };
 }
 
+/**
+ * @param {Context} context
+ * @param {Observation} observation
+ */
 function plannedOperations(context, observation) {
+  /** @type {PlannedOperation[]} */
   const operations = [];
   const marketplaceName = context.profile.marketplaces[0].name;
   if (!observation.marketplace) {
@@ -499,6 +692,7 @@ function plannedOperations(context, observation) {
   return operations;
 }
 
+/** @param {Options} options */
 function plan(options) {
   const context = profileContext(options);
   const observation = observeCodex(options, context.profile);
@@ -516,6 +710,7 @@ function plan(options) {
   };
 }
 
+/** @param {Options} options */
 function apply(options) {
   const context = profileContext(options);
   if (context.before.type === "FILE_CONTENT" &&
@@ -526,18 +721,18 @@ function apply(options) {
   if (observation.type === "PLUGIN_INVENTORY_FAILED") return observation;
   const operations = plannedOperations(context, observation);
   if (!observation.marketplace) {
-    runCodex(options, [
+    runCodexJson(options, [
       "plugin", "marketplace", "add", observation.source.repository,
       "--ref", observation.source.ref, "--json",
-    ], { json: true });
+    ]);
   }
-  for (const operation of operations.filter(({ type }) => type === "PLUGIN_INSTALL_PLANNED")) {
-    runCodex(options, ["plugin", "add", operation.pluginId, "--json"], { json: true });
+  for (const operation of operations.filter((item) => item.type === "PLUGIN_INSTALL_PLANNED")) {
+    runCodexJson(options, ["plugin", "add", operation.pluginId, "--json"]);
   }
-  for (const operation of operations.filter(({ type }) => type === "PLUGIN_REMOVE_PLANNED")) {
-    runCodex(options, ["plugin", "remove", operation.pluginId, "--json"], { json: true });
+  for (const operation of operations.filter((item) => item.type === "PLUGIN_REMOVE_PLANNED")) {
+    runCodexJson(options, ["plugin", "remove", operation.pluginId, "--json"]);
   }
-  for (const operation of operations.filter(({ type }) => type === "SKILL_INSTALL_PLANNED")) {
+  for (const operation of operations.filter((item) => item.type === "SKILL_INSTALL_PLANNED")) {
     installSkill(options, operation.name);
   }
   if (sameImage(context.before, context.desired)) {
@@ -580,9 +775,13 @@ function apply(options) {
   };
 }
 
+/**
+ * @param {string} transactionDirectory
+ * @param {FileAbsent | StoredFileContent} image
+ * @returns {FileImage}
+ */
 function readStoredImage(transactionDirectory, image) {
   if (image.type === "FILE_ABSENT") return image;
-  if (image.type !== "STORED_FILE_CONTENT") throw new UsageError("transaction before-image is not restorable");
   const backup = path.resolve(transactionDirectory, image.backupPath);
   if (!backup.startsWith(`${path.resolve(transactionDirectory)}${path.sep}`)) {
     throw new UsageError("transaction backup path escapes its directory");
@@ -594,23 +793,14 @@ function readStoredImage(transactionDirectory, image) {
   return { type: "FILE_CONTENT", sha256: image.sha256, sizeBytes: image.sizeBytes, mode: image.mode, content };
 }
 
-function assertRestorableTransaction(value) {
-  validateProfileTransaction(value);
-  if (!value || value.type !== "PROFILE_TRANSACTION" || value.schemaVersion !== 1 ||
-      !["PREPARED_TRANSACTION", "COMMITTED_TRANSACTION"].includes(value.lifecycle?.type) ||
-      !Array.isArray(value.changes) || value.changes.length !== 1) {
-    throw new UsageError("rollback requires a prepared or committed single-file profile transaction");
-  }
-  return value;
-}
-
+/** @param {Options} options */
 function rollback(options) {
   const manifestPath = path.resolve(requiredOption(options, "transaction"));
   const resolvedBackupRoot = path.resolve(options.backupRoot);
   if (!manifestPath.startsWith(`${resolvedBackupRoot}${path.sep}`) || path.basename(manifestPath) !== "manifest.json") {
     throw new UsageError("transaction manifest must be inside the configured backup root");
   }
-  let transaction = assertRestorableTransaction(readJson(manifestPath));
+  let transaction = validateProfileTransaction(readJson(manifestPath));
   const expectedManifestPath = path.join(
     resolvedBackupRoot,
     transaction.operation.profileName,
@@ -665,6 +855,7 @@ function rollback(options) {
   };
 }
 
+/** @param {Options} options */
 function status(options) {
   const context = profileContext(options);
   const observation = observeCodex(options, context.profile);
@@ -695,6 +886,10 @@ function status(options) {
 
 class UsageError extends Error {}
 class UnsupportedCodexError extends Error {
+  /**
+   * @param {string} actual
+   * @param {string} required
+   */
   constructor(actual, required) {
     super(`unsupported Codex CLI version ${actual}; requires ${required}`);
     this.actual = actual;
@@ -702,6 +897,10 @@ class UnsupportedCodexError extends Error {
   }
 }
 class ConflictError extends Error {
+  /**
+   * @param {string} target
+   * @param {{ type: string } & Record<string, unknown>} reason
+   */
   constructor(target, reason) {
     super(`conflict at ${target}`);
     this.target = target;
@@ -709,25 +908,43 @@ class ConflictError extends Error {
   }
 }
 
+/**
+ * @param {Options} options
+ * @param {"profile" | "transaction"} name
+ */
 function requiredOption(options, name) {
   const value = options[name];
-  if (!value) throw new UsageError(`missing --${name.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`);
+  if (!value) throw new UsageError(`missing --${name}`);
   return value;
 }
 
+/**
+ * @param {string | undefined} value
+ * @returns {value is Command}
+ */
+function isCommand(value) {
+  return value === "plan" || value === "apply" || value === "status" || value === "rollback";
+}
+
+/**
+ * @param {string[]} argv
+ * @returns {Options & { command: Command, replaceExisting: boolean }}
+ */
 function parseArgs(argv) {
   const [command, ...rest] = argv;
-  if (!["plan", "apply", "status", "rollback"].includes(command)) {
+  if (!isCommand(command)) {
     throw new UsageError("usage: profile-lifecycle.mjs <plan|apply|status|rollback> [options]");
   }
+  /** @type {{ command: Command, replaceExisting: boolean } & Partial<Record<OptionField, string>>} */
   const options = { command, replaceExisting: false };
   for (let index = 0; index < rest.length; index += 1) {
-    const argument = rest[index];
+    const argument = rest[index] ?? "";
     if (argument === "--replace-existing") {
       if (options.replaceExisting) throw new UsageError("duplicate option: --replace-existing");
       options.replaceExisting = true;
       continue;
     }
+    /** @type {Map<string, OptionField>} */
     const fields = new Map([
       ["--profile", "profile"],
       ["--transaction", "transaction"],
@@ -743,16 +960,10 @@ function parseArgs(argv) {
     if (field === "profile") options[field] = value;
     index += 1;
   }
-  if (!options.codexHome) {
-    if (process.env.CODEX_HOME) options.codexHome = path.resolve(process.env.CODEX_HOME);
-    else {
-      if (!process.env.HOME) throw new UsageError("--codex-home is required when CODEX_HOME and HOME are unavailable");
-      options.codexHome = path.join(process.env.HOME, ".codex");
-    }
-  }
-  options.backupRoot ??= process.env.SLOPSENTRAL_BACKUP_ROOT
+  const codexHome = options.codexHome ?? defaultCodexHome();
+  const backupRoot = options.backupRoot ?? (process.env.SLOPSENTRAL_BACKUP_ROOT
     ? path.resolve(process.env.SLOPSENTRAL_BACKUP_ROOT)
-    : path.join(options.codexHome, "backups/slopsentral");
+    : path.join(codexHome, "backups/slopsentral"));
   if (command === "rollback" && options.profile) {
     throw new UsageError("--profile is not valid for rollback; the transaction owns its profile identity");
   }
@@ -762,9 +973,18 @@ function parseArgs(argv) {
   if (command !== "apply" && options.replaceExisting) {
     throw new UsageError(`--replace-existing is not valid for ${command}`);
   }
-  return options;
+  return { ...options, codexHome, backupRoot };
 }
 
+/** @typedef {"profile" | "transaction" | "codexHome" | "backupRoot"} OptionField */
+
+function defaultCodexHome() {
+  if (process.env.CODEX_HOME) return path.resolve(process.env.CODEX_HOME);
+  if (!process.env.HOME) throw new UsageError("--codex-home is required when CODEX_HOME and HOME are unavailable");
+  return path.join(process.env.HOME, ".codex");
+}
+
+/** @param {unknown} value */
 function emit(value) {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 }
@@ -799,7 +1019,7 @@ function main() {
       process.exitCode = 3;
       return;
     }
-    emit({ type: "PROFILE_IO_FAILURE", schemaVersion: 1, message: error.message });
+    emit({ type: "PROFILE_IO_FAILURE", schemaVersion: 1, message: messageOf(error) });
     process.exitCode = 1;
   }
 }

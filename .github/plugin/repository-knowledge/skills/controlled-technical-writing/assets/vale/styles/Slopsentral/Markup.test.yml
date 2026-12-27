@@ -1,0 +1,26 @@
+# Project cases: each one runs through the bundled .vale.ini, as a real document does.
+- name: a blocking finding in Markdown prose
+  input: |
+    # Setup
+
+    Utilize the cache.
+  want: |
+    3:1:Slopsentral.Diction:Use 'use' instead of 'Utilize'.
+
+- name: code spans, code blocks, and link targets are not prose
+  input: |
+    Run `utilize --the the` and read [the guide](https://example.com/in-order-to).
+
+    ```sh
+    utilize the the cache
+    ```
+  want: ""
+
+- name: front matter is not prose
+  input: |
+    ---
+    title: Utilize the the cache
+    ---
+
+    Use the cache.
+  want: ""

@@ -1,0 +1,22 @@
+name: Provision validation tools
+description: >-
+  Give each Validate Source job the same runtimes, pinned tools, and locked packages.
+  Every job runs the same steps, so no test skips because its job lacks a tool.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: "21"
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24.21.0'
+        cache: npm
+    - uses: ./.github/actions/toolchain
+    - name: Set up locked Python and schema tools
+      shell: bash
+      run: slopsentral-setup
+    - name: Install checksum-verified native tools
+      shell: bash
+      run: uv run --locked tools/ci.py native
