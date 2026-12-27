@@ -1,4 +1,4 @@
-"""Start focused Pi sessions and inspect Pi or Codex history."""
+"""Start focused Pi sessions and inspect Pi, Claude Code, or Codex history."""
 
 from __future__ import annotations
 
@@ -17,7 +17,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic_ns
 
-from audit_history import HistoryError, Json, Record, Source, history_view, load_history
+from audit_history import (
+    HistoryError,
+    Json,
+    Record,
+    Source,
+    history_view,
+    load_history,
+    sample_counts,
+)
 
 DEFAULT_MODEL = "openai-codex/gpt-6-luna"
 DEFAULT_SYSTEM = (
@@ -50,20 +58,22 @@ def agent_home() -> Path:
 
 def discover(source: str = "all") -> list[SessionFile]:
     codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
+    claude_home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
     roots = (
-        (Source.PI, agent_home() / "sessions", "*.jsonl"),
-        (Source.CODEX, codex_home / "sessions", "rollout-*.jsonl*"),
-        (Source.CODEX, codex_home / "archived_sessions", "rollout-*.jsonl*"),
+        (Source.PI, agent_home() / "sessions", "**/*.jsonl"),
+        (Source.CODEX, codex_home / "sessions", "**/rollout-*.jsonl*"),
+        (Source.CODEX, codex_home / "archived_sessions", "**/rollout-*.jsonl*"),
+        (Source.CLAUDE, claude_home / "projects", "*/*.jsonl"),
     )
     found: list[SessionFile] = []
     for host, root, pattern in roots:
         if source not in ("all", host):
             continue
-        for path in root.rglob(pattern):
+        for path in root.glob(pattern):
             if not path.name.endswith((".jsonl", ".jsonl.zst")):
                 continue
             stem = path.name.removesuffix(".zst").removesuffix(".jsonl")
-            match = SESSION_ID.search(stem)
+            match = SESSION_ID.fullmatch(stem) if host == Source.CLAUDE else SESSION_ID.search(stem)
             if match:
                 try:
                     modified = path.stat().st_mtime_ns
@@ -71,6 +81,35 @@ def discover(source: str = "all") -> list[SessionFile]:
                     continue  # A native archive operation can move the file.
                 found.append(SessionFile(host, match[0], path.absolute(), modified))
     return sorted(found, key=lambda session: (-session.modified_ns, str(session.path)))
+
+
+def sample_sessions(source: str, per_source: int) -> tuple[Record, int]:
+    groups: dict[str, list[Json]] = {host: [] for host in Source if source in ("all", host)}
+    seen: set[tuple[Source, str]] = set()
+    failures = 0
+    for session in discover(source):
+        group = groups[session.source]
+        key = (session.source, session.identity)
+        if len(group) >= per_source or key in seen:
+            continue
+        seen.add(key)
+        row: Record = {"sessionId": session.identity}
+        try:
+            history = load_history(session.path)
+            if history.source != session.source or history.identity != session.identity:
+                row["readError"] = "identity_mismatch"
+            else:
+                row.update(sample_counts(history))
+        except (HistoryError, OSError, UnicodeError):
+            # Native exceptions can contain paths and transcript fragments.
+            row["readError"] = "unreadable_session"
+        if "readError" in row:
+            failures += 1
+        group.append(row)
+    report: Record = {"schemaVersion": 1, "success": failures == 0, "sources": dict(groups)}
+    if failures:
+        report["error"] = {"message": f"Could not assess {failures} selected session(s)."}
+    return report, int(failures > 0)
 
 
 def resolve_history(target: str) -> Path:
@@ -377,6 +416,13 @@ def command_parser() -> argparse.ArgumentParser:
     )
     _ = sessions.add_argument("--source", choices=("all", *Source), default="all")
     _ = sessions.add_argument("--limit", type=positive, default=20)
+    sample = commands.add_parser(
+        "sample", help="Summarize recent sessions per host without paths or message bodies."
+    )
+    _ = sample.add_argument("--source", choices=("all", *Source), default="all")
+    _ = sample.add_argument(
+        "--per-source", type=positive, default=5, help="Limit per host (default 5)."
+    )
     history = commands.add_parser(
         "history", help="Read a session file, audit directory, or session ID."
     )
@@ -425,6 +471,8 @@ def main(arguments: list[str] | None = None) -> int:
     try:
         status = 0
         match args.command:
+            case "sample":
+                result, status = sample_sessions(args.source, args.per_source)
             case "sessions":
                 source: str = args.source
                 limit: int = args.limit
