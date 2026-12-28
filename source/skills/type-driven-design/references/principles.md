@@ -90,6 +90,14 @@ the compiler rejects the same mistake.
   `_`, or a final `else` that stands for every remaining case. Parse open input,
   such as a string or integer, into a closed type first: derive the recognized
   values from the closed type's cases and return a named failure for the rest.
+- Never let a fallback claim certainty. A fallback runs because no test
+  succeeded, and that is not evidence. This holds for a value after `?:` or
+  `??`, a final `else`, a default argument, and a `catch`. Give each such place a
+  state for doubt, such as `Unproven` or `Incomplete`, or a refusal. Reach a
+  definite state, such as `Complete` or `NoMatches`, only through a branch that
+  tests its evidence. If doubt is possible and the type cannot say it, add a
+  state. When a complete search makes absence the evidence, name the absent
+  case in its own branch, such as `null -> NoMatches`.
 - Write a mapping over a finite domain as a total function that names every
   case, not as a lookup table that can miss.
 
