@@ -21,6 +21,9 @@ skill's description is its trigger.
   comment, state what is true. Do not write "X, not Y" to correct an earlier
   draft or a claim that the reader has not seen. To compare two results, label
   both: "$0.72 with the cache and $1.06 without it".
+- On a slide, when the contrast between two parts of a statement carries the
+  emphasis, put each part on its own left-aligned line. Color or weight adds to
+  the line break and does not replace it.
 
 ## Work
 
