@@ -17,6 +17,10 @@ skill's description is its trigger.
 - Lead with the result, decision, or requested information.
 - State each point once. Omit filler, narration of routine commands, and a closing recap.
 - Report each check as passed, failed, skipped, or not run.
+- The reader sees one version of a text. In every reply, slide, document, and
+  comment, state what is true. Do not write "X, not Y" to correct an earlier
+  draft or a claim that the reader has not seen. To compare two results, label
+  both: "$0.72 with the cache and $1.06 without it".
 
 ## Work
 
