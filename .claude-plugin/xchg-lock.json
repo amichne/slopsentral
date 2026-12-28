@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "09b365ee277bb24f1c05b3bdbb82e889a3b93f2f",
-    "generatedAt": "2026-12-28T17:57:37Z"
+    "sourceDigest": "655c167ef048bd8f3e4778743fcb4f9a07a8ef20",
+    "generatedAt": "2026-12-28T19:17:28Z"
   },
   "plugins": [
     {
@@ -278,7 +278,7 @@
         "skills/structural-prevention/assets/rule-evals/typescript/tsconfig.json": "sha256:1724861d22b3c72e5d027033596169c9c2e6d7a9b7f07ab7d38a894fd6a0ac2e",
         "skills/structural-prevention/assets/rule-evals/typescript/writer/generate.py": "sha256:b106deb2f7aa7963fb3f86b02d8ef21c09c598129c19f3a49ccce5af3232d99b",
         "skills/structural-prevention/assets/rule-evals/typescript/writer/window_record.py": "sha256:556b0036c5bb1d92df3a05f4ae99b22c33d8d0207a64ebdf436e02f88a960dd2",
-        "skills/structural-prevention/references/build-rules.md": "sha256:39a2808fee7da8d9e83e50d281ef7bb5a39ea793d241fa96ec7816695ea4474b",
+        "skills/structural-prevention/references/build-rules.md": "sha256:2c5b0e6ac48509687e4d52022fbed8cd838e493ecc2f2c97926b37c3cafbb013",
         "skills/structural-prevention/references/finding-baseline.md": "sha256:7384783c484d0324486aa2a8080a489830b310008cdbc7c4b410265d9d7dbf3b",
         "skills/structural-prevention/references/gate-ratchet.md": "sha256:a1b11aabc960a2cb3a46460b939460c4730870bc59cbe6520aa5231c291b15b8",
         "skills/structural-prevention/references/rule-evals.md": "sha256:4c5a1a11b63f795532879232bba7f3a3a7c9912af9730a11705f2ff5b6a60e01",
@@ -330,7 +330,7 @@
         "skills/type-driven-design/references/closed-outcomes.md": "sha256:4a06ed25787bffac6b8da743eb190c516b8bd4ffe78aabf7b5879428bb55a9a4",
         "skills/type-driven-design/references/domain-values.md": "sha256:f94471ec698f2000086bc14863a2a8e689dbe3210ef99eb6bf562d5dd2a1a0b6",
         "skills/type-driven-design/references/module-boundaries.md": "sha256:854351df1587b7dcff9b0bddf70437eb353dc4dab186935ac36438471866756f",
-        "skills/type-driven-design/references/principles.md": "sha256:f6ebcb593c22888c897e37945ea35c7a94bb15583555633bb38ae5e869df4dd6",
+        "skills/type-driven-design/references/principles.md": "sha256:de1dac195bd8f191a418acb0bd2c211e7954a422a3bd4ad76d3f5fe969598891",
         "skills/type-driven-design/references/state-and-capability-modeling.md": "sha256:a07af30822c3b725309ff8a81e962cd2685b86273677ecbf718ef8e4d863aba6",
         "skills/type-driven-design/references/total-functions.md": "sha256:f75ee39f75455c325eba943ee15dec1ccbaf05cf849fb38d1aa53b084ce2aede"
       },
