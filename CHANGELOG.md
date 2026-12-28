@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.66](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.65...slopsentral-v4.0.66) (2026-12-28)
+
+
+### Features
+
+* **type-driven-design:** a fallback never claims certainty ([#290](https://github.com/amichne/slopsentral/issues/290)) ([7869289](https://github.com/amichne/slopsentral/commit/7869289c0dfd994c783e4cf9ae033e8e6660213c))
+
 ## [4.0.65](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.64...slopsentral-v4.0.65) (2026-12-28)
 
 
