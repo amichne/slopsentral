@@ -95,7 +95,9 @@ the compiler rejects the same mistake.
   `??`, a final `else`, a default argument, and a `catch`. Give each such place a
   state for doubt, such as `Unproven` or `Incomplete`, or a refusal. Reach a
   definite state, such as `Complete` or `NoMatches`, only through a branch that
-  tests its evidence. If the type has no state for doubt, add one.
+  tests its evidence. If doubt is possible and the type cannot say it, add a
+  state. When a complete search makes absence the evidence, name the absent
+  case in its own branch, such as `null -> NoMatches`.
 - Write a mapping over a finite domain as a total function that names every
   case, not as a lookup table that can miss.
 

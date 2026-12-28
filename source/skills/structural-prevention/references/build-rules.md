@@ -100,6 +100,7 @@ The build does not reject these. Do not report them as covered.
   accepts it, and `no-catch-all` rejects only an `else` over a closed subject.
   In a repository whose types name their doubt, write a syntax rule: when a type
   has a state such as `Unproven`, reject each definite state in a fallback.
+  Permit a branch that names the absent case, such as `null -> NoMatches`.
 - Two values of the same raw type, such as two `Int` parameters, can be swapped.
 - A new parameter with a default value, or a new optional field in TypeScript,
   gives no failure at the callers that must decide its value. Make it required.
