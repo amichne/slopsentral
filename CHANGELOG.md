@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.65](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.64...slopsentral-v4.0.65) (2026-12-28)
+
+
+### Features
+
+* **instructions:** split two-part statements on slides ([#288](https://github.com/amichne/slopsentral/issues/288)) ([ea33cff](https://github.com/amichne/slopsentral/commit/ea33cff4ba9dee99f570df9a7df970553014ce26))
+* **instructions:** write for a reader who sees one version ([#286](https://github.com/amichne/slopsentral/issues/286)) ([fd3f037](https://github.com/amichne/slopsentral/commit/fd3f037dacb01b3bb7a8b51c20d1641735182160))
+
 ## [4.0.64](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.63...slopsentral-v4.0.64) (2026-12-27)
 
 
