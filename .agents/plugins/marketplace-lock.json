@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T17:57:37Z",
+  "generatedAt": "2026-12-28T19:17:28Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -118,7 +118,7 @@
         },
         {
           "name": "structural-prevention",
-          "sha256": "sha256:da9fc1880bb3a018f7f9e21210df9bbea8a1c0c42b7579b351c663ee788006aa",
+          "sha256": "sha256:ad37850191cf924623470d354735e1ef1c63394ef5a59048e61e1b2163d0dabe",
           "sourcePath": "source/skills/structural-prevention",
           "targetPath": "skills/structural-prevention",
           "type": "SKILL"
@@ -132,7 +132,7 @@
         },
         {
           "name": "type-driven-design",
-          "sha256": "sha256:390fcf58439746af66a7983d07fcb248511b139c8398fc964f7d71cddc925d9a",
+          "sha256": "sha256:5f76d322eaf83480ca81e09dd83db919d4219b01cfdd124ac3fdcebf743b4bb2",
           "sourcePath": "source/skills/type-driven-design",
           "targetPath": "skills/type-driven-design",
           "type": "SKILL"
@@ -381,6 +381,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "09b365ee277bb24f1c05b3bdbb82e889a3b93f2f",
+  "sourceSha": "655c167ef048bd8f3e4778743fcb4f9a07a8ef20",
   "type": "HYDRATED_MARKETPLACE"
 }
