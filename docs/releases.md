@@ -68,8 +68,10 @@ Store these values through GitHub's private secret interface:
 
 The job creates a repository-scoped token and revokes it afterward.
 Publish Harnesses mints the same app's token, with Contents write only, to push the published trees to `main`.
-A ruleset can then require Validate Source on `main` and let only this app bypass it, because a personal repository cannot make `GITHUB_TOKEN` a bypass actor.
-No ruleset is active on `main` now, so GitHub itself does not block a merge.
+The ruleset on `main` requires each Validate Source job and the prose check from every account, and it lets only this app bypass it.
+A personal repository cannot make `GITHUB_TOKEN` a bypass actor.
+When you rename or add one of these jobs, change the ruleset in the repository settings also. A pull request without a required job name cannot merge.
+Gradle cacheability is not required, because it runs only for some paths and GitHub waits forever for a required check that never starts.
 It does not reuse that token for release publication.
 The workflow has no fallback to `GITHUB_TOKEN` for version PR creation.
 Never put credentials in source, issues, or session text.
