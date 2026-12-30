@@ -39,6 +39,9 @@ Take the answer key from two independent sources and set a limit for their disag
 differences by the side that has more, and find the reader that is wrong. Do not raise the limit. A side with no result at all is a format
 that its reader does not know. In one suite, three repositories failed a limit of 2%, and each time a reader was wrong.
 
+Before you stop a paid run as stuck, compare the clock with the start time of its process, and count the finished cases twice, some minutes
+apart. An agent waits between its checks, and that wait looks like a stuck run. Each wrong stop pays for the same cases again.
+
 If the target cases also have larger answers, a gain could come from either property. Make a third stratum, or match the size.
 
 Use one case for each independent subject item. Ten questions about one class are closer to one case than to ten.
