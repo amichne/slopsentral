@@ -115,6 +115,12 @@ for the affected workflow and observation procedure.
    Merge only when the user or applicable repository policy names merging;
    commit, push, and PR authority do not imply it. Then get a
    [merge verdict](#merge-verdict) for the reviewed head and continue only on `READY`.
+   A pull request run can skip jobs that run only on the base branch. Compare the
+   head's skipped jobs with the latest base branch run. When a skipped job
+   exercises the change, such as an installed-product check for a new command, run
+   it for this head before the merge. A `workflow_dispatch` run on the branch can
+   do this when it publishes nothing. Otherwise name the job that did not run
+   before you ask for or enable a merge.
    Use the repository's merge path, and always pass the `head` that the verdict
    printed. When trunk requires a merge queue, enqueue the PR
    with `gh pr merge <pr-number> --match-head-commit <head-sha>`, which
