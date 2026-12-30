@@ -53,9 +53,9 @@ for the affected workflow and observation procedure.
    path-specific.
 
 3. Validate locally.
-   When delivering source changes, run the narrowest command that proves the changed behavior. For Kotlin or
-   Gradle changes, prefer `./gradlew :module:test`, `./gradlew :module:check`,
-   or the repository's checked-in wrapper before broad `check`.
+   When delivering source changes, run the narrowest command that proves the changed behavior. Prefer the
+   test or check command of the changed module, through the repository's checked-in
+   wrapper or task runner, before the full suite.
 
 4. Commit and push.
    When delivering changed files, stage only files in scope. Run

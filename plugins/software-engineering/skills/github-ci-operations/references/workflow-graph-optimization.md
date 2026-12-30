@@ -113,12 +113,12 @@ platform, permissions, inputs, and failure policy. Prefer separate tasks when
 they are independently useful, have different permissions or platforms, or
 produce artifacts consumed on different paths.
 
-## Gradle And OCI Boundaries
+## Build And OCI Boundaries
 
-- Group cache-compatible Gradle tasks behind one JDK, wrapper, Gradle user home,
-  and daemon lifetime. Prefer one Gradle invocation for compatible task sets so
-  configuration, dependency, and task caches remain reusable.
-- Split Gradle work at real platform, permission, publication, artifact, or
+- Group cache-compatible build tasks behind one toolchain, wrapper, build cache
+  directory, and daemon lifetime. Prefer one build invocation for compatible task
+  sets so configuration, dependency, and task caches remain reusable.
+- Split build work at real platform, permission, publication, artifact, or
   failure-domain boundaries. Publish one immutable artifact plus provenance;
   consumers should not rebuild it.
 - Build an OCI image or bundle once, identify it by digest, then fan out
