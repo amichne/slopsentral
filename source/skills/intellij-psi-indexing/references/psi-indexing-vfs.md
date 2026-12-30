@@ -37,6 +37,33 @@ fails outside the event dispatch thread. The text of the copy is the result only
 when the answer is `IntentionPreviewInfo.DIFF` or `DIFF_NO_TRIM`. Report any other
 answer as a fix without a known edit.
 
+A problem of `KotlinCleanupInspection` has an `IntentionWrapper`, which answers
+`EMPTY`. Take `action.getFileModifierForPreview(copy)`, and call `invoke` on it
+with the copy, inside `IntentionPreviewUtils.previewSession`. Without the
+session, the fix starts a write action.
+
+## Inspections Without an Editor
+
+`InspectionEngine.inspectEx` runs only a `LocalInspectionToolWrapper` that is
+fair. A profile also enables tools that need another entry point, and a run that
+leaves them out looks clean. Choose the entry point by the kind of the tool:
+
+| Kind | Entry point for one file |
+| --- | --- |
+| `GlobalSimpleInspectionTool`, such as `Annotator` | `InspectionEngine.runInspectionOnFile` with a `GlobalInspectionContextBase` that has the profile |
+| An unfair tool that is an `ExternalAnnotatorBatchInspection`, such as `KDocUnresolvedReference` | The `ExternalAnnotator` whose `pairedBatchInspectionShortName` is the short name |
+| `GlobalInspectionTool` without a graph, such as `RunBlocking` | `runInspection` with an `AnalysisScope` of the project, outside a read action |
+
+- `Annotator` fails unless the current indicator is a `DaemonProgressIndicator`.
+  `jobToIndicator(job, DaemonProgressIndicator(), action)` keeps the
+  cancellation of the coroutine.
+- These entry points return suppressed problems too. Filter them with
+  `isSuppressedFor`.
+- `RedundantSuppression` runs each suppressed tool with `runInspectionOnFile`.
+  That call finds nothing for a tool that reads the whole project, so a needed
+  `@Suppress("RunBlocking")` looks redundant. Do not remove a suppression on
+  this evidence.
+
 ## File-Based Indexes
 
 - Register a `FileBasedIndexExtension` under `com.intellij.fileBasedIndex`.
