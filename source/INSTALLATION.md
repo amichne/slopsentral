@@ -90,7 +90,7 @@ No plugin has the `advanced` role.
 
 - [`local-development-default`](profiles/local-development-default.json): software-engineering. 971 instruction words.
 
-- [`personal-configuration-default`](profiles/personal-configuration-default.json): developer-tooling. 0 instruction words.
+- [`personal-configuration-default`](profiles/personal-configuration-default.json): software-engineering + developer-tooling. 971 instruction words.
 
 - [`pkl-checked-repository`](profiles/pkl-checked-repository.json): software-engineering + developer-tooling. 971 instruction words.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.68](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.67...slopsentral-v4.0.68) (2026-12-30)
+
+
+### Features
+
+* **profiles:** personal configuration includes software-engineering ([#307](https://github.com/amichne/slopsentral/issues/307)) ([eb4828e](https://github.com/amichne/slopsentral/commit/eb4828e5a4f383b1155ed9caa0884064e1d27555))
+
 ## [4.0.67](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.66...slopsentral-v4.0.67) (2026-12-30)
 
 

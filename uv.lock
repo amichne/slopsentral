@@ -419,7 +419,7 @@ wheels = [
 
 [[package]]
 name = "slopsentral-automation"
-version = "4.0.67"
+version = "4.0.68"
 source = { virtual = "." }
 
 [package.dev-dependencies]
