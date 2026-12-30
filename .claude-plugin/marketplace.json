@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "software-engineering",
-      "description": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
+      "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/amichne/slopsentral.git",

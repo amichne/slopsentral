@@ -9,7 +9,7 @@ Each supports a different reader question. Keep their claims and evidence consis
 
 ## Select The Plugin
 
-Start with Software Engineering for invariant design, tests, Python automation, Git, PRs, and CI.
+Start with Software Engineering for invariant design, tests, portable scripts, Git, PRs, and CI.
 Add the language or platform specialty for the implementation in scope.
 Use Repository Knowledge for substantial knowledge or documentation work.
 The [installation catalog](../source/INSTALLATION.md) lists current names and composition.

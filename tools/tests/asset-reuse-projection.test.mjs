@@ -5,7 +5,7 @@ import test from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const reused = [
-  { name: 'python-tooling', plugins: ['software-engineering', 'developer-tooling'] },
+  { name: 'directory-design', plugins: ['software-engineering', 'kotlin-engineering'] },
 ];
 
 for (const { provider, projection, tree } of [

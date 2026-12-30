@@ -14,13 +14,13 @@ Profiles provide repeatable setup selections. See [migration](MIGRATION.md) befo
 
 ### software-engineering
 
-Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.
+Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.
 
-Start here for typed design, parallel agent work, Python automation, testing, refactoring, Git, PRs, and CI.
+Start here for typed design, parallel agent work, portable scripts, testing, refactoring, Git, PRs, and CI.
 
 Outside this plugin: Language and platform syntax beyond the shared baseline; add the relevant specialty.
 
-**Skills:** [`directory-design`](skills/directory-design/SKILL.md), [`git-change-flow`](skills/git-change-flow/SKILL.md), [`github-ci-operations`](skills/github-ci-operations/SKILL.md), [`issue-tracker-operations`](skills/issue-tracker-operations/SKILL.md), [`mise-project-tooling`](skills/mise-project-tooling/SKILL.md), [`parallel-tracks`](skills/parallel-tracks/SKILL.md), [`pull-request-lifecycle`](skills/pull-request-lifecycle/SKILL.md), [`python-tooling`](skills/python-tooling/SKILL.md), [`semantic-ratchet`](skills/semantic-ratchet/SKILL.md), [`structural-prevention`](skills/structural-prevention/SKILL.md), [`tdd`](skills/tdd/SKILL.md), [`type-driven-design`](skills/type-driven-design/SKILL.md).
+**Skills:** [`directory-design`](skills/directory-design/SKILL.md), [`git-change-flow`](skills/git-change-flow/SKILL.md), [`github-ci-operations`](skills/github-ci-operations/SKILL.md), [`issue-tracker-operations`](skills/issue-tracker-operations/SKILL.md), [`mise-project-tooling`](skills/mise-project-tooling/SKILL.md), [`parallel-tracks`](skills/parallel-tracks/SKILL.md), [`portable-scripts`](skills/portable-scripts/SKILL.md), [`pull-request-lifecycle`](skills/pull-request-lifecycle/SKILL.md), [`semantic-ratchet`](skills/semantic-ratchet/SKILL.md), [`structural-prevention`](skills/structural-prevention/SKILL.md), [`tdd`](skills/tdd/SKILL.md), [`type-driven-design`](skills/type-driven-design/SKILL.md).
 
 **Agents:** [`impact-scout`](agents/impact-scout.agent.md), [`proof-reviewer`](agents/proof-reviewer.agent.md), [`slice-owner`](agents/slice-owner.agent.md).
 
@@ -104,7 +104,6 @@ Profiles may share skills, agents, and instructions. Select each hook through on
 | Asset | Composed by |
 | --- | --- |
 | [`SKILL/directory-design`](skills/directory-design/SKILL.md) | kotlin-engineering, software-engineering |
-| [`SKILL/python-tooling`](skills/python-tooling/SKILL.md) | developer-tooling, software-engineering |
 
 ## Standalone skills
 

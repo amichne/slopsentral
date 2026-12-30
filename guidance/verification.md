@@ -65,7 +65,7 @@ The `marketplaces` artifact replays the publication that the last `Source-Commit
 
 Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyrefly with full type coverage, and pytest under the exact
 uv pin. Ruff and Pyrefly read every Python file that Git lists, so a new file needs no entry.
-Exclude a file only when it is wrong on purpose. The `python-tooling` skill owns PEP 723, adjacent locks, and portable
+Exclude a file only when it is wrong on purpose. The `portable-scripts` skill owns PEP 723, adjacent locks, and portable
 execution.
 
 ## JavaScript and TypeScript

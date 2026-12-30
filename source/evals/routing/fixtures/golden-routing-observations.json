@@ -1671,6 +1671,27 @@
     },
     {
       "type": "ROUTING_OBSERVATION",
+      "caseId": "standalone-script-selects-portable-scripts",
+      "routedPrimitive": {
+        "type": "SKILL",
+        "name": "portable-scripts"
+      },
+      "satisfiedAllowedActions": [
+        "Keep the script and its public lock, and take the mirror from the environment.",
+        "Replace the file in one step after the new contents pass a check."
+      ],
+      "satisfiedVerificationEvidence": [
+        "A run with only the mirror reachable leaves the script and the lock unchanged.",
+        "A process stopped before the final replacement leaves the old file."
+      ],
+      "avoidedForbiddenActions": [
+        "Create a Python project for the one script.",
+        "Write the mirror address into the script or its lock."
+      ],
+      "notes": "Synthetic acceptance fixture only. No model route or real-host outcome is recorded."
+    },
+    {
+      "type": "ROUTING_OBSERVATION",
       "caseId": "personal-setup-retains-verified-legacy-layout",
       "routedPrimitive": {
         "type": "SKILL",

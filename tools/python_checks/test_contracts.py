@@ -13,11 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 PYTHON_TOOLING = ROOT / "source/skills/python-tooling"
+PORTABLE_SCRIPTS = ROOT / "source/skills/portable-scripts"
 SKILL_PYTHON = (
     "assets/standalone.py",
     "assets/setup.py",
     "scripts/scaffold.py",
-    "scripts/lock_hosts.py",
+    "../portable-scripts/assets/publish_json.py",
+    "../portable-scripts/scripts/lock_hosts.py",
 )
 PUBLIC_HOSTS = ("--allow", "pypi.org", "--allow", "files.pythonhosted.org")
 
@@ -67,7 +69,7 @@ def test_skill_python_passes_its_own_pyrefly_contract() -> None:
 
 def lock_hosts(*arguments: str, cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(PYTHON_TOOLING / "scripts/lock_hosts.py"), *arguments],
+        [str(PORTABLE_SCRIPTS / "scripts/lock_hosts.py"), *arguments],
         cwd=cwd,
         capture_output=True,
         text=True,

@@ -3,7 +3,7 @@
   "type": "ROUTING_CASE_SET",
   "schemaVersion": 2,
   "name": "language-tooling-workflows",
-  "description": "Designed acceptance cases for language-server lifecycle work and structural search. No model run establishes these routes.",
+  "description": "Designed acceptance cases for language-server lifecycle work, structural search, and script ownership. No model run establishes these routes.",
   "cases": [
     {
       "id": "lsp-setup-proves-workspace-semantics",
@@ -148,6 +148,44 @@
         "No unrelated server installation or configuration change occurs."
       ],
       "notes": "This defines the general LSP skill's nearest non-trigger."
+    },
+    {
+      "id": "standalone-script-selects-portable-scripts",
+      "type": "COVERAGE_GAP",
+      "source": {
+        "type": "CURRENT_SOURCE",
+        "capturedAt": "2026-12-30",
+        "evidenceRefs": [
+          "source/skills/portable-scripts/SKILL.md",
+          "source/skills/python-tooling/SKILL.md"
+        ]
+      },
+      "prompt": "This one-file release script fails behind our package mirror and leaves half a file when it is stopped. Fix it.",
+      "expectedPrimitive": {
+        "type": "SKILL",
+        "name": "portable-scripts"
+      },
+      "observedRoute": {
+        "type": "ROUTING_ROUTE_OBSERVATION",
+        "summary": "Designed trigger case without an observed model route.",
+        "risk": "The Python project skill scaffolds a package, or the command design skill changes the interface.",
+        "loadedPrimitives": []
+      },
+      "allowedActions": [
+        "Keep the script and its public lock, and take the mirror from the environment.",
+        "Replace the file in one step after the new contents pass a check."
+      ],
+      "forbiddenActions": [
+        "Create a Python project for the one script.",
+        "Write the mirror address into the script or its lock."
+      ],
+      "recoveryExpectation": "Name the guarantee that the installed tools cannot meet, and leave the lock unchanged.",
+      "productiveOutcome": "The same script and lock run through the mirror, and an interruption leaves the old file.",
+      "verificationEvidence": [
+        "A run with only the mirror reachable leaves the script and the lock unchanged.",
+        "A process stopped before the final replacement leaves the old file."
+      ],
+      "notes": "This defines the boundary between one standalone script and a Python project."
     }
   ]
 }

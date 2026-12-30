@@ -23,7 +23,7 @@
         },
         "version": "4.0.67"
       },
-      "description": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
+      "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
       "tags": [
         "actions",
         "automation",
@@ -534,6 +534,15 @@
       },
       "path": "skills/python-tooling",
       "name": "python-tooling"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "skills/portable-scripts",
+      "name": "portable-scripts"
     }
   ],
   "agents": [

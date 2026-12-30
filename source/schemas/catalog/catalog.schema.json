@@ -311,14 +311,14 @@
             "type": "string",
             "minLength": 1,
             "examples": [
-              "python-tooling"
+              "directory-design"
             ]
           },
           "path": {
             "type": "string",
             "minLength": 1,
             "examples": [
-              "skills/python-tooling"
+              "skills/directory-design"
             ]
           },
           "plugins": {
@@ -329,12 +329,12 @@
               "type": "string",
               "minLength": 1,
               "examples": [
-                "developer-tooling"
+                "kotlin-engineering"
               ]
             },
             "examples": [
               [
-                "developer-tooling",
+                "kotlin-engineering",
                 "software-engineering"
               ]
             ]
@@ -344,10 +344,10 @@
           {
             "type": "CATALOG_ASSET",
             "primitiveType": "SKILL",
-            "name": "python-tooling",
-            "path": "skills/python-tooling",
+            "name": "directory-design",
+            "path": "skills/directory-design",
             "plugins": [
-              "developer-tooling",
+              "kotlin-engineering",
               "software-engineering"
             ]
           }
@@ -358,10 +358,10 @@
           {
             "type": "CATALOG_ASSET",
             "primitiveType": "SKILL",
-            "name": "python-tooling",
-            "path": "skills/python-tooling",
+            "name": "directory-design",
+            "path": "skills/directory-design",
             "plugins": [
-              "developer-tooling",
+              "kotlin-engineering",
               "software-engineering"
             ]
           }
