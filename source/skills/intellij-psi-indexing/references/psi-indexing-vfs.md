@@ -63,6 +63,10 @@ leaves them out looks clean. Choose the entry point by the kind of the tool:
   That call finds nothing for a tool that reads the whole project, so a needed
   `@Suppress("RunBlocking")` looks redundant. Do not remove a suppression on
   this evidence.
+- `KotlinDeprecation` lists only a problem that a registered fix can edit. A
+  trimmed IDE without `intellij.kotlin.codeInsight.fixes` runs it, finds nothing
+  and logs no error. A test on the full IDE passes, so test for a known finding
+  on the distribution that you ship.
 
 ## File-Based Indexes
 
