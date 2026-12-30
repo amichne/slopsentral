@@ -41,7 +41,8 @@ A control stratum shows why it helps: if the gain also appears there, the stated
    ```
 
    `<skill-dir>` is this skill's installed directory. `--tests` is the number of target strata in all contrasts.
-   The plan covers `GAIN` only. In a simulated pass or fail metric, `LOCALIZED` needed about twice as many cases.
+   The plan covers `GAIN` only. In a simulated pass or fail metric, `LOCALIZED` needed as many cases when the control did not move, and about 1.5 times as many when the change also repaired 30% of the control failures.
+   One target stratum and its controls can have 400 cases together.
    Discard the screened cases. Never keep only the cases that the baseline failed, because a second run would then improve by chance.
 6. Run `check DESIGN`. Correct each problem. `READY` prints a digest; commit the design and the digest before the first run.
 7. Prove that the change reached the agent, and that no arm can read the key. Then run every planned case in every arm, in a mixed order.
@@ -55,7 +56,7 @@ A control stratum shows why it helps: if the gain also appears there, the stated
 | `GAIN`, and the control is `MOVED` | The change helps for another reason too. Find it before you explain the gain |
 | `GAIN` and `ELSEWHERE` | The control cases gain more. Direct the work there |
 | `NO_HEADROOM` | The tasks are too easy. Replace the stratum; do not add cases of the same kind |
-| `CONTROL_NO_HEADROOM` | The control could not improve for any reason. Use a harder control |
+| `CONTROL_NO_HEADROOM` | The baseline solved too many control cases, and `LOCALIZED` compares only unsolved ones. Use a harder control |
 | `NOT_SHOWN` | No conclusion. It is not evidence that the change has no effect |
 | `LOSS` | Read those traces first |
 

@@ -23,6 +23,7 @@ fails, the share of those that the change repairs, and the share of solved cases
 Three separate claims come from each target stratum:
 - GAIN: more cases improve than get worse (exact sign test, two-sided).
 - LOCALIZED: the stratum also improves more than the control strata (exact rank test, two-sided).
+  Only cases that the baseline did not solve count here, so an easy control cannot cause this claim.
 - NO_HEADROOM: the baseline solved so many cases that no gain could show.
 Holm's method corrects each kind of claim over all target strata of all contrasts.
 
@@ -45,7 +46,8 @@ from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
 from fractions import Fraction
-from math import comb, exp, lgamma, log
+from itertools import accumulate
+from math import comb, exp, gcd, lgamma, log
 from pathlib import Path
 from typing import TYPE_CHECKING, Never, TypeGuard, assert_never, override
 
@@ -53,7 +55,11 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 SCHEMA_VERSION = 1
-MAXIMUM_CASES = 1000
+# The cases of one target stratum and its controls together. The exact rank test of this many
+# cases takes seconds; its time and memory grow with about the fourth power of the number.
+MAXIMUM_CASES = 400
+# `plan` leaves room for a control of the same size.
+MAXIMUM_STRATUM = MAXIMUM_CASES // 2
 KEYS = ("case", "arm", "repeat")
 # `Fraction` alone would also read 1/2 and 1_0, and a huge exponent would stop the command.
 DECIMAL = re.compile(r"-?[0-9]{1,15}(\.[0-9]{1,20})?(e-[0-9]{1,2})?")
@@ -82,6 +88,7 @@ class Problem(StrEnum):
     NO_CONTROL_STRATUM = "NO_CONTROL_STRATUM"
     TOO_FEW_CASES = "TOO_FEW_CASES"
     TOO_FEW_CONTROLS = "TOO_FEW_CONTROLS"
+    TOO_MANY_CASES = "TOO_MANY_CASES"
     UNUSED_ARM = "UNUSED_ARM"
     SCREENED_CASE = "SCREENED_CASE"
 
@@ -110,7 +117,7 @@ class Place(StrEnum):
     LOCALIZED = "LOCALIZED"
     # The target stratum improves, but the control strata improve more.
     ELSEWHERE = "ELSEWHERE"
-    # The baseline solved the controls, so they could not have improved for any reason.
+    # The baseline solved so many controls that the others cannot show a difference.
     CONTROL_NO_HEADROOM = "CONTROL_NO_HEADROOM"
     NOT_SHOWN = "NOT_SHOWN"
 
@@ -176,6 +183,32 @@ class Design:
         return sum(len(contrast.strata(Prediction.GAIN)) for contrast in self.contrasts)
 
 
+@dataclass(frozen=True, slots=True)
+class Provable:
+    """A design without problems. Only `prove` creates it, and only it can be reported."""
+
+    design: Design
+
+
+@dataclass(frozen=True, slots=True)
+class Unprovable:
+    problems: tuple[dict[str, object], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Unsolved:
+    """A case that the baseline left room to improve. An effect above zero is an improvement."""
+
+    effect: Fraction
+
+
+@dataclass(frozen=True, slots=True)
+class Solved:
+    """A case at the best value in the baseline: its effect can only be zero or a loss."""
+
+    effect: Fraction
+
+
 # --- Exact tests ---
 
 
@@ -186,35 +219,71 @@ def sign_p(wins: int, losses: int) -> Fraction:
     return min(Fraction(1), Fraction(2 * tail, 2**trials))
 
 
-def rank_p(target: Sequence[Fraction], control: Sequence[Fraction]) -> Fraction:
-    """Two-sided exact permutation test of the rank sum, with the mean rank for equal values."""
-    pooled = Counter([*target, *control])
-    ranks: dict[Fraction, int] = {}
-    below = 0
-    for value in sorted(pooled):
-        # Twice the mean rank, so that each rank is a whole number.
-        ranks[value] = 2 * below + pooled[value] + 1
-        below += pooled[value]
+def rank_p(target: Sequence[Unsolved], control: Sequence[Unsolved]) -> Fraction:
+    """Two-sided exact permutation test of the rank sum, with the mean rank for equal values.
+
+    A solved case cannot improve, so its zero effect says nothing about the change. The type
+    keeps such cases out.
+    """
     # The two groups give the same distance from the expected sum, so count the smaller one.
     group = min(target, control, key=len)
     size = len(group)
-    # Slot `total` of ways[k] counts the choices of k cases whose ranks add up to total. One whole
-    # number holds all slots, and no count needs more bits than there are cases.
-    slot = below // 8 + 1
-    ways = [1, *(0 for _ in range(size))]
-    for value, count in pooled.items():
-        for _ in range(count):
-            for chosen in range(size, 0, -1):
-                ways[chosen] += ways[chosen - 1] << (8 * slot * ranks[value])
-    expected = size * (below + 1)
-    distance = abs(sum(ranks[value] for value in group) - expected)
-    counts = ways[size].to_bytes(slot * (2 * expected + 1), "little")
-    extreme = sum(
-        int.from_bytes(counts[slot * total : slot * (total + 1)], "little")
-        for total in range(2 * expected + 1)
-        if abs(total - expected) >= distance
-    )
-    return Fraction(extreme, comb(below, size))
+    if not size:
+        return Fraction(1)
+    ranks = whole_ranks([case.effect for case in (*target, *control)])
+    places = sorted(ranks[case.effect] for case in (*target, *control))
+    cases = len(places)
+    middle = size * sum(places)
+    distance = abs(cases * sum(ranks[case.effect] for case in group) - middle)
+    if not distance:
+        return Fraction(1)
+    lowest, highest = (middle - distance) // cases, -((-middle - distance) // cases)
+    # Count each half of the ranks alone, then join them: a full table needs 16 times the memory.
+    first, second = places[: cases // 2], places[cases // 2 :]
+    start = second[0]
+    below = rank_sums(first, size)
+    above = rank_sums([place - start for place in second], size)
+    extreme = 0
+    for chosen in range(max(0, size - len(first)), min(size, len(second)) + 1):
+        up_to = [0, *accumulate(above[chosen])]
+        last = len(up_to) - 1
+        for total, ways in enumerate(below[size - chosen]):
+            if ways:
+                reached = total + chosen * start
+                low = up_to[min(last, max(0, lowest - reached + 1))]
+                high = up_to[last] - up_to[min(last, max(0, highest - reached))]
+                extreme += ways * (low + high)
+    return Fraction(extreme, comb(cases, size))
+
+
+def whole_ranks(effects: Sequence[Fraction]) -> dict[Fraction, int]:
+    """The mean rank of each value, moved and scaled to the smallest whole numbers from zero."""
+    held = Counter(effects)
+    doubled: dict[Fraction, int] = {}
+    below = 0
+    for value in sorted(held):
+        doubled[value] = 2 * below + held[value] + 1
+        below += held[value]
+    lowest = min(doubled.values())
+    step = gcd(*(rank - lowest for rank in doubled.values())) or 1
+    return {value: (rank - lowest) // step for value, rank in doubled.items()}
+
+
+def rank_sums(places: Sequence[int], size: int) -> list[list[int]]:
+    """For each number of chosen places up to `size`, the number of choices with each sum."""
+    # One whole number holds a row: slot `total` counts the choices whose places add up to total.
+    slot = len(places) // 8 + 1
+    rows = [1, *(0 for _ in range(min(size, len(places))))]
+    for place in places:
+        for chosen in range(len(rows) - 1, 0, -1):
+            rows[chosen] += rows[chosen - 1] << (8 * slot * place)
+    counts: list[list[int]] = []
+    for row in rows:
+        held = row.to_bytes(slot * (row.bit_length() // (8 * slot) + 1), "little")
+        counts.append(
+            [int.from_bytes(held[at : at + slot], "little") for at in range(0, len(held), slot)]
+        )
+    return counts
 
 
 def holm(values: Sequence[Fraction]) -> tuple[Fraction, ...]:
@@ -239,7 +308,7 @@ def cases_for(win: float, loss: float, level: Fraction, power: float) -> tuple[i
     """The smallest number of cases that shows a gain with `power`, and the power it gives."""
     moved = win + loss
     shown: list[float] = []
-    for trials in range(MAXIMUM_CASES + 1):
+    for trials in range(MAXIMUM_STRATUM + 1):
         needed = trials + 1
         while 2 * needed > trials + 2 and sign_p(needed - 1, trials - needed + 1) <= level:
             needed -= 1
@@ -258,6 +327,11 @@ def chance(trials: int, hits: int, rate: float) -> float:
 
 
 # --- Check a design ---
+
+
+def prove(design: Design) -> Provable | Unprovable:
+    found = problems(design)
+    return Unprovable(tuple(found)) if found else Provable(design)
 
 
 def problems(design: Design) -> list[dict[str, object]]:
@@ -303,17 +377,22 @@ def contrast_problems(
         if cases < needed:
             short = {"stratum": stratum, "cases": cases, "needed": needed}
             found.append({"type": Problem.TOO_FEW_CASES, **name, **short})
-        # The clearest possible result: each target case improves and no control case does.
-        elif controls and rank_p([Fraction(1)] * cases, [Fraction(0)] * control_cases) > level:
+        elif cases + control_cases > MAXIMUM_CASES:
+            held = {"stratum": stratum, "cases": cases, "control_cases": control_cases}
+            found.append({"type": Problem.TOO_MANY_CASES, **name, **held, "maximum": MAXIMUM_CASES})
+        elif controls and clearest_p(cases, control_cases) > level:
             short = {"stratum": stratum, "cases": cases, "control_cases": control_cases}
             found.append({"type": Problem.TOO_FEW_CONTROLS, **name, **short})
     return found
 
 
-def check(design: Design) -> tuple[Outcome, dict[str, object]]:
-    found = problems(design)
-    if found:
-        return Outcome.CANNOT_PROVE, {"problems": found}
+def clearest_p(target: int, control: int) -> Fraction:
+    """The clearest possible result: each target case improves and no control case does."""
+    return rank_p([Unsolved(Fraction(1))] * target, [Unsolved(Fraction(0))] * control)
+
+
+def ready(provable: Provable) -> tuple[Outcome, dict[str, object]]:
+    design = provable.design
     contrasts = [
         {
             "contrast": contrast.name,
@@ -335,10 +414,14 @@ type Results = Mapping[tuple[str, str, str], Fraction]
 
 @dataclass(frozen=True, slots=True)
 class Part:
-    """The cases of one or more strata in one contrast. An effect above zero is an improvement."""
+    """The cases of one or more strata in one contrast, divided by the result of the baseline."""
 
-    effects: tuple[Fraction, ...]
-    headroom: int
+    unsolved: tuple[Unsolved, ...]
+    solved: tuple[Solved, ...]
+
+    @property
+    def effects(self) -> tuple[Fraction, ...]:
+        return tuple(case.effect for case in (*self.unsolved, *self.solved))
 
     @property
     def wins(self) -> int:
@@ -352,6 +435,10 @@ class Part:
     def p(self) -> Fraction:
         return sign_p(self.wins, self.losses)
 
+    def at_ceiling(self, needed: int) -> bool:
+        """Whether solved cases, and not the number of cases, are why `needed` is out of reach."""
+        return len(self.unsolved) < min(needed, len(self.unsolved) + len(self.solved))
+
     def counts(self) -> dict[str, object]:
         middle = sorted(self.effects)
         half = len(middle) // 2
@@ -359,7 +446,7 @@ class Part:
             "cases": len(middle),
             "wins": self.wins,
             "losses": self.losses,
-            "headroom": self.headroom,
+            "headroom": len(self.unsolved),
             "median_effect": rounded((middle[half] + middle[-half - 1]) / 2),
             "p": rounded(self.p),
         }
@@ -387,47 +474,51 @@ def effect(metric: Metric, base: Fraction, changed: Fraction) -> Fraction:
             assert_never(metric)
 
 
-def has_headroom(metric: Metric, base: Fraction) -> bool:
+def classify(metric: Metric, base: Fraction, changed: Fraction) -> Unsolved | Solved:
+    moved = effect(metric, base, changed)
     match metric:
         case Bounded(_, best):
-            return base != best
+            return Solved(moved) if base == best else Unsolved(moved)
         case Open():
-            return True
+            return Unsolved(moved)
         case _:
             assert_never(metric)
 
 
 def part(design: Design, results: Results, contrast: Contrast, strata: Sequence[str]) -> Part:
-    metric = design.metrics[contrast.metric]
-    pairs = [
-        (
-            results[case, contrast.base, contrast.metric],
-            results[case, contrast.changed, contrast.metric],
-        )
-        for stratum in strata
-        for case in design.strata[stratum]
-    ]
-    return Part(
-        tuple(effect(metric, base, changed) for base, changed in pairs),
-        sum(has_headroom(metric, base) for base, _ in pairs),
-    )
+    unsolved: list[Unsolved] = []
+    solved: list[Solved] = []
+    for case in (case for stratum in strata for case in design.strata[stratum]):
+        base = results[case, contrast.base, contrast.metric]
+        changed = results[case, contrast.changed, contrast.metric]
+        match classify(design.metrics[contrast.metric], base, changed):
+            case Unsolved() as held:
+                unsolved.append(held)
+            case Solved() as held:
+                solved.append(held)
+            case never:
+                assert_never(never)
+    return Part(tuple(unsolved), tuple(solved))
 
 
 def gain(target: Part, adjusted: Fraction, alpha: Fraction) -> Gain:
     if adjusted <= alpha:
         return Gain.GAIN if target.wins > target.losses else Gain.LOSS
-    if target.headroom < fewest_wins(alpha):
+    if target.at_ceiling(fewest_wins(alpha)):
         return Gain.NO_HEADROOM
     return Gain.NOT_SHOWN
 
 
 def place(target: Target, adjusted: Fraction, alpha: Fraction) -> Place:
-    if target.controls.headroom < fewest_wins(alpha):
+    mine, controls = target.part.unsolved, target.controls.unsolved
+    every_control = len(controls) + len(target.controls.solved)
+    # The solved controls are the reason only when the same test could show a result with them.
+    if clearest_p(len(mine), len(controls)) > alpha >= clearest_p(len(mine), every_control):
         return Place.CONTROL_NO_HEADROOM
     if adjusted > alpha or target.part.wins <= target.part.losses:
         return Place.NOT_SHOWN
-    pairs = [(mine, other) for mine in target.part.effects for other in target.controls.effects]
-    more = sum((mine > other) - (mine < other) for mine, other in pairs)
+    pairs = [(case.effect, other.effect) for case in mine for other in controls]
+    more = sum((one > other) - (one < other) for one, other in pairs)
     return Place.LOCALIZED if more > 0 else Place.ELSEWHERE
 
 
@@ -435,12 +526,13 @@ def control(controls: Part, alpha: Fraction) -> Control:
     # No correction: a control that moves is a warning, so it must be easy to raise.
     if controls.p <= alpha:
         return Control.MOVED
-    if controls.headroom < fewest_wins(alpha):
+    if controls.at_ceiling(fewest_wins(alpha)):
         return Control.NO_HEADROOM
     return Control.NO_CHANGE_SHOWN
 
 
-def report(design: Design, results: Results) -> tuple[Outcome, dict[str, object]]:
+def report(provable: Provable, results: Results) -> tuple[Outcome, dict[str, object]]:
+    design = provable.design
     pooled = {
         contrast.name: part(design, results, contrast, contrast.strata(Prediction.NONE))
         for contrast in design.contrasts
@@ -450,7 +542,7 @@ def report(design: Design, results: Results) -> tuple[Outcome, dict[str, object]
         for stratum in contrast.strata(Prediction.GAIN):
             mine, controls = part(design, results, contrast, [stratum]), pooled[contrast.name]
             # A localized gain needs both facts, so the weaker one decides.
-            place_p = max(mine.p, rank_p(mine.effects, controls.effects))
+            place_p = max(mine.p, rank_p(mine.unsolved, controls.unsolved))
             targets.append(Target(contrast, stratum, mine, controls, place_p))
     gains = holm([target.part.p for target in targets])
     places = holm([target.place_p for target in targets])
@@ -887,7 +979,7 @@ def plan(command: Plan) -> tuple[Outcome, dict[str, object]]:
         }
     needed = cases_for(command.win, command.loss, command.level, command.power)
     if needed is None:
-        return Outcome.NOT_FEASIBLE, {**rates, "detail": f"needs more than {MAXIMUM_CASES} cases"}
+        return Outcome.NOT_FEASIBLE, {**rates, "detail": f"needs more than {MAXIMUM_STRATUM} cases"}
     cases, reached = needed
     return Outcome.PLANNED, {**rates, "cases": cases, "power": round(reached, 3)}
 
@@ -895,7 +987,13 @@ def plan(command: Plan) -> tuple[Outcome, dict[str, object]]:
 def run(command: Command) -> tuple[Outcome, dict[str, object]]:
     match command:
         case Check(path):
-            return check(read_design(path))
+            match prove(read_design(path)):
+                case Provable() as provable:
+                    return ready(provable)
+                case Unprovable(problems=found):
+                    return Outcome.CANNOT_PROVE, {"problems": found}
+                case never:
+                    assert_never(never)
         case Plan():
             return plan(command)
         case Report(path, results, frozen):
@@ -903,9 +1001,13 @@ def run(command: Command) -> tuple[Outcome, dict[str, object]]:
             if design.digest != frozen:
                 message = f"the design has the digest {design.digest}"
                 raise UnusableError(Outcome.DESIGN_CHANGED, message)
-            if found := problems(design):
-                return Outcome.CANNOT_PROVE, {"problems": found}
-            return report(design, read_results(results, design))
+            match prove(design):
+                case Provable() as provable:
+                    return report(provable, read_results(results, design))
+                case Unprovable(problems=found):
+                    return Outcome.CANNOT_PROVE, {"problems": found}
+                case never:
+                    assert_never(never)
         case _:
             assert_never(command)
 

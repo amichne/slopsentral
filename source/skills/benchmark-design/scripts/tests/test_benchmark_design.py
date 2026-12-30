@@ -4,7 +4,7 @@ import importlib.util
 import json
 import subprocess
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from fractions import Fraction
 from itertools import combinations, product
 from pathlib import Path
@@ -110,7 +110,11 @@ def report(
     capsys: Capture, directory: Path, pairs: Mapping[str, Pair], metric: str = "exact"
 ) -> tuple[Document, Document]:
     """The row of the target stratum and the row of the control strata."""
-    path = write(directory, design(metric))
+    document = design(metric)
+    for stratum, first in (("hard", "h"), ("easy", "e")):
+        cases = [case for case in pairs if case.startswith(first)]
+        document = put(document, f"strata.{stratum}.cases", cases)
+    path = write(directory, document)
     _, ready = run(capsys, "check", path)
     results = directory / "results.tsv"
     _ = results.write_text(table(pairs, metric), encoding="utf-8")
@@ -156,8 +160,28 @@ def test_rank_test_equals_enumeration(target: list[int], control: list[int]) -> 
     distance = abs(sum(ranks[: len(target)]) - middle)
     sums = [sum(chosen) for chosen in combinations(ranks, len(target))]
     expected = Fraction(sum(abs(total - middle) >= distance for total in sums), len(sums))
-    values = [Fraction(value) for value in target], [Fraction(value) for value in control]
-    assert script.rank_p(*values) == expected
+    assert script.rank_p(unsolved(target), unsolved(control)) == expected
+
+
+def test_the_largest_comparison_fits_in_a_small_machine() -> None:
+    # Every value appears twice, which gives the most different rank sums.
+    program = """
+import random, resource, sys
+sys.path.insert(0, sys.argv[1])
+import benchmark_design as script
+resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
+size = script.MAXIMUM_CASES
+cases = [script.Unsolved(script.Fraction(index // 2)) for index in range(size)]
+random.Random(1).shuffle(cases)
+assert 0 < script.rank_p(cases[: size // 2], cases[size // 2 :]) <= 1
+"""
+    command = [sys.executable, "-c", program, str(SCRIPT.parent)]
+    done = subprocess.run(command, capture_output=True, text=True, check=False, timeout=300)
+    assert (done.returncode, done.stderr) == (0, "")
+
+
+def unsolved(values: Sequence[int]) -> list[object]:
+    return [script.Unsolved(Fraction(value)) for value in values]
 
 
 def test_holm_keeps_the_order_of_the_input() -> None:
@@ -182,6 +206,7 @@ def test_the_bundled_design_is_ready(capsys: Capture) -> None:
         ("contrasts.tool.predictions.hard", "NONE", "NO_TARGET_STRATUM"),
         ("strata.hard.cases", HARD[:5], "TOO_FEW_CASES"),
         ("strata.easy.cases", EASY[:1], "TOO_FEW_CONTROLS"),
+        ("strata.easy.cases", [f"e{index}" for index in range(393)], "TOO_MANY_CASES"),
         ("screened", ["h3"], "SCREENED_CASE"),
     ],
 )
@@ -254,6 +279,34 @@ def test_solved_controls_cannot_localize_a_gain(capsys: Capture, tmp_path: Path)
     target, controls = report(capsys, tmp_path, pairs)
     assert (target["gain"], target["place"]) == ("GAIN", "CONTROL_NO_HEADROOM")
     assert controls["control"] == "NO_HEADROOM"
+
+
+def test_an_easy_control_does_not_localize_an_equal_repair(capsys: Capture, tmp_path: Path) -> None:
+    # The change repairs three of four failures in both strata. The control only has fewer failures.
+    hard: dict[str, Pair] = {f"h{i}": ("0", "0" if i % 4 == 0 else "1") for i in range(40)}
+    easy: dict[str, Pair] = {
+        f"e{i}": ("1", "1") if i >= 8 else ("0", "0" if i % 4 == 0 else "1") for i in range(40)
+    }
+    target, controls = report(capsys, tmp_path, {**hard, **easy})
+    assert (target["gain"], target["place"]) == ("GAIN", "NOT_SHOWN")
+    assert (controls["headroom"], controls["control"]) == (8, "MOVED")
+
+
+def test_a_solved_control_does_not_change_the_comparison(capsys: Capture, tmp_path: Path) -> None:
+    pairs = spread(lambda _: ("0", "1"), lambda _: ("0", "0"))
+    before, _ = report(capsys, tmp_path, pairs)
+    solved: dict[str, Pair] = {f"e{i}": ("1", "1") for i in range(8, 60)}
+    after, _ = report(capsys, tmp_path, {**pairs, **solved})
+    assert (after["place"], after["place_p"]) == (before["place"], before["place_p"])
+
+
+def test_a_small_control_with_room_is_not_at_its_ceiling(capsys: Capture, tmp_path: Path) -> None:
+    pairs = spread(lambda _: ("10", "5"), lambda _: ("10", "10"))
+    for case in EASY[3:]:
+        del pairs[case]
+    target, controls = report(capsys, tmp_path, pairs, "usd")
+    assert (target["gain"], target["place"]) == ("GAIN", "LOCALIZED")
+    assert controls["control"] == "NO_CHANGE_SHOWN"
 
 
 def test_a_solved_target_has_no_headroom(capsys: Capture, tmp_path: Path) -> None:
