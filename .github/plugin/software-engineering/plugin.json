@@ -4,7 +4,7 @@
     "name": "Amichne"
   },
   "category": "Engineering",
-  "description": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
+  "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
   "hooks": "./hooks.json",
   "keywords": [
     "actions",
