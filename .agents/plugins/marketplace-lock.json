@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T00:49:49-05:00",
+  "generatedAt": "2026-12-30T08:12:36-05:00",
   "plugins": [
     {
       "name": "software-engineering",
@@ -300,7 +300,7 @@
         },
         {
           "name": "benchmark-design",
-          "sha256": "sha256:cfce1adaacaaf5316d38ddadf54b278da63ed1c78fcdf0230c61dc3303c8d351",
+          "sha256": "sha256:ef277d567e4b12fc5bdb94af947e6311589cba98debd9a3bfb112d4707ca10d3",
           "sourcePath": "source/skills/benchmark-design",
           "targetPath": "skills/benchmark-design",
           "type": "SKILL"
@@ -388,6 +388,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "27ee66f736392f3a4a1873ad78b7d2a83d8c0efb",
+  "sourceSha": "feb8b5f89554638f9c6075d54b1c9a2a89d3b326",
   "type": "HYDRATED_MARKETPLACE"
 }
