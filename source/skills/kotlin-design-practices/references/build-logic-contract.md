@@ -1,8 +1,8 @@
 # Gradle Build Logic And Incremental Contracts
 
 Read before changing settings, catalogs, dependency declarations, convention
-plugins, custom tasks, generators, TestKit tests, or module edges. Kotlin Design
-Practices owns this authoring contract; use `gradle-performance-engineering` for measured
+plugins, custom tasks, generators, or module edges. Kotlin Design Practices owns
+this authoring contract; use `gradle-performance-engineering` for measured
 speedup claims. It does not require the explicit-only Gradle diagnostic skill.
 
 ## Catalogs And Plugin Ownership
@@ -98,12 +98,6 @@ outcomes and output contents, not just elapsed time or exit status. A dry-run
 describes scheduling, not execution or correctness. A clean build alone cannot
 prove any incremental property. If build-cache reuse is claimed, test that
 separately with controlled cache state and restored output contents.
-
-A TestKit daemon outlives `GradleRunner.build()` and still writes to its Gradle
-home. When a test sets `withTestKitDir`, create that folder below the build
-directory and let no test delete it. Inside a JUnit `@TempDir` the deletion races
-with the daemon, and the test can fail with `DeletionException` after its
-assertions pass.
 
 For module boundary conventions, include missing/duplicate boundary ownership,
 forbidden edges, and a newly added project that attempts to bypass the gate.
