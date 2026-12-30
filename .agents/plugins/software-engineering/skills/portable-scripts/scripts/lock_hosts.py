@@ -160,5 +160,47 @@ def main(arguments: list[str]) -> int:
     return 0 if all(passed(outcome) for outcome in outcomes) else 1
 
 
+def test_only_an_allowed_host_is_clean() -> None:
+    lock = Path("job.py.lock")
+    raw = b'version = 1\nurl = "https://files.example.test/a.whl"\n'
+    host = Host("files.example.test")
+    assert classify(lock, raw, frozenset({host})) == Clean(lock)
+    assert classify(lock, raw, frozenset()) == ForeignHosts(lock, (host,))
+    assert classify(lock, b"not = [toml", frozenset()) == NotALock(lock)
+
+
+# >>> self-check: embed_check.py writes this block. Change it there and embed it again.
+def self_check() -> None:
+    """Give this file to `check_script.py` when the only argument is `--check`, then exit."""
+    import json  # noqa: PLC0415 -- the block must not depend on the script's own imports
+    import shutil  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    import sys  # noqa: PLC0415
+    from pathlib import Path  # noqa: PLC0415
+
+    if sys.argv[1:] != ["--check"]:
+        return
+    script = Path(__file__).resolve()
+    check, lock = (script.with_name(f"check_script.py{end}") for end in ("", ".lock"))
+    uv = shutil.which("uv")
+    missing = ["uv"] if uv is None else []
+    missing += [file.name for file in (check, lock) if not file.is_file()]
+    if uv is None or len(missing) > 0:
+        print(json.dumps({"type": "CHECK_UNAVAILABLE", "missing": missing}))
+        raise SystemExit(3)
+    command = [uv, "run", "--locked", "--script", str(check), sys.executable, str(script)]
+    result = subprocess.run(command, stdout=subprocess.PIPE, text=True, check=False)
+    if result.stdout == "":
+        # uv reported the cause, such as a stale lock or a registry that it cannot reach.
+        print(json.dumps({"type": "CHECK_UNAVAILABLE", "missing": ["locked tools"]}))
+        raise SystemExit(3)
+    print(result.stdout, end="")
+    raise SystemExit(result.returncode)
+
+
+if __name__ == "__main__":
+    self_check()
+# <<< self-check
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv[1:]))

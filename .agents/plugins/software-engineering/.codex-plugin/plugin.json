@@ -2,7 +2,7 @@
   "author": {
     "name": "Amichne"
   },
-  "description": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
+  "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
   "hooks": [
     "./hooks/agent-conduct-context.hooks.json"
   ],
@@ -20,7 +20,7 @@
     ],
     "developerName": "Amichne",
     "displayName": "Software Engineering",
-    "longDescription": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
+    "longDescription": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
     "privacyPolicyURL": "https://github.com/amichne/slopsentral",
     "shortDescription": "Design proof-preserving boundaries and implement, verify, and deliver...",
     "termsOfServiceURL": "https://github.com/amichne/slopsentral",

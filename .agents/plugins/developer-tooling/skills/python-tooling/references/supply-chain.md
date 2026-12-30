@@ -5,24 +5,17 @@ Run these checks after you add or upgrade a dependency or refresh a lock, and be
 ## Lock contents
 
 A uv lock pins each package to a version, a download URL, and a hash.
-`uv run --locked` and `uv sync --locked` refuse a lock that no longer matches its metadata,
+`uv sync --locked` and `uv run --locked` refuse a lock that no longer matches its metadata,
 and uv verifies each download against its recorded hash.
 Keep `no-build = true` so a missing wheel fails instead of running a source build.
 
-Check the hosts in every lock you will publish:
-
-```sh
-<skill-dir>/scripts/lock_hosts.py --allow pypi.org --allow files.pythonhosted.org PATH.lock...
-```
-
-Each file reports `CLEAN`, `FOREIGN_HOSTS` with the hosts it found, `NOT_A_LOCK`, or `UNREADABLE`.
-The command exits 0 only when every file is clean, 1 when any file fails, and 2 for invalid arguments.
-For a lock kept in a private environment, allow that environment's hosts instead.
-[The toolchain reference](toolchain.md) explains which case applies.
+Examine the hosts in every lock you will publish. The `portable-scripts` skill has a
+`lock_hosts.py` check that also reads `uv.lock`. Without that skill, search the lock for each
+`url` and `registry`, and publish it only when all hosts are public.
 
 ## Known vulnerabilities
 
-Run `uv audit` for a project and `uv audit --script PATH` for a locked script.
+Run `uv audit`.
 It queries the OSV database and reports known vulnerabilities and adverse package
 statuses, such as deprecation. It needs network access.
 The command is experimental: pass `--preview-features audit-command` to acknowledge it.
