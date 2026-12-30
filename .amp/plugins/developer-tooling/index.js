@@ -9,6 +9,7 @@ export default async function (amp) {
   const scriptedSkills = new Set();
   for (const path of [
   "skills/ast-grep",
+  "skills/benchmark-design",
   "skills/cli-creator",
   "skills/lsp-management",
   "skills/manage-json-schemas",

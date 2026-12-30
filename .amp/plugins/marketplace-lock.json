@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T19:25:30Z",
+  "generatedAt": "2026-12-30T00:48:43Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -299,6 +299,13 @@
           "type": "SKILL"
         },
         {
+          "name": "benchmark-design",
+          "sha256": "sha256:cfce1adaacaaf5316d38ddadf54b278da63ed1c78fcdf0230c61dc3303c8d351",
+          "sourcePath": "source/skills/benchmark-design",
+          "targetPath": "skills/benchmark-design",
+          "type": "SKILL"
+        },
+        {
           "name": "cli-creator",
           "sha256": "sha256:afd3f88359b7d6fe2f2cb2e8eecb4603142047d9a739bd951f169f2d351306b1",
           "sourcePath": "source/skills/cli-creator",
@@ -356,7 +363,7 @@
         },
         {
           "name": "promptfoo-eval-construction",
-          "sha256": "sha256:ab17c5817bf3f5479e96e639a56356b5dfd6b36cfc0c0594398b4baf5c5e79c4",
+          "sha256": "sha256:651b7bbc3230a43f2f5fbeaf6e326668c206c37fd894fbc0009d7486fdbdfa4b",
           "sourcePath": "source/skills/promptfoo-eval-construction",
           "targetPath": "skills/promptfoo-eval-construction",
           "type": "SKILL"
@@ -381,6 +388,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "22759b85ca468441d6b1a66af8016f120f95b96f",
+  "sourceSha": "e51b0f2d515ec84c872f24560f63acbe5bf89b8a",
   "type": "HYDRATED_MARKETPLACE"
 }
