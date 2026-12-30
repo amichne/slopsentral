@@ -152,7 +152,7 @@ The first matching row, from top to bottom, becomes `type`. `problems` lists eve
 | `ALREADY_MERGED`, `CLOSED` | The PR is not open. | Stop and report the state. |
 | `DRAFT` | The PR is a draft. | Mark it ready only when that is in scope. |
 | `CONFLICTED` | The head conflicts with its base. | Resolve the conflict and push. |
-| `CHECKS_FAILED` | A required check did not pass. | Use `github-ci-operations` to diagnose it. |
+| `CHECKS_FAILED` | A required check did not pass. | Use `github-ci-operations` to diagnose it. For a cancelled run beside a passed one, see below. |
 | `CHANGES_REQUESTED` | A reviewer's latest decision requests changes. | Address the review. |
 | `BEHIND_BASE` | A rule requires the latest base. | Update the branch, then wait for new checks. |
 | `NO_CHECKS` | No required check is known. | Find the checks that policy requires and name them. |
@@ -162,6 +162,11 @@ The first matching row, from top to bottom, becomes `type`. `problems` lists eve
 | `MERGEABILITY_UNKNOWN` | GitHub is still computing the merge. | Run again after a few seconds. |
 | `BLOCKED_BY_RULES` | GitHub blocks the merge for a reason that the command cannot name. | Read `rule_types` and the branch settings. Do not bypass the rule. |
 | `READY` | The records read show no obstacle for this head. | Merge this exact head, if the user authorized it. |
+
+A workflow with `cancel-in-progress` can leave a cancelled run and a passed run of one check on the same head,
+for example after an edit of the PR description. `CHECKS_FAILED` then names a check that passed. Confirm that
+the annotation of the cancelled run says that a newer request replaced it. Run its workflow run again with
+`gh run rerun <run-id>`, wait for it, and get a new verdict. If you edit the description, do it before the push.
 
 `READY` is not an authorization. You decide whether the user or repository
 policy authorized this merge. You also decide which checks policy requires.
