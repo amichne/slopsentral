@@ -31,6 +31,9 @@ Run a project hook once from the folder above two checkouts before you call it a
 
 ## Codex Adapters
 
+[Codex cloud](https://learn.chatgpt.com/docs/hooks) runs no command hooks from plugins or local configuration.
+For behavior that must also work there, put the logic in a command, and call that command from both the hook and the agent's instructions.
+
 Codex adapters use one top-level `hooks` key.
 Keep `$schema`, descriptions, and neutral metadata outside the runtime adapter.
 Matcher groups contain `matcher` and `hooks` only.
