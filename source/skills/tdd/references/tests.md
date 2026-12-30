@@ -58,6 +58,16 @@ adding cases that cannot improve must not change the comparison.
 The planner of the same report accepted 1,000 cases for each group, while its
 exact test ran out of 512 MiB at 200. No test used the size that the planner allowed.
 
+## When A Check Accepts More
+
+A rule that refuses an input also hides each defect behind it. A test that the input is now accepted proves only the first step.
+
+- List the later steps that assumed the refused case could not occur, and test each one with the new input.
+- Where a later step claims a complete or correct answer, compare it with an independent source, such as the compiler.
+
+A tool refused builds in which two modules share a source folder. When it accepted them, a search still read the
+uses of one module only and reported a complete answer. The test of the acceptance passed.
+
 ## Keep Refactoring Cheap
 
 Avoid assertions about private method names, helper decomposition, incidental

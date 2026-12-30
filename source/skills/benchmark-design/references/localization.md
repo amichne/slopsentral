@@ -32,6 +32,16 @@ Change one property of the task between two strata and keep the others alike.
 3. Match the other sources of difficulty: size of the answer, number of files, wording, and subject.
 4. Select cases by rule from the full inventory, with a recorded seed. Do not select them by hand.
 
+Count the inventory from the answer key before you promise a number of cases. Divide each stratum by answer, and let its scarcest
+group decide. An inventory of 183 functions looks like 9 cases of 20. If each case needs 12 functions with a use and only 14 have one, it is 1 case.
+
+Take the answer key from two independent sources and set a limit for their disagreement before you look. Above the limit, sort the
+differences by the side that has more, and find the reader that is wrong. Do not raise the limit. A side with no result at all is a format
+that its reader does not know. In one suite, three repositories failed a limit of 2%, and each time a reader was wrong.
+
+Before you stop a paid run as stuck, compare the clock with the start time of its process, and count the finished cases twice, some minutes
+apart. An agent waits between its checks, and that wait looks like a stuck run. Each wrong stop pays for the same cases again.
+
 If the target cases also have larger answers, a gain could come from either property. Make a third stratum, or match the size.
 
 Use one case for each independent subject item. Ten questions about one class are closer to one case than to ten.
