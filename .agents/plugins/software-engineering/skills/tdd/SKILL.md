@@ -21,7 +21,9 @@ changing the contract. Test any remaining decisions among legal values.
 1. State the acceptance behavior and inspect whether the current code already
    satisfies it. Choose reuse, characterization, a behavior change, or a bounded
    investigation. Name the invariant, the cheapest existing entry point that
-   exercises it, and the closest input that must fail. Use a value assertion
+   exercises it, and the closest input that must fail. For a calculation or
+   comparison, also name a condition that must not change the result and the
+   largest supported input. Use a value assertion
    for a pure decision. Use a real process, protocol, or installed artifact
    when its behavior determines the result. Before you add a harness, name
    the proof that the existing entry points cannot supply.
@@ -104,7 +106,8 @@ For a compiler, linter, or other check without JUnit XML, apply the check contra
   service, or evaluate an agent in a disposable workspace.
 - Read [tracer-bullets.md](references/tracer-bullets.md) for an uncertain boundary;
   distinguish a retained real path from a disposable feasibility spike.
-- Read [tests.md](references/tests.md) for behavior tests and
+- Read [tests.md](references/tests.md) for behavior tests, conditions that must
+  not matter, and tests at a declared limit, and
   [real components](references/real-components.md) for test-local state and external effects.
 - Read [interface-design.md](references/interface-design.md) or
   [deep-modules.md](references/deep-modules.md) when test friction exposes a seam.
