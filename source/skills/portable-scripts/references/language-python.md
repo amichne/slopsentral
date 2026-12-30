@@ -61,8 +61,7 @@ Run it in CI for each script.
   interruption, beside it.
 
 The tools are dependencies of the script, so the lock holds their hashes and a mirror serves them in
-the same way. The cost is that each user downloads them once, about 80 MB on disk. When that is too
-much, keep the tools in the repository's locked environment and run the same checks there.
+the same way.
 
 [The tests](../scripts/tests/test_self_check.py) add each defect to a copy and prove that `--check` rejects it.
 [More tests](../scripts/tests/test_embed_check.py) prove the command that embeds it.

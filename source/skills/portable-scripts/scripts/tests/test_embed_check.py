@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import cast
 
@@ -67,8 +68,10 @@ def script(tmp_path: Path) -> Path:
     return path
 
 
-def test_the_shipped_example_holds_the_current_block() -> None:
-    assert outcome(run(EMBED, "--verify", EXAMPLE)) == ("CURRENT", 0)
+@pytest.mark.parametrize("shipped", [EXAMPLE, EMBED, SKILL / "scripts/lock_hosts.py"])
+def test_each_shipped_script_passes_its_current_block(shipped: Path) -> None:
+    assert outcome(run(EMBED, "--verify", shipped)) == ("CURRENT", 0)
+    assert outcome(run(shipped, "--check")) == ("CHECKED", 0)
 
 
 def test_a_plain_script_gets_a_working_check(script: Path) -> None:
@@ -98,7 +101,9 @@ def test_an_edited_block_is_found_and_restored(script: Path) -> None:
 
 
 def test_a_failed_lock_changes_nothing(script: Path, tmp_path: Path) -> None:
-    result = run(EMBED, script, UV_OFFLINE="1", UV_CACHE_DIR=str(tmp_path.parent / "empty-cache"))
+    # Start the command without uv, so that only its own `uv` calls lack the network and a cache.
+    offline = {"UV_OFFLINE": "1", "UV_CACHE_DIR": str(tmp_path.parent / "empty-cache")}
+    result = run(Path(sys.executable), "-B", EMBED, script, **offline)
     assert outcome(result) == ("LOCK_FAILED", 6), result.stderr
     assert script.read_text() == PLAIN
     assert list(tmp_path.iterdir()) == [script]
