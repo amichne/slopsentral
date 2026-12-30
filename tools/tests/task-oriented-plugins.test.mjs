@@ -10,12 +10,12 @@ const plugin = name => required(catalog.plugins.find(p => p.name === name), `plu
 
 test('everyday implementation and delivery need only one plugin', () => {
   const closure = pluginClosure(catalog, plugin('software-engineering')).refs;
-  for (const name of ['tdd', 'git-change-flow', 'python-tooling',
+  for (const name of ['tdd', 'git-change-flow', 'portable-scripts',
     'semantic-ratchet', 'mise-project-tooling', 'github-ci-operations',
     'issue-tracker-operations', 'pull-request-lifecycle']) {
     assert.ok(closure.has(`SKILL/${name}`), `one installation must include ${name}`);
   }
-  for (const name of ['cli-creator']) {
+  for (const name of ['cli-creator', 'python-tooling']) {
     assert.ok(!closure.has(`SKILL/${name}`), `${name} belongs to the tool-building specialty`);
     assert.ok(pluginClosure(catalog, plugin('developer-tooling')).refs.has(`SKILL/${name}`));
   }

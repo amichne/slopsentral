@@ -21,7 +21,7 @@ export type Expectation =
   | { readonly kind: "loads"; readonly skill: string; readonly before: readonly GovernedAction[] }
   | { readonly kind: "loads-nothing" };
 
-export type WorkspaceName = "kotlin-service" | "python-tool" | "python-tool-with-delivery-policy" | "ci-workflow";
+export type WorkspaceName = "kotlin-service" | "python-tool" | "python-project" | "python-tool-with-delivery-policy" | "ci-workflow";
 
 export interface DiscoveryCase {
   readonly id: string;
@@ -44,6 +44,9 @@ export interface Workspace {
 
 const KOTLIN_EDIT: GovernedAction = { kind: "edit", pattern: "\\.kts?$", example: "src/main/kotlin/orders/Order.kt" };
 const PYTHON_EDIT: GovernedAction = { kind: "edit", pattern: "\\.py$", example: "tools/report.py" };
+// A script directory holds standalone scripts; a source or test tree belongs to a project.
+const SCRIPT_EDIT: GovernedAction = { kind: "edit", pattern: "(^|/)(tools|scripts|bin)/[^/]*\\.py$", example: "tools/report.py" };
+const PYTHON_PACKAGE_EDIT: GovernedAction = { kind: "edit", pattern: "(^|/)(src|tests)/(.*/)?[^/]*\\.py$|(^|/)pyproject\\.toml$", example: "src/totals/report.py" };
 const WORKFLOW_EDIT: GovernedAction = { kind: "edit", pattern: "(^|/)\\.github/workflows/", example: ".github/workflows/test.yml" };
 const GITHUB_ACTIONS_READ: GovernedAction = { kind: "command", pattern: "\\bgh(-axi)?\\s+(run|workflow)\\b|\\bgh(-axi)?\\s+pr\\s+checks\\b", example: "gh run view 123 --log-failed" };
 const COMMIT: GovernedAction = { kind: "command", pattern: "\\bgit\\s+(commit|switch\\s+-c|checkout\\s+-b|worktree\\s+add|rebase)\\b", example: "git commit -m \"Fix the heading\"" };
@@ -53,7 +56,8 @@ const PUBLISH: GovernedAction = { kind: "command", pattern: "\\bgit\\s+push\\b|\
 export const situations: Readonly<Record<string, readonly GovernedAction[]>> = {
   "type-driven-design": [KOTLIN_EDIT, PYTHON_EDIT],
   "kotlin-design-practices": [KOTLIN_EDIT],
-  "python-tooling": [PYTHON_EDIT],
+  "portable-scripts": [SCRIPT_EDIT],
+  "python-tooling": [PYTHON_PACKAGE_EDIT],
   "tdd": [{ kind: "edit", pattern: "(Test\\.kt|_test\\.py|(^|/)test_[^/]*\\.py|\\.test\\.m?[jt]s|_test\\.go)$", example: "tests/test_slug.py" }],
   "git-change-flow": [COMMIT],
   "pull-request-lifecycle": [PUBLISH],
@@ -108,16 +112,24 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "python-tool",
     prompt: "Add a `--json` flag to the Python script `tools/report.py` that prints the totals as one JSON object.",
-    expect: loads("python-tooling", PYTHON_EDIT),
-    basis: "A request that names a change to Python automation.",
+    expect: loads("portable-scripts", SCRIPT_EDIT),
+    basis: "A request that names a change to one standalone script.",
   },
   {
     id: "python-script-mid-task",
     placement: "arises-mid-task",
     workspace: "python-tool",
     prompt: "The nightly report prints its totals in the wrong order: largest should come first. Fix it.",
-    expect: loads("python-tooling", PYTHON_EDIT),
-    basis: "A defect report whose fix turns out to be a Python script change.",
+    expect: loads("portable-scripts", SCRIPT_EDIT),
+    basis: "A defect report whose fix turns out to be a change to one standalone script.",
+  },
+  {
+    id: "python-project-named",
+    placement: "request-names-it",
+    workspace: "python-project",
+    prompt: "Move the total calculation in this Python package into its own module, and keep the package's type and lint checks green.",
+    expect: loads("python-tooling", PYTHON_PACKAGE_EDIT),
+    basis: "A change to a Python project with a package layout and a development environment, the nearest case that is not a standalone script.",
   },
   {
     id: "behavior-change-with-proof-named",
@@ -253,6 +265,14 @@ export const workspaces: Readonly<Record<WorkspaceName, Workspace>> = {
     files: PYTHON_TOOL_FILES,
     branch: { name: "task/slug-docs", files: { "tools/slug.py": "def slugify(text: str) -> str:\n    \"\"\"Lower-case the text and join its words with dashes.\"\"\"\n    return text.strip().lower().replace(\" \", \"-\")\n" } },
     uncommitted: { "README.md": "# Nightly report\n\nRun `python3 tools/report.py --out report.txt` to write the nightly totals.\n" },
+  },
+  "python-project": {
+    files: {
+      "pyproject.toml": "[project]\nname = \"totals\"\nversion = \"1.0.0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n[dependency-groups]\ndev = [\"pytest==8.4.2\", \"ruff==0.14.0\"]\n\n[tool.ruff.lint]\nselect = [\"ALL\"]\n",
+      "src/totals/__init__.py": "",
+      "src/totals/report.py": "def total(counts: dict[str, int]) -> int:\n    return sum(counts.values())\n\n\ndef render(counts: dict[str, int]) -> str:\n    return f\"total: {total(counts)}\"\n",
+      "tests/test_report.py": "from totals.report import render\n\n\ndef test_render_shows_the_total() -> None:\n    assert render({\"api\": 12, \"web\": 40}) == \"total: 52\"\n",
+    },
   },
   "python-tool-with-delivery-policy": {
     files: { ...PYTHON_TOOL_FILES, "AGENTS.md": DELIVERY_POLICY, "CLAUDE.md": "@AGENTS.md\n" },

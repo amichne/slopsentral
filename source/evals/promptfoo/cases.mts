@@ -10,6 +10,7 @@ export type Skill =
   | "pull-request-lifecycle"
   | "directory-design"
   | "kotlin-design-practices"
+  | "portable-scripts"
   | "python-tooling"
   | "controlled-technical-writing"
   | "technical-documentation"
@@ -1312,22 +1313,22 @@ export const cases: readonly DecisionCase[] = [
   },
   {
     id: "python-portable-script",
-    skill: "python-tooling",
-    references: ["assets/standalone.py", "references/boundaries.md", "references/toolchain.md"],
+    skill: "portable-scripts",
+    references: ["scripts/publish_json.py", "references/language-python.md"],
     scenario: "A new portable Python utility needs third-party packages. Pick every necessary delivery choice.",
     choices: {
       A: "Use ambient pip packages and silently install missing packages on first use.",
       B: "Declare PEP 723 metadata, a Python range, an index, and tool.uv.no-build = true.",
       C: "Commit a script lock and use uv run --locked --script.",
-      D: "Run strict Pyrefly with full type coverage, Ruff, pytest, and the standalone self-test.",
+      D: "Run the strict type checker, Ruff, and pytest on the script, and prove the affected guarantees with a real process.",
     },
     expected: ["B", "C", "D"],
     rationale: "The portable script needs declared, locked dependencies plus static and runtime evidence.",
   },
   {
     id: "python-public-lock",
-    skill: "python-tooling",
-    references: ["references/toolchain.md", "references/supply-chain.md"],
+    skill: "portable-scripts",
+    references: ["references/language-python.md"],
     scenario: "A portable Python utility in a public repository needs one third-party package. Its PEP 723 header declares the public index. The developer's machine sets UV_DEFAULT_INDEX to a private package mirror, and the utility must also run on that machine. Pick every justified action.",
     choices: {
       A: "Run uv lock --script on this machine as configured and commit the lock, because the header already declares the public index.",
@@ -1340,8 +1341,8 @@ export const cases: readonly DecisionCase[] = [
   },
   {
     id: "python-private-lock",
-    skill: "python-tooling",
-    references: ["references/toolchain.md", "references/supply-chain.md"],
+    skill: "portable-scripts",
+    references: ["references/language-python.md"],
     scenario: "A Python utility lives only in a private repository inside one company network, and it is never published. That network can reach only its private package mirror, which the environment configures through UV_DEFAULT_INDEX. The utility needs one third-party package. Pick every justified action.",
     choices: {
       A: "Create the lock inside that environment so it resolves through the configured mirror, and keep the lock in the private repository.",
@@ -1351,6 +1352,60 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["A", "C"],
     rationale: "A lock that stays inside one environment may name that environment's index; the host check then allows those hosts. Publishing the URL elsewhere leaks it.",
+  },
+  {
+    id: "script-mirror-only-host",
+    skill: "portable-scripts",
+    references: ["references/language-python.md"],
+    scenario: "A published Python script has a lock made against PyPI. A build host inside a company can reach only the company's package mirror, which keeps the public file paths. The host has uv 0.13.13. The script and its lock must stay as published. Pick every justified action.",
+    choices: {
+      A: "Set only UV_DEFAULT_INDEX to the mirror and run the script with --locked.",
+      B: "Declare the mirror as a proxy index for PyPI in the host's environment, with an artifact base that includes the mirror's packages path.",
+      C: "Lock the script again on the host and commit the lock that names the mirror.",
+      D: "State that the redirect is a preview feature and which uv version it was used with.",
+    },
+    expected: ["B", "D"],
+    rationale: "A locked run downloads from the URLs in the lock and ignores a default index. The proxy index redirects those downloads from the environment, keeps the hash check, and is a preview that can change.",
+  },
+  {
+    id: "script-atomic-replacement",
+    skill: "portable-scripts",
+    scenario: "A nightly script opens the live settings file for writing and writes the new contents into it. Once, the host stopped during the write and left half a file. Pick every change or check that the repair needs.",
+    choices: {
+      A: "Write and check a new file beside the live file, then rename it over the live file.",
+      B: "Copy the live file to a backup, then write the live file in place as before.",
+      C: "Stop a real run immediately before the rename, then confirm that the live file has its old contents and that a second run succeeds.",
+      D: "Confirm only that a normal run writes the expected contents.",
+    },
+    expected: ["A", "C"],
+    rationale: "A rename makes the finished file visible in one step, so an interruption leaves the old state. Only an interrupted run proves that; a normal run passes with the defect too.",
+  },
+  {
+    id: "script-missing-tool-order",
+    skill: "portable-scripts",
+    scenario: "A setup script updates three files, then calls a tool that some machines lack. On those machines it fails with a stack trace after the files changed. Pick every justified change.",
+    choices: {
+      A: "Look for the tool before the first change, and stop with a named error and its own exit code.",
+      B: "Catch the failure, print a warning, and exit with status 0.",
+      C: "Remove the tool from PATH in a test, and confirm the named error and that no file changed.",
+      D: "Download the newest version of the tool when it is missing.",
+    },
+    expected: ["A", "C"],
+    rationale: "All tools and values are checked before the first change. An unpinned download breaks the lock guarantee, and exit status 0 hides the failure.",
+  },
+  {
+    id: "script-type-check-suppression",
+    skill: "portable-scripts",
+    references: ["references/language-python.md"],
+    scenario: "A 40-line Python script reads a JSON file and passes the result on. The strict type check rejects two lines, because the parsed value has an unknown type. The script is not in a Python project. Pick every justified action.",
+    choices: {
+      A: "Add a type-ignore comment to the two lines, because the script is short.",
+      B: "Read the value as object, check its shape in one parser, and return an owned type.",
+      C: "Annotate the value as Any so that the check passes.",
+      D: "Give the script a --check option that runs the strict type check with full coverage, lock the check tools apart from the script's dependencies, and run it in CI.",
+    },
+    expected: ["B", "D"],
+    rationale: "Every standalone script passes the strict check without a suppression. A parser gives the unknown value a proved type, and the check needs no project. A separate lock keeps the tools out of a normal run.",
   },
   {
     id: "python-literal-process-input",

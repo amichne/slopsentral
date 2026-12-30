@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "software-engineering",
   "version": "4.0.68",
-  "description": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
+  "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
   "interface": {
     "websiteURL": "https://github.com/amichne/slopsentral",
     "privacyPolicyURL": "https://github.com/amichne/slopsentral",
@@ -52,8 +52,8 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
-      "path": "skills/python-tooling",
-      "name": "python-tooling"
+      "path": "skills/portable-scripts",
+      "name": "portable-scripts"
     },
     {
       "type": "SKILL",
@@ -171,11 +171,11 @@
   ],
   "metadata": {
     "composition": "referential",
-    "dailyDriver": "Start here for typed design, parallel agent work, Python automation, testing, refactoring, Git, PRs, and CI.",
+    "dailyDriver": "Start here for typed design, parallel agent work, portable scripts, testing, refactoring, Git, PRs, and CI.",
     "notFor": "Language and platform syntax beyond the shared baseline; add the relevant specialty.",
     "owner": "software-engineering",
     "role": "default",
-    "scope": "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.",
+    "scope": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
     "workstream": "software-engineering"
   }
 }

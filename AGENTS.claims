@@ -10,7 +10,7 @@ claim task-catalog "To apply one of this repository's procedures to the work its
   in AGENTS.md#route-by-the-change
   requires file source/CATALOG.md
   requires skill software-engineering:tdd
-  requires skill software-engineering:python-tooling
+  requires skill developer-tooling:python-tooling
 
 claim handoff-verification "Run the checks for the changed surface listed in [verification](guidance/verification.md)."
   in AGENTS.md#before-handoff

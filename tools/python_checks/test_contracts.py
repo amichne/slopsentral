@@ -13,11 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 PYTHON_TOOLING = ROOT / "source/skills/python-tooling"
+PORTABLE_SCRIPTS = ROOT / "source/skills/portable-scripts"
 SKILL_PYTHON = (
     "assets/standalone.py",
     "assets/setup.py",
     "scripts/scaffold.py",
-    "scripts/lock_hosts.py",
+    "../portable-scripts/assets/self_check.py",
+    "../portable-scripts/scripts/embed_check.py",
+    "../portable-scripts/scripts/lock_hosts.py",
 )
 PUBLIC_HOSTS = ("--allow", "pypi.org", "--allow", "files.pythonhosted.org")
 
@@ -65,9 +68,18 @@ def test_skill_python_passes_its_own_pyrefly_contract() -> None:
     assert coverage.returncode == 0, coverage.stdout + coverage.stderr
 
 
+def test_a_script_and_a_project_get_the_same_checker_versions() -> None:
+    checker = (PORTABLE_SCRIPTS / "scripts/check_script.py").read_text()
+    project = tomllib.loads((PYTHON_TOOLING / "assets/pyproject.toml").read_text())
+    pins: list[str] = project["dependency-groups"]["dev"]
+    for tool in ("pyrefly", "pytest", "ruff"):
+        [pin] = [requirement for requirement in pins if requirement.startswith(f"{tool}==")]
+        assert f'"{pin}"' in checker
+
+
 def lock_hosts(*arguments: str, cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(PYTHON_TOOLING / "scripts/lock_hosts.py"), *arguments],
+        [str(PORTABLE_SCRIPTS / "scripts/lock_hosts.py"), *arguments],
         cwd=cwd,
         capture_output=True,
         text=True,

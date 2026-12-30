@@ -52,7 +52,7 @@ test('Astra defaults do not require unrelated skill reads', () => {
 });
 
 test('new standalone skills have bounded procedures and portable local references', () => {
-  for (const name of ['type-driven-design', 'python-tooling', 'mise-project-tooling', 'technical-documentation', 'skill-primitive-authoring', 'plugin-composition-authoring', 'cli-creator', 'lsp-management', 'ast-grep']) {
+  for (const name of ['type-driven-design', 'portable-scripts', 'python-tooling', 'mise-project-tooling', 'technical-documentation', 'skill-primitive-authoring', 'plugin-composition-authoring', 'cli-creator', 'lsp-management', 'ast-grep']) {
     const folder = path.join(root, 'source/skills', name);
     const text = fs.readFileSync(path.join(folder, 'SKILL.md'), 'utf8');
     assert.ok(text.trim().split(/\s+/u).length <= 550, `${name}: move details to references`);
@@ -106,9 +106,9 @@ test('a repeated identity cannot hide additional dependency edges', () => {
 test('reused assets expose every composing plugin with unique source counts', () => {
   const report = catalogReport(catalog);
   assert.equal(report.schemaVersion, 3);
-  const shell = named(report.assets.filter(asset => asset.primitiveType === 'SKILL'), 'python-tooling');
-  assert.deepEqual(shell.plugins, ['developer-tooling', 'software-engineering']);
-  assert.equal(shell.path, 'skills/python-tooling');
+  const reusedSkill = named(report.assets.filter(asset => asset.primitiveType === 'SKILL'), 'directory-design');
+  assert.deepEqual(reusedSkill.plugins, ['kotlin-engineering', 'software-engineering']);
+  assert.equal(reusedSkill.path, 'skills/directory-design');
   const shared = named(catalog.marketplace.instructions, 'kotlin-engineering');
   /** @param {string[]} names */
   const composeInto = names => ({ ...catalog, plugins: catalog.plugins.map(p => !names.includes(p.name) ? p : {
@@ -121,9 +121,9 @@ test('reused assets expose every composing plugin with unique source counts', ()
   const reused = catalogReport(reusedCatalog);
   assert.equal(reused.totals.instructionWords, catalogReport(once).totals.instructionWords);
   assert.ok(reused.plugins.reduce((sum, p) => sum + p.instructionWords, 0) > reused.totals.instructionWords);
-  const profile = catalogReport(catalog, 'agent-authoring-default');
-  assert.deepEqual(named(profile.assets, 'python-tooling').plugins,
-    ['developer-tooling', 'software-engineering']);
+  const profile = catalogReport(catalog, 'kotlin-repo-default');
+  assert.deepEqual(named(profile.assets, 'directory-design').plugins,
+    ['kotlin-engineering', 'software-engineering']);
 });
 
 test('report v3 validates and rejects unknown asset kinds or ambiguous composition', () => {
