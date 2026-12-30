@@ -18,12 +18,6 @@ parallel task descriptions, command scripts, or proof logs.
 Do not add Docker to a fast deterministic unit or compile check. A container
 controls environment and effects; it does not improve a vague acceptance test.
 
-A TestKit daemon outlives `GradleRunner.build()` and still writes to its Gradle
-home. When a test sets `withTestKitDir`, create that folder below the build
-directory and let no test delete it. Inside a JUnit `@TempDir` the deletion races
-with the daemon, and the test can fail with `DeletionException` after its
-assertions pass.
-
 ## Stable Isolated Check
 
 One behavior-change cycle has one check specification. A tracer bullet must

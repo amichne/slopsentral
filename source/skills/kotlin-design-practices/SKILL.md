@@ -136,8 +136,8 @@ Pass `--rules DIR` to run the script with the project's copy.
 
 ## Reference Routing
 
-- Before changing Gradle scripts, catalogs, convention plugins, generators, or
-  module edges, read [the build-logic contract](references/build-logic-contract.md).
+- Before changing Gradle scripts, catalogs, convention plugins, generators,
+  TestKit tests, or module edges, read [the build-logic contract](references/build-logic-contract.md).
   These correctness rules apply without selecting the explicit-only Gradle
   diagnostic skill. Use focused repository-native checks directly.
 - Before changing domain construction, read [domain types](references/types-domain-modeling.md).
