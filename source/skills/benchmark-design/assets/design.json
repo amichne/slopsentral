@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "alpha": 0.05,
+  "repeats": 1,
+  "held": {
+    "model": "MODEL-ID at low effort",
+    "subject": "REPOSITORY at COMMIT",
+    "prompt": "sha256 of the prompt template"
+  },
+  "factors": {
+    "tool": ["absent", "installed"],
+    "route": ["none", "named"],
+    "answer": ["none", "supplied"]
+  },
+  "arms": {
+    "source": {"tool": "absent", "route": "none", "answer": "none"},
+    "tool": {"tool": "installed", "route": "none", "answer": "none"},
+    "guided": {"tool": "installed", "route": "named", "answer": "none"},
+    "supplied": {"tool": "installed", "route": "named", "answer": "supplied"}
+  },
+  "metrics": {
+    "exact": {"type": "bounded", "better": "higher", "best": 1},
+    "usd": {"type": "open", "better": "lower"}
+  },
+  "strata": {
+    "ambiguous-name": {
+      "mechanism": "Text search returns many lines that are not uses of the declaration.",
+      "cases": ["a01", "a02", "a03", "a04", "a05", "a06", "a07", "a08"]
+    },
+    "unique-name": {
+      "mechanism": "Each line that text search returns is a use, so the tool adds no fact.",
+      "cases": ["u01", "u02", "u03", "u04", "u05", "u06", "u07", "u08"]
+    }
+  },
+  "contrasts": {
+    "tool-exists": {
+      "hypothesis": "Compiler identity removes the work of rejecting lines that only share the name.",
+      "from": "source",
+      "to": "tool",
+      "metric": "usd",
+      "predictions": {"ambiguous-name": "GAIN", "unique-name": "NONE"}
+    },
+    "route-named": {
+      "hypothesis": "Agents that do not find the command search text for ambiguous names.",
+      "from": "tool",
+      "to": "guided",
+      "metric": "usd",
+      "predictions": {"ambiguous-name": "GAIN", "unique-name": "NONE"}
+    },
+    "answer-supplied": {
+      "hypothesis": "The tool's answer needs more turns than a correct list that is already present.",
+      "from": "guided",
+      "to": "supplied",
+      "metric": "usd",
+      "predictions": {"ambiguous-name": "GAIN", "unique-name": "NONE"}
+    }
+  },
+  "screened": ["s01", "s02", "s03"]
+}
