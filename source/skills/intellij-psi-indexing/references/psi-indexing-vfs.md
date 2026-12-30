@@ -27,6 +27,16 @@ validity, use platform lookup APIs, and refresh only when an external write must
 be observed. Traverse with `VfsUtilCore.iterateChildrenRecursively` to avoid
 symlink cycles. Do not assume a PSI file always has a `VirtualFile`.
 
+## Quick Fixes Without an Editor
+
+To get the text that a `LocalQuickFix` makes and keep the source unchanged, run
+`generatePreview` on a copy from `IntentionPreviewUtils.obtainCopyForPreview(file)`,
+with `ProblemDescriptor.getDescriptorForPreview(copy)`. A plain `PsiFile.copy()`
+has no preview mark, so an older fix asks to prepare the file for writing and
+fails outside the event dispatch thread. The text of the copy is the result only
+when the answer is `IntentionPreviewInfo.DIFF` or `DIFF_NO_TRIM`. Report any other
+answer as a fix without a known edit.
+
 ## File-Based Indexes
 
 - Register a `FileBasedIndexExtension` under `com.intellij.fileBasedIndex`.
