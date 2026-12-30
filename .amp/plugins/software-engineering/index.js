@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { loadInstructions } from './hooks/instruction-context.mjs';
 
-export const description = "Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.";
+export const description = "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.";
 
 export default async function (amp) {
   // Read required context before registering anything; a missing payload fails loading.
@@ -17,8 +17,8 @@ export default async function (amp) {
   "skills/issue-tracker-operations",
   "skills/mise-project-tooling",
   "skills/parallel-tracks",
+  "skills/portable-scripts",
   "skills/pull-request-lifecycle",
-  "skills/python-tooling",
   "skills/semantic-ratchet",
   "skills/structural-prevention",
   "skills/tdd",

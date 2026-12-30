@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T23:26:31Z",
+  "generatedAt": "2026-12-30T23:44:43Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -69,7 +69,7 @@
         },
         {
           "name": "github-ci-operations",
-          "sha256": "sha256:c40aa100804653362e0ad235b37a460345c94f3977298d6ba8facd92aa2b92f0",
+          "sha256": "sha256:3e3bb15ad9ef82cee0a5bda7e5a63b438c0755dd5202c05a38066eb96c8fca45",
           "sourcePath": "source/skills/github-ci-operations",
           "targetPath": "skills/github-ci-operations",
           "type": "SKILL"
@@ -96,17 +96,17 @@
           "type": "SKILL"
         },
         {
+          "name": "portable-scripts",
+          "sha256": "sha256:5568bb917de528ceba5414912ec1769e4a677f7f3d139f7a1fa496dd54d54446",
+          "sourcePath": "source/skills/portable-scripts",
+          "targetPath": "skills/portable-scripts",
+          "type": "SKILL"
+        },
+        {
           "name": "pull-request-lifecycle",
           "sha256": "sha256:66dec1a1e7af19b5374f353a0e2af1bcfc8fff95cbc3707ff70eecfd5d2525a9",
           "sourcePath": "source/skills/pull-request-lifecycle",
           "targetPath": "skills/pull-request-lifecycle",
-          "type": "SKILL"
-        },
-        {
-          "name": "python-tooling",
-          "sha256": "sha256:15c2290e1c41fcc5467fc5b2b51a25602a839c1e2a780f66aa96c7e3407356f5",
-          "sourcePath": "source/skills/python-tooling",
-          "targetPath": "skills/python-tooling",
           "type": "SKILL"
         },
         {
@@ -307,7 +307,7 @@
         },
         {
           "name": "cli-creator",
-          "sha256": "sha256:afd3f88359b7d6fe2f2cb2e8eecb4603142047d9a739bd951f169f2d351306b1",
+          "sha256": "sha256:2663aac48f484d14dccd122ec4db01e66341b37c35512662b6efa4f9f8ad17ea",
           "sourcePath": "source/skills/cli-creator",
           "targetPath": "skills/cli-creator",
           "type": "SKILL"
@@ -356,7 +356,7 @@
         },
         {
           "name": "plugin-composition-authoring",
-          "sha256": "sha256:ea869bfd165ca2bf37e7b36f19df89a7dd80654e74c594dd89266075b1ee7a0f",
+          "sha256": "sha256:a42b63992010f2c4e5fb9fa2d4aa10a1c14e844f6b7a8265dfa242947122c35b",
           "sourcePath": "source/skills/plugin-composition-authoring",
           "targetPath": "skills/plugin-composition-authoring",
           "type": "SKILL"
@@ -370,14 +370,14 @@
         },
         {
           "name": "python-tooling",
-          "sha256": "sha256:15c2290e1c41fcc5467fc5b2b51a25602a839c1e2a780f66aa96c7e3407356f5",
+          "sha256": "sha256:2b77df7e8bcf44b7ccf92fcf5ea44edb10b04530306e79bc217e16bdde23ced3",
           "sourcePath": "source/skills/python-tooling",
           "targetPath": "skills/python-tooling",
           "type": "SKILL"
         },
         {
           "name": "skill-primitive-authoring",
-          "sha256": "sha256:fc29474ddb552541dc56be4356b493e17b6096b1018ca064f51f4cd4f756bb40",
+          "sha256": "sha256:0fa728c97e0ad1fe34d972e20630ff347d1991fb46da9c5ff46ede15471c2b54",
           "sourcePath": "source/skills/skill-primitive-authoring",
           "targetPath": "skills/skill-primitive-authoring",
           "type": "SKILL"
@@ -388,6 +388,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "6b89332e9529a0cd0e6b4d77994fb5835450268c",
+  "sourceSha": "43231ac1464ac3542cf922a9287b66f24a31f571",
   "type": "HYDRATED_MARKETPLACE"
 }
