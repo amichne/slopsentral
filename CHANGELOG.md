@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.69](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.68...slopsentral-v4.0.69) (2026-12-30)
+
+
+### Features
+
+* **skills:** standalone scripts have their own skill and proven guarantees ([#306](https://github.com/amichne/slopsentral/issues/306)) ([868bd50](https://github.com/amichne/slopsentral/commit/868bd50cb244a72adc1dc3fdb67ba89c33a33a6e))
+
 ## [4.0.68](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.67...slopsentral-v4.0.68) (2026-12-30)
 
 
