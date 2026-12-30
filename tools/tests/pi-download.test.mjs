@@ -78,3 +78,35 @@ print(json.dumps({'reason': result.reason.value} if isinstance(result, Rejected)
   assert.deepEqual(request('/secure-redirect'), { reason: 'DOWNLOAD_FAILED' });
 
 });
+
+test('setup tries again while the host cannot be reached, and then names the failure', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-download-retry-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const cert = path.join(directory, 'cert.pem'), key = path.join(directory, 'key.pem');
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+    '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-keyout', key, '-out', cert], { stdio: 'ignore' });
+  // The port refuses connections until the first attempt has failed.
+  const server = spawn(process.execPath, ['--input-type=module', '-e', `
+    import https from 'node:https'; import net from 'node:net'; import fs from 'node:fs';
+    const probe = net.createServer().listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => console.log(port));
+      process.stdin.once('data', () => setTimeout(() => https.createServer(
+        { key: fs.readFileSync(process.argv[1]), cert: fs.readFileSync(process.argv[2]) },
+        (_, response) => response.end('late bytes'),
+      ).listen(port, '127.0.0.1'), 400));
+    });
+  `, key, cert], { stdio: ['pipe', 'pipe', 'inherit'] });
+  t.after(() => server.kill());
+  const [port] = await once(server.stdout, 'data');
+  const url = 'https://localhost:' + port.toString().trim() + '/';
+  const environment = { CURL_CA_BUNDLE: cert, no_proxy: 'localhost', NO_PROXY: 'localhost' };
+  for (const [name, value] of Object.entries(environment)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => { if (previous === undefined) delete process.env[name]; else process.env[name] = previous; });
+  }
+  await assert.rejects(download(url), /DOWNLOAD_FAILED: curl exit 7 from localhost/);
+  server.stdin.write('listen\n');
+  assert.equal((await download(url)).toString(), 'late bytes');
+});
