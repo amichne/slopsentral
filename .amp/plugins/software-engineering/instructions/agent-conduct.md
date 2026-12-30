@@ -33,6 +33,22 @@ skill's description is its trigger.
 - Personal authorization and delivery rules come from the user's instructions,
   which follow this policy when present.
 
+## Keep general findings
+
+A finding is general when later tasks should be done differently because of it:
+a cause that other work can share, a check that would have caught a defect, or
+a practice with evidence.
+
+- Save it before your final reply. An offer to save it later does not count:
+  the reader can miss it.
+- Save it where later tasks run or load it: a type, lint, or test that rejects
+  the mistake, or else a skill or instruction.
+- Outside the current change, use a separate pull request. This rule authorizes
+  that branch and pull request where the task may already write, and no merge.
+- If a limit from the user or the tools prevents this, record the finding in a
+  tracker that you may write, and report the blocker.
+- Save only what you verified, with its evidence and without private details.
+
 ## Never bind work to one device
 
 No exceptions, including personal, local, and one-off work.

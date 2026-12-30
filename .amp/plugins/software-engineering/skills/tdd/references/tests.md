@@ -29,6 +29,35 @@ and a continuation for another authority is rejected.
 Those assertions protect one paging contract. They need not become separate
 application-wide tests or a mock verification for every collaborator.
 
+## Vary What Must Not Matter
+
+Tests usually vary the input that changes the result. A defect can hide in a
+condition that every test holds equal.
+
+- List what the contract says must not affect the result, such as input order,
+  unrelated records, group sizes, or how difficult each group is. Change one at
+  a time and require the same result. This relation is the expected value, so
+  the test needs no separate answer.
+- For a statistical claim, simulate data without the claimed effect and compare
+  the rate of false claims with the stated limit. Include groups that differ in
+  size and baseline.
+
+A benchmark report once claimed that an equal improvement was local to one
+group in 24% of simulations, against a limit of 5%. Its author had simulated
+only groups of equal difficulty. One relation shows the defect directly:
+adding cases that cannot improve must not change the comparison.
+
+## Test At The Declared Limit
+
+- Give the largest supported input one owner and derive each related limit from
+  it. Reject a larger input with a named outcome.
+- Run the largest accepted input in the least favorable shape, under a time and
+  memory limit. A common shape can be cheap where all-different values are not.
+- Test the first rejected size.
+
+The planner of the same report accepted 1,000 cases for each group, while its
+exact test ran out of 512 MiB at 200. No test used the size that the planner allowed.
+
 ## Keep Refactoring Cheap
 
 Avoid assertions about private method names, helper decomposition, incidental
