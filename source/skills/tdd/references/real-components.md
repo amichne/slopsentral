@@ -5,12 +5,12 @@ Prohibit mocks, spies, scripted stubs, and fake collaborators as substitutes for
 Assert public results and state changes instead of scripted interactions.
 
 Each unit-test invocation owns its subject, inputs, collaborators, scheduler, and mutable assertions.
-Prohibit non-local state in instance fields, shared setup fixtures, singletons, global clocks, and dispatcher overrides.
+Prohibit non-local state in instance fields, shared setup fixtures, singletons, global clocks, and scheduler overrides.
 Keep helpers stateless with explicit inputs and fresh results.
 
 Pass fixed values into pure decisions when time or randomness affects the result.
 Use real library schedulers when scheduling is the mechanism under test.
-Keep every scheduler and coroutine scope local to the test invocation.
+Keep every scheduler and task scope local to the test invocation.
 
 For external effects, use a separate integration test with real resources.
 Use test-owned temporary directories, loopback services, databases, or subprocesses.
