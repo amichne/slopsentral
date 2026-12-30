@@ -1,6 +1,6 @@
 {
   "name": "software-engineering",
-  "version": "4.0.68",
+  "version": "4.0.69",
   "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
   "author": {
     "name": "Amichne"
