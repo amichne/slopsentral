@@ -2,7 +2,7 @@
   "type": "WORKFLOW_PROFILE",
   "schemaVersion": 2,
   "name": "personal-configuration-default",
-  "description": "Explicit personal configuration and Python tools without automatic source hooks.",
+  "description": "Personal configuration and Python tools with scoped engineering guidance. Selects the same plugins as developer-tooling-default; kept as a named entry point. No automatic source hooks.",
   "marketplaces": [
     {
       "type": "WORKFLOW_MARKETPLACE",
@@ -14,6 +14,7 @@
     }
   ],
   "plugins": [
+    "software-engineering",
     "developer-tooling"
   ],
   "standaloneSkills": [],
