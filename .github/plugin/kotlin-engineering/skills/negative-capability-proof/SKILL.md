@@ -79,6 +79,9 @@ Search all affected callers semantically when identity is ambiguous. Valid
 callers must consume the refined value rather than unpacking it back into
 primitives.
 
+For a compiled example with one legal consumer and four rejected ones, read the
+[Kotlin proof](references/kotlin-proof-example.md).
+
 ## Verification And Handoff
 
 Run the focused invariant check, then the owning module and direct consumers

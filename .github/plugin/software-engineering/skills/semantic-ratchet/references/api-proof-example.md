@@ -71,7 +71,7 @@ malformed digests, unknown failure reasons/stages, unbounded exit status, and
 loss of the prior cleanup outcome:
 
 ```sh
-node <skill-root>/scripts/check-proof-examples.mjs --contracts-only
+node <skill-root>/scripts/check-proof-examples.mjs
 ```
 
 Here `<skill-root>` contains this skill's `SKILL.md`; the checkout root is

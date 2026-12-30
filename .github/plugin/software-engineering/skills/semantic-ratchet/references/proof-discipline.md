@@ -44,7 +44,7 @@ are missing evidence. An incomplete review cannot establish absence of proof los
 
 An authorization or resource witness is scoped to what it actually establishes:
 principal, action, resource identity, version, and lifetime as applicable. Ordinary
-Kotlin typestate does not make values linear or prove a capability is used once.
+typestate does not make values linear or prove a capability is used once.
 Filesystem names do not prove immutable bytes. Effects must establish new facts
 at the boundary where they are needed and retain the outcomes.
 
@@ -55,7 +55,8 @@ the new representation excludes. Check transformation and construction escape
 paths. A successful change removes the invalid composition, rather than moving
 the same guard or adding a test around unchanged primitive ambiguity.
 
-Use the Kotlin and API examples, and Python Tooling for the smallest representative proof.
+Use the API example, or the proof example of the language skill, for the smallest
+representative proof.
 Choose production checks from the consuming repository. Do not run every bundled
 example for an unrelated edit or turn sample checks into a universal ceremony.
 

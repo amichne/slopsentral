@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T21:48:28Z",
+  "generatedAt": "2026-12-30T22:30:22Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -69,7 +69,7 @@
         },
         {
           "name": "github-ci-operations",
-          "sha256": "sha256:da700bdc2b0461a884f53f2a8ae4256415e0113ef19f51b0de4393db9e1ae834",
+          "sha256": "sha256:c40aa100804653362e0ad235b37a460345c94f3977298d6ba8facd92aa2b92f0",
           "sourcePath": "source/skills/github-ci-operations",
           "targetPath": "skills/github-ci-operations",
           "type": "SKILL"
@@ -97,7 +97,7 @@
         },
         {
           "name": "pull-request-lifecycle",
-          "sha256": "sha256:e3010dd5ea2ce6f48958970eacb17b10ebf68d6e56897ceb689fb53d9c1ef4d7",
+          "sha256": "sha256:66dec1a1e7af19b5374f353a0e2af1bcfc8fff95cbc3707ff70eecfd5d2525a9",
           "sourcePath": "source/skills/pull-request-lifecycle",
           "targetPath": "skills/pull-request-lifecycle",
           "type": "SKILL"
@@ -111,21 +111,21 @@
         },
         {
           "name": "semantic-ratchet",
-          "sha256": "sha256:d0fddcf66e81889e26da62189b6a9e6afffa984056d4fd1c553d2dd62ba8b471",
+          "sha256": "sha256:da089f410c5621475ea6d2c58ff8ff04590be3d2b8675b653026bcfc01840c1a",
           "sourcePath": "source/skills/semantic-ratchet",
           "targetPath": "skills/semantic-ratchet",
           "type": "SKILL"
         },
         {
           "name": "structural-prevention",
-          "sha256": "sha256:ad37850191cf924623470d354735e1ef1c63394ef5a59048e61e1b2163d0dabe",
+          "sha256": "sha256:e16f5d122bd7363ed80cbaa85b521c5ec5a2fafef5de73146f3a10110a23e979",
           "sourcePath": "source/skills/structural-prevention",
           "targetPath": "skills/structural-prevention",
           "type": "SKILL"
         },
         {
           "name": "tdd",
-          "sha256": "sha256:5a112cb805e15ba8461862be86a344691bed0e1df3965bcdb59ec334ade7f4a4",
+          "sha256": "sha256:fb9ab800a5d5703a0391e87335b0f828bcf7d47ded56b5a007a7d08f11fda3d1",
           "sourcePath": "source/skills/tdd",
           "targetPath": "skills/tdd",
           "type": "SKILL"
@@ -153,7 +153,7 @@
         },
         {
           "name": "gradle-performance-engineering",
-          "sha256": "sha256:2836fd0beff0334176fd3ecc41c9c8f077c81d3e5859d6f9f7c0878c9bd95626",
+          "sha256": "sha256:c049a7ffd933e1882999546ae3e40c219d03aee41ec75e35de5402ca2bb129b9",
           "sourcePath": "source/skills/gradle-performance-engineering",
           "targetPath": "skills/gradle-performance-engineering",
           "type": "SKILL"
@@ -188,7 +188,7 @@
         },
         {
           "name": "negative-capability-proof",
-          "sha256": "sha256:89d8fddc674ac86d2e1ded6b201c5273e8dbf4b15690e5d33598b8de6bf8a30e",
+          "sha256": "sha256:fbe318b4ab08cdfb8872b68bca1ea25cc69e3b7b4b030a9f5f40a1862e45bd8d",
           "sourcePath": "source/skills/negative-capability-proof",
           "targetPath": "skills/negative-capability-proof",
           "type": "SKILL"
@@ -388,6 +388,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "a65dc4b44050e8904b6e37a231fb53ce565136e4",
+  "sourceSha": "53632712780a605a3d2851910ecec36bde6323b2",
   "type": "HYDRATED_MARKETPLACE"
 }
