@@ -29,6 +29,7 @@ Author typed Python tools, schemas, Pkl contracts, and agent resources. Install 
 ## Skill Primitives
 
 - `ast-grep`: `skills/ast-grep` (source: `source/skills/ast-grep`)
+- `benchmark-design`: `skills/benchmark-design` (source: `source/skills/benchmark-design`)
 - `cli-creator`: `skills/cli-creator` (source: `source/skills/cli-creator`)
 - `lsp-management`: `skills/lsp-management` (source: `source/skills/lsp-management`)
 - `manage-json-schemas`: `skills/manage-json-schemas` (source: `source/skills/manage-json-schemas`)
