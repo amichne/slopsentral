@@ -258,17 +258,26 @@ def self_check() -> None:
         )
         typed = ("--config", types, "--python-interpreter-path", sys.executable, script)
         linted = ("--no-cache", "--config", lint, script)
-        tested = ("-q", "-p", "no:cacheprovider", "-c", os.devnull, f"--rootdir={directory}")
+        isolated = ("--noconftest", "-p", "no:cacheprovider", "-c", os.devnull)
+        module = script
+        if script.suffix != ".py":
+            # pytest collects only `.py` files, so give it a link with that suffix.
+            module = Path(directory, f"{script.name}.py")
+            module.symlink_to(script)
+        environment = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
         coverage = ("pyrefly", "coverage", "check", "--strict", "--fail-under", "100")
         for stage, command in (
             ("types", ("pyrefly", "check", *typed)),
             ("coverage", (*coverage, *typed)),
             ("lint", ("ruff", "check", *linted)),
             ("format", ("ruff", "format", "--check", *linted)),
-            ("tests", ("pytest", *tested, script)),
+            ("tests", ("pytest", "-q", *isolated, f"--rootdir={directory}", module)),
         ):
             result = subprocess.run(
-                [sys.executable, "-B", "-m", *command], stdout=sys.stderr, check=False
+                [sys.executable, "-B", "-m", *command],
+                stdout=sys.stderr,
+                env=environment,
+                check=False,
             )
             if result.returncode != 0:
                 print(json.dumps({"type": "CHECK_FAILED", "stage": stage}))

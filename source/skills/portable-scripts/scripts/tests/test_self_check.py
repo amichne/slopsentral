@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -42,9 +43,25 @@ DEFECTS = {
 }
 
 
+# A project's own pytest hook, which skips every test that pytest collects.
+SKIP_ALL = """
+import pytest
+
+
+def pytest_collection_modifyitems(items):
+    for item in items:
+        item.add_marker(pytest.mark.skip)
+"""
+
+
 def check(script: Path, cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(script), "--check"], cwd=cwd, capture_output=True, text=True, check=False
+        [str(script), "--check"],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "PYTEST_ADDOPTS": "--collect-only"},
     )
 
 
@@ -64,6 +81,7 @@ def test_the_check_rejects(name: str, tmp_path: Path) -> None:
     # A permissive configuration beside the script must not weaken its check.
     _ = (tmp_path / "pyrefly.toml").write_text('preset = "off"\n')
     _ = (tmp_path / "ruff.toml").write_text('exclude = ["*"]\n')
+    _ = (tmp_path / "conftest.py").write_text(SKIP_ALL)
     text = script.read_text()
     assert text.count(ENTRY) == 1
     _ = script.write_text(text.replace(ENTRY, f"\n\n{code}{ENTRY}"))

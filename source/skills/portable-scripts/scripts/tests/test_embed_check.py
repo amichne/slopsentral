@@ -89,6 +89,18 @@ def test_a_plain_script_gets_a_working_check(script: Path) -> None:
     assert {path: path.read_bytes() for path in script.parent.iterdir()} == files
 
 
+def test_a_command_without_an_extension_runs_its_tests(script: Path) -> None:
+    command = script.rename(script.with_name("count-arguments"))
+    assert outcome(run(EMBED, command)) == ("EMBEDDED", 0)
+    passed = run(command, "--check")
+    assert outcome(passed) == ("CHECKED", 0), passed.stderr
+    assert "1 passed" in passed.stderr
+    _ = command.write_text(command.read_text().replace("== 2", "== 3"))
+    failed = run(command, "--check")
+    assert json.loads(failed.stdout) == {"type": "CHECK_FAILED", "stage": "tests"}
+    assert "1 failed" in failed.stderr
+
+
 def test_an_edited_block_is_found_and_restored(script: Path) -> None:
     assert outcome(run(EMBED, script)) == ("EMBEDDED", 0)
     good = script.read_text()
