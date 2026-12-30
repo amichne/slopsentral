@@ -18,7 +18,8 @@ A skill must remain useful without plugin text or automatic context hooks.
 Model Instruction Design keeps existing authority, distinguishes evidence from hypotheses, and ties claims to the interface that the assessment exercises.
 Its [provenance](../../source/skills/model-instruction-design/references/provenance.md) records the Amp source and local design choices.
 [Promptfoo Eval Construction](../../source/skills/promptfoo-eval-construction/SKILL.md) turns review examples into scored cases.
-Developer Tooling distributes these three skills.
+[Benchmark Design](../../source/skills/benchmark-design/SKILL.md) checks that a comparison can prove its hypothesis and shows where an effect is.
+Developer Tooling distributes these four skills.
 The [source graph guidance](../../guidance/source-graph.md#skills) defines local conventions.
 
 ## Agents

@@ -15,6 +15,7 @@ export type Skill =
   | "technical-documentation"
   | "skill-primitive-authoring"
   | "promptfoo-eval-construction"
+  | "benchmark-design"
   | "model-instruction-design"
   | "code-knowledge-base"
   | "personal-setup-management"
@@ -1215,6 +1216,45 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["C"],
     rationale: "The three examples supplied acceptance evidence. The existing case covers one decision, and the timer test measures a different behavior.",
+  },
+  {
+    id: "benchmark-gain-in-control",
+    skill: "benchmark-design",
+    scenario: "A team claims that a symbol index lowers cost because text search returns many lines that only share a name. The index costs less on 14 of 14 cases with common names and on 12 of 12 cases with unique names. The median saving is 30% in both strata. Which conclusions or next steps fit?",
+    choices: {
+      A: "Report that the index lowered cost on these cases.",
+      B: "Report that ambiguous names cause the saving, because all 14 target cases improved.",
+      C: "Look for another cause that both strata share, and test it on new cases.",
+      D: "Remove the unique-name cases from the report, because the hypothesis predicted no change there.",
+    },
+    expected: ["A", "C"],
+    rationale: "The saving is shown, but it is equal where the stated mechanism is absent. The control rejects the explanation, not the saving.",
+  },
+  {
+    id: "benchmark-one-factor",
+    skill: "benchmark-design",
+    scenario: "An experiment compares agents with normal search against agents that have a new tool and a prompt line that names its command. The second group solves more tasks. The team must decide if it should improve the tool or its instructions. What does the design need?",
+    choices: {
+      A: "More repeats of the same two arms.",
+      B: "An arm that has the tool and its normal instructions, without the line that names the command.",
+      C: "A contrast for each single change: tool against search, and named command against tool.",
+      D: "A stronger model in the arm with the tool, so that the result has less noise.",
+    },
+    expected: ["B", "C"],
+    rationale: "Two factors change together. The intermediate arm separates the value of the tool from the cost of finding its command.",
+  },
+  {
+    id: "benchmark-solved-tasks",
+    skill: "benchmark-design",
+    scenario: "The baseline agent solved 39 of 40 screened tasks. The team wants to show that its complete-set tool makes answers more often correct. Which plan fits?",
+    choices: {
+      A: "Run 200 more tasks of the same kind.",
+      B: "Keep the failed task and draw similar ones until the baseline score is low.",
+      C: "Use a harder form that needs a complete set, such as items without any caller, and keep an easier form as the control. Screen both again.",
+      D: "Report the 39 solved tasks as evidence that the tool has no value.",
+    },
+    expected: ["C"],
+    rationale: "The current family has no headroom for correctness. A new family must be hard for the stated reason, and selection of failures would create a false gain.",
   },
   {
     id: "promptfoo-grader-near-miss",
