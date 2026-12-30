@@ -24,7 +24,15 @@ They cannot claim that the host loaded their output.
 Use the host's `PLUGIN_DATA` capability for plugin-owned state.
 Use repository-local state only when the consuming repository opts into it.
 
+The event's working directory can be a folder above several checkouts, as in a cloud session with more than one repository.
+A hook that finds its project from that folder can return an empty reply with exit status 0, and nobody sees that it does nothing.
+Search the checkouts directly below the folder, or name the skipped project in the reply.
+Run a project hook once from the folder above two checkouts before you call it active.
+
 ## Codex Adapters
+
+[Codex cloud](https://learn.chatgpt.com/docs/hooks) runs no command hooks from plugins or local configuration.
+For behavior that must also work there, put the logic in a command, and call that command from both the hook and the agent's instructions.
 
 Codex adapters use one top-level `hooks` key.
 Keep `$schema`, descriptions, and neutral metadata outside the runtime adapter.
