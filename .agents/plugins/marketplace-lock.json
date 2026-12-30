@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T00:48:43Z",
+  "generatedAt": "2026-12-30T00:51:15Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -41,7 +41,7 @@
         },
         {
           "name": "agent-conduct",
-          "sha256": "sha256:46ab7a5513eb67b15e3401cdc2642c949e59a560c2fcdb7004c36b1cca55ebda",
+          "sha256": "sha256:a50a490fd3da4f3240764af4aba25640a5e536f810ba03ccdabc19d559aa7847",
           "sourcePath": "source/instructions/agent-conduct.md",
           "targetPath": "instructions/agent-conduct.md",
           "type": "INSTRUCTION"
@@ -125,7 +125,7 @@
         },
         {
           "name": "tdd",
-          "sha256": "sha256:f345bf69f1b5502d503f6b31c542ac50b0f9d9d48b62162c6b264c83609fcab1",
+          "sha256": "sha256:dd04e35b5fc2318815705147a1c92df819c560036f04556acd912df1878c4345",
           "sourcePath": "source/skills/tdd",
           "targetPath": "skills/tdd",
           "type": "SKILL"
@@ -388,6 +388,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "e51b0f2d515ec84c872f24560f63acbe5bf89b8a",
+  "sourceSha": "7748b1f315491f9c140a8091aebfa48fdb2e608d",
   "type": "HYDRATED_MARKETPLACE"
 }
