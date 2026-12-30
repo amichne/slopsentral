@@ -24,6 +24,11 @@ They cannot claim that the host loaded their output.
 Use the host's `PLUGIN_DATA` capability for plugin-owned state.
 Use repository-local state only when the consuming repository opts into it.
 
+The event's working directory can be a folder above several checkouts, as in a cloud session with more than one repository.
+A hook that finds its project from that folder can return an empty reply with exit status 0, and nobody sees that it does nothing.
+Search the checkouts directly below the folder, or name the skipped project in the reply.
+Run a project hook once from the folder above two checkouts before you call it active.
+
 ## Codex Adapters
 
 Codex adapters use one top-level `hooks` key.
