@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "7748b1f315491f9c140a8091aebfa48fdb2e608d",
-    "generatedAt": "2026-12-30T00:51:15Z"
+    "sourceDigest": "a1d5b8a5bfa20001d81144eb3b5aff8caf12b3ee",
+    "generatedAt": "2026-12-30T00:56:23Z"
   },
   "plugins": [
     {
@@ -117,7 +117,7 @@
         "skills/parallel-tracks/references/handoff.md": "sha256:dc2544e0d75d4db54f1855cb07bf2ca29eccd58aadda27e0806d514ef14f655b",
         "skills/parallel-tracks/references/wave.md": "sha256:9eeb27ebcc6d1ab2e6270f4228d90b32cbbcfec6162a40d10e16d9a1a80d7bd7",
         "skills/parallel-tracks/scripts/wave.mjs": "sha256:9bac5ff385dd4c24c60494c80edaf88d7611a3a738b186d66ef8814dc81a281a",
-        "skills/pull-request-lifecycle/SKILL.md": "sha256:dbe55a29eebaad66beac807a2e2a9b4c37196d7757bddf6430401a47e88846ae",
+        "skills/pull-request-lifecycle/SKILL.md": "sha256:56010873024b0279f4d9972f151445cd5ba0cc7336fa21c8ebca38adab2d184e",
         "skills/pull-request-lifecycle/references/remote-stacks.md": "sha256:14db5dca65ae230ad64d30c7ea3a3035960ddd33a7b77c84e5c686b5a654ecdc",
         "skills/pull-request-lifecycle/scripts/merge_verdict.py": "sha256:47b85605632a8335fe9e5290b19c62ec8eeee1a2647ff6cffb79a4503b0f6bdf",
         "skills/pull-request-lifecycle/scripts/merge_verdict.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
