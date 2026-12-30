@@ -64,9 +64,9 @@ For unstable keys, repeated transforms, or suspected false hits, use the [cache 
    [optimization-playbook.md](references/optimization-playbook.md) before changing
    the owning boundary. Write the predicted metric change and
    disconfirming signal. If keys match, trace the entry from a successful writer to a fresh reader.
-   For Actions setup, topology, cache transport, or CI/CD,
-   use `github-ci-operations`; its Gradle reference
-   defines the CI handoff. Read `kotlin-gradle-validation` only after explicit user selection.
+   For Gradle inside a GitHub Actions job, read
+   [github-actions.md](references/github-actions.md). For workflow topology or CI/CD,
+   use `github-ci-operations`. Read `kotlin-gradle-validation` only after explicit user selection.
    Use necessary focused Gradle commands directly otherwise. If companions are unavailable, state that limit
    and use the official sources linked in this skill.
 

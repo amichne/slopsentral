@@ -1980,7 +1980,7 @@ export const cases: readonly DecisionCase[] = [
   {
     id: "cache-study-ref-eviction",
     skill: "github-ci-operations",
-    references: ["references/gradle-ci-performance.md"],
+    references: ["references/ci-performance.md"],
     scenario: "Fresh PRs repeatedly download the SDK. Two trusted PR merge refs account for almost the entire cache quota. The shared default-branch entry was evicted. Gradle keys match across the jobs. Pick the experiment and its success evidence.",
     choices: {
       A: "Let each trusted PR warm other PRs by writing a larger entry under its own merge ref.",
@@ -1994,7 +1994,7 @@ export const cases: readonly DecisionCase[] = [
   {
     id: "cache-study-queue-shards",
     skill: "github-ci-operations",
-    references: ["references/gradle-ci-performance.md"],
+    references: ["references/ci-performance.md"],
     scenario: "A PR now finishes after source checks. The merge queue runs the product suite on the proposed merge. Two acceptance jobs upload passing parts with the full case inventory and the same baseline, but one part tested a different product digest. The PR completed eight minutes sooner. Pick every supported decision.",
     choices: {
       A: "Measure review feedback separately from qualified merge latency and runner consumption, including queue delay.",

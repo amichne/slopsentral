@@ -72,7 +72,7 @@ def main() -> int:
             msg = "compile-kotlin-concepts: expected exhaustive-when diagnostic missing"
             raise SystemExit(msg)
     result = subprocess.run(
-        ["node", str(root / "source/skills/semantic-ratchet/scripts/check-proof-examples.mjs")],
+        ["node", str(root / "source/skills/negative-capability-proof/scripts/check-kotlin-proof.mjs")],
         env=compiler_environment(compiler),
         check=False,
     )
