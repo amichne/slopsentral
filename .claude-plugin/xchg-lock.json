@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "bf92413c713c17d3f8b839726691623d7cde636b",
-    "generatedAt": "2026-12-30T09:02:20-05:00"
+    "sourceDigest": "35551be9b5f88d0c4554a44e5e08e97f5ce6b515",
+    "generatedAt": "2026-12-30T10:11:03-05:00"
   },
   "plugins": [
     {
@@ -548,7 +548,7 @@
         "skills/intellij-plugin-delivery/references/run-and-external-system.md": "sha256:d22461f3eb9d7e1b03958ca043ca3f2e5a7eb6aa01dd2cb884eca1ca9d10acfe",
         "skills/intellij-plugin-delivery/references/sources.md": "sha256:e9a044fd1e7c7e3c6951d538687360a697eee0491122b09c499a928a5c60e1e5",
         "skills/intellij-psi-indexing/SKILL.md": "sha256:b68affff7ba5f88e21963dd9ebd48ea70105bd48bde38d61b2f31085b79d6e51",
-        "skills/intellij-psi-indexing/references/psi-indexing-vfs.md": "sha256:14717f693b64d56f9bbe7c950cb7c6cb74445ebcba86d476e52c9f9694f55662"
+        "skills/intellij-psi-indexing/references/psi-indexing-vfs.md": "sha256:8ae5a348683f865538de01b16e56b91436419f4a3423f857043b9f05f1353351"
       },
       "executables": [
         "skills/intellij-platform-testing/scripts/intellij_diagnostics"
