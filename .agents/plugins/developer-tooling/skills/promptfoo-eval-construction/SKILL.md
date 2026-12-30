@@ -16,6 +16,8 @@ those owners for a missing decision instead of starting another evaluation runne
 - **Automatic discovery.** Give the host the task with its usual discovery settings. Inspect the trace for the skill it selects.
 - **Tool use.** Run the task in a pinned fixture. Use an independent assertion on the requested effect.
 
+When the claim compares two setups, use `benchmark-design` for its arms, strata, and number of cases.
+
 Keep deterministic parser and detector behavior in their native tests. If the model must interpret a detector result, give it that result in a decision case.
 
 ## Capture review examples
