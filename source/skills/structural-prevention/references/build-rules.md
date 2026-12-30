@@ -46,37 +46,11 @@ production source says nothing about test source.
 Copy the files of one language from [the assets](../assets/build-rules/rules.json)
 into the repository. `accept/` also shows the type shape that the compiler needs.
 
-### Kotlin
+Then follow the settings page of that language:
 
-- Add each line of `kotlin/config/compiler.args` to the compiler arguments. In Gradle:
-
-```kotlin
-freeCompilerArgs.addAll(layout.settingsDirectory.file("config/build-rules/compiler.args").asFile.readLines())
-```
-
-- Merge `kotlin/config/detekt.yml`. Put `detektMain`, `detektTest` and the task of
-  each other compilation in `check`. The plain `detekt` task has no types, so it
-  skips these rules and passes.
-- Run the syntax lint of the `kotlin-design-practices` skill. Only it rejects a
-  downcast with `as`, a `@Suppress` that names a group such as `"all"`, and a
-  `return` inside an expression or a lambda.
-
-### TypeScript
-
-- Extend `typescript/config/tsconfig.json`.
-- Put the ESLint files and their lock in a directory of their own, such as
-  `config/build-rules`. That directory has its own TypeScript version, because
-  the ESLint parser does not support TypeScript 7. From the root, run
-  `npm ci --prefix config/build-rules`, then
-  `config/build-rules/node_modules/.bin/eslint --config config/build-rules/eslint.config.mjs src`.
-
-### Python
-
-- Merge `python/config/pyrightconfig.json`. It needs Python 3.12 or later.
-- Merge `python/config/ruff.toml`, and run Ruff with `--ignore-noqa`.
-- Copy `scripts/python_closed_code.py`, and run it on each source directory. It
-  uses only the standard library, and its report is input for the
-  [baseline command](finding-baseline.md).
+- [Kotlin](build-rules-kotlin.md)
+- [TypeScript](build-rules-typescript.md)
+- [Python](build-rules-python.md)
 
 These programs each break a rule with one file. To prove the rules about the
 check, the inputs, the baseline and the layers, use the [rule evals](rule-evals.md).
