@@ -26,8 +26,8 @@ consumer, with applicable provenance and distribution authority.
 Keep `SKILL.md` as a focused router.
 Place concrete variants and examples in references.
 When deterministic work has a real consumer, reuse an existing script or add
-the missing operation. Use `python-tooling` for its packaging, locks, and
-checks. Keep decisions pure and effect adapters explicit.
+the missing operation. Use `portable-scripts` for its lock, atomic
+writes, and self-checks. Keep decisions pure and effect adapters explicit.
 
 ## Workflow
 #topic/authoring/ownership

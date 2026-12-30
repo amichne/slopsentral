@@ -10,7 +10,7 @@ The source graph keeps skills, agent profiles, instructions, concepts, and hooks
 
 ## Plugin Intent
 
-Design proof-preserving boundaries and implement, verify, and deliver software with uv-managed Python automation.
+Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.
 
 ## Operating Rules
 
@@ -40,8 +40,8 @@ Design proof-preserving boundaries and implement, verify, and deliver software w
 - `issue-tracker-operations`: `skills/issue-tracker-operations` (source: `source/skills/issue-tracker-operations`)
 - `mise-project-tooling`: `skills/mise-project-tooling` (source: `source/skills/mise-project-tooling`)
 - `parallel-tracks`: `skills/parallel-tracks` (source: `source/skills/parallel-tracks`)
+- `portable-scripts`: `skills/portable-scripts` (source: `source/skills/portable-scripts`)
 - `pull-request-lifecycle`: `skills/pull-request-lifecycle` (source: `source/skills/pull-request-lifecycle`)
-- `python-tooling`: `skills/python-tooling` (source: `source/skills/python-tooling`)
 - `semantic-ratchet`: `skills/semantic-ratchet` (source: `source/skills/semantic-ratchet`)
 - `structural-prevention`: `skills/structural-prevention` (source: `source/skills/structural-prevention`)
 - `tdd`: `skills/tdd` (source: `source/skills/tdd`)
