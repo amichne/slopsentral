@@ -1314,7 +1314,7 @@ export const cases: readonly DecisionCase[] = [
   {
     id: "python-portable-script",
     skill: "portable-scripts",
-    references: ["assets/publish_json.py", "references/language-python.md"],
+    references: ["scripts/publish_json.py", "references/language-python.md"],
     scenario: "A new portable Python utility needs third-party packages. Pick every necessary delivery choice.",
     choices: {
       A: "Use ambient pip packages and silently install missing packages on first use.",
@@ -1402,10 +1402,10 @@ export const cases: readonly DecisionCase[] = [
       A: "Add a type-ignore comment to the two lines, because the script is short.",
       B: "Read the value as object, check its shape in one parser, and return an owned type.",
       C: "Annotate the value as Any so that the check passes.",
-      D: "Give the script a --check option that runs the strict type check with full coverage from its own lock, and run it in CI.",
+      D: "Give the script a --check option that runs the strict type check with full coverage, lock the check tools apart from the script's dependencies, and run it in CI.",
     },
     expected: ["B", "D"],
-    rationale: "Every standalone script passes the strict check without a suppression. A parser gives the unknown value a proved type, and the check needs no project.",
+    rationale: "Every standalone script passes the strict check without a suppression. A parser gives the unknown value a proved type, and the check needs no project. A separate lock keeps the tools out of a normal run.",
   },
   {
     id: "python-literal-process-input",

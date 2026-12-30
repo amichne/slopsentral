@@ -1,7 +1,7 @@
 # Python: how to meet the guarantees
 
 The core of this skill says what a script guarantees. This page says how to do it with uv.
-Start from [the example](../assets/publish_json.py). It publishes one file and meets each guarantee.
+Start from [the example](../scripts/publish_json.py). It publishes one file and meets each guarantee.
 
 - [Locked](#locked)
 - [Typed](#typed)
@@ -35,17 +35,21 @@ Every script, short ones included, checks itself with one command:
 PATH --check
 ```
 
-Add that option to a script, or update it, with this command:
+Lock the script first. Then add the option, or update it, with this command:
 
 ```sh
 <skill-dir>/scripts/embed_check.py PATH            # EMBEDDED or CURRENT
 <skill-dir>/scripts/embed_check.py --verify PATH   # changes nothing; exit 1 for a missing or old check
 ```
 
-It pins Pyrefly, Ruff, and pytest in the script's header, updates the lock, and writes one marked
-block before the entry point. The script then needs neither this skill nor a project. Change the
-rules in [the block's source](../assets/self_check.py), never in a script. The
-command calls `uv lock`, so the rule for lock hosts in [Movable](#movable) applies.
+It writes one marked block before the entry point and puts two shared files beside the script:
+[`check_script.py`](../scripts/check_script.py) and its lock. Commit both. All scripts in one directory use the same
+pair, and they need neither this skill nor a project. Change the rules in the shared file's source, never in a copy.
+
+Pyrefly, Ruff, and pytest are in the lock of `check_script.py` alone. The script's own header and lock name only
+what the script needs, so a normal run downloads no check tool. A script that you copy without the shared
+files still runs, but it cannot check itself: `--check` then reports `CHECK_UNAVAILABLE` and what is
+missing, with exit code 3.
 
 `--check` stops at the first stage that fails: Pyrefly with every check on, 100% strict type
 coverage, Ruff with every rule, the format, and the tests in the file. A file without a test fails.
@@ -59,9 +63,10 @@ Run it in CI for each script.
 - End each `match` on a closed union with `assert_never`.
 - Put short tests of the script's decisions in the file. Keep process tests, such as an
   interruption, beside it.
+- Import pytest only inside a test function, because a normal run does not have it.
 
-The tools are dependencies of the script, so the lock holds their hashes and a mirror serves them in
-the same way.
+The type check and the tests use the script's own interpreter and packages.
+The rules for lock hosts and mirrors in [Movable](#movable) also apply to `check_script.py.lock`.
 
 [The tests](../scripts/tests/test_self_check.py) add each defect to a copy and prove that `--check` rejects it.
 [More tests](../scripts/tests/test_embed_check.py) prove the command that embeds it.

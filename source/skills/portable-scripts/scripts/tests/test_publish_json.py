@@ -15,7 +15,7 @@ from typing import cast
 
 import pytest
 
-EXAMPLE = Path(__file__).resolve().parents[2] / "assets/publish_json.py"
+EXAMPLE = Path(__file__).resolve().parents[2] / "scripts/publish_json.py"
 OLD = b'{"release": "old"}\n'
 NEW = b'{\n  "release": "new"\n}\n'
 

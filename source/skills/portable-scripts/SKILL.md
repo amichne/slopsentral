@@ -29,12 +29,12 @@ Extend a script that already owns the task.
    one step, such as a rename. Order several steps so that a second run
    completes the work.
 5. When the desired state already exists, write nothing. Read each result back.
-6. Give the script a `--check` option that runs its locked type check, lint, and
-   embedded tests. Run it after each change and in CI. Do not weaken it.
+6. Give the script a `--check` option that runs a locked type check, lint, and
+   its tests. Lock its tools apart; a normal run needs none.
+   Run it after each change and in CI.
 7. Prove each guarantee that the change affects. Interrupt a real process.
 
 For a remote change, send an idempotency key or read the current state first.
-Name an unknown result.
 
 ## Registries
 
