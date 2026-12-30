@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "22759b85ca468441d6b1a66af8016f120f95b96f",
-    "generatedAt": "2026-12-28T19:25:30Z"
+    "sourceDigest": "e51b0f2d515ec84c872f24560f63acbe5bf89b8a",
+    "generatedAt": "2026-12-30T00:48:43Z"
   },
   "plugins": [
     {
@@ -672,6 +672,14 @@
         "skills/ast-grep/assets/sgconfig.yml": "sha256:d4720c9a172a3ef67b949060e98b6550e81ab6c52e387c90903bd97af3ab1938",
         "skills/ast-grep/references/installation-and-languages.md": "sha256:ed2f657d7e05bcf2bc9045cfffcdcd960352306737105550aaa86886838b265a",
         "skills/ast-grep/references/structural-rules.md": "sha256:6ecb76aa573354c2dcf4d1b7ff1b45b0ec6e09c6175db70874857715ade9f7e7",
+        "skills/benchmark-design/SKILL.md": "sha256:72af4aa89754aaa23ee7de590391ee6b25363037a3d836b3214171165f3a8e4e",
+        "skills/benchmark-design/assets/design.json": "sha256:6698e5af09a945d97fbeb0db56db926e09ed4daad91df83fc690b9779d450e6f",
+        "skills/benchmark-design/references/difficulty.md": "sha256:93bbc5c64c99a64ac6235adb67498a2bab3a35f792378372249d34d0e935d80d",
+        "skills/benchmark-design/references/localization.md": "sha256:64634c2c994a1d854bfcb9b9504d8d8d350f9ded9742042bf295b3368605fdf8",
+        "skills/benchmark-design/references/provenance.md": "sha256:eaf078a9db0de8eec1a0604983831743132869cdf75878395125a236ec4dc166",
+        "skills/benchmark-design/scripts/benchmark_design.py": "sha256:6144e503b9633bd314954710fa5a9eb2473f0cba6c358d9aa903f08dc8107c57",
+        "skills/benchmark-design/scripts/benchmark_design.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
+        "skills/benchmark-design/scripts/tests/test_benchmark_design.py": "sha256:d67de6ac2f39087394f7bba6b8c2243f8542f562666eecbfee4c0d72c7fb2db3",
         "skills/cli-creator/LICENSE.txt": "sha256:4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
         "skills/cli-creator/SKILL.md": "sha256:e76192dc68c87b8e508ee3b83963248f42e40442e8647038aa64e6ccdee865af",
         "skills/cli-creator/agents/openai.yaml": "sha256:47906b673212931de27330ab5ac94af1c29a9867359df4f298758b8381ce9482",
@@ -772,7 +780,7 @@
         "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:c2db293993b64889bd8819bd15d51428e411579540ab9e3fc6ad2452b33e2d1e",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition": "sha256:e450adbad9ef8cc161e61de2bc506dd94386787839a9249e32be5ddb40dce877",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "skills/promptfoo-eval-construction/SKILL.md": "sha256:65145a7a0b47670a45cc54b6fa6f5e6166cc0a9cf5bf85c3b13db3d87479b293",
+        "skills/promptfoo-eval-construction/SKILL.md": "sha256:061fd5f5ba5f4d73e7fabcd34002c8b0c66770181e3fe70a4461775b7b8ede70",
         "skills/python-tooling/SKILL.md": "sha256:f83113200d8f073b94e323135329a2d83e992bb025825c23c3e7ed1c9a541e52",
         "skills/python-tooling/assets/pyproject.toml": "sha256:971d01e6716add36f7607d0033343bc97baf37a16fed0a0c1e3725255afe957c",
         "skills/python-tooling/assets/setup.py": "sha256:8403bf0180fc70d47e6eac3ed6939500cc022f284dd38edf5af598761096c227",
@@ -797,6 +805,7 @@
         "skills/skill-primitive-authoring/references/routing-evidence.md": "sha256:7ef867cc44768a358cc53026578ef3737748769cdd57a2ac7028a0f100e0c4f2"
       },
       "executables": [
+        "skills/benchmark-design/scripts/benchmark_design.py",
         "skills/openapi-contract-authoring/scripts/openapi_lint.py",
         "skills/openapi-contract-authoring/scripts/tests/test_validate_yaml_examples.py",
         "skills/openapi-contract-authoring/scripts/validate-yaml-examples.py",
@@ -814,6 +823,7 @@
         "agents/openapi-contract-rater.agent.md": "source/agents/openapi/openapi-contract-rater.agent.md",
         "agents/schema-type-enforcer.agent.md": "source/agents/schema-type-enforcer.agent.md",
         "skills/ast-grep": "source/skills/ast-grep",
+        "skills/benchmark-design": "source/skills/benchmark-design",
         "skills/cli-creator": "source/skills/cli-creator",
         "skills/lsp-management": "source/skills/lsp-management",
         "skills/manage-json-schemas": "source/skills/manage-json-schemas",
