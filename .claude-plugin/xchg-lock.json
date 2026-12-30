@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "27ee66f736392f3a4a1873ad78b7d2a83d8c0efb",
-    "generatedAt": "2026-12-30T00:49:49-05:00"
+    "sourceDigest": "feb8b5f89554638f9c6075d54b1c9a2a89d3b326",
+    "generatedAt": "2026-12-30T08:12:36-05:00"
   },
   "plugins": [
     {
@@ -672,11 +672,11 @@
         "skills/ast-grep/assets/sgconfig.yml": "sha256:d4720c9a172a3ef67b949060e98b6550e81ab6c52e387c90903bd97af3ab1938",
         "skills/ast-grep/references/installation-and-languages.md": "sha256:ed2f657d7e05bcf2bc9045cfffcdcd960352306737105550aaa86886838b265a",
         "skills/ast-grep/references/structural-rules.md": "sha256:6ecb76aa573354c2dcf4d1b7ff1b45b0ec6e09c6175db70874857715ade9f7e7",
-        "skills/benchmark-design/SKILL.md": "sha256:72af4aa89754aaa23ee7de590391ee6b25363037a3d836b3214171165f3a8e4e",
+        "skills/benchmark-design/SKILL.md": "sha256:0d6a767f1b37df317bca0e6a87427a1c3e1c47edc11fb4b5cc94616178e56cbe",
         "skills/benchmark-design/assets/design.json": "sha256:6698e5af09a945d97fbeb0db56db926e09ed4daad91df83fc690b9779d450e6f",
         "skills/benchmark-design/references/difficulty.md": "sha256:93bbc5c64c99a64ac6235adb67498a2bab3a35f792378372249d34d0e935d80d",
         "skills/benchmark-design/references/localization.md": "sha256:64634c2c994a1d854bfcb9b9504d8d8d350f9ded9742042bf295b3368605fdf8",
-        "skills/benchmark-design/references/provenance.md": "sha256:eaf078a9db0de8eec1a0604983831743132869cdf75878395125a236ec4dc166",
+        "skills/benchmark-design/references/provenance.md": "sha256:534d7ebfe349843b838d45fa0a70d2f9a5254c924b9b905a3109d4a33f2ff083",
         "skills/benchmark-design/scripts/benchmark_design.py": "sha256:6144e503b9633bd314954710fa5a9eb2473f0cba6c358d9aa903f08dc8107c57",
         "skills/benchmark-design/scripts/benchmark_design.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/benchmark-design/scripts/tests/test_benchmark_design.py": "sha256:d67de6ac2f39087394f7bba6b8c2243f8542f562666eecbfee4c0d72c7fb2db3",
