@@ -8,9 +8,9 @@ parallel task descriptions, command scripts, or proof logs.
 
 | Boundary under test | Preferred isolation | Durable authority |
 |---|---|---|
-| Pure Kotlin behavior | Normal unit test | Test source and runner result |
+| Pure behavior | Normal unit test | Test source and runner result |
 | Filesystem behavior | Test-owned temporary directory | Test assertions |
-| Gradle plugin or build logic | Gradle TestKit project in a temporary directory | Functional test and task outcome |
+| Build plugin or build logic | Disposable project that the build tool's own test harness runs | Functional test and task outcome |
 | Database, broker, or network service | Testcontainers or an equivalent lifecycle-managed fixture | Integration test and container configuration |
 | Repository-wide agent task | Disposable Git worktree or copied fixture | External verifier and resulting diff |
 | Untrusted or environment-sensitive agent evaluation | Per-sample container with bounded resources and network policy | Dataset sample, sandbox definition, scorer, and evaluation log |

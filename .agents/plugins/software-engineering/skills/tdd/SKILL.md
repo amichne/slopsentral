@@ -87,6 +87,18 @@ tamper-proof.
 
 For a compiler, linter, or other check without JUnit XML, apply the check contract yourself.
 
+## Language Pages
+
+This skill says what to prove. A language page says how: the command, the test identity
+in the report, the compiler as a check, and isolation. Read only the page for the
+language of the check, before you write the check specification:
+
+- [Kotlin and Gradle](references/language-kotlin.md)
+- [Python](references/language-python.md)
+- [JavaScript and TypeScript](references/language-javascript.md)
+
+For another language, use the core and the repository's own test command.
+
 ## Reference Routing
 
 - Read [real-interface-proof.md](references/real-interface-proof.md) when asked
