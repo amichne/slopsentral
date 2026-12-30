@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "52ace04f32fde1fbba8b0ccd777dab3ac0f9ed32",
-    "generatedAt": "2026-12-30T17:12:34Z"
+    "sourceDigest": "a65dc4b44050e8904b6e37a231fb53ce565136e4",
+    "generatedAt": "2026-12-30T21:48:28Z"
   },
   "plugins": [
     {
@@ -313,7 +313,7 @@
         "skills/tdd/references/real-interface-proof.md": "sha256:aca890cef893b9973415ee3d18c18ac8a38718f959e92762f992037159717279",
         "skills/tdd/references/refactoring.md": "sha256:c0c9424361a5e6da326893b994826db1188e7e652b900fd0fafd4ac492fe4d2f",
         "skills/tdd/references/runtime-performance.md": "sha256:2ba234f5161f506ef3f4d65363ad40c65dac041b87712798938a03a7a0b9b1d4",
-        "skills/tdd/references/tests.md": "sha256:5dd88978a5e76d7a34cfa62ba9bfa0a41b6876f99d3526044a24f4a980f8bd3e",
+        "skills/tdd/references/tests.md": "sha256:08e930549348a0dd865503b6f59d43e52d5fc040758889f4edba24a8195614e1",
         "skills/tdd/references/tracer-bullets.md": "sha256:63ead6a549adeb001d69ce674f0141e660e6fe24aeaaf3446ff26dc6fdd1c8c3",
         "skills/tdd/scripts/check_record.py": "sha256:29d3834d2e9f0bf864b8d5f5d8cc3046cb5b72d846893ce5c327ea3f4f393b78",
         "skills/tdd/scripts/check_record.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
@@ -675,7 +675,7 @@
         "skills/benchmark-design/SKILL.md": "sha256:5660cde9e2643ed9d5daf5e35c577899f967ba55b02bf9ea852f5c7927c4b1a1",
         "skills/benchmark-design/assets/design.json": "sha256:6698e5af09a945d97fbeb0db56db926e09ed4daad91df83fc690b9779d450e6f",
         "skills/benchmark-design/references/difficulty.md": "sha256:93bbc5c64c99a64ac6235adb67498a2bab3a35f792378372249d34d0e935d80d",
-        "skills/benchmark-design/references/localization.md": "sha256:64634c2c994a1d854bfcb9b9504d8d8d350f9ded9742042bf295b3368605fdf8",
+        "skills/benchmark-design/references/localization.md": "sha256:c265d8c3590547267d4df769b85823037a29f6e3f34af51bc2ca5eb4c6755eb3",
         "skills/benchmark-design/references/provenance.md": "sha256:90e964cc4f8e20abecfdefc9e77af400f881ba8359ee02c5f1798f385ced8fd3",
         "skills/benchmark-design/scripts/benchmark_design.py": "sha256:6144e503b9633bd314954710fa5a9eb2473f0cba6c358d9aa903f08dc8107c57",
         "skills/benchmark-design/scripts/benchmark_design.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
