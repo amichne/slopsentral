@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "e51b0f2d515ec84c872f24560f63acbe5bf89b8a",
-    "generatedAt": "2026-12-30T00:48:43Z"
+    "sourceDigest": "7748b1f315491f9c140a8091aebfa48fdb2e608d",
+    "generatedAt": "2026-12-30T00:51:15Z"
   },
   "plugins": [
     {
@@ -25,7 +25,7 @@
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
-        "instructions/agent-conduct.md": "sha256:46ab7a5513eb67b15e3401cdc2642c949e59a560c2fcdb7004c36b1cca55ebda",
+        "instructions/agent-conduct.md": "sha256:a50a490fd3da4f3240764af4aba25640a5e536f810ba03ccdabc19d559aa7847",
         "instructions/type-driven-design.md": "sha256:35ddb2354efd333e50bd0a4baca2e547d917e01e8a0ec80764e0940b4dc12849",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/git-change-flow/SKILL.md": "sha256:a0ddbf1c6b6eace90d17f3e7e1d09783742ad0a533ea057c839bf64f712478c8",
@@ -297,7 +297,7 @@
         "skills/structural-prevention/scripts/tests/test_finding_baseline.py": "sha256:419f43a7d5181b5c5bec18efbcc5b52eb19aa0f9316959e28263fc5dde007e9b",
         "skills/structural-prevention/scripts/tests/test_gate_ratchet.py": "sha256:673920eac010c895fc68791fbf9710405a0a3391de146bc9c5b478762a952fee",
         "skills/structural-prevention/scripts/tests/test_rule_evals.py": "sha256:90160218651ae88423eedc79eba86061ecea584af283058a5c38ac8fa7066a48",
-        "skills/tdd/SKILL.md": "sha256:483ae32c0a3f7a1db531229033d85f179fdae0d5fab16549417199126db0f2ed",
+        "skills/tdd/SKILL.md": "sha256:ae53bcdeafb697f0fc088514254c837eb46b212937bd7e3fd344c2819ae1e85b",
         "skills/tdd/define-goal-LICENSE.txt": "sha256:4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
         "skills/tdd/references/codebase-preflight.md": "sha256:c7b35da9ae2cb49edbbb75a067af709c1eb1b2b8de68506fd645d025571a437f",
         "skills/tdd/references/deep-modules.md": "sha256:f2123700bf953db1740625686c75bdd145efd486357c47c6818c869fee657a32",
@@ -313,7 +313,7 @@
         "skills/tdd/references/real-interface-proof.md": "sha256:aca890cef893b9973415ee3d18c18ac8a38718f959e92762f992037159717279",
         "skills/tdd/references/refactoring.md": "sha256:c0c9424361a5e6da326893b994826db1188e7e652b900fd0fafd4ac492fe4d2f",
         "skills/tdd/references/runtime-performance.md": "sha256:2ba234f5161f506ef3f4d65363ad40c65dac041b87712798938a03a7a0b9b1d4",
-        "skills/tdd/references/tests.md": "sha256:f94cbdedc16a940725688228975ea3d7f03d87731278820a715262a703c83c68",
+        "skills/tdd/references/tests.md": "sha256:5dd88978a5e76d7a34cfa62ba9bfa0a41b6876f99d3526044a24f4a980f8bd3e",
         "skills/tdd/references/tracer-bullets.md": "sha256:63ead6a549adeb001d69ce674f0141e660e6fe24aeaaf3446ff26dc6fdd1c8c3",
         "skills/tdd/scripts/check_record.py": "sha256:29d3834d2e9f0bf864b8d5f5d8cc3046cb5b72d846893ce5c327ea3f4f393b78",
         "skills/tdd/scripts/check_record.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
