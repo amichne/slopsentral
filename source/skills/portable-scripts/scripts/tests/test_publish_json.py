@@ -160,3 +160,14 @@ def test_each_bad_input_has_a_name_and_an_exit_code_and_no_effect(
     absent = directory / "absent/release.json"
     assert outcome(publish(source, absent, cwd=directory)) == ("DESTINATION_UNWRITABLE", 5)
     assert destination.read_bytes() == OLD
+
+
+@pytest.mark.parametrize("number", ["NaN", "-Infinity", "1e400", "9" * 5000])
+def test_a_number_that_the_output_cannot_hold_is_an_invalid_source(
+    number: str, source: Path, destination: Path
+) -> None:
+    _ = source.write_text(f'{{"amount": {number}}}')
+    result = publish(source, destination, cwd=source.parent)
+    assert result.stdout, result.stderr
+    assert outcome(result) == ("SOURCE_INVALID", 4)
+    assert destination.read_bytes() == OLD

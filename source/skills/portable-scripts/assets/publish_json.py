@@ -63,7 +63,7 @@ class SourceUnreadable:
 
 @dataclass(frozen=True, slots=True)
 class SourceInvalid:
-    """The source is not a UTF-8 file that holds one JSON object."""
+    """The source is not a UTF-8 file that holds one JSON object with finite numbers."""
 
     source: Path
 
@@ -102,12 +102,17 @@ def load(source: Path) -> Content | SourceUnreadable | SourceInvalid:
         return SourceUnreadable(source)
     try:
         value = cast("object", json.loads(raw.decode("utf-8")))
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except ValueError:  # not UTF-8, not JSON, or an integer that is too long to read
         return SourceInvalid(source)
     if not isinstance(value, dict):
         return SourceInvalid(source)
     document = cast("dict[str, object]", value)
-    return Content(f"{json.dumps(document, indent=2, sort_keys=True)}\n".encode())
+    try:
+        # Python reads `NaN` and `1e400`, but JSON has no number for the result.
+        text = json.dumps(document, indent=2, sort_keys=True, allow_nan=False)
+    except ValueError:
+        return SourceInvalid(source)
+    return Content(f"{text}\n".encode())
 
 
 def write_durably(path: Path, data: bytes, mode: int | None) -> None:
