@@ -27,6 +27,47 @@ validity, use platform lookup APIs, and refresh only when an external write must
 be observed. Traverse with `VfsUtilCore.iterateChildrenRecursively` to avoid
 symlink cycles. Do not assume a PSI file always has a `VirtualFile`.
 
+## Quick Fixes Without an Editor
+
+To get the text that a `LocalQuickFix` makes and keep the source unchanged, run
+`generatePreview` on a copy from `IntentionPreviewUtils.obtainCopyForPreview(file)`,
+with `ProblemDescriptor.getDescriptorForPreview(copy)`. A plain `PsiFile.copy()`
+has no preview mark, so an older fix asks to prepare the file for writing and
+fails outside the event dispatch thread. The text of the copy is the result only
+when the answer is `IntentionPreviewInfo.DIFF` or `DIFF_NO_TRIM`. Report any other
+answer as a fix without a known edit.
+
+A problem of `KotlinCleanupInspection` has an `IntentionWrapper`, which answers
+`EMPTY`. Take `action.getFileModifierForPreview(copy)`, and call `invoke` on it
+with the copy, inside `IntentionPreviewUtils.previewSession`. Without the
+session, the fix starts a write action.
+
+## Inspections Without an Editor
+
+`InspectionEngine.inspectEx` runs only a `LocalInspectionToolWrapper` that is
+fair. A profile also enables tools that need another entry point, and a run that
+leaves them out looks clean. Choose the entry point by the kind of the tool:
+
+| Kind | Entry point for one file |
+| --- | --- |
+| `GlobalSimpleInspectionTool`, such as `Annotator` | `InspectionEngine.runInspectionOnFile` with a `GlobalInspectionContextBase` that has the profile |
+| An unfair tool that is an `ExternalAnnotatorBatchInspection`, such as `KDocUnresolvedReference` | The `ExternalAnnotator` whose `pairedBatchInspectionShortName` is the short name |
+| `GlobalInspectionTool` without a graph, such as `RunBlocking` | `runInspection` with an `AnalysisScope` of the project, outside a read action |
+
+- `Annotator` fails unless the current indicator is a `DaemonProgressIndicator`.
+  `jobToIndicator(job, DaemonProgressIndicator(), action)` keeps the
+  cancellation of the coroutine.
+- These entry points return suppressed problems too. Filter them with
+  `isSuppressedFor`.
+- `RedundantSuppression` runs each suppressed tool with `runInspectionOnFile`.
+  That call finds nothing for a tool that reads the whole project, so a needed
+  `@Suppress("RunBlocking")` looks redundant. Do not remove a suppression on
+  this evidence.
+- `KotlinDeprecation` lists only a problem that a registered fix can edit. A
+  trimmed IDE without `intellij.kotlin.codeInsight.fixes` runs it, finds nothing
+  and logs no error. A test on the full IDE passes, so test for a known finding
+  on the distribution that you ship.
+
 ## File-Based Indexes
 
 - Register a `FileBasedIndexExtension` under `com.intellij.fileBasedIndex`.
