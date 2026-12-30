@@ -21,8 +21,8 @@ Add these fields to the PR summary when their sources exist.
 | Signal | Source and interpretation |
 | --- | --- |
 | Feedback | Give the command, stage, first error, elapsed time, and partial log. Classify cancellation separately from a product failure. |
-| Latency | Report queue time when the service supplies admission timestamps. Show setup, Gradle, native compilation, artifact transfer, and cache save separately. |
-| Cache health | From the Gradle invocation, count eligible tasks, expected hits, actual hits, and unexpected executions. Give transfer time for each cache layer. |
+| Latency | Report queue time when the service supplies admission timestamps. Show setup, build, native compilation, artifact transfer, and cache save separately. |
+| Cache health | From the build invocation, count eligible tasks, expected hits, actual hits, and unexpected executions. Give transfer time for each cache layer. |
 | Completed work | Link the successful producer and its artifact ID. Name the consumer that admitted the bytes or the reason it repeated work. |
 | Local parity | Record the same source tree, version, wrapper command, toolchain, task selection, and cache policy. Name each obligation that needs a different host. |
 

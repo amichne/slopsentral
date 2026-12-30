@@ -29,8 +29,8 @@ to determine whether the consumer can still accept an unproven value.
    expired permission at the effect that needs current evidence.
 5. For an authorized change, follow the [refactor playbook](references/refactor-playbook.md).
    When a concrete enforcement example helps, read the
-   [Kotlin proof](references/kotlin-proof-example.md) or
-   [API proof](references/api-proof-example.md) for its accepted and rejected calls.
+   [API proof](references/api-proof-example.md) for its accepted and rejected payloads.
+   For accepted and rejected calls in one language, use the skill for that language.
 
 ## Completion
 

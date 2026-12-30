@@ -104,15 +104,15 @@ Use this skill for GitHub-hosted workflow and CI work. Inspect the repository wo
 - Load [actions-workflows.md](references/actions-workflows.md) when creating or
   editing `.github/workflows/*.yml`.
 - Load [workflow-graph-optimization.md](references/workflow-graph-optimization.md)
-  when changing `needs`, matrices, fan-out gates, Gradle/cache grouping, OCI
+  when changing `needs`, matrices, fan-out gates, build/cache grouping, OCI
   image validation, or workflow/task cardinality. It derives the critical path
   and the slack of each job from the workflow file and saved run records.
 - For partial retries, use the [artifact retry fixture](references/artifact-retry.md).
 - For a PR performance report, use the [attempt signals](references/attempt-signals.md).
-- Load [Gradle CI performance](references/gradle-ci-performance.md) for
-  Gradle on GitHub Actions, Develocity correlation, cache ownership, affected-task
-  selection, measured latency/runner consumption, and CI/CD handoff. Use
-  `gradle-performance-engineering` for build-internal diagnosis and experiments
+- Load [CI performance](references/ci-performance.md) for cache ownership,
+  affected-work selection, measured latency/runner consumption, and CI/CD handoff.
+  Use the performance skill of the build tool, such as
+  `gradle-performance-engineering`, for build-internal diagnosis and experiments
   when installed; otherwise report build-internal causes as unassessed.
 - Load [release-flow.md](references/release-flow.md) for GitHub releases, tags,
   generated notes, artifacts, or release automation.

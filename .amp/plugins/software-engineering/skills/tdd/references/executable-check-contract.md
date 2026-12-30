@@ -33,8 +33,8 @@ Treat a check as one value. The script reads it from a JSON file:
 - `assertion_sources` names every test and fixture file that decides the result.
   The script cannot find one that you omit.
 - `message` is a literal part of the failure message. Choose text that only the intended
-  gap produces. `kind` is `failure` or `error`, as the runner reports it. For example,
-  pytest reports a broken fixture as `error`.
+  gap produces. `kind` is `failure` or `error`, as the runner reports it. The page for your
+  [language](../SKILL.md#language-pages) says which one.
 
 A changed argument, working directory, declared variable, assertion source, or
 expected result makes a different check. It breaks the RED-to-GREEN comparison.
@@ -89,7 +89,7 @@ the cause in `reason`:
 | `ASSERTION_SOURCE_CHANGED_DURING_RUN` | The command edited its own assertion source. Make the check observational. |
 
 You still have to exclude three causes. A command can restore an old report that has no
-timestamp, as the Node.js reporter writes it. Use a command that runs the test. A flaky failure can carry the declared message.
+timestamp. Use a command that runs the test. A flaky failure can carry the declared message.
 So can a network, permission, or service failure when the message is too general.
 
 Repair or isolate an invalid RED, then rerun before touching the implementation.
