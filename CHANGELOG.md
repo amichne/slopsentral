@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.67](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.66...slopsentral-v4.0.67) (2026-12-30)
+
+
+### Features
+
+* **agent-conduct:** agents save general findings before the final reply ([#293](https://github.com/amichne/slopsentral/issues/293)) ([72ffdaf](https://github.com/amichne/slopsentral/commit/72ffdaf78659359cfb83fe66ec11def81834cfa4))
+* **benchmark-design:** say if a benchmark can prove where a change helps ([#292](https://github.com/amichne/slopsentral/issues/292)) ([57cb9c1](https://github.com/amichne/slopsentral/commit/57cb9c15945eb47d1664e804733b7be7cd5d047b))
+
 ## [4.0.66](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.65...slopsentral-v4.0.66) (2026-12-28)
 
 
