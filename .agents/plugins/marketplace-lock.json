@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T11:55:15-05:00",
+  "generatedAt": "2026-12-30T17:12:34Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -97,7 +97,7 @@
         },
         {
           "name": "pull-request-lifecycle",
-          "sha256": "sha256:82223e2a13c6c3322beaba69c59d467c5af8e867720416535a8282a61783a6cb",
+          "sha256": "sha256:e3010dd5ea2ce6f48958970eacb17b10ebf68d6e56897ceb689fb53d9c1ef4d7",
           "sourcePath": "source/skills/pull-request-lifecycle",
           "targetPath": "skills/pull-request-lifecycle",
           "type": "SKILL"
@@ -388,6 +388,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "88e7de574362728d31291c10285cd2bb5b948573",
+  "sourceSha": "52ace04f32fde1fbba8b0ccd777dab3ac0f9ed32",
   "type": "HYDRATED_MARKETPLACE"
 }
