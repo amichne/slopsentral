@@ -119,8 +119,11 @@ for the affected workflow and observation procedure.
    head's skipped jobs with the latest base branch run. When a skipped job
    exercises the change, such as an installed-product check for a new command, run
    it for this head before the merge. A `workflow_dispatch` run on the branch can
-   do this when it publishes nothing. Otherwise name the job that did not run
-   before you ask for or enable a merge.
+   do this when it publishes nothing and the workflow admits a run off the base
+   branch. Read its admission checks first: a release step can reject every
+   branch run. Then build the product for this head and run the job's own check
+   script locally. Name each job and platform that did not run before you ask for
+   or enable a merge.
    Use the repository's merge path, and always pass the `head` that the verdict
    printed. When trunk requires a merge queue, enqueue the PR
    with `gh pr merge <pr-number> --match-head-commit <head-sha>`, which
