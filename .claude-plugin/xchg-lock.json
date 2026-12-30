@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "4f86a99f1642be13dc8dd9e50db9fdcd2adcc09a",
-    "generatedAt": "2026-12-30T00:59:27Z"
+    "sourceDigest": "27ee66f736392f3a4a1873ad78b7d2a83d8c0efb",
+    "generatedAt": "2026-12-30T00:49:49-05:00"
   },
   "plugins": [
     {
@@ -774,7 +774,7 @@
         "skills/pkl-engineering/scripts/tests/test_pkl_sources.py": "sha256:4f5f65d0e3cd3f60a3f58554812a1c9611a99e3ff17ac57a87393bbfd34e78b0",
         "skills/pkl-engineering/scripts/tests/test_pkl_tooling.py": "sha256:4fb73ea2a1d7002d90a6eab58516912fd16933f61e0abfd7ccef4665bbb81cce",
         "skills/plugin-composition-authoring/SKILL.md": "sha256:405e63879bb21663cb241655e569471b4b5074e2539a402c7fe0adcf3885b565",
-        "skills/plugin-composition-authoring/references/hooks.md": "sha256:c18b08c78ec4fd4f5d67a6ad311280daf710ccb83a314913fd68801bb907c7e8",
+        "skills/plugin-composition-authoring/references/hooks.md": "sha256:b384f2ba41c5afe81738e99cd202db04186c77a37bee23a943e5e2f9b44e9f63",
         "skills/plugin-composition-authoring/references/instruction-scope.md": "sha256:9522eb8729a674b403adcd9e10e52b9502a44d779bc0f28899422372aaec33f5",
         "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:eb1e0d87e8ce7bc9fd73f865e0b55f6cb0cb38f1b62ac658cd1c2141a86ee43c",
         "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:c2db293993b64889bd8819bd15d51428e411579540ab9e3fc6ad2452b33e2d1e",
