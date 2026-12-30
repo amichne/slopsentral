@@ -4,16 +4,16 @@ The core of this skill says what a script guarantees. This page says how to do i
 Start from [the example](../assets/publish_json.py). It publishes one file and meets each guarantee.
 
 - [Locked](#locked)
+- [Typed](#typed)
 - [Self-contained](#self-contained)
 - [Atomic](#atomic)
 - [Self-checking](#self-checking)
 - [Movable](#movable)
-- [Check the code](#check-the-code)
 
 ## Locked
 
 Declare the Python range, the direct dependencies, and the index in the PEP 723 header.
-For a standard-library script, write `dependencies = []`. Set `no-build = true`, so that a
+Import only the standard library when it is sufficient. Set `no-build = true`, so that a
 missing wheel stops the script and no source build runs.
 
 ```sh
@@ -26,6 +26,46 @@ The lock records a version, a download URL, and a hash for each package. uv chec
 against the hash. Declare the Python range by minor version, such as `>=3.12,<3.14`.
 Declare `required-version = ">=VERSION"` only when the script needs a feature of that uv.
 Keep an exact uv pin in the CI configuration.
+
+## Typed
+
+Every script, short ones included, checks itself with one command:
+
+```sh
+PATH --check
+```
+
+Add that option to a script, or update it, with this command:
+
+```sh
+<skill-dir>/scripts/embed_check.py PATH            # EMBEDDED or CURRENT
+<skill-dir>/scripts/embed_check.py --verify PATH   # changes nothing; exit 1 for a missing or old check
+```
+
+It pins Pyrefly, Ruff, and pytest in the script's header, updates the lock, and writes one marked
+block before the entry point. The script then needs neither this skill nor a project. Change the
+rules in [the block's source](../assets/self_check.py), never in a script. The
+command calls `uv lock`, so the rule for lock hosts in [Movable](#movable) applies.
+
+`--check` stops at the first stage that fails: Pyrefly with every check on, 100% strict type
+coverage, Ruff with every rule, the format, and the tests in the file. A file without a test fails.
+A configuration file near the script has no effect.
+Run it in CI for each script.
+
+- The check ignores `# type: ignore`, so a comment cannot hide a type error.
+  Ruff still accepts `# noqa: CODE`; write the reason after it.
+- Do not add `Any` to pass. Read unknown data as `object`, and narrow it in one parser.
+  Use `cast` only after a check at run time proves the shape.
+- End each `match` on a closed union with `assert_never`.
+- Put short tests of the script's decisions in the file. Keep process tests, such as an
+  interruption, beside it.
+
+The tools are dependencies of the script, so the lock holds their hashes and a mirror serves them in
+the same way. The cost is that each user downloads them once, about 80 MB on disk. When that is too
+much, keep the tools in the repository's locked environment and run the same checks there.
+
+[The tests](../scripts/tests/test_self_check.py) add each defect to a copy and prove that `--check` rejects it.
+[More tests](../scripts/tests/test_embed_check.py) prove the command that embeds it.
 
 ## Self-contained
 
@@ -119,10 +159,6 @@ Set `UV_SYSTEM_CERTS=true` when the operating system trusts the corporate CA. Fo
 A script that opens TLS connections itself needs `truststore` as a dependency and a call to
 `truststore.inject_into_ssl()` before it imports an HTTP library.
 
-## Check the code
-
-Run the repository's formatter, linter, strict type checker, and pytest on the script. Without such
-checks, use Ruff and strict Pyrefly with full type coverage. Keep these tools out of the script's
-`dependencies`. Use `python-tooling`, when it is installed, for a project with its own packages.
+Use `python-tooling`, when it is installed, for a project with its own packages.
 
 [uv scripts](https://docs.astral.sh/uv/guides/scripts/), [uv proxy indexes](https://docs.astral.sh/uv/concepts/indexes/#proxy-indexes)

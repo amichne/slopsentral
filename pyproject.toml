@@ -64,6 +64,8 @@ ignore = ["D", "COM812", "ISC001", "E501", "T201", "S603", "S607"]
 [tool.ruff.lint.per-file-ignores]
 "**/test_*.py" = ["S101", "PLR2004"]
 "**/standalone.py" = ["S101", "PLR2004"]
+"source/skills/portable-scripts/assets/publish_json.py" = ["S101"]
+"source/skills/portable-scripts/assets/self_check.py" = ["INP001"]
 # pytest names each test module by its path. A package marker would name every one of these
 # directories `tests`, so a relative import in one skill could find another skill's package.
 "source/skills/*/scripts/tests/*" = ["INP001"]

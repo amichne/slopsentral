@@ -18,7 +18,8 @@ SKILL_PYTHON = (
     "assets/standalone.py",
     "assets/setup.py",
     "scripts/scaffold.py",
-    "../portable-scripts/assets/publish_json.py",
+    "../portable-scripts/assets/self_check.py",
+    "../portable-scripts/scripts/embed_check.py",
     "../portable-scripts/scripts/lock_hosts.py",
 )
 PUBLIC_HOSTS = ("--allow", "pypi.org", "--allow", "files.pythonhosted.org")
@@ -65,6 +66,15 @@ def test_skill_python_passes_its_own_pyrefly_contract() -> None:
         cwd=PYTHON_TOOLING,
     )
     assert coverage.returncode == 0, coverage.stdout + coverage.stderr
+
+
+def test_a_script_and_a_project_get_the_same_checker_versions() -> None:
+    embedder = (PORTABLE_SCRIPTS / "scripts/embed_check.py").read_text()
+    project = tomllib.loads((PYTHON_TOOLING / "assets/pyproject.toml").read_text())
+    pins: list[str] = project["dependency-groups"]["dev"]
+    for tool in ("pyrefly", "pytest", "ruff"):
+        [pin] = [requirement for requirement in pins if requirement.startswith(f"{tool}==")]
+        assert f'"{pin}"' in embedder
 
 
 def lock_hosts(*arguments: str, cwd: Path) -> subprocess.CompletedProcess[str]:

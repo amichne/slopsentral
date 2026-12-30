@@ -1394,6 +1394,20 @@ export const cases: readonly DecisionCase[] = [
     rationale: "All tools and values are checked before the first change. An unpinned download breaks the lock guarantee, and exit status 0 hides the failure.",
   },
   {
+    id: "script-type-check-suppression",
+    skill: "portable-scripts",
+    references: ["references/language-python.md"],
+    scenario: "A 40-line Python script reads a JSON file and passes the result on. The strict type check rejects two lines, because the parsed value has an unknown type. The script is not in a Python project. Pick every justified action.",
+    choices: {
+      A: "Add a type-ignore comment to the two lines, because the script is short.",
+      B: "Read the value as object, check its shape in one parser, and return an owned type.",
+      C: "Annotate the value as Any so that the check passes.",
+      D: "Give the script a --check option that runs the strict type check with full coverage from its own lock, and run it in CI.",
+    },
+    expected: ["B", "D"],
+    rationale: "Every standalone script passes the strict check without a suppression. A parser gives the unknown value a proved type, and the check needs no project.",
+  },
+  {
     id: "python-literal-process-input",
     skill: "python-tooling",
     scenario: "A CLI passes a user filename containing spaces and $(touch marker) to another process. Pick every safe implementation choice.",
