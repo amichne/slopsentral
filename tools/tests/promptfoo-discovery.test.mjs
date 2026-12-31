@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { discoveryCases, situations, workspaces } from "../../source/evals/promptfoo/discovery.mts";
 import { required } from "./fixtures/required.mjs";
 import { summarizeField } from "../promptfoo/discovery-field.mts";
@@ -25,6 +26,36 @@ const discoveryCase = (id) => required(discoveryCases.find((candidate) => candid
  * @param {object} input
  */
 const toolUse = (name, input) => line({ type: "assistant", message: { content: [{ type: "tool_use", name, input }] } });
+
+/**
+ * Imports the discovery cases from a copy of the source whose skills `mutate` changed.
+ * @param {import("node:test").TestContext} t
+ * @param {(skills: string) => void} mutate
+ * @returns {Promise<typeof import("../../source/evals/promptfoo/discovery.mts")>}
+ */
+async function discoveryWith(t, mutate) {
+  const fixture = mkdtempSync(join(tmpdir(), "discovery-facts-"));
+  t.after(() => rmSync(fixture, { recursive: true, force: true }));
+  for (const entry of ["source/evals/promptfoo", "source/schemas/primitives", "source/skills", "tools/skill-facts.mjs"]) {
+    cpSync(fileURLToPath(new URL(`../../${entry}`, import.meta.url)), join(fixture, entry), { recursive: true });
+  }
+  symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(fixture, "node_modules"));
+  mutate(join(fixture, "source/skills"));
+  return import(pathToFileURL(join(fixture, "source/evals/promptfoo/discovery.mts")).href);
+}
+
+test("the tdd cases take the Python edit from the facts of type-driven-design", async (t) => {
+  const changed = await discoveryWith(t, (skills) => {
+    const file = join(skills, "type-driven-design/skill.json");
+    const facts = JSON.parse(readFileSync(file, "utf8"));
+    facts.governs = facts.governs.map((/** @type {{ example: string }} */ entry) =>
+      entry.example === "tools/report.py" ? { ...entry, pattern: "\\.pyi?$" } : entry);
+    writeFileSync(file, JSON.stringify(facts));
+  });
+  const expected = changed.discoveryCases.flatMap(({ expect }) => expect.kind === "loads" && expect.skill === "tdd" ? [expect.before] : []);
+  const edit = { kind: "edit", pattern: "\\.pyi?$", example: "tools/report.py" };
+  assert.deepEqual(expected, [[edit], [edit]]);
+});
 
 test("the catalog names owned skills, known workspaces, and patterns that match their examples", () => {
   assert.deepEqual([...owned].sort(), readdirSync(new URL("../../source/skills/", import.meta.url)).sort());

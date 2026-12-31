@@ -205,6 +205,22 @@ function hostRule(invocation) {
   }
 }
 
+const explicitOpening = 'Explicit-only:';
+
+/**
+ * The opening of a description tells a reader the same policy that `skill.json` declares.
+ * @param {string} description
+ * @param {SkillInvocation} invocation
+ * @returns {SkillFactsIssue[]}
+ */
+export function descriptionIssues(description, invocation) {
+  const { policy, rule } = hostRule(invocation);
+  /** @type {HostPolicy['type']} */
+  const stated = description.startsWith(explicitOpening) ? 'BLOCKS_IMPLICIT' : 'ALLOWS_IMPLICIT';
+  return stated === policy ? []
+    : [{ field: 'description', message: `skill.json declares ${invocation}, which ${rule} the opening \`${explicitOpening}\`` }];
+}
+
 /**
  * Compares the host files of the skill in `directory` with its declared invocation. Without `agents/openai.yaml` a host
  * allows implicit invocation; without `SKILL.md` there is no frontmatter to read.

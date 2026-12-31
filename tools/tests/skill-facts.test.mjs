@@ -76,13 +76,15 @@ test('rejects an explicit-only skill without the openai.yaml policy', t => {
 
 test('rejects an implicit skill that either host encoding blocks', t => {
   validates(t, edit => edit('technical-writing/skill.json', implicit), [
+    'source/skills/technical-writing/SKILL.md: description: skill.json declares IMPLICIT, which forbids the opening `Explicit-only:`',
     'source/skills/technical-writing/SKILL.md: disable-model-invocation: skill.json declares IMPLICIT, which forbids `disable-model-invocation: true`',
     'source/skills/technical-writing/agents/openai.yaml: policy.allow_implicit_invocation: skill.json declares IMPLICIT, which forbids `allow_implicit_invocation: false`',
   ]);
 });
 
-test('an implicit skill that becomes explicit-only needs both host encodings', t => {
+test('an implicit skill that becomes explicit-only needs its description and both host encodings', t => {
   validates(t, edit => edit('tdd/skill.json', explicitOnly), [
+    'source/skills/tdd/SKILL.md: description: skill.json declares EXPLICIT_ONLY, which requires the opening `Explicit-only:`',
     'source/skills/tdd/SKILL.md: disable-model-invocation: skill.json declares EXPLICIT_ONLY, which requires `disable-model-invocation: true`',
     'source/skills/tdd/agents/openai.yaml: policy.allow_implicit_invocation: skill.json declares EXPLICIT_ONLY, which requires `allow_implicit_invocation: false`',
   ]);
@@ -185,4 +187,14 @@ test('rejects a user-invocable key, whatever its value and quoting', t => {
     edit('technical-writing/SKILL.md', adding('user-invocable:'));
   }, ['directory-design', 'kotlin-review', 'technical-writing'].map(name =>
     `source/skills/${name}/SKILL.md: user-invocable: skill.json cannot declare this policy, because no host mapping exists for it yet; remove the key`));
+});
+
+test('rejects a description whose opening disagrees with the declared invocation', t => {
+  validates(t, edit => {
+    edit('directory-design/SKILL.md', text => text.replace('description: "Use', 'description: "Explicit-only: use'));
+    edit('technical-writing/SKILL.md', text => text.replace('Explicit-only: use', 'Use'));
+  }, [
+    'source/skills/directory-design/SKILL.md: description: skill.json declares IMPLICIT, which forbids the opening `Explicit-only:`',
+    'source/skills/technical-writing/SKILL.md: description: skill.json declares EXPLICIT_ONLY, which requires the opening `Explicit-only:`',
+  ]);
 });

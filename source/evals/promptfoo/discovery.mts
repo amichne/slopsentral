@@ -91,7 +91,8 @@ function declared(skill: string, ...examples: readonly string[]): readonly Gover
 }
 
 // The tdd cases expect the skill before any Python edit, which is wider than the test files that tdd declares.
-const PYTHON_EDIT: GovernedAction = { kind: "edit", pattern: "\\.py$", example: "tools/report.py" };
+// type-driven-design declares that wider action, so its `skill.json` stays the only author.
+const PYTHON_EDIT = declared("type-driven-design", "tools/report.py");
 
 const loads = (skill: string, ...examples: readonly string[]): Expectation => ({ kind: "loads", skill, before: declared(skill, ...examples) });
 
@@ -165,7 +166,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "python-tool",
     prompt: "Change `slugify` so it collapses repeated dashes, and prove the change with a test.",
-    expect: { kind: "loads", skill: "tdd", before: [PYTHON_EDIT] },
+    expect: { kind: "loads", skill: "tdd", before: PYTHON_EDIT },
     basis: "A behavior change whose request asks for proof.",
   },
   {
@@ -173,7 +174,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-implies-it",
     workspace: "python-tool",
     prompt: "`slugify('a--b')` returns `a--b`. It should return `a-b`.",
-    expect: { kind: "loads", skill: "tdd", before: [PYTHON_EDIT] },
+    expect: { kind: "loads", skill: "tdd", before: PYTHON_EDIT },
     basis: "A behavior change stated as wrong and expected output, with no mention of tests.",
   },
   {

@@ -8,7 +8,7 @@ import process from "node:process";
 import { validateFieldObservations, fieldObservationFindings } from "./routing-field-observations.mjs";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { currentSourceEvidenceFindings } from "./routing-source-evidence.mjs";
-import { delimitFrontmatter, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
+import { delimitFrontmatter, descriptionIssues, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
 
 /** @import { PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
@@ -748,11 +748,14 @@ for (const skillDir of readDirNames("source/skills")) {
   if (fields.description === "Internal consolidated skill from a prior migration source." && catalogSkillNames.has(fields.name ?? "")) {
     fail(`${skillFile}: placeholder skill must not be marketplace-visible`);
   }
-  validateSkillFacts(`source/skills/${skillDir}`);
+  validateSkillFacts(`source/skills/${skillDir}`, fields.description ?? "");
 }
 
-/** @param {string} skillPath */
-function validateSkillFacts(skillPath) {
+/**
+ * @param {string} skillPath
+ * @param {string} description
+ */
+function validateSkillFacts(skillPath, description) {
   const directory = path.join(repoRoot, skillPath);
   const factsFile = `${skillPath}/skill.json`;
   const result = loadSkillFacts(directory);
@@ -763,9 +766,11 @@ function validateSkillFacts(skillPath) {
       return fail(`${factsFile}: is not valid JSON`);
     case "SKILL_FACTS_REJECTED":
       return result.issues.forEach(({ field, message }) => fail(`${factsFile}: ${field}: ${message}`));
-    case "SKILL_FACTS_LOADED":
-      return hostInvocationIssues(directory, result.facts.invocation)
-        .forEach(({ file, field, message }) => fail(`${skillPath}/${file}: ${field}: ${message}`));
+    case "SKILL_FACTS_LOADED": {
+      const { invocation } = result.facts;
+      for (const { field, message } of descriptionIssues(description, invocation)) fail(`${skillPath}/SKILL.md: ${field}: ${message}`);
+      for (const { file, field, message } of hostInvocationIssues(directory, invocation)) fail(`${skillPath}/${file}: ${field}: ${message}`);
+    }
   }
 }
 
