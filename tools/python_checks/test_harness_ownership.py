@@ -8,6 +8,7 @@ import re
 import shlex
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
@@ -27,7 +28,17 @@ from .sources import is_array, is_table
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/publish-harnesses.yml"
+VALIDATION = ROOT / ".github/workflows/validate-source.yml"
+# The files that GitHub runs, as Git path patterns.
+ACTIONS = (
+    ".github/workflows/*.yml",
+    ".github/workflows/*.yaml",
+    ".github/actions/*.yml",
+    ".github/actions/*.yaml",
+)
 PROFILES = ROOT / "source/profiles"
+# The projector runs that each kind of authored file holds today, at least.
+FLOORS = {".json": 18, ".md": 26, ".yml": 1}
 SCRIPTS = {Path(projector).name: projector for projector in Projector}
 SCRIPT = re.compile("|".join(map(re.escape, SCRIPTS)))
 FENCED = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n(.*?)^[ \t]*\1", re.MULTILINE | re.DOTALL)
@@ -49,11 +60,16 @@ def published() -> list[str]:
     return [str(entry["harness"]) for entry in tables(matrix["include"])]
 
 
-def projection(harness: str) -> str:
-    """The script of the projection step, with the harness that GitHub writes into it."""
+def matrix_script() -> str:
+    """The script of the projection step, which serves every harness of the matrix."""
     steps = [step for step in tables(publication()["steps"]) if step.get("id") == "projection"]
     assert len(steps) == 1
-    return str(steps[0]["run"]).replace("${{ matrix.harness }}", harness)
+    return str(steps[0]["run"])
+
+
+def projection(harness: str) -> str:
+    """The script of the projection step, with the harness that GitHub writes into it."""
+    return matrix_script().replace("${{ matrix.harness }}", harness)
 
 
 def project(harness: str, tmp_path: Path) -> tuple[int, list[str]]:
@@ -247,32 +263,57 @@ def expanded(line: str) -> list[str]:
     return [line]
 
 
+def script_lines(script: str) -> list[str]:
+    """The lines of a shell script, with each continued line joined to the next one."""
+    return script.replace("\\\n", " ").splitlines()
+
+
+def workflow_lines(text: str) -> list[str]:
+    """Every line of the values that a workflow or a composite action runs with.
+
+    A value outside a `run` script is read too, so a projector in a variable is an error.
+    `test_the_workflow_publishes_through_the_projector_of_the_harness` runs the matrix script
+    for each harness, so that one script is left to it.
+    """
+    document = table(yaml.safe_load(text))
+    values = strings([document.get(section) for section in ("env", "jobs", "runs")])
+    executed = matrix_script()
+    return [line for value in values if value != executed for line in script_lines(value)]
+
+
 def commands(path: Path) -> list[str]:
     """The machine-readable commands of an authored file that name a projector."""
     text = path.read_text()
     if SCRIPT.search(text) is None:
         return []
-    if path.parent == PROFILES:
-        validation = table(table(json.loads(text))["validation"])
-        found = strings(validation["commands"])
-    elif path.suffix == ".json":
-        # A string without a space is a path, such as an entry in a list of files.
-        found = [value for value in strings(json.loads(text)) if " " in value]
-    else:
-        blocks = [match[2].replace("\\\n", " ") for match in FENCED.finditer(text)]
-        found = [
-            command for block in blocks for line in block.splitlines() for command in expanded(line)
-        ]
+    match path.suffix:
+        case ".json" if path.parent == PROFILES:
+            validation = table(table(json.loads(text))["validation"])
+            found = strings(validation["commands"])
+        case ".json":
+            # A string without a space is a path, such as an entry in a list of files.
+            found = [value for value in strings(json.loads(text)) if " " in value]
+        case ".md":
+            blocks = [script_lines(match[2]) for match in FENCED.finditer(text)]
+            found = [command for block in blocks for line in block for command in expanded(line)]
+        case ".yml" | ".yaml":
+            found = workflow_lines(text)
+        case suffix:
+            message = f"UNREAD_FILE_KIND: {suffix}"
+            raise CommandError(message)
     return [command for command in found if SCRIPT.search(command)]
 
 
 def authored() -> list[Path]:
-    """The JSON and Markdown files that Git tracks and no tool writes."""
+    """The JSON, Markdown, workflow, and action files that Git tracks and no tool writes."""
     found = read_inventory(ROOT, frozenset({*(artifact.value for artifact in Artifact), RECORDED}))
     assert not isinstance(found, GitFailed), found
     generated = frozenset[str]().union(*found.outputs.values())
     listed = subprocess.run(
-        ["git", "ls-files", "-z", "--", "*.json", "*.md"], cwd=ROOT, capture_output=True, check=True
+        ["git", "ls-files", "-z", "--", "*.json", "*.md", *ACTIONS],
+        cwd=ROOT,
+        capture_output=True,
+        check=True,
     )
     names = [name for name in listed.stdout.decode().split("\0") if name]
     return [ROOT / name for name in names if name not in generated and (ROOT / name).is_file()]
@@ -280,18 +321,85 @@ def authored() -> list[Path]:
 
 def test_every_authored_command_runs_the_projector_of_its_harness() -> None:
     wrong: list[str] = []
-    read: set[Path] = set()
+    read: dict[Path, list[Invocation]] = {}
     for path in authored():
         for command in commands(path):
-            read.add(path)
             try:
-                _ = checked(command)
+                read.setdefault(path, []).extend(checked(command))
             except CommandError as error:
                 wrong.append(f"{path.relative_to(ROOT)}: {error}")
     assert wrong == []
-    # An empty selection proves nothing: both file kinds hold commands today.
-    assert {path.suffix for path in read} == {".json", ".md"}
-    assert set(PROFILES.glob("*.json")) <= read
+    # An empty selection proves nothing: a reader that loses commands falls below its floor.
+    counts = Counter[str]()
+    for path, runs in read.items():
+        counts[path.suffix] += len(runs)
+    assert {suffix: counts[suffix] for suffix in FLOORS if counts[suffix] < FLOORS[suffix]} == {}
+    assert set(PROFILES.glob("*.json")) <= read.keys()
+    assert read[VALIDATION] == [Invocation(projector_of("pi"), "pi")]
+
+
+def test_a_workflow_that_runs_the_wrong_projector_is_found(tmp_path: Path) -> None:
+    owner = projector_of("pi")
+    other = next(projector for projector in Projector if projector is not owner)
+    copy = tmp_path / VALIDATION.name
+    _ = copy.write_text(VALIDATION.read_text().replace(owner, other))
+    with pytest.raises(
+        CommandError, match=f"^WRONG_PROJECTOR: {owner} publishes pi; found {other}$"
+    ):
+        _ = [checked(command) for command in commands(copy)]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        pytest.param(
+            "runs: {steps: [{run: python3 tools/xchg_project.py --harness codex}]}",
+            "WRONG_PROJECTOR",
+            id="composite-action",
+        ),
+        pytest.param(
+            "jobs: {a: {steps: [{run: 'tools/xchg_project.py --harness ${{ matrix.h }}'}]}}",
+            "NO_SINGLE_HARNESS|UNKNOWN_HARNESS",
+            id="harness-in-an-expression",
+        ),
+        pytest.param(
+            "jobs: {a: {env: {PROJECTOR: tools/xchg_project.py}}}",
+            "NO_SINGLE_HARNESS",
+            id="projector-in-a-variable",
+        ),
+        pytest.param(
+            """jobs: {a: {steps: [{run: "true\\ntools/xchg_project.py \\\\\\n --harness amp"}]}}""",
+            "WRONG_PROJECTOR",
+            id="continued-line",
+        ),
+    ],
+)
+def test_a_workflow_command_without_its_projector_is_found(
+    text: str, message: str, tmp_path: Path
+) -> None:
+    path = tmp_path / "workflow.yml"
+    _ = path.write_text(text)
+    with pytest.raises(CommandError, match=f"^({message}): "):
+        _ = [checked(command) for command in commands(path)]
+
+
+@pytest.mark.parametrize("harness", HOSTS)
+def test_the_projector_command_names_the_projector_of_a_harness(
+    harness: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert xchg_project.main(["--projector-of", harness]) == 0
+    assert capsys.readouterr() == (f"{projector_of(harness)}\n", "")
+
+
+def test_the_projector_command_refuses_a_harness_without_a_projector(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert xchg_project.main(["--projector-of", "unknown"]) == 1
+    out, err = capsys.readouterr()
+    failure = {"type": "XCHG_FAILED", "message": "HARNESS_WITHOUT_PROJECTOR: unknown"}
+    assert (out, json.loads(err)) == ("", failure)
+    assert xchg_project.main(["--projector-of"]) == 2
+    assert capsys.readouterr() == ("", xchg_project.USAGE + "\n")
 
 
 @pytest.mark.parametrize(

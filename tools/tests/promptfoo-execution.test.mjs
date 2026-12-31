@@ -9,7 +9,7 @@ import { required } from "./fixtures/required.mjs";
 import {
   digest, gradeExecution, loadExecutionCases, loadFixtures, provisioningErrors, verifierPlan,
 } from "../promptfoo/execution.mts";
-import { createExecutionConfig, retainEvidence } from "../promptfoo/execution-runtime.mts";
+import { createExecutionConfig, projectMarketplace, retainEvidence } from "../promptfoo/execution-runtime.mts";
 
 /** @import { Benchmark, Scenario } from "./fixtures/benchmark.mts" */
 
@@ -308,4 +308,25 @@ test("provisioned bundles must hold every required skill and no absent one", asy
   await add("kotlin-engineering", "controlled-technical-writing");
   assert.deepEqual(await provisioningErrors(negative, root),
     ["repository-knowledge:controlled-technical-writing must be absent but kotlin-engineering provides it"]);
+});
+
+test("the marketplace of each host comes from the projector that the owner names", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "slopsentral-projector-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const calls = join(directory, "calls");
+  // Answers the owner's question with a projector that no other file names, and records each call.
+  await writeFile(join(directory, "python3"), `#!/bin/sh
+echo "$@" >> "$CALLS"
+if [ "$2" = --projector-of ]; then echo "tools/projector-of-$3.py"; fi
+`, { mode: 0o755 });
+  const env = { PATH: `${directory}:${process.env.PATH}`, CALLS: calls };
+  const root = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/u, "");
+  for (const host of /** @type {const} */ (["codex", "amp"])) {
+    await writeFile(calls, "");
+    await projectMarketplace(host, "/out", directory, env, AbortSignal.timeout(30_000));
+    assert.deepEqual((await readFile(calls, "utf8")).trimEnd().split("\n"), [
+      `${root}/tools/xchg_project.py --projector-of ${host}`,
+      `${root}/tools/projector-of-${host}.py --source ${root}/ --harness ${host} --out /out`,
+    ]);
+  }
 });
