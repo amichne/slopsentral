@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 
 class Stage(StrEnum):
+    CASTS = "casts"
     FORMAT = "format"
     LINT = "lint"
     TYPES = "types"
@@ -88,3 +89,26 @@ def plan(sources: Sources) -> tuple[Command, ...]:
             ("run", "--locked", "pytest", "--numprocesses", "auto", "--dist", "worksteal"),
         ),
     )
+
+
+def reject_casts(sources: Sources) -> Command:
+    """Ruff reports the import of `cast`, not each call, so this rule permits no use at all."""
+    paths = (path for path in sources.paths if path.startswith("tools/"))
+    # A `noqa` comment must not silence the rule.
+    options = ("--ignore-noqa", "--no-force-exclude", "--output-format", "concise")
+    return Command(
+        Stage.CASTS,
+        "uv",
+        (
+            *("run", "--locked", "ruff", "check", *options),
+            "--config",
+            "tools/no-cast.toml",
+            "--",
+            *paths,
+        ),
+    )
+
+
+def gate(sources: Sources) -> tuple[Command, ...]:
+    """Return every command of the Python gate, in order."""
+    return (reject_casts(sources), *plan(sources))

@@ -2,24 +2,8 @@
 
 from __future__ import annotations
 
-import importlib
-import sys
-from pathlib import Path
-from typing import TYPE_CHECKING, cast
-
 import pytest
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-@pytest.fixture
-def commit_time(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], str]:
-    monkeypatch.setattr(sys, "path", [str(ROOT / "tools"), *sys.path])
-    module = importlib.import_module("project_marketplaces")
-    return cast("Callable[[str], str]", module.commit_time)
+from project_marketplaces import commit_time
 
 
 @pytest.mark.parametrize(
@@ -31,12 +15,10 @@ def commit_time(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], str]:
         ("1765464268 +0530\n", "2025-12-11T20:14:28+05:30"),
     ],
 )
-def test_commit_time_matches_strict_iso_with_z_for_utc(
-    commit_time: Callable[[str], str], stamp: str, expected: str
-) -> None:
+def test_commit_time_matches_strict_iso_with_z_for_utc(stamp: str, expected: str) -> None:
     assert commit_time(stamp) == expected
 
 
-def test_commit_time_rejects_unexpected_output(commit_time: Callable[[str], str]) -> None:
+def test_commit_time_rejects_unexpected_output() -> None:
     with pytest.raises(ValueError, match="2025-12-11"):
         _ = commit_time("2025-12-11T14:44:28+00:00")

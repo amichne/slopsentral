@@ -12,9 +12,11 @@ import subprocess
 import sys
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 import pytest
+
+from .decoded import table
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -53,9 +55,11 @@ def event(tool: str, cwd: Path, **arguments: str) -> dict[str, object]:
 
 def reason(decision: dict[str, object] | None) -> str:
     assert decision is not None
-    output = cast("dict[str, str]", decision["hookSpecificOutput"])
+    output = table(decision["hookSpecificOutput"])
     assert output["permissionDecision"] == "deny"
-    return output["permissionDecisionReason"]
+    explanation = output["permissionDecisionReason"]
+    assert isinstance(explanation, str)
+    return explanation
 
 
 def test_an_attributed_file_is_denied_and_its_generator_named(repo: Path) -> None:

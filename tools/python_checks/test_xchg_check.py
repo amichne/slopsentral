@@ -2,18 +2,15 @@
 
 from __future__ import annotations
 
-import importlib
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
+import xchg_project
+import xchg_shadow as shadow
 
 ROOT = Path(__file__).resolve().parents[2]
 # An xchg whose projection holds no files and whose check prints `CHECK_OUTPUT`.
@@ -26,37 +23,9 @@ FINDING = {"plugin": "a", "code": "DERIVED", "subject": "HOOK hooks/a.json", "de
 OPENAI_EXPLICIT = "policy:\n  allow_implicit_invocation: false\n"
 
 
-class Checkout(Protocol):
-    home: Path
-
-
-class Finding(Protocol):
-    code: str
-
-    def to_json(self) -> dict[str, str]: ...
-
-
-class Shadow(Protocol):
-    CHECK_FINDINGS: dict[str, tuple[str, ...]]
-    XchgError: type[Exception]
-    check: Callable[[str, Path, Path], tuple[Finding, ...]]
-    changed_checks: Callable[[dict[str, tuple[Finding, ...]]], dict[str, list[str]]]
-    Finding: Callable[[str, str, str, str], Finding]
-    HOSTS: dict[str, str]
-
-
 @pytest.fixture
-def shadow(monkeypatch: pytest.MonkeyPatch) -> Shadow:
-    monkeypatch.setattr(sys, "path", [str(ROOT / "tools"), *sys.path])
-    return cast("Shadow", cast("object", importlib.import_module("xchg_shadow")))
-
-
-@pytest.fixture
-def xchg_home(shadow: Shadow) -> Path:
-    """The xchg checkout; `shadow` has put its module on the path."""
-    assert shadow
-    module = importlib.import_module("xchg_project")
-    return cast("Callable[[], Checkout]", module.checkout)().home
+def xchg_home() -> Path:
+    return xchg_project.checkout().home
 
 
 def _codex_tree(root: Path, plugins: dict[str, str], openai: str = "") -> Path:
@@ -102,15 +71,13 @@ def _codex_tree(root: Path, plugins: dict[str, str], openai: str = "") -> Path:
     return root
 
 
-def test_a_tree_in_normal_form_has_no_findings(
-    shadow: Shadow, xchg_home: Path, tmp_path: Path
-) -> None:
+def test_a_tree_in_normal_form_has_no_findings(xchg_home: Path, tmp_path: Path) -> None:
     tree = _codex_tree(tmp_path, {"a": "one", "b": "two"})
     assert shadow.check("codex", xchg_home, tree) == ()
 
 
 def test_a_skill_name_that_two_plugins_register_changes_the_check(
-    shadow: Shadow, xchg_home: Path, tmp_path: Path
+    xchg_home: Path, tmp_path: Path
 ) -> None:
     tree = _codex_tree(tmp_path, {"a": "one", "b": "one"})
     found = shadow.check("codex", xchg_home, tree)
@@ -123,17 +90,13 @@ def test_a_skill_name_that_two_plugins_register_changes_the_check(
     assert shadow.changed_checks(observed | {"codex": found}) == {"codex": ["DUPLICATE_NAME"]}
 
 
-def test_a_tree_whose_policy_files_disagree_is_rejected(
-    shadow: Shadow, xchg_home: Path, tmp_path: Path
-) -> None:
+def test_a_tree_whose_policy_files_disagree_is_rejected(xchg_home: Path, tmp_path: Path) -> None:
     tree = _codex_tree(tmp_path, {"a": "one"}, OPENAI_EXPLICIT)
     with pytest.raises(shadow.XchgError, match=r"xchg check rejected codex: .*CONFLICTING_POLICY"):
         _ = shadow.check("codex", xchg_home, tree)
 
 
-def test_a_plugin_directory_inside_another_is_rejected(
-    shadow: Shadow, xchg_home: Path, tmp_path: Path
-) -> None:
+def test_a_plugin_directory_inside_another_is_rejected(xchg_home: Path, tmp_path: Path) -> None:
     tree = _codex_tree(tmp_path, {"a": "one", "b": "two"})
     bundles = tree / ".agents/plugins"
     _ = (bundles / "b").rename(bundles / "a/b")
@@ -143,11 +106,11 @@ def test_a_plugin_directory_inside_another_is_rejected(
         _ = shadow.check("codex", xchg_home, tree)
 
 
-def test_every_host_has_expected_check_findings(shadow: Shadow) -> None:
+def test_every_host_has_expected_check_findings() -> None:
     assert shadow.CHECK_FINDINGS.keys() == shadow.HOSTS.keys()
 
 
-def test_the_run_checks_the_published_tree_of_every_host(shadow: Shadow) -> None:
+def test_the_run_checks_the_published_tree_of_every_host() -> None:
     result = subprocess.run(
         [sys.executable, str(ROOT / "tools/xchg_shadow.py")],
         capture_output=True,
@@ -170,7 +133,7 @@ def _report(**changes: object) -> bytes:
     return json.dumps({"type": "CHECKED", "findings": [FINDING], **changes}).encode()
 
 
-def test_a_finding_keeps_every_field_that_xchg_reports(shadow: Shadow, tmp_path: Path) -> None:
+def test_a_finding_keeps_every_field_that_xchg_reports(tmp_path: Path) -> None:
     found = shadow.check("codex", _stub(tmp_path / "xchg", _report()), tmp_path)
     assert [finding.to_json() for finding in found] == [FINDING]
 
@@ -198,7 +161,7 @@ def test_a_finding_keeps_every_field_that_xchg_reports(shadow: Shadow, tmp_path:
     ],
 )
 def test_a_malformed_check_report_is_an_error_with_its_fault(
-    shadow: Shadow, tmp_path: Path, output: bytes, fault: str
+    tmp_path: Path, output: bytes, fault: str
 ) -> None:
     home = _stub(tmp_path / "xchg", output)
     with pytest.raises(shadow.XchgError, match=f"^xchg check of codex is malformed: .*{fault}"):

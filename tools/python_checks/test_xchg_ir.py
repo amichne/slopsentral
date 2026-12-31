@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
@@ -21,6 +21,8 @@ from tools.xchg_ir import (
     skill_facts,
     title,
 )
+
+from .decoded import table, tables
 
 ROOT = Path(__file__).resolve().parents[2]
 AGENT = "source/agents/schema-type-enforcer.agent.md"
@@ -244,7 +246,7 @@ def test_claude_registers_only_hooks_that_declare_claude_activation() -> None:
 
 
 def _first_plugin(document: object) -> dict[str, Any]:
-    return cast("dict[str, Any]", cast("dict[str, Any]", document)["plugins"][0])
+    return tables(table(document)["plugins"])[0]
 
 
 def test_in_process_hosts_load_instructions_through_the_shared_loader() -> None:
