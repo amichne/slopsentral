@@ -1,9 +1,11 @@
 {
+  "name": "repository-knowledge",
+  "version": "4.0.77",
+  "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
   "author": {
     "name": "Amichne"
   },
-  "category": "Productivity",
-  "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
+  "license": "UNLICENSED",
   "keywords": [
     "claims",
     "controlled-language",
@@ -21,9 +23,8 @@
     "terminology",
     "validation"
   ],
-  "license": "UNLICENSED",
-  "name": "repository-knowledge",
   "skills": "./skills",
+  "category": "Productivity",
   "tags": [
     "claims",
     "controlled-language",
@@ -39,6 +40,5 @@
     "technical-writing",
     "terminology",
     "validation"
-  ],
-  "version": "4.0.77"
+  ]
 }

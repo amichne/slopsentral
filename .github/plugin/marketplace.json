@@ -1,19 +1,22 @@
 {
-  "metadata": {
-    "description": "Kotlin-first engineering with proof-preserving design, focused tests, and locked uv Python automation.",
-    "pluginRoot": ".github/plugin"
-  },
   "name": "slopsentral",
   "owner": {
     "name": "Amichne"
   },
+  "metadata": {
+    "description": "Kotlin-first engineering with proof-preserving design, focused tests, and locked uv Python automation.",
+    "pluginRoot": ".github/plugin"
+  },
   "plugins": [
     {
+      "name": "software-engineering",
+      "source": "software-engineering",
+      "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
+      "version": "4.0.77",
       "author": {
         "name": "Amichne"
       },
-      "category": "Engineering",
-      "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
+      "license": "UNLICENSED",
       "keywords": [
         "actions",
         "automation",
@@ -48,10 +51,7 @@
         "testing",
         "workflow-graph"
       ],
-      "license": "UNLICENSED",
-      "name": "software-engineering",
-      "source": "software-engineering",
-      "strict": true,
+      "category": "Engineering",
       "tags": [
         "actions",
         "automation",
@@ -85,14 +85,17 @@
         "testing",
         "workflow-graph"
       ],
-      "version": "4.0.77"
+      "strict": true
     },
     {
+      "name": "kotlin-engineering",
+      "source": "kotlin-engineering",
+      "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
+      "version": "4.0.77",
       "author": {
         "name": "Amichne"
       },
-      "category": "Coding",
-      "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
+      "license": "UNLICENSED",
       "keywords": [
         "api-design",
         "best-practices",
@@ -123,10 +126,7 @@
         "type-safety",
         "validation"
       ],
-      "license": "UNLICENSED",
-      "name": "kotlin-engineering",
-      "source": "kotlin-engineering",
-      "strict": true,
+      "category": "Coding",
       "tags": [
         "api-design",
         "best-practices",
@@ -156,14 +156,17 @@
         "type-safety",
         "validation"
       ],
-      "version": "4.0.77"
+      "strict": true
     },
     {
+      "name": "intellij-plugin-development",
+      "source": "intellij-plugin-development",
+      "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
+      "version": "4.0.77",
       "author": {
         "name": "Amichne"
       },
-      "category": "Engineering",
-      "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
+      "license": "UNLICENSED",
       "keywords": [
         "ci",
         "delivery",
@@ -179,10 +182,7 @@
         "ui-testing",
         "verification"
       ],
-      "license": "UNLICENSED",
-      "name": "intellij-plugin-development",
-      "source": "intellij-plugin-development",
-      "strict": true,
+      "category": "Engineering",
       "tags": [
         "ci",
         "delivery",
@@ -197,14 +197,17 @@
         "ui-testing",
         "verification"
       ],
-      "version": "4.0.77"
+      "strict": true
     },
     {
+      "name": "repository-knowledge",
+      "source": "repository-knowledge",
+      "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
+      "version": "4.0.77",
       "author": {
         "name": "Amichne"
       },
-      "category": "Productivity",
-      "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
+      "license": "UNLICENSED",
       "keywords": [
         "claims",
         "controlled-language",
@@ -222,10 +225,7 @@
         "terminology",
         "validation"
       ],
-      "license": "UNLICENSED",
-      "name": "repository-knowledge",
-      "source": "repository-knowledge",
-      "strict": true,
+      "category": "Productivity",
       "tags": [
         "claims",
         "controlled-language",
@@ -242,14 +242,17 @@
         "terminology",
         "validation"
       ],
-      "version": "4.0.77"
+      "strict": true
     },
     {
+      "name": "developer-tooling",
+      "source": "developer-tooling",
+      "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
+      "version": "4.0.77",
       "author": {
         "name": "Amichne"
       },
-      "category": "Productivity",
-      "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
+      "license": "UNLICENSED",
       "keywords": [
         "ast-grep",
         "cli",
@@ -260,10 +263,7 @@
         "structural-search",
         "tools"
       ],
-      "license": "UNLICENSED",
-      "name": "developer-tooling",
-      "source": "developer-tooling",
-      "strict": true,
+      "category": "Productivity",
       "tags": [
         "ast-grep",
         "cli",
@@ -273,7 +273,7 @@
         "tools",
         "skills"
       ],
-      "version": "4.0.77"
+      "strict": true
     }
   ]
 }
