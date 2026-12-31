@@ -7,19 +7,22 @@ value for the parser and for the agent reader of `tools/xchg_ir.py`.
 
 from __future__ import annotations
 
-import importlib
 import json
 import subprocess
 import sys
 from pathlib import Path
 from random import Random
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
-import pytest
 import yaml
 
+# The modules in `tools` import each other by name. The end of the path hides no other module.
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from xchg_ir import frontmatter
+
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
 READER = """
@@ -74,21 +77,13 @@ def read(texts: Sequence[str]) -> list[dict[str, str] | None]:
 def parsed(text: str) -> object:
     """What a YAML parser gives for the frontmatter, or the name of its error."""
     try:
-        return cast("object", yaml.safe_load(text.removeprefix("---\n").partition("\n---\n")[0]))
+        value: object = yaml.safe_load(text.removeprefix("---\n").partition("\n---\n")[0])
     except (yaml.YAMLError, ValueError) as error:
         return type(error).__name__
+    return value
 
 
-@pytest.fixture
-def agent_reader(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], dict[str, str]]:
-    monkeypatch.setattr(sys, "path", [str(ROOT / "tools"), *sys.path])
-    module = importlib.import_module("xchg_ir")
-    return cast("Callable[[str], dict[str, str]]", module.frontmatter)
-
-
-def test_every_accepted_line_means_the_same_to_each_reader(
-    agent_reader: Callable[[str], dict[str, str]],
-) -> None:
+def test_every_accepted_line_means_the_same_to_each_reader() -> None:
     texts = samples()
     accepted = [
         (text, given) for text, given in zip(texts, read(texts), strict=True) if given is not None
@@ -98,7 +93,7 @@ def test_every_accepted_line_means_the_same_to_each_reader(
     differing = [
         (text, given)
         for text, given in accepted
-        if parsed(text) != given or agent_reader(text) != given
+        if parsed(text) != given or frontmatter(text) != given
     ]
     assert differing[:5] == []
 
