@@ -71,18 +71,13 @@
       }
     },
     "claude-automatic-hooks": {
-      "lines tools/xchg_ir.py#L318-L350": {
-        "algorithm": "repo-lines-v1",
-        "start": 318,
-        "end": 350,
-        "contentHash": "a78cbb9cf71c6feef65a3c4c6b30a63e7077967e31ca2e070208f516ad98335d",
-        "selectedLineCount": 33,
-        "firstSelectedLineHash": "d76dcd87b62ee372790e6c764d3185e585bf3942577ed5b2a4d12338167fae78",
-        "lastSelectedLineHash": "f9fe819b748427e3d93ae0e03922b1075f658e44412ca87912cdf547d3b657c4",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "e0b21bf895fae2d73920d93178cfd5841cdf8f9524516c8a5658436a4ac48f3b",
-        "followingContextLineCount": 3,
-        "followingContextHash": "faff7ce9efbedbef290b93409095187cd4a13d8eb5e5f82250443c4c3bc04e9d"
+      "symbol tools/xchg_ir.py::claude_active": {
+        "algorithm": "sha256",
+        "sha256": "5a0e20f54b02c5dce6f8a17ef5fd040d007da911e71e6f31e60d6f64bd8ddf40"
+      },
+      "symbol tools/xchg_ir.py::claude_hooks": {
+        "algorithm": "sha256",
+        "sha256": "388c5281bdbc344b5479939027afdcbecea9b08d60e830f80c10b8c19018ce01"
       }
     },
     "claude-harness-ref": {

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import project_marketplaces as native
 from projection.materialize import TREES, File, Layout
+from xchg_ir import ModelError
 from xchg_project import Run, XchgError, prepare, project
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -86,7 +87,13 @@ def main(argv: list[str]) -> int:
             findings: dict[str, list[object]] = {}
             for harness in TREES:
                 observed[harness], findings[harness] = shadow(harness, run, pkl)
-    except (XchgError, native.ProjectionError, OSError, subprocess.SubprocessError) as error:
+    except (
+        XchgError,
+        ModelError,
+        native.ProjectionError,
+        OSError,
+        subprocess.SubprocessError,
+    ) as error:
         print(json.dumps({"type": "SHADOW_FAILED", "message": str(error)}), file=sys.stderr)
         return 1
     if update:
