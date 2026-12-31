@@ -12,10 +12,11 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
  */
 /**
  * What one host file says about implicit invocation. `UNREADABLE` holds the text that no exact reading covers.
- * `UNMAPPED` names a policy key that `skill.json` has no field for.
+ * `LINES_REJECTED` holds the frontmatter lines outside the closed set of keys.
  * @typedef {{ type: 'ALLOWS_IMPLICIT' } | { type: 'BLOCKS_IMPLICIT' }} HostPolicy
- * @typedef {HostPolicy | { type: 'UNREADABLE', text: string } | { type: 'UNMAPPED', key: string } | Extract<Frontmatter, { type: 'FRONTMATTER_UNREADABLE' }>} HostEncoding
+ * @typedef {HostPolicy | { type: 'UNREADABLE', text: string } | { type: 'LINES_REJECTED', lines: readonly RejectedLine[] } | Extract<Frontmatter, { type: 'FRONTMATTER_UNREADABLE' }>} HostEncoding
  */
+/** @typedef {{ number: number, text: string }} RejectedLine */
 /**
  * `blocking` is the text that stops implicit invocation; `form` tells an author what the reader accepts.
  * @typedef {{ file: string, field: string, blocking: string, form: string, read: (text: string) => HostEncoding }} HostFile
@@ -121,14 +122,29 @@ export function delimitFrontmatter(text) {
   return { type: 'FRONTMATTER', text: lines.slice(1, closing).join('\n') };
 }
 
+/** Every key that the frontmatter of a SKILL.md can hold. A host can read a policy from any other key. */
+export const skillFrontmatterKeys = new Set(['name', 'description', 'disable-model-invocation']);
+
 /**
- * The frontmatter lines that name `key`, quoted or not.
+ * Reads frontmatter in which each line is a plain key from `keys`, used once, with a value or nothing. A YAML parser
+ * can read a key from many other forms, so every other line is rejected. `number` counts from the opening fence.
  * @param {string} frontmatter
- * @param {'disable-model-invocation' | 'user-invocable'} key
+ * @param {ReadonlySet<string>} keys
+ * @returns {{ fields: Map<string, string>, rejected: RejectedLine[] }}
  */
-function linesNaming(frontmatter, key) {
-  const named = new RegExp(`^\\s*["']?${key}["']?\\s*:`, 'u');
-  return frontmatter.split('\n').filter(line => named.test(line));
+export function readFrontmatterFields(frontmatter, keys) {
+  /** @type {Map<string, string>} */
+  const fields = new Map();
+  /** @type {RejectedLine[]} */
+  const rejected = [];
+  for (const [index, text] of frontmatter.split('\n').entries()) {
+    if (!text.trim()) continue;
+    // YAML 1.1 also ends a line at U+0085, U+2028, and U+2029, so a value holds none of them.
+    const [, key, value = ''] = text.match(/^([a-z-]+):(?: ([^\u0085\u2028\u2029]*))?$/u) ?? [];
+    if (key === undefined || !keys.has(key) || fields.has(key)) rejected.push({ number: index + 2, text });
+    else fields.set(key, value);
+  }
+  return { fields, rejected };
 }
 
 /**
@@ -138,13 +154,18 @@ function linesNaming(frontmatter, key) {
 function readSkillPolicy(text) {
   const frontmatter = delimitFrontmatter(text);
   if (frontmatter.type === 'FRONTMATTER_UNREADABLE') return frontmatter;
-  if (linesNaming(frontmatter.text, 'user-invocable').length > 0) return { type: 'UNMAPPED', key: 'user-invocable' };
-  const lines = linesNaming(frontmatter.text, 'disable-model-invocation');
-  const [line] = lines;
-  if (line === undefined) return { type: 'ALLOWS_IMPLICIT' };
-  const [, value] = line.match(/^disable-model-invocation: (true|false)$/u) ?? [];
-  if (lines.length > 1 || value === undefined) return { type: 'UNREADABLE', text: lines.join('; ') };
-  return { type: value === 'true' ? 'BLOCKS_IMPLICIT' : 'ALLOWS_IMPLICIT' };
+  const { fields, rejected } = readFrontmatterFields(frontmatter.text, skillFrontmatterKeys);
+  if (rejected.length > 0) return { type: 'LINES_REJECTED', lines: rejected };
+  const value = fields.get('disable-model-invocation');
+  switch (value) {
+    case undefined:
+    case 'false':
+      return { type: 'ALLOWS_IMPLICIT' };
+    case 'true':
+      return { type: 'BLOCKS_IMPLICIT' };
+    default:
+      return { type: 'UNREADABLE', text: `disable-model-invocation: ${value}` };
+  }
 }
 
 // The validator runs without a YAML parser, so any `policy` that is not in the exact form is unreadable.
@@ -180,7 +201,7 @@ const hostFiles = [
     file: 'SKILL.md',
     field: 'disable-model-invocation',
     blocking: 'disable-model-invocation: true',
-    form: 'write `disable-model-invocation: true` or `false` once',
+    form: 'write `disable-model-invocation: true` or `false`',
     read: readSkillPolicy,
   },
   {
@@ -205,6 +226,7 @@ function hostRule(invocation) {
   }
 }
 
+const acceptedKeys = [...skillFrontmatterKeys].map(key => `\`${key}\``).join(', ');
 const explicitOpening = 'Explicit-only:';
 
 /**
@@ -237,8 +259,9 @@ export function hostInvocationIssues(directory, invocation) {
         return [{ file, field: 'frontmatter', message: `UNREADABLE: ${encoded.reason}` }];
       case 'UNREADABLE':
         return [{ file, field, message: `cannot read \`${encoded.text}\`; ${form}` }];
-      case 'UNMAPPED':
-        return [{ file, field: encoded.key, message: 'skill.json cannot declare this policy, because no host mapping exists for it yet; remove the key' }];
+      case 'LINES_REJECTED':
+        return encoded.lines.map(({ number, text }) => ({ file, field: 'frontmatter',
+          message: `line ${number}: \`${text}\` must be one of the plain keys ${acceptedKeys}, used once, as \`key: value\`` }));
       case 'ALLOWS_IMPLICIT':
       case 'BLOCKS_IMPLICIT':
         return encoded.type === policy ? []

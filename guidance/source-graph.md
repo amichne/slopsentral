@@ -46,8 +46,11 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   forbids both. Write the host files by hand.
 - Start `description` with `Explicit-only:` for an `EXPLICIT_ONLY` skill and for no
   other skill. The validator rejects a description that disagrees with `invocation`.
-- Do not write `user-invocable` in `SKILL.md`. The validator rejects the key with
-  any value, because `skill.json` has no field for it and no host mapping exists yet.
+- The only frontmatter keys are `name`, `description`, and
+  `disable-model-invocation`. Write each at most once, as a plain `key: value`
+  line. The validator rejects every other line, such as a quoted key, a comment, or
+  `user-invocable`, because a host could read a policy from it that `skill.json`
+  does not declare.
 - `governs` lists the actions that mark the skill's situation. Each entry has an
   `action` (`EDIT` or `COMMAND`), a `pattern`, and an `example`. The validator
   rejects an example that its pattern misses. Use only syntax that JavaScript and

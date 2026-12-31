@@ -8,7 +8,7 @@ import process from "node:process";
 import { validateFieldObservations, fieldObservationFindings } from "./routing-field-observations.mjs";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { currentSourceEvidenceFindings } from "./routing-source-evidence.mjs";
-import { delimitFrontmatter, descriptionIssues, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
+import { delimitFrontmatter, descriptionIssues, hostInvocationIssues, loadSkillFacts, readFrontmatterFields, skillFrontmatterKeys } from "./skill-facts.mjs";
 
 /** @import { PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
@@ -219,19 +219,12 @@ function parseFrontmatter(relativePath, { agent = false } = {}) {
     fail(`${relativePath}: frontmatter: UNREADABLE: ${frontmatter.reason}`);
     return {};
   }
-  /** @type {Record<string, string>} */
-  const fields = {};
-  for (const line of frontmatter.text.split("\n")) {
-    if (!line.trim() || line.trimStart().startsWith("#")) continue;
-    const [, name, value] = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/) ?? [];
-    if (agent && (name === undefined || !agentFields.has(name) || Object.hasOwn(fields, name))) {
-      fail(`${relativePath}: invalid agent frontmatter, use unique plain keys`);
-      continue;
-    }
-    if (name === undefined || value === undefined) continue;
-    fields[name] = value.trim().replace(/^["']|["']$/g, "");
+  const { fields, rejected } = readFrontmatterFields(frontmatter.text, agent ? agentFields : skillFrontmatterKeys);
+  // `hostInvocationIssues` reports each rejected line of a skill once.
+  for (const { text } of agent ? rejected : []) {
+    if (!text.trimStart().startsWith("#")) fail(`${relativePath}: invalid agent frontmatter, use unique plain keys`);
   }
-  return fields;
+  return Object.fromEntries([...fields].map(([name, value]) => [name, value.trim().replace(/^["']|["']$/g, "")]));
 }
 
 /** @param {Iterable<string>} values */

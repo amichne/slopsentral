@@ -772,18 +772,18 @@
       }
     },
     "resource-shape": {
-      "lines tools/validate-source-graph.mjs#L289-L299": {
+      "lines tools/validate-source-graph.mjs#L282-L292": {
         "algorithm": "repo-lines-v1",
-        "start": 289,
-        "end": 299,
-        "contentHash": "15664ea35ed899460e0df0b1fb04dabb2760fc3581c3a91012b4c1e2856174ce",
+        "start": 282,
+        "end": 292,
+        "contentHash": "a78903d4f99e985fb31616a3ce55359a599f8261c4613183239ecf268a870d03",
         "selectedLineCount": 11,
-        "firstSelectedLineHash": "97b0abc97702dbc50d005c1e851a521bdff25b5b1c5989681a85f261425fb625",
-        "lastSelectedLineHash": "a1194a2bc4b5716c0b5b388a4618c2a794e6d8ed2d0748af4c5807fad347234f",
+        "firstSelectedLineHash": "d839ba7c96a09341a5c26102a11a5ae97b312b104ddb99edc137afc300e05c26",
+        "lastSelectedLineHash": "9c5e3bfa23d47d81195c1210b2d1a40f4a22e4066579a73ff0c3f2faa6c211f6",
         "precedingContextLineCount": 3,
-        "precedingContextHash": "61383eba54ef04272ce40b0517393b3728974f260801371ceb8a4c82a391e5a5",
+        "precedingContextHash": "deba1ddddbd2960dd6aaf095240c91e37b53e210cb2dc08e8d5567c4399dff8e",
         "followingContextLineCount": 3,
-        "followingContextHash": "a86d3c1e56f82bc045758458555ab52907e599b343d033a50f6210a894a61de6"
+        "followingContextHash": "8e2cc21746a0aab9d87dbf51668ac6c6341ed1d29ef58eeb6cfd7c18a21fc500"
       }
     },
     "route-source-graph": {
@@ -821,7 +821,7 @@
     "skill-invocation-agreement": {
       "symbol tools/skill-facts.mjs::hostInvocationIssues": {
         "algorithm": "sha256",
-        "sha256": "022e90cb4b4a79ca25dd820410f998554bd580f17ca9b2cc43fbe812c6d88c00"
+        "sha256": "9206bc269db86182cd1fac9caacd889d0ea4c4089a78d925d21c4e947f568804"
       },
       "symbol tools/skill-facts.mjs::hostRule": {
         "algorithm": "sha256",

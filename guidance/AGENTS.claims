@@ -52,7 +52,7 @@ claim skill-invocation-agreement "The validator rejects a host file that disagre
 claim resource-shape "Resources exclude skill entry points, directories, symlinks, and destination aliases, and depend only on resources."
   in guidance/source-graph.md#resources
   requires file source/schemas/primitives/resource-reference.schema.json
-  pins lines tools/validate-source-graph.mjs#L289-L299
+  pins lines tools/validate-source-graph.mjs#L282-L292
 
 claim generated-publication "The Pkl projector publishes Codex output to `.agents/plugins` and GitHub Copilot output to `.github/plugin` on `main`, and to the `harness/codex` and `harness/github-copilot` branches."
   in guidance/source-graph.md#generated-output

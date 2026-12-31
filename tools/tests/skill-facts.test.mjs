@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { hostInvocationIssues, loadSkillFacts } from '../skill-facts.mjs';
+import { hostInvocationIssues, loadSkillFacts, skillFrontmatterKeys } from '../skill-facts.mjs';
 
 /** @import { GovernedActionFact, SkillInvocation } from '../source-types.mts' */
 const root = path.resolve(import.meta.dirname, '../..');
@@ -146,11 +146,11 @@ test('the skill template holds facts that load without an edit', t => {
 
 test('rejects a host encoding that it cannot read exactly', t => {
   validates(t, edit => {
-    edit('technical-writing/SKILL.md', text => text.replace('disable-model-invocation: true', '"disable-model-invocation": true'));
+    edit('technical-writing/SKILL.md', text => text.replace('disable-model-invocation: true', 'disable-model-invocation: yes'));
     edit('kotlin-gradle-validation/agents/openai.yaml', () => 'policy: {allow_implicit_invocation: false}\n');
   }, [
     'source/skills/kotlin-gradle-validation/agents/openai.yaml: policy.allow_implicit_invocation: cannot read `policy: {allow_implicit_invocation: false}`; write a block `policy:` with `allow_implicit_invocation: true` or `false`',
-    'source/skills/technical-writing/SKILL.md: disable-model-invocation: cannot read `"disable-model-invocation": true`; write `disable-model-invocation: true` or `false` once',
+    'source/skills/technical-writing/SKILL.md: disable-model-invocation: cannot read `disable-model-invocation: yes`; write `disable-model-invocation: true` or `false`',
   ]);
 });
 
@@ -188,15 +188,65 @@ test('the frontmatter ends at its closing fence', t => {
   validates(t, edit => edit('directory-design/SKILL.md', text => `${text}\n--- \r\n---\ndisable-model-invocation: true\n---\n`), []);
 });
 
-test('rejects a user-invocable key, whatever its value and quoting', t => {
-  /** @param {string} line */
-  const adding = line => /** @param {string} text */ text => text.replace('---\n', `---\n${line}\n`);
-  validates(t, edit => {
-    edit('directory-design/SKILL.md', adding('user-invocable: true'));
-    edit('kotlin-review/SKILL.md', adding('"user-invocable" : false'));
-    edit('technical-writing/SKILL.md', adding('user-invocable:'));
-  }, ['directory-design', 'kotlin-review', 'technical-writing'].map(name =>
-    `source/skills/${name}/SKILL.md: user-invocable: skill.json cannot declare this policy, because no host mapping exists for it yet; remove the key`));
+// Each line sits first in the frontmatter of an implicit skill, where a YAML parser can read a policy that `skill.json` denies.
+/** @type {readonly string[]} */
+const inexactLines = [
+  ...['disable-model-invocation', 'user-invocable'].flatMap(key => [
+    `"${key.replace('-', '\\u002d')}": true`,
+    `'${key}': true`,
+    `&a ${key}: true`,
+    `!!str ${key}: true`,
+    `? ${key}`,
+    `<<: {${key}: true}`,
+    `{${key}: true}`,
+    `${key.replace(/\b[a-z]/gu, first => first.toUpperCase())}: true`,
+    `${key} : true`,
+    `  ${key}: true`,
+  ]),
+  'user-invocable: true',
+  'user-invocable:',
+  'disable-model-invocation:true',
+  'license: MIT',
+  '# comment',
+  '...',
+];
+/**
+ * @param {number} number
+ * @param {string} line
+ */
+const rejectedLine = (number, line) =>
+  `line ${number}: \`${line}\` must be one of the plain keys \`name\`, \`description\`, \`disable-model-invocation\`, used once, as \`key: value\``;
+for (const line of inexactLines) {
+  test(`rejects the skill frontmatter line ${JSON.stringify(line)}`, t => {
+    validates(t, edit => edit('directory-design/SKILL.md', text => text.replace('---\n', `---\n${line}\n`)), [
+      `source/skills/directory-design/SKILL.md: frontmatter: ${rejectedLine(2, line)}`,
+    ]);
+  });
+}
+
+test('rejects a line break that only some YAML parsers read inside a value', t => {
+  const line = 'name: directory-design\u0085disable-model-invocation: true';
+  validates(t, edit => edit('directory-design/SKILL.md', text => text.replace('name: directory-design', line)), [
+    ...['adaptable.marketplace.json', 'plugins/software-engineering/plugin.json'].map(owner =>
+      `source/${owner}: skill directory-design path skills/directory-design has frontmatter name <missing>`),
+    `source/skills/directory-design/SKILL.md: frontmatter: ${rejectedLine(2, line)}`,
+  ]);
+});
+
+test('rejects a repeated skill frontmatter key at its second line', t => {
+  validates(t, edit => edit('technical-writing/SKILL.md', text => text.replace('disable-model-invocation: true\n', '$&$&')), [
+    `source/skills/technical-writing/SKILL.md: frontmatter: ${rejectedLine(5, 'disable-model-invocation: true')}`,
+  ]);
+});
+
+test('an implicit skill may state the policy that it already has', t => {
+  validates(t, edit => edit('directory-design/SKILL.md', text => text.replace('---\n', '---\ndisable-model-invocation: false\n')), []);
+});
+
+test('the source graph guide lists the frontmatter keys that the validator accepts', () => {
+  const guide = fs.readFileSync(path.join(root, 'guidance/source-graph.md'), 'utf8').replace(/\s+/gu, ' ');
+  const [, listed = ''] = guide.match(/The only frontmatter keys are ([^.]*)\./u) ?? [];
+  assert.deepEqual([...listed.matchAll(/`([^`]+)`/gu)].map(([, key]) => key), [...skillFrontmatterKeys]);
 });
 
 test('rejects a description whose opening disagrees with the declared invocation', t => {
