@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.78](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.77...slopsentral-v4.0.78) (2026-12-31)
+
+
+### Bug Fixes
+
+* **projection:** commands and replay follow the projector of each harness ([#333](https://github.com/amichne/slopsentral/issues/333)) ([00fd410](https://github.com/amichne/slopsentral/commit/00fd41065cca21bd43b53e368a29e047e0074d4c))
+
 ## [4.0.77](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.76...slopsentral-v4.0.77) (2026-12-31)
 
 
