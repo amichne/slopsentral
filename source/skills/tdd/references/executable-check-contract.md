@@ -145,3 +145,15 @@ focused GREEN evidence.
 Report completed checks once. Rerun after changed inputs, a failure, or a named
 unresolved risk, not because another agent or phase has started. Wall time is
 useful for choosing a cheaper equivalent check; it is not correctness evidence.
+
+### Tests That Already Fail
+
+A test that fails locally for an environment reason hides a regression in the same test.
+Before a change, make each such test runnable: fetch the missing input or install the tool.
+If you cannot, record the test as unverified for this change and save its failure message.
+A test name alone does not identify a known failure. Compare its message with the saved baseline message.
+Read the CI result for exactly those tests before you report the change as proved.
+
+Four compatibility tests failed in a development container at every commit because pinned history was absent.
+A writer and the coordinator both reported them as known container failures. A change then broke the same four
+tests for a real cause. Only CI showed it, after the change was published and reviewed.

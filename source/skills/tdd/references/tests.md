@@ -68,6 +68,25 @@ A rule that refuses an input also hides each defect behind it. A test that the i
 A tool refused builds in which two modules share a source folder. When it accepted them, a search still read the
 uses of one module only and reported a complete answer. The test of the acceptance passed.
 
+## When One Rule Fails Twice
+
+One more example proves only the reported input. When a second defect appears in the same rule, replace the example
+tests with a property over all cases before the next repair. Keep known failures in a baseline list that can only shrink.
+
+Four successive repairs of one rule each closed the reported input, and each introduced a new failing input in that rule.
+The sequence ended when the proof became a property: a same-host conversion returns every input file with equal bytes,
+or rejects with a declared code.
+
+## Derive Generated Input From The Definition
+
+A generator that is weaker than the definition hides defects in the cases that it cannot produce. Derive generated
+input from the definition under test, such as the productions of a grammar. Fail the test when a production has no
+generated instance.
+
+A handwritten matcher agreed with a reference engine on generated patterns and a conformance table while it read one
+class member wrongly. The generator could not produce that member. A generator derived from the grammar's own
+productions exposed differences in the same code.
+
 ## Keep Refactoring Cheap
 
 Avoid assertions about private method names, helper decomposition, incidental
