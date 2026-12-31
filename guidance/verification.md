@@ -23,7 +23,7 @@ side. Each job gets its tools from [one action](../.github/actions/validation-to
 | Test Node contracts | `tools/ci.py node` |
 | Prove build rules | `tools/ci.py build-rules` |
 | Validate marketplace source | `tools/ci.py kotlin`, `tools/ci.py pkl`, `npm run verify:marketplaces` |
-| Retain tested Pi candidate | `npm run check:pi`, then the Pi tests in the workflow |
+| Retain tested Pi candidate | `npm run check:javascript`, then the Pi tests in the workflow |
 
 Run a `tools/ci.py` task through `python3 tools/toolchain.py run --profile ci -- uv run --locked`.
 
