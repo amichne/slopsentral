@@ -7,6 +7,10 @@ records the accepted differences. The run fails when the observed set differs fr
 the baseline in either direction, so the migration can only move by an explicit
 baseline change.
 
+The run also holds each published tree to `xchg check`: xchg must ingest the tree and
+project it back unchanged. `CHECK_FINDINGS` states the exact findings of each tree, and
+`--update-baseline` does not change them.
+
 xchg comes from the commit pinned in `tools/xchg.json`, fetched once into
 the user cache. `XCHG_HOME` selects a local checkout instead, for development.
 """
@@ -18,16 +22,29 @@ import os
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 import project_marketplaces as native
 from projection.materialize import TREES, File, Layout
-from xchg_ir import ModelError
-from xchg_project import Run, XchgError, prepare, project
+from xchg_ir import HOSTS, ModelError
+from xchg_project import Run, XchgError, launch, prepare, project
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools/xchg-shadow.json"
 EXECUTABLE = 0o111
+# The finding codes that `xchg check` reports for each published tree, in its order.
+CHECK_FINDINGS: dict[str, tuple[str, ...]] = {
+    "codex": (),
+    "github-copilot": (),
+    "amp": (),
+    "pi": (),
+}
+# Each host whose tree `xchg check` cannot hold to normal form, with the reason.
+UNCHECKED: dict[str, str] = {
+    "claude": "NOT_NORMAL: a Claude catalog entry may omit its description, but xchg does not "
+    "record the omission at ingest and writes the description of plugin.json into the entry",
+}
 USAGE = "Use [--update-baseline] [--pkl-bin <path>]"
 
 
@@ -65,12 +82,43 @@ def compare(expected: dict[str, File], actual: dict[str, File]) -> list[dict[str
     return differences
 
 
-def shadow(harness: str, run: Run, pkl: str) -> tuple[list[dict[str, str]], list[object]]:
-    """Compare one harness; return the differences and xchg's findings."""
+def check(harness: str, home: Path, source: Path) -> list[dict[str, str]]:
+    """Return the findings of `xchg check` for the tree at `source`; a rejection is an error."""
+    result = launch(home, "check", "--from", HOSTS[harness], "--source", str(source))
+    if result.returncode:
+        message = f"xchg check rejected {harness}: {result.stderr.strip()}"
+        raise XchgError(message)
+    outcome = json.loads(result.stdout)
+    if outcome["type"] != "CHECKED":
+        message = f"xchg check of {harness} returned {outcome['type']}"
+        raise XchgError(message)
+    findings: list[dict[str, str]] = outcome["findings"]
+    return findings
+
+
+def changed_checks(checks: dict[str, list[dict[str, str]]]) -> dict[str, list[str]]:
+    """The observed finding codes of each host whose codes differ from `CHECK_FINDINGS`."""
+    codes = {harness: [item["code"] for item in found] for harness, found in checks.items()}
+    return {h: found for h, found in codes.items() if found != list(CHECK_FINDINGS[h])}
+
+
+@dataclass(frozen=True)
+class Shadowed:
+    """One harness: its differences, xchg's projection findings, and its check findings."""
+
+    differences: list[dict[str, str]]
+    findings: list[object]
+    checked: list[dict[str, str]]
+
+
+def shadow(harness: str, run: Run, pkl: str) -> Shadowed:
+    """Compare one harness, and check the tree that the native projector publishes."""
     expected = native.seal(pkl, Layout(harness, TREES[harness]), run.frozen).files
-    out = run.scratch / harness
+    out, published = run.scratch / harness, run.scratch / (harness + ".native")
     findings = project(harness, run, out)
-    return compare(expected, tree(out)), findings
+    for name, file in expected.items():
+        file.write(published / name)
+    return Shadowed(compare(expected, tree(out)), findings, check(harness, run.home, published))
 
 
 def main(argv: list[str]) -> int:
@@ -83,10 +131,7 @@ def main(argv: list[str]) -> int:
     try:
         with tempfile.TemporaryDirectory(prefix="slopsentral-shadow-") as temporary:
             run = prepare(ROOT, Path(temporary).resolve())
-            observed: dict[str, list[dict[str, str]]] = {}
-            findings: dict[str, list[object]] = {}
-            for harness in TREES:
-                observed[harness], findings[harness] = shadow(harness, run, pkl)
+            results = {harness: shadow(harness, run, pkl) for harness in TREES}
     except (
         XchgError,
         ModelError,
@@ -96,16 +141,22 @@ def main(argv: list[str]) -> int:
     ) as error:
         print(json.dumps({"type": "SHADOW_FAILED", "message": str(error)}), file=sys.stderr)
         return 1
+    observed = {harness: result.differences for harness, result in results.items()}
+    checks = {harness: result.checked for harness, result in results.items()}
     if update:
         _ = BASELINE.write_text(json.dumps(observed, indent=2) + "\n")
     baseline: dict[str, list[dict[str, str]]] = (
         json.loads(BASELINE.read_bytes()) if BASELINE.is_file() else {}
     )
     matched = baseline == observed
+    changed = changed_checks(checks)
+    compared = "SHADOW_MATCHED" if matched else "SHADOW_CHANGED"
     report: dict[str, object] = {
-        "type": "SHADOW_MATCHED" if matched else "SHADOW_CHANGED",
+        "type": "CHECK_CHANGED" if changed else compared,
         "differences": {h: len(d) for h, d in observed.items()},
-        "findings": findings,
+        "findings": {harness: result.findings for harness, result in results.items()},
+        "checks": checks,
+        "unchecked": UNCHECKED,
     }
     if not matched:
         report["unexpected"] = {
@@ -114,8 +165,13 @@ def main(argv: list[str]) -> int:
         report["resolved"] = {
             h: [d for d in baseline.get(h, []) if d not in observed.get(h, [])] for h in baseline
         }
+    if changed:
+        report["changedChecks"] = {
+            h: {"expected": list(CHECK_FINDINGS[h]), "observed": codes}
+            for h, codes in changed.items()
+        }
     print(json.dumps(report, indent=2))
-    return 0 if matched else 1
+    return 0 if matched and not changed else 1
 
 
 if __name__ == "__main__":

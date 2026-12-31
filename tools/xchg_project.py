@@ -80,6 +80,17 @@ def prepare(repository: Path, scratch: Path) -> Run:
     return Run(native.freeze(repository, workspace), workspace, checkout(), scratch)
 
 
+def launch(home: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    """Run one xchg command from the checkout at `home`."""
+    return subprocess.run(
+        [sys.executable, "-I", str(home / "launch.py"), *arguments],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+
+
 def project(harness: str, run: Run, out: Path) -> list[object]:
     """Write the harness tree to `out` and return xchg's findings."""
     sources = {name: file.data for name, file in run.frozen.files.items()}
@@ -90,25 +101,10 @@ def project(harness: str, run: Run, out: Path) -> list[object]:
         _ = path.write_bytes(data)
     ir_path = run.scratch / (harness + ".ir.json")
     _ = ir_path.write_text(json.dumps(document, indent=2) + "\n")
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-I",
-            str(run.home / "launch.py"),
-            "project",
-            "--to",
-            HOSTS[harness],
-            "--ir",
-            str(ir_path),
-            "--source",
-            str(run.workspace),
-            "--out",
-            str(out),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=300,
+    result = launch(
+        run.home,
+        *("project", "--to", HOSTS[harness], "--ir", str(ir_path)),
+        *("--source", str(run.workspace), "--out", str(out)),
     )
     if result.returncode:
         message = f"xchg rejected {harness}: {result.stderr.strip()}"
