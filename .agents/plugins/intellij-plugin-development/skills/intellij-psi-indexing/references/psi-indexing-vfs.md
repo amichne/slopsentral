@@ -68,6 +68,32 @@ leaves them out looks clean. Choose the entry point by the kind of the tool:
   and logs no error. A test on the full IDE passes, so test for a known finding
   on the distribution that you ship.
 
+## Symbol Identity and Shared Source Folders
+
+A Gradle build can compile one source folder in several projects, for example
+with `kotlin.srcDir("../core/src/main/kotlin")`. IntelliJ then has several
+owner modules for the folder, but resolves each name in it for one of them.
+
+- Do not compare compiler symbols of one declaration by object equality or with
+  a check that uses it, such as `isDirectSubClassOf`. A session of another
+  module, or one from before the platform dropped its PSI caches, has another
+  symbol. Compare the file and the text offset of the source declaration.
+- A default use scope and `getModuleForFile` start from one owner. Add the
+  other owners and their dependents before you call a search complete.
+- A name in the folder can be another declaration for another owner, for
+  example when the owners compile against two versions of a library. Report
+  such an answer as incomplete, or resolve it for each owner.
+- To find such names, compare name, receiver, and parameter types in the scopes
+  of the owners. Ignore `.kotlin_metadata` files, which the JVM compiler does
+  not read, and declarations in packages that the file neither names nor
+  imports by default, such as `kotlin.collections`. Without these limits,
+  nearly each standard library name counts as different.
+- Repeat a search in the test and call `PsiManager.dropPsiCaches()` before each
+  repeat. A wrong identity check can pass while the caches are warm.
+- Give the test source no import that names the declaration under test when an
+  operator or an extension must be found without it. The import is a use, and
+  it can select another declaration.
+
 ## File-Based Indexes
 
 - Register a `FileBasedIndexExtension` under `com.intellij.fileBasedIndex`.
