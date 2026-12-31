@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.76](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.75...slopsentral-v4.0.76) (2026-12-31)
+
+
+### Bug Fixes
+
+* **hooks:** context hooks fit the Codex default without a limit field ([#328](https://github.com/amichne/slopsentral/issues/328)) ([eb19393](https://github.com/amichne/slopsentral/commit/eb1939388576977a232dbb8b9174363329565759))
+
 ## [4.0.75](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.74...slopsentral-v4.0.75) (2026-12-31)
 
 
