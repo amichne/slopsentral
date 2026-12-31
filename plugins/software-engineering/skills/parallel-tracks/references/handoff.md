@@ -35,7 +35,7 @@ Keep the track open for missing or rejected evidence and for `review-required` u
 ```text
 ID / role / mode
 Result and criterion IDs
-Base, working location and exact target
+Base, exact target, the one checkout or worktree and a private scratch directory
 Agreed behavior, counterexample and protected behavior
 Read first (guide, source, decision)
 May write (literal paths or none) and exclusive resources
@@ -44,6 +44,17 @@ Accepted inputs and dependencies
 Check, expected observation and stopping condition
 Report a needed unowned change to the parent. Do not delegate, land or publish.
 ```
+
+Name a different scratch directory for each agent. Give a reader a detached snapshot when a writer is active in the same tree.
+Three collisions in one session included two agents that overwrote one helper script in a shared scratch directory, and an agent that ran its gate in another agent's checkout.
+
+When the grant includes commits, tell the writer to run the full gate before each commit and to compare the staged content with the message.
+One writer ran the full suite only after the last commit, and each intermediate commit failed an existing test.
+Another writer's commit held only tests under a message that claimed the fix, and the gate failed at that commit.
+In both cases, the report of "gate passed" covered only the final commit.
+
+Across 9 published heads of three change sets, readers that challenged a named claim found a defect above low severity on 8 heads.
+CI passed on all 9, and the automated pull request reviewer reported a finding on 1.
 
 ## Return
 

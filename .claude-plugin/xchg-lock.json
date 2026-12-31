@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "224fad91ff1ba496a1edf0d46a81a6019cffb8da",
-    "generatedAt": "2026-12-31T16:04:52Z"
+    "sourceDigest": "2fff2076e5270857b4d95f48579f352d1e85a111",
+    "generatedAt": "2026-12-31T16:10:54Z"
   },
   "plugins": [
     {
@@ -118,8 +118,8 @@
         "skills/mise-project-tooling/references/environment-and-tasks.md": "sha256:d8065932fba444a231d46545cfd8e7b66a5843f6f3f49c8bc9c3b483201074a0",
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
         "skills/mise-project-tooling/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/parallel-tracks/SKILL.md": "sha256:722eaa4565404d08e480fe5e9d5cabcda8efb9780ebfa34457e1990c9b19592b",
-        "skills/parallel-tracks/references/handoff.md": "sha256:dc2544e0d75d4db54f1855cb07bf2ca29eccd58aadda27e0806d514ef14f655b",
+        "skills/parallel-tracks/SKILL.md": "sha256:0c4337ab4c91f5c2ac0af7333a865477419c217ef893c7ce183b73521ff07a1d",
+        "skills/parallel-tracks/references/handoff.md": "sha256:47fcb4ef50c85354d8c13ef757b1c7ba568263f21acde714c0914ab65c5ba067",
         "skills/parallel-tracks/references/wave.md": "sha256:9eeb27ebcc6d1ab2e6270f4228d90b32cbbcfec6162a40d10e16d9a1a80d7bd7",
         "skills/parallel-tracks/scripts/wave.mjs": "sha256:9bac5ff385dd4c24c60494c80edaf88d7611a3a738b186d66ef8814dc81a281a",
         "skills/parallel-tracks/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
@@ -303,12 +303,12 @@
         "skills/structural-prevention/scripts/tests/test_gate_ratchet.py": "sha256:673920eac010c895fc68791fbf9710405a0a3391de146bc9c5b478762a952fee",
         "skills/structural-prevention/scripts/tests/test_rule_evals.py": "sha256:90160218651ae88423eedc79eba86061ecea584af283058a5c38ac8fa7066a48",
         "skills/structural-prevention/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/tdd/SKILL.md": "sha256:9de6fa7cc0bb387d5ae156c932cc3be344b94265bd781d8090ba64ceba58e9d4",
+        "skills/tdd/SKILL.md": "sha256:33200acc4cd2eb6e60dd209c94022aa8f2f72e4f4ddb89b978b1f9db13cf4409",
         "skills/tdd/define-goal-LICENSE.txt": "sha256:4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
         "skills/tdd/references/codebase-preflight.md": "sha256:c7b35da9ae2cb49edbbb75a067af709c1eb1b2b8de68506fd645d025571a437f",
         "skills/tdd/references/deep-modules.md": "sha256:f2123700bf953db1740625686c75bdd145efd486357c47c6818c869fee657a32",
         "skills/tdd/references/delegation.md": "sha256:c1f512ffecd98e9532670ff3947d6c84fceb2ae318e936d2c699f28dc9f4809e",
-        "skills/tdd/references/executable-check-contract.md": "sha256:e40029cd0c172aa4dbca2894ffed76489b457ecbbd746279c6cfdc8ea48e30c1",
+        "skills/tdd/references/executable-check-contract.md": "sha256:e5332e038bf41fd5c8b7600b8f5deb356a56b1b0c20b505986e21df73360d9d6",
         "skills/tdd/references/handoff.md": "sha256:746032a1627bc6925ddf958a2f8cb785c2132c30be8e906d41639140a5b2ebb0",
         "skills/tdd/references/interface-design.md": "sha256:5d3ef9c6d8069716ba01b3d319571bf0aee3b50827e8d8155d3b32a7950a6472",
         "skills/tdd/references/isolation.md": "sha256:98c8d99058819156c5d7c403bd179365ad938dd99821324fa0bbdb9dac2ebb4c",
@@ -322,7 +322,7 @@
         "skills/tdd/references/real-interface-proof.md": "sha256:aca890cef893b9973415ee3d18c18ac8a38718f959e92762f992037159717279",
         "skills/tdd/references/refactoring.md": "sha256:c0c9424361a5e6da326893b994826db1188e7e652b900fd0fafd4ac492fe4d2f",
         "skills/tdd/references/runtime-performance.md": "sha256:e79b23138186bf489a2d032bf0a94368503999787ede77ea7ae89dd26fb3f20e",
-        "skills/tdd/references/tests.md": "sha256:08e930549348a0dd865503b6f59d43e52d5fc040758889f4edba24a8195614e1",
+        "skills/tdd/references/tests.md": "sha256:932184ff9e6bdc9c03c521043a091d2778d5b609128f8b8bcbaf6a1d2af03420",
         "skills/tdd/references/tracer-bullets.md": "sha256:63ead6a549adeb001d69ce674f0141e660e6fe24aeaaf3446ff26dc6fdd1c8c3",
         "skills/tdd/scripts/check_record.py": "sha256:29d3834d2e9f0bf864b8d5f5d8cc3046cb5b72d846893ce5c327ea3f4f393b78",
         "skills/tdd/scripts/check_record.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
