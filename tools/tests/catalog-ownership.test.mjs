@@ -3,9 +3,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { auditCatalog, loadCatalog, pluginClosure } from '../catalog.mjs';
-import { named } from './fixtures/required.mjs';
+import { native, pkl, temporary } from './fixtures/projection-source.mjs';
+import { named, required } from './fixtures/required.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 // Installed dependencies, such as node_modules, are not source inputs.
@@ -212,6 +214,52 @@ test('rejects lifecycle omissions and unbounded context configuration', t => {
     adapter.hooks.SessionStart[0].matcher = '^startup$';
     adapter.hooks.SessionStart[0].hooks[0].additionalContextLimit = 0;
   }), /instruction context must cover the complete SessionStart lifecycle/);
+});
+
+const contextMatcher = 'startup|resume|clear|compact|fork';
+const otherContextMatchers = ['^(startup|resume|clear|compact)$', '^(startup|resume|clear|compact|fork)$'];
+const contextAdapters = ['agent-conduct', 'api-contracts', 'kotlin-engineering']
+  .map(name => `source/hooks/codex/${name}-context.hooks.json`);
+
+test('the validator accepts one spelling of the instruction context matcher', t => {
+  checks(t, edit => {
+    for (const file of contextAdapters) edit(file, adapter => { adapter.hooks.SessionStart[0].matcher = contextMatcher; });
+  });
+  for (const matcher of otherContextMatchers) for (const file of contextAdapters)
+    rejects(t, edit => edit(file, adapter => { adapter.hooks.SessionStart[0].matcher = matcher; }),
+      new RegExp(`${path.basename(file, '.hooks.json')}: instruction context must cover the complete SessionStart lifecycle`));
+});
+
+// The validator and Pi.pkl each hold the matcher, because Pkl evaluates without access to the validator.
+test('the context hooks, the validator, and the Pi projection agree about the matcher', native, t => {
+  for (const file of contextAdapters) {
+    const adapter = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+    assert.equal(adapter.hooks.SessionStart[0].matcher, contextMatcher, file);
+  }
+  checks(t, () => {});
+  const directory = temporary(t);
+  fs.cpSync(path.join(root, 'tools/projection'), directory, { recursive: true });
+  /** @param {string} matcher */
+  const projectToPi = matcher => {
+    const adapter = { hooks: { SessionStart: [{ matcher, hooks: [{ type: 'command', command: 'true' }] }] } };
+    const source = { type: 'LOCAL_SOURCE', path: './' };
+    const hook = { type: 'HOOK', name: 'fixture', source, path: 'hooks/fixture.hook.json', adapter };
+    const reference = { type: 'HOOK', name: 'fixture', sourcePath: 'source/hooks/fixture.hook.json', sha256: `sha256:${'a'.repeat(64)}`, hook };
+    const plugin = { name: 'fixture', version: '1.0.0', description: 'Fixture', interface: {}, tags: [], references: [reference] };
+    const file = path.join(directory, 'input.json');
+    fs.writeFileSync(file, JSON.stringify({ name: 'fixture', owner: { name: 'Fixture' }, description: 'Fixture',
+      generatedAt: '2026-10-10T00:00:00Z', sourceSha: 'a'.repeat(40), phase: 'PLAN', projectedDigests: {}, plugins: [plugin] }));
+    return spawnSync(required(pkl, 'PKL_BIN'), ['eval', '--no-project', '--no-cache', '--root-dir', directory,
+      '--allowed-modules', '^pkl:,^file:', '--allowed-resources', '^prop:,^file:', '-p', 'harness=pi',
+      '-p', `input=${pathToFileURL(file).href}`, path.join(directory, 'Project.pkl')], { encoding: 'utf8', timeout: 10000 });
+  };
+  const accepted = projectToPi(contextMatcher);
+  assert.equal(accepted.status, 0, `Pi.pkl must accept ${contextMatcher}: ${accepted.stderr}`);
+  for (const matcher of otherContextMatchers) {
+    const rejected = projectToPi(matcher);
+    assert.notEqual(rejected.status, 0, `Pi.pkl must reject ${matcher}`);
+    assert.match(rejected.stderr, /Unsupported Pi hook matcher/);
+  }
 });
 
 test('field observations preserve a missing route without inventing success', t => {
