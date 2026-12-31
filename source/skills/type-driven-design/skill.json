@@ -2,5 +2,16 @@
   "type": "SKILL_FACTS",
   "schemaVersion": 1,
   "invocation": "IMPLICIT",
-  "governs": []
+  "governs": [
+    {
+      "action": "EDIT",
+      "pattern": "\\.kts?$",
+      "example": "src/main/kotlin/orders/Order.kt"
+    },
+    {
+      "action": "EDIT",
+      "pattern": "\\.py$",
+      "example": "tools/report.py"
+    }
+  ]
 }

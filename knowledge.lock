@@ -811,7 +811,7 @@
     "skill-facts-required": {
       "symbol tools/skill-facts.mjs::loadSkillFacts": {
         "algorithm": "sha256",
-        "sha256": "708fd0932d9cc565c2cf8c887248bd663c5051a7c3fde6be10a169cdc5f6c389"
+        "sha256": "3e02395b89cd6c9e4b442a08c2e2ce9082db181ab228459a7e59dce82c6d329d"
       },
       "symbol tools/validate-source-graph.mjs::validateSkillFacts": {
         "algorithm": "sha256",

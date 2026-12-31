@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-/** @import { SkillInvocation } from '../source-types.mts' */
+/** @import { GovernedActionFact, SkillInvocation } from '../source-types.mts' */
 const root = path.resolve(import.meta.dirname, '../..');
 
 /**
@@ -97,11 +97,28 @@ test('rejects facts outside the schema and names the field', t => {
   ]);
 });
 
-test('the schema and the declared types name the same invocations', () => {
+test('rejects a governed action whose example misses its pattern', t => {
+  /** @param {object[]} governs */
+  const governing = (...governs) => /** @param {string} text */ text => JSON.stringify({ ...JSON.parse(text), governs });
+  validates(t, edit => {
+    edit('kotlin-review/skill.json', governing(
+      { action: 'EDIT', pattern: '\\.kts?$', example: 'src/main/kotlin/orders/Order.kt' },
+      { action: 'EDIT', pattern: '\\.kts?$', example: 'src/main/java/orders/Order.java' }));
+    edit('lsp-management/skill.json', governing({ action: 'COMMAND', pattern: '(', example: 'ls' }));
+  }, [
+    'source/skills/kotlin-review/skill.json: governs.1.example: `src/main/java/orders/Order.java` does not match `\\.kts?$`',
+    'source/skills/lsp-management/skill.json: governs.0.pattern: `(` is not a regular expression',
+  ]);
+});
+
+test('the schema and the declared types name the same alternatives', () => {
   /** @type {Record<SkillInvocation, true>} */
   const invocations = { IMPLICIT: true, EXPLICIT_ONLY: true };
   const schema = JSON.parse(fs.readFileSync(path.join(root, 'source/schemas/primitives/skill-facts.schema.json'), 'utf8'));
+  /** @type {Record<GovernedActionFact['action'], true>} */
+  const actions = { EDIT: true, COMMAND: true };
   assert.deepEqual(schema.properties.invocation.enum, Object.keys(invocations));
+  assert.deepEqual(schema.properties.governs.items.properties.action.enum, Object.keys(actions));
 });
 
 test('rejects a host encoding that it cannot read exactly', t => {

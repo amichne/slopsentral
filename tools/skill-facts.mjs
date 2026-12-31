@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 
 /** @import { ErrorObject } from 'ajv' */
-/** @import { SkillFacts, SkillFactsIssue, SkillFactsResult, SkillInvocation } from './source-types.mts' */
+/** @import { GovernedActionFact, SkillFacts, SkillFactsIssue, SkillFactsResult, SkillInvocation } from './source-types.mts' */
 
 /**
  * What one host file says about implicit invocation. `UNREADABLE` holds the text that no exact reading covers.
@@ -48,6 +48,35 @@ function schemaIssue({ instancePath, keyword, params, message }) {
 }
 
 /**
+ * @param {string} source
+ * @returns {{ type: 'PATTERN', pattern: RegExp } | { type: 'NOT_A_PATTERN' }}
+ */
+function compilePattern(source) {
+  try {
+    return { type: 'PATTERN', pattern: new RegExp(source, 'u') };
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return { type: 'NOT_A_PATTERN' };
+  }
+}
+
+/**
+ * @param {GovernedActionFact} fact
+ * @param {number} index
+ * @returns {SkillFactsIssue[]}
+ */
+function governedIssues({ pattern, example }, index) {
+  const compiled = compilePattern(pattern);
+  switch (compiled.type) {
+    case 'NOT_A_PATTERN':
+      return [{ field: `governs.${index}.pattern`, message: `\`${pattern}\` is not a regular expression` }];
+    case 'PATTERN':
+      return compiled.pattern.test(example) ? []
+        : [{ field: `governs.${index}.example`, message: `\`${example}\` does not match \`${pattern}\`` }];
+  }
+}
+
+/**
  * Reads the declared facts of the skill in `directory`. An absent file is a result of its own, never a default.
  * @param {string} directory
  * @returns {SkillFactsResult}
@@ -64,6 +93,8 @@ export function loadSkillFacts(directory) {
     return { type: 'SKILL_FACTS_NOT_JSON' };
   }
   if (!validate(value)) return { type: 'SKILL_FACTS_REJECTED', issues: (validate.errors ?? []).map(schemaIssue) };
+  const issues = value.governs.flatMap(governedIssues);
+  if (issues.length > 0) return { type: 'SKILL_FACTS_REJECTED', issues };
   return { type: 'SKILL_FACTS_LOADED', facts: value };
 }
 

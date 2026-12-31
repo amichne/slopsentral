@@ -34,6 +34,10 @@ test("the catalog names owned skills, known workspaces, and patterns that match 
     ["arises-mid-task", "request-implies-it", "request-names-it"],
   );
   assert.ok(discoveryCases.some((item) => item.expect.kind === "loads-nothing"));
+  assert.deepEqual(Object.keys(situations).sort(), [
+    "git-change-flow", "github-ci-operations", "kotlin-design-practices", "portable-scripts",
+    "pull-request-lifecycle", "python-tooling", "tdd", "type-driven-design",
+  ]);
   const governed = [...Object.values(situations).flat()];
   for (const item of discoveryCases) {
     assert.ok(Object.hasOwn(workspaces, item.workspace), item.id);

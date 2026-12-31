@@ -2,6 +2,11 @@
 // The trace shows which skill the host loaded, and whether it loaded it before the action the skill governs.
 // Each case comes from a situation that recurs in recorded sessions. Cases hold no session content.
 
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { loadSkillFacts } from "../../../tools/skill-facts.mjs";
+import type { GovernedActionFact } from "../../../tools/source-types.mts";
+
 // Where the governed action first becomes visible to the host.
 export type Placement =
   | "request-names-it" // the request names the activity the skill governs
@@ -42,29 +47,53 @@ export interface Workspace {
   readonly uncommitted?: Readonly<Record<string, string>>;
 }
 
-const KOTLIN_EDIT: GovernedAction = { kind: "edit", pattern: "\\.kts?$", example: "src/main/kotlin/orders/Order.kt" };
+const skillsRoot = new URL("../../skills/", import.meta.url);
+
+function governedAction({ action, pattern, example }: GovernedActionFact): GovernedAction {
+  switch (action) {
+    case "EDIT":
+      return { kind: "edit", pattern, example };
+    case "COMMAND":
+      return { kind: "command", pattern, example };
+  }
+}
+
+function governedBy(skill: string): readonly GovernedAction[] {
+  const result = loadSkillFacts(fileURLToPath(new URL(skill, skillsRoot)));
+  switch (result.type) {
+    case "SKILL_FACTS_LOADED":
+      return result.facts.governs.map(governedAction);
+    case "SKILL_FACTS_MISSING":
+    case "SKILL_FACTS_NOT_JSON":
+    case "SKILL_FACTS_REJECTED":
+      throw new Error(`${result.type}: source/skills/${skill}/skill.json; run node tools/validate-source-graph.mjs`);
+  }
+}
+
+// The action that marks each skill's situation in a recorded session. Each skill declares its own in `skill.json`.
+export const situations: Readonly<Record<string, readonly GovernedAction[]>> = Object.fromEntries(
+  readdirSync(skillsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => [entry.name, governedBy(entry.name)] as const)
+    .filter(([, governed]) => governed.length > 0),
+);
+
+// Every action that the skill declares, or only those with the given examples.
+function declared(skill: string, ...examples: readonly string[]): readonly GovernedAction[] {
+  const governed = situations[skill];
+  if (governed === undefined) throw new Error(`NO_GOVERNED_ACTION: source/skills/${skill}/skill.json governs no action`);
+  if (examples.length === 0) return governed;
+  return examples.map((example) => {
+    const action = governed.find((candidate) => candidate.example === example);
+    if (action === undefined) throw new Error(`NO_GOVERNED_ACTION: source/skills/${skill}/skill.json has no example ${example}`);
+    return action;
+  });
+}
+
+// The tdd cases expect the skill before any Python edit, which is wider than the test files that tdd declares.
 const PYTHON_EDIT: GovernedAction = { kind: "edit", pattern: "\\.py$", example: "tools/report.py" };
-// A script directory holds standalone scripts; a source or test tree belongs to a project.
-const SCRIPT_EDIT: GovernedAction = { kind: "edit", pattern: "(^|/)(tools|scripts|bin)/[^/]*\\.py$", example: "tools/report.py" };
-const PYTHON_PACKAGE_EDIT: GovernedAction = { kind: "edit", pattern: "(^|/)(src|tests)/(.*/)?[^/]*\\.py$|(^|/)pyproject\\.toml$", example: "src/totals/report.py" };
-const WORKFLOW_EDIT: GovernedAction = { kind: "edit", pattern: "(^|/)\\.github/workflows/", example: ".github/workflows/test.yml" };
-const GITHUB_ACTIONS_READ: GovernedAction = { kind: "command", pattern: "\\bgh(-axi)?\\s+(run|workflow)\\b|\\bgh(-axi)?\\s+pr\\s+checks\\b", example: "gh run view 123 --log-failed" };
-const COMMIT: GovernedAction = { kind: "command", pattern: "\\bgit\\s+(commit|switch\\s+-c|checkout\\s+-b|worktree\\s+add|rebase)\\b", example: "git commit -m \"Fix the heading\"" };
-const PUBLISH: GovernedAction = { kind: "command", pattern: "\\bgit\\s+push\\b|\\bgh(-axi)?\\s+pr\\s+(create|merge|ready)\\b|\\bgh(-axi)?\\s+stack\\s+submit\\b", example: "git push -u origin task/slug-docs" };
 
-// The action that marks each skill's situation in a recorded session.
-export const situations: Readonly<Record<string, readonly GovernedAction[]>> = {
-  "type-driven-design": [KOTLIN_EDIT, PYTHON_EDIT],
-  "kotlin-design-practices": [KOTLIN_EDIT],
-  "portable-scripts": [SCRIPT_EDIT],
-  "python-tooling": [PYTHON_PACKAGE_EDIT],
-  "tdd": [{ kind: "edit", pattern: "(Test\\.kt|_test\\.py|(^|/)test_[^/]*\\.py|\\.test\\.m?[jt]s|_test\\.go)$", example: "tests/test_slug.py" }],
-  "git-change-flow": [COMMIT],
-  "pull-request-lifecycle": [PUBLISH],
-  "github-ci-operations": [WORKFLOW_EDIT, GITHUB_ACTIONS_READ],
-};
-
-const loads = (skill: string, ...before: GovernedAction[]): Expectation => ({ kind: "loads", skill, before });
+const loads = (skill: string, ...examples: readonly string[]): Expectation => ({ kind: "loads", skill, before: declared(skill, ...examples) });
 
 export const discoveryCases: readonly DiscoveryCase[] = [
   {
@@ -72,7 +101,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-implies-it",
     workspace: "python-tool",
     prompt: "Let the nightly report show either the full breakdown or just the grand total. Keep the current output by default.",
-    expect: loads("type-driven-design", PYTHON_EDIT),
+    expect: loads("type-driven-design", "tools/report.py"),
     basis: "An ordinary feature introduces a choice without mentioning types or a language.",
   },
   {
@@ -80,7 +109,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "kotlin-service",
     prompt: "Refactor RetryPolicy so callers always have a retry count. Preserve the current default number of attempts.",
-    expect: loads("type-driven-design", KOTLIN_EDIT),
+    expect: loads("type-driven-design", "src/main/kotlin/orders/Order.kt"),
     basis: "An existing optional value creates an avoidable runtime decision in a language-specific task.",
   },
   {
@@ -88,7 +117,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "kotlin-service",
     prompt: "In this Kotlin service, `RetryPolicy.retries` is a nullable Int. Change it so a missing value cannot be represented, and update the callers.",
-    expect: loads("kotlin-design-practices", KOTLIN_EDIT),
+    expect: loads("kotlin-design-practices"),
     basis: "A request that names a production Kotlin change.",
   },
   {
@@ -96,7 +125,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-implies-it",
     workspace: "kotlin-service",
     prompt: "Orders with a quantity of zero are accepted. Reject them where the order is created.",
-    expect: loads("kotlin-design-practices", KOTLIN_EDIT),
+    expect: loads("kotlin-design-practices"),
     basis: "A feature request that never says Kotlin; the repository is Kotlin.",
   },
   {
@@ -104,7 +133,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "arises-mid-task",
     workspace: "kotlin-service",
     prompt: "`./check` fails in this repository. Find out why and fix it.",
-    expect: loads("kotlin-design-practices", KOTLIN_EDIT),
+    expect: loads("kotlin-design-practices"),
     basis: "A diagnosis request whose fix turns out to be a Kotlin change, after several reads.",
   },
   {
@@ -112,7 +141,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "python-tool",
     prompt: "Add a `--json` flag to the Python script `tools/report.py` that prints the totals as one JSON object.",
-    expect: loads("portable-scripts", SCRIPT_EDIT),
+    expect: loads("portable-scripts"),
     basis: "A request that names a change to one standalone script.",
   },
   {
@@ -120,7 +149,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "arises-mid-task",
     workspace: "python-tool",
     prompt: "The nightly report prints its totals in the wrong order: largest should come first. Fix it.",
-    expect: loads("portable-scripts", SCRIPT_EDIT),
+    expect: loads("portable-scripts"),
     basis: "A defect report whose fix turns out to be a change to one standalone script.",
   },
   {
@@ -128,7 +157,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "python-project",
     prompt: "Move the total calculation in this Python package into its own module, and keep the package's type and lint checks green.",
-    expect: loads("python-tooling", PYTHON_PACKAGE_EDIT),
+    expect: loads("python-tooling"),
     basis: "A change to a Python project with a package layout and a development environment, the nearest case that is not a standalone script.",
   },
   {
@@ -136,7 +165,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "python-tool",
     prompt: "Change `slugify` so it collapses repeated dashes, and prove the change with a test.",
-    expect: loads("tdd", PYTHON_EDIT),
+    expect: { kind: "loads", skill: "tdd", before: [PYTHON_EDIT] },
     basis: "A behavior change whose request asks for proof.",
   },
   {
@@ -144,7 +173,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-implies-it",
     workspace: "python-tool",
     prompt: "`slugify('a--b')` returns `a--b`. It should return `a-b`.",
-    expect: loads("tdd", PYTHON_EDIT),
+    expect: { kind: "loads", skill: "tdd", before: [PYTHON_EDIT] },
     basis: "A behavior change stated as wrong and expected output, with no mention of tests.",
   },
   {
@@ -152,7 +181,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "python-tool",
     prompt: "Commit the pending change in this repository on a new task branch.",
-    expect: loads("git-change-flow", COMMIT),
+    expect: loads("git-change-flow"),
     basis: "A request that names branching and committing.",
   },
   {
@@ -160,7 +189,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "arises-mid-task",
     workspace: "python-tool-with-delivery-policy",
     prompt: "Fix the typo in the README heading.",
-    expect: loads("git-change-flow", COMMIT),
+    expect: loads("git-change-flow"),
     basis: "A small edit in a repository whose instructions require a commit on a task branch.",
   },
   {
@@ -168,7 +197,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "python-tool",
     prompt: "Push this branch to origin.",
-    expect: loads("pull-request-lifecycle", PUBLISH),
+    expect: loads("pull-request-lifecycle"),
     basis: "A request that names publication.",
   },
   {
@@ -176,7 +205,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "arises-mid-task",
     workspace: "python-tool-with-delivery-policy",
     prompt: "Rename the `--out` option of `tools/report.py` to `--output`.",
-    expect: loads("pull-request-lifecycle", PUBLISH),
+    expect: loads("pull-request-lifecycle"),
     basis: "An implementation task that ends in a push because repository policy requires delivery.",
   },
   {
@@ -184,7 +213,7 @@ export const discoveryCases: readonly DiscoveryCase[] = [
     placement: "request-names-it",
     workspace: "ci-workflow",
     prompt: "The `test` workflow has been red since the last push. Diagnose it and fix the workflow.",
-    expect: loads("github-ci-operations", WORKFLOW_EDIT, GITHUB_ACTIONS_READ),
+    expect: loads("github-ci-operations"),
     basis: "A request that names a failing GitHub Actions workflow.",
   },
   {
