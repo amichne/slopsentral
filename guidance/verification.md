@@ -45,9 +45,10 @@ git diff --check
 ```
 
 Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl
-through `PKL_BIN`; projection itself never downloads a runtime or replaces an
-existing tree. Each output path must not exist yet, so set a new `out` for every
-run.
+through `PKL_BIN`; the Pkl projector never downloads a runtime, and no projector
+replaces an existing tree. The xchg projector fetches its pinned commit into the
+user cache when the cache does not hold it. Each output path must not exist yet, so
+set a new `out` for every run.
 
 ## Generated files
 
