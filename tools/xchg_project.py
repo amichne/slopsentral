@@ -189,11 +189,15 @@ def prepare(repository: Path, scratch: Path, xchg: Checkout) -> Run:
 
 
 def launch(home: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
-    """Run one xchg command from the checkout at `home`."""
+    """Run one xchg command from the checkout at `home`.
+
+    A byte that is not UTF-8 stays in the output as an escape that JSON does not have.
+    """
     return subprocess.run(
         [sys.executable, "-I", str(home / "launch.py"), *arguments],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="backslashreplace",
         check=False,
         timeout=300,
     )
