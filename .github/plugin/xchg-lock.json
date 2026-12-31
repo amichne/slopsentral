@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "429a8b97e5021a7b809706685411f0be616de26b",
-    "generatedAt": "2026-12-31T23:05:06Z"
+    "sourceDigest": "4c976ceb14617add41606de325d39fb00dd1a826",
+    "generatedAt": "2026-12-31T23:08:15Z"
   },
   "plugins": [
     {
@@ -24,7 +24,7 @@
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
         "hooks/generated-edit-guard.py": "sha256:a883a1128e9fd9e2f3168c60c55c3b51411608069fb2e82bf07d8b84d173e94a",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/inject-instruction-context.py": "sha256:99494c72f57e0d19db0107b8fbddedce1a6bf00dbe51e45900e92dfd1d1b4e5c",
+        "hooks/inject-instruction-context.py": "sha256:456f264dbaa52f265a1dfdd6a6986d5339fcc85407f5fde3f0a2ba766c708e9a",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",

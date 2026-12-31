@@ -44,6 +44,19 @@ MAX_CONTEXT_BYTES = 10_000
 MAX_POLICY_BYTES = 32 * 1024
 MAX_USER_BYTES = 8 * 1024
 USER_HEADING = "## User instructions"
+# What a loader removes from the text of a policy file or of the user file, in this order:
+# 1. One U+FEFF, the byte order mark, when the file starts with it.
+# 2. Every character of EDGE_CHARACTERS at the start and at the end.
+# Every other character stays, such as a second U+FEFF and U+001C to U+001F.
+# EDGE_CHARACTERS lists the characters with the Unicode property White_Space.
+# inject-instruction-context.py and instruction-context.mjs state this rule in the same words,
+# because the trim functions of their languages remove different characters.
+BYTE_ORDER_MARK = "\ufeff"
+EDGE_CHARACTERS = (
+    "\u0009\u000a\u000b\u000c\u000d\u0020\u0085\u00a0\u1680"
+    "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+    "\u2028\u2029\u202f\u205f\u3000"
+)
 
 
 class InstructionName(str, Enum):
@@ -167,6 +180,11 @@ def plugin_root(script: Path) -> PluginRoot:
     return PluginRoot(script.absolute().parent.parent)
 
 
+def file_text(raw: bytes) -> str:
+    """The text that a file delivers. Raises UnicodeDecodeError when `raw` is not UTF-8."""
+    return raw.decode("utf-8").removeprefix(BYTE_ORDER_MARK).strip(EDGE_CHARACTERS)
+
+
 def read_policy(root: PluginRoot, name: InstructionName) -> Policy | Failure:
     file = root.path / "instructions" / f"{name.value}.md"
     try:
@@ -179,7 +197,7 @@ def read_policy(root: PluginRoot, name: InstructionName) -> Policy | Failure:
     if len(raw) > MAX_POLICY_BYTES:
         return Failure(FailureCode.CONTEXT_TOO_LARGE)
     try:
-        text = raw.decode("utf-8").strip()
+        text = file_text(raw)
     except UnicodeDecodeError:
         return Failure(FailureCode.INVALID_POLICY)
     if not text:
@@ -241,7 +259,7 @@ def with_user_instructions(context: Context, path: Path | None) -> Context:
         if len(raw) > MAX_USER_BYTES:
             reason = f"larger than {MAX_USER_BYTES} bytes"
         else:
-            text = raw.decode("utf-8").strip()
+            text = file_text(raw)
     except UnicodeDecodeError:
         reason = "not UTF-8 text"
     except OSError:
