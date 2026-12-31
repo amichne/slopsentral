@@ -1,0 +1,17 @@
+{
+  "type": "SKILL_FACTS",
+  "schemaVersion": 1,
+  "invocation": "IMPLICIT",
+  "governs": [
+    {
+      "action": "EDIT",
+      "pattern": "(^|/)\\.github/workflows/",
+      "example": ".github/workflows/test.yml"
+    },
+    {
+      "action": "COMMAND",
+      "pattern": "\\bgh(-axi)?\\s+(run|workflow)\\b|\\bgh(-axi)?\\s+pr\\s+checks\\b",
+      "example": "gh run view 123 --log-failed"
+    }
+  ]
+}
