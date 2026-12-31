@@ -11,6 +11,7 @@ The rules come from the evaluation records of [Kast](https://github.com/amichne/
 | Prove that the change reached the agent | One arm of 96 sessions was void because a configuration conflict stopped the tool |
 | Open the key from inside the isolation | A hosted container refused the mounts that one harness needed, before any paid run. A Landlock policy hid the key without root in another container, and opening the key showed it when one path was left out of the policy |
 | Try writes and here-documents inside the isolation | One sandbox passed its read check, but a review found that Landlock before version 3 lets a session empty a read-only file. On macOS 15, `/bin/sh` ignored `TMPDIR` and failed on each here-document until the profile permitted its file |
+| Run each recommended kind of command inside the isolation | One readiness check ran only the query command. It passed while three commands that the skill recommends failed, because the isolation hid their script together with the skill text |
 | Compare the key with a second source | In one review, four of four differences between the tool and the key were errors in the key |
 
 On 2026-12-30, `benchmark_design.py` read two stored Sonnet runs again. Each had four strata of six cases, and tool and source arms.
