@@ -1,0 +1,12 @@
+{
+  "type": "SKILL_FACTS",
+  "schemaVersion": 1,
+  "invocation": "IMPLICIT",
+  "governs": [
+    {
+      "action": "EDIT",
+      "pattern": "(^|/)(tools|scripts|bin)/[^/]*\\.py$",
+      "example": "tools/report.py"
+    }
+  ]
+}

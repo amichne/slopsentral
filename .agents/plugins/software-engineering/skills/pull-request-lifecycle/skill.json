@@ -1,0 +1,12 @@
+{
+  "type": "SKILL_FACTS",
+  "schemaVersion": 1,
+  "invocation": "IMPLICIT",
+  "governs": [
+    {
+      "action": "COMMAND",
+      "pattern": "\\bgit\\s+push\\b|\\bgh(-axi)?\\s+pr\\s+(create|merge|ready)\\b|\\bgh(-axi)?\\s+stack\\s+submit\\b",
+      "example": "git push -u origin task/slug-docs"
+    }
+  ]
+}
