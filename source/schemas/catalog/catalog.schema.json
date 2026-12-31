@@ -334,7 +334,6 @@
             },
             "examples": [
               [
-                "kotlin-engineering",
                 "software-engineering"
               ]
             ]
@@ -347,7 +346,6 @@
             "name": "directory-design",
             "path": "skills/directory-design",
             "plugins": [
-              "kotlin-engineering",
               "software-engineering"
             ]
           }
@@ -361,7 +359,6 @@
             "name": "directory-design",
             "path": "skills/directory-design",
             "plugins": [
-              "kotlin-engineering",
               "software-engineering"
             ]
           }

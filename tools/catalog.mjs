@@ -380,10 +380,12 @@ export function renderInstallationCatalog(catalog) {
     lines.push(`- [\`${profile.name}\`](profiles/${profile.name}.json): ${profile.plugins.join(' + ')}. ${view.totals.instructionWords} instruction words.`, '');
   }
   lines.push('## Reused assets', '',
-    'Each asset has one canonical source. Plugins may compose it in several bundles.',
-    'Profiles may share skills, agents, and instructions. Select each hook through one plugin to avoid duplicate execution.', '',
-    '| Asset | Composed by |', '| --- | --- |');
-  for (const asset of report.assets.filter(asset => asset.plugins.length > 1)) {
+    'Each asset has one canonical source. At most one plugin references each skill. Plugins may share other assets and dependencies.',
+    'Profiles may share agents and instructions. Select each hook through one plugin to avoid duplicate execution.', '');
+  const reused = report.assets.filter(asset => asset.plugins.length > 1);
+  if (reused.length === 0) lines.push('No asset is composed by more than one plugin.');
+  else lines.push('| Asset | Composed by |', '| --- | --- |');
+  for (const asset of reused) {
     lines.push(`| [\`${asset.primitiveType}/${asset.name}\`](${asset.path}${asset.primitiveType === 'SKILL' ? '/SKILL.md' : ''}) | ${asset.plugins.join(', ')} |`);
   }
   lines.push('', '## Standalone skills', '',

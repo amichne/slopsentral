@@ -109,8 +109,10 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
   referenced by `codexMcpServers`.
 - Set `metadata.role` to `default`, `specialty`, or `advanced`, with exactly one
   default. Make `scope`, `dailyDriver`, and `notFor` specific to the user job.
-- A profile may select shared skills, agents, and instructions, but must select
-  each hook through one plugin across its full dependency closure.
+- Reference each skill from at most one plugin. A dependency may still carry it
+  into another plugin's closure.
+- A profile may select shared agents and instructions, but must select each hook
+  through one plugin across its full dependency closure.
 
 ## Resources
 

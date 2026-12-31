@@ -58,7 +58,7 @@ claim pi-setup-preserves "It preserves unrelated settings and saves private prei
   in docs/pi-install.md#scope-updates-and-recovery
   pins symbol tools/setup-pi.mts::install
 
-claim pi-shared-skills "Shared skills register once."
+claim pi-shared-skills "A skill that several plugins carry registers once."
   in docs/pi-install.md#maintainer-change-contract
   pins lines tools/projection/Pi.pkl#L44-L62
 

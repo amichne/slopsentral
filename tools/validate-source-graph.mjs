@@ -650,6 +650,14 @@ for (const [pluginName, manifest] of pluginManifests) {
   }
 }
 
+// A dependency may still carry a skill into another plugin; only direct references are exclusive.
+for (const [skill, owners] of skillOwners) {
+  const plugins = [...new Set(owners)];
+  if (plugins.length > 1) {
+    fail(`${plugins.map(pluginManifestPath).join(", ")}: skills: ${skill} is referenced by ${plugins.length} plugins; reference each skill from one plugin`);
+  }
+}
+
 // Canonical closure permits reuse; profile selection checks hook activation.
 try {
   for (const finding of auditCatalog(loadCatalog(repoRoot))) fail(finding);

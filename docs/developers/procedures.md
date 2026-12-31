@@ -106,5 +106,5 @@ For prose, run the repository's prose assessment.
 For decision cases, use the [evaluation procedure](contracts-and-evals.md#evaluation-layers).
 
 Shared assets keep one source even when multiple plugins select them.
-For example, Python Tooling belongs to both Software Engineering and Developer Tooling.
+One plugin references each skill: Python Tooling belongs to Developer Tooling only.
 Use the [contribution guide](contribute.md#choose-the-smallest-gate) for commands.

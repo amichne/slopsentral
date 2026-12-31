@@ -18,7 +18,7 @@ function plugin(name) {
   return readJson(`source/plugins/${name}/plugin.json`);
 }
 
-test("IntelliJ profile shares Directory Design and selects each hook once", () => {
+test("IntelliJ profile selects each skill and hook through one plugin", () => {
   const intellij = plugin("intellij-plugin-development");
   assert.deepEqual(intellij.skills?.map(({ name }) => name), [
     "intellij-plugin-delivery",
@@ -48,10 +48,7 @@ test("IntelliJ profile shares Directory Design and selects each hook once", () =
     }
   }
 
-  assert.deepEqual(
-    [...skillOwners].filter(([, owners]) => owners.length > 1),
-    [["directory-design", ["software-engineering", "kotlin-engineering"]]],
-  );
+  assert.deepEqual([...skillOwners].filter(([, owners]) => owners.length > 1), []);
   assert.deepEqual([...hookOwners.keys()].sort(),
     ["agent-conduct-context", "generated-edit-guard"]);
   assert.ok([...hookOwners.values()].every(owners => owners.length === 1));
