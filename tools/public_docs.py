@@ -38,7 +38,7 @@ import urllib.request
 from collections import Counter
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, TypeGuard, assert_never
@@ -102,6 +102,22 @@ class _Source:
     path: str
     route: str
     description: str
+    label: _Label
+
+
+@dataclass(frozen=True, slots=True)
+class _TitleLabel:
+    """The sidebar shows the page title."""
+
+
+@dataclass(frozen=True, slots=True)
+class _ShortLabel:
+    """The sidebar shows `text`, because the page title is a full question."""
+
+    text: str
+
+
+type _Label = _TitleLabel | _ShortLabel
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +125,7 @@ class _Page:
     source: str
     route: str
     description: str
+    label: _Label
     title: str
     body: str
 
@@ -201,8 +218,17 @@ def navigation(value: object) -> tuple[str, ...] | Rejected:
     return tuple(result)
 
 
+def sidebar_label(page: Mapping[str, object]) -> _Label | Rejected:
+    if "sidebarTitle" not in page:
+        return _TitleLabel()
+    text = page["sidebarTitle"]
+    if not isinstance(text, str) or not text.strip() or "\n" in text:
+        return Rejected(Code.INPUT, "page sidebarTitle must be nonempty text")
+    return _ShortLabel(text)
+
+
 def source_spec(value: object) -> _Source | Rejected:
-    if not mapping(value) or set(value) != {"source", "route", "description"}:
+    if not mapping(value) or set(value) - {"sidebarTitle"} != {"source", "route", "description"}:
         return Rejected(Code.INPUT, "each page needs source, route, and description")
     source, route, description = value["source"], value["route"], value["description"]
     if (
@@ -216,7 +242,10 @@ def source_spec(value: object) -> _Source | Rejected:
         return Rejected(Code.INPUT, "page route must be a relative kebab-case path")
     if not isinstance(description, str) or not description.strip() or "\n" in description:
         return Rejected(Code.INPUT, "page description must be nonempty text")
-    return _Source(source, route, description)
+    label = sidebar_label(value)
+    if isinstance(label, Rejected):
+        return label
+    return _Source(source, route, description, label)
 
 
 def source_content(content: str, spec: _Source) -> _Page | Rejected:
@@ -228,7 +257,7 @@ def source_content(content: str, spec: _Source) -> _Page | Rejected:
     lines = content.splitlines()
     if not lines or not lines[0].startswith("# ") or not "\n".join(lines[1:]).strip():
         return Rejected(Code.SOURCE, f"page needs a title and body: {spec.path}")
-    return _Page(spec.path, spec.route, spec.description, lines[0][2:].strip(), content)
+    return _Page(spec.path, spec.route, spec.description, spec.label, lines[0][2:].strip(), content)
 
 
 def source_page(root: Path, value: object) -> _Page | Rejected:
@@ -609,10 +638,19 @@ def citation_section(
     return "\n\n".join(parts)
 
 
+def label_line(label: _Label) -> str:
+    match label:
+        case _TitleLabel():
+            return ""
+        case _ShortLabel(text):
+            return "\nsidebarTitle: " + json.dumps(text)
+
+
 def project_page(page: _Page, body: str) -> tuple[str, _Page]:
     header = (
         "---\ntitle: "
         + json.dumps(page.title)
+        + label_line(page.label)
         + "\ndescription: "
         + json.dumps(page.description)
         + "\n---\n\n"
@@ -620,7 +658,7 @@ def project_page(page: _Page, body: str) -> tuple[str, _Page]:
     # Mintlify renders the title from frontmatter, so omit its duplicate H1.
     body = body.split("\n", 1)[1].lstrip()
     content = header + MARKER + "\n\n" + body + "\n"
-    return content, _Page(page.source, page.route, page.description, page.title, body)
+    return content, replace(page, body=body)
 
 
 def local_assets(site: Mapping[str, object]) -> tuple[str, ...] | Rejected:

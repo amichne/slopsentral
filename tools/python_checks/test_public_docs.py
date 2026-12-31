@@ -91,6 +91,40 @@ def fixture(root: Path, change: str = "") -> None:
     )
 
 
+def label_guide(root: Path, label: object) -> None:
+    """Give the fixture's guide page `label` as its sidebar title."""
+    path = root / "docs/site.json"
+    text = path.read_text(encoding="utf-8")
+    described = '"description": "Use the guide."'
+    assert text.count(described) == 1
+    _ = path.write_text(
+        text.replace(described, f'{described}, "sidebarTitle": {json.dumps(label)}'),
+        encoding="utf-8",
+    )
+
+
+def test_sidebar_title_reaches_only_the_page_that_declares_it(tmp_path: Path) -> None:
+    root = tmp_path / "project"
+    fixture(root)
+    label_guide(root, "Short label")
+    result = cli(root, "sync")
+    assert result.returncode == 0, result.stdout + result.stderr
+    guide = (root / "docs/public/guide.mdx").read_text(encoding="utf-8")
+    assert guide.startswith('---\ntitle: "Guide"\nsidebarTitle: "Short label"\ndescription: ')
+    assert "sidebarTitle" not in (root / "docs/public/index.mdx").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("label", ["", " ", "two\nlines", 1, None])
+def test_sidebar_title_must_be_one_line_of_text(tmp_path: Path, label: object) -> None:
+    root = tmp_path / "project"
+    fixture(root)
+    label_guide(root, label)
+    result = cli(root, "sync")
+    assert result.returncode != 0
+    assert "sidebarTitle" in result.stdout + result.stderr
+    assert not (root / "docs/public").exists()
+
+
 def mutate_source(root: Path, change: str) -> None:
     replacements = {
         "source-output": ("docs/public/guide.mdx", GUIDE),
