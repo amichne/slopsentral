@@ -132,6 +132,18 @@ def test_a_tree_whose_policy_files_disagree_is_rejected(
         _ = shadow.check("codex", xchg_home, tree)
 
 
+def test_a_plugin_directory_inside_another_is_rejected(
+    shadow: Shadow, xchg_home: Path, tmp_path: Path
+) -> None:
+    tree = _codex_tree(tmp_path, {"a": "one", "b": "two"})
+    bundles = tree / ".agents/plugins"
+    _ = (bundles / "b").rename(bundles / "a/b")
+    catalog = bundles / "marketplace.json"
+    _ = catalog.write_text(catalog.read_text().replace("plugins/b", "plugins/a/b"))
+    with pytest.raises(shadow.XchgError, match=r"xchg check rejected codex: .*UNSAFE_PATH"):
+        _ = shadow.check("codex", xchg_home, tree)
+
+
 def test_every_host_is_checked_or_left_out_with_a_reason(shadow: Shadow) -> None:
     assert shadow.CHECK_FINDINGS.keys() ^ shadow.UNCHECKED.keys() == shadow.HOSTS.keys()
     assert all(shadow.UNCHECKED.values())

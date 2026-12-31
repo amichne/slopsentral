@@ -102,6 +102,9 @@ CI fails when the observed set changes in either direction:
 The run also prints xchg's findings: every value a host cannot hold.
 xchg reports the Codex `statusMessage` and `additionalContextLimit` fields
 that Copilot and Pi drop. The native projector drops them without a report.
+A `DERIVED` finding whose subject is a kind and a path, such as `HOOKS hooks/hooks.json`, names a
+stored file that the host activates because of its location. The source graph does not register that file.
+If you did not intend the activation, correct the source. No harness has such a finding now.
 
 The run also passes each native tree to `xchg check`.
 The check reads the tree, projects it to the same host, and requires an identical IR.
@@ -110,6 +113,10 @@ Another list or a rejection fails the run, and `--update-baseline` does not chan
 All four lists are empty.
 The check leaves out Claude Code, because xchg rejects that tree as `NOT_NORMAL`.
 Its catalog entries omit the description, and xchg writes one when it projects the tree again.
+
+Each plugin in a published tree needs its own directory. xchg rejects a tree with `UNSAFE_PATH`
+when two catalog entries share a directory, or when one plugin is inside another.
+Both projectors name each output directory after its plugin, so an output directory has one plugin.
 
 ```sh
 python3 tools/toolchain.py run -- python3 tools/xchg_shadow.py
