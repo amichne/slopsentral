@@ -1,7 +1,7 @@
-# How to install
+# How do I install Slopsentral?
 
-Install the `slopsentral` command, then select your host and plugins.
-Consumers need no Slopsentral checkout, npm, or Pkl.
+Install the `slopsentral` command, tell it which host you use, then ask your agent a question that you can check.
+You need no Slopsentral checkout, npm, or Pkl.
 
 ## Prerequisites
 
@@ -52,10 +52,24 @@ slopsentral install --host amp --plugin developer-tooling
 slopsentral install --host pi
 ```
 
-[What you get](../README.md) explains the five choices.
+[Which plugins do I need?](agent-marketplaces.md) explains the five choices.
 Codex, Copilot, Claude Code, and Amp also accept `--all` instead of `--plugin`.
 Pi installs the aggregate package and rejects `--plugin`.
 Restart Pi after installation.
+
+## Check that it worked
+
+The files are on disk. Does your agent use them?
+
+1. Start a new session. A session that was already open keeps its old plugins.
+2. Ask a question that names a skill and that you can check:
+
+   > Use the `tdd` skill. Pick one function in this repository and tell me the cheapest test that would catch a bug in it. Name the file and line. Don't edit anything.
+
+3. Look for two things: the agent opened the `tdd` skill, and the file and line are real.
+
+If the agent can't find the skill, ask your host for its installed plugins. In Claude Code, run `claude plugin list`.
+In Codex, run `codex plugin list --json`. For Pi, read [setup and recovery](pi-install.md).
 
 ## Update or remove
 

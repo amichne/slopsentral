@@ -66,6 +66,26 @@ claim pi-inventory "The archive inventory binds every payload file to its digest
   in docs/pi-install.md#maintainer-change-contract
   pins lines tools/projection/materialize.py#L146-L149
 
+# How it works
+
+claim hosts-from-xchg "xchg publishes the Claude Code and GitHub Copilot plugins."
+  in docs/how-it-works.md#where-does-xchg-fit
+  pins symbol tools/xchg_project.py::XCHG_HARNESSES
+
+claim hosts-from-pkl "The older projector still publishes the Codex, Amp, and Pi plugins."
+  in docs/how-it-works.md#where-does-xchg-fit
+  pins symbol tools/projection/materialize.py::TREES
+
+claim shadow-differences "CI fails when the two projectors differ in a way that we haven't reviewed."
+  in docs/how-it-works.md#where-does-xchg-fit
+  requires file tools/xchg-shadow.json
+  pins symbol tools/xchg_shadow.py::compare
+  pins symbol tools/xchg_shadow.py::main
+
+claim check-findings-empty "`xchg check` accepts the published form of all five hosts with no findings."
+  in docs/how-it-works.md#where-does-xchg-fit
+  pins symbol tools/xchg_shadow.py::CHECK_FINDINGS
+
 # Provider projection
 
 claim delegate-tools "The projector maps those roles to tool lists in Claude Code and Pi."

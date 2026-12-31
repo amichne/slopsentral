@@ -1,10 +1,34 @@
-# Choose a marketplace
+# Which plugins do I need?
 
-Use the host marketplace for plugin selection. Keep authored source, published provider output, and installed caches separate.
-The [installation catalog](../source/INSTALLATION.md) lists the current plugins and their canonical assets.
-The [source graph guide](../guidance/source-graph.md) defines that ownership.
+You could install all five. Each one adds skill descriptions that your agent reads when it decides what to do, so start with the ones that match your work.
+
+## Select capabilities
+
+| Your work | Install |
+| --- | --- |
+| Any code | `software-engineering` |
+| Kotlin or Gradle | `software-engineering` and `kotlin-engineering` |
+| An IntelliJ plugin | Those two and `intellij-plugin-development` |
+| Scripts, schemas, OpenAPI, Pkl, or skills | `software-engineering` and `developer-tooling` |
+| Documentation alone | `repository-knowledge` |
+
+The [installation catalog](../source/INSTALLATION.md) lists what each plugin holds and what it leaves out.
+A plugin supplies procedures and resources. Selection grants no authority to publish or change personal configuration.
+
+Name your choice for the host you use:
+
+```sh
+slopsentral install --host codex --plugin software-engineering --plugin kotlin-engineering
+slopsentral install --host copilot --plugin software-engineering
+```
+
+These commands change the selected host's configuration.
+If an agent runs them for you, ask it for the installation explicitly.
+The [install guide](cli-install.md) covers prerequisites, updates, and removal.
 
 ## Sources and entry points
+
+Each host reads its plugins from its own place:
 
 | Consumer | Source | Entry point |
 | --- | --- | --- |
@@ -20,22 +44,6 @@ The [Slopsentral command](cli-install.md) preserves recognized Codex, Copilot, a
 An unknown source named `slopsentral` stops an operation.
 Provider branches advance. A recorded commit identifies the exact provider bytes.
 Stable release archives keep their published versions.
-
-## Select capabilities
-
-Start with Software Engineering. Add Kotlin Engineering for Kotlin work.
-Add another specialty for a concrete task.
-A plugin supplies procedures and resources. Selection grants no authority to publish or change personal configuration.
-
-For the supported host installer, use explicit selections:
-
-```sh
-slopsentral install --host codex --plugin software-engineering --plugin kotlin-engineering
-slopsentral install --host copilot --plugin software-engineering
-```
-
-These commands change the selected host configuration. They need an authorized installation task.
-Use the [command guide](cli-install.md) for prerequisites, updates, and removal.
 
 ## Add the marketplace in Claude
 

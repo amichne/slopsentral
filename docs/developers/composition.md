@@ -34,9 +34,8 @@ Amp does not support workflow profiles.
 ## Admission and projection
 
 The [graph validator](../../tools/validate-source-graph.mjs) rejects missing paths, conflicting identities, cycles, and duplicate hook selection.
-The [Pkl models](../../tools/projection/Schema.pkl) translate admitted source into finite provider representations.
-Projection captures bytes and modes, then seals digests before publication.
-Its publisher rejects an existing destination.
+A projector then builds the package for each host. [Where xchg fits](../how-it-works.md#where-does-xchg-fit) names the projector for each one.
+Both projectors reject an existing output directory.
 
 After a composition edit, run:
 

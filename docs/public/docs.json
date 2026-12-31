@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Slopsentral",
-  "description": "Install Slopsentral, choose your plugins, and understand the authored assets.",
+  "description": "Use one set of engineering skills, agents, and hooks in Claude Code, Codex, GitHub Copilot, Amp, and Pi.",
   "colors": {
     "primary": "#059669",
     "light": "#10B981",
@@ -19,36 +19,38 @@
   "navigation": {
     "groups": [
       {
-        "group": "Start here",
+        "group": "Get started",
         "pages": [
           "index",
+          "guides/install",
           "guides/overview",
-          "guides/codebase"
+          "guides/how-it-works"
         ]
       },
       {
-        "group": "Install and verify a plugin",
+        "group": "Use the plugins",
         "pages": [
-          "guides/install",
           "guides/choose-plugins",
+          "guides/parallel-work",
           "reference/installation",
+          "reference/catalog",
           "guides/pi",
-          "reference/command",
-          "reference/profiles",
           "guides/personal-setup",
+          "reference/profiles",
+          "reference/command",
           "reference/migration"
         ]
       },
       {
-        "group": "Change a plugin",
+        "group": "Change Slopsentral",
         "pages": [
+          "guides/codebase",
           "developers/contribute",
           "developers/procedures",
           "developers/composition",
           "developers/hooks",
           "developers/contracts-and-evals",
           "reference/architecture",
-          "reference/catalog",
           "maintainers/projection",
           "maintainers/evaluations",
           "reference/releases",
@@ -58,7 +60,7 @@
         ]
       },
       {
-        "group": "Repair stale knowledge",
+        "group": "Keep the docs true",
         "pages": [
           "maintainers/documentation",
           "reference/glossary",

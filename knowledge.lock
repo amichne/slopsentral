@@ -70,6 +70,12 @@
         "sha256": "184fad0e62e2118c7ac5527d90a0c332dac3e9f633cb828b629c54b8d6f5be67"
       }
     },
+    "check-findings-empty": {
+      "symbol tools/xchg_shadow.py::CHECK_FINDINGS": {
+        "algorithm": "sha256",
+        "sha256": "c3acf9abea3bf12d514b329fece4e876e1efb1a90316f1e55bfbe394974af6f4"
+      }
+    },
     "claude-automatic-hooks": {
       "symbol tools/xchg_ir.py::claude_active": {
         "algorithm": "sha256",
@@ -395,6 +401,18 @@
       "heading guidance/verification.md#source-graph": {
         "algorithm": "sha256",
         "sha256": "89826c2f6e764439eb1ffdb8d8045fa23d7df86c54542d2dfbd43cde45743681"
+      }
+    },
+    "hosts-from-pkl": {
+      "symbol tools/projection/materialize.py::TREES": {
+        "algorithm": "sha256",
+        "sha256": "28f33eec48241ddd8cdca3829097f21608a9dca9e44c09d315c1d707ca3c49bf"
+      }
+    },
+    "hosts-from-xchg": {
+      "symbol tools/xchg_project.py::XCHG_HARNESSES": {
+        "algorithm": "sha256",
+        "sha256": "5307143b426a155495b03ee6feb9543c68c70fa075197a0c725f61b8aa1a1b2e"
       }
     },
     "ledger-in-ci": {
@@ -738,6 +756,18 @@
         "sha256": "cfb3bc8ddb41c0900469fdea3b0ce23b4fac68c4d4e966279840ca6a1666d234"
       }
     },
+    "readme-hosts-from-pkl": {
+      "symbol tools/projection/materialize.py::TREES": {
+        "algorithm": "sha256",
+        "sha256": "28f33eec48241ddd8cdca3829097f21608a9dca9e44c09d315c1d707ca3c49bf"
+      }
+    },
+    "readme-hosts-from-xchg": {
+      "symbol tools/xchg_project.py::XCHG_HARNESSES": {
+        "algorithm": "sha256",
+        "sha256": "5307143b426a155495b03ee6feb9543c68c70fa075197a0c725f61b8aa1a1b2e"
+      }
+    },
     "release-app-token": {
       "lines .github/workflows/release-please.yml#L18-L43": {
         "algorithm": "repo-lines-v1",
@@ -828,6 +858,16 @@
       "symbol tools/slopsentral.py::admit_command": {
         "algorithm": "sha256",
         "sha256": "fc46bdefd8e820e1efe631447879697c4376f3eaa288081e49d8ac172b1667b3"
+      }
+    },
+    "shadow-differences": {
+      "symbol tools/xchg_shadow.py::compare": {
+        "algorithm": "sha256",
+        "sha256": "a09c04eda0bb8ad483d325903cc61afa05aef17cdc98c8c6317fe89115b6b746"
+      },
+      "symbol tools/xchg_shadow.py::main": {
+        "algorithm": "sha256",
+        "sha256": "875f6043c2e726e4973cc66ba8a394040a85cb072bd663bc8f6dd5b50e061eb4"
       }
     },
     "skill-facts-required": {

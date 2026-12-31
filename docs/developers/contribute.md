@@ -1,7 +1,7 @@
 # Contribute and maintain
 
 Change canonical source, run the gates for that surface, and regenerate affected consumers.
-[Key aspects of the codebase](../codebase.md) maps the owners.
+The [codebase map](../codebase.md) shows which file owns what.
 
 ## Prepare a checkout
 

@@ -1,7 +1,8 @@
-# Key aspects of the codebase
+# Where does each part live?
 
-Slopsentral authors assets once, composes them by reference, and projects them into native host packages.
-The [developer docs](developers/contribute.md) explain how to change those assets.
+You want to fix a sentence in a skill. You search for it and find several copies, and only one of them is yours to edit.
+The others are built from it. Edit the copy under `source/`, then regenerate the rest.
+The [contributor guide](developers/contribute.md) explains how to prepare a checkout and choose the checks.
 
 ## One source per asset
 
@@ -17,33 +18,22 @@ The [developer docs](developers/contribute.md) explain how to change those asset
 | `tools/` | Graph admission, projection, installation, release, and repository automation |
 | `docs/` and `guidance/` | Operational guides and source-backed system explanations |
 
-Generated provider trees and installed caches consume authored source.
-Change the source owner, then regenerate its consumers.
+`.agents/plugins`, `.github/plugin`, and `docs/public` are generated, and so is every other file that `.gitattributes` marks.
 The [architecture reference](../source/ARCHITECTURE.md) explains the detailed mechanisms.
 
 ## From source to a host
 
 A plugin manifest selects canonical references, such as `skills/semantic-ratchet`.
-The graph resolver admits their identities, paths, and dependencies.
-The projector freezes source bytes, evaluates provider models with Pkl 0.32.0, and seals the output digests.
-It rejects an existing output directory.
+The [graph validator](../tools/validate-source-graph.mjs) admits their identities, paths, and dependencies.
+A projector then builds each host's package. [xchg](https://github.com/amichne/xchg) does this for some hosts, and our older Pkl projector does it for the rest.
+[Where xchg fits](how-it-works.md#where-does-xchg-fit) lists the projector for each host, and the [projection runbook](pkl-projection.md) has the commands.
 
-The Slopsentral command then uses the host's installation path.
-Native host discovery, trust, and event delivery remain host responsibilities.
 See [plugins and profiles](developers/composition.md) and [hooks and resources](developers/hooks.md) for concrete examples.
 
 ## Host support
 
-| Host | Package and capability limits |
-| --- | --- |
-| Codex | Native marketplace plugins, skills, agent profiles, hooks, and explicit workflow profiles |
-| Claude Code | Native marketplace plugins with skills, Markdown agents, a session instruction hook, and a generated edit guard. |
-| GitHub Copilot | Native plugin projection with provider-specific adapters |
-| Amp | Directory plugins with skills and turn-start instructions. Hooks, agents, and MCP configuration remain reference-only. Profiles are unsupported. |
-| Pi | Native packages, skills, role prompts, optional child profiles, and event adapters. The shared command installs the aggregate. |
-
-The [projection guide](pkl-projection.md) owns exact provider details.
-A projected file establishes packaged content. A real host session establishes discovery and consumption.
+[What each host supports](how-it-works.md#host-support) compares instructions, agents, and hooks.
+The [projection runbook](pkl-projection.md) owns exact provider details.
 
 ## Delivery and evidence
 

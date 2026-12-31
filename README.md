@@ -1,57 +1,99 @@
-# What you get
+# Use one set of engineering practices in five coding agents
 
-Slopsentral gives your coding agent reusable engineering procedures, specialized agents, and selected hooks.
+You teach Claude Code how you want a bug fixed: first a test that fails, then the fix.
+A week later you open the same repository in Codex, and it has never seen that rule.
+So you copy the file and adjust it to fit. Now you have two versions. Which one is right next month?
+
+Slopsentral keeps one version. It holds engineering skills, agents, and hooks that are written once and packaged for the agent you use.
 Five plugins group those capabilities for Claude Code, Codex, GitHub Copilot, Amp, and Pi.
 
-[How to install](docs/cli-install.md) · [Key aspects of the codebase](docs/codebase.md) · [Developer docs](docs/developers/contribute.md)
+[Install it](docs/cli-install.md) · [See what to ask](docs/index.md) · [See how one definition reaches five hosts](docs/how-it-works.md)
 
-## Choose your plugins
+## What is this repository for?
 
-Start with `software-engineering` for code work.
-Add a specialty when the task needs it.
-For documentation alone, select `repository-knowledge`.
+It does two jobs:
 
-| Plugin | What it supplies |
+- **It is the source of the plugins.** You can install them, read every instruction that they give your agent, and change them.
+- **It is a working proof of [xchg](https://github.com/amichne/xchg).** xchg moves plugin marketplaces between hosts, and we depend on it to keep one definition for all five. Each skill, agent, and hook here is a real case that it must carry.
+
+xchg builds the Claude Code and GitHub Copilot plugins that we publish.
+Our older projector still builds the Codex, Amp, and Pi plugins while we move them to xchg.
+CI builds those three with xchg too, and compares the results on every change.
+[Where xchg fits](docs/how-it-works.md#where-does-xchg-fit) shows the current state for each host.
+
+## What can I ask?
+
+Ask in your own words. Your agent picks the skill.
+
+| Ask | Skill | Plugin |
+| --- | --- | --- |
+| “This bug came back. Make the build reject it.” | `structural-prevention` | `software-engineering` |
+| “Who reads this field? Check before I rename it.” | `parallel-tracks` | `software-engineering` |
+| “Review this Kotlin change for states that should be impossible.” | `kotlin-review` | `kotlin-engineering` |
+| “Why does our Gradle build keep missing the cache?” | `gradle-performance-engineering` | `kotlin-engineering` |
+| “Test this inspection without starting a full IDE.” | `intellij-platform-testing` | `intellij-plugin-development` |
+| “Write a schema for this config file and reject unknown fields.” | `manage-json-schemas` | `developer-tooling` |
+| “Which facts in this runbook no longer match the code?” | `code-knowledge-base` | `repository-knowledge` |
+
+[More questions](docs/index.md) lists the tasks by what you want to do.
+
+## Follow one request
+
+> The nightly export drops the last row. Fix it, and show me a test that failed before the fix.
+
+1. Your agent sees the short description of each installed skill. The one for `tdd` covers proving a behavior change, so the agent opens it.
+2. The skill asks for the cheapest check that can show the missing row. The agent writes it and runs it. It must fail because the row is missing. A broken fixture doesn't count.
+3. The agent fixes the export and runs the same check again.
+4. The agent reports each check as passed, failed, skipped, or not run.
+
+Slopsentral supplied the procedure. Your agent chose it, wrote the code, and ran the check. You decide whether the test proves what you asked for.
+
+Now ask the same thing in another host. It reads [the same `tdd` file](source/skills/tdd/SKILL.md), and you can [compare the published copies yourself](docs/how-it-works.md#is-it-really-the-same-skill).
+
+## Which plugins do I need?
+
+Start with `software-engineering` for code. Add a specialty when a task needs it.
+For documentation alone, `repository-knowledge` is enough.
+
+| Plugin | What it helps with |
 | --- | --- |
-| `software-engineering` | Parallel agents, invariant design, tests, Python automation, Git, pull requests, issues, and CI |
+| `software-engineering` | Design, tests, scripts, parallel agents, Git, pull requests, issues, and CI |
 | `kotlin-engineering` | Kotlin design and review, application libraries, compiler proofs, and Gradle performance |
-| `intellij-plugin-development` | Plugin delivery, PSI, indexes, platform tests, and IDE diagnostics |
+| `intellij-plugin-development` | IntelliJ plugin delivery, PSI, indexes, platform tests, and IDE diagnostics |
 | `developer-tooling` | CLIs, schemas, OpenAPI, Pkl, language servers, structural search, and agent resources |
-| `repository-knowledge` | AGENTS.md claims pinned to source evidence, technical documents, glossaries, and prose assessment |
+| `repository-knowledge` | Technical documents, glossaries, and facts pinned to the code that makes them true |
 
-The [installation catalog](source/INSTALLATION.md) lists each plugin's exact skills and shared assets.
+The [installation catalog](source/INSTALLATION.md) lists every skill, agent, and hook in each plugin.
 
-## Use the capabilities
+## What can't it do?
 
-Describe the task to your agent.
-The installed plugins make their skills available for that task.
-Skills supply procedures and references. Agents take individual assignments.
-Selected hooks supply context or examine configured events.
-Host support differs, as the [codebase guide](docs/codebase.md#host-support) describes.
+- **It can't make an agent follow a skill.** The host decides what to load, and the model decides what to do with it.
+- **It can't give every host every feature.** Amp gets the skills and instructions, for example, and no hooks. See [what each host supports](docs/how-it-works.md#host-support).
+- **It grants no permission.** An installed plugin doesn't allow your agent to publish, deploy, or change your personal configuration.
 
-Software Engineering includes the shared engineering baseline and a guard that denies file edits to paths that Git attributes mark as generated.
-The other four plugins add no hooks.
+## Set up
 
-Installation makes these capabilities available.
-A live host session supplies evidence that the host discovers and uses them.
-Installation grants no permission to publish, deploy, or change personal configuration.
+1. Install the `slopsentral` command on macOS or Linux:
 
-## Split a task across agents
+   ```sh
+   bash -o pipefail -c 'curl -fsSL https://github.com/amichne/slopsentral/releases/latest/download/install.sh | sh'
+   ```
 
-Use the [parallel-tracks skill](source/skills/parallel-tracks/SKILL.md) in Software Engineering.
-Ask for a plan, a read-only survey or implementation.
-For example, start with this request.
+2. Install a plugin for your host. For Claude Code:
 
-> Dispatch two readers to trace a proposed field rename. Check the producer and installed consumers independently. Group the findings by version and propose file ownership. Stop before edits.
+   ```sh
+   slopsentral install --host claude --plugin software-engineering
+   ```
 
-The parent keeps the contract decision, shared files and combined checks.
-An `impact-scout` traces one question. A `slice-owner` changes one behavior and its tests.
-A `proof-reviewer` checks the weakest claim against the required build.
-See [how to dispatch on your host](docs/developers/procedures.md#dispatch-parallel-work).
+3. Start a new session and ask a question that you can check:
 
-## Develop Slopsentral
+   > Use the `tdd` skill. Pick one function in this repository and tell me the cheapest test that would catch a bug in it. Name the file and line. Don't edit anything.
 
-Read [key aspects of the codebase](docs/codebase.md) for ownership and the path from source to installed plugins.
-Use the [developer guide](docs/developers/contribute.md) for checkout setup and change-specific gates.
-From a prepared checkout, install the command with `python3 tools/toolchain.py run -- uv run --locked --script tools/slopsentral.py self install`.
-Read these same pages on the [public site](https://slopsentral.michne.com).
+The [install guide](docs/cli-install.md) has the other hosts, cloud environments, updates, and removal.
+
+## Change Slopsentral
+
+The [codebase map](docs/codebase.md) shows which file owns what. The [contributor guide](docs/developers/contribute.md) prepares a checkout and picks the checks for your change.
+To install the command from a prepared checkout, run `python3 tools/toolchain.py run -- uv run --locked --script tools/slopsentral.py self install`.
+
+These pages are also on the [public site](https://slopsentral.michne.com).
