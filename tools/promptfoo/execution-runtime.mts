@@ -101,7 +101,7 @@ async function runExecution(host: ExecutionHost, item: ExecutionCase, fixture: F
 
     stage = "provisioning";
     const marketplace = join(temporary, "marketplace");
-    await save("projection.json", await required("python3", [join(repository, "tools/project_marketplaces.py"), "--source", repository, "--harness", host, "--out", marketplace], home, env, signal));
+    await save("projection.json", await projectMarketplace(host, marketplace, home, env, signal));
     await cp(marketplace, join(artifacts, "marketplace"), { recursive: true });
     const provision = [];
     const amp = process.env.AMP_BIN ?? "amp";
@@ -318,4 +318,10 @@ export async function createExecutionConfig(fixturePath: string | undefined, hos
     // the fixed margin covers git state capture (3 x 30 s) and the independent verifier (60 s).
     evaluateOptions: { cache: false, maxConcurrency: 1, timeoutMs: timeoutMs + verificationBudgetMs + 180_000 },
   };
+}
+
+// The owner of the harness lists names the projector, so a harness can move without an edit here.
+export async function projectMarketplace(host: ExecutionHost, out: string, cwd: string, env: NodeJS.ProcessEnv, signal: AbortSignal) {
+  const owner = await required("python3", [join(repository, "tools/xchg_project.py"), "--projector-of", host], cwd, env, signal);
+  return required("python3", [join(repository, owner.stdout.trim()), "--source", repository, "--harness", host, "--out", out], cwd, env, signal);
 }

@@ -8,6 +8,10 @@ fetched once into the user cache; `XCHG_HOME` selects a local checkout instead.
 
 The output directory must not exist. The command prints a JSON report with xchg's
 findings: values a host cannot hold. Its `xchg` field names the pinned commit or the override.
+
+    python3 tools/xchg_project.py --projector-of codex
+
+This form prints the path of the projector that publishes one harness, from the repository root.
 """
 
 from __future__ import annotations
@@ -33,7 +37,11 @@ XCHG_HARNESSES = ("claude", "github-copilot")
 REDIRECTS = frozenset(
     {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"}
 )
-USAGE = "Use --source <repo> --harness " + "|".join(XCHG_HARNESSES) + " --out <new-directory>"
+USAGE = (
+    "Use --source <repo> --harness "
+    + "|".join(XCHG_HARNESSES)
+    + " --out <new-directory>, or --projector-of <harness>"
+)
 
 
 class XchgError(Exception):
@@ -313,8 +321,25 @@ def unused(out: Path) -> Path:
     return out
 
 
+def failed(ran: dict[str, object], error: Exception) -> int:
+    print(json.dumps({"type": "XCHG_FAILED", **ran, "message": str(error)}), file=sys.stderr)
+    return 1
+
+
+def answer(harness: str) -> int:
+    """Print the projector of `harness` for a caller that is not written in Python."""
+    try:
+        projector = projector_of(harness)
+    except HarnessOwnerError as error:
+        return failed({}, error)
+    print(projector)
+    return 0
+
+
 def main(argv: list[str]) -> int:
     options = dict(zip(argv[::2], argv[1::2], strict=False))
+    if len(argv) % 2 == 0 and options.keys() == {"--projector-of"}:
+        return answer(options["--projector-of"])
     if (
         len(argv) % 2
         or set(options) != {"--source", "--harness", "--out"}
@@ -332,8 +357,7 @@ def main(argv: list[str]) -> int:
             run = prepare(repository, Path(temporary).resolve(), xchg)
             findings = project(options["--harness"], run, out)
     except (XchgError, OSError, subprocess.SubprocessError) as error:
-        print(json.dumps({"type": "XCHG_FAILED", **ran, "message": str(error)}), file=sys.stderr)
-        return 1
+        return failed(ran, error)
     report = {
         "type": "XCHG_PROJECTED",
         **ran,

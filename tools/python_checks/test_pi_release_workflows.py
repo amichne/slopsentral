@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from xchg_project import Projector, projector_of
 
 from tools import release_assets
 from tools.pi_candidate import CandidateError, Failure, mapping, sequence
@@ -72,7 +73,7 @@ def test_release_only_promotes_a_successful_main_push_without_rebuilding() -> No
     for forbidden in [
         "npm ci",
         "package_pi.py",
-        "project_marketplaces.py",
+        *(Path(projector).name for projector in Projector),
         "--clobber",
         "git push",
         "gh release delete",
@@ -96,7 +97,7 @@ def test_pi_candidate_is_source_bound_and_installed_before_sealing() -> None:
     assert field(candidate, "permissions") == {"contents": "read", "actions": "read"}
     assert "github.event.pull_request.head.sha || github.sha" in str(candidate)
     script = commands(candidate)
-    assert "tools/project_marketplaces.py --source . --harness pi" in script
+    assert f"{projector_of('pi')} --source . --harness pi " in script
     assert "tools/tests/pi-*.test.mjs" in script
     assert script.index("pi-install.test.mjs") < script.index("pi_candidate.py seal")
     assert script.index("pi-setup.test.mjs") < script.index("setup_assets package")
