@@ -175,3 +175,14 @@ for (const [label, text, reason] of inexactFences) {
 test('the frontmatter ends at its closing fence', t => {
   validates(t, edit => edit('directory-design/SKILL.md', text => `${text}\n--- \r\n---\ndisable-model-invocation: true\n---\n`), []);
 });
+
+test('rejects a user-invocable key, whatever its value and quoting', t => {
+  /** @param {string} line */
+  const adding = line => /** @param {string} text */ text => text.replace('---\n', `---\n${line}\n`);
+  validates(t, edit => {
+    edit('directory-design/SKILL.md', adding('user-invocable: true'));
+    edit('kotlin-review/SKILL.md', adding('"user-invocable" : false'));
+    edit('technical-writing/SKILL.md', adding('user-invocable:'));
+  }, ['directory-design', 'kotlin-review', 'technical-writing'].map(name =>
+    `source/skills/${name}/SKILL.md: user-invocable: skill.json cannot declare this policy, because no host mapping exists for it yet; remove the key`));
+});

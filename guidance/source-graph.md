@@ -44,6 +44,8 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   `disable-model-invocation: true` in `SKILL.md` and
   `policy.allow_implicit_invocation: false` in `agents/openai.yaml`; `IMPLICIT`
   forbids both. Write the host files by hand.
+- Do not write `user-invocable` in `SKILL.md`. The validator rejects the key with
+  any value, because `skill.json` has no field for it and no host mapping exists yet.
 - `governs` lists the actions that mark the skill's situation. Each entry has an
   `action` (`EDIT` or `COMMAND`), a `pattern`, and an `example`. The validator
   rejects an example that its pattern misses. Use only syntax that JavaScript and

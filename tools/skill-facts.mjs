@@ -12,8 +12,9 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
  */
 /**
  * What one host file says about implicit invocation. `UNREADABLE` holds the text that no exact reading covers.
+ * `UNMAPPED` names a policy key that `skill.json` has no field for.
  * @typedef {{ type: 'ALLOWS_IMPLICIT' } | { type: 'BLOCKS_IMPLICIT' }} HostPolicy
- * @typedef {HostPolicy | { type: 'UNREADABLE', text: string } | Extract<Frontmatter, { type: 'FRONTMATTER_UNREADABLE' }>} HostEncoding
+ * @typedef {HostPolicy | { type: 'UNREADABLE', text: string } | { type: 'UNMAPPED', key: string } | Extract<Frontmatter, { type: 'FRONTMATTER_UNREADABLE' }>} HostEncoding
  */
 /**
  * `blocking` is the text that stops implicit invocation; `form` tells an author what the reader accepts.
@@ -121,13 +122,24 @@ export function delimitFrontmatter(text) {
 }
 
 /**
+ * The frontmatter lines that name `key`, quoted or not.
+ * @param {string} frontmatter
+ * @param {'disable-model-invocation' | 'user-invocable'} key
+ */
+function linesNaming(frontmatter, key) {
+  const named = new RegExp(`^\\s*["']?${key}["']?\\s*:`, 'u');
+  return frontmatter.split('\n').filter(line => named.test(line));
+}
+
+/**
  * @param {string} text
  * @returns {HostEncoding}
  */
 function readSkillPolicy(text) {
   const frontmatter = delimitFrontmatter(text);
   if (frontmatter.type === 'FRONTMATTER_UNREADABLE') return frontmatter;
-  const lines = frontmatter.text.split('\n').filter(line => /^\s*["']?disable-model-invocation["']?\s*:/u.test(line));
+  if (linesNaming(frontmatter.text, 'user-invocable').length > 0) return { type: 'UNMAPPED', key: 'user-invocable' };
+  const lines = linesNaming(frontmatter.text, 'disable-model-invocation');
   const [line] = lines;
   if (line === undefined) return { type: 'ALLOWS_IMPLICIT' };
   const [, value] = line.match(/^disable-model-invocation: (true|false)$/u) ?? [];
@@ -209,6 +221,8 @@ export function hostInvocationIssues(directory, invocation) {
         return [{ file, field: 'frontmatter', message: `UNREADABLE: ${encoded.reason}` }];
       case 'UNREADABLE':
         return [{ file, field, message: `cannot read \`${encoded.text}\`; ${form}` }];
+      case 'UNMAPPED':
+        return [{ file, field: encoded.key, message: 'skill.json cannot declare this policy, because no host mapping exists for it yet; remove the key' }];
       case 'ALLOWS_IMPLICIT':
       case 'BLOCKS_IMPLICIT':
         return encoded.type === policy ? []
