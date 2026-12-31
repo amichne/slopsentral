@@ -35,16 +35,19 @@ import statistics
 import subprocess
 import sys
 import tempfile
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING
 
 # The claim ledger owns trees, universes, and anchor resolution.
 LEDGER = Path(__file__).resolve().parents[1] / "source/skills/code-knowledge-base/scripts"
 if str(LEDGER) not in sys.path:
     sys.path.insert(0, str(LEDGER))
 import knowledge_ledger as ledger  # noqa: E402
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 PROMPT = (
     "Task you are about to start (do not edit anything yet): {task}\n\n"
@@ -129,13 +132,12 @@ class Trial:
 
 
 def parse_tasks(document: object) -> tuple[Task, ...] | Rejected:
-    if not isinstance(document, list) or not document:
+    if not ledger.is_list(document) or not document:
         return Rejected(Reason.TASKS_NOT_ARRAY)
     tasks: list[Task] = []
-    for item in cast("list[object]", document):
-        if not isinstance(item, dict):
+    for record in document:
+        if not ledger.is_mapping(record):
             return Rejected(Reason.TASK_NOT_OBJECT)
-        record = cast("dict[str, object]", item)
         identifier, text = record.get("id"), record.get("task")
         governing, checks = record.get("governing_any"), record.get("checks_all")
         if not isinstance(identifier, str) or not isinstance(text, str):
@@ -150,22 +152,22 @@ def parse_tasks(document: object) -> tuple[Task, ...] | Rejected:
 
 
 def _paths(value: object) -> tuple[str, ...] | None:
-    if not isinstance(value, list) or not value:
+    if not ledger.is_list(value) or not value:
         return None
-    paths = tuple(
-        ledger.repo_path(item) if isinstance(item, str) else None
-        for item in cast("list[object]", value)
-    )
-    if not all(isinstance(path, str) for path in paths):
-        return None
-    return tuple(cast("str", path) for path in paths)
+    paths: list[str] = []
+    for item in value:
+        path = ledger.repo_path(item) if isinstance(item, str) else None
+        if not isinstance(path, str):
+            return None
+        paths.append(path)
+    return tuple(paths)
 
 
 def _patterns(value: object) -> tuple[str, ...] | None:
-    if not isinstance(value, list) or not value:
+    if not ledger.is_list(value) or not value:
         return None
     patterns: list[str] = []
-    for pattern in cast("list[object]", value):
+    for pattern in value:
         if not isinstance(pattern, str):
             return None
         try:
@@ -228,16 +230,15 @@ def parse_answer(message: str) -> tuple[str, str]:
     if match is None:
         return "", ""
     try:
-        decoded = cast("object", json.loads(match.group(0)))
+        answer: object = json.loads(match.group(0))
     except json.JSONDecodeError:
         return "", ""
-    if not isinstance(decoded, dict):
+    if not ledger.is_mapping(answer):
         return "", ""
-    answer = cast("dict[str, object]", decoded)
 
     def joined(key: str) -> str:
         value = answer.get(key)
-        return " ".join(map(str, cast("list[object]", value))) if isinstance(value, list) else ""
+        return " ".join(map(str, value)) if ledger.is_list(value) else ""
 
     return joined("governing_files"), joined("checks")
 
@@ -258,21 +259,77 @@ def score(
     )
 
 
-TRIAL_FIELDS = frozenset(field.name for field in fields(Trial))
+TRIAL_FIELDS = frozenset(item.name for item in fields(Trial))
 
 
 def load_trial(record: Path) -> Trial | Rejected:
     """Reuse a recorded trial only when the current grader produced it."""
     try:
-        data = cast("object", json.loads(record.read_text()))
+        data: object = json.loads(record.read_text())
     except (OSError, json.JSONDecodeError):
         return Rejected(Reason.STALE_RECORD, str(record))
-    if not isinstance(data, dict) or frozenset(cast("dict[str, object]", data)) != TRIAL_FIELDS:
-        return Rejected(Reason.STALE_RECORD, str(record))
-    values = cast("dict[str, object]", data)
-    for key in ("files_read", "unresolved_governing"):
-        values[key] = tuple(cast("list[str]", values[key]))
-    return Trial(**cast("dict[str, Any]", values))
+    trial = parse_trial(data)
+    return Rejected(Reason.STALE_RECORD, str(record)) if trial is None else trial
+
+
+def parse_trial(data: object) -> Trial | None:
+    if not ledger.is_mapping(data) or frozenset(data) != TRIAL_FIELDS:
+        return None
+    unresolved, read = _texts(data["unresolved_governing"]), _texts(data["files_read"])
+    match data:
+        case {
+            "variant": str(variant),
+            "task": str(task),
+            "rep": int(rep),
+            "passed": bool(passed),
+            "reached_governing": bool(reached),
+            "named_governing": bool(named),
+            "read_governing": bool(was_read),
+            "checks_ok": bool(checks_ok),
+            "input_tokens": int(input_tokens),
+            "cached_input_tokens": int(cached),
+            "commands": int(commands),
+        } if unresolved is not None and read is not None:
+            return Trial(
+                variant=variant,
+                task=task,
+                rep=rep,
+                passed=passed,
+                reached_governing=reached,
+                named_governing=named,
+                read_governing=was_read,
+                unresolved_governing=unresolved,
+                checks_ok=checks_ok,
+                input_tokens=input_tokens,
+                cached_input_tokens=cached,
+                commands=commands,
+                files_read=read,
+            )
+        case _:
+            return None
+
+
+def _texts(value: object) -> tuple[str, ...] | None:
+    if not ledger.is_list(value):
+        return None
+    texts = tuple(item for item in value if isinstance(item, str))
+    return texts if len(texts) == len(value) else None
+
+
+def _object(value: object) -> Mapping[str, object]:
+    """Read one object of the Codex event stream."""
+    if not ledger.is_mapping(value):
+        message = f"codex wrote {type(value).__name__} where an event has an object"
+        raise TypeError(message)
+    return value
+
+
+def _tokens(usage: Mapping[str, object], name: str) -> int:
+    count = usage.get(name, 0)
+    if not isinstance(count, int):
+        message = f"codex wrote {type(count).__name__} for {name}"
+        raise TypeError(message)
+    return count
 
 
 def export(variant: Variant, destination: Path) -> tuple[str, ...]:
@@ -349,19 +406,19 @@ def run_trial(
         return Rejected(Reason.CODEX_FAILED, f"{variant.name}/{task.id}: {result.returncode}")
     commands: list[str] = []
     message = ""
-    usage: dict[str, object] = {}
+    usage: Mapping[str, object] = {}
     for line in result.stdout.splitlines():
         try:
-            event = cast("dict[str, object]", json.loads(line))
+            event = _object(json.loads(line))
         except json.JSONDecodeError:
             continue
-        item = cast("dict[str, object]", event.get("item") or {})
+        item = _object(event.get("item") or {})
         if event.get("type") == "item.completed" and item.get("type") == "command_execution":
             commands.append(str(item.get("command", "")))
         elif event.get("type") == "item.completed" and item.get("type") == "agent_message":
             message = str(item.get("text", ""))
         elif event.get("type") == "turn.completed":
-            usage = cast("dict[str, object]", event.get("usage") or {})
+            usage = _object(event.get("usage") or {})
     read = files_read(tuple(commands), tracked, checkout)
     result = score(task, owners, tuple(commands), message, checkout)
     trial = Trial(
@@ -374,8 +431,8 @@ def run_trial(
         result.read_governing,
         owners.unresolved,
         result.checks_ok,
-        cast("int", usage.get("input_tokens", 0)),
-        cast("int", usage.get("cached_input_tokens", 0)),
+        _tokens(usage, "input_tokens"),
+        _tokens(usage, "cached_input_tokens"),
         len(commands),
         read,
     )
@@ -400,38 +457,50 @@ def summarize(trials: list[Trial]) -> dict[str, object]:
     return {"type": "ROUTING_BENCH_SUMMARY", "variants": variants}
 
 
+@dataclass(slots=True)
+class Arguments(argparse.Namespace):
+    """The parsed command line. A value here is the default of its option."""
+
+    tasks: Path = Path()
+    variants: list[str] = field(default_factory=list[str])
+    output: Path = Path()
+    reps: int = 2
+    jobs: int = 4
+    model: str | None = None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("tasks", type=Path)
     _ = parser.add_argument("variants", nargs="+", help="NAME=REPOSITORY@REVISION")
     _ = parser.add_argument("--output", type=Path, required=True)
-    _ = parser.add_argument("--reps", type=int, default=2)
-    _ = parser.add_argument("--jobs", type=int, default=4)
+    _ = parser.add_argument("--reps", type=int)
+    _ = parser.add_argument("--jobs", type=int)
     _ = parser.add_argument("--model")
-    args = parser.parse_args()
+    args = parser.parse_args(namespace=Arguments())
     if shutil.which("codex") is None:
         print("routing-bench: missing dependency: codex", file=sys.stderr)
         return 69
-    tasks = parse_tasks(json.loads(cast("Path", args.tasks).read_text()))
+    tasks = parse_tasks(json.loads(args.tasks.read_text()))
     if isinstance(tasks, Rejected):
         print(f"routing-bench: {tasks.reason.value} {tasks.detail}", file=sys.stderr)
         return 65
     variants: list[Variant] = []
-    for spec in cast("list[str]", args.variants):
+    for spec in args.variants:
         name, _, location = spec.partition("=")
         repository, _, revision = location.rpartition("@")
         if not name or not repository or not revision:
             parser.error(f"variant must be NAME=REPOSITORY@REVISION: {spec}")
         variants.append(Variant(name, Path(repository).expanduser().resolve(), revision))
-    output = cast("Path", args.output).resolve()
+    output = args.output.resolve()
     trials: list[Trial] = []
     failures = 0
-    with concurrent.futures.ThreadPoolExecutor(cast("int", args.jobs)) as pool:
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         futures = [
-            pool.submit(run_trial, variant, task, rep, output, cast("str | None", args.model))
+            pool.submit(run_trial, variant, task, rep, output, args.model)
             for variant in variants
             for task in tasks
-            for rep in range(cast("int", args.reps))
+            for rep in range(args.reps)
         ]
         for future in concurrent.futures.as_completed(futures):
             try:

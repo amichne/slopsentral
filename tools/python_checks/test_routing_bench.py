@@ -10,6 +10,7 @@ import pytest
 
 from tools.routing_bench import (
     Governing,
+    Reason,
     Rejected,
     Task,
     Trial,
@@ -205,6 +206,17 @@ def test_a_recorded_trial_round_trips(tmp_path: Path) -> None:
     recorded = replace(trial(0), unresolved_governing=("docs/gone.md",))
     _ = record.write_text(json.dumps(asdict(recorded)))
     assert load_trial(record) == recorded
+
+
+@pytest.mark.parametrize(
+    "change", [{"rep": "0"}, {"passed": 1}, {"files_read": "docs/a.md"}, {"files_read": [1]}]
+)
+def test_a_record_with_a_value_of_another_type_is_rejected(
+    tmp_path: Path, change: dict[str, object]
+) -> None:
+    record = tmp_path / "t-0.json"
+    _ = record.write_text(json.dumps(asdict(trial(0)) | change))
+    assert load_trial(record) == Rejected(Reason.STALE_RECORD, str(record))
 
 
 def test_a_record_from_the_old_grader_is_rejected(tmp_path: Path) -> None:
