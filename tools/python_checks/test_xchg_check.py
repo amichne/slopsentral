@@ -13,10 +13,11 @@ import xchg_project
 import xchg_shadow as shadow
 
 ROOT = Path(__file__).resolve().parents[2]
-# An xchg whose projection holds no files and whose check prints `CHECK_OUTPUT`.
+# An xchg whose projection writes no file and prints `PROJECT_OUTPUT`; its check prints
+# `CHECK_OUTPUT`.
 STUB = """
 import sys
-report = b'{"findings": []}' if sys.argv[1] == "project" else CHECK_OUTPUT
+report = PROJECT_OUTPUT if sys.argv[1] == "project" else CHECK_OUTPUT
 _ = sys.stdout.buffer.write(report)
 """
 FINDING = {"plugin": "a", "code": "DERIVED", "subject": "HOOK hooks/a.json", "detail": "Example"}
@@ -123,10 +124,53 @@ def test_the_run_checks_the_published_tree_of_every_host() -> None:
     assert report["checks"].keys() == shadow.HOSTS.keys()
 
 
-def _stub(home: Path, output: bytes) -> Path:
+def test_every_host_has_expected_hook_findings() -> None:
+    assert shadow.HOOK_FINDINGS.keys() == shadow.HOSTS.keys()
+
+
+@pytest.mark.parametrize(
+    ("subject", "hook"),
+    [
+        ("hooks.json", True),
+        ("hooks/hooks.json:PreToolUse[0].hooks[0].command", True),
+        ("HOOKS hooks/hooks.json", True),
+        ("claude.manifest.hooks", True),
+        ("agents/slice-owner.agent.md", False),
+        ("description", False),
+    ],
+)
+def test_a_finding_belongs_to_a_hook_by_its_subject(subject: str, *, hook: bool) -> None:
+    found = shadow.Finding("a", "DROPPED", subject, "Example")
+    assert shadow.hook_findings((found,)) == ((found,) if hook else ())
+
+
+def test_each_lost_new_or_repeated_hook_finding_is_named() -> None:
+    expected = dict(shadow.HOOK_FINDINGS)
+    assert shadow.changed_hooks(expected) == {}
+    kept, lost = expected["github-copilot"][:-1], expected["github-copilot"][-1]
+    new = shadow.Finding("a", "DROPPED", "hooks/hooks.json:Stop[0]", "Example")
+    observed = expected | {"github-copilot": (new, *kept), "claude": (new, new)}
+    assert shadow.changed_hooks(observed) == {
+        "github-copilot": shadow.HookChange(missing=(lost,), unexpected=(new,)),
+        "claude": shadow.HookChange(missing=expected["claude"], unexpected=(new, new)),
+    }
+
+
+def _stub(home: Path, output: bytes, projected: bytes = b'{"findings": []}') -> Path:
     home.mkdir()
-    _ = (home / "launch.py").write_text(STUB.replace("CHECK_OUTPUT", repr(output)))
+    script = STUB.replace("CHECK_OUTPUT", repr(output)).replace("PROJECT_OUTPUT", repr(projected))
+    _ = (home / "launch.py").write_text(script)
     return home
+
+
+def _run(home: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(ROOT / "tools/xchg_shadow.py")],
+        env={**os.environ, "XCHG_HOME": str(home)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 def _report(**changes: object) -> bytes:
@@ -171,15 +215,29 @@ def test_a_malformed_check_report_is_an_error_with_its_fault(
 @pytest.mark.parametrize("output", [b"", b'{"type": "CHECKED"}'], ids=["empty", "no-findings"])
 def test_a_malformed_check_report_ends_the_run_by_name(tmp_path: Path, output: bytes) -> None:
     home = _stub(tmp_path / "xchg", output)
-    result = subprocess.run(
-        [sys.executable, str(ROOT / "tools/xchg_shadow.py")],
-        env={**os.environ, "XCHG_HOME": str(home)},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = _run(home)
     assert (result.returncode, result.stdout) == (1, "")
     report: dict[str, object] = json.loads(result.stderr)
     assert report["type"] == "SHADOW_FAILED"
     assert report["xchg"] == {"type": "OVERRIDE_WITHOUT_COMMIT", "directory": str(home)}
     assert "xchg check of codex is malformed" in str(report["message"])
+
+
+def test_a_dropped_hook_ends_the_run_by_name(tmp_path: Path) -> None:
+    clean = json.dumps({"type": "CHECKED", "findings": []}).encode()
+    dropped = FINDING | {"code": "DROPPED", "subject": "hooks/a.json:PreToolUse[0]"}
+    other = FINDING | {"code": "DROPPED", "subject": "description"}
+    projected = json.dumps({"findings": [dropped, other]}).encode()
+    result = _run(_stub(tmp_path / "xchg", clean, projected))
+    report: dict[str, dict[str, object]] = json.loads(result.stdout)
+    assert (result.returncode, report["type"]) == (1, "HOOK_FINDINGS_CHANGED")
+    assert report["changedHooks"]["codex"] == {"missing": [], "unexpected": [dropped]}
+
+
+def test_a_malformed_projection_finding_ends_the_run_by_name(tmp_path: Path) -> None:
+    projected = json.dumps({"findings": [FINDING, "a"]}).encode()
+    result = _run(_stub(tmp_path / "xchg", _report(), projected))
+    assert (result.returncode, result.stdout) == (1, "")
+    report: dict[str, object] = json.loads(result.stderr)
+    assert report["type"] == "SHADOW_FAILED"
+    assert report["message"] == "xchg project of codex is malformed: findings[1] is not a finding"

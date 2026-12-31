@@ -119,6 +119,12 @@ The check reads the tree, projects it to the same host, and requires an identica
 Another list or a rejection fails the run, and `--update-baseline` does not change that list.
 All five lists are empty. A new host needs a list, and no host can be left out.
 
+A hook that a host cannot hold leaves a valid tree, so `xchg check` cannot show the loss.
+`HOOK_FINDINGS` in the shadow check lists every finding that names a hook, for each host.
+Another set of findings ends the run with `HOOK_FINDINGS_CHANGED`, and `changedHooks` prints
+the missing and the unexpected findings. `--update-baseline` does not change this table either.
+Edit it only after you compare the hook files that the host gets before and after the change.
+
 Each plugin in a published tree needs its own directory. xchg rejects a tree with `UNSAFE_PATH`
 when two catalog entries share a directory, or when one plugin is inside another.
 Both projectors name each output directory after its plugin, so an output directory has one plugin.
