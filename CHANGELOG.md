@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.79](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.78...slopsentral-v4.0.79) (2026-12-31)
+
+
+### Bug Fixes
+
+* **projection:** every xchg failure ends as one JSON outcome ([#335](https://github.com/amichne/slopsentral/issues/335)) ([b0b7963](https://github.com/amichne/slopsentral/commit/b0b7963dbee55df69305a6884c94b8ba820e31d0))
+
 ## [4.0.78](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.77...slopsentral-v4.0.78) (2026-12-31)
 
 
