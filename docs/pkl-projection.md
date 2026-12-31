@@ -101,13 +101,12 @@ A `DERIVED` finding whose subject is a kind and a path, such as `HOOKS hooks/hoo
 stored file that the host activates because of its location. The source graph does not register that file.
 If you did not intend the activation, correct the source. No harness has such a finding now.
 
-The run also passes each native tree to `xchg check`.
+The run also passes the published tree of every host to `xchg check`: the native trees of Codex,
+Copilot, Amp, and Pi, and the tree that xchg projects for Claude Code.
 The check reads the tree, projects it to the same host, and requires an identical IR.
 `CHECK_FINDINGS` in the shadow check lists the exact finding codes of each tree.
 Another list or a rejection fails the run, and `--update-baseline` does not change that list.
-All four lists are empty.
-The check leaves out Claude Code, because xchg rejects that tree as `NOT_NORMAL`.
-Its catalog entries omit the description, and xchg writes one when it projects the tree again.
+All five lists are empty. A new host needs a list, and no host can be left out.
 
 Each plugin in a published tree needs its own directory. xchg rejects a tree with `UNSAFE_PATH`
 when two catalog entries share a directory, or when one plugin is inside another.

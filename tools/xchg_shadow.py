@@ -1,4 +1,4 @@
-"""Project each Pkl-published harness with xchg and with the native projector, then compare.
+"""Compare xchg with the native projector, and hold every published tree to `xchg check`.
 
 The native Pkl projector still publishes Codex, Copilot, Amp, and Pi; xchg publishes
 Claude Code (see `xchg_project.py`). This shadow run proves how far xchg reproduces
@@ -7,9 +7,9 @@ records the accepted differences. The run fails when the observed set differs fr
 the baseline in either direction, so the migration can only move by an explicit
 baseline change.
 
-The run also holds each published tree to `xchg check`: xchg must ingest the tree and
-project it back unchanged. `CHECK_FINDINGS` states the exact findings of each tree, and
-`--update-baseline` does not change them.
+The run also holds the published tree of every host, Claude Code included, to `xchg check`:
+xchg must ingest the tree and project it back unchanged. `CHECK_FINDINGS` states the exact
+findings of each tree, and `--update-baseline` does not change them.
 
 xchg comes from the commit pinned in `tools/xchg.json`, fetched once into
 the user cache. `XCHG_HOME` selects a local checkout instead, for development.
@@ -35,17 +35,13 @@ from xchg_project import Run, XchgError, checkout, describe, launch, prepare, pr
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools/xchg-shadow.json"
 EXECUTABLE = 0o111
-# The finding codes that `xchg check` reports for each published tree, in its order.
+# The finding codes that `xchg check` reports for the published tree of each host, in its order.
 CHECK_FINDINGS: dict[str, tuple[str, ...]] = {
     "codex": (),
     "github-copilot": (),
     "amp": (),
     "pi": (),
-}
-# Each host whose tree `xchg check` cannot hold to normal form, with the reason.
-UNCHECKED: dict[str, str] = {
-    "claude": "NOT_NORMAL: a Claude catalog entry may omit its description, but xchg does not "
-    "record the omission at ingest and writes the description of plugin.json into the entry",
+    "claude": (),
 }
 USAGE = "Use [--update-baseline] [--pkl-bin <path>]"
 
@@ -192,12 +188,19 @@ def changed_checks(checks: dict[str, tuple[Finding, ...]]) -> dict[str, list[str
 
 
 @dataclass(frozen=True)
-class Shadowed:
-    """One harness: its differences, xchg's projection findings, and its check findings."""
+class Examined:
+    """One harness: xchg's projection findings, and the check findings of its published tree."""
 
-    differences: list[dict[str, str]]
     findings: list[object]
     checked: tuple[Finding, ...]
+
+
+@dataclass(frozen=True)
+class Shadowed:
+    """One harness that the native projector publishes, and how xchg's tree differs."""
+
+    differences: list[dict[str, str]]
+    examined: Examined
 
 
 def shadow(harness: str, run: Run, pkl: str) -> Shadowed:
@@ -207,9 +210,15 @@ def shadow(harness: str, run: Run, pkl: str) -> Shadowed:
     findings = project(harness, run, out)
     for name, file in expected.items():
         file.write(published / name)
-    return Shadowed(
-        compare(expected, tree(out)), findings, check(harness, run.xchg.home, published)
-    )
+    examined = Examined(findings, check(harness, run.xchg.home, published))
+    return Shadowed(compare(expected, tree(out)), examined)
+
+
+def examine(harness: str, run: Run) -> Examined:
+    """Check the tree of a harness that xchg publishes; there is no native tree to compare."""
+    out = run.scratch / harness
+    findings = project(harness, run, out)
+    return Examined(findings, check(harness, run.xchg.home, out))
 
 
 def main(argv: list[str]) -> int:
@@ -225,7 +234,8 @@ def main(argv: list[str]) -> int:
         ran = {"xchg": describe(xchg)}
         with tempfile.TemporaryDirectory(prefix="slopsentral-shadow-") as temporary:
             run = prepare(ROOT, Path(temporary).resolve(), xchg)
-            results = {harness: shadow(harness, run, pkl) for harness in TREES}
+            shadows = {h: shadow(h, run, pkl) for h in HOSTS if h in TREES}
+            published = {h: examine(h, run) for h in HOSTS if h not in TREES}
     except (
         XchgError,
         ModelError,
@@ -235,8 +245,9 @@ def main(argv: list[str]) -> int:
     ) as error:
         print(json.dumps({"type": "SHADOW_FAILED", **ran, "message": str(error)}), file=sys.stderr)
         return 1
-    observed = {harness: result.differences for harness, result in results.items()}
-    checks = {harness: result.checked for harness, result in results.items()}
+    observed = {harness: result.differences for harness, result in shadows.items()}
+    examined = {harness: result.examined for harness, result in shadows.items()} | published
+    checks = {harness: result.checked for harness, result in examined.items()}
     if update:
         _ = BASELINE.write_text(json.dumps(observed, indent=2) + "\n")
     baseline: dict[str, list[dict[str, str]]] = (
@@ -249,9 +260,8 @@ def main(argv: list[str]) -> int:
         "type": "CHECK_CHANGED" if changed else compared,
         **ran,
         "differences": {h: len(d) for h, d in observed.items()},
-        "findings": {harness: result.findings for harness, result in results.items()},
+        "findings": {harness: result.findings for harness, result in examined.items()},
         "checks": {h: [finding.to_json() for finding in found] for h, found in checks.items()},
-        "unchecked": UNCHECKED,
     }
     if not matched:
         report["unexpected"] = {

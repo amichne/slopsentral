@@ -38,7 +38,6 @@ class Finding(Protocol):
 
 class Shadow(Protocol):
     CHECK_FINDINGS: dict[str, tuple[str, ...]]
-    UNCHECKED: dict[str, str]
     XchgError: type[Exception]
     check: Callable[[str, Path, Path], tuple[Finding, ...]]
     changed_checks: Callable[[dict[str, tuple[Finding, ...]]], dict[str, list[str]]]
@@ -144,9 +143,21 @@ def test_a_plugin_directory_inside_another_is_rejected(
         _ = shadow.check("codex", xchg_home, tree)
 
 
-def test_every_host_is_checked_or_left_out_with_a_reason(shadow: Shadow) -> None:
-    assert shadow.CHECK_FINDINGS.keys() ^ shadow.UNCHECKED.keys() == shadow.HOSTS.keys()
-    assert all(shadow.UNCHECKED.values())
+def test_every_host_has_expected_check_findings(shadow: Shadow) -> None:
+    assert shadow.CHECK_FINDINGS.keys() == shadow.HOSTS.keys()
+
+
+def test_the_run_checks_the_published_tree_of_every_host(shadow: Shadow) -> None:
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "tools/xchg_shadow.py")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (result.returncode, result.stderr) == (0, "")
+    report: dict[str, dict[str, object]] = json.loads(result.stdout)
+    assert report["type"] == "SHADOW_MATCHED"
+    assert report["checks"].keys() == shadow.HOSTS.keys()
 
 
 def _stub(home: Path, output: bytes) -> Path:
