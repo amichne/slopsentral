@@ -386,7 +386,7 @@
       },
       "symbol tools/ci.py::source_checks": {
         "algorithm": "sha256",
-        "sha256": "881d50f1a22e1b40c8fdbbaf85b51ddf44902789bb5b08d075dd0dc1299967db"
+        "sha256": "326c1e1b9cf26f0e3fe6c11af7d718c20321894614750586948514632bce377c"
       }
     },
     "offline-controls-in-ci": {
@@ -806,6 +806,26 @@
       "symbol tools/slopsentral.py::admit_command": {
         "algorithm": "sha256",
         "sha256": "fc46bdefd8e820e1efe631447879697c4376f3eaa288081e49d8ac172b1667b3"
+      }
+    },
+    "skill-facts-required": {
+      "symbol tools/skill-facts.mjs::loadSkillFacts": {
+        "algorithm": "sha256",
+        "sha256": "708fd0932d9cc565c2cf8c887248bd663c5051a7c3fde6be10a169cdc5f6c389"
+      },
+      "symbol tools/validate-source-graph.mjs::validateSkillFacts": {
+        "algorithm": "sha256",
+        "sha256": "3962daed2f77110571299a8ec2d3603dd2ff78e49a2bd63d68a3341c68111770"
+      }
+    },
+    "skill-invocation-agreement": {
+      "symbol tools/skill-facts.mjs::hostInvocationIssues": {
+        "algorithm": "sha256",
+        "sha256": "df06d27a46cdd834e85bccfa9331b3948c5b0a9bbef1e4a48d749b8a3c960635"
+      },
+      "symbol tools/skill-facts.mjs::hostRule": {
+        "algorithm": "sha256",
+        "sha256": "d20a7c1da2c32e4c33baee7f4bbf79cb6983bc4744f38eec3ca8062d6ed90059"
       }
     },
     "software-engineering-hooks": {

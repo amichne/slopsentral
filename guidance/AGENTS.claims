@@ -38,6 +38,17 @@ claim graph-identities "Keep identities unique; reject conflicting paths and cyc
   pins symbol tools/catalog.mjs::pluginClosure
   pins symbol tools/catalog.mjs::auditCatalog
 
+claim skill-facts-required "Every skill needs one, because an absent file fails validation."
+  in guidance/source-graph.md#skills
+  requires file source/schemas/primitives/skill-facts.schema.json
+  pins symbol tools/skill-facts.mjs::loadSkillFacts
+  pins symbol tools/validate-source-graph.mjs::validateSkillFacts
+
+claim skill-invocation-agreement "The validator rejects a host file that disagrees."
+  in guidance/source-graph.md#skills
+  pins symbol tools/skill-facts.mjs::hostRule
+  pins symbol tools/skill-facts.mjs::hostInvocationIssues
+
 claim resource-shape "Resources exclude skill entry points, directories, symlinks, and destination aliases, and depend only on resources."
   in guidance/source-graph.md#resources
   requires file source/schemas/primitives/resource-reference.schema.json

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slopsentral.dev/schemas/primitives/skill-facts.schema.json",
+  "title": "SKILL_FACTS",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "schemaVersion",
+    "invocation",
+    "governs"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "SKILL_FACTS"
+      ],
+      "examples": [
+        "SKILL_FACTS"
+      ]
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "enum": [
+        1
+      ],
+      "examples": [
+        1
+      ]
+    },
+    "invocation": {
+      "type": "string",
+      "enum": [
+        "IMPLICIT",
+        "EXPLICIT_ONLY"
+      ],
+      "description": "Whether a model may select the skill by itself. EXPLICIT_ONLY leaves the choice to the user.",
+      "examples": [
+        "IMPLICIT"
+      ]
+    },
+    "governs": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "The actions that mark the skill's situation. Load the skill before the first one.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "pattern",
+          "example"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "EDIT",
+              "COMMAND"
+            ],
+            "description": "EDIT matches the pattern against an edited path; COMMAND matches it against a shell command.",
+            "examples": [
+              "EDIT"
+            ]
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "description": "An unanchored regular expression source that JavaScript (flag u) and Python re.search both read.",
+            "examples": [
+              "\\.kts?$"
+            ]
+          },
+          "example": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One path or command that the pattern matches.",
+            "examples": [
+              "src/main/kotlin/orders/Order.kt"
+            ]
+          }
+        },
+        "examples": [
+          {
+            "action": "EDIT",
+            "pattern": "\\.kts?$",
+            "example": "src/main/kotlin/orders/Order.kt"
+          }
+        ]
+      },
+      "examples": [
+        [
+          {
+            "action": "EDIT",
+            "pattern": "\\.kts?$",
+            "example": "src/main/kotlin/orders/Order.kt"
+          }
+        ]
+      ]
+    }
+  },
+  "examples": [
+    {
+      "type": "SKILL_FACTS",
+      "schemaVersion": 1,
+      "invocation": "IMPLICIT",
+      "governs": [
+        {
+          "action": "EDIT",
+          "pattern": "\\.kts?$",
+          "example": "src/main/kotlin/orders/Order.kt"
+        }
+      ]
+    }
+  ]
+}

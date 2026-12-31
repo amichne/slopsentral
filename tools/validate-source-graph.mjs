@@ -8,6 +8,7 @@ import process from "node:process";
 import { validateFieldObservations, fieldObservationFindings } from "./routing-field-observations.mjs";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { currentSourceEvidenceFindings } from "./routing-source-evidence.mjs";
+import { hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
 
 /** @import { PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
@@ -735,6 +736,25 @@ for (const skillDir of readDirNames("source/skills")) {
   const fields = parseFrontmatter(skillFile);
   if (fields.description === "Internal consolidated skill from a prior migration source." && catalogSkillNames.has(fields.name ?? "")) {
     fail(`${skillFile}: placeholder skill must not be marketplace-visible`);
+  }
+  validateSkillFacts(`source/skills/${skillDir}`);
+}
+
+/** @param {string} skillPath */
+function validateSkillFacts(skillPath) {
+  const directory = path.join(repoRoot, skillPath);
+  const factsFile = `${skillPath}/skill.json`;
+  const result = loadSkillFacts(directory);
+  switch (result.type) {
+    case "SKILL_FACTS_MISSING":
+      return fail(`${factsFile}: missing; every skill declares its facts`);
+    case "SKILL_FACTS_NOT_JSON":
+      return fail(`${factsFile}: is not valid JSON`);
+    case "SKILL_FACTS_REJECTED":
+      return result.issues.forEach(({ field, message }) => fail(`${factsFile}: ${field}: ${message}`));
+    case "SKILL_FACTS_LOADED":
+      return hostInvocationIssues(directory, result.facts.invocation)
+        .forEach(({ file, field, message }) => fail(`${skillPath}/${file}: ${field}: ${message}`));
   }
 }
 

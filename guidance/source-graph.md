@@ -32,10 +32,19 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - `description` is the trigger: what the skill does and when to use it. The
   catalogs derive from it, so run `node tools/catalog.mjs --write` after a
   trigger or composition change.
+- `source/skills/<name>/skill.json` declares the skill's facts under
+  [their schema](../source/schemas/primitives/skill-facts.schema.json). Every
+  skill needs one, because an absent file fails validation. Start from the
+  [template](../source/templates/primitives/skill/skill.json.tmpl).
+- `invocation` is `IMPLICIT`, or `EXPLICIT_ONLY` when only the user may select the
+  skill. The validator rejects a host file that disagrees. `EXPLICIT_ONLY` requires
+  `disable-model-invocation: true` in `SKILL.md` and
+  `policy.allow_implicit_invocation: false` in `agents/openai.yaml`; `IMPLICIT`
+  forbids both. Write the host files by hand.
 - Keep `SKILL.md` to the trigger, workflow, completion criteria, and reference
   router. State each reference's condition before its link.
 - Put details in one-level `references/`, repeated deterministic work in
-  `scripts/`, output resources in `assets/`, and UI metadata in
+  `scripts/`, output resources in `assets/`, and Codex metadata in
   `agents/openai.yaml` only when needed. Keep only durable eval or proof inputs.
 - Do not add README, changelog, installation, quick-reference, or status files
   unless the skill's output requires one.

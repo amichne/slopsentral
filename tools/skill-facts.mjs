@@ -1,0 +1,156 @@
+// The facts that each skill declares once in `skill.json`, and the host files that must agree with them.
+import fs from 'node:fs';
+import path from 'node:path';
+import { Ajv2020 } from 'ajv/dist/2020.js';
+
+/** @import { ErrorObject } from 'ajv' */
+/** @import { SkillFacts, SkillFactsIssue, SkillFactsResult, SkillInvocation } from './source-types.mts' */
+
+/**
+ * What one host file says about implicit invocation. `UNREADABLE` holds the text that no exact reading covers.
+ * @typedef {{ type: 'ALLOWS_IMPLICIT' } | { type: 'BLOCKS_IMPLICIT' }} HostPolicy
+ * @typedef {HostPolicy | { type: 'UNREADABLE', text: string }} HostEncoding
+ */
+/**
+ * `blocking` is the text that stops implicit invocation; `form` tells an author what the reader accepts.
+ * @typedef {{ file: string, field: string, blocking: string, form: string, read: (text: string) => HostEncoding }} HostFile
+ */
+
+const schema = JSON.parse(fs.readFileSync(new URL('../source/schemas/primitives/skill-facts.schema.json', import.meta.url), 'utf8'));
+const validate = /** @type {import('ajv').ValidateFunction<SkillFacts>} */ (
+  new Ajv2020({ strict: true, allErrors: true }).compile(schema));
+
+/**
+ * @param {string} file
+ * @returns {string | undefined} `undefined` when the file is absent
+ */
+function readOptional(file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+/**
+ * @param {ErrorObject} error
+ * @returns {SkillFactsIssue}
+ */
+function schemaIssue({ instancePath, keyword, params, message }) {
+  const parents = instancePath.split('/').slice(1);
+  /** @param {string[]} names */
+  const field = (...names) => [...parents, ...names].join('.') || '(root)';
+  if (keyword === 'required') return { field: field(params.missingProperty), message: 'is required' };
+  if (keyword === 'additionalProperties') return { field: field(params.additionalProperty), message: 'is not a declared field' };
+  if (keyword === 'enum') return { field: field(), message: `${message}: ${params.allowedValues.join(', ')}` };
+  return { field: field(), message: message ?? `violates ${keyword}` };
+}
+
+/**
+ * Reads the declared facts of the skill in `directory`. An absent file is a result of its own, never a default.
+ * @param {string} directory
+ * @returns {SkillFactsResult}
+ */
+export function loadSkillFacts(directory) {
+  const text = readOptional(path.join(directory, 'skill.json'));
+  if (text === undefined) return { type: 'SKILL_FACTS_MISSING' };
+  /** @type {unknown} */
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return { type: 'SKILL_FACTS_NOT_JSON' };
+  }
+  if (!validate(value)) return { type: 'SKILL_FACTS_REJECTED', issues: (validate.errors ?? []).map(schemaIssue) };
+  return { type: 'SKILL_FACTS_LOADED', facts: value };
+}
+
+/**
+ * @param {string} text
+ * @returns {HostEncoding}
+ */
+function readFrontmatter(text) {
+  const [, frontmatter = ''] = text.match(/^---\n(.*?)\n---(?:\n|$)/su) ?? [];
+  const lines = frontmatter.split('\n').filter(line => /^\s*["']?disable-model-invocation["']?\s*:/u.test(line));
+  const [line] = lines;
+  if (line === undefined) return { type: 'ALLOWS_IMPLICIT' };
+  const [, value] = line.match(/^disable-model-invocation: (true|false)$/u) ?? [];
+  if (lines.length > 1 || value === undefined) return { type: 'UNREADABLE', text: lines.join('; ') };
+  return { type: value === 'true' ? 'BLOCKS_IMPLICIT' : 'ALLOWS_IMPLICIT' };
+}
+
+// The validator runs without a YAML parser, so any `policy` that is not in the exact form is unreadable.
+/**
+ * @param {string} text
+ * @returns {HostEncoding}
+ */
+function readOpenAiPolicy(text) {
+  /** @type {Set<string>} */
+  const sections = new Set();
+  let section = '';
+  /** @type {string[]} */
+  const values = [];
+  for (const line of text.split('\n')) {
+    if (/^\s*(?:#.*)?$/u.test(line)) continue;
+    if (/^\S/u.test(line)) {
+      const [, name] = line.match(/^([a-z_]+):$/u) ?? [];
+      if (name === undefined || sections.has(name)) return { type: 'UNREADABLE', text: line };
+      sections.add(name);
+      section = name;
+    } else if (section === 'policy') {
+      const [, value] = line.match(/^ {2}allow_implicit_invocation: (true|false)$/u) ?? [];
+      if (value === undefined || values.length > 0) return { type: 'UNREADABLE', text: line.trim() };
+      values.push(value);
+    }
+  }
+  return { type: values[0] === 'false' ? 'BLOCKS_IMPLICIT' : 'ALLOWS_IMPLICIT' };
+}
+
+/** @type {readonly HostFile[]} */
+const hostFiles = [
+  {
+    file: 'SKILL.md',
+    field: 'disable-model-invocation',
+    blocking: 'disable-model-invocation: true',
+    form: 'write `disable-model-invocation: true` or `false` once',
+    read: readFrontmatter,
+  },
+  {
+    file: 'agents/openai.yaml',
+    field: 'policy.allow_implicit_invocation',
+    blocking: 'allow_implicit_invocation: false',
+    form: 'write a block `policy:` with `allow_implicit_invocation: true` or `false`',
+    read: readOpenAiPolicy,
+  },
+];
+
+/**
+ * @param {SkillInvocation} invocation
+ * @returns {{ policy: HostPolicy['type'], rule: 'forbids' | 'requires' }}
+ */
+function hostRule(invocation) {
+  switch (invocation) {
+    case 'IMPLICIT':
+      return { policy: 'ALLOWS_IMPLICIT', rule: 'forbids' };
+    case 'EXPLICIT_ONLY':
+      return { policy: 'BLOCKS_IMPLICIT', rule: 'requires' };
+  }
+}
+
+/**
+ * Compares the host files of the skill in `directory` with its declared invocation. An absent host file blocks nothing.
+ * @param {string} directory
+ * @param {SkillInvocation} invocation
+ * @returns {(SkillFactsIssue & { file: string })[]}
+ */
+export function hostInvocationIssues(directory, invocation) {
+  const { policy, rule } = hostRule(invocation);
+  return hostFiles.flatMap(({ file, field, blocking, form, read }) => {
+    const encoded = read(readOptional(path.join(directory, file)) ?? '');
+    if (encoded.type === 'UNREADABLE') return [{ file, field, message: `cannot read \`${encoded.text}\`; ${form}` }];
+    if (encoded.type === policy) return [];
+    return [{ file, field, message: `skill.json declares ${invocation}, which ${rule} \`${blocking}\`` }];
+  });
+}

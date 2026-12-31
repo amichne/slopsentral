@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+/** @import { SkillInvocation } from '../source-types.mts' */
+const root = path.resolve(import.meta.dirname, '../..');
+
+/**
+ * Edits one text file below a skill directory.
+ * @typedef {(relative: string, transform: (text: string) => string) => void} Edit
+ */
+
+/**
+ * Runs the validator on a copy of the source that `mutate` changed. No expected finding means that it passes.
+ * @param {import("node:test").TestContext} t
+ * @param {(edit: Edit, skills: string) => void} mutate
+ * @param {string[]} expected
+ */
+function validates(t, mutate, expected) {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-facts-'));
+  t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
+  for (const entry of ['source', 'tools', 'docs', '.github'])
+    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true,
+      filter: file => !file.split(path.sep).includes('node_modules') });
+  const skills = path.join(fixture, 'source/skills');
+  mutate((relative, transform) => {
+    const file = path.join(skills, relative);
+    const before = fs.readFileSync(file, 'utf8');
+    const after = transform(before);
+    assert.notEqual(after, before, `${relative} must change`);
+    fs.writeFileSync(file, after);
+  }, skills);
+  const result = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', fixture], { encoding: 'utf8' });
+  assert.equal(result.status, expected.length ? 1 : 0, result.stdout + result.stderr);
+  assert.deepEqual(result.stderr.split('\n').filter(Boolean), expected.map(finding => `ERROR ${finding}`));
+}
+
+/** @param {string} text */
+const withoutFrontmatterKey = text => text.replace('disable-model-invocation: true\n', '');
+/** @param {string} text */
+const explicitOnly = text => text.replace('"IMPLICIT"', '"EXPLICIT_ONLY"');
+/** @param {string} text */
+const implicit = text => text.replace('"EXPLICIT_ONLY"', '"IMPLICIT"');
+
+test('the authored skills agree with their host encodings', t => {
+  validates(t, () => {}, []);
+});
+
+test('rejects an explicit-only skill without the frontmatter key', t => {
+  validates(t, edit => edit('kotlin-gradle-validation/SKILL.md', withoutFrontmatterKey), [
+    'source/skills/kotlin-gradle-validation/SKILL.md: disable-model-invocation: skill.json declares EXPLICIT_ONLY, which requires `disable-model-invocation: true`',
+  ]);
+});
+
+test('rejects an explicit-only skill without the openai.yaml policy', t => {
+  validates(t, (edit, skills) => {
+    fs.rmSync(path.join(skills, 'technical-writing/agents/openai.yaml'));
+    edit('kotlin-gradle-validation/agents/openai.yaml', text => text.replace('false', 'true'));
+  }, ['kotlin-gradle-validation', 'technical-writing'].map(name =>
+    `source/skills/${name}/agents/openai.yaml: policy.allow_implicit_invocation: skill.json declares EXPLICIT_ONLY, which requires \`allow_implicit_invocation: false\``));
+});
+
+test('rejects an implicit skill that either host encoding blocks', t => {
+  validates(t, edit => edit('technical-writing/skill.json', implicit), [
+    'source/skills/technical-writing/SKILL.md: disable-model-invocation: skill.json declares IMPLICIT, which forbids `disable-model-invocation: true`',
+    'source/skills/technical-writing/agents/openai.yaml: policy.allow_implicit_invocation: skill.json declares IMPLICIT, which forbids `allow_implicit_invocation: false`',
+  ]);
+});
+
+test('an implicit skill that becomes explicit-only needs both host encodings', t => {
+  validates(t, edit => edit('tdd/skill.json', explicitOnly), [
+    'source/skills/tdd/SKILL.md: disable-model-invocation: skill.json declares EXPLICIT_ONLY, which requires `disable-model-invocation: true`',
+    'source/skills/tdd/agents/openai.yaml: policy.allow_implicit_invocation: skill.json declares EXPLICIT_ONLY, which requires `allow_implicit_invocation: false`',
+  ]);
+});
+
+test('rejects a skill without its facts instead of assuming a default', t => {
+  validates(t, (_, skills) => fs.rmSync(path.join(skills, 'tdd/skill.json')), [
+    'source/skills/tdd/skill.json: missing; every skill declares its facts',
+  ]);
+});
+
+test('rejects facts outside the schema and names the field', t => {
+  validates(t, edit => {
+    edit('ast-grep/skill.json', text => text.replace('"IMPLICIT"', '"SOMETIMES"'));
+    edit('cli-creator/skill.json', text => text.replace('"governs"', '"owner": "x", "governs"'));
+    edit('directory-design/skill.json', text => text.replace('"invocation": "IMPLICIT",', ''));
+    edit('lsp-management/skill.json', text => text.slice(0, -3));
+  }, [
+    'source/skills/ast-grep/skill.json: invocation: must be equal to one of the allowed values: IMPLICIT, EXPLICIT_ONLY',
+    'source/skills/cli-creator/skill.json: owner: is not a declared field',
+    'source/skills/directory-design/skill.json: invocation: is required',
+    'source/skills/lsp-management/skill.json: is not valid JSON',
+  ]);
+});
+
+test('the schema and the declared types name the same invocations', () => {
+  /** @type {Record<SkillInvocation, true>} */
+  const invocations = { IMPLICIT: true, EXPLICIT_ONLY: true };
+  const schema = JSON.parse(fs.readFileSync(path.join(root, 'source/schemas/primitives/skill-facts.schema.json'), 'utf8'));
+  assert.deepEqual(schema.properties.invocation.enum, Object.keys(invocations));
+});
+
+test('rejects a host encoding that it cannot read exactly', t => {
+  validates(t, edit => {
+    edit('technical-writing/SKILL.md', text => text.replace('disable-model-invocation: true', '"disable-model-invocation": true'));
+    edit('kotlin-gradle-validation/agents/openai.yaml', () => 'policy: {allow_implicit_invocation: false}\n');
+  }, [
+    'source/skills/kotlin-gradle-validation/agents/openai.yaml: policy.allow_implicit_invocation: cannot read `policy: {allow_implicit_invocation: false}`; write a block `policy:` with `allow_implicit_invocation: true` or `false`',
+    'source/skills/technical-writing/SKILL.md: disable-model-invocation: cannot read `"disable-model-invocation": true`; write `disable-model-invocation: true` or `false` once',
+  ]);
+});

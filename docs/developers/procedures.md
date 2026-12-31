@@ -8,6 +8,7 @@ Use these assets for task instructions and reusable policy.
 Each skill lives under `source/skills/<name>/` with a `SKILL.md` entry point.
 Frontmatter names the skill and describes its trigger.
 The body routes the task to a focused procedure and its references.
+`skill.json` declares who may select the skill.
 
 Keep details in `references/`, deterministic helpers in `scripts/`, and supporting files in `assets/`.
 Bundle a file only when a consumer needs it.
