@@ -17,7 +17,8 @@ Use repo-local schemas for manifests, hooks, adapters, and sidecars.
 A new structured shape needs an owning schema before use.
 
 Each selected hook must occur in one plugin closure.
-Shared skills, agents, instructions, and resources can serve several plugins.
+Reference each skill from one plugin; only a hook's own `dependsOn` can carry it elsewhere.
+Shared agents, instructions, and resources can serve several plugins.
 For session context, compose the hook whose `dependsOn` names the canonical instruction.
 Do not infer runtime delivery from a valid manifest.
 
@@ -34,7 +35,7 @@ Do not infer runtime delivery from a valid manifest.
 4. For hooks, define the event, input, output, timeout, and failure policy before code.
 5. For instructions, place shared rules at their owning ancestor and local differences in scoped files.
 6. For an authorized implementation, change the owning source and update its
-   catalog references. Keep copied payloads and installed caches out of this path.
+   catalog references. Keep copied payloads out of this path.
 7. After source changes, run the owning repository's graph and composition checks.
 8. For a composition or projection change, generate each supported host target
    into a fresh output directory. Record
@@ -47,7 +48,7 @@ Do not infer runtime delivery from a valid manifest.
 Use this branch only when the target owns `source/adaptable.marketplace.json`
 and `tools/project_marketplaces.py`. Resolve `<skill-dir>` from the loaded
 skill, independently of `<repo>`, then run the repository commands from `<repo>`.
-The helper below checks this source layout; it is not a generic host installer.
+The helper below checks only this source layout.
 
 ```sh
 node tools/validate-source-graph.mjs

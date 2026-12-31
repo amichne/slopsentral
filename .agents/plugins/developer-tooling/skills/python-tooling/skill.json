@@ -1,0 +1,12 @@
+{
+  "type": "SKILL_FACTS",
+  "schemaVersion": 1,
+  "invocation": "IMPLICIT",
+  "governs": [
+    {
+      "action": "EDIT",
+      "pattern": "(^|/)(src|tests)/(.*/)?[^/]*\\.py$|(^|/)pyproject\\.toml$",
+      "example": "src/totals/report.py"
+    }
+  ]
+}

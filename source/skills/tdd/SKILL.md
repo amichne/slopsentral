@@ -32,6 +32,9 @@ changing the contract. Test any remaining decisions among legal values.
 2. Specify the working directory, exact command, fixtures, meaningful
    environment, assertion source, expected failure, and passing criterion.
    Check tooling readiness separately.
+   When a test already fails locally, read
+   [tests that already fail](references/executable-check-contract.md#tests-that-already-fail)
+   before the change.
 3. Select the proof path from the current behavior.
    When the requirement already holds, run its existing check and report reuse.
    For a behavior-preserving refactor, establish passing characterization.
@@ -119,7 +122,8 @@ For another language, use the core and the repository's own test command.
 - Read [tracer-bullets.md](references/tracer-bullets.md) for an uncertain boundary;
   distinguish a retained real path from a disposable feasibility spike.
 - Read [tests.md](references/tests.md) for behavior tests, conditions that must
-  not matter, and tests at a declared limit, and
+  not matter, tests at a declared limit, a second defect in one rule, and
+  generated input, and
   [real components](references/real-components.md) for test-local state and external effects.
 - Read [interface-design.md](references/interface-design.md) or
   [deep-modules.md](references/deep-modules.md) when test friction exposes a seam.

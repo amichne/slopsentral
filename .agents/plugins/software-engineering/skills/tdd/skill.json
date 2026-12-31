@@ -1,0 +1,12 @@
+{
+  "type": "SKILL_FACTS",
+  "schemaVersion": 1,
+  "invocation": "IMPLICIT",
+  "governs": [
+    {
+      "action": "EDIT",
+      "pattern": "(Test\\.kt|_test\\.py|(^|/)test_[^/]*\\.py|\\.test\\.m?[jt]s|_test\\.go)$",
+      "example": "tests/test_slug.py"
+    }
+  ]
+}

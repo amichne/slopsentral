@@ -1,0 +1,12 @@
+{
+  "type": "SKILL_FACTS",
+  "schemaVersion": 1,
+  "invocation": "IMPLICIT",
+  "governs": [
+    {
+      "action": "EDIT",
+      "pattern": "\\.kts?$",
+      "example": "src/main/kotlin/orders/Order.kt"
+    }
+  ]
+}
