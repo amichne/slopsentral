@@ -6,19 +6,19 @@
 // (Claude Code, Codex) run at SessionStart; a conformance test holds the two to
 // byte-identical context:
 // - each bundled file stays inside the plugin, holds at most 32 KiB of UTF-8,
-//   is trimmed, and is not empty; together they hold at most 10,000 characters
-//   (UTF-16 code units), Claude Code's cap on one additionalContext string;
+//   is trimmed, and is not empty; together they hold at most 10,000 bytes of
+//   UTF-8, the one limit that fits every host (see the comment in the Python script);
 // - when instructions/context.json sets "userInstructions": true, the user's private
 //   file follows under "## User instructions": $SLOPSENTRAL_USER_INSTRUCTIONS, else
 //   $XDG_CONFIG_HOME/slopsentral/instructions.md, else ~/.config/slopsentral/instructions.md.
 //   A missing file adds nothing; an unusable one, or one that would take the context
-//   past 10,000 characters, is skipped whole with a warning.
+//   past 10,000 bytes, is skipped whole with a warning.
 // A bundled failure throws, so the host refuses to load partial policy.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const MAX_CONTEXT_CHARS = 10_000;
+export const MAX_CONTEXT_BYTES = 10_000;
 export const MAX_POLICY_BYTES = 32 * 1024;
 export const MAX_USER_BYTES = 8 * 1024;
 export const USER_HEADING = '## User instructions';
@@ -31,6 +31,12 @@ export class InstructionContextError extends Error {
     this.code = code;
   }
 }
+
+/**
+ * The size that MAX_CONTEXT_BYTES limits: the length in UTF-8 bytes.
+ * @param {string} text
+ */
+const contextBytes = (text) => Buffer.byteLength(text, 'utf8');
 
 /** @param {string | URL} base */
 const rootOf = (base) => path.resolve(base instanceof URL ? fileURLToPath(base) : String(base));
@@ -110,15 +116,15 @@ export function loadInstructionContext(base, paths, env = process.env) {
   const root = rootOf(base);
   const blocks = paths.map((p) => readBundled(root, p));
   const policy = blocks.join('\n\n');
-  if (policy.length > MAX_CONTEXT_CHARS) throw new InstructionContextError('CONTEXT_TOO_LARGE');
+  if (contextBytes(policy) > MAX_CONTEXT_BYTES) throw new InstructionContextError('CONTEXT_TOO_LARGE');
   if (!wantsUserInstructions(root)) return { blocks, warning: null };
   const file = userInstructionsPath(env);
   const user = readUserInstructions(file);
   if (!user.text) return { blocks, warning: user.warning };
   const block = `${USER_HEADING}\n\n${user.text}`;
-  const length = `${policy}\n\n${block}`.length;
-  if (length > MAX_CONTEXT_CHARS) {
-    const reason = `CONTEXT_OVER_LIMIT, ${length} characters with the bundled policy; the limit is ${MAX_CONTEXT_CHARS}`;
+  const size = contextBytes(`${policy}\n\n${block}`);
+  if (size > MAX_CONTEXT_BYTES) {
+    const reason = `CONTEXT_OVER_LIMIT, ${size} bytes with the bundled policy; the limit is ${MAX_CONTEXT_BYTES} bytes`;
     return { blocks, warning: `User instructions at ${file} were not delivered: ${reason}` };
   }
   return { blocks: [...blocks, block], warning: null };
