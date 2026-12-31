@@ -53,7 +53,7 @@ const hostCaps = [
 function runConductHook(userInstructions) {
   const result = spawnSync('bash', ['-c', conductHandler.command], {
     cwd: path.join(root, 'source'),
-    env: { ...process.env, PLUGIN_ROOT: path.join(root, 'source'), SLOPSENTRAL_USER_INSTRUCTIONS: userInstructions },
+    env: { ...process.env, SLOPSENTRAL_USER_INSTRUCTIONS: userInstructions },
     input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'always-on-policy-test' }), encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
@@ -109,7 +109,7 @@ test(`standalone ${name} preserves the complete output contract`, () => {
   const config = JSON.parse(fs.readFileSync(path.join(root, 'source', metadata.path), 'utf8'));
   const command = config.hooks.SessionStart[0].hooks[0].command;
   const result = spawnSync('bash', ['-c', command], {
-    cwd: path.join(root, 'source'), env: { ...process.env, PLUGIN_ROOT: path.join(root, 'source') },
+    cwd: path.join(root, 'source'),
     input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'standalone-policy-test' }), encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);

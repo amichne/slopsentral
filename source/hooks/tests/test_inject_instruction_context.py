@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import contextlib
+import importlib.util
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +14,7 @@ from typing import TYPE_CHECKING, Any, override
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from types import ModuleType
 
     # The host's response and the evidence line, as the hook prints them.
     type Delivery = tuple[dict[str, Any], dict[str, Any]]
@@ -34,6 +38,16 @@ def make_plugin(root: Path) -> Path:
     script = root / "hooks" / SCRIPT.name
     _ = shutil.copy(SCRIPT, script)
     return script
+
+
+def load_script() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("inject_instruction_context", SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 class InstructionContextTest(unittest.TestCase):
@@ -164,6 +178,18 @@ class InstructionContextTest(unittest.TestCase):
         self.assert_context(self.run_hook(cwd=self.other_plugin()), "Own plugin.")
         self.script = self.script.relative_to(self.plugin)
         self.assert_context(self.run_hook(cwd=self.plugin), "Own plugin.")
+
+    def test_a_relative_script_path_has_the_root_above_its_directory(self) -> None:
+        # Python makes `__file__` absolute for a script, so only a direct call passes such a path.
+        with contextlib.chdir(self.script.parent):
+            root = load_script().plugin_root(Path(self.script.name))
+            assert root.path == Path.cwd().parent
+
+    def test_a_script_path_with_parent_components_has_the_same_root(self) -> None:
+        self.write("kotlin-engineering", "Own plugin.")
+        (self.script.parent / "x").mkdir()
+        self.script = self.script.parent / "x" / ".." / self.script.name
+        self.assert_context(self.run_hook(), "Own plugin.")
 
     def test_a_root_variable_that_names_another_plugin_has_no_effect(self) -> None:
         self.write("kotlin-engineering", "Own plugin.")
