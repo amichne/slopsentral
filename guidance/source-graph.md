@@ -133,8 +133,9 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 - Set `metadata.role` to `default`, `specialty`, or `advanced`, with exactly one
   default. Make `scope`, `dailyDriver`, and `notFor` specific to the user job.
 - Reference each skill from at most one plugin. A `SKILL` reference counts in
-  every field of `plugin.json`, including an inline `dependsOn`. Only a hook's own
-  `dependsOn` may still carry the skill into another plugin's closure.
+  every field of `plugin.json` and in the `dependsOn` of every entry that the
+  plugin's closure reaches. Only a hook's own `dependsOn` may still carry the skill
+  into another plugin's closure.
 - A profile may select shared agents and instructions, but must select each hook
   through one plugin across its full dependency closure.
 

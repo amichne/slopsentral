@@ -341,11 +341,11 @@
     "graph-identities": {
       "symbol tools/catalog.mjs::auditCatalog": {
         "algorithm": "sha256",
-        "sha256": "47669c0178acf6fa0bb2c82374343a31d231a5034c54afbaa8ac661dfab4ba62"
+        "sha256": "8f9f8f806ac5edece2ae3336fd051be46c941011704290aaa92e96416021de58"
       },
       "symbol tools/catalog.mjs::pluginClosure": {
         "algorithm": "sha256",
-        "sha256": "b60854897ffc29bca55bc6c930d70c97120c5d581153ed89bc430ffe1e01e655"
+        "sha256": "643ea74f2bac6aaa4236a7dd7cc43d157abc6d1314d30d24d5ea847b641a62d3"
       }
     },
     "guard-activation": {

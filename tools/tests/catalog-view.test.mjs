@@ -65,7 +65,7 @@ test('new standalone skills have bounded procedures and portable local reference
 
 test('canonical dependencies are traversed even when the plugin reference omits them', () => {
   const marketplace = structuredClone(catalog.marketplace);
-  const target = named(marketplace.skills, 'mise-project-tooling');
+  const target = named(marketplace.hooks, 'generated-edit-guard');
   target.dependsOn = [named(marketplace.skills, 'manage-json-schemas')];
   const modified = { ...catalog, marketplace };
   assert.deepEqual(auditCatalog(modified), []);
@@ -91,10 +91,10 @@ test('catalog reports distinguish all-plugin and profile selections', () => {
 
 test('a repeated identity cannot hide additional dependency edges', () => {
   const plugin = named(catalog.plugins, 'software-engineering');
-  const repeated = named(plugin.skills, 'semantic-ratchet');
+  const repeated = named(plugin.hooks, 'generated-edit-guard');
   const foreign = named(catalog.marketplace.skills, 'manage-json-schemas');
   const modified = { ...catalog, plugins: catalog.plugins.map(p => p !== plugin ? p : {
-    ...p, skills: [repeated, ...required(p.skills, 'skills').filter(ref => ref !== repeated).map(ref => ref.name !== 'mise-project-tooling' ? ref : {
+    ...p, hooks: [repeated, ...required(p.hooks, 'hooks').filter(ref => ref !== repeated).map(ref => ref.name !== 'agent-conduct-context' ? ref : {
       ...ref, dependsOn: [{ ...repeated, dependsOn: [foreign] }],
     })],
   }) };

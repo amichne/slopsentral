@@ -78,6 +78,33 @@ for (const [place, add] of indirectFields) {
   });
 }
 
+const schemaSkill = { type: 'SKILL', name: 'manage-json-schemas', path: 'skills/manage-json-schemas', source: { type: 'LOCAL_SOURCE', path: './' } };
+/** @type {(message: string) => RegExp} */
+const exactly = message => new RegExp(`^ERROR ${message.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}$`, 'mu');
+/** @type {(path: string) => string} */
+const carriedBy = path => 'source/plugins/developer-tooling/plugin.json, source/plugins/software-engineering/plugin.json: '
+  + 'manage-json-schemas is referenced by 2 plugins; reference each skill from one plugin '
+  + `(PLUGIN/developer-tooling -> SKILL/manage-json-schemas; ${path})`;
+
+test('rejects a skill that another skill carries into a second plugin', t => {
+  rejects(t, edit => edit('source/adaptable.marketplace.json', market => {
+    named(/** @type {{ name: string, dependsOn?: object[] }[]} */ (market.skills), 'mise-project-tooling').dependsOn = [schemaSkill];
+  }), exactly(carriedBy('SKILL/mise-project-tooling -> SKILL/manage-json-schemas')));
+});
+
+test('rejects a skill that another skill carries below a hook dependency', t => {
+  rejects(t, edit => edit('source/hooks/generated-edit-guard.hook.json', hook => {
+    hook.dependsOn = [{ type: 'SKILL', name: 'tdd', path: 'skills/tdd', source: { type: 'LOCAL_SOURCE', path: './' }, dependsOn: [schemaSkill] }];
+  }), exactly(carriedBy('SKILL/tdd -> SKILL/manage-json-schemas')));
+});
+
+test('accepts a hook that carries a skill into a second plugin', t => {
+  checks(t, edit => edit('source/hooks/generated-edit-guard.hook.json', hook => { hook.dependsOn = [schemaSkill]; }));
+  checks(t, edit => edit('source/adaptable.marketplace.json', market => {
+    named(/** @type {{ name: string, dependsOn?: object[] }[]} */ (market.hooks), 'generated-edit-guard').dependsOn = [schemaSkill];
+  }));
+});
+
 test('accepts canonical agent reuse in a profile', t => {
   checks(t, edit => {
     edit('source/plugins/repository-knowledge/plugin.json', plugin => {

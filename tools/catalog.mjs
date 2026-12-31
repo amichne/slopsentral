@@ -66,6 +66,8 @@ export function loadCatalog(repoRoot) {
 
 /**
  * Compute one plugin's transitive install surface; repeated edges are idempotent.
+ * `skillReferences` holds, for each skill, the edges that count for the one-plugin rule. A hook ships the procedure
+ * that it needs, so an edge that a HOOK entry owns is the only one that does not count.
  * @param {Pick<Catalog, 'marketplace' | 'definitions'>} catalog
  * @param {Pick<PluginManifest, 'name' | PrimitiveField>} plugin
  */
@@ -76,10 +78,18 @@ export function pluginClosure(catalog, plugin) {
   const active = new Set();
   /** @type {string[]} */
   const findings = [];
+  /** @type {Map<string, Set<string>>} */
+  const skillReferences = new Map();
   const canonical = new Map(fields.flatMap(field => catalog.marketplace[field] ?? []).map(ref => [key(ref), ref]));
-  /** @param {Reference} ref */
-  function visit(ref) {
+  /**
+   * @param {Reference} ref
+   * @param {{ type: PrimitiveType | 'PLUGIN', name: string }} owner the entry whose field or `dependsOn` holds `ref`
+   */
+  function visit(ref, owner) {
     const id = key(ref);
+    if (ref.type === 'SKILL' && owner.type !== 'HOOK') {
+      skillReferences.set(ref.name, (skillReferences.get(ref.name) ?? new Set()).add(`${owner.type}/${owner.name} -> ${id}`));
+    }
     if (ref.type === 'RESOURCE' && validateResourceReference(ref).type !== 'RESOURCE_REFERENCE_VALID') findings.push(`${plugin.name}: invalid resource reference ${id}`);
     if (active.has(id)) { findings.push(`${plugin.name}: dependency cycle at ${id}`); return; }
     const expected = canonical.get(id);
@@ -90,19 +100,19 @@ export function pluginClosure(catalog, plugin) {
       if (!sameLocation(ref, known)) findings.push(`${plugin.name}: conflicting dependency locations for ${id}`);
       // Identity is deduplicated, but each occurrence can declare new inline edges.
       active.add(id);
-      for (const child of ref.dependsOn ?? []) visit(child);
+      for (const child of ref.dependsOn ?? []) visit(child, ref);
       active.delete(id);
       return;
     }
     refs.set(id, ref);
     active.add(id);
-    for (const child of ref.dependsOn ?? []) visit(child);
-    for (const child of expected?.dependsOn ?? []) visit(child);
-    for (const child of catalog.definitions.get(id)?.dependsOn ?? []) visit(child);
+    for (const child of ref.dependsOn ?? []) visit(child, ref);
+    for (const child of expected?.dependsOn ?? []) visit(child, ref);
+    for (const child of catalog.definitions.get(id)?.dependsOn ?? []) visit(child, ref);
     active.delete(id);
   }
-  for (const field of fields) for (const ref of plugin[field] ?? []) visit(ref);
-  return { refs, findings };
+  for (const field of fields) for (const ref of plugin[field] ?? []) visit(ref, { type: 'PLUGIN', name: plugin.name });
+  return { refs, findings, skillReferences };
 }
 
 /**
@@ -166,6 +176,8 @@ export function auditCatalog(catalog) {
     if (pluginNames.has(entry.name)) findings.push(`duplicate marketplace PLUGIN ${entry.name}`);
     pluginNames.add(entry.name);
   }
+  /** @type {Map<string, { plugins: string[], edges: string[] }>} */
+  const skillPlugins = new Map();
   for (const plugin of catalog.plugins) {
     if (plugin.metadata?.workstream !== plugin.name) findings.push(`${plugin.name}: metadata.workstream must equal its plugin name`);
     if (!['default', 'specialty', 'advanced'].includes(plugin.metadata?.role)) {
@@ -180,12 +192,22 @@ export function auditCatalog(catalog) {
     }
     const closure = pluginClosure(catalog, plugin);
     findings.push(...closure.findings);
+    for (const [skill, edges] of closure.skillReferences) {
+      const known = skillPlugins.get(skill) ?? { plugins: [], edges: [] };
+      skillPlugins.set(skill, { plugins: [...known.plugins, plugin.name], edges: [...known.edges, ...edges] });
+    }
     for (const [id, ref] of closure.refs) {
       const expected = canonical.get(id);
       if (!expected) findings.push(`${plugin.name}: ${id} is not marketplace-visible`);
       else if (!sameLocation(ref, expected)) {
         findings.push(`${plugin.name}: ${id} differs from its canonical marketplace reference`);
       }
+    }
+  }
+  for (const [skill, { plugins, edges }] of skillPlugins) {
+    if (plugins.length > 1) {
+      findings.push(`${ordered(plugins).map(name => `source/plugins/${name}/plugin.json`).join(', ')}: ${skill} is referenced by `
+        + `${plugins.length} plugins; reference each skill from one plugin (${ordered(edges).join('; ')})`);
     }
   }
   if (catalog.plugins.filter(plugin => plugin.metadata?.role === 'default').length !== 1) {
