@@ -51,12 +51,32 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   line. The validator rejects every other line, such as a quoted key, a comment, or
   `user-invocable`, because a host could read a policy from it that `skill.json`
   does not declare.
+- Write each `name` and `description` so that a YAML parser reads the same text.
+  Use double quotes when the value holds a colon and a space, or a space and `#`,
+  and when it does not start with a letter. Inside them, escape only `"` and `\`,
+  each with a backslash. The validator rejects an unquoted
+  `description: Explicit-only: use it`, because a YAML parser finds a second key
+  there. [One reader](../tools/frontmatter.mjs) serves the validator and the
+  catalogs, and [a conformance test](../tools/python_checks/test_frontmatter_conformance.py)
+  compares it with a YAML parser.
 - `governs` lists the actions that mark the skill's situation. Each entry has an
-  `action` (`EDIT` or `COMMAND`), a `pattern`, and an `example`. The validator
-  rejects an example that its pattern misses or that another entry of the skill
-  repeats. Use only syntax that JavaScript and Python read alike. The discovery
-  evals and [the IR emitter](../tools/xchg_ir.py) read these entries, and xchg
-  stops the projection at a pattern outside its portable subset.
+  `action` (`EDIT` or `COMMAND`), a `pattern`, and an `example`. The discovery
+  evals and [the IR emitter](../tools/xchg_ir.py) read these entries.
+- The validator rejects a `pattern` outside the portable subset of xchg, such as
+  one with a lookahead, a backreference, or a repeated group. The message shows
+  where the pattern leaves the subset. xchg applies the same rule when it projects
+  the skill. The validator reads xchg's expressions and limits from
+  [the generated grammar](../tools/governs-grammar.json), and
+  [a conformance test](../tools/python_checks/test_governs_conformance.py) requires
+  one verdict from both on xchg's own patterns. After a change of the pinned xchg
+  commit, run `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write governs-grammar`.
+- [One search](../tools/governs-match.mjs) decides whether a pattern finds a text,
+  for the validator and for the discovery grader. It gives the answers of xchg's own
+  search and never backtracks. Its steps are at most the length of the pattern
+  times the length of the text, each plus one.
+- An `example` is one line of printable ASCII with at most 256 characters. The
+  validator rejects an example that its pattern misses or that another entry of
+  the skill repeats.
 - Keep `SKILL.md` to the trigger, workflow, completion criteria, and reference
   router. State each reference's condition before its link.
 - Put details in one-level `references/`, repeated deterministic work in
@@ -101,7 +121,8 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 
 ## Agents
 
-- Store provider-neutral profiles in Markdown; adapters project them later.
+- Store provider-neutral profiles in Markdown; adapters project them later. Each
+  frontmatter value follows the YAML rule for [skills](#skills).
 - Reference concepts by repository-relative path, such as
   `source/concepts/type-safety/core.md`. Projection does not ship concepts, so
   an agent states its own checks and treats a concept as optional context.

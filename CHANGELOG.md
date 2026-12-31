@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.74](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.73...slopsentral-v4.0.74) (2026-12-31)
+
+
+### Bug Fixes
+
+* **validator:** refuse what xchg and a YAML parser refuse ([#321](https://github.com/amichne/slopsentral/issues/321)) ([aa741b1](https://github.com/amichne/slopsentral/commit/aa741b1e6f0983ab5836ab1a498a88c410fc9bad))
+
 ## [4.0.73](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.72...slopsentral-v4.0.73) (2026-12-31)
 
 

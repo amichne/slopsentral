@@ -2,21 +2,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
+import { delimitFrontmatter, policyKey, readFrontmatterFields, skillFrontmatterKeys } from './frontmatter.mjs';
+import { GovernedPattern, exampleTextProblem } from './governs-match.mjs';
 
 /** @import { ErrorObject } from 'ajv' */
+/** @import { Frontmatter, RejectedLine } from './frontmatter.mjs' */
 /** @import { GovernedActionFact, SkillFacts, SkillFactsIssue, SkillFactsResult, SkillInvocation } from './source-types.mts' */
 
 /**
- * The text between the two fences of a Markdown file, or the reason that no exact reading finds it.
- * @typedef {{ type: 'FRONTMATTER', text: string } | { type: 'FRONTMATTER_UNREADABLE', reason: string }} Frontmatter
- */
-/**
  * What one host file says about implicit invocation. `UNREADABLE` holds the text that no exact reading covers.
- * `LINES_REJECTED` holds the frontmatter lines outside the closed set of keys.
+ * `LINES_REJECTED` holds the frontmatter lines that the reader does not accept.
  * @typedef {{ type: 'ALLOWS_IMPLICIT' } | { type: 'BLOCKS_IMPLICIT' }} HostPolicy
  * @typedef {HostPolicy | { type: 'UNREADABLE', text: string } | { type: 'LINES_REJECTED', lines: readonly RejectedLine[] } | Extract<Frontmatter, { type: 'FRONTMATTER_UNREADABLE' }>} HostEncoding
  */
-/** @typedef {{ number: number, text: string }} RejectedLine */
 /**
  * `blocking` is the text that stops implicit invocation; `form` tells an author what the reader accepts.
  * @typedef {{ file: string, field: string, blocking: string, form: string, read: (text: string) => HostEncoding }} HostFile
@@ -54,31 +52,20 @@ function schemaIssue({ instancePath, keyword, params, message }) {
 }
 
 /**
- * @param {string} source
- * @returns {{ type: 'PATTERN', pattern: RegExp } | { type: 'NOT_A_PATTERN' }}
- */
-function compilePattern(source) {
-  try {
-    return { type: 'PATTERN', pattern: new RegExp(source, 'u') };
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-    return { type: 'NOT_A_PATTERN' };
-  }
-}
-
-/**
  * @param {GovernedActionFact} fact
  * @param {number} index
  * @returns {SkillFactsIssue[]}
  */
 function governedIssues({ pattern, example }, index) {
-  const compiled = compilePattern(pattern);
-  switch (compiled.type) {
-    case 'NOT_A_PATTERN':
-      return [{ field: `governs.${index}.pattern`, message: `\`${pattern}\` is not a regular expression` }];
-    case 'PATTERN':
-      return compiled.pattern.test(example) ? []
-        : [{ field: `governs.${index}.example`, message: `\`${example}\` does not match \`${pattern}\`` }];
+  const parsed = GovernedPattern.parse(pattern);
+  switch (parsed.type) {
+    case 'NOT_PORTABLE':
+      return [{ field: `governs.${index}.pattern`, message: `\`${pattern}\` ${parsed.reason}` }];
+    case 'PATTERN': {
+      const problem = exampleTextProblem(example)
+        ?? (parsed.pattern.search(example).found ? undefined : `does not match \`${pattern}\``);
+      return problem === undefined ? [] : [{ field: `governs.${index}.example`, message: `\`${example}\` ${problem}` }];
+    }
   }
 }
 
@@ -118,49 +105,6 @@ export function loadSkillFacts(directory) {
 }
 
 /**
- * Hosts disagree about where an inexact fence ends the frontmatter, so only an exact pair of fences delimits it.
- * @param {string} text
- * @returns {Frontmatter}
- */
-export function delimitFrontmatter(text) {
-  const lines = text.split('\n');
-  const closing = lines.findIndex((line, index) => index > 0 && line.startsWith('---'));
-  const region = closing < 0 ? lines : lines.slice(0, closing + 1);
-  /** @type {(reason: string) => Frontmatter} */
-  const unreadable = reason => ({ type: 'FRONTMATTER_UNREADABLE', reason });
-  if (region.some(line => line.includes('\r'))) return unreadable('it contains a carriage return; use line feeds');
-  if (lines[0] !== '---') return unreadable('the first line must be exactly `---`');
-  if (closing < 0) return unreadable('no line closes it with `---`');
-  if (lines[closing] !== '---') return unreadable('the closing line must be exactly `---`');
-  return { type: 'FRONTMATTER', text: lines.slice(1, closing).join('\n') };
-}
-
-/** Every key that the frontmatter of a SKILL.md can hold. A host can read a policy from any other key. */
-export const skillFrontmatterKeys = new Set(['name', 'description', 'disable-model-invocation']);
-
-/**
- * Reads frontmatter in which each line is a plain key from `keys`, used once, with a value or nothing. A YAML parser
- * can read a key from many other forms, so every other line is rejected. `number` counts from the opening fence.
- * @param {string} frontmatter
- * @param {ReadonlySet<string>} keys
- * @returns {{ fields: Map<string, string>, rejected: RejectedLine[] }}
- */
-export function readFrontmatterFields(frontmatter, keys) {
-  /** @type {Map<string, string>} */
-  const fields = new Map();
-  /** @type {RejectedLine[]} */
-  const rejected = [];
-  for (const [index, text] of frontmatter.split('\n').entries()) {
-    if (!text.trim()) continue;
-    // YAML 1.1 also ends a line at U+0085, U+2028, and U+2029, so a value holds none of them.
-    const [, key, value = ''] = text.match(/^([a-z-]+):(?: ([^\u0085\u2028\u2029]*))?$/u) ?? [];
-    if (key === undefined || !keys.has(key) || fields.has(key)) rejected.push({ number: index + 2, text });
-    else fields.set(key, value);
-  }
-  return { fields, rejected };
-}
-
-/**
  * @param {string} text
  * @returns {HostEncoding}
  */
@@ -169,7 +113,7 @@ function readSkillPolicy(text) {
   if (frontmatter.type === 'FRONTMATTER_UNREADABLE') return frontmatter;
   const { fields, rejected } = readFrontmatterFields(frontmatter.text, skillFrontmatterKeys);
   if (rejected.length > 0) return { type: 'LINES_REJECTED', lines: rejected };
-  const value = fields.get('disable-model-invocation');
+  const value = fields.get(policyKey);
   switch (value) {
     case undefined:
     case 'false':
@@ -177,7 +121,7 @@ function readSkillPolicy(text) {
     case 'true':
       return { type: 'BLOCKS_IMPLICIT' };
     default:
-      return { type: 'UNREADABLE', text: `disable-model-invocation: ${value}` };
+      return { type: 'UNREADABLE', text: `${policyKey}: ${value}` };
   }
 }
 
@@ -239,7 +183,6 @@ function hostRule(invocation) {
   }
 }
 
-const acceptedKeys = [...skillFrontmatterKeys].map(key => `\`${key}\``).join(', ');
 const explicitOpening = 'Explicit-only:';
 
 /**
@@ -273,8 +216,7 @@ export function hostInvocationIssues(directory, invocation) {
       case 'UNREADABLE':
         return [{ file, field, message: `cannot read \`${encoded.text}\`; ${form}` }];
       case 'LINES_REJECTED':
-        return encoded.lines.map(({ number, text }) => ({ file, field: 'frontmatter',
-          message: `line ${number}: \`${text}\` must be one of the plain keys ${acceptedKeys}, used once, as \`key: value\`` }));
+        return encoded.lines.map(({ number, text, reason }) => ({ file, field: 'frontmatter', message: `line ${number}: \`${text}\` ${reason}` }));
       case 'ALLOWS_IMPLICIT':
       case 'BLOCKS_IMPLICIT':
         return encoded.type === policy ? []

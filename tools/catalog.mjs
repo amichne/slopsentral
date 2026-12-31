@@ -2,6 +2,7 @@
 // Plugin manifests own composition. This module derives closure, checks, and views.
 import fs from 'node:fs';
 import { validateResourceReference } from './resource-contract.mjs';
+import { delimitFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from './frontmatter.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -275,52 +276,18 @@ export function catalogReport(catalog, profileName) {
 }
 
 /**
- * Catalog descriptions use the source's single-line YAML scalar fields.
  * @param {Catalog} catalog
  * @param {Reference} ref
  */
 function skillTrigger(catalog, ref) {
   const source = `${ref.path}/SKILL.md`;
-  const text = catalog.contents.get(key(ref));
-  const frontmatter = text?.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u)?.[1];
-  if (frontmatter === undefined) throw new Error(`${source}: missing or unclosed skill frontmatter`);
-  const lines = frontmatter.split(/\r?\n/u);
-  /** @type {Map<string, string>} */
-  const values = new Map();
-  for (const [index, line] of lines.entries()) {
-    const [, name, raw] = line.match(/^(name|description):[ \t]*(.*)$/u) ?? [];
-    if (name === undefined || raw === undefined) continue;
-    if (values.has(name)) throw new Error(`${source}: duplicate ${name}`);
-    for (const next of lines.slice(index + 1)) {
-      if (/^[A-Za-z0-9_-]+:/u.test(next)) break;
-      if (next.trim() && !/^\s*#/u.test(next)) {
-        throw new Error(`${source}: ${name} must be a single-line scalar`);
-      }
-    }
-    const scalar = raw.trim();
-    /** @type {unknown} */
-    let value;
-    if (scalar.startsWith('"')) {
-      const quoted = scalar.match(/^("(?:[^"\\]|\\.)*")(?:[ \t]+#.*)?$/u)?.[1];
-      if (quoted === undefined) throw new Error(`${source}: invalid quoted ${name}`);
-      try { value = JSON.parse(quoted); }
-      catch { throw new Error(`${source}: unsupported quoted ${name}`); }
-    } else if (scalar.startsWith("'")) {
-      const quoted = scalar.match(/^('(?:[^']|'')*')(?:[ \t]+#.*)?$/u)?.[1];
-      if (quoted === undefined) throw new Error(`${source}: invalid quoted ${name}`);
-      value = quoted.slice(1, -1).replaceAll("''", "'");
-    } else {
-      if (/^[>|\[{]/u.test(scalar)) throw new Error(`${source}: ${name} must be a single-line scalar`);
-      value = scalar.replace(/(?:^|[ \t]+)#.*$/u, '').trim();
-    }
-    if (typeof value !== 'string' || !value.trim() || /[\r\n]/u.test(value)) {
-      throw new Error(`${source}: ${name} must be nonempty single-line text`);
-    }
-    values.set(name, value);
-  }
-  if (values.get('name') !== ref.name) throw new Error(`${source}: frontmatter name must match ${ref.name}`);
-  const description = values.get('description');
-  if (description === undefined) throw new Error(`${source}: missing description`);
+  const frontmatter = delimitFrontmatter(catalog.contents.get(key(ref)) ?? '');
+  if (frontmatter.type === 'FRONTMATTER_UNREADABLE') throw new Error(`${source}: frontmatter: ${frontmatter.reason}`);
+  const { fields, rejected: [line] } = readFrontmatterFields(frontmatter.text, skillFrontmatterKeys);
+  if (line !== undefined) throw new Error(`${source}: frontmatter line ${line.number}: \`${line.text}\` ${line.reason}`);
+  if (fields.get('name') !== ref.name) throw new Error(`${source}: frontmatter name must match ${ref.name}`);
+  const description = fields.get('description');
+  if (!description?.trim()) throw new Error(`${source}: missing description`);
   return description;
 }
 

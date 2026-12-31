@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { hostInvocationIssues, loadSkillFacts, skillFrontmatterKeys } from '../skill-facts.mjs';
+import { firstGoverned } from '../promptfoo/grade-discovery.mts';
+import { skillFrontmatterKeys } from '../frontmatter.mjs';
+import { hostInvocationIssues, loadSkillFacts } from '../skill-facts.mjs';
 
 /** @import { GovernedActionFact, SkillInvocation } from '../source-types.mts' */
 const root = path.resolve(import.meta.dirname, '../..');
@@ -33,7 +35,8 @@ function validate(t, mutate) {
     assert.notEqual(after, before, `${relative} must change`);
     fs.writeFileSync(file, after);
   }, skills);
-  const result = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', fixture], { encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', fixture],
+    { encoding: 'utf8', timeout: 60_000 });
   return { status: result.status, output: result.stdout + result.stderr, findings: result.stderr.split('\n').filter(Boolean) };
 }
 
@@ -122,6 +125,47 @@ test('rejects a governed action whose example misses its pattern', t => {
     'source/skills/kotlin-review/skill.json: governs.1.example: `src/main/java/orders/Order.java` does not match `\\.kts?$`',
     'source/skills/lsp-management/skill.json: governs.0.pattern: `(` is not a regular expression',
   ]);
+});
+
+// One row for each way out of the subset. `test_governs_conformance.py` compares the whole subset with xchg.
+/** @type {readonly (readonly [string, string])[]} */
+const unportable = [
+  ['src/(?=main)', '`src/(?=main)` leaves the portable subset of xchg at `(?=main)`'],
+  ['(ab)+', '`(ab)+` leaves the portable subset of xchg at `)+`'],
+  ['a\\Bb', '`a\\Bb` leaves the portable subset of xchg at `\\Bb`'],
+  ['a*b*c*d*e*f*g*', '`a*b*c*d*e*f*g*` has 7 unbounded repeats; the portable subset of xchg allows 6'],
+  ['a'.repeat(257), `\`${'a'.repeat(257)}\` is longer than 256 characters`],
+];
+test('rejects a governed pattern outside the portable subset and names the construct', t => {
+  validates(t, edit => edit('kotlin-review/skill.json', text => JSON.stringify({ ...JSON.parse(text),
+    governs: unportable.map(([pattern], index) => ({ action: 'EDIT', pattern, example: `src/main${index}` })) })),
+  unportable.map(([, message], index) => `source/skills/kotlin-review/skill.json: governs.${index}.pattern: ${message}`));
+});
+
+test('rejects an example that is not one short line of printable ASCII', t => {
+  validates(t, edit => edit('kotlin-review/skill.json', text => JSON.stringify({ ...JSON.parse(text), governs: [
+    { action: 'EDIT', pattern: 'a', example: 'caf\u00e9' },
+    { action: 'EDIT', pattern: 'a', example: 'a'.repeat(257) },
+  ] })), [
+    'source/skills/kotlin-review/skill.json: governs.0.example: `caf\u00e9` is not one line of printable ASCII',
+    `source/skills/kotlin-review/skill.json: governs.1.example: \`${'a'.repeat(257)}\` is longer than 256 characters`,
+  ]);
+});
+
+// A search that backtracks needs an estimated 40 minutes for this pair, so the time limit of `validate` stops it.
+test('rejects an example that a costly pattern misses', t => {
+  const example = `${'a'.repeat(255)}!`;
+  const pattern = '^a*a*a*a*a*a*$';
+  validates(t, edit => edit('kotlin-review/skill.json', text => JSON.stringify({ ...JSON.parse(text), governs: [
+    { action: 'EDIT', pattern, example },
+  ] })), [`source/skills/kotlin-review/skill.json: governs.0.example: \`${example}\` does not match \`${pattern}\``]);
+});
+
+test('a leading (?i) ignores case in the validator and in the discovery grader', t => {
+  validates(t, edit => edit('kotlin-review/skill.json', text => JSON.stringify({ ...JSON.parse(text), governs: [
+    { action: 'EDIT', pattern: '(?i)^readme', example: 'README.md' },
+  ] })), []);
+  assert.equal(firstGoverned([{ kind: 'edit', pattern: '(?i)^readme', example: 'README.md' }], [{ kind: 'edit', path: 'README.md' }]), 0);
 });
 
 test('rejects two governed actions of one skill with the same example', t => {
@@ -247,6 +291,36 @@ test('rejects a repeated skill frontmatter key at its second line', t => {
   validates(t, edit => edit('technical-writing/SKILL.md', text => text.replace('disable-model-invocation: true\n', '$&$&')), [
     `source/skills/technical-writing/SKILL.md: frontmatter: ${rejectedLine(5, 'disable-model-invocation: true')}`,
   ]);
+});
+
+// A YAML parser rejects each value, or reads something other than the rest of the line.
+/** @type {readonly (readonly [string, string])[]} */
+const inexactValues = [
+  ['Explicit-only: use it.', 'has a colon that YAML reads as the end of a key; write the value in double quotes'],
+  ['Use it for issue #1.', 'has a `#` that YAML reads as the start of a comment; write the value in double quotes'],
+  ['true', 'is not text in every YAML parser; write the value in double quotes'],
+  ['[Use, it]', 'is not text in every YAML parser; write the value in double quotes'],
+  ['"Use it\\n."', 'must close its double quote at the end of the line and escape only `\\"` and `\\\\`'],
+  ["'Use the owner's skill.'", "must close its single quote at the end of the line and write each inner one as `''`"],
+];
+for (const [value, reason] of inexactValues) {
+  test(`rejects the frontmatter value ${value}`, t => {
+    const line = `description: ${value}`;
+    /** @param {string} text */
+    const described = text => text.replace(/^description: .*$/mu, () => line);
+    const { status, output, findings } = validate(t, (edit, skills) => {
+      edit('directory-design/SKILL.md', described);
+      const agent = path.join(skills, '../agents/impact-scout.agent.md');
+      fs.writeFileSync(agent, described(fs.readFileSync(agent, 'utf8')));
+    });
+    assert.equal(status, 1, output);
+    assert.ok(findings.includes(`ERROR source/skills/directory-design/SKILL.md: frontmatter: line 3: \`${line}\` ${reason}`), output);
+    assert.ok(findings.includes(`ERROR source/agents/impact-scout.agent.md: invalid agent frontmatter: line 3: \`${line}\` ${reason}`), output);
+  });
+}
+
+test('the opening of a quoted description is read without its quotes', t => {
+  validates(t, edit => edit('technical-writing/SKILL.md', text => text.replace(/^description: "(.*)"$/mu, "description: '$1'")), []);
 });
 
 test('an implicit skill may state the policy that it already has', t => {
