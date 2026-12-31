@@ -26,7 +26,7 @@ test("source validation projects the marketplaces with the pinned tools", () => 
 });
 
 test("publication projects a harness matrix through the pinned local projectors", () => {
-  assert.match(publicationWorkflow, /projector=tools\/project_marketplaces\.py/);
+  assert.match(publicationWorkflow, /projector=tools\/xchg_project\.py/);
   assert.match(publicationWorkflow, /python3 "\$projector" --source \./);
   assert.match(publicationWorkflow, /--harness '\$\{\{ matrix\.harness \}\}'/);
   assert.match(publicationWorkflow, /uses: \.\/\.github\/actions\/toolchain/);

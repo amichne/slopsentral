@@ -6,19 +6,17 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { required } from './fixtures/required.mjs';
-import { project } from '../project-marketplaces.mjs';
+import { projectXchg } from './fixtures/projection-source.mjs';
 import { loadCatalog, pluginClosure } from '../catalog.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const interpreterHint = 'Amp global plugins can lose bundled scripts';
 
-test('Amp registers complete skill packages and supplies canonical instructions without activating foreign hooks', {
-  skip: !process.env.PKL_BIN && !process.env.SLOPSENTRAL_AMP_ROOT,
-}, async t => {
+test('Amp registers complete skill packages and supplies canonical instructions without activating foreign hooks', async t => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral-amp-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const projected = process.env.SLOPSENTRAL_AMP_ROOT ?? path.join(
-    project({ source: root, harness: 'amp', out: path.join(directory, 'out') }).out, '.amp/plugins');
+    projectXchg({ source: root, harness: 'amp', out: path.join(directory, 'out') }).out, '.amp/plugins');
   const output = path.join(directory, 'consumer/.amp/plugins');
   fs.cpSync(projected, output, { recursive: true });
   const catalog = loadCatalog(root);

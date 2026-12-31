@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { project } from '../../project-marketplaces.mjs';
 import { currentSourceLocalPaths } from '../../routing-source-evidence.mjs';
 
 export const root = path.resolve(import.meta.dirname, '../../..');
@@ -20,15 +21,28 @@ export function tree(directory) {
   return new Map(fs.readdirSync(directory, { recursive: true, encoding: 'utf8' }).filter(f => fs.statSync(path.join(directory, f)).isFile())
     .sort().map(f => [f, { bytes: fs.readFileSync(path.join(directory, f)), mode: fs.statSync(path.join(directory, f)).mode & 0o777 }]));
 }
+const xchgTrees = { codex: '.agents/plugins', 'github-copilot': '.github/plugin', amp: '.amp/plugins' };
 /**
- * Project GitHub Copilot through xchg, which publishes that harness.
- * @param {{ source: string, out: string }} options
+ * Project a harness that xchg publishes, with the result and the rejection code that `project` gives.
+ * @param {{ source: string, harness: keyof typeof xchgTrees, out: string }} options
  */
-export function projectCopilot({ source, out }) {
-  execFileSync('python3', [path.join(root, 'tools/xchg_project.py'),
-    '--source', source, '--harness', 'github-copilot', '--out', out], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const lock = JSON.parse(fs.readFileSync(path.join(out, '.github/plugin/xchg-lock.json'), 'utf8'));
+export function projectXchg({ source, harness, out }) {
+  const result = spawnSync('python3', [path.join(root, 'tools/xchg_project.py'),
+    '--source', source, '--harness', harness, '--out', out], { encoding: 'utf8' });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    const { message } = JSON.parse(result.stderr);
+    throw Object.assign(new Error(message), { outcome: { code: message.split(': ', 1)[0] } });
+  }
+  const lock = JSON.parse(fs.readFileSync(path.join(out, xchgTrees[harness], 'xchg-lock.json'), 'utf8'));
   return { type: 'PROJECTED', sourceSha: lock.provenance.sourceDigest, out };
+}
+/**
+ * Project a harness with the projector that publishes it: the Pkl projector for Pi, and xchg otherwise.
+ * @param {{ source: string, harness: keyof typeof xchgTrees | 'pi', out: string }} options
+ */
+export function projectPublished({ source, harness, out }) {
+  return harness === 'pi' ? project({ source, harness, out }) : projectXchg({ source, harness, out });
 }
 /**
  * @param {import("node:test").TestContext} t
