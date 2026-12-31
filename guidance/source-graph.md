@@ -139,8 +139,8 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
   embedding their guidance. Use a `RESOURCE` dependency for one executable or
   data file; use a `SKILL` dependency only when the procedure is required.
 - Codex context injection uses a `SessionStart` adapter that emits
-  `hookSpecificOutput.additionalContext` and reads dependencies through
-  `PLUGIN_ROOT`, not the source tree.
+  `hookSpecificOutput.additionalContext`. Its script reads dependencies from
+  the plugin that holds the script. It needs no root variable from the host.
 
 ## Plugins and profiles
 

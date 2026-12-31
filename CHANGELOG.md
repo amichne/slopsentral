@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.0.77](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.76...slopsentral-v4.0.77) (2026-12-31)
+
+
+### Bug Fixes
+
+* **hooks:** the context script finds its plugin by its own path ([#330](https://github.com/amichne/slopsentral/issues/330)) ([fafc3a5](https://github.com/amichne/slopsentral/commit/fafc3a577476e50828c61eb7a18744f87dcf5d99))
+
+## [4.0.76](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.75...slopsentral-v4.0.76) (2026-12-31)
+
+
+### Bug Fixes
+
+* **hooks:** context hooks fit the Codex default without a limit field ([#328](https://github.com/amichne/slopsentral/issues/328)) ([eb19393](https://github.com/amichne/slopsentral/commit/eb1939388576977a232dbb8b9174363329565759))
+
 ## [4.0.75](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.74...slopsentral-v4.0.75) (2026-12-31)
 
 

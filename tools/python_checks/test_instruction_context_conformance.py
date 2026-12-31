@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+# The injector reads the plugin that holds it, so each plugin gets its own copy.
 INJECTOR = ROOT / "source/hooks/inject-instruction-context.py"
 LOADER = ROOT / "source/hooks/pi/instruction-context.mjs"
 POLICY = "# Agent Conduct\n\nLead with the result.\n\n"
@@ -29,11 +30,15 @@ pytestmark: pytest.MarkDecorator = pytest.mark.skipif(NODE is None, reason="Node
 def python_output(plugin: Path, env: dict[str, str]) -> dict[str, Any]:
     event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
     result = subprocess.run(
-        [sys.executable, str(INJECTOR), "--instruction", "agent-conduct", "--user-instructions"],
+        [
+            sys.executable,
+            str(plugin / "hooks" / INJECTOR.name),
+            *("--instruction", "agent-conduct", "--user-instructions"),
+        ],
         input=json.dumps(event),
         capture_output=True,
         text=True,
-        env={**env, "PLUGIN_ROOT": str(plugin)},
+        env=env,
         check=True,
     )
     return json.loads(result.stdout)
@@ -67,6 +72,8 @@ def node_context(plugin: Path, env: dict[str, str]) -> tuple[str, str | None]:
 def plugin(tmp_path: Path) -> Path:
     root = tmp_path / "plugin"
     (root / "instructions").mkdir(parents=True)
+    (root / "hooks").mkdir()
+    _ = shutil.copy(INJECTOR, root / "hooks" / INJECTOR.name)
     _ = (root / "instructions/agent-conduct.md").write_text(POLICY, encoding="utf-8")
     _ = (root / "instructions/context.json").write_text('{"userInstructions": true}\n')
     return root
