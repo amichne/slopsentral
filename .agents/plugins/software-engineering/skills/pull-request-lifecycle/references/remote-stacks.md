@@ -38,6 +38,18 @@ for the stack (`gh stack push`). Refresh PR and CI evidence for changed heads.
 This avoids scheduling intermediate revisions. A push can still trigger CI
 for every changed PR.
 
+## Update a layer after a lower one lands by squash
+
+A squash merge puts the lower layer on trunk as one new commit. The upper
+branch still holds the original commits. When trunk is merged into the upper
+branch, Git can keep a block that both sides added, such as a function, two
+times and report no conflict.
+
+After that merge, compare each file of the layer with the reviewed commit:
+`git diff <reviewed-commit> HEAD -- <files of the layer>`. For a file that
+trunk changed only through the squash, the output must be empty. Then run the
+repository's lint and tests on the merge result before the push.
+
 ## Land the full stack
 
 Once a whole-stack merge is authorized, confirm GitHub's ordered membership,
