@@ -11,6 +11,9 @@ A task is useful when the baseline fails often, a correct answer exists, and the
 
 ## Sources of difficulty
 
+Each row is a guess about the baseline until a screen confirms it. A capable agent writes its own parser or script, so a property that
+defeats one text search can leave the task easy. Two suites that used ambiguity and a hidden fact failed their screens with 1 and 0 failures in 12.
+
 | Source | Harder form | Control form |
 | --- | --- | --- |
 | Ambiguity | Many items share the visible name | The name is unique |
