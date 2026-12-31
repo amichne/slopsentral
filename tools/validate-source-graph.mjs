@@ -2,7 +2,7 @@
 
 import fs from "node:fs";
 import { validateResourceReference } from "./resource-contract.mjs";
-import { auditCatalog, loadCatalog } from "./catalog.mjs";
+import { auditCatalog, auditSkillReferences, loadCatalog } from "./catalog.mjs";
 import path from "node:path";
 import process from "node:process";
 import { validateFieldObservations, fieldObservationFindings } from "./routing-field-observations.mjs";
@@ -639,9 +639,10 @@ for (const [pluginName, manifest] of pluginManifests) {
   }
 }
 
-// The catalog audit owns the one-plugin rule for skills. Canonical closure permits other reuse; profile selection checks hook activation.
+// Canonical closure permits reuse, except that one plugin references each skill. Profile selection checks hook activation.
 try {
-  for (const finding of auditCatalog(loadCatalog(repoRoot))) fail(finding);
+  const catalog = loadCatalog(repoRoot);
+  for (const finding of [...auditCatalog(catalog), ...auditSkillReferences(catalog)]) fail(finding);
 } catch (error) {
   fail(`catalog: ${error instanceof Error ? error.message : error}`);
 }

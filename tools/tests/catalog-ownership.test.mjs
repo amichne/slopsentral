@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { auditCatalog, loadCatalog, pluginClosure } from '../catalog.mjs';
 import { named } from './fixtures/required.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -61,6 +62,24 @@ test('rejects a skill that two plugins reference directly', t => {
   rejects(t, edit => edit('source/plugins/kotlin-engineering/plugin.json', plugin => {
     plugin.skills.push({ type: 'SKILL', name: 'directory-design', path: 'skills/directory-design', source: { type: 'LOCAL_SOURCE', path: './' } });
   }), /source\/plugins\/kotlin-engineering\/plugin\.json, source\/plugins\/software-engineering\/plugin\.json: directory-design is referenced by 2 plugins; reference each skill from one plugin/);
+});
+
+// The pinned provider tests run the validator archived with older source against this catalog module.
+test('only the current validator rejects a shared skill; the catalog that older source projects through accepts it', t => {
+  let shared = '';
+  rejects(t, (edit, fixture) => {
+    shared = fixture;
+    edit('source/plugins/kotlin-engineering/plugin.json', plugin => {
+      plugin.skills.push({ type: 'SKILL', name: 'directory-design', path: 'skills/directory-design', source: { type: 'LOCAL_SOURCE', path: './' } });
+    });
+  }, /directory-design is referenced by 2 plugins/);
+  const catalog = loadCatalog(shared);
+  assert.deepEqual(auditCatalog(catalog), []);
+  for (const name of ['kotlin-engineering', 'software-engineering']) {
+    const { refs, findings } = pluginClosure(catalog, named(catalog.plugins, name));
+    assert.deepEqual(findings, []);
+    assert.ok(refs.has('SKILL/directory-design'), name);
+  }
 });
 
 /** @type {readonly (readonly [string, (manifest: any, skill: object) => void])[]} */

@@ -149,6 +149,26 @@ export function auditProfileComposition(catalog, profile) {
 }
 
 /**
+ * The one-plugin rule for skills. It governs the source authored today, so only today's source validator calls it.
+ * `auditCatalog` must not: a validator archived with older source calls that function on a graph that shares skills.
+ * @param {Pick<Catalog, 'marketplace' | 'plugins' | 'definitions'>} catalog
+ * @returns {string[]}
+ */
+export function auditSkillReferences(catalog) {
+  /** @type {Map<string, { plugins: string[], edges: string[] }>} */
+  const skillPlugins = new Map();
+  for (const plugin of catalog.plugins) {
+    for (const [skill, edges] of pluginClosure(catalog, plugin).skillReferences) {
+      const known = skillPlugins.get(skill) ?? { plugins: [], edges: [] };
+      skillPlugins.set(skill, { plugins: [...known.plugins, plugin.name], edges: [...known.edges, ...edges] });
+    }
+  }
+  return ordered([...skillPlugins].filter(([, { plugins }]) => plugins.length > 1).map(([skill, { plugins, edges }]) =>
+    `${ordered(plugins).map(name => `source/plugins/${name}/plugin.json`).join(', ')}: ${skill} is referenced by `
+      + `${plugins.length} plugins; reference each skill from one plugin (${ordered(edges).join('; ')})`));
+}
+
+/**
  * Structural checks only. These findings do not claim successful model routing.
  * @param {Catalog} catalog
  */
@@ -176,8 +196,6 @@ export function auditCatalog(catalog) {
     if (pluginNames.has(entry.name)) findings.push(`duplicate marketplace PLUGIN ${entry.name}`);
     pluginNames.add(entry.name);
   }
-  /** @type {Map<string, { plugins: string[], edges: string[] }>} */
-  const skillPlugins = new Map();
   for (const plugin of catalog.plugins) {
     if (plugin.metadata?.workstream !== plugin.name) findings.push(`${plugin.name}: metadata.workstream must equal its plugin name`);
     if (!['default', 'specialty', 'advanced'].includes(plugin.metadata?.role)) {
@@ -192,22 +210,12 @@ export function auditCatalog(catalog) {
     }
     const closure = pluginClosure(catalog, plugin);
     findings.push(...closure.findings);
-    for (const [skill, edges] of closure.skillReferences) {
-      const known = skillPlugins.get(skill) ?? { plugins: [], edges: [] };
-      skillPlugins.set(skill, { plugins: [...known.plugins, plugin.name], edges: [...known.edges, ...edges] });
-    }
     for (const [id, ref] of closure.refs) {
       const expected = canonical.get(id);
       if (!expected) findings.push(`${plugin.name}: ${id} is not marketplace-visible`);
       else if (!sameLocation(ref, expected)) {
         findings.push(`${plugin.name}: ${id} differs from its canonical marketplace reference`);
       }
-    }
-  }
-  for (const [skill, { plugins, edges }] of skillPlugins) {
-    if (plugins.length > 1) {
-      findings.push(`${ordered(plugins).map(name => `source/plugins/${name}/plugin.json`).join(', ')}: ${skill} is referenced by `
-        + `${plugins.length} plugins; reference each skill from one plugin (${ordered(edges).join('; ')})`);
     }
   }
   if (catalog.plugins.filter(plugin => plugin.metadata?.role === 'default').length !== 1) {
