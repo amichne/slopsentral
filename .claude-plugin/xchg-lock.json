@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "a393ba8ad50b4faa21481514c4597f5d6fbac913",
-    "generatedAt": "2026-12-31T21:42:11Z"
+    "sourceDigest": "762e2c2c581edac60c894ee243423e27be50cf7d",
+    "generatedAt": "2026-12-31T21:57:29Z"
   },
   "plugins": [
     {
@@ -817,10 +817,10 @@
         "skills/pkl-engineering/scripts/tests/test_pkl_sources.py": "sha256:4f5f65d0e3cd3f60a3f58554812a1c9611a99e3ff17ac57a87393bbfd34e78b0",
         "skills/pkl-engineering/scripts/tests/test_pkl_tooling.py": "sha256:4fb73ea2a1d7002d90a6eab58516912fd16933f61e0abfd7ccef4665bbb81cce",
         "skills/pkl-engineering/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/plugin-composition-authoring/SKILL.md": "sha256:48a03b738e53747c0df12b167de494dcf4ccfc69aa0759bf40c57ba131d606ef",
+        "skills/plugin-composition-authoring/SKILL.md": "sha256:646a46ced97c820dd14bb947f0f047d4a684fc4897cf466aa196d5a7b62f5cfa",
         "skills/plugin-composition-authoring/references/hooks.md": "sha256:8ea3825d5e97309529e37d234e4da411824e88ac9776a12038916f280f9688cd",
         "skills/plugin-composition-authoring/references/instruction-scope.md": "sha256:9522eb8729a674b403adcd9e10e52b9502a44d779bc0f28899422372aaec33f5",
-        "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:eb1e0d87e8ce7bc9fd73f865e0b55f6cb0cb38f1b62ac658cd1c2141a86ee43c",
+        "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:42673d66112fca6aeaecbf8ae7f50812a958a43104f029e181fb107cdf540afc",
         "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:a217c1f88d298c2f90e58d5889a87f58166c020e9f92ed946d550292ea20a86d",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition": "sha256:e450adbad9ef8cc161e61de2bc506dd94386787839a9249e32be5ddb40dce877",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",

@@ -53,13 +53,13 @@ The helper below checks only this source layout.
 ```sh
 node tools/validate-source-graph.mjs
 uv run --locked --script <skill-dir>/scripts/check_plugin_composition --repo <repo> --plugin <name>
-python3 tools/project_marketplaces.py --source . --harness <host> --out <fresh-directory>
-python3 tools/xchg_project.py --source . --harness claude --out <fresh-directory>
+python3 tools/project_marketplaces.py --source . --harness <pkl-host> --out <fresh-directory>
+python3 tools/xchg_project.py --source . --harness <xchg-host> --out <fresh-directory>
 git diff --check
 ```
 
-`project_marketplaces.py` accepts `codex`, `github-copilot`, `amp`, and `pi`.
-Claude Code projects only through `xchg_project.py`.
+`project_marketplaces.py` accepts `codex`, `amp`, and `pi`.
+`xchg_project.py` accepts `claude` and `github-copilot`.
 
 ## References
 
