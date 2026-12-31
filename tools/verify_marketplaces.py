@@ -18,6 +18,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from xchg_project import projector_of
+
 root = Path(__file__).resolve().parents[1]
 
 
@@ -37,15 +39,11 @@ def main() -> int:
                 base.mkdir(parents=True, exist_ok=False)
             except OSError:
                 parser.exit(2, "Retained output must be a fresh writable directory\n")
-        for harness, projector in (
-            ("codex", "tools/project_marketplaces.py"),
-            ("github-copilot", "tools/xchg_project.py"),
-            ("amp", "tools/project_marketplaces.py"),
-        ):
+        for harness in ("codex", "github-copilot", "amp"):
             result = subprocess.run(
                 [
                     "python3",
-                    projector,
+                    projector_of(harness),
                     "--source",
                     ".",
                     "--harness",

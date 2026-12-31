@@ -103,7 +103,9 @@ function verify(t, failedHarness) {
   const bin = path.join(root, 'bin');
   const temp = path.join(root, 'temp');
   for (const directory of [path.join(repo, 'tools'), bin, temp]) fs.mkdirSync(directory, { recursive: true });
-  fs.copyFileSync(path.join(repoRoot, 'tools/verify_marketplaces.py'), path.join(repo, 'tools/verify_marketplaces.py'));
+  // The verifier imports the owner of the projector assignment, which imports both projectors.
+  for (const name of ['verify_marketplaces.py', 'xchg_project.py', 'xchg_ir.py', 'project_marketplaces.py', 'projection'])
+    fs.cpSync(path.join(repoRoot, 'tools', name), path.join(repo, 'tools', name), { recursive: true });
   const log = path.join(root, 'commands.jsonl');
   for (const command of ['node', 'python3']) {
     fs.writeFileSync(path.join(bin, command), `#!${process.execPath}
@@ -149,10 +151,11 @@ test('verification projects all three providers and checks installed adapters', 
   const { result, commands } = verify(t);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(commands.map(({ command }) => command), [...Array(3).fill('python3'), ...Array(8).fill('node')]);
-  assert.deepEqual(commands.slice(0, 3).map(({ args }) => args.slice(0, 5)), [
-    ['tools/project_marketplaces.py', '--source', '.', '--harness', 'codex'],
-    ['tools/xchg_project.py', '--source', '.', '--harness', 'github-copilot'],
-    ['tools/project_marketplaces.py', '--source', '.', '--harness', 'amp'],
+  // tools/python_checks/test_harness_ownership.py proves which projector each command runs.
+  assert.deepEqual(commands.slice(0, 3).map(({ args }) => args.slice(1, 5)), [
+    ['--source', '.', '--harness', 'codex'],
+    ['--source', '.', '--harness', 'github-copilot'],
+    ['--source', '.', '--harness', 'amp'],
   ]);
   const codexRoot = commands[0].args[6];
   assert.notEqual(codexRoot, commands[1].args[6]);
