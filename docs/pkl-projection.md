@@ -42,13 +42,13 @@ python3 tools/toolchain.py fetch pkl
 export PKL_BIN="$(python3 tools/toolchain.py path pkl)"
 out="$(mktemp -d)"
 python3 tools/project_marketplaces.py --source . --harness codex --out "$out/codex"
-python3 tools/project_marketplaces.py --source . --harness github-copilot --out "$out/github-copilot"
+python3 tools/xchg_project.py --source . --harness github-copilot --out "$out/github-copilot"
 python3 tools/project_marketplaces.py --source . --harness amp --out "$out/amp"
 python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
 python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
 ```
 
-xchg projects Claude Code; the other harnesses still use the Pkl projector.
+xchg projects Claude Code and GitHub Copilot; the other harnesses still use the Pkl projector.
 
 Use fresh output paths outside the checkout with existing parent directories.
 The output contains the provider tree beneath that path.
@@ -81,15 +81,15 @@ file by its path. It writes Slopsentral's policy files beside the
 graph: hook adapters, hook metadata, `AGENTS.md`, agent TOML, and Amp
 capabilities.
 
-xchg publishes Claude Code through [the project command](../tools/xchg_project.py).
-The native projector still publishes Codex, Copilot, Amp, and Pi.
+xchg publishes Claude Code and GitHub Copilot through
+[the project command](../tools/xchg_project.py).
+The native projector still publishes Codex, Amp, and Pi.
 [The shadow check](../tools/xchg_shadow.py) projects each of those harnesses both ways
 and compares the trees. JSON files are compared as values.
 [The baseline](../tools/xchg-shadow.json) lists the accepted differences, and
 CI fails when the observed set changes in either direction:
 
 - Every harness writes `xchg-lock.json` instead of `marketplace-lock.json`.
-  Copilot gains a lock.
 - Pi omits the empty root `AGENTS.md` and `native-inventory.json`.
   The lock records per-file digests in place of the inventory.
 - Pi hook files hold the commands its runtime receives, without `$PLUGIN_ROOT`.
@@ -104,7 +104,7 @@ stored file that the host activates because of its location. The source graph do
 If you did not intend the activation, correct the source. No harness has such a finding now.
 
 The run also passes the published tree of every host to `xchg check`: the native trees of Codex,
-Copilot, Amp, and Pi, and the tree that xchg projects for Claude Code.
+Amp, and Pi, and the trees that xchg projects for Claude Code and GitHub Copilot.
 The check reads the tree, projects it to the same host, and requires an identical IR.
 `CHECK_FINDINGS` in the shadow check lists the exact finding codes of each tree.
 Another list or a rejection fails the run, and `--update-baseline` does not change that list.
@@ -143,7 +143,7 @@ A failure report has no `xchg` field when the run stopped before it had a checko
 
 ## Compatibility and supported scope
 
-The Pkl projector supports `codex`, `github-copilot`, `amp`, and `pi`; xchg supports `claude`.
+The Pkl projector supports `codex`, `amp`, and `pi`; xchg supports `claude` and `github-copilot`.
 Only local marketplace assets are supported.
 Remote resolution and provider overrides stop projection until their typed implementation exists.
 A new shape needs accepted and rejected cases before distribution.
@@ -252,8 +252,8 @@ When changing provider output or its publication path, preserve these source bou
 - Generated provider output is published on `main` under `.agents/plugins`
   (Codex) and `.github/plugin` (GitHub Copilot), and on the corresponding
   `harness/codex` and `harness/github-copilot` branches.
-- Regenerate these trees from validated authored source with the local Pkl projector; never
-  hand-edit them. Publication updates both trees on `main` in one commit and
+- Regenerate these trees from validated authored source with the projector that publishes each one;
+  never hand-edit them. Publication updates both trees on `main` in one commit and
   preserves all authored files.
 - Installed caches under `~/.codex/plugins/cache` are consumers, never source.
 - Amp directory plugins project into `.amp/plugins`. `tools/projection/Amp.pkl`

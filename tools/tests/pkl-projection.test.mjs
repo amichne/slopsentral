@@ -8,7 +8,7 @@ import { required } from './fixtures/required.mjs';
 import { pathToFileURL } from 'node:url';
 import { project } from '../project-marketplaces.mjs';
 import { loadCatalog, pluginClosure } from '../catalog.mjs';
-import { externalEvidencePaths, fake, native, pkl, rejectedWith, root, sourceFixture, temporary, tree } from './fixtures/projection-source.mjs';
+import { externalEvidencePaths, fake, native, pkl, projectCopilot, rejectedWith, root, sourceFixture, temporary, tree } from './fixtures/projection-source.mjs';
 
 const compatibilityBaselines = [
   // PROVENANCE.md names the original source. The first fixture commit preserves those exact provider bytes.
@@ -37,11 +37,12 @@ function checksum(files, prefix) {
   return 'sha256:' + hash.digest('hex');
 }
 
-for (const [harness, prefix] of /** @type {const} */ ([['codex', '.agents/plugins'], ['github-copilot', '.github/plugin'], ['amp', '.amp/plugins']])) {
+for (const [harness, prefix, published] of /** @type {const} */ ([
+  ['codex', '.agents/plugins', project], ['github-copilot', '.github/plugin', projectCopilot], ['amp', '.amp/plugins', project]])) {
   test(`${harness}: complete deterministic current projection, source bytes, modes, and digests`, native, t => {
     const dir = temporary(t);
-    const first = project({ source: root, harness, out: path.join(dir, 'first'), pkl });
-    const second = project({ source: root, harness, out: path.join(dir, 'second'), pkl });
+    const first = published({ source: root, harness, out: path.join(dir, 'first'), pkl });
+    const second = published({ source: root, harness, out: path.join(dir, 'second'), pkl });
     assert.equal(first.type, 'PROJECTED');
     assert.deepEqual(tree(first.out), tree(second.out), 'repeated projections must be byte and mode identical');
     const files = tree(first.out);
@@ -90,6 +91,10 @@ for (const [harness, prefix] of /** @type {const} */ ([['codex', '.agents/plugin
     if (harness === 'github-copilot') {
       const profile = text(files, prefix + '/software-engineering/agents/impact-scout.agent.md');
       assert.doesNotMatch(profile, /^delegation:/m);
+      /** @type {{ plugins: { path: string, files: Record<string, string> }[] }} */
+      const lock = JSON.parse(text(files, prefix + '/xchg-lock.json'));
+      for (const plugin of lock.plugins) for (const [name, digest] of Object.entries(plugin.files))
+        assert.equal(digest, checksum(files, plugin.path + '/' + name));
     }
     if (harness === 'codex' || harness === 'amp') {
       const lock = JSON.parse(text(files, prefix + '/marketplace-lock.json'));
@@ -97,64 +102,91 @@ for (const [harness, prefix] of /** @type {const} */ ([['codex', '.agents/plugin
         assert.equal(ref.sha256, checksum(files, prefix + '/' + plugin.name + '/' + ref.targetPath));
     }
   });
-  for (const baseline of harness === 'amp' ? [] : compatibilityBaselines) test(`${harness}: ${baseline.name} from pinned source and fixtures`, native, t => {
-    const dir = temporary(t);
-    const repo = path.join(dir, 'historical-source');
-    fs.mkdirSync(repo);
-    const archive = execFileSync('git', ['archive', '--format=tar', baseline.sourceRevision, '--', 'source', 'tools'],
-      { cwd: root, maxBuffer: 32 * 1024 * 1024 });
-    execFileSync('tar', ['-xf', '-', '-C', repo], { input: archive });
-    const external = externalEvidencePaths(repo).filter(ref => !fs.existsSync(path.join(repo, ref)));
-    if (external.length) {
-      const evidence = execFileSync('git', ['archive', '--format=tar', baseline.sourceRevision, '--', ...external],
-        { cwd: root, maxBuffer: 32 * 1024 * 1024 });
-      execFileSync('tar', ['-xf', '-', '-C', repo], { input: evidence });
-    }
-    execFileSync('git', ['init', '-q'], { cwd: repo });
-    execFileSync('git', ['fetch', '--quiet', '--no-tags', '--depth=1', root, baseline.sourceRevision], { cwd: repo });
-    execFileSync('git', ['update-ref', 'HEAD', baseline.sourceRevision], { cwd: repo });
-    assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim(), baseline.sourceRevision);
-    // Historical source uses its original policy gate. Current uv policy intentionally rejects its old hook commands.
-    // Keep runtime schemas separate so the archived source remains unchanged.
-    const runtime = path.join(dir, 'current-projector');
-    fs.mkdirSync(path.join(runtime, 'source'), { recursive: true });
-    fs.cpSync(path.join(repo, 'tools'), path.join(runtime, 'tools'), { recursive: true });
-    fs.cpSync(path.join(repo, 'source/schemas'), path.join(runtime, 'source/schemas'), { recursive: true });
-    fs.symlinkSync(path.join(root, 'node_modules'), path.join(runtime, 'node_modules'), 'dir');
-    // Copy the current projector unchanged so this proves current mapping compatibility, not an old projector replay.
-    for (const name of ['project-marketplaces.mjs', 'project_marketplaces.py', 'catalog.mjs', 'frontmatter.mjs', 'resource-contract.mjs', 'routing-source-evidence.mjs'])
-      fs.copyFileSync(path.join(root, 'tools', name), path.join(runtime, 'tools', name));
-    fs.cpSync(path.join(root, 'tools/projection'), path.join(runtime, 'tools/projection'), { recursive: true });
-    fs.mkdirSync(path.join(runtime, 'source/schemas/primitives'), { recursive: true });
-    fs.copyFileSync(path.join(root, 'source/schemas/primitives/resource-reference.schema.json'),
-      path.join(runtime, 'source/schemas/primitives/resource-reference.schema.json'));
-    const sourceCheck = spawnSync(process.execPath, [path.join(runtime, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
-    assert.equal(sourceCheck.status, 0, sourceCheck.stdout + sourceCheck.stderr);
-    const output = execFileSync(process.execPath, [path.join(runtime, 'tools/project-marketplaces.mjs'),
-      '--source', repo, '--harness', harness, '--out', path.join(dir, 'historical-projection'), '--pkl-bin', required(pkl, 'PKL_BIN')],
-      { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
-    const result = JSON.parse(output);
-    assert.equal(result.type, 'PROJECTED');
-    const files = tree(result.out);
-    const fixtureRepo = path.join(dir, 'pinned-fixtures');
-    fs.mkdirSync(fixtureRepo);
-    const fixturePath = 'tools/tests/fixtures/projection-v1/' + harness;
-    // Git archives with tar.umask 0002 by default, and tar run as root keeps those modes.
-    // Pin the archive umask so the expected modes match a checkout for every user.
-    const fixtureArchive = execFileSync('git', ['-c', 'tar.umask=0022', 'archive', '--format=tar', baseline.fixtureRevision, '--', fixturePath],
-      { cwd: root, maxBuffer: 4 * 1024 * 1024 });
-    execFileSync('tar', ['-xf', '-', '-C', fixtureRepo], { input: fixtureArchive });
-    const expected = tree(path.join(fixtureRepo, fixturePath));
-    if (baseline.name === 'uv provider regression') {
-      assert.deepEqual(tree(path.join(root, fixturePath)), expected, 'checked-in uv fixtures must preserve their pinned bytes and modes');
-    }
-    assert.ok(expected.size > 0, 'historical compatibility must compare actual fixtures');
-    for (const [key, value] of expected) {
-      assert.ok(files.has(key), `historical projection must include ${key}`);
-      assert.deepEqual(files.get(key)?.bytes, value.bytes, `pinned provider compatibility: ${key}`);
-    }
-  });
 }
+
+/**
+ * The current Pkl projector with the schemas and validator of `repo`. The Pkl projector still
+ * publishes Codex, so its current mapping must reproduce the historical bytes.
+ * @param {string} runtime
+ * @param {string} repo
+ */
+function currentProjector(runtime, repo) {
+  fs.mkdirSync(path.join(runtime, 'source'), { recursive: true });
+  fs.cpSync(path.join(repo, 'tools'), path.join(runtime, 'tools'), { recursive: true });
+  fs.cpSync(path.join(repo, 'source/schemas'), path.join(runtime, 'source/schemas'), { recursive: true });
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(runtime, 'node_modules'), 'dir');
+  // Copy the current projector unchanged so this proves current mapping compatibility, not an old projector replay.
+  for (const name of ['project-marketplaces.mjs', 'project_marketplaces.py', 'catalog.mjs', 'frontmatter.mjs', 'resource-contract.mjs', 'routing-source-evidence.mjs'])
+    fs.copyFileSync(path.join(root, 'tools', name), path.join(runtime, 'tools', name));
+  fs.cpSync(path.join(root, 'tools/projection'), path.join(runtime, 'tools/projection'), { recursive: true });
+  fs.mkdirSync(path.join(runtime, 'source/schemas/primitives'), { recursive: true });
+  fs.copyFileSync(path.join(root, 'source/schemas/primitives/resource-reference.schema.json'),
+    path.join(runtime, 'source/schemas/primitives/resource-reference.schema.json'));
+}
+
+/**
+ * The projector that wrote the fixtures at `revision`. xchg publishes GitHub Copilot now and rejects
+ * these sources, so the old publication is replayed with its own projector.
+ * @param {string} runtime
+ * @param {string} _repo
+ * @param {string} revision
+ */
+function historicalProjector(runtime, _repo, revision) {
+  fs.mkdirSync(runtime);
+  const archive = execFileSync('git', ['archive', '--format=tar', revision, '--', 'tools', 'source/schemas'],
+    { cwd: root, maxBuffer: 32 * 1024 * 1024 });
+  execFileSync('tar', ['-xf', '-', '-C', runtime], { input: archive });
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(runtime, 'node_modules'), 'dir');
+}
+
+for (const [harness, install] of /** @type {const} */ ([['codex', currentProjector], ['github-copilot', historicalProjector]]))
+for (const baseline of compatibilityBaselines) test(`${harness}: ${baseline.name} from pinned source and fixtures`, native, t => {
+  const dir = temporary(t);
+  const repo = path.join(dir, 'historical-source');
+  fs.mkdirSync(repo);
+  const archive = execFileSync('git', ['archive', '--format=tar', baseline.sourceRevision, '--', 'source', 'tools'],
+    { cwd: root, maxBuffer: 32 * 1024 * 1024 });
+  execFileSync('tar', ['-xf', '-', '-C', repo], { input: archive });
+  const external = externalEvidencePaths(repo).filter(ref => !fs.existsSync(path.join(repo, ref)));
+  if (external.length) {
+    const evidence = execFileSync('git', ['archive', '--format=tar', baseline.sourceRevision, '--', ...external],
+      { cwd: root, maxBuffer: 32 * 1024 * 1024 });
+    execFileSync('tar', ['-xf', '-', '-C', repo], { input: evidence });
+  }
+  execFileSync('git', ['init', '-q'], { cwd: repo });
+  execFileSync('git', ['fetch', '--quiet', '--no-tags', '--depth=1', root, baseline.sourceRevision], { cwd: repo });
+  execFileSync('git', ['update-ref', 'HEAD', baseline.sourceRevision], { cwd: repo });
+  assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim(), baseline.sourceRevision);
+  // Historical source uses its original policy gate. Current uv policy intentionally rejects its old hook commands.
+  // Keep runtime schemas separate so the archived source remains unchanged.
+  const runtime = path.join(dir, 'projector');
+  install(runtime, repo, baseline.fixtureRevision);
+  const sourceCheck = spawnSync(process.execPath, [path.join(runtime, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
+  assert.equal(sourceCheck.status, 0, sourceCheck.stdout + sourceCheck.stderr);
+  const output = execFileSync(process.execPath, [path.join(runtime, 'tools/project-marketplaces.mjs'),
+    '--source', repo, '--harness', harness, '--out', path.join(dir, 'historical-projection'), '--pkl-bin', required(pkl, 'PKL_BIN')],
+    { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  const result = JSON.parse(output);
+  assert.equal(result.type, 'PROJECTED');
+  const files = tree(result.out);
+  const fixtureRepo = path.join(dir, 'pinned-fixtures');
+  fs.mkdirSync(fixtureRepo);
+  const fixturePath = 'tools/tests/fixtures/projection-v1/' + harness;
+  // Git archives with tar.umask 0002 by default, and tar run as root keeps those modes.
+  // Pin the archive umask so the expected modes match a checkout for every user.
+  const fixtureArchive = execFileSync('git', ['-c', 'tar.umask=0022', 'archive', '--format=tar', baseline.fixtureRevision, '--', fixturePath],
+    { cwd: root, maxBuffer: 4 * 1024 * 1024 });
+  execFileSync('tar', ['-xf', '-', '-C', fixtureRepo], { input: fixtureArchive });
+  const expected = tree(path.join(fixtureRepo, fixturePath));
+  if (baseline.name === 'uv provider regression') {
+    assert.deepEqual(tree(path.join(root, fixturePath)), expected, 'checked-in uv fixtures must preserve their pinned bytes and modes');
+  }
+  assert.ok(expected.size > 0, 'historical compatibility must compare actual fixtures');
+  for (const [key, value] of expected) {
+    assert.ok(files.has(key), `historical projection must include ${key}`);
+    assert.deepEqual(files.get(key)?.bytes, value.bytes, `pinned provider compatibility: ${key}`);
+  }
+});
 
 test('unsupported harness and existing or repository output fail before writing', t => {
   const dir = temporary(t);

@@ -9,12 +9,6 @@
       "kind": "ONLY_XCHG"
     }
   ],
-  "github-copilot": [
-    {
-      "path": ".github/plugin/xchg-lock.json",
-      "kind": "ONLY_XCHG"
-    }
-  ],
   "amp": [
     {
       "path": ".amp/plugins/marketplace-lock.json",

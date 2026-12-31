@@ -151,7 +151,7 @@ test('verification projects all three providers and checks installed adapters', 
   assert.deepEqual(commands.map(({ command }) => command), [...Array(3).fill('python3'), ...Array(8).fill('node')]);
   assert.deepEqual(commands.slice(0, 3).map(({ args }) => args.slice(0, 5)), [
     ['tools/project_marketplaces.py', '--source', '.', '--harness', 'codex'],
-    ['tools/project_marketplaces.py', '--source', '.', '--harness', 'github-copilot'],
+    ['tools/xchg_project.py', '--source', '.', '--harness', 'github-copilot'],
     ['tools/project_marketplaces.py', '--source', '.', '--harness', 'amp'],
   ]);
   const codexRoot = commands[0].args[6];

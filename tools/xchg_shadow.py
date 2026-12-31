@@ -1,13 +1,13 @@
 """Compare xchg with the native projector, and hold every published tree to `xchg check`.
 
-The native Pkl projector still publishes Codex, Copilot, Amp, and Pi; xchg publishes
-Claude Code (see `xchg_project.py`). This shadow run proves how far xchg reproduces
+The native Pkl projector still publishes Codex, Amp, and Pi; xchg publishes Claude Code
+and GitHub Copilot (see `xchg_project.py`). This shadow run proves how far xchg reproduces
 the native harnesses: each difference is a path and a kind. A reviewed baseline
 records the accepted differences. The run fails when the observed set differs from
 the baseline in either direction, so the migration can only move by an explicit
 baseline change.
 
-The run also holds the published tree of every host, Claude Code included, to `xchg check`:
+The run also holds the published tree of every host, xchg's own included, to `xchg check`:
 xchg must ingest the tree and project it back unchanged. `CHECK_FINDINGS` states the exact
 findings of each tree, and `--update-baseline` does not change them.
 

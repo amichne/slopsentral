@@ -1,7 +1,8 @@
 # Projection compatibility fixtures
 
 The projection tests keep two historical sources distinct from the current catalog.
-They run the current projector against each pinned source and compare the matching expected provider bytes.
+For Codex, they run the current Pkl projector against each pinned source and compare the matching expected provider bytes.
+xchg publishes GitHub Copilot now, so its comparison runs the projector of the fixture revision.
 Historical fixtures use their original source validator because current policy rejects their old hook commands.
 Current-source tests use the current validator.
 

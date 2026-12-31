@@ -20,11 +20,14 @@ from tools.generated import (
     Finding,
     Generator,
     GitFailed,
+    Lack,
     NoPublication,
     Proven,
     Publication,
     ToolMissing,
+    UnknownProjectors,
     Violation,
+    Written,
     classify,
     describe,
     execute,
@@ -34,6 +37,7 @@ from tools.generated import (
     prove,
     publication,
     read_inventory,
+    replay,
     scratch,
 )
 
@@ -257,6 +261,65 @@ def test_a_hand_edit_after_publication_still_replays_the_publication(
 def test_a_tree_without_a_publication_is_named(repository: Repository) -> None:
     _ = repository.commit("feat: hand made", {".agents/plugins/x.json": "{}\n"})
     assert isinstance(publication(repository.root), NoPublication)
+
+
+@pytest.mark.parametrize(
+    ("declared", "copilot"),
+    [
+        pytest.param('("claude",)', "tools/project_marketplaces.py", id="before-the-move"),
+        pytest.param('("claude", "github-copilot")', "tools/xchg_project.py", id="after-the-move"),
+    ],
+)
+def test_the_replay_uses_the_projectors_of_the_source_commit(
+    repository: Repository, declared: str, copilot: str
+) -> None:
+    source = repository.commit(
+        "feat: author", {"tools/xchg_project.py": f"XCHG_HARNESSES = {declared}\n"}
+    )
+    _ = repository.commit(published(source), {".agents/plugins/x.json": "{}\n"})
+    # The current projector list differs from the one that published.
+    _ = repository.commit("later", {"tools/xchg_project.py": "XCHG_HARNESSES = ()\n"})
+    ran: dict[str, str] = {}
+
+    def record(command: tuple[str, ...], *, cwd: Path) -> int:
+        assert cwd != repository.root
+        if "--harness" in command:
+            harness = command[command.index("--harness") + 1]
+            ran[harness] = command[command.index("--source") - 1]
+            root = {"codex": ".agents/plugins", "github-copilot": ".github/plugin"}[harness]
+            (Path(command[-1]) / root).mkdir(parents=True)
+        return 0
+
+    assert replay(repository.root, record) == Written(f"marketplaces from Source-Commit {source}")
+    assert ran == {"codex": "tools/project_marketplaces.py", "github-copilot": copilot}
+
+
+@pytest.mark.parametrize(
+    ("text", "lack"),
+    [
+        pytest.param(None, Lack.UNREADABLE, id="absent-file"),
+        pytest.param("XCHG_HARNESSES = (", Lack.UNREADABLE, id="not-python"),
+        pytest.param("OTHER = ('claude',)\n", Lack.NO_DECLARATION, id="no-assignment"),
+        pytest.param("XCHG_HARNESSES = ['claude']\n", Lack.NOT_STRING_LITERALS, id="list"),
+        pytest.param("XCHG_HARNESSES = ('claude')\n", Lack.NOT_STRING_LITERALS, id="string"),
+        pytest.param("XCHG_HARNESSES = ('claude', 1)\n", Lack.NOT_STRING_LITERALS, id="number"),
+        pytest.param("XCHG_HARNESSES = (*OTHER,)\n", Lack.NOT_STRING_LITERALS, id="unpacked"),
+    ],
+)
+def test_a_source_commit_without_readable_projectors_is_a_named_failure(
+    repository: Repository, text: str | None, lack: Lack
+) -> None:
+    files = {"README": "authored\n"} | ({} if text is None else {"tools/xchg_project.py": text})
+    source = repository.commit("feat: author", files)
+    _ = repository.commit(published(source), {".agents/plugins/x.json": "{}\n"})
+
+    def refuse(command: tuple[str, ...], *, cwd: Path) -> int:
+        pytest.fail(f"{command} ran in {cwd} without a known projector")
+
+    outcome = replay(repository.root, refuse)
+    assert isinstance(outcome, UnknownProjectors)
+    assert outcome.lack is lack
+    assert f"source commit {lack.value}: " in describe(outcome, {})
 
 
 # --- Proof --------------------------------------------------------------------------------------

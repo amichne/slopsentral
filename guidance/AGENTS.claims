@@ -54,6 +54,12 @@ claim resource-shape "Resources exclude skill entry points, directories, symlink
   requires file source/schemas/primitives/resource-reference.schema.json
   pins lines tools/validate-source-graph.mjs#L282-L292
 
-claim generated-publication "The Pkl projector publishes Codex output to `.agents/plugins` and GitHub Copilot output to `.github/plugin` on `main`, and to the `harness/codex` and `harness/github-copilot` branches."
+claim generated-publication "The Pkl projector publishes Codex output to `.agents/plugins` on `main` and to the `harness/codex` branch."
   in guidance/source-graph.md#generated-output
+  pins symbol tools/projection/materialize.py::TREES
+  pins lines tools/publish.py#L28-L34
+
+claim generated-publication-copilot "xchg publishes GitHub Copilot output to `.github/plugin` on `main` and to the `harness/github-copilot` branch."
+  in guidance/source-graph.md#generated-output
+  pins symbol tools/xchg_project.py::XCHG_HARNESSES
   pins lines tools/publish.py#L28-L34

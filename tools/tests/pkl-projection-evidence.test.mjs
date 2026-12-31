@@ -5,11 +5,14 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { project } from '../project-marketplaces.mjs';
 import { evidence } from '../projection/source-graph.mjs';
-import { fake, native, pkl, rejectedWith, root, sourceFixture, tree } from './fixtures/projection-source.mjs';
+import { fake, native, pkl, projectCopilot, rejectedWith, root, sourceFixture, tree } from './fixtures/projection-source.mjs';
 import { required } from './fixtures/required.mjs';
 import { validPaths, invalidPaths, wrappedPaths, nonlocalReferences, effectControlReferences } from './fixtures/current-source-paths.mjs';
 
-for (const harness of ['codex', 'github-copilot']) {
+// Each harness that `main` publishes, with the projector that publishes it.
+const publishers = /** @type {const} */ ([['codex', project], ['github-copilot', projectCopilot]]);
+
+for (const [harness, published] of publishers) {
   test(`${harness}: local caches cannot enter published bytes or source identity`, native, t => {
     const { dir, repo } = sourceFixture(t);
     const caches = ['.ruff_cache', '.pytest_cache'].map(name =>
@@ -18,9 +21,9 @@ for (const harness of ['codex', 'github-copilot']) {
       fs.mkdirSync(path.dirname(cache), { recursive: true });
       fs.writeFileSync(cache, 'PRIVATE LOCAL CACHE');
     }
-    const first = project({ source: repo, harness, out: path.join(dir, 'first'), pkl });
+    const first = published({ source: repo, harness, out: path.join(dir, 'first'), pkl });
     for (const cache of caches) fs.writeFileSync(cache, 'CHANGED PRIVATE LOCAL CACHE');
-    const second = project({ source: repo, harness, out: path.join(dir, 'second'), pkl });
+    const second = published({ source: repo, harness, out: path.join(dir, 'second'), pkl });
     assert.equal(first.sourceSha, second.sourceSha);
     assert.deepEqual(tree(first.out), tree(second.out));
     assert.ok([...tree(first.out).keys()].every(file =>
@@ -98,10 +101,10 @@ for (const [location, evidencePaths] of /** @type {[string, string[]][]} */ ([
   ['nested', ['docs/projection-evidence.txt', 'tools/projection-evidence.txt', '.github/projection-evidence.txt']],
   ['root', validPaths],
 ])) {
-for (const harness of ['codex', 'github-copilot']) {
+for (const [harness, published] of publishers) {
   test(`${harness}: ${location} current evidence validates frozen source without entering payloads`, native, t => {
     const { dir, repo, references } = externalEvidenceFixture(t, evidencePaths);
-    const result = project({ source: repo, harness, out: path.join(dir, 'output'), pkl });
+    const result = published({ source: repo, harness, out: path.join(dir, 'output'), pkl });
     assert.equal(result.type, 'PROJECTED');
     const projected = tree(result.out);
     for (const ref of references) assert.equal(projected.has(ref), false, `evidence entered payload: ${ref}`);

@@ -151,11 +151,10 @@ class Payload:
 
 TREES = {
     "codex": ".agents/plugins",
-    "github-copilot": ".github/plugin",
     "amp": ".amp/plugins",
     "pi": ".pi/slopsentral",
 }
-# Claude Code is projected by xchg: tools/xchg_project.py.
+# xchg projects Claude Code and GitHub Copilot: tools/xchg_project.py.
 
 
 @dataclass(frozen=True)

@@ -23,7 +23,8 @@ creates nothing else. `--write` runs the generators in place.
 such as a dependency lock or `knowledge.lock`. Only the tool that captured it replaces it.
 
 The `marketplaces` trees are published after merge, so the generator replays the publication
-that the last `Source-Commit` trailer records: it projects that commit with its own projector.
+that the last `Source-Commit` trailer records: it projects that commit with its own projectors.
+That commit's `XCHG_HARNESSES` names the harnesses that xchg published; Pkl published the others.
 
 Untracked files are not part of the proof: commit or stage what the proof should see.
 """
@@ -31,6 +32,7 @@ Untracked files are not part of the proof: commit or stage what the proof should
 from __future__ import annotations
 
 import argparse
+import ast
 import os
 import re
 import shutil
@@ -76,6 +78,10 @@ PUBLISHED: tuple[tuple[str, str], ...] = (
     ("codex", ".agents/plugins"),
     ("github-copilot", ".github/plugin"),
 )
+XCHG_PROJECTOR = "tools/xchg_project.py"
+PKL_PROJECTOR = "tools/project_marketplaces.py"
+# The tuple in `XCHG_PROJECTOR` that names the harnesses it publishes.
+XCHG_HARNESSES = "XCHG_HARNESSES"
 
 
 class Artifact(StrEnum):
@@ -149,7 +155,12 @@ def generator(artifact: Artifact) -> Generator:
         case Artifact.MARKETPLACES:
             # Publish Harnesses republishes both trees after each merge to main.
             return Generator(
-                ("source", "tools/projection", "tools/project_marketplaces.py"),
+                (
+                    "source",
+                    "tools/projection",
+                    "tools/project_marketplaces.py",
+                    "tools/xchg_project.py",
+                ),
                 ("node", "npm"),
                 (),
                 (("python3", "tools/generated.py", "--replay-publication"),),
@@ -340,8 +351,61 @@ def publication(tree: Path) -> Publication | NoPublication | GitFailed:
     return Publication(source)
 
 
-def replay(tree: Path, executor: Executor) -> Written | CommandFailed | NoPublication | GitFailed:
-    """Write both published trees by projecting their recorded source commit with its projector."""
+class Lack(StrEnum):
+    """What the source commit lacks, so that no projector can be chosen for its trees."""
+
+    UNREADABLE = "UNREADABLE"  # the file is absent, or it is not Python
+    NO_DECLARATION = "NO_DECLARATION"  # the file does not assign the name
+    NOT_STRING_LITERALS = "NOT_STRING_LITERALS"  # the value is not a tuple of string literals
+
+
+@dataclass(frozen=True, slots=True)
+class UnknownProjectors:
+    lack: Lack
+    detail: str
+
+
+def xchg_harnesses(source: Path) -> frozenset[str] | UnknownProjectors:
+    """The harnesses that the commit checked out at `source` publishes through xchg."""
+    try:
+        module = ast.parse((source / XCHG_PROJECTOR).read_bytes())
+    except (OSError, SyntaxError, ValueError) as error:
+        return UnknownProjectors(Lack.UNREADABLE, f"{XCHG_PROJECTOR} is not readable: {error}")
+    declared = [
+        statement.value
+        for statement in module.body
+        if isinstance(statement, ast.Assign)
+        and [ast.unparse(target) for target in statement.targets] == [XCHG_HARNESSES]
+    ]
+    if not declared:
+        return UnknownProjectors(
+            Lack.NO_DECLARATION, f"{XCHG_PROJECTOR} does not assign {XCHG_HARNESSES}"
+        )
+    names = strings(declared[-1])
+    if names is None:
+        return UnknownProjectors(
+            Lack.NOT_STRING_LITERALS,
+            f"{XCHG_HARNESSES} in {XCHG_PROJECTOR} is not a tuple of string literals",
+        )
+    return names
+
+
+def strings(value: ast.expr) -> frozenset[str] | None:
+    """The items of a tuple of string literals, or `None` for any other expression."""
+    if not isinstance(value, ast.Tuple):
+        return None
+    names = [
+        item.value
+        for item in value.elts
+        if isinstance(item, ast.Constant) and isinstance(item.value, str)
+    ]
+    return frozenset(names) if len(names) == len(value.elts) else None
+
+
+def replay(
+    tree: Path, executor: Executor
+) -> Written | CommandFailed | NoPublication | UnknownProjectors | GitFailed:
+    """Write both published trees by projecting their recorded source commit with its projectors."""
     found = publication(tree)
     if not isinstance(found, Publication):
         return found
@@ -353,12 +417,16 @@ def replay(tree: Path, executor: Executor) -> Written | CommandFailed | NoPublic
         if isinstance(added, GitFailed):
             return added
         try:
+            xchg = xchg_harnesses(source)
+            if isinstance(xchg, UnknownProjectors):
+                return xchg
             # The toolchain keeps an inherited `PKL_BIN`; unset it so the commit's own pin applies.
             projectors = tuple(
                 (
                     *("env", "-u", "PKL_BIN"),
                     *TOOLCHAIN,
-                    *("python3", "tools/project_marketplaces.py", "--source", "."),
+                    *("python3", XCHG_PROJECTOR if harness in xchg else PKL_PROJECTOR),
+                    *("--source", "."),
                     *("--harness", harness, "--out", str(projections / harness)),
                 )
                 for harness, _ in PUBLISHED
@@ -437,7 +505,14 @@ class Written:
 
 
 type Outcome = (
-    Proven | Disproven | CommandFailed | ToolMissing | GitFailed | NoPublication | Written
+    Proven
+    | Disproven
+    | CommandFailed
+    | ToolMissing
+    | GitFailed
+    | NoPublication
+    | UnknownProjectors
+    | Written
 )
 
 
@@ -585,6 +660,8 @@ def describe(outcome: Outcome, generators: Mapping[str, Generator]) -> str:
             text = f"{REJECTED} {artifact}: `{tool}` is not on PATH"
         case NoPublication(detail):
             text = f"{REJECTED} {Artifact.MARKETPLACES.value}: {detail}"
+        case UnknownProjectors(lack, detail):
+            text = f"{REJECTED} {Artifact.MARKETPLACES.value}: source commit {lack.value}: {detail}"
         case GitFailed(command, detail):
             text = f"{REJECTED} `{' '.join(command)}` failed: {detail}"
     return f"generated: {text}"
