@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.70](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.69...slopsentral-v4.0.70) (2026-12-31)
+
+
+### Features
+
+* **source-graph:** skills state policy and governed actions once ([#313](https://github.com/amichne/slopsentral/issues/313)) ([5959b65](https://github.com/amichne/slopsentral/commit/5959b65d6cf73029d193063c016ec9b1a1c8fa1c))
+
 ## [4.0.69](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.68...slopsentral-v4.0.69) (2026-12-30)
 
 
