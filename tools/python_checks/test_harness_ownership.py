@@ -130,6 +130,21 @@ def test_the_marketplace_verification_follows_the_projector_lists(
     }
 
 
+def test_the_marketplace_verification_names_a_harness_without_a_projector(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """The run ends before it projects a harness or creates the retained directory."""
+    monkeypatch.setattr(xchg_project, "TREES", {"codex": "tree"})
+    monkeypatch.setenv("PATH", str(tmp_path))
+    out = tmp_path / "retained"
+    monkeypatch.setattr(sys, "argv", ["verify_marketplaces.py", "--out", str(out)])
+    with pytest.raises(SystemExit) as stopped:
+        _ = verify_marketplaces.main()
+    assert stopped.value.code == 1
+    assert capfd.readouterr() == ("", "HARNESS_WITHOUT_PROJECTOR: amp\n")
+    assert not out.exists()
+
+
 def test_the_shadow_baseline_names_the_native_harnesses() -> None:
     baseline = table(json.loads((ROOT / "tools/xchg-shadow.json").read_bytes()))
     assert baseline.keys() == TREES.keys()
