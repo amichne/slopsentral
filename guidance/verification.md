@@ -68,6 +68,10 @@ uv pin. Ruff and Pyrefly read every Python file that Git lists, so a new file ne
 Exclude a file only when it is wrong on purpose. The `portable-scripts` skill owns PEP 723, adjacent locks, and portable
 execution.
 
+The gate rejects `typing.cast` under `tools/`, through [one Ruff configuration](../tools/no-cast.toml).
+A cast to an old return type once hid a changed function from Pyrefly, and its tests failed only at run time.
+Parse the value into an owned type, narrow it with a type guard, or declare a protocol.
+
 ## JavaScript and TypeScript
 
 Run `npm run check:javascript` for the strict type check of every JavaScript and TypeScript file that Git lists.

@@ -1,0 +1,12 @@
+# `tools/check.py` runs this on every Python file under tools/ with `--ignore-noqa`.
+# Ruff follows imports only, so it cannot see `getattr(typing, "cast")`, a module bound to a second name
+# by assignment, or a cast that a module outside tools/ passes on.
+target-version = "py312"
+
+[lint]
+# F403: Ruff cannot see a cast that arrives through a star import, so no star import is permitted.
+select = ["F403", "TID251"]
+
+[lint.flake8-tidy-imports.banned-api]
+"typing.cast".msg = "a cast hides a changed type until run time. Parse the value into an owned type, narrow it with a type guard, or declare a protocol."
+"typing_extensions.cast".msg = "a cast hides a changed type until run time. Parse the value into an owned type, narrow it with a type guard, or declare a protocol."

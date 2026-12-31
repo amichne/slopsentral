@@ -15,7 +15,7 @@
 from pathlib import Path
 from typing import assert_never
 
-from python_checks.gates import Completed, Failed, Unavailable, plan, run
+from python_checks.gates import Completed, Failed, Unavailable, gate, run
 from python_checks.sources import Undiscovered, discover
 
 
@@ -26,7 +26,7 @@ def main() -> int:
         print(f"check: stage=sources outcome=undiscovered reason={sources.reason}")
         return 2
     print(f"check: stage=sources files={len(sources.paths)}", flush=True)
-    for command in plan(sources):
+    for command in gate(sources):
         result = run(command, root)
         match result:
             case Completed():
