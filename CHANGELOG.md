@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.72](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.71...slopsentral-v4.0.72) (2026-12-31)
+
+
+### Bug Fixes
+
+* **projection:** parallel first runs share one xchg checkout ([#318](https://github.com/amichne/slopsentral/issues/318)) ([ae52680](https://github.com/amichne/slopsentral/commit/ae52680f99b8aa0e90b3a480c28439b64a85ba4c))
+
 ## [4.0.71](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.70...slopsentral-v4.0.71) (2026-12-31)
 
 
