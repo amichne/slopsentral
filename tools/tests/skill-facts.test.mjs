@@ -35,7 +35,8 @@ function validate(t, mutate) {
     assert.notEqual(after, before, `${relative} must change`);
     fs.writeFileSync(file, after);
   }, skills);
-  const result = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', fixture], { encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', fixture],
+    { encoding: 'utf8', timeout: 60_000 });
   return { status: result.status, output: result.stdout + result.stderr, findings: result.stderr.split('\n').filter(Boolean) };
 }
 
@@ -149,6 +150,15 @@ test('rejects an example that is not one short line of printable ASCII', t => {
     'source/skills/kotlin-review/skill.json: governs.0.example: `caf\u00e9` is not one line of printable ASCII',
     `source/skills/kotlin-review/skill.json: governs.1.example: \`${'a'.repeat(257)}\` is longer than 256 characters`,
   ]);
+});
+
+// A search that backtracks needs an estimated 40 minutes for this pair, so the time limit of `validate` stops it.
+test('rejects an example that a costly pattern misses', t => {
+  const example = `${'a'.repeat(255)}!`;
+  const pattern = '^a*a*a*a*a*a*$';
+  validates(t, edit => edit('kotlin-review/skill.json', text => JSON.stringify({ ...JSON.parse(text), governs: [
+    { action: 'EDIT', pattern, example },
+  ] })), [`source/skills/kotlin-review/skill.json: governs.0.example: \`${example}\` does not match \`${pattern}\``]);
 });
 
 test('a leading (?i) ignores case in the validator and in the discovery grader', t => {

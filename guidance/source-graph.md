@@ -70,6 +70,10 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   [a conformance test](../tools/python_checks/test_governs_conformance.py) requires
   one verdict from both on xchg's own patterns. After a change of the pinned xchg
   commit, run `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write governs-grammar`.
+- [One search](../tools/governs-match.mjs) decides whether a pattern finds a text,
+  for the validator and for the discovery grader. It gives the answers of xchg's own
+  search and never backtracks. Its steps are at most the length of the pattern
+  times the length of the text, each plus one.
 - An `example` is one line of printable ASCII with at most 256 characters. The
   validator rejects an example that its pattern misses or that another entry of
   the skill repeats.
