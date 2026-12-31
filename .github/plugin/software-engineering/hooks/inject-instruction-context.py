@@ -34,11 +34,13 @@ if TYPE_CHECKING:
 
 
 MAX_EVENT_BYTES = 64 * 1024
-# Claude Code caps each additionalContext string at 10,000 characters, the smallest
-# documented cap among the hosts that run this hook (https://code.claude.com/docs/en/hooks).
-# Over it, the model sees only a file path and a 2,000-character preview.
-MAX_CONTEXT_CHARS = 10_000
-# Read bounds only; MAX_CONTEXT_CHARS decides what is delivered.
+# One limit holds on every host that runs this hook. Over a host's cap, the model sees a preview.
+# - Codex keeps about 2,500 tokens by default, at 4 bytes per token
+#   (https://developers.openai.com/codex/hooks, section "Large hook output").
+# - Claude Code keeps 10,000 characters (https://code.claude.com/docs/en/hooks).
+#   Text never has more UTF-16 units than UTF-8 bytes, so the byte limit implies this cap.
+MAX_CONTEXT_BYTES = 10_000
+# Read bounds only; MAX_CONTEXT_BYTES decides what is delivered.
 MAX_POLICY_BYTES = 32 * 1024
 MAX_USER_BYTES = 8 * 1024
 USER_HEADING = "## User instructions"
@@ -170,14 +172,14 @@ def read_policy(root: Path, name: InstructionName) -> Policy | Failure:
     return Policy(name, text)
 
 
-def characters(text: str) -> int:
-    """Length in UTF-16 code units, as JavaScript hosts measure strings."""
-    return len(text.encode("utf-16-le")) // 2
+def context_bytes(text: str) -> int:
+    """The size that MAX_CONTEXT_BYTES limits: the length in UTF-8 bytes."""
+    return len(text.encode("utf-8"))
 
 
 def compose(policies: tuple[Policy, ...]) -> Context | Failure:
     text = "\n\n".join(policy.text for policy in policies)
-    if characters(text) > MAX_CONTEXT_CHARS:
+    if context_bytes(text) > MAX_CONTEXT_BYTES:
         return Failure(FailureCode.CONTEXT_TOO_LARGE)
     return Context(text, policies)
 
@@ -214,7 +216,7 @@ def user_instructions_path(environ: Mapping[str, str]) -> Path | None:
 def with_user_instructions(context: Context, path: Path | None) -> Context:
     """Append the optional private user file. A missing file adds nothing; a bad one warns.
 
-    A file that would push the context over MAX_CONTEXT_CHARS is skipped whole, with a
+    A file that would push the context over MAX_CONTEXT_BYTES is skipped whole, with a
     warning, so the host never replaces the bundled policy with a truncated preview.
     """
     if path is None or not path.exists():
@@ -239,9 +241,9 @@ def with_user_instructions(context: Context, path: Path | None) -> Context:
     if not text:
         return context
     combined = f"{context.text}\n\n{USER_HEADING}\n\n{text}"
-    length = characters(combined)
-    if length > MAX_CONTEXT_CHARS:
-        reason = f"CONTEXT_OVER_LIMIT, {length} characters with the bundled policy; the limit is {MAX_CONTEXT_CHARS}"
+    size = context_bytes(combined)
+    if size > MAX_CONTEXT_BYTES:
+        reason = f"CONTEXT_OVER_LIMIT, {size} bytes with the bundled policy; the limit is {MAX_CONTEXT_BYTES} bytes"
         warning = f"User instructions at {path} were not delivered: {reason}"
         return Context(context.text, context.policies, None, warning)
     return Context(combined, context.policies, path)
@@ -267,8 +269,7 @@ def emit(result: Context | Failure) -> None:
             "type": "INSTRUCTION_CONTEXT_EMITTED",
             "instructions": [policy.name.value for policy in result.policies],
             "userInstructions": None if result.user is None else str(result.user),
-            "bytes": len(result.text.encode("utf-8")),
-            "characters": characters(result.text),
+            "bytes": context_bytes(result.text),
             "sha256": hashlib.sha256(result.text.encode("utf-8")).hexdigest(),
         }
     print(json.dumps(output, ensure_ascii=False))

@@ -37,8 +37,9 @@ For behavior that must also work there, put the logic in a command, and call tha
 Codex adapters use one top-level `hooks` key.
 Keep `$schema`, descriptions, and neutral metadata outside the runtime adapter.
 Matcher groups contain `matcher` and `hooks` only.
-Command handlers use the supported command, timeout, and status fields.
-Use `additionalContextLimit` only when the command emits context.
+Command handlers use only `type`, `command`, `timeout`, and `statusMessage`.
+Codex applies its default threshold of 2,500 tokens to delivered context.
+Above the threshold, the model sees a preview of the text.
 Keep command paths relative to the runtime payload.
 
 - `SessionStart` emits JSON with `hookSpecificOutput.hookEventName` equal to `SessionStart` and bounded `additionalContext`.
