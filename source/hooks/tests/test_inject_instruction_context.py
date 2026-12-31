@@ -72,11 +72,12 @@ class InstructionContextTest(unittest.TestCase):
         self.write("kotlin-engineering", "# Agent Execution\n\nComplete authorized work.\n")
         self.write("api-contract-design", "# Engineering Design\n\nRetain domain proofs.\n")
         before = sorted(str(file.relative_to(self.root)) for file in self.root.rglob("*"))
-        for source in ("startup", "resume", "clear", "compact"):
+        names = ("kotlin-engineering", "api-contract-design")
+        startup = self.run_hook(names, "startup")
+        for source in ("startup", "resume", "clear", "compact", "fork"):
             with self.subTest(source=source):
-                output, evidence = self.run_hook(
-                    ("kotlin-engineering", "api-contract-design"), source
-                )
+                output, evidence = self.run_hook(names, source)
+                assert (output, evidence) == startup, f"{source} must deliver the startup context"
                 assert output["hookSpecificOutput"]["hookEventName"] == "SessionStart"
                 context = output["hookSpecificOutput"]["additionalContext"]
                 assert "Complete authorized work." in context

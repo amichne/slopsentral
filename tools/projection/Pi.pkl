@@ -175,7 +175,7 @@ function adapter(p: Schema.Plugin): Adapter = new {
                     event = entry.key
                     command =
                       if (
-                        group.matcher != null && group.matcher != "^(startup|resume|clear|compact)$"
+                        group.matcher != null && group.matcher != "startup|resume|clear|compact|fork"
                           || c.matcher != null
                       )
                         throw("Unsupported Pi hook matcher")

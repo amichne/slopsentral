@@ -369,7 +369,7 @@ function validateInstructionContext(metadata) {
         if (declarations.some(ref => ref.path !== `instructions/${ref.name}.md`)) {
           fail(`${metadata.name}: context policies must use canonical instructions/<name>.md paths`);
         }
-        if (event !== 'SessionStart' || group.matcher !== '^(startup|resume|clear|compact)$') {
+        if (event !== 'SessionStart' || group.matcher !== 'startup|resume|clear|compact|fork') {
           fail(`${metadata.name}: instruction context must cover the complete SessionStart lifecycle`);
         }
         if (handler.additionalContextLimit !== 8192) {
