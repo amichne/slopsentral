@@ -317,16 +317,20 @@ test("the marketplace of each host comes from the projector that the owner names
   // Answers the owner's question with a projector that no other file names, and records each call.
   await writeFile(join(directory, "python3"), `#!/bin/sh
 echo "$@" >> "$CALLS"
+echo "$XDG_CACHE_HOME" >> "$CALLS"
 if [ "$2" = --projector-of ]; then echo "tools/projector-of-$3.py"; fi
 `, { mode: 0o755 });
   const env = { PATH: `${directory}:${process.env.PATH}`, CALLS: calls };
   const root = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/u, "");
+  const { XDG_CACHE_HOME: inherited } = process.env;
+  t.after(() => { if (inherited === undefined) delete process.env.XDG_CACHE_HOME; else process.env.XDG_CACHE_HOME = inherited; });
+  process.env.XDG_CACHE_HOME = "/operator/cache";
   for (const host of /** @type {const} */ (["codex", "amp"])) {
     await writeFile(calls, "");
     await projectMarketplace(host, "/out", directory, env, AbortSignal.timeout(30_000));
     assert.deepEqual((await readFile(calls, "utf8")).trimEnd().split("\n"), [
-      `${root}/tools/xchg_project.py --projector-of ${host}`,
-      `${root}/tools/projector-of-${host}.py --source ${root}/ --harness ${host} --out /out`,
+      `${root}/tools/xchg_project.py --projector-of ${host}`, "/operator/cache",
+      `${root}/tools/projector-of-${host}.py --source ${root}/ --harness ${host} --out /out`, "/operator/cache",
     ]);
   }
 });
