@@ -124,6 +124,16 @@ test('rejects a governed action whose example misses its pattern', t => {
   ]);
 });
 
+test('rejects two governed actions of one skill with the same example', t => {
+  const example = 'src/main/kotlin/orders/Order.kt';
+  validates(t, edit => edit('kotlin-review/skill.json', text => JSON.stringify({ ...JSON.parse(text), governs: [
+    { action: 'EDIT', pattern: '\\.kts?$', example },
+    { action: 'EDIT', pattern: 'orders', example },
+  ] })), [
+    'source/skills/kotlin-review/skill.json: governs.1.example: `src/main/kotlin/orders/Order.kt` repeats the example of governs.0; give each entry its own example',
+  ]);
+});
+
 test('the schema and the declared types name the same alternatives', () => {
   /** @type {Record<SkillInvocation, true>} */
   const invocations = { IMPLICIT: true, EXPLICIT_ONLY: true };

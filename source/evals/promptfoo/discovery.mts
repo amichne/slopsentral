@@ -78,16 +78,21 @@ export const situations: Readonly<Record<string, readonly GovernedAction[]>> = O
     .filter(([, governed]) => governed.length > 0),
 );
 
+export function actionWithExample(skill: string, governed: readonly GovernedAction[], example: string): GovernedAction {
+  const [action, ...others] = governed.filter((candidate) => candidate.example === example);
+  if (action === undefined) throw new Error(`NO_GOVERNED_ACTION: source/skills/${skill}/skill.json has no example ${example}`);
+  if (others.length > 0) {
+    throw new Error(`AMBIGUOUS_GOVERNED_ACTION: source/skills/${skill}/skill.json has ${others.length + 1} entries with the example ${example}`);
+  }
+  return action;
+}
+
 // Every action that the skill declares, or only those with the given examples.
 function declared(skill: string, ...examples: readonly string[]): readonly GovernedAction[] {
   const governed = situations[skill];
   if (governed === undefined) throw new Error(`NO_GOVERNED_ACTION: source/skills/${skill}/skill.json governs no action`);
   if (examples.length === 0) return governed;
-  return examples.map((example) => {
-    const action = governed.find((candidate) => candidate.example === example);
-    if (action === undefined) throw new Error(`NO_GOVERNED_ACTION: source/skills/${skill}/skill.json has no example ${example}`);
-    return action;
-  });
+  return examples.map((example) => actionWithExample(skill, governed, example));
 }
 
 // The tdd cases expect the skill before any Python edit, which is wider than the test files that tdd declares.

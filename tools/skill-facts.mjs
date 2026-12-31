@@ -83,6 +83,19 @@ function governedIssues({ pattern, example }, index) {
 }
 
 /**
+ * A discovery case selects an action by its example, so an example names one entry. The schema compares whole entries.
+ * @param {readonly GovernedActionFact[]} governs
+ * @returns {SkillFactsIssue[]}
+ */
+function repeatedExampleIssues(governs) {
+  return governs.flatMap(({ example }, index) => {
+    const first = governs.findIndex(entry => entry.example === example);
+    return first === index ? []
+      : [{ field: `governs.${index}.example`, message: `\`${example}\` repeats the example of governs.${first}; give each entry its own example` }];
+  });
+}
+
+/**
  * Reads the declared facts of the skill in `directory`. An absent file is a result of its own, never a default.
  * @param {string} directory
  * @returns {SkillFactsResult}
@@ -99,7 +112,7 @@ export function loadSkillFacts(directory) {
     return { type: 'SKILL_FACTS_NOT_JSON' };
   }
   if (!validate(value)) return { type: 'SKILL_FACTS_REJECTED', issues: (validate.errors ?? []).map(schemaIssue) };
-  const issues = value.governs.flatMap(governedIssues);
+  const issues = [...value.governs.flatMap(governedIssues), ...repeatedExampleIssues(value.governs)];
   if (issues.length > 0) return { type: 'SKILL_FACTS_REJECTED', issues };
   return { type: 'SKILL_FACTS_LOADED', facts: value };
 }

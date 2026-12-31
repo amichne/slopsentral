@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { discoveryCases, situations, workspaces } from "../../source/evals/promptfoo/discovery.mts";
+import { actionWithExample, discoveryCases, situations, workspaces } from "../../source/evals/promptfoo/discovery.mts";
 import { required } from "./fixtures/required.mjs";
 import { summarizeField } from "../promptfoo/discovery-field.mts";
 import {
@@ -61,6 +61,26 @@ test("the discovery cases do not load when a skill lacks its facts", async (t) =
   await assert.rejects(discoveryWith(t, (skills) => rmSync(join(skills, "ast-grep/skill.json"))), {
     message: "SKILL_FACTS_MISSING: source/skills/ast-grep/skill.json; run node tools/validate-source-graph.mjs",
   });
+});
+
+test("the discovery cases reject facts that give one example to two actions", async (t) => {
+  await assert.rejects(discoveryWith(t, (skills) => {
+    const file = join(skills, "type-driven-design/skill.json");
+    const facts = JSON.parse(readFileSync(file, "utf8"));
+    facts.governs.unshift({ action: "EDIT", pattern: "report", example: "tools/report.py" });
+    writeFileSync(file, JSON.stringify(facts));
+  }), /SKILL_FACTS_REJECTED: source\/skills\/type-driven-design\/skill\.json/u);
+});
+
+test("an example selects an action only when exactly one action has it", () => {
+  const python = /** @type {const} */ ({ kind: "edit", pattern: "\\.py$", example: "tools/report.py" });
+  const report = /** @type {const} */ ({ kind: "edit", pattern: "report", example: "tools/report.py" });
+  const kotlin = /** @type {const} */ ({ kind: "edit", pattern: "\\.kts?$", example: "src/main/kotlin/orders/Order.kt" });
+  assert.equal(actionWithExample("tdd", [kotlin, python], "tools/report.py"), python);
+  assert.throws(() => actionWithExample("tdd", [kotlin], "tools/report.py"),
+    { message: "NO_GOVERNED_ACTION: source/skills/tdd/skill.json has no example tools/report.py" });
+  assert.throws(() => actionWithExample("tdd", [report, python], "tools/report.py"),
+    { message: "AMBIGUOUS_GOVERNED_ACTION: source/skills/tdd/skill.json has 2 entries with the example tools/report.py" });
 });
 
 test("the catalog names owned skills, known workspaces, and patterns that match their examples", () => {
