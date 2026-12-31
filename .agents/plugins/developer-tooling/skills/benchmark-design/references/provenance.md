@@ -6,6 +6,7 @@ The rules come from the evaluation records of [Kast](https://github.com/amichne/
 | --- | --- |
 | Screen for headroom | 172 tasks were removed after a strong model solved 200 of 205 attempts with and without the tool |
 | Separate discovery from quality | An arm with one line that names the command separated a skill defect from a tool defect |
+| Plan with a lower failure rate too | A screen found 2 failures in 6 cases, so the plan asked for 26. The baseline then failed 3 of 26, and the hypothesis on correct answers got `NO_HEADROOM`. At that rate the plan asks for 68 |
 | Use new cases after a screen | One comparison shared 9 of its 20 cases with the screen that led to its change |
 | State every rule in the prompt | A reliability gain of 11 cases to 0 fell to 5 to 0 after the prompt stated its rules |
 | Prove that the change reached the agent | One arm of 96 sessions was void because a configuration conflict stopped the tool |
