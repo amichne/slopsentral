@@ -187,11 +187,6 @@ def file_text(raw: bytes) -> str:
     return raw.decode("utf-8").removeprefix(BYTE_ORDER_MARK).strip(EDGE_CHARACTERS)
 
 
-def file_text(raw: bytes) -> str:
-    """The text that a file delivers. Raises UnicodeDecodeError when `raw` is not UTF-8."""
-    return raw.decode("utf-8").removeprefix(BYTE_ORDER_MARK).strip(EDGE_CHARACTERS)
-
-
 def read_policy(root: PluginRoot, name: InstructionName) -> Policy | Failure:
     file = root.path / "instructions" / f"{name.value}.md"
     try:
