@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.71](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.70...slopsentral-v4.0.71) (2026-12-31)
+
+
+### Features
+
+* **projection:** hold projected trees to xchg check at IR v2 ([#316](https://github.com/amichne/slopsentral/issues/316)) ([82efbd3](https://github.com/amichne/slopsentral/commit/82efbd38805eacc8dd281008751029c526f686f0))
+
 ## [4.0.70](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.69...slopsentral-v4.0.70) (2026-12-31)
 
 
