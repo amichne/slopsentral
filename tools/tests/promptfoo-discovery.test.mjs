@@ -57,6 +57,12 @@ test("the tdd cases take the Python edit from the facts of type-driven-design", 
   assert.deepEqual(expected, [[edit], [edit]]);
 });
 
+test("the discovery cases do not load when a skill lacks its facts", async (t) => {
+  await assert.rejects(discoveryWith(t, (skills) => rmSync(join(skills, "ast-grep/skill.json"))), {
+    message: "SKILL_FACTS_MISSING: source/skills/ast-grep/skill.json; run node tools/validate-source-graph.mjs",
+  });
+});
+
 test("the catalog names owned skills, known workspaces, and patterns that match their examples", () => {
   assert.deepEqual([...owned].sort(), readdirSync(new URL("../../source/skills/", import.meta.url)).sort());
   assert.equal(new Set(discoveryCases.map((item) => item.id)).size, discoveryCases.length);

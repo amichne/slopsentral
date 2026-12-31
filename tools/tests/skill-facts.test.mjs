@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { hostInvocationIssues } from '../skill-facts.mjs';
+import { hostInvocationIssues, loadSkillFacts } from '../skill-facts.mjs';
 
 /** @import { GovernedActionFact, SkillInvocation } from '../source-types.mts' */
 const root = path.resolve(import.meta.dirname, '../..');
@@ -132,6 +132,16 @@ test('the schema and the declared types name the same alternatives', () => {
   const actions = { EDIT: true, COMMAND: true };
   assert.deepEqual(schema.properties.invocation.enum, Object.keys(invocations));
   assert.deepEqual(schema.properties.governs.items.properties.action.enum, Object.keys(actions));
+});
+
+test('the skill template holds facts that load without an edit', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-template-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  fs.copyFileSync(path.join(root, 'source/templates/primitives/skill/skill.json.tmpl'), path.join(directory, 'skill.json'));
+  assert.deepEqual(loadSkillFacts(directory), {
+    type: 'SKILL_FACTS_LOADED',
+    facts: { type: 'SKILL_FACTS', schemaVersion: 1, invocation: 'IMPLICIT', governs: [] },
+  });
 });
 
 test('rejects a host encoding that it cannot read exactly', t => {
