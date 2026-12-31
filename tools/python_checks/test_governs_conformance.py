@@ -3,19 +3,30 @@
 `tools/skill-facts.mjs` is the first gate for a `skill.json`, and xchg is the last. The cases
 come from xchg at the pin: its reviewed pattern table, its sidecar documents, and its pattern
 generator. Both readers get the bytes of one complete document for each case,
-and must refuse the same part of it.
+and must refuse the same part of it. When `XCHG_HOME` is set, the cases and the verdicts come
+from that checkout instead of the pin.
 """
 
 from __future__ import annotations
 
 import importlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol, TypedDict, cast
+from types import FunctionType, ModuleType
+from typing import TYPE_CHECKING, TypedDict
 
 import pytest
+
+# The modules in `tools` import each other by name. The end of the path hides no other module.
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+import governs_grammar
+from governs_grammar import AttributeKindError, attribute
+from xchg_ir import record, records, string, strings
+from xchg_project import checkout
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -49,38 +60,44 @@ class Table(TypedDict):
     rejected: list[Refused]
 
 
-class Rejection(Exception):  # noqa: N818 - the name that xchg gives its outcome
-    code: str
-
-
-class Xchg(Protocol):
-    """The modules of the pinned checkout that these tests use."""
-
-    decode: Callable[[object, str], object]
-    load: Callable[[bytes, str], object]
-    Rejected: type[Rejection]
-    sample: Callable[[int], Table]
+def read_table(value: object) -> Table:
+    table = record(value)
+    return {
+        "accepted": [
+            {
+                "pattern": string(row["pattern"]),
+                "found": strings(row["found"]),
+                "absent": strings(row["absent"]),
+            }
+            for row in records(table["accepted"])
+        ],
+        "rejected": [{"pattern": string(row["pattern"])} for row in records(table["rejected"])],
+    }
 
 
 @pytest.fixture
-def home(monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr(sys, "path", [str(ROOT / "tools"), *sys.path])
-    return cast("Callable[[], Path]", importlib.import_module("xchg_project").checkout)()
+def home() -> Path:
+    return checkout().home
 
 
 @pytest.fixture
 def verdict(home: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[bytes], str]:
     """The part of a document that xchg refuses, or `accepted`."""
     monkeypatch.setattr(sys, "path", [str(home / "src"), str(home / "tests"), *sys.path])
-    facts = cast("Xchg", cast("object", importlib.import_module("xchg.skillfacts")))
-    values = cast("Xchg", cast("object", importlib.import_module("xchg.jsonvalue")))
+    values = importlib.import_module("xchg.jsonvalue")
+    decode = attribute(importlib.import_module("xchg.skillfacts"), "decode", FunctionType)
+    load = attribute(values, "load", FunctionType)
+    rejected = attribute(values, "Rejected", type)
     parts = {"INVALID_PATTERN": "pattern", "EXAMPLE_MISMATCH": "example"}
 
     def read(document: bytes) -> str:
         try:
-            _ = facts.decode(values.load(document, "case"), "case")
-        except values.Rejected as rejection:
-            return parts.get(rejection.code, "document")
+            _ = decode(load(document, "case"), "case")
+        except Exception as rejection:
+            code: object = getattr(rejection, "code", None)
+            if not isinstance(rejection, rejected) or not isinstance(code, str):
+                raise
+            return parts.get(code, "document")
         return "accepted"
 
     return read
@@ -150,15 +167,16 @@ def disagreements(
 def test_the_reviewed_patterns_of_xchg_get_one_verdict(
     home: Path, verdict: Callable[[bytes], str], tmp_path: Path
 ) -> None:
-    table: Table = json.loads((home / "conformance/patterns.json").read_bytes())
+    table = read_table(json.loads((home / "conformance/patterns.json").read_bytes()))
     assert disagreements(tmp_path, table, verdict) == []
 
 
 def test_generated_patterns_get_one_verdict(
     verdict: Callable[[bytes], str], tmp_path: Path
 ) -> None:
-    generator = cast("Xchg", cast("object", importlib.import_module("patternsample")))
-    assert disagreements(tmp_path, generator.sample(SAMPLE), verdict) == []
+    sample = attribute(importlib.import_module("patternsample"), "sample", FunctionType)
+    table = read_table(sample(SAMPLE))
+    assert disagreements(tmp_path, table, verdict) == []
 
 
 # Documents on which the readers differ outside `governs`, with the reason.
@@ -186,3 +204,35 @@ def test_the_sidecar_documents_of_xchg_get_one_verdict(
         if (verdict(case) == "accepted") != (given == "accepted")
     }
     assert differing == OTHER_RULES.keys()
+
+
+@pytest.mark.parametrize("repository", [True, False], ids=["repository", "directory"])
+def test_the_generator_writes_nothing_from_an_override(
+    home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, repository: bool
+) -> None:
+    override = home
+    if not repository:
+        override = tmp_path / "xchg"
+        override.mkdir()
+        (override / "src").symlink_to(home / "src")
+    output = tmp_path / "governs-grammar.json"
+    monkeypatch.setattr(governs_grammar, "OUTPUT", output)
+    monkeypatch.setattr(sys, "path", [*sys.path])
+    monkeypatch.setenv("XCHG_HOME", str(override))
+    assert governs_grammar.main() == 1
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [("PORTABLE", "a"), ("TOKEN", re.compile(b"a")), ("LIMITS", {"bars": "1"}), ("LONGEST", None)],
+)
+def test_the_generator_names_an_attribute_that_it_cannot_read(name: str, value: object) -> None:
+    module = ModuleType("governs")
+    expressions = ("PORTABLE", "TOKEN", "UNBOUNDED", "VARIABLE", "PRINTABLE")
+    readable = {**dict.fromkeys(expressions, re.compile("a")), "LIMITS": {"bars": 1}, "LONGEST": 1}
+    vars(module).update(readable)
+    assert governs_grammar.read(module).longest == 1
+    setattr(module, name, value)
+    with pytest.raises(AttributeKindError, match=rf"governs\.{name} is not"):
+        _ = governs_grammar.read(module)
