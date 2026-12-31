@@ -24,7 +24,7 @@ import tarfile
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Literal, TypeGuard
+from typing import TypeGuard
 
 
 class Code(StrEnum):
@@ -81,135 +81,8 @@ def content_paths(value: object, names: set[str]) -> _ContentPaths | Rejected:
     return _ContentPaths(tuple(selected))
 
 
-@dataclass(frozen=True, slots=True)
-class _ContentResource:
-    name: str
-    path: str
-    sha256: str
-
-
-@dataclass(frozen=True, slots=True)
-class _ContentInventory:
-    skills: tuple[_ContentResource, ...]
-    instructions: tuple[_ContentResource, ...]
-
-
-def content_resources(
-    value: object,
-    folder: Literal["skills", "instructions"],
-) -> tuple[_ContentResource, ...] | Rejected:
-    if not sequence(value):
-        return Rejected(Code.INVALID_PACKAGE)
-    records: list[_ContentResource] = []
-    for record in value:
-        if not mapping(record) or set(record) != {"name", "path", "sha256"}:
-            return Rejected(Code.INVALID_PACKAGE)
-        name, path, digest = record["name"], record["path"], record["sha256"]
-        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", name):
-            return Rejected(Code.INVALID_PACKAGE)
-        suffix = r"\.md" if folder == "instructions" else ""
-        if (
-            not isinstance(path, str)
-            or not re.fullmatch(rf"[a-z][a-z0-9-]*/{folder}/{re.escape(name)}{suffix}", path)
-            or not isinstance(digest, str)
-            or not re.fullmatch(r"sha256:[a-f0-9]{64}", digest)
-        ):
-            return Rejected(Code.INVALID_PACKAGE)
-        records.append(_ContentResource(name, path, digest))
-    if len({item.name for item in records}) != len(records) or len(
-        {item.path for item in records}
-    ) != len(records):
-        return Rejected(Code.INVALID_PACKAGE)
-    return tuple(records)
-
-
-def content_digest(root: Path, path: str, names: set[str]) -> str:
-    digest = hashlib.sha256()
-    if path in names:
-        digest.update((root / path).read_bytes())
-    else:
-        for file in sorted(name for name in names if name.startswith(path + "/")):
-            digest.update(file[len(path) + 1 :].encode())
-            digest.update(b"\0")
-            digest.update((root / file).read_bytes())
-            digest.update(b"\0")
-    return "sha256:" + digest.hexdigest()
-
-
-def content_inventory(
-    root: Path,
-    selected: _ContentPaths,
-    names: set[str],
-) -> _ContentInventory | Rejected:
-    try:
-        inventory: object = json.loads((root / "profile-inventory.json").read_bytes())
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return Rejected(Code.INVALID_PACKAGE)
-    if (
-        not mapping(inventory)
-        or set(inventory)
-        != {
-            "type",
-            "schemaVersion",
-            "profile",
-            "invocation",
-            "instructionFile",
-            "skills",
-            "instructions",
-        }
-        or inventory["type"] != "PI_CONTENT_PROFILE"
-        or type(inventory["schemaVersion"]) is not int
-        or inventory["schemaVersion"] != 1
-        or inventory["invocation"] != "either"
-        or inventory["instructionFile"] != "AGENTS.md"
-        or not isinstance(profile := inventory["profile"], str)
-        or not re.fullmatch(r"[a-z][a-z0-9-]*", profile)
-    ):
-        return Rejected(Code.INVALID_PACKAGE)
-    skills = content_resources(inventory["skills"], "skills")
-    instructions = content_resources(inventory["instructions"], "instructions")
-    if isinstance(skills, Rejected) or isinstance(instructions, Rejected):
-        return Rejected(Code.INVALID_PACKAGE)
-    if {item.path for item in skills} != set(selected.entries) or any(
-        item.path not in names for item in instructions
-    ):
-        return Rejected(Code.INVALID_PACKAGE)
-    combined = b"\n".join((root / item.path).read_bytes() for item in instructions)
-    if (
-        any(
-            content_digest(root, item.path, names) != item.sha256
-            for item in (*skills, *instructions)
-        )
-        or (root / "AGENTS.md").read_bytes() != combined
-    ):
-        return Rejected(Code.INVALID_PACKAGE)
-    return _ContentInventory(skills, instructions)
-
-
-def content_selection(root: Path, manifest: dict[str, object], names: set[str]) -> bool:
-    metadata = {
-        "package.json",
-        "AGENTS.md",
-        "marketplace.json",
-        "marketplace-lock.json",
-        "profile-inventory.json",
-    }
-    if not metadata.issubset(names):
-        return False
-    resources = manifest.get("pi")
-    if not mapping(resources) or set(resources) != {"skills"} or manifest.get("peerDependencies"):
-        return False
-    selected = content_paths(resources["skills"], names)
-    if isinstance(selected, Rejected):
-        return False
-    inventory = content_inventory(root, selected, names)
-    if isinstance(inventory, Rejected):
-        return False
-    allowed = metadata | {item.path for item in inventory.instructions}
-    return all(
-        name in allowed or any(name.startswith(item.path + "/") for item in inventory.skills)
-        for name in names
-    )
+def content_digest(file: Path) -> str:
+    return "sha256:" + hashlib.sha256(file.read_bytes()).hexdigest()
 
 
 def subagent_selection(manifest: dict[str, object], names: set[str]) -> bool:
@@ -240,7 +113,7 @@ def native_selection(root: Path, manifest: dict[str, object], names: set[str]) -
         or not {"package.json", "marketplace.json", "marketplace-lock.json", "AGENTS.md"}.issubset(
             files
         )
-        or any(files[name] != content_digest(root, name, names) for name in files)
+        or any(files[name] != content_digest(root / name) for name in files)
         or manifest.get("peerDependencies")
     ):
         return False
@@ -287,7 +160,6 @@ def inspect(root: Path) -> _Package | Rejected:
         or value.get("dependencies")
         or value.get("optionalDependencies")
         or value.get("devDependencies")
-        or ("pi-subagents" in value and not (root / "native-inventory.json").is_file())
     ):
         return Rejected(Code.INVALID_PACKAGE)
     entries = tuple(sorted(root.rglob("*")))
@@ -299,12 +171,9 @@ def inspect(root: Path) -> _Package | Rejected:
         return Rejected(Code.INVALID_PACKAGE)
     files = tuple(entry for entry in entries if entry.is_file())
     names = {entry.relative_to(root).as_posix() for entry in files}
-    accepted = (
-        native_selection(root, value, names)
-        if "native-inventory.json" in names
-        else content_selection(root, value, names)
-    )
-    return _Package(root, version, files) if accepted else Rejected(Code.INVALID_PACKAGE)
+    if "native-inventory.json" not in names or not native_selection(root, value, names):
+        return Rejected(Code.INVALID_PACKAGE)
+    return _Package(root, version, files)
 
 
 def version_payloads(inspected: _Package, version: str | None) -> dict[str, bytes] | Rejected:
@@ -315,15 +184,11 @@ def version_payloads(inspected: _Package, version: str | None) -> dict[str, byte
             return Rejected(Code.INVALID_PACKAGE)
         manifest["version"] = version
         overrides["package.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
-        inventory_path = inspected.root / "native-inventory.json"
-        if inventory_path.exists():
-            inventory: object = json.loads(inventory_path.read_bytes())
-            if not mapping(inventory) or not mapping(records := inventory["files"]):
-                return Rejected(Code.INVALID_PACKAGE)
-            records["package.json"] = (
-                "sha256:" + hashlib.sha256(overrides["package.json"]).hexdigest()
-            )
-            overrides["native-inventory.json"] = (json.dumps(inventory, indent=2) + "\n").encode()
+        inventory: object = json.loads((inspected.root / "native-inventory.json").read_bytes())
+        if not mapping(inventory) or not mapping(records := inventory["files"]):
+            return Rejected(Code.INVALID_PACKAGE)
+        records["package.json"] = "sha256:" + hashlib.sha256(overrides["package.json"]).hexdigest()
+        overrides["native-inventory.json"] = (json.dumps(inventory, indent=2) + "\n").encode()
     return overrides
 
 
