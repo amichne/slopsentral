@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -16,6 +17,17 @@ if TYPE_CHECKING:
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "inject-instruction-context.py"
+# Hosts name the plugin root in different variables. The script reads none of them.
+ROOT_VARIABLES = ("PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT")
+
+
+def make_plugin(root: Path) -> Path:
+    """Lay out a plugin as every projection does, and return its copy of the script."""
+    (root / "instructions").mkdir(parents=True)
+    (root / "hooks").mkdir()
+    script = root / "hooks" / SCRIPT.name
+    _ = shutil.copy(SCRIPT, script)
+    return script
 
 
 class InstructionContextTest(unittest.TestCase):
@@ -23,6 +35,7 @@ class InstructionContextTest(unittest.TestCase):
     root: Path
     plugin: Path
     instructions: Path
+    script: Path
     environment: dict[str, str]
 
     @override
@@ -32,8 +45,10 @@ class InstructionContextTest(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.plugin = self.root / "plugin"
         self.instructions = self.plugin / "instructions"
-        self.instructions.mkdir(parents=True)
-        self.environment = {**os.environ, "PLUGIN_ROOT": str(self.plugin)}
+        self.script = make_plugin(self.plugin)
+        self.environment = {
+            key: value for key, value in os.environ.items() if key not in ROOT_VARIABLES
+        }
 
     def run_hook(
         self,
@@ -41,9 +56,10 @@ class InstructionContextTest(unittest.TestCase):
         source: str = "startup",
         raw: str | None = None,
         environment: Mapping[str, str] | None = None,
+        cwd: Path | None = None,
     ) -> Delivery:
         event = {"hook_event_name": "SessionStart", "source": source, "session_id": "session-123"}
-        command = ["python3", str(SCRIPT)]
+        command = ["python3", str(self.script)]
         for name in names:
             command.extend(["--instruction", name])
         result = subprocess.run(
@@ -52,7 +68,7 @@ class InstructionContextTest(unittest.TestCase):
             text=True,
             capture_output=True,
             env=environment or self.environment,
-            cwd=self.root,
+            cwd=cwd or self.root,
             check=False,
         )
         assert result.returncode == 0, result.stderr
@@ -123,11 +139,44 @@ class InstructionContextTest(unittest.TestCase):
             with self.subTest(names=names):
                 self.assert_failure(self.run_hook(names), "INVALID_SELECTION")
 
-    def test_missing_root_is_not_inferred_from_cwd(self) -> None:
-        environment = {
-            key: value for key, value in self.environment.items() if key != "PLUGIN_ROOT"
-        }
-        self.assert_failure(self.run_hook(environment=environment), "INVALID_PLUGIN_ROOT")
+    def other_plugin(self) -> Path:
+        """A second valid plugin, whose policy text must never be delivered."""
+        other = self.root / "other"
+        _ = make_plugin(other)
+        _ = (other / "instructions" / "kotlin-engineering.md").write_text("Other plugin.")
+        return other
+
+    def assert_context(self, delivery: Delivery, text: str) -> None:
+        output, evidence = delivery
+        assert "hookSpecificOutput" in output, evidence
+        assert output["hookSpecificOutput"]["additionalContext"] == text
+
+    def test_the_plugin_that_holds_the_script_needs_no_root_variable(self) -> None:
+        self.write("kotlin-engineering", "Own plugin.")
+        assert not set(ROOT_VARIABLES) & set(self.environment)
+        self.assert_context(self.run_hook(), "Own plugin.")
+        self.assert_context(self.run_hook(cwd=self.other_plugin()), "Own plugin.")
+        self.script = self.script.relative_to(self.plugin)
+        self.assert_context(self.run_hook(cwd=self.plugin), "Own plugin.")
+
+    def test_a_root_variable_that_names_another_plugin_has_no_effect(self) -> None:
+        self.write("kotlin-engineering", "Own plugin.")
+        other = str(self.other_plugin())
+        for variable in ROOT_VARIABLES:
+            with self.subTest(variable=variable):
+                environment = {**self.environment, variable: other}
+                self.assert_context(self.run_hook(environment=environment), "Own plugin.")
+
+    def test_a_linked_script_reads_the_plugin_of_the_path_that_the_host_ran(self) -> None:
+        self.write("kotlin-engineering", "Own plugin.")
+        self.script.unlink()
+        self.script.symlink_to(self.other_plugin() / "hooks" / SCRIPT.name)
+        self.assert_context(self.run_hook(), "Own plugin.")
+        # A link to the whole plugin directory passes the escape check: it resolves both sides.
+        linked = self.root / "linked"
+        linked.symlink_to(self.plugin, target_is_directory=True)
+        self.script = linked / "hooks" / SCRIPT.name
+        self.assert_context(self.run_hook(), "Own plugin.")
 
     def test_empty_or_non_utf8_policy_is_rejected(self) -> None:
         for data in (b" \n", b"\xff"):
@@ -170,7 +219,7 @@ class InstructionContextTest(unittest.TestCase):
         env.update(environment or {})
         event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
         result = subprocess.run(
-            ["python3", str(SCRIPT), "--instruction", "agent-conduct", "--user-instructions"],
+            ["python3", str(self.script), "--instruction", "agent-conduct", "--user-instructions"],
             input=json.dumps(event),
             text=True,
             capture_output=True,
@@ -252,7 +301,7 @@ class InstructionContextTest(unittest.TestCase):
         result = subprocess.run(
             [
                 "python3",
-                str(SCRIPT),
+                str(self.script),
                 "--instruction",
                 "agent-conduct",
                 "--user-instructions",
