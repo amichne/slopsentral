@@ -26,14 +26,15 @@ A control stratum shows why it helps: if the gain also appears there, the stated
 
 ## Workflow
 
-1. Write the hypothesis as "CHANGE improves METRIC on CASES because MECHANISM".
+1. Write the decision that each result leads to, and the hypothesis as "CHANGE improves METRIC on CASES because MECHANISM".
+   Read [running](references/running.md) before you build cases or start a paid run.
    If you cannot name a case where the mechanism is absent, the hypothesis is too broad to test.
 2. Choose arms and strata. Read [localization](references/localization.md) to divide one effect
    into discovery, tool quality, and use of the answer, and to build matched strata.
 3. Choose tasks. Read [difficulty](references/difficulty.md) when the baseline solves most cases,
    or to turn a known strength into harder tasks.
 4. Get the answer key from a source that no arm uses. Compare it with a second source, and settle each difference in the subject.
-5. Screen a few cases of each stratum with the baseline arm only. Use the failure rate to set the number of cases:
+5. Write the failure rate below which you reject a target stratum. Then screen a few cases of each stratum with the baseline arm only, and use the rate to set the number of cases:
 
    ```sh
    uv run --locked --script <skill-dir>/scripts/benchmark_design.py plan \
@@ -60,7 +61,7 @@ A control stratum shows why it helps: if the gain also appears there, the stated
 | `GAIN` and `LOCALIZED` | The mechanism has support. Repeat on another subject before a general claim |
 | `GAIN`, and the control is `MOVED` | The change helps for another reason too. Find it before you explain the gain |
 | `GAIN` and `ELSEWHERE` | The control cases gain more. Direct the work there |
-| `NO_HEADROOM` | The tasks are too easy. Replace the stratum; do not add cases of the same kind |
+| `NO_HEADROOM` | The tasks are too easy. Compare the failures that you have before you choose another stratum; do not add cases of the same kind |
 | `CONTROL_NO_HEADROOM` | The baseline solved too many control cases, and `LOCALIZED` compares only unsolved ones. Use a harder control |
 | `NOT_SHOWN` | No conclusion. It is not evidence that the change has no effect |
 | `LOSS` | Read those traces first |
