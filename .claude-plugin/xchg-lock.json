@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "efd9602f8eec562a9b2c3cc3c8d95a5b4486756c",
-    "generatedAt": "2026-12-31T13:13:08Z"
+    "sourceDigest": "31014ebc1a74d2b513aca60b711ddd7734d320ae",
+    "generatedAt": "2026-12-31T13:48:39Z"
   },
   "plugins": [
     {
@@ -681,11 +681,11 @@
         "skills/ast-grep/assets/sgconfig.yml": "sha256:d4720c9a172a3ef67b949060e98b6550e81ab6c52e387c90903bd97af3ab1938",
         "skills/ast-grep/references/installation-and-languages.md": "sha256:ed2f657d7e05bcf2bc9045cfffcdcd960352306737105550aaa86886838b265a",
         "skills/ast-grep/references/structural-rules.md": "sha256:6ecb76aa573354c2dcf4d1b7ff1b45b0ec6e09c6175db70874857715ade9f7e7",
-        "skills/benchmark-design/SKILL.md": "sha256:53b1338cd4be21d6b74e457a87c4c059d61e34095ec69e526415a35cebf75505",
+        "skills/benchmark-design/SKILL.md": "sha256:149b1795291cfa18525717e44a9ab3b95eafb3a9d36720122d0103b9a0f2b6b0",
         "skills/benchmark-design/assets/design.json": "sha256:6698e5af09a945d97fbeb0db56db926e09ed4daad91df83fc690b9779d450e6f",
         "skills/benchmark-design/references/difficulty.md": "sha256:93bbc5c64c99a64ac6235adb67498a2bab3a35f792378372249d34d0e935d80d",
         "skills/benchmark-design/references/localization.md": "sha256:c265d8c3590547267d4df769b85823037a29f6e3f34af51bc2ca5eb4c6755eb3",
-        "skills/benchmark-design/references/provenance.md": "sha256:88c5b0a0f9888c8bc281d9d58db0bd929f221047cf7e2d505f6b244d494aae6a",
+        "skills/benchmark-design/references/provenance.md": "sha256:e0e85c507992c8280481bff2e2fd42a92fa8dff537c847234becda92a87e2195",
         "skills/benchmark-design/scripts/benchmark_design.py": "sha256:6144e503b9633bd314954710fa5a9eb2473f0cba6c358d9aa903f08dc8107c57",
         "skills/benchmark-design/scripts/benchmark_design.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/benchmark-design/scripts/tests/test_benchmark_design.py": "sha256:d67de6ac2f39087394f7bba6b8c2243f8542f562666eecbfee4c0d72c7fb2db3",

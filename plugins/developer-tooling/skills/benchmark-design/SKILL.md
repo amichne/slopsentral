@@ -41,6 +41,7 @@ A control stratum shows why it helps: if the gain also appears there, the stated
    ```
 
    `<skill-dir>` is this skill's installed directory. `--tests` is the number of target strata in all contrasts.
+   A small screen gives a rough failure rate. Run `plan` again with a rate that the screen also permits, such as one failure in six after two in six, and tell the person who pays what the lower rate would need.
    The plan covers `GAIN` only. In a simulated pass or fail metric, `LOCALIZED` needed as many cases when the control did not move, and about 1.5 times as many when the change also repaired 30% of the control failures.
    One target stratum and its controls can have 400 cases together.
    Discard the screened cases. Never keep only the cases that the baseline failed, because a second run would then improve by chance.
