@@ -23,8 +23,9 @@ import os
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import TypeGuard
 
 import project_marketplaces as native
 from projection.materialize import TREES, File, Layout
@@ -83,23 +84,110 @@ def compare(expected: dict[str, File], actual: dict[str, File]) -> list[dict[str
     return differences
 
 
-def check(harness: str, home: Path, source: Path) -> list[dict[str, str]]:
-    """Return the findings of `xchg check` for the tree at `source`; a rejection is an error."""
-    result = launch(home, "check", "--from", HOSTS[harness], "--source", str(source))
+@dataclass(frozen=True)
+class Finding:
+    """One value of a published tree that xchg reports."""
+
+    plugin: str
+    code: str
+    subject: str
+    detail: str
+
+    def to_json(self) -> dict[str, str]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class Checked:
+    """xchg projected the tree back unchanged."""
+
+    findings: tuple[Finding, ...]
+
+
+@dataclass(frozen=True)
+class Rejected:
+    """xchg stopped with an error status; `diagnostic` is what it wrote to stderr."""
+
+    diagnostic: str
+
+
+@dataclass(frozen=True)
+class Malformed:
+    """xchg reported success, but its output is not a `CHECKED` report."""
+
+    fault: str
+
+
+type CheckOutcome = Checked | Rejected | Malformed
+
+
+def mapping(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def sequence(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def parse_check(result: subprocess.CompletedProcess[str]) -> CheckOutcome:
+    """Read the outcome of one `xchg check` process."""
     if result.returncode:
-        message = f"xchg check rejected {harness}: {result.stderr.strip()}"
-        raise XchgError(message)
-    outcome = json.loads(result.stdout)
-    if outcome["type"] != "CHECKED":
-        message = f"xchg check of {harness} returned {outcome['type']}"
-        raise XchgError(message)
-    findings: list[dict[str, str]] = outcome["findings"]
-    return findings
+        return Rejected(result.stderr.strip())
+    return parse_report(result.stdout)
 
 
-def changed_checks(checks: dict[str, list[dict[str, str]]]) -> dict[str, list[str]]:
+def parse_report(output: str) -> Checked | Malformed:
+    try:
+        report: object = json.loads(output)
+    except json.JSONDecodeError as error:
+        return Malformed(f"it is not JSON: {error}")
+    if not mapping(report):
+        return Malformed("it is not an object")
+    if report.get("type") != "CHECKED":
+        return Malformed(f"its type is not CHECKED: {report.get('type')!r}")
+    items = report.get("findings")
+    if not sequence(items):
+        return Malformed("findings is not a list")
+    findings: list[Finding] = []
+    for index, item in enumerate(items):
+        finding = parse_finding(item)
+        if finding is None:
+            return Malformed(f"findings[{index}] is not a finding")
+        findings.append(finding)
+    return Checked(tuple(findings))
+
+
+def parse_finding(value: object) -> Finding | None:
+    if not mapping(value):
+        return None
+    plugin, code = value.get("plugin"), value.get("code")
+    subject, detail = value.get("subject"), value.get("detail")
+    if (
+        isinstance(plugin, str)
+        and isinstance(code, str)
+        and isinstance(subject, str)
+        and isinstance(detail, str)
+    ):
+        return Finding(plugin, code, subject, detail)
+    return None
+
+
+def check(harness: str, home: Path, source: Path) -> tuple[Finding, ...]:
+    """Return the findings of `xchg check` for the tree at `source`; no other outcome has any."""
+    outcome = parse_check(launch(home, "check", "--from", HOSTS[harness], "--source", str(source)))
+    match outcome:
+        case Checked(findings):
+            return findings
+        case Rejected(diagnostic):
+            message = f"xchg check rejected {harness}: {diagnostic}"
+        case Malformed(fault):
+            message = f"xchg check of {harness} is malformed: {fault}"
+    raise XchgError(message)
+
+
+def changed_checks(checks: dict[str, tuple[Finding, ...]]) -> dict[str, list[str]]:
     """The observed finding codes of each host whose codes differ from `CHECK_FINDINGS`."""
-    codes = {harness: [item["code"] for item in found] for harness, found in checks.items()}
+    codes = {harness: [finding.code for finding in found] for harness, found in checks.items()}
     return {h: found for h, found in codes.items() if found != list(CHECK_FINDINGS[h])}
 
 
@@ -109,7 +197,7 @@ class Shadowed:
 
     differences: list[dict[str, str]]
     findings: list[object]
-    checked: list[dict[str, str]]
+    checked: tuple[Finding, ...]
 
 
 def shadow(harness: str, run: Run, pkl: str) -> Shadowed:
@@ -162,7 +250,7 @@ def main(argv: list[str]) -> int:
         **ran,
         "differences": {h: len(d) for h, d in observed.items()},
         "findings": {harness: result.findings for harness, result in results.items()},
-        "checks": checks,
+        "checks": {h: [finding.to_json() for finding in found] for h, found in checks.items()},
         "unchecked": UNCHECKED,
     }
     if not matched:
