@@ -19,6 +19,12 @@ if TYPE_CHECKING:
 SCRIPT = Path(__file__).resolve().parents[1] / "inject-instruction-context.py"
 # Hosts name the plugin root in different variables. The script reads none of them.
 ROOT_VARIABLES = ("PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT")
+# The characters that the script removes from both ends of a file's text.
+EDGE_CHARACTERS = (
+    "\u0009\u000a\u000b\u000c\u000d\u0020\u0085\u00a0\u1680"
+    "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+    "\u2028\u2029\u202f\u205f\u3000"
+)
 
 
 def make_plugin(root: Path) -> Path:
@@ -75,7 +81,7 @@ class InstructionContextTest(unittest.TestCase):
         return json.loads(result.stdout), json.loads(result.stderr)
 
     def write(self, name: str, text: str) -> None:
-        _ = (self.instructions / f"{name}.md").write_text(text, encoding="utf-8")
+        _ = (self.instructions / f"{name}.md").write_text(text, encoding="utf-8", newline="")
 
     def assert_failure(self, delivery: Delivery, code: str) -> None:
         output, evidence = delivery
@@ -183,6 +189,31 @@ class InstructionContextTest(unittest.TestCase):
             with self.subTest(data=data):
                 _ = (self.instructions / "kotlin-engineering.md").write_bytes(data)
                 self.assert_failure(self.run_hook(), "INVALID_POLICY")
+
+    def test_one_mark_and_the_listed_edge_characters_are_removed_from_each_file(self) -> None:
+        user = self.root / "personal.md"
+        for content, text in (
+            ("\ufeffRule.\n", "Rule."),
+            ("\ufeff\ufeffRule.", "\ufeffRule."),
+            (" \ufeffRule.\ufeff ", "\ufeffRule.\ufeff"),
+            (f"{EDGE_CHARACTERS}Rule.{EDGE_CHARACTERS}", "Rule."),
+            (f"A{EDGE_CHARACTERS}B", f"A{EDGE_CHARACTERS}B"),
+            ("\x1cRule.\x1f", "\x1cRule.\x1f"),
+        ):
+            with self.subTest(content=content):
+                _ = user.write_text(content, encoding="utf-8", newline="")
+                output, _ = self.run_user_hook(user, policy=content)
+                context = output["hookSpecificOutput"]["additionalContext"]
+                assert context == f"{text}\n\n## User instructions\n\n{text}"
+
+    def test_a_file_that_is_only_a_mark_is_empty(self) -> None:
+        user = self.root / "personal.md"
+        _ = user.write_text("\ufeff", encoding="utf-8")
+        output, evidence = self.run_user_hook(user, policy="Policy.")
+        assert output["hookSpecificOutput"]["additionalContext"] == "Policy."
+        assert evidence["userInstructions"] is None
+        self.write("kotlin-engineering", "\ufeff")
+        self.assert_failure(self.run_hook(), "INVALID_POLICY")
 
     def test_oversized_individual_or_combined_context_is_rejected_without_truncation(self) -> None:
         self.write("kotlin-engineering", "x" * (32 * 1024 + 1))
