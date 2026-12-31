@@ -54,7 +54,6 @@ function hook(raw: Dynamic): Schema.HookDefinition = (
                     List(
                       "type",
                       "command",
-                      "commandWindows",
                       "matcher",
                       "timeout",
                       "statusMessage",

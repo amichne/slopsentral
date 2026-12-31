@@ -49,10 +49,8 @@ const codexHookGroupKeys = new Set(["matcher", "hooks"]);
 const codexCommandHookKeys = new Set([
   "type",
   "command",
-  "commandWindows",
   "timeout",
   "statusMessage",
-  "additionalContextLimit",
 ]);
 const pluginEvalBenchmarkKeys = new Set([
   "$schema",
@@ -372,9 +370,6 @@ function validateInstructionContext(metadata) {
         if (event !== 'SessionStart' || group.matcher !== 'startup|resume|clear|compact|fork') {
           fail(`${metadata.name}: instruction context must cover the complete SessionStart lifecycle`);
         }
-        if (handler.additionalContextLimit !== 8192) {
-          fail(`${metadata.name}: instruction context requires the bounded 8192 token host budget`);
-        }
       }
     }
   }
@@ -483,9 +478,6 @@ function validateCodexHookAdapterShape(hookName, relativePath, adapter) {
         if (typeof handler.command !== "string" || !handler.command.trim()) {
           fail(`${handlerOwner}: command must be a non-empty string`);
         }
-        if (handler.commandWindows !== undefined && typeof handler.commandWindows !== "string") {
-          fail(`${handlerOwner}: commandWindows must be a string when present`);
-        }
         if (
           handler.timeout !== undefined &&
           (!Number.isInteger(handler.timeout) || handler.timeout <= 0)
@@ -494,12 +486,6 @@ function validateCodexHookAdapterShape(hookName, relativePath, adapter) {
         }
         if (handler.statusMessage !== undefined && typeof handler.statusMessage !== "string") {
           fail(`${handlerOwner}: statusMessage must be a string when present`);
-        }
-        if (
-          handler.additionalContextLimit !== undefined &&
-          (!Number.isInteger(handler.additionalContextLimit) || handler.additionalContextLimit < 0)
-        ) {
-          fail(`${handlerOwner}: additionalContextLimit must be a non-negative integer when present`);
         }
       }
     }

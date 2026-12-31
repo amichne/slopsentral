@@ -95,8 +95,10 @@ CI fails when the observed set changes in either direction:
 - Pi hook files hold the commands its runtime receives, without `$PLUGIN_ROOT`.
 
 The run also prints xchg's findings: every value a host cannot hold.
-xchg reports the Codex `statusMessage` and `additionalContextLimit` fields
-that Copilot and Pi drop. The native projector drops them without a report.
+xchg reports the Codex `statusMessage` field that Copilot and Pi drop.
+The native projector drops it without a report.
+An authored hook sets no context limit, so Codex applies its default threshold of 2,500 tokens
+to delivered context.
 A `DERIVED` finding whose subject is a kind and a path, such as `HOOKS hooks/hooks.json`, names a
 stored file that the host activates because of its location. The source graph does not register that file.
 If you did not intend the activation, correct the source. No harness has such a finding now.

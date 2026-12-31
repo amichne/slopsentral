@@ -279,6 +279,8 @@ test('Pkl rejects impossible asset variants and unknown nested input fields', na
     { ...base, type: 'HOOK', hook: { type: 'HOOK', name: 'fixture', source: { type: 'LOCAL_SOURCE', path: './' },
       path: 'hooks/fixture.json', adapter: { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'true', unknown: 'field' }] }] } } } },
     { ...base, type: 'HOOK', hook: { type: 'HOOK', name: 'fixture', source: { type: 'LOCAL_SOURCE', path: './' },
+      path: 'hooks/fixture.json', adapter: { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'true', commandWindows: 'true' }] }] } } } },
+    { ...base, type: 'HOOK', hook: { type: 'HOOK', name: 'fixture', source: { type: 'LOCAL_SOURCE', path: './' },
       path: 'hooks/fixture.json', adapter: { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'true' }] }] } },
       dependsOn: [{ type: 'RESOURCE', name: 'runtime', source: { type: 'LOCAL_SOURCE', path: './' },
         path: 'skills/fixture/scripts/runtime', dependsOn: [{ type: 'SKILL', name: 'fixture',
