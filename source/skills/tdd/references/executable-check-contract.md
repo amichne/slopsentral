@@ -149,10 +149,11 @@ useful for choosing a cheaper equivalent check; it is not correctness evidence.
 ### Tests That Already Fail
 
 A test that fails locally for an environment reason hides a regression in the same test.
-Before a change, make each such test runnable: fetch the missing input or install the tool.
+Before a change, find each such test that the change can affect and make it runnable. Fetch the missing input or install the tool only when the task already permits it.
 If you cannot, record the test as unverified for this change and save its failure message.
 A test name alone does not identify a known failure. Compare its message with the saved baseline message.
 Read the CI result for exactly those tests before you report the change as proved.
+Without a CI result, report those tests as unverified.
 
 Four compatibility tests failed in a development container at every commit because pinned history was absent.
 A writer and the coordinator both reported them as known container failures. A change then broke the same four

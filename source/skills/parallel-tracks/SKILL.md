@@ -54,9 +54,8 @@ For delivery, compare actual diffs and new files with the starting state and eac
 Rerun the full gate on every commit that a writer reports, because a report of "gate passed" can cover only the last one.
 Preserve unrelated edits. Integrate in dependency order, regenerate once and test across owners on the combined tree.
 Have an independent reader challenge the least supported claim when review is in scope.
-A repair moves the head, so review the repair's own diff again. Limit that review to the new commits and give the reader the exact claims.
-Across 9 published heads of three change sets, readers that challenged a named claim found a defect above low severity on 8 heads.
-CI passed on all 9, and the automated pull request reviewer reported a finding on 1.
+A repair moves the head, so when review is in scope, review the repair's own diff again. Limit that review to the new commits and give the reader the exact claims.
+The [handoff guide](references/handoff.md#brief) gives the evidence for this rule.
 
 Report the result, evidence by criterion and remaining decisions.
 Name the exact tree or build, command or source, observation and any failed, skipped or unrun checks.

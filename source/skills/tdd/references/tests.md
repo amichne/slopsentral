@@ -70,11 +70,12 @@ uses of one module only and reported a complete answer. The test of the acceptan
 
 ## When One Rule Fails Twice
 
-One more example proves only the reported input. When a second defect appears in the same rule, replace the example
-tests with a property over all cases before the next repair. Keep known failures in a baseline list that can only shrink.
+One more example proves only the reported input. When a second defect appears in the same rule, add a property
+over all cases before the next repair, and keep each reported input as a case. Keep known failures in a baseline list
+that can only shrink.
 
 Four successive repairs of one rule each closed the reported input, and each introduced a new failing input in that rule.
-The sequence ended when the proof became a property: a same-host conversion returns every input file with equal bytes,
+The sequence ended when the proof became a property: a conversion returns every input file with equal bytes,
 or rejects with a declared code.
 
 ## Derive Generated Input From The Definition

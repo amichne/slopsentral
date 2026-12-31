@@ -53,6 +53,9 @@ One writer ran the full suite only after the last commit, and each intermediate 
 Another writer's commit held only tests under a message that claimed the fix, and the gate failed at that commit.
 In both cases, the report of "gate passed" covered only the final commit.
 
+Across 9 published heads of three change sets, readers that challenged a named claim found a defect above low severity on 8 heads.
+CI passed on all 9, and the automated pull request reviewer reported a finding on 1.
+
 ## Return
 
 ```text
