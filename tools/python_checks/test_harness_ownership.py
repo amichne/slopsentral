@@ -1,11 +1,15 @@
-"""Exactly one projector publishes each harness, and the publication workflow runs that one."""
+"""Exactly one projector publishes each harness, and each authored command runs that one."""
 
 from __future__ import annotations
 
 import json
 import os
+import re
+import shlex
 import subprocess
 import sys
+from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -16,10 +20,19 @@ from projection.materialize import TREES
 from xchg_ir import HOSTS
 from xchg_project import XCHG_HARNESSES, HarnessOwnerError, Projector, projector_of
 
+from tools.generated import RECORDED, Artifact, GitFailed, read_inventory
+
 from .decoded import table, tables
+from .sources import is_array, is_table
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/publish-harnesses.yml"
+PROFILES = ROOT / "source/profiles"
+SCRIPTS = {Path(projector).name: projector for projector in Projector}
+SCRIPT = re.compile("|".join(map(re.escape, SCRIPTS)))
+FENCED = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n(.*?)^[ \t]*\1", re.MULTILINE | re.DOTALL)
+# An instruction can name every harness of one projector with a placeholder.
+PLACEHOLDERS = {"<pkl-host>": tuple(TREES), "<xchg-host>": XCHG_HARNESSES}
 # Records its arguments in place of a projection.
 STUB = """#!/bin/sh
 printf '%s\\n' "$@" > "$CALLED"
@@ -136,3 +149,162 @@ def test_the_workflow_publishes_through_the_projector_of_the_harness(
 def test_the_workflow_rejects_a_harness_without_a_projector(tmp_path: Path) -> None:
     status, called = project("unknown", tmp_path)
     assert (status != 0, called) == (True, [])
+
+
+class CommandError(Exception):
+    """A command names a projector but does not run the one that publishes its harness."""
+
+
+@dataclass(frozen=True)
+class Invocation:
+    """One run of a projector for one known harness."""
+
+    projector: Projector
+    harness: str
+
+
+def invocations(command: str) -> list[Invocation]:
+    """Every projector run in one shell command; a script name that is not a run is an error."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    try:
+        words = list(lexer)
+    except ValueError as error:
+        message = f"UNREADABLE_COMMAND: {error}"
+        raise CommandError(message) from error
+    segments: list[list[str]] = [[]]
+    for word in words:
+        if set(word) <= set(";&|"):
+            segments.append([])
+        else:
+            segments[-1].append(word)
+    found = [
+        Invocation(SCRIPTS[Path(word).name], harness_in(segment))
+        for segment in segments
+        for word in segment
+        if Path(word).name in SCRIPTS
+    ]
+    if len(found) != len(SCRIPT.findall(command)):
+        message = "UNREADABLE_COMMAND: a projector name is inside another word"
+        raise CommandError(message)
+    return found
+
+
+def harness_in(words: list[str]) -> str:
+    named = [value for option, value in pairwise(words) if option == "--harness"]
+    if len(named) != 1:
+        message = f"NO_SINGLE_HARNESS: the projector command has {len(named)} --harness values"
+        raise CommandError(message)
+    if named[0] not in HOSTS:
+        message = f"UNKNOWN_HARNESS: {named[0]}"
+        raise CommandError(message)
+    return named[0]
+
+
+def checked(command: str) -> list[Invocation]:
+    """The projector runs in `command`, each through the projector that publishes its harness."""
+    found = invocations(command)
+    for run in found:
+        owner = projector_of(run.harness)
+        if run.projector is not owner:
+            message = f"WRONG_PROJECTOR: {owner} publishes {run.harness}; found {run.projector}"
+            raise CommandError(message)
+    return found
+
+
+def strings(value: object) -> list[str]:
+    """Every string value in decoded JSON."""
+    if isinstance(value, str):
+        return [value]
+    if is_table(value):
+        return [text for item in value.values() for text in strings(item)]
+    if is_array(value):
+        return [text for item in value for text in strings(item)]
+    return []
+
+
+def expanded(line: str) -> list[str]:
+    """The line once for each harness that its placeholder stands for."""
+    for placeholder, harnesses in PLACEHOLDERS.items():
+        if placeholder in line:
+            return [line.replace(placeholder, harness) for harness in harnesses]
+    return [line]
+
+
+def commands(path: Path) -> list[str]:
+    """The machine-readable commands of an authored file that name a projector."""
+    text = path.read_text()
+    if SCRIPT.search(text) is None:
+        return []
+    if path.parent == PROFILES:
+        validation = table(table(json.loads(text))["validation"])
+        found = strings(validation["commands"])
+    elif path.suffix == ".json":
+        # A string without a space is a path, such as an entry in a list of files.
+        found = [value for value in strings(json.loads(text)) if " " in value]
+    else:
+        blocks = [match[2].replace("\\\n", " ") for match in FENCED.finditer(text)]
+        found = [
+            command for block in blocks for line in block.splitlines() for command in expanded(line)
+        ]
+    return [command for command in found if SCRIPT.search(command)]
+
+
+def authored() -> list[Path]:
+    """The JSON and Markdown files that Git tracks and no tool writes."""
+    found = read_inventory(ROOT, frozenset({*(artifact.value for artifact in Artifact), RECORDED}))
+    assert not isinstance(found, GitFailed), found
+    generated = frozenset[str]().union(*found.outputs.values())
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--", "*.json", "*.md"], cwd=ROOT, capture_output=True, check=True
+    )
+    names = [name for name in listed.stdout.decode().split("\0") if name]
+    return [ROOT / name for name in names if name not in generated and (ROOT / name).is_file()]
+
+
+def test_every_authored_command_runs_the_projector_of_its_harness() -> None:
+    wrong: list[str] = []
+    read: set[Path] = set()
+    for path in authored():
+        for command in commands(path):
+            read.add(path)
+            try:
+                _ = checked(command)
+            except CommandError as error:
+                wrong.append(f"{path.relative_to(ROOT)}: {error}")
+    assert wrong == []
+    # An empty selection proves nothing: both file kinds hold commands today.
+    assert {path.suffix for path in read} == {".json", ".md"}
+    assert set(PROFILES.glob("*.json")) <= read
+
+
+@pytest.mark.parametrize(
+    ("command", "message"),
+    [
+        ("tools/project_marketplaces.py --harness github-copilot", "WRONG_PROJECTOR"),
+        ("tools/xchg_project.py --harness codex", "WRONG_PROJECTOR"),
+        ("true && python3 ./tools/xchg_project.py --harness amp; true", "WRONG_PROJECTOR"),
+        ("python3 tools/xchg_project.py", "NO_SINGLE_HARNESS"),
+        ("python3 tools/xchg_project.py --harness", "NO_SINGLE_HARNESS"),
+        ("python3 tools/xchg_project.py; echo --harness claude", "NO_SINGLE_HARNESS"),
+        ("python3 tools/xchg_project.py --harness cursor", "UNKNOWN_HARNESS"),
+        ("sh -c 'python3 tools/xchg_project.py --harness codex'", "UNREADABLE_COMMAND"),
+        ("python3 tools/xchg_project.py --harness 'claude", "UNREADABLE_COMMAND"),
+    ],
+)
+def test_a_command_that_misses_its_projector_is_a_named_failure(command: str, message: str) -> None:
+    with pytest.raises(CommandError, match=f"^{message}: "):
+        _ = checked(command)
+
+
+def test_a_command_can_run_several_projectors() -> None:
+    command = (
+        'python3 tools/xchg_project.py --source . --harness claude --out "$(mktemp -d)/claude"'
+        " && python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/pi"
+    )
+    assert checked(command) == [
+        Invocation(Projector.XCHG, "claude"),
+        Invocation(Projector.NATIVE, "pi"),
+    ]
+    assert checked("node tools/validate-source-graph.mjs") == []
