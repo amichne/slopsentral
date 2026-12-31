@@ -1,9 +1,11 @@
 {
+  "name": "kotlin-engineering",
+  "version": "4.0.77",
+  "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
   "author": {
     "name": "Amichne"
   },
-  "category": "Coding",
-  "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
+  "license": "UNLICENSED",
   "keywords": [
     "api-design",
     "best-practices",
@@ -34,9 +36,8 @@
     "type-safety",
     "validation"
   ],
-  "license": "UNLICENSED",
-  "name": "kotlin-engineering",
   "skills": "./skills",
+  "category": "Coding",
   "tags": [
     "api-design",
     "best-practices",
@@ -65,6 +66,5 @@
     "testing",
     "type-safety",
     "validation"
-  ],
-  "version": "4.0.77"
+  ]
 }
