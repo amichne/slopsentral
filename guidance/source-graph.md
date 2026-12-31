@@ -135,6 +135,9 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 - Store provider-neutral metadata in `*.hook.json` and adapter projections in
   adapter directories such as `source/hooks/codex/`. Keep executables at the
   hook root unless adapter-specific.
+- xchg writes the Claude Code and GitHub Copilot hook files from the Codex adapter.
+  Use only events, matchers, and fields that xchg models. The
+  [shadow check](../docs/pkl-projection.md#xchg-migration) fails when a host loses a hook.
 - Declare related skills, agents, and concepts in `dependsOn` instead of
   embedding their guidance. Use a `RESOURCE` dependency for one executable or
   data file; use a `SKILL` dependency only when the procedure is required.

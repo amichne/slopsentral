@@ -66,15 +66,38 @@ def test_xchg_writes_the_lock_of_the_tree(marketplace: Path) -> None:
     assert (lock["type"], lock["host"]) == ("XCHG_LOCK", "copilot")
 
 
+def test_xchg_writes_both_hooks_for_copilot(marketplace: Path) -> None:
+    """Copilot has no session source filter, so the context hook has no matcher."""
+    files = sorted(marketplace.glob("*/hooks.json"))
+    bundle = marketplace / "software-engineering"
+    assert files == [bundle / "hooks.json"]
+    run = 'uv run --locked --script "$PLUGIN_ROOT/hooks/'
+    context = (
+        'inject-instruction-context.py" --instruction agent-conduct '
+        "--instruction type-driven-design --user-instructions"
+    )
+    assert json.loads(files[0].read_bytes()) == {
+        "version": 1,
+        "hooks": {
+            "SessionStart": [{"type": "command", "bash": run + context, "timeoutSec": 10}],
+            "PreToolUse": [
+                {
+                    "type": "command",
+                    "bash": run + 'generated-edit-guard.py"',
+                    "timeoutSec": 10,
+                    "matcher": "Edit|Write",
+                }
+            ],
+        },
+    }
+
+
 def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) -> None:
     if shutil.which("uv") is None:
         pytest.skip("uv unavailable")
-    registered = [path.parent.name for path in sorted(marketplace.glob("*/hooks.json"))]
-    assert registered == ["software-engineering"]
     bundle = marketplace / "software-engineering"
     assert json.loads((bundle / "plugin.json").read_bytes())["hooks"] == "./hooks.json"
     events = table(table(json.loads((bundle / "hooks.json").read_bytes()))["hooks"])
-    assert sorted(events) == ["PreToolUse", "SessionStart"]
     environment = {
         **os.environ,
         "PLUGIN_ROOT": str(bundle),

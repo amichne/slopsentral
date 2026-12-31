@@ -99,31 +99,63 @@ class Finding:
 
 
 # What the projection to each host reports about hooks: a change here is a change in delivery.
+# This is code because `--update-baseline`, and so `generated.py --write`, rewrites the baseline
+# file: a routine regeneration could accept a lost hook there.
 HOOK_FINDINGS: dict[str, tuple[Finding, ...]] = {
     "codex": (),
     "github-copilot": (
-        Finding(
-            "software-engineering",
-            "DROPPED",
-            "hooks/agent-conduct-context.hooks.json:SessionStart[0].hooks[0].statusMessage",
-            "No hook field in the target format holds this value",
-        ),
-        Finding(
-            "software-engineering",
-            "DROPPED",
-            "hooks/generated-edit-guard.hooks.json:PreToolUse[0].hooks[0].statusMessage",
-            "No hook field in the target format holds this value",
-        ),
         Finding(
             "software-engineering",
             "REWRITTEN",
             "hooks.json",
             "Translated 2 hook file(s) to Copilot's single hooks document",
         ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/agent-conduct-context.hooks.json:SessionStart[0]",
+            "SOURCES_WIDENED STARTUP RESUME CLEAR COMPACT FORK to EVERY: "
+            "the hook runs on every session source; "
+            'STATUS_NOT_WRITTEN "Loading agent-conduct policy": '
+            "the target shows no status message for the hook",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/generated-edit-guard.hooks.json:PreToolUse[0]",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
+            'STATUS_NOT_WRITTEN "Checking for edits to generated files": '
+            "the target shows no status message for the hook",
+        ),
     ),
     "amp": (),
     "pi": (),
-    "claude": (),
+    "claude": (
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/agent-conduct-context.hooks.json",
+            "${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}; target expansion is unverified",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/generated-edit-guard.hooks.json",
+            "${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}; target expansion is unverified",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/generated-edit-guard.hooks.json:PreToolUse[0]",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/hooks.json",
+            "Merged 2 hook files into Claude's single hooks document",
+        ),
+    ),
 }
 
 
