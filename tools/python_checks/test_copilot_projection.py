@@ -1,0 +1,106 @@
+"""Exercise the GitHub Copilot tree that xchg publishes: catalog, delivery, and hooks."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from .decoded import table, tables
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture(scope="module")
+def marketplace(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    out = tmp_path_factory.mktemp("copilot projection") / "marketplace"
+    result = subprocess.run(
+        [
+            "python3",
+            "tools/xchg_project.py",
+            "--source",
+            ".",
+            "--harness",
+            "github-copilot",
+            "--out",
+            str(out),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    return out / ".github/plugin"
+
+
+def test_catalog_and_payload_delivery(marketplace: Path) -> None:
+    catalog = table(json.loads((marketplace / "marketplace.json").read_bytes()))
+    source = json.loads((ROOT / "source/adaptable.marketplace.json").read_bytes())
+    entries = tables(catalog["plugins"])
+    assert [entry["name"] for entry in entries] == [plugin["name"] for plugin in source["plugins"]]
+    for entry in entries:
+        name = str(entry["name"])
+        bundle = marketplace / str(entry["source"])
+        original = json.loads((ROOT / "source/plugins" / name / "plugin.json").read_bytes())
+        manifest = json.loads((bundle / "plugin.json").read_bytes())
+        assert (manifest["name"], manifest["version"]) == (name, original["version"])
+        assert {skill.name for skill in (bundle / "skills").iterdir()} >= {
+            skill["name"] for skill in original["skills"]
+        }
+        for skill in (bundle / "skills").iterdir():
+            for file in ("SKILL.md", "skill.json"):
+                authored = ROOT / "source/skills" / skill.name / file
+                assert (skill / file).read_bytes() == authored.read_bytes(), skill
+        for agent in original["agents"]:
+            profile = (bundle / "agents" / Path(agent["path"]).name).read_text()
+            assert "\ndelegation:" not in profile.split("---\n", 2)[1], agent["name"]
+
+
+def test_xchg_writes_the_lock_of_the_tree(marketplace: Path) -> None:
+    lock = table(json.loads((marketplace / "xchg-lock.json").read_bytes()))
+    assert (lock["type"], lock["host"]) == ("XCHG_LOCK", "copilot")
+
+
+def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) -> None:
+    if shutil.which("uv") is None:
+        pytest.skip("uv unavailable")
+    registered = [path.parent.name for path in sorted(marketplace.glob("*/hooks.json"))]
+    assert registered == ["software-engineering"]
+    bundle = marketplace / "software-engineering"
+    assert json.loads((bundle / "plugin.json").read_bytes())["hooks"] == "./hooks.json"
+    events = table(table(json.loads((bundle / "hooks.json").read_bytes()))["hooks"])
+    assert sorted(events) == ["PreToolUse", "SessionStart"]
+    environment = {
+        **os.environ,
+        "PLUGIN_ROOT": str(bundle),
+        "HOME": str(tmp_path),
+        "SLOPSENTRAL_USER_INSTRUCTIONS": str(tmp_path / "absent.md"),
+    }
+
+    def run(event: str, payload: dict[str, object]) -> str:
+        hooks = tables(events[event])
+        assert len(hooks) == 1, hooks
+        return subprocess.run(
+            ["bash", "-c", str(hooks[0]["bash"])],
+            input=json.dumps({"hook_event_name": event, **payload}),
+            capture_output=True,
+            text=True,
+            env=environment,
+            check=True,
+        ).stdout
+
+    assert "# Agent Conduct" in run("SessionStart", {"source": "startup", "session_id": "s"})
+    _ = subprocess.run(("git", "init", "-q", str(tmp_path)), check=True)
+    _ = (tmp_path / ".gitattributes").write_text(
+        "/install.sh linguist-generated generator=installer\n"
+    )
+    edit = {"tool_name": "Edit", "cwd": str(tmp_path)}
+    generated: dict[str, object] = {**edit, "tool_input": {"file_path": f"{tmp_path}/install.sh"}}
+    authored: dict[str, object] = {**edit, "tool_input": {"file_path": f"{tmp_path}/authored.sh"}}
+    assert "deny" in run("PreToolUse", generated)
+    assert "deny" not in run("PreToolUse", authored)

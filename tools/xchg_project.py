@@ -26,7 +26,7 @@ from xchg_ir import HOSTS, ModelError, emit
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = ROOT / "tools/xchg.json"
-XCHG_HARNESSES = ("claude",)
+XCHG_HARNESSES = ("claude", "github-copilot")
 # Each variable makes Git use another repository than the one in its working directory.
 REDIRECTS = frozenset(
     {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"}

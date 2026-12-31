@@ -81,12 +81,16 @@ jobs:
         id: projection
         run: |
           projection_path="$RUNNER_TEMP/projected-${{ matrix.harness }}"
-          if [ '${{ matrix.harness }}' = claude ]; then
-            # xchg owns the Claude Code projection; the others still use the Pkl projector.
-            python3 tools/xchg_project.py --source . --harness claude --out "$projection_path"
-          else
-            python3 tools/project_marketplaces.py --source . --harness '${{ matrix.harness }}' --out "$projection_path"
-          fi
+          # xchg owns the Claude Code and GitHub Copilot projections; the others still use the Pkl projector.
+          case '${{ matrix.harness }}' in
+            claude | github-copilot) projector=tools/xchg_project.py ;;
+            codex | amp) projector=tools/project_marketplaces.py ;;
+            *)
+              echo "::error::No projector publishes ${{ matrix.harness }}"
+              exit 1
+              ;;
+          esac
+          python3 "$projector" --source . --harness '${{ matrix.harness }}' --out "$projection_path"
           echo "projection-path=$projection_path" >> "$GITHUB_OUTPUT"
 
       - name: Verify Amp adapter and installed schema commands before publication

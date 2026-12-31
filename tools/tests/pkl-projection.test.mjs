@@ -37,7 +37,7 @@ function checksum(files, prefix) {
   return 'sha256:' + hash.digest('hex');
 }
 
-for (const [harness, prefix] of /** @type {const} */ ([['codex', '.agents/plugins'], ['github-copilot', '.github/plugin'], ['amp', '.amp/plugins']])) {
+for (const [harness, prefix] of /** @type {const} */ ([['codex', '.agents/plugins'], ['amp', '.amp/plugins']])) {
   test(`${harness}: complete deterministic current projection, source bytes, modes, and digests`, native, t => {
     const dir = temporary(t);
     const first = project({ source: root, harness, out: path.join(dir, 'first'), pkl });
@@ -87,15 +87,9 @@ for (const [harness, prefix] of /** @type {const} */ ([['codex', '.agents/plugin
         assert.equal(files.has(prefix + '/' + owner + '/hooks/hooks.json'), false, owner);
       }
     }
-    if (harness === 'github-copilot') {
-      const profile = text(files, prefix + '/software-engineering/agents/impact-scout.agent.md');
-      assert.doesNotMatch(profile, /^delegation:/m);
-    }
-    if (harness === 'codex' || harness === 'amp') {
-      const lock = JSON.parse(text(files, prefix + '/marketplace-lock.json'));
-      for (const plugin of lock.plugins) for (const ref of plugin.references)
-        assert.equal(ref.sha256, checksum(files, prefix + '/' + plugin.name + '/' + ref.targetPath));
-    }
+    const lock = JSON.parse(text(files, prefix + '/marketplace-lock.json'));
+    for (const plugin of lock.plugins) for (const ref of plugin.references)
+      assert.equal(ref.sha256, checksum(files, prefix + '/' + plugin.name + '/' + ref.targetPath));
   });
   for (const baseline of harness === 'amp' ? [] : compatibilityBaselines) test(`${harness}: ${baseline.name} from pinned source and fixtures`, native, t => {
     const dir = temporary(t);

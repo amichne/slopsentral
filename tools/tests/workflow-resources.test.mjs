@@ -8,7 +8,7 @@ import test from 'node:test';
 import { loadCatalog, pluginClosure, auditCatalog, auditProfileComposition, catalogReport } from '../catalog.mjs';
 import { validateResourceReference } from '../resource-contract.mjs';
 import { project } from '../project-marketplaces.mjs';
-import { rejectedWith } from './fixtures/projection-source.mjs';
+import { projectCopilot, rejectedWith } from './fixtures/projection-source.mjs';
 import { named, required } from './fixtures/required.mjs';
 
 /** @typedef {import('../source-types.mts').Catalog} Catalog */
@@ -91,7 +91,7 @@ test('resource identity conflicts and cycles stay rejected across shared consume
   assert.match(auditCatalog(cyclic).join('\n'), /dependency cycle at RESOURCE\/pkl-agent-runtime/);
 });
 
-for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'], ['github-copilot', '.github/plugin']])) {
+for (const [harness, tree, published] of /** @type {const} */ ([['codex', '.agents/plugins', project], ['github-copilot', '.github/plugin', projectCopilot]])) {
   test(`${harness}: runtime-only resource is delivered without discovery and configured hooks execute actual Pkl`, { skip: !pkl }, t => {
     const dir = temporary(t);
     const repo = path.join(dir, 'source-repo');
@@ -132,7 +132,7 @@ for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'
       '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-qm', 'projection fixture'], { cwd: repo });
     const sourceCheck = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
     assert.equal(sourceCheck.status, 0, sourceCheck.stdout + sourceCheck.stderr);
-    const result = project({ source: repo, harness, out: path.join(dir, 'projection'), pkl });
+    const result = published({ source: repo, harness, out: path.join(dir, 'projection'), pkl });
     const bundle = path.join(result.out, tree, fixtureName);
     const target = path.join(bundle, resource.path);
     assert.deepEqual(fs.readFileSync(target), fs.readFileSync(path.join(root, 'source', resource.path)));

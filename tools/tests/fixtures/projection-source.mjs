@@ -21,6 +21,16 @@ export function tree(directory) {
     .sort().map(f => [f, { bytes: fs.readFileSync(path.join(directory, f)), mode: fs.statSync(path.join(directory, f)).mode & 0o777 }]));
 }
 /**
+ * Project GitHub Copilot through xchg, which publishes that harness.
+ * @param {{ source: string, out: string }} options
+ */
+export function projectCopilot({ source, out }) {
+  execFileSync('python3', [path.join(root, 'tools/xchg_project.py'),
+    '--source', source, '--harness', 'github-copilot', '--out', out], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const lock = JSON.parse(fs.readFileSync(path.join(out, '.github/plugin/xchg-lock.json'), 'utf8'));
+  return { type: 'PROJECTED', sourceSha: lock.provenance.sourceDigest, out };
+}
+/**
  * @param {import("node:test").TestContext} t
  * @param {string} behavior
  */

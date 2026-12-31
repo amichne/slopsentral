@@ -274,6 +274,29 @@
         "precedingContextHash": "c66b4aa1a854e10fe9ab7d4b3d1ea6fe9bf654766ada2858a08b95b41cf97ce9",
         "followingContextLineCount": 3,
         "followingContextHash": "14e3207d8a4fa211c43af6614cb5fb6e6c8510d1e4b54d398f6512a0a341f28b"
+      },
+      "symbol tools/projection/materialize.py::TREES": {
+        "algorithm": "sha256",
+        "sha256": "28f33eec48241ddd8cdca3829097f21608a9dca9e44c09d315c1d707ca3c49bf"
+      }
+    },
+    "generated-publication-copilot": {
+      "lines tools/publish.py#L28-L34": {
+        "algorithm": "repo-lines-v1",
+        "start": 28,
+        "end": 34,
+        "contentHash": "129bee0703262b9e0944b249019aa796e567c72ad24c72f7adf4b40fc3361ac6",
+        "selectedLineCount": 7,
+        "firstSelectedLineHash": "0d82155da998daf56a233eee36c076789f04e74308581b16ac925b99159bda2f",
+        "lastSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "c66b4aa1a854e10fe9ab7d4b3d1ea6fe9bf654766ada2858a08b95b41cf97ce9",
+        "followingContextLineCount": 3,
+        "followingContextHash": "14e3207d8a4fa211c43af6614cb5fb6e6c8510d1e4b54d398f6512a0a341f28b"
+      },
+      "symbol tools/xchg_project.py::XCHG_HARNESSES": {
+        "algorithm": "sha256",
+        "sha256": "5307143b426a155495b03ee6feb9543c68c70fa075197a0c725f61b8aa1a1b2e"
       }
     },
     "generated-recorded": {
@@ -371,7 +394,7 @@
     "handoff-verification": {
       "heading guidance/verification.md#source-graph": {
         "algorithm": "sha256",
-        "sha256": "d9a68b202ae8b483ba8b5d84677e860ee4cdb41921852759108d04420c8e1477"
+        "sha256": "4100de307ff75de58b6e976f044f86cdffdf50afa8cd0dd179d216b3b861381f"
       }
     },
     "ledger-in-ci": {
