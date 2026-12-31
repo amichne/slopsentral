@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.75](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.74...slopsentral-v4.0.75) (2026-12-31)
+
+
+### Features
+
+* **hooks:** instruction context also loads in a forked session ([#326](https://github.com/amichne/slopsentral/issues/326)) ([6254233](https://github.com/amichne/slopsentral/commit/6254233cc058c33c74ae306098fd777732997aa7))
+
 ## [4.0.74](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.73...slopsentral-v4.0.74) (2026-12-31)
 
 
