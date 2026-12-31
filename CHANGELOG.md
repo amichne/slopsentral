@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.73](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.72...slopsentral-v4.0.73) (2026-12-31)
+
+
+### Features
+
+* **projection:** xchg check covers the tree of every host ([#322](https://github.com/amichne/slopsentral/issues/322)) ([afa2b75](https://github.com/amichne/slopsentral/commit/afa2b75cdfd0eb40dd9b7ff9e55e75d5cd96db9c))
+
 ## [4.0.72](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.71...slopsentral-v4.0.72) (2026-12-31)
 
 
