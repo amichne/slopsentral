@@ -12,9 +12,9 @@ findings: values a host cannot hold.
 
 from __future__ import annotations
 
+import errno
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -34,34 +34,62 @@ class XchgError(Exception):
     """A setup or projection step failed."""
 
 
+@dataclass(frozen=True)
+class Pin:
+    """The xchg commit that this repository uses, and the repository that serves it."""
+
+    repository: str
+    commit: str
+
+
 def checkout() -> Path:
-    """Return an xchg checkout at the pinned commit, fetching it on first use."""
+    """Return the directory that `XCHG_HOME` names, or else the checkout of `tools/xchg.json`."""
     supplied = os.environ.get("XCHG_HOME")
     if supplied:
         return Path(supplied).resolve(strict=True)
     pin = json.loads(PIN.read_bytes())
-    commit, repository = str(pin["commit"]), str(pin["repository"])
+    return pinned(Pin(str(pin["repository"]), str(pin["commit"])))
+
+
+def pinned(pin: Pin) -> Path:
+    """Return the cached checkout of `pin`, fetching it on first use.
+
+    Any number of processes can call this at once. Each one stages in its own directory, and
+    one rename publishes the whole checkout, so `home` never holds a part of one. A caller never
+    deletes another caller's stage. A killed process can leave its stage behind; nothing reads it.
+    """
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
-    home = cache / "slopsentral" / "xchg" / commit
-    if (home / "launch.py").is_file():
+    home = cache / "slopsentral" / "xchg" / pin.commit
+    if home.is_dir():
         return home
-    stage = home.with_name(commit + ".partial")
-    shutil.rmtree(stage, ignore_errors=True)
-    stage.mkdir(parents=True)
+    home.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=home.parent, prefix=pin.commit + ".") as private:
+        stage = Path(private) / "checkout"
+        fetch(pin, stage)
+        try:
+            _ = stage.rename(home)
+        except OSError as error:
+            # Another caller published first. Its checkout stays, and this stage is discarded.
+            if error.errno not in {errno.ENOTEMPTY, errno.EEXIST}:
+                raise
+    return home
+
+
+def fetch(pin: Pin, stage: Path) -> None:
+    """Create a checkout of `pin` at `stage`, which must not exist."""
+    stage.mkdir()
     for command in (
         ["git", "init", "-q"],
-        ["git", "fetch", "-q", "--depth", "1", repository, commit],
+        ["git", "fetch", "-q", "--depth", "1", pin.repository, pin.commit],
         ["git", "checkout", "-q", "--detach", "FETCH_HEAD"],
     ):
         _ = subprocess.run(command, cwd=stage, check=True, timeout=120)
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=stage, check=True, capture_output=True, text=True
     ).stdout.strip()
-    if head != commit:
+    if head != pin.commit:
         message = "The fetched xchg commit differs from the pin"
         raise XchgError(message)
-    _ = stage.rename(home)
-    return home
 
 
 @dataclass(frozen=True)

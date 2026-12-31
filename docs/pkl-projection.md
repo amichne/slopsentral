@@ -111,9 +111,13 @@ python3 tools/toolchain.py run -- python3 tools/xchg_shadow.py
 ```
 
 [The pin](../tools/xchg.json) names an xchg commit. The first run
-fetches that commit into the user cache with Git. Set `XCHG_HOME` to a local
-checkout to test an unpinned change. `--update-baseline` rewrites the baseline
-after a reviewed change.
+fetches that commit into the user cache with Git. Concurrent first runs are safe:
+each run fetches into its own directory and publishes it with one rename.
+A killed run can leave a `<commit>.*` directory in `slopsentral/xchg` in that cache. Later runs
+ignore it, so remove it when no run is active.
+
+Set `XCHG_HOME` to a local checkout to test an unpinned change. `--update-baseline`
+rewrites the baseline after a reviewed change.
 
 ## Compatibility and supported scope
 
