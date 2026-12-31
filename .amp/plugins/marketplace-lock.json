@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T16:04:52Z",
+  "generatedAt": "2026-12-31T16:10:54Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -90,7 +90,7 @@
         },
         {
           "name": "parallel-tracks",
-          "sha256": "sha256:5b622a7168d41b528ca74a3f5806a627a90f8f32104f7a57809aa5fad4c19ffa",
+          "sha256": "sha256:3d043b26d07691f34f52f88f681e02433a2ca5cf8c88c0a7ea3f9260905bc3ca",
           "sourcePath": "source/skills/parallel-tracks",
           "targetPath": "skills/parallel-tracks",
           "type": "SKILL"
@@ -125,7 +125,7 @@
         },
         {
           "name": "tdd",
-          "sha256": "sha256:3a531404bd3d985c7596ec955b2d38ba287556650279124446a39dd9e01cd4ef",
+          "sha256": "sha256:38b3b90c134726cc85cd1d8dd4643aa0489b41f146017ea7ba572141f2011f79",
           "sourcePath": "source/skills/tdd",
           "targetPath": "skills/tdd",
           "type": "SKILL"
@@ -381,6 +381,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "224fad91ff1ba496a1edf0d46a81a6019cffb8da",
+  "sourceSha": "2fff2076e5270857b4d95f48579f352d1e85a111",
   "type": "HYDRATED_MARKETPLACE"
 }
