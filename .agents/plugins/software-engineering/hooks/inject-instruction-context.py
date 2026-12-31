@@ -65,11 +65,17 @@ class FailureCode(str, Enum):
     INVALID_SELECTION = "INVALID_SELECTION"
     INVALID_EVENT = "INVALID_EVENT"
     EVENT_TOO_LARGE = "EVENT_TOO_LARGE"
-    INVALID_PLUGIN_ROOT = "INVALID_PLUGIN_ROOT"
     POLICY_UNAVAILABLE = "POLICY_UNAVAILABLE"
     POLICY_ESCAPES_ROOT = "POLICY_ESCAPES_ROOT"
     INVALID_POLICY = "INVALID_POLICY"
     CONTEXT_TOO_LARGE = "CONTEXT_TOO_LARGE"
+
+
+@dataclass(frozen=True)
+class PluginRoot:
+    """The plugin that holds this script. Only `plugin_root` builds one."""
+
+    path: Path
 
 
 @dataclass(frozen=True)
@@ -152,10 +158,19 @@ def parse_event(raw: bytes) -> SessionStart | Failure:
     return SessionStart(source)
 
 
-def read_policy(root: Path, name: InstructionName) -> Policy | Failure:
-    file = root / "instructions" / f"{name.value}.md"
+def plugin_root(script: Path) -> PluginRoot:
+    """The root of the plugin that ships `script` as `<root>/hooks/<script>`.
+
+    Hosts name this directory in different variables, so the script reads none of them.
+    Symlinks stay unresolved: a linked script belongs to the plugin whose path the host ran.
+    """
+    return PluginRoot(script.absolute().parent.parent)
+
+
+def read_policy(root: PluginRoot, name: InstructionName) -> Policy | Failure:
+    file = root.path / "instructions" / f"{name.value}.md"
     try:
-        if not file.resolve().is_relative_to(root.resolve()):
+        if not file.resolve().is_relative_to(root.path.resolve()):
             return Failure(FailureCode.POLICY_ESCAPES_ROOT)
         with file.open("rb") as stream:
             raw = stream.read(MAX_POLICY_BYTES + 1)
@@ -184,13 +199,10 @@ def compose(policies: tuple[Policy, ...]) -> Context | Failure:
     return Context(text, policies)
 
 
-def deliver(selection: Selection) -> Context | Failure:
-    root_value = os.environ.get("PLUGIN_ROOT")
-    if not root_value or not Path(root_value).is_absolute() or not Path(root_value).is_dir():
-        return Failure(FailureCode.INVALID_PLUGIN_ROOT)
+def deliver(root: PluginRoot, selection: Selection) -> Context | Failure:
     policies: list[Policy] = []
     for name in selection.names:
-        policy = read_policy(Path(root_value), name)
+        policy = read_policy(root, name)
         if isinstance(policy, Failure):
             return policy
         policies.append(policy)
@@ -282,7 +294,7 @@ def main() -> int:
         emit(selection)
         return 0
     event = parse_event(sys.stdin.buffer.read(MAX_EVENT_BYTES + 1))
-    emit(event if isinstance(event, Failure) else deliver(selection))
+    emit(event if isinstance(event, Failure) else deliver(plugin_root(Path(__file__)), selection))
     return 0
 
 
