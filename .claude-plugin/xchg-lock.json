@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "35d0a27713ffa67edcf151f25eea67b02db83307",
-    "generatedAt": "2026-12-31T18:45:31Z"
+    "sourceDigest": "c647ae74e8f7bf5b68d0986a8d69da75597a72fc",
+    "generatedAt": "2026-12-31T20:36:50Z"
   },
   "plugins": [
     {
@@ -16,12 +16,12 @@
         "agents/impact-scout.md": "sha256:c4028fa515fa0b070bc02f8fec52d5a2a42d0899b6ce92e49c5d4aaf0913e002",
         "agents/proof-reviewer.md": "sha256:80c3b5460223f5572eedaa1da29a5c89f3f25c05d5a810a914f73c1e6bfead12",
         "agents/slice-owner.md": "sha256:e5ee450d2a4b0842cea4ad81acc187522648ad080dbc66ceb6736773e3ecd09b",
-        "hooks/agent-conduct-context.hooks.json": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
+        "hooks/agent-conduct-context.hooks.json": "sha256:94e12f47883c9309c1d2d5d89e1b6559df1a95ad92faad4127c02edc107d0c6e",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
         "hooks/generated-edit-guard.py": "sha256:a883a1128e9fd9e2f3168c60c55c3b51411608069fb2e82bf07d8b84d173e94a",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/hooks.json": "sha256:bc0c305e3a5cda16430c87d7818f673e75156cea7f8c7a793184a0c3a5dd6038",
-        "hooks/inject-instruction-context.py": "sha256:3a81c43d4af2436d3588e5c8023e701e55d44a6a2149dd3968d2111c1935fbcb",
+        "hooks/hooks.json": "sha256:6e9db18a6f2c04d481a638b089642e25d37e29ff51e921476d943cc11ea75f19",
+        "hooks/inject-instruction-context.py": "sha256:80a04e92282611ad309b7fedc8e4a694ae0bc8dcb69862ab48002504b18d39d7",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
         "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
