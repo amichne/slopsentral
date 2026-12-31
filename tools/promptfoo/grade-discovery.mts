@@ -2,6 +2,7 @@ import { Ajv } from "ajv";
 import type { GradingResult } from "promptfoo";
 import type { DiscoveryCase, Expectation, GovernedAction } from "../../source/evals/promptfoo/discovery.mts";
 import type { Trace, TraceEvent } from "./discovery-trace.mts";
+import { governedPattern } from "../skill-facts.mjs";
 
 // What a trace shows about one expected skill.
 export type LoadOutcome =
@@ -44,7 +45,7 @@ export const traceSchema = {
 const parseTraceJson = new Ajv({ allErrors: true, strict: true }).compile<Trace>(traceSchema);
 
 function governs(action: GovernedAction, candidate: TraceEvent): boolean {
-  const pattern = new RegExp(action.pattern, "u");
+  const pattern = governedPattern(action.pattern);
   switch (candidate.kind) {
     case "edit":
       return action.kind === "edit" && pattern.test(candidate.path);

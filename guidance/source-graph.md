@@ -52,11 +52,19 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   `user-invocable`, because a host could read a policy from it that `skill.json`
   does not declare.
 - `governs` lists the actions that mark the skill's situation. Each entry has an
-  `action` (`EDIT` or `COMMAND`), a `pattern`, and an `example`. The validator
-  rejects an example that its pattern misses or that another entry of the skill
-  repeats. Use only syntax that JavaScript and Python read alike. The discovery
-  evals and [the IR emitter](../tools/xchg_ir.py) read these entries, and xchg
-  stops the projection at a pattern outside its portable subset.
+  `action` (`EDIT` or `COMMAND`), a `pattern`, and an `example`. The discovery
+  evals and [the IR emitter](../tools/xchg_ir.py) read these entries.
+- The validator rejects a `pattern` outside the portable subset of xchg, such as
+  one with a lookahead, a backreference, or a repeated group. The message shows
+  where the pattern leaves the subset. xchg applies the same rule when it projects
+  the skill. The validator reads xchg's expressions and limits from
+  [the generated grammar](../tools/governs-grammar.json), and
+  [a conformance test](../tools/python_checks/test_governs_conformance.py) requires
+  one verdict from both on xchg's own patterns. After a change of the pinned xchg
+  commit, run `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write governs-grammar`.
+- An `example` is one line of printable ASCII with at most 256 characters. The
+  validator rejects an example that its pattern misses or that another entry of
+  the skill repeats.
 - Keep `SKILL.md` to the trigger, workflow, completion criteria, and reference
   router. State each reference's condition before its link.
 - Put details in one-level `references/`, repeated deterministic work in

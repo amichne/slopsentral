@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { firstGoverned } from '../promptfoo/grade-discovery.mts';
 import { hostInvocationIssues, loadSkillFacts, skillFrontmatterKeys } from '../skill-facts.mjs';
 
 /** @import { GovernedActionFact, SkillInvocation } from '../source-types.mts' */
@@ -122,6 +123,38 @@ test('rejects a governed action whose example misses its pattern', t => {
     'source/skills/kotlin-review/skill.json: governs.1.example: `src/main/java/orders/Order.java` does not match `\\.kts?$`',
     'source/skills/lsp-management/skill.json: governs.0.pattern: `(` is not a regular expression',
   ]);
+});
+
+// One row for each way out of the subset. `test_governs_conformance.py` compares the whole subset with xchg.
+/** @type {readonly (readonly [string, string])[]} */
+const unportable = [
+  ['src/(?=main)', '`src/(?=main)` leaves the portable subset of xchg at `(?=main)`'],
+  ['(ab)+', '`(ab)+` leaves the portable subset of xchg at `)+`'],
+  ['a\\Bb', '`a\\Bb` leaves the portable subset of xchg at `\\Bb`'],
+  ['a*b*c*d*e*f*g*', '`a*b*c*d*e*f*g*` has 7 unbounded repeats; the portable subset of xchg allows 6'],
+  ['a'.repeat(257), `\`${'a'.repeat(257)}\` is longer than 256 characters`],
+];
+test('rejects a governed pattern outside the portable subset and names the construct', t => {
+  validates(t, edit => edit('kotlin-review/skill.json', text => JSON.stringify({ ...JSON.parse(text),
+    governs: unportable.map(([pattern], index) => ({ action: 'EDIT', pattern, example: `src/main${index}` })) })),
+  unportable.map(([, message], index) => `source/skills/kotlin-review/skill.json: governs.${index}.pattern: ${message}`));
+});
+
+test('rejects an example that is not one short line of printable ASCII', t => {
+  validates(t, edit => edit('kotlin-review/skill.json', text => JSON.stringify({ ...JSON.parse(text), governs: [
+    { action: 'EDIT', pattern: 'a', example: 'caf\u00e9' },
+    { action: 'EDIT', pattern: 'a', example: 'a'.repeat(257) },
+  ] })), [
+    'source/skills/kotlin-review/skill.json: governs.0.example: `caf\u00e9` is not one line of printable ASCII',
+    `source/skills/kotlin-review/skill.json: governs.1.example: \`${'a'.repeat(257)}\` is longer than 256 characters`,
+  ]);
+});
+
+test('a leading (?i) ignores case in the validator and in the discovery grader', t => {
+  validates(t, edit => edit('kotlin-review/skill.json', text => JSON.stringify({ ...JSON.parse(text), governs: [
+    { action: 'EDIT', pattern: '(?i)^readme', example: 'README.md' },
+  ] })), []);
+  assert.equal(firstGoverned([{ kind: 'edit', pattern: '(?i)^readme', example: 'README.md' }], [{ kind: 'edit', path: 'README.md' }]), 0);
 });
 
 test('rejects two governed actions of one skill with the same example', t => {

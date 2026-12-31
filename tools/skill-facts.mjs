@@ -54,16 +54,99 @@ function schemaIssue({ instancePath, keyword, params, message }) {
 }
 
 /**
- * @param {string} source
- * @returns {{ type: 'PATTERN', pattern: RegExp } | { type: 'NOT_A_PATTERN' }}
+ * The portable subset of xchg at the commit that `tools/xchg.json` pins; `tools/governs_grammar.py` writes the file.
+ * @type {{ portable: string, token: string, unbounded: string, variable: string, printable: string, limits: Record<string, number>, longest: number }}
  */
-function compilePattern(source) {
+const grammar = JSON.parse(fs.readFileSync(new URL('governs-grammar.json', import.meta.url), 'utf8'));
+
+/** @param {string} source */
+const whole = source => new RegExp(`^(?:${source})$`, 'u');
+const portable = whole(grammar.portable);
+const printable = whole(grammar.printable);
+const unbounded = whole(grammar.unbounded);
+const variable = whole(grammar.variable);
+const ignoresCase = '(?i)';
+
+/**
+ * Compiles a governed pattern as xchg reads it: JavaScript takes a leading `(?i)` as a flag. Throws a SyntaxError.
+ * @param {string} source
+ */
+export function governedPattern(source) {
+  const folded = source.startsWith(ignoresCase);
+  return new RegExp(folded ? source.slice(ignoresCase.length) : source, folded ? 'iu' : 'u');
+}
+
+/**
+ * How many of each limited construct a pattern of the portable subset has, under the names that xchg gives them.
+ * @param {string} source
+ * @returns {ReadonlyMap<string, number>}
+ */
+function constructCounts(source) {
+  const tokens = [...source.matchAll(new RegExp(grammar.token, 'gu'))];
+  const repeats = tokens.flatMap(token => [token[2], token[5]]).filter(repeat => repeat !== undefined);
+  let outline = tokens.map(token => token[3] ? '(' : token[4] ? ')' : token[6] ? '|' : '').join('');
+  const bars = outline.split('|').length - 1;
+  for (let before = ''; before !== outline;) {
+    before = outline;
+    outline = outline.replace(/\([^()|]*\)/gu, '');
+  }
+  return new Map([
+    ['unbounded repeats', repeats.filter(repeat => unbounded.test(repeat)).length],
+    ['other variable quantifiers', repeats.filter(repeat => variable.test(repeat)).length],
+    ['groups with alternatives', outline.split('(').length - 1],
+    ['alternation bars', bars],
+  ]);
+}
+
+/**
+ * The text of a pattern from the first construct that no token of the grammar covers. A repeat that is not allowed
+ * there, or the `?` of a special group, is shown with the token before it.
+ * @param {string} source
+ */
+function unsupportedConstruct(source) {
+  const start = source.startsWith(ignoresCase) ? ignoresCase.length : 0;
+  let previous = start;
+  let end = start;
+  for (const [token] of source.slice(start).matchAll(new RegExp(grammar.token, 'guy'))) {
+    previous = end;
+    end += token.length;
+  }
+  return source.slice(/[*+?{]/u.test(source.charAt(end)) ? previous : end);
+}
+
+/**
+ * @param {string} source
+ * @returns {{ type: 'PATTERN', pattern: RegExp } | { type: 'NOT_PORTABLE', reason: string }}
+ */
+function parsePattern(source) {
+  /** @type {(reason: string) => { type: 'NOT_PORTABLE', reason: string }} */
+  const rejected = reason => ({ type: 'NOT_PORTABLE', reason });
+  if (source.length > grammar.longest) return rejected(`is longer than ${grammar.longest} characters`);
+  if (!portable.test(source)) return rejected(`leaves the portable subset of xchg at \`${unsupportedConstruct(source)}\``);
+  const counts = constructCounts(source);
+  for (const [construct, limit] of Object.entries(grammar.limits)) {
+    const count = counts.get(construct);
+    if (count === undefined) throw new Error(`tools/governs-grammar.json limits ${construct}, which the validator cannot count`);
+    if (count > limit) return rejected(`has ${count} ${construct}; the portable subset of xchg allows ${limit}`);
+  }
   try {
-    return { type: 'PATTERN', pattern: new RegExp(source, 'u') };
+    return { type: 'PATTERN', pattern: governedPattern(source) };
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
-    return { type: 'NOT_A_PATTERN' };
+    return rejected('is not a regular expression');
   }
+}
+
+/**
+ * @param {string} example
+ * @param {string} source
+ * @param {RegExp} pattern the compiled `source`
+ * @returns {string | undefined} why xchg refuses the example, or `undefined` when it does not
+ */
+function exampleProblem(example, source, pattern) {
+  if (example.length > grammar.longest) return `is longer than ${grammar.longest} characters`;
+  if (!printable.test(example)) return 'is not one line of printable ASCII';
+  return pattern.test(example) ? undefined : `does not match \`${source}\``;
 }
 
 /**
@@ -72,13 +155,14 @@ function compilePattern(source) {
  * @returns {SkillFactsIssue[]}
  */
 function governedIssues({ pattern, example }, index) {
-  const compiled = compilePattern(pattern);
-  switch (compiled.type) {
-    case 'NOT_A_PATTERN':
-      return [{ field: `governs.${index}.pattern`, message: `\`${pattern}\` is not a regular expression` }];
-    case 'PATTERN':
-      return compiled.pattern.test(example) ? []
-        : [{ field: `governs.${index}.example`, message: `\`${example}\` does not match \`${pattern}\`` }];
+  const parsed = parsePattern(pattern);
+  switch (parsed.type) {
+    case 'NOT_PORTABLE':
+      return [{ field: `governs.${index}.pattern`, message: `\`${pattern}\` ${parsed.reason}` }];
+    case 'PATTERN': {
+      const problem = exampleProblem(example, pattern, parsed.pattern);
+      return problem === undefined ? [] : [{ field: `governs.${index}.example`, message: `\`${example}\` ${problem}` }];
+    }
   }
 }
 

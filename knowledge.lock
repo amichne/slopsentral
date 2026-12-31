@@ -238,7 +238,7 @@
       },
       "symbol tools/generated.py::Artifact": {
         "algorithm": "sha256",
-        "sha256": "c06ccceecd98e59d087740dcbf9b4f3f6e81fc53c48bb7e24a8e287cb48eb0ea"
+        "sha256": "ce2d8857e2e4d3f9ce9452d0251c503f89a0e77526606ee5590645c9d29ceb32"
       }
     },
     "generated-not-version-targets": {
@@ -299,7 +299,7 @@
     "generated-trees": {
       "symbol tools/generated.py::generator": {
         "algorithm": "sha256",
-        "sha256": "cab0f0868152f5bafa3ae2ae11e3a9f055fd49cb87aa13185461882e69d3ecbe"
+        "sha256": "c6c765134a1a7ed02f979f322591eb48118ca168de00529adc47fbb90986992a"
       },
       "symbol tools/generated.py::main": {
         "algorithm": "sha256",

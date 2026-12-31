@@ -82,6 +82,7 @@ class Artifact(StrEnum):
     CATALOGS = "catalogs"
     DOCS_SITE = "docs-site"
     GLOSSARY = "glossary"
+    GOVERNS_GRAMMAR = "governs-grammar"
     MARKETPLACES = "marketplaces"
     XCHG_SHADOW = "xchg-shadow"
 
@@ -129,6 +130,19 @@ def generator(artifact: Artifact) -> Generator:
                         *TOOLCHAIN,
                         *("uv", "run", "--locked", "--script", GLOSSARY),
                         *("docs/glossary.json", "--render", "docs/GLOSSARY.md"),
+                    ),
+                ),
+            )
+        case Artifact.GOVERNS_GRAMMAR:
+            return Generator(
+                ("tools/xchg.json", "tools/governs_grammar.py"),
+                (),
+                (),
+                (
+                    (
+                        *TOOLCHAIN,
+                        *("uv", "run", "--locked", "--no-dev", "python"),
+                        "tools/governs_grammar.py",
                     ),
                 ),
             )
