@@ -88,8 +88,9 @@ def test_every_accepted_line_means_the_same_to_each_reader() -> None:
     accepted = [
         (text, given) for text, given in zip(texts, read(texts), strict=True) if given is not None
     ]
-    # Fewer cases, or none that is refused, would prove little.
-    assert SAMPLE // 10 < len(accepted) < len(texts)
+    # Fewer values, or none that is refused, would prove little. Comment lines have no value.
+    values = [text for text in texts if "\ndescription:" in text]
+    assert SAMPLE // 10 < sum("description" in given for _, given in accepted) < len(values)
     differing = [
         (text, given)
         for text, given in accepted
