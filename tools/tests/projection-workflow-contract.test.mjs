@@ -14,7 +14,7 @@ const validateWorkflow = read(".github/workflows/validate-source.yml");
 const validationTools = read(".github/actions/validation-tools/action.yml");
 const publicationWorkflow = read(".github/workflows/publish-harnesses.yml");
 
-test("source validation projects both harnesses through their pinned projectors", () => {
+test("source validation projects the marketplaces with the pinned tools", () => {
   assert.match(validateWorkflow, /uv run --locked tools\/verify_marketplaces.py/);
   assert.match(validationTools, /uv run --locked tools\/ci.py native/);
   const jobs = validateWorkflow.slice(validateWorkflow.indexOf('\njobs:')).split(/\n {2}(?=[\w-]+:\n)/).slice(1);
@@ -22,9 +22,6 @@ test("source validation projects both harnesses through their pinned projectors"
   assert.equal(checking.length, 5);
   for (const job of checking)
     assert.ok(job.indexOf('uses: ./.github/actions/validation-tools') < job.search(/tools\/(?:ci|generated|verify_marketplaces)\.py/), job);
-  const verifier = read("tools/verify_marketplaces.py");
-  assert.match(verifier, /"codex", "tools\/project_marketplaces\.py"/);
-  assert.match(verifier, /"github-copilot", "tools\/xchg_project\.py"/);
   assert.match(read("tools/ci.py"), /"tools\/toolchain\.py", "fetch", "--profile", "ci"/);
 });
 

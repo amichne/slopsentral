@@ -19,9 +19,11 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 import project_marketplaces as native
+from projection.materialize import TREES
 from xchg_ir import HOSTS, ModelError, emit
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,6 +38,32 @@ USAGE = "Use --source <repo> --harness " + "|".join(XCHG_HARNESSES) + " --out <n
 
 class XchgError(Exception):
     """A setup or projection step failed."""
+
+
+class Projector(StrEnum):
+    """The command that publishes a harness, as a path from the repository root."""
+
+    NATIVE = "tools/project_marketplaces.py"
+    XCHG = "tools/xchg_project.py"
+
+
+class HarnessOwnerError(Exception):
+    """The projector lists name a harness twice, or no list names it."""
+
+
+def projector_of(harness: str) -> Projector:
+    """The one projector whose list names `harness`: `XCHG_HARNESSES`, or the native `TREES`."""
+    match (harness in XCHG_HARNESSES, harness in TREES):
+        case (True, False):
+            return Projector.XCHG
+        case (False, True):
+            return Projector.NATIVE
+        case (True, True):
+            message = f"HARNESS_WITH_TWO_PROJECTORS: {harness}"
+            raise HarnessOwnerError(message)
+        case (False, False):
+            message = f"HARNESS_WITHOUT_PROJECTOR: {harness}"
+            raise HarnessOwnerError(message)
 
 
 @dataclass(frozen=True)

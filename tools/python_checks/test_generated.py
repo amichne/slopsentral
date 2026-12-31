@@ -294,6 +294,34 @@ def test_the_replay_uses_the_projectors_of_the_source_commit(
     assert ran == {"codex": "tools/project_marketplaces.py", "github-copilot": copilot}
 
 
+def test_the_replay_ignores_a_variable_that_replaces_a_pin(
+    repository: Repository, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = repository.commit(
+        "feat: author", {"tools/xchg_project.py": 'XCHG_HARNESSES = ("github-copilot",)\n'}
+    )
+    _ = repository.commit(published(source), {".agents/plugins/x.json": "{}\n"})
+    monkeypatch.setenv("PKL_BIN", "/unpinned/pkl")
+    monkeypatch.setenv("XCHG_HOME", "/unpinned/xchg")
+    monkeypatch.setenv("KEPT", "/unpinned/kept")
+    seen: list[list[str]] = []
+
+    def observe(command: tuple[str, ...], *, cwd: Path) -> int:
+        if "--harness" in command:
+            # Run the words before the toolchain with `env`, which prints what the toolchain gets.
+            prefix = command[: command.index("python3")]
+            printed = subprocess.run(
+                [*prefix, "env"], cwd=cwd, capture_output=True, text=True, check=True
+            )
+            seen.append([line for line in printed.stdout.splitlines() if "=/unpinned/" in line])
+            for root in PUBLISHED:
+                (Path(command[-1]) / root).mkdir(parents=True)
+        return 0
+
+    assert isinstance(replay(repository.root, observe), Written)
+    assert seen == [["KEPT=/unpinned/kept"]] * 2
+
+
 @pytest.mark.parametrize(
     ("text", "lack"),
     [

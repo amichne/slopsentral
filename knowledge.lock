@@ -316,7 +316,7 @@
       },
       "symbol tools/generated.py::replay": {
         "algorithm": "sha256",
-        "sha256": "a80ad831d1a57d7aac267e3514df87d1ec6967a18320de7192914fa5d4514bba"
+        "sha256": "7698713ad4f21f4123e92c2608a3c84b6c0f6b5f6b41fefc7992d80f081d0901"
       }
     },
     "generated-trees": {
@@ -394,7 +394,7 @@
     "handoff-verification": {
       "heading guidance/verification.md#source-graph": {
         "algorithm": "sha256",
-        "sha256": "4100de307ff75de58b6e976f044f86cdffdf50afa8cd0dd179d216b3b861381f"
+        "sha256": "89826c2f6e764439eb1ffdb8d8045fa23d7df86c54542d2dfbd43cde45743681"
       }
     },
     "ledger-in-ci": {
@@ -701,6 +701,10 @@
         "precedingContextHash": "198b167c5155b2f2dbf87decf79e2a64842c5e41e4ff47f34b423e0a0a2c1e41",
         "followingContextLineCount": 3,
         "followingContextHash": "7cf02634027b2f153ef3dff30b529dcbc309f73b5730b3d88b8566758ac00ad2"
+      },
+      "symbol tools/xchg_project.py::main": {
+        "algorithm": "sha256",
+        "sha256": "e2da1fd80adb52f76c04740a255109140b4551abda511560dfa2f031fdf48a12"
       }
     },
     "projection-source-admission": {

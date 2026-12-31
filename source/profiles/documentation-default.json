@@ -30,7 +30,7 @@
     "commands": [
       "node tools/validate-source-graph.mjs",
       "python3 tools/project_marketplaces.py --source . --harness codex --out \"$(mktemp -d)/codex\"",
-      "python3 tools/project_marketplaces.py --source . --harness github-copilot --out \"$(mktemp -d)/github-copilot\""
+      "python3 tools/xchg_project.py --source . --harness github-copilot --out \"$(mktemp -d)/github-copilot\""
     ]
   }
 }
