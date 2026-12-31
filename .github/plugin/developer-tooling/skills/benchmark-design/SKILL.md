@@ -48,6 +48,7 @@ A control stratum shows why it helps: if the gain also appears there, the stated
 7. Prove that the change reached the agent, and that no arm can read the key. Open the key from inside the isolation of each arm before the first paid run.
    On Linux, a Landlock policy hides files without root or mounts, which some hosted containers refuse. On macOS, use a `sandbox-exec` profile.
    Inside it, also try to change the shared inputs, and run a here-document in each shell: an isolation that breaks ordinary commands changes the result.
+   Also run one command of each kind that the instructions of the change recommend. A check with a single command does not show that the others work.
    Then run every planned case in every arm, in a mixed order.
 8. Run `report DESIGN RESULTS --frozen DIGEST`.
 
