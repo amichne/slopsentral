@@ -27,6 +27,9 @@
 # glossary
 /docs/GLOSSARY.md linguist-generated generator=glossary
 
+# governs-grammar: the portable subset of xchg at the pin, for the source validator.
+/tools/governs-grammar.json linguist-generated generator=governs-grammar
+
 # xchg-shadow
 /tools/xchg-shadow.json linguist-generated generator=xchg-shadow
 

@@ -72,9 +72,6 @@ test('task selection preserves supported scalar meaning and Markdown table bound
   assert.match(quoted, /Read the "existing" owner \\\| preserve its contract\./);
   const single = renderCatalog(fixture("---\nname: 'example'\ndescription: 'Read the owner''s existing contract before changing it.'\n---\n"));
   assert.match(single, /Read the owner's existing contract before changing it\./);
-  const plain = renderCatalog(fixture('---\nname: example\ndescription: Read the current owner before changing its contract. # source comment\n---\n'));
-  assert.match(plain, /Read the current owner before changing its contract\./);
-  assert.doesNotMatch(plain, /source comment/);
 });
 
 test('task selection rejects ambiguous or multiline fields instead of truncating their trigger', () => {
@@ -83,6 +80,8 @@ test('task selection rejects ambiguous or multiline fields instead of truncating
     'name: example\ndescription: >\n  Read the existing owner before making a change.',
     'name: example\ndescription: Read the existing owner\n  before making a change.',
     'name: example\ndescription: "An unclosed description',
+    'name: example\ndescription: Read the current owner before changing its contract. # source comment',
+    'name: example\ndescription: Explicit-only: use when the user selects this skill.',
   ]) {
     assert.throws(() => renderCatalog(fixture(`---\n${metadata}\n---\n`)), /description/);
   }

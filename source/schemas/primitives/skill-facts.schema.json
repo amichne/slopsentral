@@ -67,7 +67,7 @@
           "pattern": {
             "type": "string",
             "minLength": 1,
-            "description": "An unanchored regular expression source that JavaScript (flag u) and Python re.search both read.",
+            "description": "An unanchored regular expression in the portable subset of xchg, which the source validator checks.",
             "examples": [
               "\\.kts?$"
             ]
@@ -75,7 +75,7 @@
           "example": {
             "type": "string",
             "minLength": 1,
-            "description": "One path or command that the pattern matches.",
+            "description": "One path or command that the pattern matches: one line of printable ASCII.",
             "examples": [
               "src/main/kotlin/orders/Order.kt"
             ]

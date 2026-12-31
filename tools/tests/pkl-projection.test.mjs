@@ -122,7 +122,7 @@ for (const [harness, prefix] of /** @type {const} */ ([['codex', '.agents/plugin
     fs.cpSync(path.join(repo, 'source/schemas'), path.join(runtime, 'source/schemas'), { recursive: true });
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(runtime, 'node_modules'), 'dir');
     // Copy the current projector unchanged so this proves current mapping compatibility, not an old projector replay.
-    for (const name of ['project-marketplaces.mjs', 'project_marketplaces.py', 'catalog.mjs', 'resource-contract.mjs', 'routing-source-evidence.mjs'])
+    for (const name of ['project-marketplaces.mjs', 'project_marketplaces.py', 'catalog.mjs', 'frontmatter.mjs', 'resource-contract.mjs', 'routing-source-evidence.mjs'])
       fs.copyFileSync(path.join(root, 'tools', name), path.join(runtime, 'tools', name));
     fs.cpSync(path.join(root, 'tools/projection'), path.join(runtime, 'tools/projection'), { recursive: true });
     fs.mkdirSync(path.join(runtime, 'source/schemas/primitives'), { recursive: true });

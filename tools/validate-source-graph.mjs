@@ -8,7 +8,8 @@ import process from "node:process";
 import { validateFieldObservations, fieldObservationFindings } from "./routing-field-observations.mjs";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { currentSourceEvidenceFindings } from "./routing-source-evidence.mjs";
-import { delimitFrontmatter, descriptionIssues, hostInvocationIssues, loadSkillFacts, readFrontmatterFields, skillFrontmatterKeys } from "./skill-facts.mjs";
+import { delimitFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from "./frontmatter.mjs";
+import { descriptionIssues, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
 
 /** @import { PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
@@ -219,12 +220,12 @@ function parseFrontmatter(relativePath, { agent = false } = {}) {
     fail(`${relativePath}: frontmatter: UNREADABLE: ${frontmatter.reason}`);
     return {};
   }
-  const { fields, rejected } = readFrontmatterFields(frontmatter.text, agent ? agentFields : skillFrontmatterKeys);
+  const { fields, rejected } = readFrontmatterFields(frontmatter.text, agent ? agentFields : skillFrontmatterKeys, { comments: agent });
   // `hostInvocationIssues` reports each rejected line of a skill once.
-  for (const { text } of agent ? rejected : []) {
-    if (!text.trimStart().startsWith("#")) fail(`${relativePath}: invalid agent frontmatter, use unique plain keys`);
+  for (const { number, text, reason } of agent ? rejected : []) {
+    fail(`${relativePath}: invalid agent frontmatter: line ${number}: \`${text}\` ${reason}`);
   }
-  return Object.fromEntries([...fields].map(([name, value]) => [name, value.trim().replace(/^["']|["']$/g, "")]));
+  return Object.fromEntries(fields);
 }
 
 /** @param {Iterable<string>} values */

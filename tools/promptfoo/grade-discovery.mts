@@ -2,6 +2,7 @@ import { Ajv } from "ajv";
 import type { GradingResult } from "promptfoo";
 import type { DiscoveryCase, Expectation, GovernedAction } from "../../source/evals/promptfoo/discovery.mts";
 import type { Trace, TraceEvent } from "./discovery-trace.mts";
+import { GovernedPattern } from "../governs-match.mjs";
 
 // What a trace shows about one expected skill.
 export type LoadOutcome =
@@ -43,13 +44,23 @@ export const traceSchema = {
 
 const parseTraceJson = new Ajv({ allErrors: true, strict: true }).compile<Trace>(traceSchema);
 
+// The facts of a skill load only with portable patterns, so a pattern that does not parse is a defect of its caller.
+function finds(action: GovernedAction, text: string): boolean {
+  const parsed = GovernedPattern.parse(action.pattern);
+  switch (parsed.type) {
+    case "PATTERN":
+      return parsed.pattern.search(text).found;
+    case "NOT_PORTABLE":
+      throw new Error(`NOT_PORTABLE: \`${action.pattern}\` ${parsed.reason}`);
+  }
+}
+
 function governs(action: GovernedAction, candidate: TraceEvent): boolean {
-  const pattern = new RegExp(action.pattern, "u");
   switch (candidate.kind) {
     case "edit":
-      return action.kind === "edit" && pattern.test(candidate.path);
+      return action.kind === "edit" && finds(action, candidate.path);
     case "command":
-      return action.kind === "command" && pattern.test(candidate.command);
+      return action.kind === "command" && finds(action, candidate.command);
     case "request":
     case "skill":
     case "tool":

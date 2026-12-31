@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { actionWithExample, discoveryCases, situations, workspaces } from "../../source/evals/promptfoo/discovery.mts";
 import { required } from "./fixtures/required.mjs";
 import { summarizeField } from "../promptfoo/discovery-field.mts";
+import { GovernedPattern } from "../governs-match.mjs";
 import {
   buildDiscoveryTests, claudeDiscoveryArgs, controlTraces, createDiscoveryConfig, materialize, ownedSkills,
 } from "../promptfoo/discovery-suite.mts";
@@ -36,7 +37,7 @@ const toolUse = (name, input) => line({ type: "assistant", message: { content: [
 async function discoveryWith(t, mutate) {
   const fixture = mkdtempSync(join(tmpdir(), "discovery-facts-"));
   t.after(() => rmSync(fixture, { recursive: true, force: true }));
-  for (const entry of ["source/evals/promptfoo", "source/schemas/primitives", "source/skills", "tools/skill-facts.mjs"]) {
+  for (const entry of ["source/evals/promptfoo", "source/schemas/primitives", "source/skills", "tools/skill-facts.mjs", "tools/governs-match.mjs", "tools/frontmatter.mjs", "tools/governs-grammar.json"]) {
     cpSync(fileURLToPath(new URL(`../../${entry}`, import.meta.url)), join(fixture, entry), { recursive: true });
   }
   symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(fixture, "node_modules"));
@@ -105,7 +106,10 @@ test("the catalog names owned skills, known workspaces, and patterns that match 
     governed.push(...item.expect.before);
   }
   for (const skill of Object.keys(situations)) assert.ok(owned.has(skill), skill);
-  for (const action of governed) assert.match(action.example, new RegExp(action.pattern, "u"), action.pattern);
+  for (const action of governed) {
+    const parsed = GovernedPattern.parse(action.pattern);
+    assert.ok(parsed.type === "PATTERN" && parsed.pattern.search(action.example).found, action.pattern);
+  }
 });
 
 test("the trace reader recovers listings, loads, edits, commands, and requests from both record streams", () => {
