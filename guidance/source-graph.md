@@ -150,6 +150,10 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 - Deliver session-wide policy through a context hook whose `dependsOn` names
   `instructions/` primitives; keep direct `instructions` empty. Leave full
   concepts in selectively loaded references.
+- Give each catalog entry its own plugin directory. The validator rejects an entry
+  whose name differs from the name in its `plugin.json`, so two entries cannot
+  share one. xchg also rejects a published tree in which two plugins share a
+  directory, or in which one plugin is inside another.
 - Never put the only copy of a primitive, generated output, or cache in a plugin
   directory. Keep packaging-only files plugin-adjacent, such as a `.mcp.json`
   referenced by `codexMcpServers`.

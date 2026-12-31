@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T17:30:50Z",
+  "generatedAt": "2026-12-31T18:11:54Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -139,7 +139,7 @@
         }
       ],
       "sourceManifest": "source/plugins/software-engineering/plugin.json",
-      "version": "4.0.72"
+      "version": "4.0.73"
     },
     {
       "name": "kotlin-engineering",
@@ -188,7 +188,7 @@
         }
       ],
       "sourceManifest": "source/plugins/kotlin-engineering/plugin.json",
-      "version": "4.0.72"
+      "version": "4.0.73"
     },
     {
       "name": "intellij-plugin-development",
@@ -216,7 +216,7 @@
         }
       ],
       "sourceManifest": "source/plugins/intellij-plugin-development/plugin.json",
-      "version": "4.0.72"
+      "version": "4.0.73"
     },
     {
       "name": "repository-knowledge",
@@ -265,7 +265,7 @@
         }
       ],
       "sourceManifest": "source/plugins/repository-knowledge/plugin.json",
-      "version": "4.0.72"
+      "version": "4.0.73"
     },
     {
       "name": "developer-tooling",
@@ -293,7 +293,7 @@
         },
         {
           "name": "benchmark-design",
-          "sha256": "sha256:86277f77dc2cbf53d50e894953fcce46ca8e7923e0b3430e6a2bd71ae86530d2",
+          "sha256": "sha256:dcd1df54ff9ddd9abcb8a66cfbe35db9c2e18f22fe17c164049322027f2139b5",
           "sourcePath": "source/skills/benchmark-design",
           "targetPath": "skills/benchmark-design",
           "type": "SKILL"
@@ -377,10 +377,10 @@
         }
       ],
       "sourceManifest": "source/plugins/developer-tooling/plugin.json",
-      "version": "4.0.72"
+      "version": "4.0.73"
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "d9bff81955110f8cb5b6e497bafdd58034dd7c15",
+  "sourceSha": "56ae62b0f11d784251eea15b0111a0d15c163232",
   "type": "HYDRATED_MARKETPLACE"
 }
