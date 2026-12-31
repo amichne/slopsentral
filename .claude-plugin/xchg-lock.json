@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "921ca622f0fdc534088c0456aa7fbb754c38858a",
-    "generatedAt": "2026-12-31T23:19:38Z"
+    "sourceDigest": "a3b2f3b1e3d67bb0244766e31affa231ee998a1b",
+    "generatedAt": "2026-12-31T23:44:33Z"
   },
   "plugins": [
     {
@@ -142,7 +142,7 @@
         "skills/portable-scripts/scripts/tests/uv_with_proxy_index.py.lock": "sha256:c3979051b832beb2e95db9bbd03b825f8cce17c2c0f8dd62f0d9e421abb0580f",
         "skills/portable-scripts/skill.json": "sha256:ab16e600738653e8019a9af20bd2f27fdb59ff360f0d96323d78f348f642de52",
         "skills/pull-request-lifecycle/SKILL.md": "sha256:129e3145f568ebe977ea13ddd7518a60755fee36cfd729f0b1a6de49c2a9de2c",
-        "skills/pull-request-lifecycle/references/remote-stacks.md": "sha256:14db5dca65ae230ad64d30c7ea3a3035960ddd33a7b77c84e5c686b5a654ecdc",
+        "skills/pull-request-lifecycle/references/remote-stacks.md": "sha256:8ed3a38dac5f81272adda8956634e4451c2615f2c808254fe4c63dcdc625d16b",
         "skills/pull-request-lifecycle/scripts/merge_verdict.py": "sha256:47b85605632a8335fe9e5290b19c62ec8eeee1a2647ff6cffb79a4503b0f6bdf",
         "skills/pull-request-lifecycle/scripts/merge_verdict.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/pull-request-lifecycle/scripts/tests/fixtures/slopsentral-rest.json": "sha256:9024da183656b1bcf0f14cb97846897367a7cac3f952ccdad4f3dea3d175a38a",
