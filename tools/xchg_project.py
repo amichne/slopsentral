@@ -24,7 +24,7 @@ from pathlib import Path
 
 import project_marketplaces as native
 from projection.materialize import TREES
-from xchg_ir import HOSTS, ModelError, emit
+from xchg_ir import HOSTS, JsonObject, emit, items, record, string
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = ROOT / "tools/xchg.json"
@@ -115,10 +115,25 @@ def describe(xchg: Checkout) -> dict[str, str]:
 def checkout() -> Checkout:
     """Return the override that `XCHG_HOME` names, or else the checkout of `tools/xchg.json`."""
     supplied = os.environ.get("XCHG_HOME")
-    if supplied:
-        return override(Path(supplied).resolve(strict=True))
-    pin = json.loads(PIN.read_bytes())
-    return pinned(Pin(str(pin["repository"]), str(pin["commit"])))
+    return override(directory("XCHG_HOME", supplied)) if supplied else pinned(read_pin())
+
+
+def directory(name: str, supplied: str) -> Path:
+    """The existing directory that the caller supplied as `name`; a link to one is followed."""
+    path = Path(supplied)
+    if not path.is_dir():
+        message = f"NOT_A_DIRECTORY: {name} {supplied}"
+        raise XchgError(message)
+    return path.resolve()
+
+
+def read_pin() -> Pin:
+    try:
+        pin = record(json.loads(PIN.read_bytes()))
+        return Pin(string(pin["repository"]), string(pin["commit"]))
+    except (KeyError, ValueError) as error:
+        message = f"PIN_MALFORMED: {PIN}: {error!r}"
+        raise XchgError(message) from error
 
 
 def override(home: Path) -> Override:
@@ -181,7 +196,10 @@ def unpinned(pin: Pin, home: Path) -> str | None:
 
 
 def git(home: Path, *arguments: str) -> str:
-    """Run Git on the repository at `home`, and never on one that a variable or a parent names."""
+    """Run Git on the repository at `home`, and never on one that a variable or a parent names.
+
+    Git can print a path with bytes that are not UTF-8; they stay in the output as escapes.
+    """
     environment = {name: value for name, value in os.environ.items() if name not in REDIRECTS}
     environment["GIT_CEILING_DIRECTORIES"] = str(home.parent.resolve())
     environment["GIT_OPTIONAL_LOCKS"] = "0"
@@ -190,7 +208,8 @@ def git(home: Path, *arguments: str) -> str:
         cwd=home,
         env=environment,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="backslashreplace",
         check=False,
         timeout=120,
     )
@@ -213,7 +232,33 @@ class Run:
 def prepare(repository: Path, scratch: Path, xchg: Checkout) -> Run:
     workspace = scratch / "workspace"
     workspace.mkdir()
-    return Run(native.freeze(repository, workspace), workspace, xchg, scratch)
+    return Run(freeze(repository, workspace), workspace, xchg, scratch)
+
+
+def freeze(repository: Path, workspace: Path) -> native.Frozen:
+    """Freeze the source graph. The failures are those that the native `project` expects of it."""
+    try:
+        return native.freeze(repository, workspace)
+    except native.ProjectionError as error:
+        _, code = error.failure.value
+        message = f"{code}: {error.message}"
+        raise XchgError(message) from error
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
+        message = f"SOURCE_REJECTED: {error!r}"
+        raise XchgError(message) from error
+
+
+def render(harness: str, frozen: native.Frozen) -> tuple[JsonObject, dict[str, bytes]]:
+    """Emit the IR of one harness. A graph that the emitter cannot read is a rejected source."""
+    sources = {name: file.data for name, file in frozen.files.items()}
+    try:
+        return emit(harness, frozen.model, sources)
+    except KeyError as error:
+        message = f"SOURCE_REJECTED: the source graph has no {error}"
+        raise XchgError(message) from error
+    except ValueError as error:
+        message = f"SOURCE_REJECTED: {error}"
+        raise XchgError(message) from error
 
 
 def launch(home: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -233,8 +278,7 @@ def launch(home: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
 
 def project(harness: str, run: Run, out: Path) -> list[object]:
     """Write the harness tree to `out` and return xchg's findings."""
-    sources = {name: file.data for name, file in run.frozen.files.items()}
-    document, generated = emit(harness, run.frozen.model, sources)
+    document, generated = render(harness, run.frozen)
     for name, data in generated.items():
         path = run.workspace / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -249,8 +293,24 @@ def project(harness: str, run: Run, out: Path) -> list[object]:
     if result.returncode:
         message = f"xchg rejected {harness}: {result.stderr.strip()}"
         raise XchgError(message)
-    findings: list[object] = json.loads(result.stdout)["findings"]
-    return findings
+    return read_findings(result.stdout)
+
+
+def read_findings(report: str) -> list[object]:
+    """The findings in the report that xchg prints after it writes a tree."""
+    try:
+        return items(record(json.loads(report))["findings"])
+    except (KeyError, ValueError) as error:
+        message = f"XCHG_REPORT_MALFORMED: {error!r}"
+        raise XchgError(message) from error
+
+
+def unused(out: Path) -> Path:
+    """The output path, which must not exist: no run replaces a tree."""
+    if out.exists():
+        message = f"OUTPUT_EXISTS: {out}"
+        raise XchgError(message)
+    return out
 
 
 def main(argv: list[str]) -> int:
@@ -262,25 +322,16 @@ def main(argv: list[str]) -> int:
     ):
         print(USAGE, file=sys.stderr)
         return 2
-    repository = Path(options["--source"]).resolve(strict=True)
-    out = Path(options["--out"]).absolute()
-    if out.exists():
-        print(json.dumps({"type": "XCHG_FAILED", "message": f"{out} exists"}), file=sys.stderr)
-        return 1
     ran: dict[str, object] = {}
     try:
+        repository = directory("--source", options["--source"])
+        out = unused(Path(options["--out"]).absolute())
         xchg = checkout()
         ran = {"xchg": describe(xchg)}
         with tempfile.TemporaryDirectory(prefix="slopsentral-xchg-") as temporary:
             run = prepare(repository, Path(temporary).resolve(), xchg)
             findings = project(options["--harness"], run, out)
-    except (
-        XchgError,
-        ModelError,
-        native.ProjectionError,
-        OSError,
-        subprocess.SubprocessError,
-    ) as error:
+    except (XchgError, OSError, subprocess.SubprocessError) as error:
         print(json.dumps({"type": "XCHG_FAILED", **ran, "message": str(error)}), file=sys.stderr)
         return 1
     report = {
