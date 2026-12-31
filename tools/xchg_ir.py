@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, TypeGuard
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
 type Json = None | bool | int | float | str | list[Json] | dict[str, Json]
 type JsonObject = dict[str, Json]
@@ -426,14 +427,90 @@ def claude_hooks(plugin: dict[str, object]) -> JsonObject:
     return {event: list[Json](events[event]) for event in sorted(events)}
 
 
+@dataclass(frozen=True, slots=True)
+class GovernedAction:
+    """One edit or command that a skill has the procedure for."""
+
+    action: Literal["EDIT", "COMMAND"]
+    pattern: str
+    example: str
+
+
+@dataclass(frozen=True, slots=True)
+class SkillFacts:
+    """What a skill's `skill.json` declares. Only `skill_facts` reads one."""
+
+    invocation: Literal["IMPLICIT", "EXPLICIT_ONLY"]
+    governs: tuple[GovernedAction, ...]
+
+    def fields(self) -> JsonObject:
+        """The facts as the fields of an xchg `SKILL` component."""
+        return {
+            "invocation": self.invocation,
+            "governs": [
+                {"action": item.action, "pattern": item.pattern, "example": item.example}
+                for item in self.governs
+            ],
+        }
+
+
+def skill_facts(sources: Mapping[str, bytes], skill: str) -> SkillFacts:
+    """Read the sidecar of the skill at source path `skill`; an absent file is never a default.
+
+    `tools/skill-facts.mjs` checks the patterns and the agreement with the host files.
+    """
+    path = skill + "/skill.json"
+    data = sources.get(path)
+    if data is None:
+        message = f"{path} is missing"
+        raise ModelError(message)
+    try:
+        return _skill_facts(json.loads(data))
+    except (ModelError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        message = f"{path} is malformed: {error}"
+        raise ModelError(message) from error
+
+
+def _skill_facts(value: object) -> SkillFacts:
+    raw = _exactly(value, {"type", "schemaVersion", "invocation", "governs"})
+    version, invocation = raw["schemaVersion"], raw["invocation"]
+    if raw["type"] != "SKILL_FACTS" or type(version) is not int or version != 1:
+        message = "expected SKILL_FACTS schemaVersion 1"
+        raise ModelError(message)
+    if invocation not in ("IMPLICIT", "EXPLICIT_ONLY"):
+        message = f"unknown invocation {invocation!r}"
+        raise ModelError(message)
+    return SkillFacts(invocation, tuple(_governed(item) for item in items(raw["governs"])))
+
+
+def _governed(value: object) -> GovernedAction:
+    raw = _exactly(value, {"action", "pattern", "example"})
+    action = raw["action"]
+    if action not in ("EDIT", "COMMAND"):
+        message = f"unknown action {action!r}"
+        raise ModelError(message)
+    return GovernedAction(action, string(raw["pattern"]), string(raw["example"]))
+
+
+def _exactly(value: object, fields: set[str]) -> dict[str, object]:
+    raw = record(value)
+    if raw.keys() != fields:
+        message = f"expected the fields {sorted(fields)}, found {sorted(raw)}"
+        raise ModelError(message)
+    return raw
+
+
 class Emitter:
     """Collect one harness's IR plugins and the policy files they compose."""
 
-    def __init__(self, harness: str, model: dict[str, object]) -> None:
+    def __init__(
+        self, harness: str, model: dict[str, object], sources: Mapping[str, bytes]
+    ) -> None:
         if harness not in HOSTS:
             raise ModelError(harness)
         self.harness: str = harness
         self.model: dict[str, object] = model
+        self.sources: Mapping[str, bytes] = sources
         self.generated: dict[str, bytes] = {}
 
     def policy(self, plugin: str, path: str, data: bytes) -> JsonObject:
@@ -446,7 +523,7 @@ class Emitter:
         description = string(self.model["description"])
         market: JsonObject = {
             "type": "XCHG_MARKETPLACE",
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "origin": "codex",
             "name": string(self.model["name"]),
             "owner": owner,
@@ -514,7 +591,9 @@ class Emitter:
             kind, source = string(ref["type"]), string(ref["sourcePath"])
             match kind:
                 case "SKILL":
-                    add("SKILL", string(ref["name"]), target(ref), source)
+                    skill: JsonObject = {"kind": kind, "name": string(ref["name"])}
+                    skill |= {"path": target(ref), "source": source}
+                    components.append(skill | skill_facts(self.sources, source).fields())
                 case "INSTRUCTION":
                     add("INSTRUCTION", string(ref["name"]), target(ref), source)
                 case "RESOURCE":
@@ -712,7 +791,12 @@ class Emitter:
         return result
 
 
-def emit(harness: str, model: object) -> tuple[JsonObject, dict[str, bytes]]:
-    """Return the IR for one harness and the policy files it names, keyed by workspace path."""
-    emitter = Emitter(harness, record(model))
+def emit(
+    harness: str, model: object, sources: Mapping[str, bytes]
+) -> tuple[JsonObject, dict[str, bytes]]:
+    """Return the IR for one harness and the policy files it names, keyed by workspace path.
+
+    `sources` holds the frozen source files by repository path; each skill's facts come from it.
+    """
+    emitter = Emitter(harness, record(model), sources)
     return emitter.ir(), emitter.generated

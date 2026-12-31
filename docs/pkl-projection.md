@@ -75,7 +75,9 @@ A digest proves byte agreement. It does not prove host discovery or instruction 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
-xchg IR for each harness. It writes Slopsentral's policy files beside the
+xchg IR, schema version 2, for each harness. It takes each skill's `invocation`
+and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
+file by its path. It writes Slopsentral's policy files beside the
 graph: hook adapters, hook metadata, `AGENTS.md`, agent TOML, and Amp
 capabilities.
 
@@ -95,6 +97,14 @@ CI fails when the observed set changes in either direction:
 The run also prints xchg's findings: every value a host cannot hold.
 xchg reports the Codex `statusMessage` and `additionalContextLimit` fields
 that Copilot and Pi drop. The native projector drops them without a report.
+
+The run also passes each native tree to `xchg check`.
+The check reads the tree, projects it to the same host, and requires an identical IR.
+`CHECK_FINDINGS` in the shadow check lists the exact finding codes of each tree.
+Another list or a rejection fails the run, and `--update-baseline` does not change that list.
+All four lists are empty.
+The check leaves out Claude Code, because xchg rejects that tree as `NOT_NORMAL`.
+Its catalog entries omit the description, and xchg writes one when it projects the tree again.
 
 ```sh
 python3 tools/toolchain.py run -- python3 tools/xchg_shadow.py

@@ -9,18 +9,29 @@ from typing import Any, cast
 import pytest
 
 from tools.xchg_ir import (
+    GovernedAction,
     ModelError,
+    SkillFacts,
     agent_toml,
     agents_index,
     emit,
     frontmatter,
     keywords,
     rewritten,
+    skill_facts,
     title,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 AGENT = "source/agents/schema-type-enforcer.agent.md"
+SIDECAR = "source/skills/s/skill.json"
+FACTS: dict[str, object] = {
+    "type": "SKILL_FACTS",
+    "schemaVersion": 1,
+    "invocation": "EXPLICIT_ONLY",
+    "governs": [{"action": "EDIT", "pattern": r"\.kts?$", "example": "a/Order.kt"}],
+}
+SOURCES = {SIDECAR: json.dumps(FACTS).encode()}
 
 
 def _agent() -> dict[str, object]:
@@ -104,7 +115,7 @@ def _model() -> dict[str, object]:
 
 @pytest.mark.parametrize("harness", ["codex", "github-copilot", "amp", "pi", "claude"])
 def test_every_harness_emits_composed_ir_with_provenance(harness: str) -> None:
-    document, generated = emit(harness, _model())
+    document, generated = emit(harness, _model(), SOURCES)
     plugins = document["plugins"]
     assert isinstance(plugins, list)
     plugin = plugins[0]
@@ -116,6 +127,63 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: str) -> None:
     assert plugin["source"] == {"type": "COMPOSED"}
     assert all(name.startswith(f".xchg/{harness}/kit/") for name in generated)
     assert json.loads(json.dumps(document)) == document
+
+
+@pytest.mark.parametrize("harness", ["codex", "github-copilot", "amp", "pi", "claude"])
+def test_a_skill_component_states_the_facts_of_its_sidecar(harness: str) -> None:
+    document, _ = emit(harness, _model(), SOURCES)
+    assert document["schemaVersion"] == 2
+    assert _first_plugin(document)["components"][0] == {
+        "kind": "SKILL",
+        "name": "s",
+        "path": "skills/s",
+        "source": "source/skills/s",
+        "invocation": FACTS["invocation"],
+        "governs": FACTS["governs"],
+    }
+
+
+def test_the_sidecar_reader_returns_an_owned_type() -> None:
+    assert skill_facts(SOURCES, "source/skills/s") == SkillFacts(
+        "EXPLICIT_ONLY", (GovernedAction("EDIT", r"\.kts?$", "a/Order.kt"),)
+    )
+
+
+def test_a_missing_sidecar_is_rejected_by_name() -> None:
+    with pytest.raises(ModelError, match=r"^source/skills/s/skill\.json is missing$"):
+        _ = emit("claude", _model(), {})
+
+
+@pytest.mark.parametrize(
+    ("data", "reason"),
+    [
+        (b"{", "Expecting property name"),
+        (b"\xff", "codec can't decode"),
+        (b"[]", r"\[\]"),
+        (json.dumps(FACTS | {"note": 1}).encode(), "expected the fields"),
+        (json.dumps({"type": "SKILL_FACTS"}).encode(), "expected the fields"),
+        (json.dumps(FACTS | {"schemaVersion": 2}).encode(), "schemaVersion 1"),
+        (json.dumps(FACTS | {"schemaVersion": True}).encode(), "schemaVersion 1"),
+        (json.dumps(FACTS | {"invocation": "MODEL_ONLY"}).encode(), "unknown invocation"),
+        (json.dumps(FACTS | {"governs": None}).encode(), "None"),
+        (json.dumps(FACTS | {"governs": [{"action": "EDIT"}]}).encode(), "expected the fields"),
+        (
+            json.dumps(
+                FACTS | {"governs": [{"action": "READ", "pattern": "a", "example": "a"}]}
+            ).encode(),
+            "unknown action",
+        ),
+        (
+            json.dumps(
+                FACTS | {"governs": [{"action": "EDIT", "pattern": 1, "example": "a"}]}
+            ).encode(),
+            "1",
+        ),
+    ],
+)
+def test_a_malformed_sidecar_is_rejected_by_name(data: bytes, reason: str) -> None:
+    with pytest.raises(ModelError, match=rf"^source/skills/s/skill\.json is malformed: .*{reason}"):
+        _ = emit("claude", _model(), {SIDECAR: data})
 
 
 def _hook(name: str, event: str, command: str, **activation: str) -> dict[str, object]:
@@ -163,7 +231,7 @@ def _context_model() -> dict[str, object]:
 
 
 def test_claude_registers_only_hooks_that_declare_claude_activation() -> None:
-    _, generated = emit("claude", _context_model())
+    _, generated = emit("claude", _context_model(), SOURCES)
     hooks = json.loads(generated[".xchg/claude/kit/hooks/hooks.json"])["hooks"]
     assert sorted(hooks) == ["PreToolUse", "SessionStart"]
     guard = hooks["PreToolUse"][0]
@@ -181,19 +249,19 @@ def _first_plugin(document: object) -> dict[str, Any]:
 
 def test_in_process_hosts_load_instructions_through_the_shared_loader() -> None:
     for harness in ("pi", "amp"):
-        document, generated = emit(harness, _context_model())
+        document, generated = emit(harness, _context_model(), SOURCES)
         files = {f["path"]: f["source"] for f in _first_plugin(document)["files"]}
         assert files["hooks/instruction-context.mjs"] == "source/hooks/pi/instruction-context.mjs"
         assert json.loads(generated[f".xchg/{harness}/kit/instructions/context.json"]) == {
             "userInstructions": True
         }
-    amp, _ = emit("amp", _context_model())
+    amp, _ = emit("amp", _context_model(), SOURCES)
     entry = _first_plugin(amp)["extensions"]["amp"]["entrypoint"]
     assert entry["instructionLoader"] == "hooks/instruction-context.mjs"
 
 
 def test_pi_skips_hooks_for_events_it_never_receives() -> None:
-    document, _ = emit("pi", _context_model())
+    document, _ = emit("pi", _context_model(), SOURCES)
     components = _first_plugin(document)["components"]
     registered = {c["name"] for c in components if c["kind"] == "HOOKS"}
     assert registered == {"scope"}
@@ -201,7 +269,7 @@ def test_pi_skips_hooks_for_events_it_never_receives() -> None:
 
 def test_an_unknown_harness_is_rejected() -> None:
     with pytest.raises(ModelError):
-        _ = emit("vscode", _model())
+        _ = emit("vscode", _model(), SOURCES)
 
 
 def test_unknown_delegation_cannot_enable_writes() -> None:
@@ -210,7 +278,7 @@ def test_unknown_delegation_cannot_enable_writes() -> None:
     agent["text"] = "---\nname: example\ndescription: Example\ndelegation: editor\n---\n"
     _first_plugin(model)["references"] = [agent]
     with pytest.raises(ModelError, match="Unknown delegation"):
-        _ = emit("claude", model)
+        _ = emit("claude", model, SOURCES)
 
 
 @pytest.mark.parametrize(
@@ -223,4 +291,4 @@ def test_ambiguous_agent_header_cannot_fall_back_to_inherited_tools(key: str) ->
     agent["text"] = f"---\nname: example\ndescription: Example\n{key}: read-only\n---\nBody\n"
     _first_plugin(model)["references"] = [agent]
     with pytest.raises(ModelError, match="Invalid agent frontmatter"):
-        _ = emit("claude", model)
+        _ = emit("claude", model, SOURCES)

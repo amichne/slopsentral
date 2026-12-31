@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import project_marketplaces as native
-from xchg_ir import HOSTS, emit
+from xchg_ir import HOSTS, ModelError, emit
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = ROOT / "tools/xchg.json"
@@ -80,34 +80,31 @@ def prepare(repository: Path, scratch: Path) -> Run:
     return Run(native.freeze(repository, workspace), workspace, checkout(), scratch)
 
 
+def launch(home: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    """Run one xchg command from the checkout at `home`."""
+    return subprocess.run(
+        [sys.executable, "-I", str(home / "launch.py"), *arguments],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+
+
 def project(harness: str, run: Run, out: Path) -> list[object]:
     """Write the harness tree to `out` and return xchg's findings."""
-    document, generated = emit(harness, run.frozen.model)
+    sources = {name: file.data for name, file in run.frozen.files.items()}
+    document, generated = emit(harness, run.frozen.model, sources)
     for name, data in generated.items():
         path = run.workspace / name
         path.parent.mkdir(parents=True, exist_ok=True)
         _ = path.write_bytes(data)
     ir_path = run.scratch / (harness + ".ir.json")
     _ = ir_path.write_text(json.dumps(document, indent=2) + "\n")
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-I",
-            str(run.home / "launch.py"),
-            "project",
-            "--to",
-            HOSTS[harness],
-            "--ir",
-            str(ir_path),
-            "--source",
-            str(run.workspace),
-            "--out",
-            str(out),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=300,
+    result = launch(
+        run.home,
+        *("project", "--to", HOSTS[harness], "--ir", str(ir_path)),
+        *("--source", str(run.workspace), "--out", str(out)),
     )
     if result.returncode:
         message = f"xchg rejected {harness}: {result.stderr.strip()}"
@@ -134,7 +131,13 @@ def main(argv: list[str]) -> int:
         with tempfile.TemporaryDirectory(prefix="slopsentral-xchg-") as temporary:
             run = prepare(repository, Path(temporary).resolve())
             findings = project(options["--harness"], run, out)
-    except (XchgError, native.ProjectionError, OSError, subprocess.SubprocessError) as error:
+    except (
+        XchgError,
+        ModelError,
+        native.ProjectionError,
+        OSError,
+        subprocess.SubprocessError,
+    ) as error:
         print(json.dumps({"type": "XCHG_FAILED", "message": str(error)}), file=sys.stderr)
         return 1
     report = {"type": "XCHG_PROJECTED", "harness": options["--harness"], "findings": findings}

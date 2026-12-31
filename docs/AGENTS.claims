@@ -104,7 +104,8 @@ claim amp-interpreter-guidance "Amp adds interpreter guidance to a successful sk
 
 claim claude-automatic-hooks "A hook declaration with `claudeActivation: \"automatic\"` is registered in the bundle's `hooks/hooks.json`."
   in docs/pkl-projection.md#claude-code-native-plugins
-  pins lines tools/xchg_ir.py#L318-L350
+  pins symbol tools/xchg_ir.py::claude_active
+  pins symbol tools/xchg_ir.py::claude_hooks
 
 # Hooks
 
