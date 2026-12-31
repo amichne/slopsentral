@@ -7,14 +7,14 @@ fetched once into the user cache; `XCHG_HOME` selects a local checkout instead.
     python3 tools/xchg_project.py --source . --harness claude --out <new-directory>
 
 The output directory must not exist. The command prints a JSON report with xchg's
-findings: values a host cannot hold.
+findings: values a host cannot hold. Its `xchg` field names the pinned commit or the override.
 """
 
 from __future__ import annotations
 
+import errno
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +27,10 @@ from xchg_ir import HOSTS, ModelError, emit
 ROOT = Path(__file__).resolve().parent.parent
 PIN = ROOT / "tools/xchg.json"
 XCHG_HARNESSES = ("claude",)
+# Each variable makes Git use another repository than the one in its working directory.
+REDIRECTS = frozenset(
+    {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"}
+)
 USAGE = "Use --source <repo> --harness " + "|".join(XCHG_HARNESSES) + " --out <new-directory>"
 
 
@@ -34,34 +38,138 @@ class XchgError(Exception):
     """A setup or projection step failed."""
 
 
-def checkout() -> Path:
-    """Return an xchg checkout at the pinned commit, fetching it on first use."""
+@dataclass(frozen=True)
+class Pin:
+    """The xchg commit that this repository uses, and the repository that serves it."""
+
+    repository: str
+    commit: str
+
+
+@dataclass(frozen=True)
+class Pinned:
+    """The cached checkout of the pin: its HEAD is `commit`, and Git finds no change in it."""
+
+    home: Path
+    commit: str
+
+
+@dataclass(frozen=True)
+class OverrideRepository:
+    """The repository that `XCHG_HOME` names. Its files can differ from the commit `head`."""
+
+    home: Path
+    head: str
+
+
+@dataclass(frozen=True)
+class OverrideDirectory:
+    """The directory that `XCHG_HOME` names. It is not a repository, so no commit names it."""
+
+    home: Path
+
+
+type Override = OverrideRepository | OverrideDirectory
+type Checkout = Pinned | Override
+
+
+def describe(xchg: Checkout) -> dict[str, str]:
+    """The `xchg` field of each report: which xchg ran."""
+    match xchg:
+        case Pinned(commit=commit):
+            return {"type": "PINNED", "commit": commit}
+        case OverrideRepository(home, head):
+            return {"type": "OVERRIDE", "directory": str(home), "head": head}
+        case OverrideDirectory(home):
+            return {"type": "OVERRIDE_WITHOUT_COMMIT", "directory": str(home)}
+
+
+def checkout() -> Checkout:
+    """Return the override that `XCHG_HOME` names, or else the checkout of `tools/xchg.json`."""
     supplied = os.environ.get("XCHG_HOME")
     if supplied:
-        return Path(supplied).resolve(strict=True)
+        return override(Path(supplied).resolve(strict=True))
     pin = json.loads(PIN.read_bytes())
-    commit, repository = str(pin["commit"]), str(pin["repository"])
+    return pinned(Pin(str(pin["repository"]), str(pin["commit"])))
+
+
+def override(home: Path) -> Override:
+    if (home / ".git").exists():
+        return OverrideRepository(home, git(home, "rev-parse", "HEAD"))
+    return OverrideDirectory(home)
+
+
+def pinned(pin: Pin) -> Pinned:
+    """Return the cached checkout of `pin`, fetching it on first use.
+
+    Any number of processes can call this at once. Each one stages in its own directory, and
+    one rename publishes the whole checkout, so `home` never holds a part of one. A caller never
+    deletes another caller's stage. A killed process can leave its stage behind; nothing reads it.
+
+    A cached directory that is not the pin stops the caller. Another process can be running from
+    that directory, so replacing it is left to the user.
+    """
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
-    home = cache / "slopsentral" / "xchg" / commit
-    if (home / "launch.py").is_file():
-        return home
-    stage = home.with_name(commit + ".partial")
-    shutil.rmtree(stage, ignore_errors=True)
-    stage.mkdir(parents=True)
-    for command in (
-        ["git", "init", "-q"],
-        ["git", "fetch", "-q", "--depth", "1", repository, commit],
-        ["git", "checkout", "-q", "--detach", "FETCH_HEAD"],
-    ):
-        _ = subprocess.run(command, cwd=stage, check=True, timeout=120)
-    head = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=stage, check=True, capture_output=True, text=True
-    ).stdout.strip()
-    if head != commit:
-        message = "The fetched xchg commit differs from the pin"
+    home = cache / "slopsentral" / "xchg" / pin.commit
+    if not home.is_dir():
+        publish(pin, home)
+    difference = unpinned(pin, home)
+    if difference is not None:
+        message = f"CACHE_NOT_PINNED: {home} {difference}. Remove it to fetch {pin.commit} again"
         raise XchgError(message)
-    _ = stage.rename(home)
-    return home
+    return Pinned(home, pin.commit)
+
+
+def publish(pin: Pin, home: Path) -> None:
+    """Make `home` a whole checkout of `pin`, from this caller or from one that was faster."""
+    home.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=home.parent, prefix=pin.commit + ".") as private:
+        stage = Path(private) / "checkout"
+        stage.mkdir()
+        _ = git(stage, "init", "-q")
+        _ = git(stage, "fetch", "-q", "--depth", "1", pin.repository, pin.commit)
+        _ = git(stage, "checkout", "-q", "--detach", "FETCH_HEAD")
+        difference = unpinned(pin, stage)
+        if difference is not None:
+            message = f"The fetched xchg checkout {difference}"
+            raise XchgError(message)
+        try:
+            _ = stage.rename(home)
+        except OSError as error:
+            # Another caller published first. Its checkout stays, and this stage is discarded.
+            if error.errno not in {errno.ENOTEMPTY, errno.EEXIST}:
+                raise
+
+
+def unpinned(pin: Pin, home: Path) -> str | None:
+    """How the checkout at `home` differs from `pin`, or `None` when it does not."""
+    if not (home / ".git").exists():
+        return "is not a Git repository"
+    head = git(home, "rev-parse", "HEAD")
+    if head != pin.commit:
+        return f"is at commit {head}"
+    changed = git(home, "status", "--porcelain", "--untracked-files=all")
+    return "has changed files: " + ", ".join(changed.splitlines()) if changed else None
+
+
+def git(home: Path, *arguments: str) -> str:
+    """Run Git on the repository at `home`, and never on one that a variable or a parent names."""
+    environment = {name: value for name, value in os.environ.items() if name not in REDIRECTS}
+    environment["GIT_CEILING_DIRECTORIES"] = str(home.parent.resolve())
+    environment["GIT_OPTIONAL_LOCKS"] = "0"
+    result = subprocess.run(
+        ["git", *arguments],
+        cwd=home,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    if result.returncode:
+        message = f"git {arguments[0]} failed in {home}: {result.stderr.strip()}"
+        raise XchgError(message)
+    return result.stdout.rstrip()
 
 
 @dataclass(frozen=True)
@@ -70,14 +178,14 @@ class Run:
 
     frozen: native.Frozen
     workspace: Path
-    home: Path
+    xchg: Checkout
     scratch: Path
 
 
-def prepare(repository: Path, scratch: Path) -> Run:
+def prepare(repository: Path, scratch: Path, xchg: Checkout) -> Run:
     workspace = scratch / "workspace"
     workspace.mkdir()
-    return Run(native.freeze(repository, workspace), workspace, checkout(), scratch)
+    return Run(native.freeze(repository, workspace), workspace, xchg, scratch)
 
 
 def launch(home: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -102,7 +210,7 @@ def project(harness: str, run: Run, out: Path) -> list[object]:
     ir_path = run.scratch / (harness + ".ir.json")
     _ = ir_path.write_text(json.dumps(document, indent=2) + "\n")
     result = launch(
-        run.home,
+        run.xchg.home,
         *("project", "--to", HOSTS[harness], "--ir", str(ir_path)),
         *("--source", str(run.workspace), "--out", str(out)),
     )
@@ -127,9 +235,12 @@ def main(argv: list[str]) -> int:
     if out.exists():
         print(json.dumps({"type": "XCHG_FAILED", "message": f"{out} exists"}), file=sys.stderr)
         return 1
+    ran: dict[str, object] = {}
     try:
+        xchg = checkout()
+        ran = {"xchg": describe(xchg)}
         with tempfile.TemporaryDirectory(prefix="slopsentral-xchg-") as temporary:
-            run = prepare(repository, Path(temporary).resolve())
+            run = prepare(repository, Path(temporary).resolve(), xchg)
             findings = project(options["--harness"], run, out)
     except (
         XchgError,
@@ -138,9 +249,14 @@ def main(argv: list[str]) -> int:
         OSError,
         subprocess.SubprocessError,
     ) as error:
-        print(json.dumps({"type": "XCHG_FAILED", "message": str(error)}), file=sys.stderr)
+        print(json.dumps({"type": "XCHG_FAILED", **ran, "message": str(error)}), file=sys.stderr)
         return 1
-    report = {"type": "XCHG_PROJECTED", "harness": options["--harness"], "findings": findings}
+    report = {
+        "type": "XCHG_PROJECTED",
+        **ran,
+        "harness": options["--harness"],
+        "findings": findings,
+    }
     print(json.dumps(report, indent=2))
     return 0
 
