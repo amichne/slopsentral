@@ -259,6 +259,7 @@ The suite then reads the trace to find which skill the host loaded and whether t
 
 Each [discovery case](../source/evals/promptfoo/discovery.mts) names a task, a fixture repository, the expected skill, and the governed actions.
 A governed action is an edited path or a command, matched by a regular expression.
+Each skill declares its governed actions as `governs` in its `skill.json`; a case uses those unless it names its own.
 Cases differ in where the governed action becomes visible:
 
 - `request-names-it`: the request names the activity, such as a Kotlin change or a push.

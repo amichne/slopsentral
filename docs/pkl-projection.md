@@ -182,7 +182,7 @@ Commands still need their declared tools and dependencies.
 | Workflow profiles | Unsupported |
 
 Missing instruction files stop initialization before skill registration.
-Shared skills can appear under two bundle-qualified names with the same source.
+A skill that two plugins carry appears under two bundle-qualified names with the same source.
 Package context grants no authority.
 
 Amp adds interpreter guidance to a successful skill load when the skill bundles

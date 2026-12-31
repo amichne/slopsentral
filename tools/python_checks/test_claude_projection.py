@@ -94,6 +94,21 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
     assert not list(marketplace.glob("plugins/*/instructions/context.json"))
 
 
+def test_every_projected_skill_keeps_its_facts(marketplace: Path) -> None:
+    projected = sorted(marketplace.glob("plugins/*/skills/*"))
+    assert {skill.parents[1].name for skill in projected} == {
+        plugin.parent.name for plugin in (ROOT / "source/plugins").glob("*/plugin.json")
+    }
+    drifted = [
+        str(skill.relative_to(marketplace))
+        for skill in projected
+        if not (skill / "skill.json").is_file()
+        or (skill / "skill.json").read_bytes()
+        != (ROOT / "source/skills" / skill.name / "skill.json").read_bytes()
+    ]
+    assert drifted == []
+
+
 def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) -> None:
     bundle = marketplace / "plugins/software-engineering"
     if shutil.which("uv") is None:

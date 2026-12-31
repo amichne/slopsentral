@@ -2,12 +2,13 @@
 
 import fs from "node:fs";
 import { validateResourceReference } from "./resource-contract.mjs";
-import { auditCatalog, loadCatalog } from "./catalog.mjs";
+import { auditCatalog, auditSkillReferences, loadCatalog } from "./catalog.mjs";
 import path from "node:path";
 import process from "node:process";
 import { validateFieldObservations, fieldObservationFindings } from "./routing-field-observations.mjs";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { currentSourceEvidenceFindings } from "./routing-source-evidence.mjs";
+import { delimitFrontmatter, descriptionIssues, hostInvocationIssues, loadSkillFacts, readFrontmatterFields, skillFrontmatterKeys } from "./skill-facts.mjs";
 
 /** @import { PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
@@ -213,29 +214,17 @@ function parseFrontmatter(relativePath, { agent = false } = {}) {
     fail(`${relativePath}: missing frontmatter file`);
     return {};
   }
-  const text = fs.readFileSync(absolutePath, "utf8");
-  if (!text.startsWith("---\n")) {
-    fail(`${relativePath}: missing YAML frontmatter`);
+  const frontmatter = delimitFrontmatter(fs.readFileSync(absolutePath, "utf8"));
+  if (frontmatter.type === "FRONTMATTER_UNREADABLE") {
+    fail(`${relativePath}: frontmatter: UNREADABLE: ${frontmatter.reason}`);
     return {};
   }
-  const end = text.indexOf(agent ? "\n---\n" : "\n---", 4);
-  if (end < 0) {
-    fail(`${relativePath}: unterminated YAML frontmatter`);
-    return {};
+  const { fields, rejected } = readFrontmatterFields(frontmatter.text, agent ? agentFields : skillFrontmatterKeys);
+  // `hostInvocationIssues` reports each rejected line of a skill once.
+  for (const { text } of agent ? rejected : []) {
+    if (!text.trimStart().startsWith("#")) fail(`${relativePath}: invalid agent frontmatter, use unique plain keys`);
   }
-  /** @type {Record<string, string>} */
-  const fields = {};
-  for (const line of text.slice(4, end).split(/\r?\n/)) {
-    if (!line.trim() || line.trimStart().startsWith("#")) continue;
-    const [, name, value] = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/) ?? [];
-    if (agent && (name === undefined || !agentFields.has(name) || Object.hasOwn(fields, name))) {
-      fail(`${relativePath}: invalid agent frontmatter, use unique plain keys`);
-      continue;
-    }
-    if (name === undefined || value === undefined) continue;
-    fields[name] = value.trim().replace(/^["']|["']$/g, "");
-  }
-  return fields;
+  return Object.fromEntries([...fields].map(([name, value]) => [name, value.trim().replace(/^["']|["']$/g, "")]));
 }
 
 /** @param {Iterable<string>} values */
@@ -650,9 +639,10 @@ for (const [pluginName, manifest] of pluginManifests) {
   }
 }
 
-// Canonical closure permits reuse; profile selection checks hook activation.
+// Canonical closure permits reuse, except that one plugin references each skill. Profile selection checks hook activation.
 try {
-  for (const finding of auditCatalog(loadCatalog(repoRoot))) fail(finding);
+  const catalog = loadCatalog(repoRoot);
+  for (const finding of [...auditCatalog(catalog), ...auditSkillReferences(catalog)]) fail(finding);
 } catch (error) {
   fail(`catalog: ${error instanceof Error ? error.message : error}`);
 }
@@ -727,6 +717,30 @@ for (const skillDir of readDirNames("source/skills")) {
   const fields = parseFrontmatter(skillFile);
   if (fields.description === "Internal consolidated skill from a prior migration source." && catalogSkillNames.has(fields.name ?? "")) {
     fail(`${skillFile}: placeholder skill must not be marketplace-visible`);
+  }
+  validateSkillFacts(`source/skills/${skillDir}`, fields.description ?? "");
+}
+
+/**
+ * @param {string} skillPath
+ * @param {string} description
+ */
+function validateSkillFacts(skillPath, description) {
+  const directory = path.join(repoRoot, skillPath);
+  const factsFile = `${skillPath}/skill.json`;
+  const result = loadSkillFacts(directory);
+  switch (result.type) {
+    case "SKILL_FACTS_MISSING":
+      return fail(`${factsFile}: missing; every skill declares its facts`);
+    case "SKILL_FACTS_NOT_JSON":
+      return fail(`${factsFile}: is not valid JSON`);
+    case "SKILL_FACTS_REJECTED":
+      return result.issues.forEach(({ field, message }) => fail(`${factsFile}: ${field}: ${message}`));
+    case "SKILL_FACTS_LOADED": {
+      const { invocation } = result.facts;
+      for (const { field, message } of descriptionIssues(description, invocation)) fail(`${skillPath}/SKILL.md: ${field}: ${message}`);
+      for (const { file, field, message } of hostInvocationIssues(directory, invocation)) fail(`${skillPath}/${file}: ${field}: ${message}`);
+    }
   }
 }
 

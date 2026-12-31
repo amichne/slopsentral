@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { auditCatalog, loadCatalog, pluginClosure } from '../catalog.mjs';
 import { named } from './fixtures/required.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -54,6 +55,72 @@ test('rejects duplicate identities in the standalone marketplace', t => {
 test('accepts cross-plugin reuse through a hook dependency', t => {
   checks(t, edit => edit('source/hooks/source-graph-valid.hook.json', hook => {
     hook.dependsOn = [{ type: 'SKILL', name: 'manage-json-schemas', path: 'skills/manage-json-schemas', source: { type: 'LOCAL_SOURCE', path: './' } }];
+  }));
+});
+
+test('rejects a skill that two plugins reference directly', t => {
+  rejects(t, edit => edit('source/plugins/kotlin-engineering/plugin.json', plugin => {
+    plugin.skills.push({ type: 'SKILL', name: 'directory-design', path: 'skills/directory-design', source: { type: 'LOCAL_SOURCE', path: './' } });
+  }), /source\/plugins\/kotlin-engineering\/plugin\.json, source\/plugins\/software-engineering\/plugin\.json: directory-design is referenced by 2 plugins; reference each skill from one plugin/);
+});
+
+// The pinned provider tests run the validator archived with older source against this catalog module.
+test('only the current validator rejects a shared skill; the catalog that older source projects through accepts it', t => {
+  let shared = '';
+  rejects(t, (edit, fixture) => {
+    shared = fixture;
+    edit('source/plugins/kotlin-engineering/plugin.json', plugin => {
+      plugin.skills.push({ type: 'SKILL', name: 'directory-design', path: 'skills/directory-design', source: { type: 'LOCAL_SOURCE', path: './' } });
+    });
+  }, /directory-design is referenced by 2 plugins/);
+  const catalog = loadCatalog(shared);
+  assert.deepEqual(auditCatalog(catalog), []);
+  for (const name of ['kotlin-engineering', 'software-engineering']) {
+    const { refs, findings } = pluginClosure(catalog, named(catalog.plugins, name));
+    assert.deepEqual(findings, []);
+    assert.ok(refs.has('SKILL/directory-design'), name);
+  }
+});
+
+/** @type {readonly (readonly [string, (manifest: any, skill: object) => void])[]} */
+const indirectFields = [
+  ['agents', (manifest, skill) => manifest.agents.push(skill)],
+  ['hooks', (manifest, skill) => manifest.hooks.push(skill)],
+  ['instructions', (manifest, skill) => manifest.instructions.push(skill)],
+  ['an inline dependsOn', (manifest, skill) => { manifest.skills[0].dependsOn = [skill]; }],
+];
+for (const [place, add] of indirectFields) {
+  test(`rejects a second plugin that references a skill through ${place}`, t => {
+    rejects(t, edit => edit('source/plugins/kotlin-engineering/plugin.json', plugin => {
+      add(plugin, { type: 'SKILL', name: 'directory-design', path: 'skills/directory-design', source: { type: 'LOCAL_SOURCE', path: './' } });
+    }), /source\/plugins\/kotlin-engineering\/plugin\.json, source\/plugins\/software-engineering\/plugin\.json: directory-design is referenced by 2 plugins; reference each skill from one plugin/);
+  });
+}
+
+const schemaSkill = { type: 'SKILL', name: 'manage-json-schemas', path: 'skills/manage-json-schemas', source: { type: 'LOCAL_SOURCE', path: './' } };
+/** @type {(message: string) => RegExp} */
+const exactly = message => new RegExp(`^ERROR ${message.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}$`, 'mu');
+/** @type {(path: string) => string} */
+const carriedBy = path => 'source/plugins/developer-tooling/plugin.json, source/plugins/software-engineering/plugin.json: '
+  + 'manage-json-schemas is referenced by 2 plugins; reference each skill from one plugin '
+  + `(PLUGIN/developer-tooling -> SKILL/manage-json-schemas; ${path})`;
+
+test('rejects a skill that another skill carries into a second plugin', t => {
+  rejects(t, edit => edit('source/adaptable.marketplace.json', market => {
+    named(/** @type {{ name: string, dependsOn?: object[] }[]} */ (market.skills), 'mise-project-tooling').dependsOn = [schemaSkill];
+  }), exactly(carriedBy('SKILL/mise-project-tooling -> SKILL/manage-json-schemas')));
+});
+
+test('rejects a skill that another skill carries below a hook dependency', t => {
+  rejects(t, edit => edit('source/hooks/generated-edit-guard.hook.json', hook => {
+    hook.dependsOn = [{ type: 'SKILL', name: 'tdd', path: 'skills/tdd', source: { type: 'LOCAL_SOURCE', path: './' }, dependsOn: [schemaSkill] }];
+  }), exactly(carriedBy('SKILL/tdd -> SKILL/manage-json-schemas')));
+});
+
+test('accepts a hook that carries a skill into a second plugin', t => {
+  checks(t, edit => edit('source/hooks/generated-edit-guard.hook.json', hook => { hook.dependsOn = [schemaSkill]; }));
+  checks(t, edit => edit('source/adaptable.marketplace.json', market => {
+    named(/** @type {{ name: string, dependsOn?: object[] }[]} */ (market.hooks), 'generated-edit-guard').dependsOn = [schemaSkill];
   }));
 });
 

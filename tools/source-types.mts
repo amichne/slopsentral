@@ -18,6 +18,33 @@ export interface Reference {
 
 export type Composition = { [Field in PrimitiveField]?: Reference[] };
 
+// `source/schemas/primitives/skill-facts.schema.json` owns the shape of `skill.json`.
+export type SkillInvocation = 'IMPLICIT' | 'EXPLICIT_ONLY';
+
+export interface GovernedActionFact {
+  readonly action: 'EDIT' | 'COMMAND';
+  readonly pattern: string;
+  readonly example: string;
+}
+
+export interface SkillFacts {
+  readonly type: 'SKILL_FACTS';
+  readonly schemaVersion: 1;
+  readonly invocation: SkillInvocation;
+  readonly governs: readonly GovernedActionFact[];
+}
+
+export interface SkillFactsIssue {
+  readonly field: string;
+  readonly message: string;
+}
+
+export type SkillFactsResult =
+  | { readonly type: 'SKILL_FACTS_LOADED'; readonly facts: SkillFacts }
+  | { readonly type: 'SKILL_FACTS_MISSING' }
+  | { readonly type: 'SKILL_FACTS_NOT_JSON' }
+  | { readonly type: 'SKILL_FACTS_REJECTED'; readonly issues: readonly SkillFactsIssue[] };
+
 export interface PluginMetadata {
   workstream: string;
   role: 'default' | 'specialty' | 'advanced';

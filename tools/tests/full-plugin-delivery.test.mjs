@@ -8,7 +8,7 @@ const root = path.resolve(import.meta.dirname, '../..');
 const expected = {
   'software-engineering': ['type-driven-design', 'semantic-ratchet', 'structural-prevention', 'directory-design', 'portable-scripts', 'tdd', 'parallel-tracks', 'git-change-flow',
     'mise-project-tooling', 'github-ci-operations', 'issue-tracker-operations', 'pull-request-lifecycle'],
-  'kotlin-engineering': ['kotlin-design-practices', 'directory-design', 'kotlin-review', 'kotlin-application-stack',
+  'kotlin-engineering': ['kotlin-design-practices', 'kotlin-review', 'kotlin-application-stack',
     'negative-capability-proof', 'kotlin-gradle-validation', 'gradle-performance-engineering'],
   'intellij-plugin-development': ['intellij-plugin-delivery', 'intellij-platform-testing', 'intellij-psi-indexing'],
   'developer-tooling': ['python-tooling', 'cli-creator', 'skill-primitive-authoring', 'promptfoo-eval-construction', 'benchmark-design',
