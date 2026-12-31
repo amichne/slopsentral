@@ -17,6 +17,10 @@ ROOT = Path(__file__).resolve().parents[2]
 OPENAI_EXPLICIT = "policy:\n  allow_implicit_invocation: false\n"
 
 
+class Checkout(Protocol):
+    home: Path
+
+
 class Shadow(Protocol):
     CHECK_FINDINGS: dict[str, tuple[str, ...]]
     UNCHECKED: dict[str, str]
@@ -34,10 +38,10 @@ def shadow(monkeypatch: pytest.MonkeyPatch) -> Shadow:
 
 @pytest.fixture
 def xchg_home(shadow: Shadow) -> Path:
-    """The pinned checkout; `shadow` has put its module on the path."""
+    """The xchg checkout; `shadow` has put its module on the path."""
     assert shadow
     module = importlib.import_module("xchg_project")
-    return cast("Callable[[], Path]", module.checkout)()
+    return cast("Callable[[], Checkout]", module.checkout)().home
 
 
 def _codex_tree(root: Path, plugins: dict[str, str], openai: str = "") -> Path:

@@ -121,8 +121,22 @@ each run fetches into its own directory and publishes it with one rename.
 A killed run can leave a `<commit>.*` directory in `slopsentral/xchg` in that cache. Later runs
 ignore it, so remove it when no run is active.
 
-Set `XCHG_HOME` to a local checkout to test an unpinned change. `--update-baseline`
-rewrites the baseline after a reviewed change.
+A cached checkout is used only when its HEAD is the pin and Git finds no changed or untracked file in it.
+Otherwise the run stops with `CACHE_NOT_PINNED` and names the directory.
+It does not replace the directory, because another run can be using it. Remove it to fetch the pin again.
+
+Set `XCHG_HOME` to a local checkout to test an unpinned change. The project command and the
+shadow check name the xchg that ran in the `xchg` field of their JSON reports:
+
+| `xchg.type` | Other fields | Meaning |
+| --- | --- | --- |
+| `PINNED` | `commit` | The cached checkout of the pin ran. |
+| `OVERRIDE` | `directory`, `head` | The repository in `XCHG_HOME` ran. Its files can differ from the commit in `head`. |
+| `OVERRIDE_WITHOUT_COMMIT` | `directory` | `XCHG_HOME` is not the root of a Git repository, so no commit identifies it. |
+
+A failure report has no `xchg` field when the run stopped before it had a checkout.
+
+`--update-baseline` rewrites the baseline after a reviewed change.
 
 ## Compatibility and supported scope
 
