@@ -11,7 +11,7 @@
     "SessionStart": [
       {
         "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
-        "matcher": "^(startup|resume|clear|compact)$",
+        "matcher": "startup|resume|clear|compact|fork",
         "timeoutSec": 10,
         "type": "command"
       }

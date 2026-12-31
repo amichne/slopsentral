@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T18:45:31Z",
+  "generatedAt": "2026-12-31T20:36:50Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -27,7 +27,7 @@
         },
         {
           "name": "agent-conduct-context",
-          "sha256": "sha256:9e1b825aa8353efcad393d4d124555fcbf3c1215a730621b21eed60bf3da3144",
+          "sha256": "sha256:94e12f47883c9309c1d2d5d89e1b6559df1a95ad92faad4127c02edc107d0c6e",
           "sourcePath": "source/hooks/agent-conduct-context.hook.json",
           "targetPath": "hooks/agent-conduct-context.hooks.json",
           "type": "HOOK"
@@ -381,6 +381,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "35d0a27713ffa67edcf151f25eea67b02db83307",
+  "sourceSha": "c647ae74e8f7bf5b68d0986a8d69da75597a72fc",
   "type": "HYDRATED_MARKETPLACE"
 }

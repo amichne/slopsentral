@@ -56,6 +56,7 @@ class SessionSource(str, Enum):
     RESUME = "resume"
     CLEAR = "clear"
     COMPACT = "compact"
+    FORK = "fork"
 
 
 class FailureCode(str, Enum):
