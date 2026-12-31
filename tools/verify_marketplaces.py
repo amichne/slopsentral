@@ -18,9 +18,17 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from xchg_project import projector_of
+from xchg_project import HarnessOwnerError, Projector, projector_of
 
 root = Path(__file__).resolve().parents[1]
+
+
+def owners(parser: argparse.ArgumentParser) -> dict[str, Projector]:
+    """The projector of each verified harness; a harness without exactly one ends the run."""
+    try:
+        return {name: projector_of(name) for name in ("codex", "github-copilot", "amp")}
+    except HarnessOwnerError as error:
+        parser.exit(1, f"{error}\n")
 
 
 def main() -> int:
@@ -29,6 +37,7 @@ def main() -> int:
         "--out", type=Path, help="Retain verified projections in a fresh external directory"
     )
     arguments = parser.parse_args()
+    projectors = owners(parser)
     with tempfile.TemporaryDirectory(prefix="slopsentral-projections-") as temporary:
         base = Path(temporary)
         if arguments.out is not None:
@@ -39,11 +48,11 @@ def main() -> int:
                 base.mkdir(parents=True, exist_ok=False)
             except OSError:
                 parser.exit(2, "Retained output must be a fresh writable directory\n")
-        for harness in ("codex", "github-copilot", "amp"):
+        for harness, projector in projectors.items():
             result = subprocess.run(
                 [
                     "python3",
-                    projector_of(harness),
+                    projector,
                     "--source",
                     ".",
                     "--harness",

@@ -54,7 +54,9 @@ Use fresh output paths outside the checkout with existing parent directories.
 The output contains the provider tree beneath that path.
 On success, the Pkl projector emits `PROJECTED` on stdout, and xchg emits `XCHG_PROJECTED`.
 On failure, the Pkl projector emits `PROJECTION_REJECTED` with a finite stage and code on stderr.
-On failure, xchg emits `XCHG_FAILED` with a message on stderr.
+On failure, xchg emits one `XCHG_FAILED` object with a message on stderr and exits with status 1.
+Such a failure is a source that is not a directory, a rejected source, an existing output,
+or an error from the file system, Git, or xchg.
 An invalid xchg invocation prints only its usage on stderr and exits with status 2.
 Pkl diagnostics name a known model location or `EVALUATION_FAILED`, without source payloads or raw process logs.
 
