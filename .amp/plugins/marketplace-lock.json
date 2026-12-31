@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T23:51:25Z",
+  "generatedAt": "2026-12-31T03:57:43Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -216,7 +216,7 @@
         },
         {
           "name": "intellij-psi-indexing",
-          "sha256": "sha256:2870d01d0e54b05bed9d42896fca6cf9bd554bdf6452f6740577979ae4909f46",
+          "sha256": "sha256:e8a32749ae16cd8ef02ad31ce3a9c96b6210cfd8c2dd669b066b7b9f564f1835",
           "sourcePath": "source/skills/intellij-psi-indexing",
           "targetPath": "skills/intellij-psi-indexing",
           "type": "SKILL"
@@ -388,6 +388,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "c5a9e9b7b46d46cd5ef3b812255be267fea99beb",
+  "sourceSha": "2c7f8b97209935f9e07ddd46dede2eadca4587be",
   "type": "HYDRATED_MARKETPLACE"
 }
