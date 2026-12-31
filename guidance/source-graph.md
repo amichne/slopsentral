@@ -29,6 +29,9 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - `source/skills/<name>/SKILL.md` has YAML frontmatter with `name` and
   `description`. The folder name, `name`, marketplace name, and plugin reference
   match; use lower-case hyphenated names.
+- Open and close the frontmatter with a line that is exactly `---`, and end each
+  line with a line feed. The validator rejects any other fence as `UNREADABLE`,
+  because hosts disagree about where such frontmatter ends.
 - `description` is the trigger: what the skill does and when to use it. The
   catalogs derive from it, so run `node tools/catalog.mjs --write` after a
   trigger or composition change.

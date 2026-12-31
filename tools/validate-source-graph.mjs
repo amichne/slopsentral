@@ -8,7 +8,7 @@ import process from "node:process";
 import { validateFieldObservations, fieldObservationFindings } from "./routing-field-observations.mjs";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { currentSourceEvidenceFindings } from "./routing-source-evidence.mjs";
-import { hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
+import { delimitFrontmatter, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
 
 /** @import { PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
@@ -214,19 +214,14 @@ function parseFrontmatter(relativePath, { agent = false } = {}) {
     fail(`${relativePath}: missing frontmatter file`);
     return {};
   }
-  const text = fs.readFileSync(absolutePath, "utf8");
-  if (!text.startsWith("---\n")) {
-    fail(`${relativePath}: missing YAML frontmatter`);
-    return {};
-  }
-  const end = text.indexOf(agent ? "\n---\n" : "\n---", 4);
-  if (end < 0) {
-    fail(`${relativePath}: unterminated YAML frontmatter`);
+  const frontmatter = delimitFrontmatter(fs.readFileSync(absolutePath, "utf8"));
+  if (frontmatter.type === "FRONTMATTER_UNREADABLE") {
+    fail(`${relativePath}: frontmatter: UNREADABLE: ${frontmatter.reason}`);
     return {};
   }
   /** @type {Record<string, string>} */
   const fields = {};
-  for (const line of text.slice(4, end).split(/\r?\n/)) {
+  for (const line of frontmatter.text.split("\n")) {
     if (!line.trim() || line.trimStart().startsWith("#")) continue;
     const [, name, value] = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/) ?? [];
     if (agent && (name === undefined || !agentFields.has(name) || Object.hasOwn(fields, name))) {

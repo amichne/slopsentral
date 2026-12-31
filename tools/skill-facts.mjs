@@ -7,9 +7,13 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 /** @import { GovernedActionFact, SkillFacts, SkillFactsIssue, SkillFactsResult, SkillInvocation } from './source-types.mts' */
 
 /**
+ * The text between the two fences of a Markdown file, or the reason that no exact reading finds it.
+ * @typedef {{ type: 'FRONTMATTER', text: string } | { type: 'FRONTMATTER_UNREADABLE', reason: string }} Frontmatter
+ */
+/**
  * What one host file says about implicit invocation. `UNREADABLE` holds the text that no exact reading covers.
  * @typedef {{ type: 'ALLOWS_IMPLICIT' } | { type: 'BLOCKS_IMPLICIT' }} HostPolicy
- * @typedef {HostPolicy | { type: 'UNREADABLE', text: string }} HostEncoding
+ * @typedef {HostPolicy | { type: 'UNREADABLE', text: string } | Extract<Frontmatter, { type: 'FRONTMATTER_UNREADABLE' }>} HostEncoding
  */
 /**
  * `blocking` is the text that stops implicit invocation; `form` tells an author what the reader accepts.
@@ -99,12 +103,31 @@ export function loadSkillFacts(directory) {
 }
 
 /**
+ * Hosts disagree about where an inexact fence ends the frontmatter, so only an exact pair of fences delimits it.
+ * @param {string} text
+ * @returns {Frontmatter}
+ */
+export function delimitFrontmatter(text) {
+  const lines = text.split('\n');
+  const closing = lines.findIndex((line, index) => index > 0 && line.startsWith('---'));
+  const region = closing < 0 ? lines : lines.slice(0, closing + 1);
+  /** @type {(reason: string) => Frontmatter} */
+  const unreadable = reason => ({ type: 'FRONTMATTER_UNREADABLE', reason });
+  if (region.some(line => line.includes('\r'))) return unreadable('it contains a carriage return; use line feeds');
+  if (lines[0] !== '---') return unreadable('the first line must be exactly `---`');
+  if (closing < 0) return unreadable('no line closes it with `---`');
+  if (lines[closing] !== '---') return unreadable('the closing line must be exactly `---`');
+  return { type: 'FRONTMATTER', text: lines.slice(1, closing).join('\n') };
+}
+
+/**
  * @param {string} text
  * @returns {HostEncoding}
  */
-function readFrontmatter(text) {
-  const [, frontmatter = ''] = text.match(/^---\n(.*?)\n---(?:\n|$)/su) ?? [];
-  const lines = frontmatter.split('\n').filter(line => /^\s*["']?disable-model-invocation["']?\s*:/u.test(line));
+function readSkillPolicy(text) {
+  const frontmatter = delimitFrontmatter(text);
+  if (frontmatter.type === 'FRONTMATTER_UNREADABLE') return frontmatter;
+  const lines = frontmatter.text.split('\n').filter(line => /^\s*["']?disable-model-invocation["']?\s*:/u.test(line));
   const [line] = lines;
   if (line === undefined) return { type: 'ALLOWS_IMPLICIT' };
   const [, value] = line.match(/^disable-model-invocation: (true|false)$/u) ?? [];
@@ -146,7 +169,7 @@ const hostFiles = [
     field: 'disable-model-invocation',
     blocking: 'disable-model-invocation: true',
     form: 'write `disable-model-invocation: true` or `false` once',
-    read: readFrontmatter,
+    read: readSkillPolicy,
   },
   {
     file: 'agents/openai.yaml',
@@ -171,7 +194,8 @@ function hostRule(invocation) {
 }
 
 /**
- * Compares the host files of the skill in `directory` with its declared invocation. An absent host file blocks nothing.
+ * Compares the host files of the skill in `directory` with its declared invocation. Without `agents/openai.yaml` a host
+ * allows implicit invocation; without `SKILL.md` there is no frontmatter to read.
  * @param {string} directory
  * @param {SkillInvocation} invocation
  * @returns {(SkillFactsIssue & { file: string })[]}
@@ -180,8 +204,15 @@ export function hostInvocationIssues(directory, invocation) {
   const { policy, rule } = hostRule(invocation);
   return hostFiles.flatMap(({ file, field, blocking, form, read }) => {
     const encoded = read(readOptional(path.join(directory, file)) ?? '');
-    if (encoded.type === 'UNREADABLE') return [{ file, field, message: `cannot read \`${encoded.text}\`; ${form}` }];
-    if (encoded.type === policy) return [];
-    return [{ file, field, message: `skill.json declares ${invocation}, which ${rule} \`${blocking}\`` }];
+    switch (encoded.type) {
+      case 'FRONTMATTER_UNREADABLE':
+        return [{ file, field: 'frontmatter', message: `UNREADABLE: ${encoded.reason}` }];
+      case 'UNREADABLE':
+        return [{ file, field, message: `cannot read \`${encoded.text}\`; ${form}` }];
+      case 'ALLOWS_IMPLICIT':
+      case 'BLOCKS_IMPLICIT':
+        return encoded.type === policy ? []
+          : [{ file, field, message: `skill.json declares ${invocation}, which ${rule} \`${blocking}\`` }];
+    }
   });
 }

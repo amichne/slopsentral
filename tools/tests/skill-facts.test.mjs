@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { hostInvocationIssues } from '../skill-facts.mjs';
 
 /** @import { GovernedActionFact, SkillInvocation } from '../source-types.mts' */
 const root = path.resolve(import.meta.dirname, '../..');
@@ -14,12 +15,11 @@ const root = path.resolve(import.meta.dirname, '../..');
  */
 
 /**
- * Runs the validator on a copy of the source that `mutate` changed. No expected finding means that it passes.
+ * Runs the validator on a copy of the source that `mutate` changed.
  * @param {import("node:test").TestContext} t
  * @param {(edit: Edit, skills: string) => void} mutate
- * @param {string[]} expected
  */
-function validates(t, mutate, expected) {
+function validate(t, mutate) {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-facts-'));
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
   for (const entry of ['source', 'tools', 'docs', '.github'])
@@ -34,8 +34,19 @@ function validates(t, mutate, expected) {
     fs.writeFileSync(file, after);
   }, skills);
   const result = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', fixture], { encoding: 'utf8' });
-  assert.equal(result.status, expected.length ? 1 : 0, result.stdout + result.stderr);
-  assert.deepEqual(result.stderr.split('\n').filter(Boolean), expected.map(finding => `ERROR ${finding}`));
+  return { status: result.status, output: result.stdout + result.stderr, findings: result.stderr.split('\n').filter(Boolean) };
+}
+
+/**
+ * Asserts the complete findings. No expected finding means that the validator passes.
+ * @param {import("node:test").TestContext} t
+ * @param {(edit: Edit, skills: string) => void} mutate
+ * @param {string[]} expected
+ */
+function validates(t, mutate, expected) {
+  const { status, output, findings } = validate(t, mutate);
+  assert.equal(status, expected.length ? 1 : 0, output);
+  assert.deepEqual(findings, expected.map(finding => `ERROR ${finding}`));
 }
 
 /** @param {string} text */
@@ -129,4 +140,38 @@ test('rejects a host encoding that it cannot read exactly', t => {
     'source/skills/kotlin-gradle-validation/agents/openai.yaml: policy.allow_implicit_invocation: cannot read `policy: {allow_implicit_invocation: false}`; write a block `policy:` with `allow_implicit_invocation: true` or `false`',
     'source/skills/technical-writing/SKILL.md: disable-model-invocation: cannot read `"disable-model-invocation": true`; write `disable-model-invocation: true` or `false` once',
   ]);
+});
+
+// An implicit sidecar beside a key that blocks the model: a reader that finds no frontmatter would accept the pair.
+const blocked = '---\nname: directory-design\ndescription: Use when introducing or reorganizing a directory layout.\ndisable-model-invocation: true\n---\n\n# Body\n';
+/** @type {readonly (readonly [string, string, string])[]} */
+const inexactFences = [
+  ['no opening fence', blocked.slice(4), 'the first line must be exactly `---`'],
+  ['a trailing space on the opening fence', blocked.replace('---\n', '--- \n'), 'the first line must be exactly `---`'],
+  ['a carriage return on the opening fence', blocked.replace('---\n', '---\r\n'), 'it contains a carriage return; use line feeds'],
+  ['no closing fence', blocked.replace('true\n---\n', 'true\n'), 'no line closes it with `---`'],
+  ['a trailing space on the closing fence', blocked.replace('true\n---\n', 'true\n--- \n'), 'the closing line must be exactly `---`'],
+  ['an exact fence after an inexact one', blocked.replace('true\n---\n', 'true\n--- \n\n---\n'), 'the closing line must be exactly `---`'],
+  ['a carriage return on the closing fence', blocked.replace('true\n---\n', 'true\n---\r\n'), 'it contains a carriage return; use line feeds'],
+  ['a lone carriage return between fields', blocked.replace('\ndisable-', '\rdisable-'), 'it contains a carriage return; use line feeds'],
+  ['carriage returns on every line', blocked.replaceAll('\n', '\r\n'), 'it contains a carriage return; use line feeds'],
+];
+for (const [label, text, reason] of inexactFences) {
+  test(`rejects a SKILL.md with ${label}`, t => {
+    const { status, output, findings } = validate(t, edit => edit('directory-design/SKILL.md', () => text));
+    assert.equal(status, 1, output);
+    assert.ok(findings.includes(`ERROR source/skills/directory-design/SKILL.md: frontmatter: UNREADABLE: ${reason}`), output);
+  });
+  test(`the host comparison reads no policy from a SKILL.md with ${label}`, t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-host-'));
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(directory, 'SKILL.md'), text);
+    assert.deepEqual(hostInvocationIssues(directory, 'IMPLICIT'), [
+      { file: 'SKILL.md', field: 'frontmatter', message: `UNREADABLE: ${reason}` },
+    ]);
+  });
+}
+
+test('the frontmatter ends at its closing fence', t => {
+  validates(t, edit => edit('directory-design/SKILL.md', text => `${text}\n--- \r\n---\ndisable-model-invocation: true\n---\n`), []);
 });

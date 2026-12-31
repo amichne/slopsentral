@@ -821,7 +821,7 @@
     "skill-invocation-agreement": {
       "symbol tools/skill-facts.mjs::hostInvocationIssues": {
         "algorithm": "sha256",
-        "sha256": "df06d27a46cdd834e85bccfa9331b3948c5b0a9bbef1e4a48d749b8a3c960635"
+        "sha256": "86f89a3b670454e8d6f7b58b528791f059a00c4ca89c0f22307e3778904b0fe0"
       },
       "symbol tools/skill-facts.mjs::hostRule": {
         "algorithm": "sha256",
