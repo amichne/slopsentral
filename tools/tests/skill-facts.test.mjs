@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { firstGoverned } from '../promptfoo/grade-discovery.mts';
-import { hostInvocationIssues, loadSkillFacts, skillFrontmatterKeys } from '../skill-facts.mjs';
+import { skillFrontmatterKeys } from '../frontmatter.mjs';
+import { hostInvocationIssues, loadSkillFacts } from '../skill-facts.mjs';
 
 /** @import { GovernedActionFact, SkillInvocation } from '../source-types.mts' */
 const root = path.resolve(import.meta.dirname, '../..');
@@ -280,6 +281,36 @@ test('rejects a repeated skill frontmatter key at its second line', t => {
   validates(t, edit => edit('technical-writing/SKILL.md', text => text.replace('disable-model-invocation: true\n', '$&$&')), [
     `source/skills/technical-writing/SKILL.md: frontmatter: ${rejectedLine(5, 'disable-model-invocation: true')}`,
   ]);
+});
+
+// A YAML parser rejects each value, or reads something other than the rest of the line.
+/** @type {readonly (readonly [string, string])[]} */
+const inexactValues = [
+  ['Explicit-only: use it.', 'has a colon that YAML reads as the end of a key; write the value in double quotes'],
+  ['Use it for issue #1.', 'has a `#` that YAML reads as the start of a comment; write the value in double quotes'],
+  ['true', 'is not text in every YAML parser; write the value in double quotes'],
+  ['[Use, it]', 'is not text in every YAML parser; write the value in double quotes'],
+  ['"Use it\\n."', 'must close its double quote at the end of the line and escape only `\\"` and `\\\\`'],
+  ["'Use the owner's skill.'", "must close its single quote at the end of the line and write each inner one as `''`"],
+];
+for (const [value, reason] of inexactValues) {
+  test(`rejects the frontmatter value ${value}`, t => {
+    const line = `description: ${value}`;
+    /** @param {string} text */
+    const described = text => text.replace(/^description: .*$/mu, () => line);
+    const { status, output, findings } = validate(t, (edit, skills) => {
+      edit('directory-design/SKILL.md', described);
+      const agent = path.join(skills, '../agents/impact-scout.agent.md');
+      fs.writeFileSync(agent, described(fs.readFileSync(agent, 'utf8')));
+    });
+    assert.equal(status, 1, output);
+    assert.ok(findings.includes(`ERROR source/skills/directory-design/SKILL.md: frontmatter: line 3: \`${line}\` ${reason}`), output);
+    assert.ok(findings.includes(`ERROR source/agents/impact-scout.agent.md: invalid agent frontmatter: line 3: \`${line}\` ${reason}`), output);
+  });
+}
+
+test('the opening of a quoted description is read without its quotes', t => {
+  validates(t, edit => edit('technical-writing/SKILL.md', text => text.replace(/^description: "(.*)"$/mu, "description: '$1'")), []);
 });
 
 test('an implicit skill may state the policy that it already has', t => {

@@ -37,7 +37,7 @@ const toolUse = (name, input) => line({ type: "assistant", message: { content: [
 async function discoveryWith(t, mutate) {
   const fixture = mkdtempSync(join(tmpdir(), "discovery-facts-"));
   t.after(() => rmSync(fixture, { recursive: true, force: true }));
-  for (const entry of ["source/evals/promptfoo", "source/schemas/primitives", "source/skills", "tools/skill-facts.mjs", "tools/governs-grammar.json"]) {
+  for (const entry of ["source/evals/promptfoo", "source/schemas/primitives", "source/skills", "tools/skill-facts.mjs", "tools/frontmatter.mjs", "tools/governs-grammar.json"]) {
     cpSync(fileURLToPath(new URL(`../../${entry}`, import.meta.url)), join(fixture, entry), { recursive: true });
   }
   symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(fixture, "node_modules"));

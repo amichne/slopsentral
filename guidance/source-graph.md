@@ -51,6 +51,14 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   line. The validator rejects every other line, such as a quoted key, a comment, or
   `user-invocable`, because a host could read a policy from it that `skill.json`
   does not declare.
+- Write each `name` and `description` so that a YAML parser reads the same text.
+  Use double quotes when the value holds a colon and a space, or a space and `#`,
+  and when it does not start with a letter. Inside them, escape only `"` and `\`,
+  each with a backslash. The validator rejects an unquoted
+  `description: Explicit-only: use it`, because a YAML parser finds a second key
+  there. [One reader](../tools/frontmatter.mjs) serves the validator and the
+  catalogs, and [a conformance test](../tools/python_checks/test_frontmatter_conformance.py)
+  compares it with a YAML parser.
 - `governs` lists the actions that mark the skill's situation. Each entry has an
   `action` (`EDIT` or `COMMAND`), a `pattern`, and an `example`. The discovery
   evals and [the IR emitter](../tools/xchg_ir.py) read these entries.
@@ -109,7 +117,8 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 
 ## Agents
 
-- Store provider-neutral profiles in Markdown; adapters project them later.
+- Store provider-neutral profiles in Markdown; adapters project them later. Each
+  frontmatter value follows the YAML rule for [skills](#skills).
 - Reference concepts by repository-relative path, such as
   `source/concepts/type-safety/core.md`. Projection does not ship concepts, so
   an agent states its own checks and treats a concept as optional context.
