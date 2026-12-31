@@ -13,6 +13,7 @@ project it back unchanged. `CHECK_FINDINGS` states the exact findings of each tr
 
 xchg comes from the commit pinned in `tools/xchg.json`, fetched once into
 the user cache. `XCHG_HOME` selects a local checkout instead, for development.
+The `xchg` field of the report names the pinned commit or the override.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from pathlib import Path
 import project_marketplaces as native
 from projection.materialize import TREES, File, Layout
 from xchg_ir import HOSTS, ModelError
-from xchg_project import Run, XchgError, launch, prepare, project
+from xchg_project import Run, XchgError, checkout, describe, launch, prepare, project
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools/xchg-shadow.json"
@@ -118,7 +119,9 @@ def shadow(harness: str, run: Run, pkl: str) -> Shadowed:
     findings = project(harness, run, out)
     for name, file in expected.items():
         file.write(published / name)
-    return Shadowed(compare(expected, tree(out)), findings, check(harness, run.home, published))
+    return Shadowed(
+        compare(expected, tree(out)), findings, check(harness, run.xchg.home, published)
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -128,9 +131,12 @@ def main(argv: list[str]) -> int:
         print(USAGE, file=sys.stderr)
         return 2
     pkl = rest[1] if rest else os.environ.get("PKL_BIN", "pkl")
+    ran: dict[str, object] = {}
     try:
+        xchg = checkout()
+        ran = {"xchg": describe(xchg)}
         with tempfile.TemporaryDirectory(prefix="slopsentral-shadow-") as temporary:
-            run = prepare(ROOT, Path(temporary).resolve())
+            run = prepare(ROOT, Path(temporary).resolve(), xchg)
             results = {harness: shadow(harness, run, pkl) for harness in TREES}
     except (
         XchgError,
@@ -139,7 +145,7 @@ def main(argv: list[str]) -> int:
         OSError,
         subprocess.SubprocessError,
     ) as error:
-        print(json.dumps({"type": "SHADOW_FAILED", "message": str(error)}), file=sys.stderr)
+        print(json.dumps({"type": "SHADOW_FAILED", **ran, "message": str(error)}), file=sys.stderr)
         return 1
     observed = {harness: result.differences for harness, result in results.items()}
     checks = {harness: result.checked for harness, result in results.items()}
@@ -153,6 +159,7 @@ def main(argv: list[str]) -> int:
     compared = "SHADOW_MATCHED" if matched else "SHADOW_CHANGED"
     report: dict[str, object] = {
         "type": "CHECK_CHANGED" if changed else compared,
+        **ran,
         "differences": {h: len(d) for h, d in observed.items()},
         "findings": {harness: result.findings for harness, result in results.items()},
         "checks": checks,
