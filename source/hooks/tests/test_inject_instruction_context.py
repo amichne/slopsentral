@@ -144,6 +144,17 @@ class InstructionContextTest(unittest.TestCase):
             self.run_hook(("kotlin-engineering", "api-contract-design")), "CONTEXT_TOO_LARGE"
         )
 
+    def test_bundled_policy_is_limited_by_utf8_bytes(self) -> None:
+        self.write("kotlin-engineering", "e" * 5001)
+        output, evidence = self.run_hook()
+        assert output["hookSpecificOutput"]["additionalContext"] == "e" * 5001
+        self.write("kotlin-engineering", "\u00e9" * 5000)
+        output, evidence = self.run_hook()
+        assert output["hookSpecificOutput"]["additionalContext"] == "\u00e9" * 5000
+        assert evidence["bytes"] == 10_000
+        self.write("kotlin-engineering", "\u00e9" * 5001)
+        self.assert_failure(self.run_hook(), "CONTEXT_TOO_LARGE")
+
     def run_user_hook(
         self,
         user_file: Path | None = None,
@@ -218,6 +229,20 @@ class InstructionContextTest(unittest.TestCase):
         assert output["hookSpecificOutput"]["additionalContext"] == policy.strip()
         assert "were not delivered: CONTEXT_OVER_LIMIT" in output["systemMessage"]
         assert "the limit is 10000" in output["systemMessage"]
+        assert evidence["userInstructions"] is None
+
+    def test_user_instructions_are_limited_by_utf8_bytes(self) -> None:
+        user = self.root / "personal.md"
+        policy = "p" * 4000
+        _ = user.write_text("e" * 3500, encoding="utf-8")
+        output, _ = self.run_user_hook(user, policy=policy)
+        assert output["hookSpecificOutput"]["additionalContext"].endswith("e" * 3500)
+        assert "systemMessage" not in output
+        _ = user.write_text("\u00e9" * 3500, encoding="utf-8")
+        output, evidence = self.run_user_hook(user, policy=policy)
+        assert output["hookSpecificOutput"]["additionalContext"] == policy
+        assert "were not delivered: CONTEXT_OVER_LIMIT, 11024 bytes" in output["systemMessage"]
+        assert "the limit is 10000 bytes" in output["systemMessage"]
         assert evidence["userInstructions"] is None
 
     def test_user_flag_is_accepted_once(self) -> None:

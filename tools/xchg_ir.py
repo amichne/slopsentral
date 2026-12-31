@@ -398,8 +398,7 @@ def claude_active(plugin: dict[str, object]) -> list[dict[str, object]]:
 def claude_hooks(plugin: dict[str, object]) -> JsonObject:
     """Claude's `hooks/hooks.json` events for the active hooks, commands rooted in the plugin.
 
-    Claude accepts each command's `timeout` and `statusMessage`; Codex-only fields such as
-    `additionalContextLimit` stay in the reference adapter beside the hook.
+    Claude accepts each command's `timeout` and `statusMessage`.
     """
     events: dict[str, list[Json]] = {}
     for ref in claude_active(plugin):

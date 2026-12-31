@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -25,7 +26,7 @@ NODE: str | None = shutil.which("node")
 pytestmark: pytest.MarkDecorator = pytest.mark.skipif(NODE is None, reason="Node.js unavailable")
 
 
-def python_context(plugin: Path, env: dict[str, str]) -> tuple[str, str | None]:
+def python_output(plugin: Path, env: dict[str, str]) -> dict[str, Any]:
     event = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
     result = subprocess.run(
         [sys.executable, str(INJECTOR), "--instruction", "agent-conduct", "--user-instructions"],
@@ -35,7 +36,11 @@ def python_context(plugin: Path, env: dict[str, str]) -> tuple[str, str | None]:
         env={**env, "PLUGIN_ROOT": str(plugin)},
         check=True,
     )
-    output = json.loads(result.stdout)
+    return json.loads(result.stdout)
+
+
+def python_context(plugin: Path, env: dict[str, str]) -> tuple[str, str | None]:
+    output = python_output(plugin, env)
     return output["hookSpecificOutput"]["additionalContext"], output.get("systemMessage")
 
 
@@ -124,17 +129,60 @@ def test_in_process_hosts_skip_the_user_file_without_the_plugin_opt_in(
     assert warning is None
 
 
+# The heading and blank lines between the policy and the user text.
+SEPARATOR_BYTES: int = len("\n\n## User instructions\n\n")
+
+
+@pytest.mark.parametrize(
+    ("policy", "user_text"),
+    [
+        # Under 10,000 characters and over 10,000 UTF-8 bytes: only a byte limit skips the file.
+        ("# Agent Conduct\n\n" + "\N{GRINNING FACE}" * 1500, "x" * 3980),
+        ("p" * 4000, "\N{LATIN SMALL LETTER E WITH ACUTE}" * 3500),
+        # One ASCII byte over the limit.
+        ("p" * 4000, "x" * (10_001 - 4000 - SEPARATOR_BYTES)),
+    ],
+    ids=["non-ascii-policy", "non-ascii-user-file", "one-byte-over"],
+)
 def test_both_skip_user_instructions_that_would_pass_the_context_limit(
-    plugin: Path, tmp_path: Path
+    policy: str, user_text: str, plugin: Path, tmp_path: Path
 ) -> None:
-    # Each emoji is two UTF-16 code units: under the limit in code points, over it as hosts count.
-    policy = "# Agent Conduct\n\n" + "\N{GRINNING FACE}" * 3000
+    assert (
+        len(policy.encode())
+        < 10_000
+        < len(policy.encode()) + SEPARATOR_BYTES + len(user_text.encode())
+    )
     _ = (plugin / "instructions/agent-conduct.md").write_text(policy, encoding="utf-8")
     user = tmp_path / "personal.md"
-    _ = user.write_text("x" * 3980)
+    _ = user.write_text(user_text, encoding="utf-8")
     env = environment(tmp_path, SLOPSENTRAL_USER_INSTRUCTIONS=str(user))
     expected = python_context(plugin, env)
     assert node_context(plugin, env) == expected
     assert expected[0] == policy
     assert expected[1] is not None
     assert "CONTEXT_OVER_LIMIT" in expected[1]
+
+
+def test_both_deliver_a_context_of_exactly_the_limit(plugin: Path, tmp_path: Path) -> None:
+    policy = "p" * 4000
+    _ = (plugin / "instructions/agent-conduct.md").write_text(policy, encoding="utf-8")
+    user = tmp_path / "personal.md"
+    _ = user.write_text("x" * (10_000 - 4000 - SEPARATOR_BYTES))
+    env = environment(tmp_path, SLOPSENTRAL_USER_INSTRUCTIONS=str(user))
+    expected = python_context(plugin, env)
+    assert node_context(plugin, env) == expected
+    assert len(expected[0].encode()) == 10_000
+    assert expected[1] is None
+
+
+def test_both_refuse_a_bundled_policy_over_the_limit(plugin: Path, tmp_path: Path) -> None:
+    # 5,001 characters and 10,002 UTF-8 bytes.
+    policy = "\N{LATIN SMALL LETTER E WITH ACUTE}" * 5001
+    _ = (plugin / "instructions/agent-conduct.md").write_text(policy, encoding="utf-8")
+    env = environment(tmp_path)
+    output = python_output(plugin, env)
+    assert output["continue"] is False
+    assert "CONTEXT_TOO_LARGE" in output["stopReason"]
+    with pytest.raises(subprocess.CalledProcessError) as refused:
+        _ = node_context(plugin, env)
+    assert "Instruction context unavailable: CONTEXT_TOO_LARGE" in refused.value.stderr

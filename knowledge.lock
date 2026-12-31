@@ -77,7 +77,7 @@
       },
       "symbol tools/xchg_ir.py::claude_hooks": {
         "algorithm": "sha256",
-        "sha256": "388c5281bdbc344b5479939027afdcbecea9b08d60e830f80c10b8c19018ce01"
+        "sha256": "9ce677aaebd9da3ba82c50b82bf7a9eebad1c9261d0b7557cf389dd838485000"
       }
     },
     "claude-harness-ref": {

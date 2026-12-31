@@ -209,12 +209,18 @@ test('rejects context delivery without the policy it requests', t => {
   }), /instruction arguments must exactly match canonical instruction dependencies/);
 });
 
-test('rejects lifecycle omissions and unbounded context configuration', t => {
+test('rejects lifecycle omissions', t => {
   rejects(t, edit => edit('source/hooks/codex/kotlin-engineering-context.hooks.json', adapter => {
     adapter.hooks.SessionStart[0].matcher = '^startup$';
-    adapter.hooks.SessionStart[0].hooks[0].additionalContextLimit = 0;
   }), /instruction context must cover the complete SessionStart lifecycle/);
 });
+
+for (const [field, value] of Object.entries({ additionalContextLimit: 8192, commandWindows: 'true', matcher: '*' }))
+  test(`rejects the unsupported hook handler field ${field}`, t => {
+    rejects(t, edit => edit('source/hooks/codex/kotlin-engineering-context.hooks.json', adapter => {
+      adapter.hooks.SessionStart[0].hooks[0][field] = value;
+    }), new RegExp(`kotlin-engineering-context\\.hooks\\.json: hooks\\.SessionStart\\[0\\]\\.hooks\\[0\\]: unsupported key ${field}\\n`));
+  });
 
 const contextMatcher = 'startup|resume|clear|compact|fork';
 const otherContextMatchers = ['^(startup|resume|clear|compact)$', '^(startup|resume|clear|compact|fork)$'];

@@ -32,6 +32,9 @@ const instructionText = name => fs.readFileSync(path.join(root, 'source/instruct
 
 // Room kept for personal instructions: about twice a short personal file.
 const PERSONAL_RESERVE_CHARS = 2_500;
+// Codex saves a longer hook message to a file and gives the model a head-and-tail preview.
+// No hook sets another threshold, so the documented default applies.
+const CODEX_DEFAULT_CONTEXT_TOKENS = 2_500;
 // Token cost is a review choice, not a gate: the always-on text may grow until the reserve no longer fits.
 // The documented cap on one delivered context string for each host that runs this command hook.
 // Pi and Amp load the same text in process (see the conformance test) and document no cap.
@@ -39,9 +42,9 @@ const PERSONAL_RESERVE_CHARS = 2_500;
 const hostCaps = [
   { host: 'Claude Code', unit: 'characters', limit: 10_000, measure: text => text.length,
     source: 'https://code.claude.com/docs/en/hooks#json-output' },
-  { host: 'Codex', unit: 'approximate tokens (UTF-8 bytes / 4)', limit: conductHandler.additionalContextLimit,
+  { host: 'Codex', unit: 'approximate tokens (UTF-8 bytes / 4)', limit: CODEX_DEFAULT_CONTEXT_TOKENS,
     measure: text => Math.ceil(Buffer.byteLength(text, 'utf8') / 4),
-    source: 'https://github.com/openai/codex/blob/main/codex-rs/protocol/src/hooks.rs' },
+    source: 'https://developers.openai.com/codex/hooks, section "Large hook output"' },
   { host: 'GitHub Copilot', unit: 'bytes', limit: 10 * 1024 * 1024, measure: text => Buffer.byteLength(text, 'utf8'),
     source: 'https://docs.github.com/en/copilot/reference/hooks-reference#sessionstart' },
 ];

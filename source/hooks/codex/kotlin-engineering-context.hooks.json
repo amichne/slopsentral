@@ -8,7 +8,6 @@
             "type": "command",
             "command": "uv run --locked --script hooks/inject-instruction-context.py --instruction kotlin-engineering",
             "timeout": 10,
-            "additionalContextLimit": 8192,
             "statusMessage": "Loading kotlin-engineering policy"
           }
         ]

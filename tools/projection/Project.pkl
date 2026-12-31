@@ -138,7 +138,6 @@ function adapter(r: Schema.HookReference): Schema.HookAdapter = new {
                 new Schema.Command {
                   type = c.type
                   command = rewritten(c.command)
-                  commandWindows = c.commandWindows
                   matcher = c.matcher
                   timeout = c.timeout
                   statusMessage = c.statusMessage

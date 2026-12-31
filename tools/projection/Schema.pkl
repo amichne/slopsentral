@@ -71,10 +71,11 @@ typealias Asset =
 class Command {
   type: "command"
   command: String(!isEmpty)
-  commandWindows: String? = null
   matcher: String? = null
   timeout: Int(isPositive)? = null
   statusMessage: String? = null
+  // Only the pinned historical sources in tools/tests/pkl-projection.test.mjs carry this field.
+  // The source graph validator rejects it in authored hooks.
   additionalContextLimit: Int(isPositive)? = null
 }
 
