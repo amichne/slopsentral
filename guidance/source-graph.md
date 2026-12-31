@@ -55,7 +55,8 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   `action` (`EDIT` or `COMMAND`), a `pattern`, and an `example`. The validator
   rejects an example that its pattern misses or that another entry of the skill
   repeats. Use only syntax that JavaScript and Python read alike. The discovery
-  evals read these entries.
+  evals and [the IR emitter](../tools/xchg_ir.py) read these entries, and xchg
+  stops the projection at a pattern outside its portable subset.
 - Keep `SKILL.md` to the trigger, workflow, completion criteria, and reference
   router. State each reference's condition before its link.
 - Put details in one-level `references/`, repeated deterministic work in
