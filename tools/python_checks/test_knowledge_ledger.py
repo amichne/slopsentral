@@ -10,10 +10,12 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, cast, override
+from typing import TYPE_CHECKING, ClassVar, override
 
 import knowledge_ledger as ledger
 import pytest
+
+from .decoded import table, tables
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -82,25 +84,25 @@ type Document = dict[str, object]
 
 def invoke(root: Path, capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int, Document]:
     status = ledger.main(["--repo", str(root), *arguments, "--json"])
-    return status, cast("Document", json.loads(capsys.readouterr().out))
+    return status, table(json.loads(capsys.readouterr().out))
 
 
 def verdicts(document: Document) -> Mapping[str, Mapping[str, object]]:
-    return cast("Mapping[str, Mapping[str, object]]", document["claims"])
+    return {name: table(claim) for name, claim in table(document["claims"]).items()}
 
 
 def state(document: Document, identifier: str) -> object:
     return verdicts(document)[identifier]["state"]
 
 
-def causes(document: Document, identifier: str) -> list[Mapping[str, object]]:
-    return cast("list[Mapping[str, object]]", verdicts(document)[identifier]["causes"])
+def causes(document: Document, identifier: str) -> list[dict[str, object]]:
+    return tables(verdicts(document)[identifier]["causes"])
 
 
-def errors(document: Document) -> list[Mapping[str, object]]:
+def errors(document: Document) -> list[dict[str, object]]:
     assert document["type"] == "INPUT_ERRORS"
     assert "claims" not in document
-    return cast("list[Mapping[str, object]]", document["errors"])
+    return tables(document["errors"])
 
 
 @pytest.fixture
@@ -139,7 +141,7 @@ def test_okf_and_sidecars_share_evidence_and_dependencies(
     status, report = invoke(repo, capsys, "check")
     assert status == 1
     assert (state(report, "step"), state(report, "gate")) == ("STALE", "SUSPECT")
-    [root] = cast("list[Mapping[str, object]]", invoke(repo, capsys, "why", "gate")[1]["roots"])
+    [root] = tables(invoke(repo, capsys, "why", "gate")[1]["roots"])
     assert root["path"] == ["gate", "step"]
     assert invoke(repo, capsys, "retract", "step")[0] == 1
     (repo / "evidence.txt").unlink()
@@ -483,7 +485,7 @@ def test_suspect_propagates_through_depends_on_and_why_names_the_root(
     ]
     status, why = invoke(repo, capsys, "why", "leaf")
     assert (status, why["state"]) == (0, "SUSPECT")
-    [root] = cast("list[Mapping[str, object]]", why["roots"])
+    [root] = tables(why["roots"])
     assert (root["id"], root["state"], root["path"]) == (
         "root",
         "STALE",
@@ -916,7 +918,7 @@ def test_headings_after_frontmatter_cover_their_own_lines(
 
 def test_link_lines_count_frontmatter(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     write(repo, "docs/page.md", "---\ntitle: Page\n---\n# Page\n\n[Gone](absent.md)\n")
-    [finding] = cast("list[Mapping[str, object]]", invoke(repo, capsys, "check")[1]["links"])
+    [finding] = tables(invoke(repo, capsys, "check")[1]["links"])
     assert finding["line"] == 6
 
 
@@ -1005,7 +1007,7 @@ def test_each_broken_link_fails_check(
     write(repo, "docs/page.md", "# Page\n\n" + page)
     status, report = invoke(repo, capsys, "check")
     assert status == 1
-    [finding] = cast("list[Mapping[str, object]]", report["links"])
+    [finding] = tables(report["links"])
     assert (finding["kind"], finding["source"], finding["line"]) == (kind, "docs/page.md", 3)
 
 
@@ -1035,9 +1037,7 @@ def test_generated_and_exempt_trees_are_not_link_checked(
     write(repo, "bundle/page.md", "[Bundle root](/absent.md)\n")
     write(repo, "gen/kept.md", "[Gone](absent.md)\n")
     report = invoke(repo, capsys, "check")[1]
-    assert [
-        finding["source"] for finding in cast("list[Mapping[str, object]]", report["links"])
-    ] == ["gen/kept.md"]
+    assert [finding["source"] for finding in tables(report["links"])] == ["gen/kept.md"]
 
 
 def test_an_unreachable_host_fails_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -1073,9 +1073,7 @@ def test_confirm_refuses_detached_or_broken_claims_and_writes_nothing(
     )
     status, report = invoke(repo, capsys, "confirm", "good", "bad")
     assert (status, report["type"]) == (1, "REFUSED")
-    assert [
-        refusal["id"] for refusal in cast("list[Mapping[str, object]]", report["refusals"])
-    ] == ["bad"]
+    assert [refusal["id"] for refusal in tables(report["refusals"])] == ["bad"]
     assert not (repo / "knowledge.lock").exists()
 
 
@@ -1159,7 +1157,7 @@ def test_impact_maps_paths_to_claims_and_dependents(
     ]
     assert report["dependents"] == ["gate"]
     hosts = invoke(repo, capsys, "impact", "AGENTS.md", "docs")[1]
-    assert {item["id"] for item in cast("list[Mapping[str, object]]", hosts["claims"])} == {
+    assert {item["id"] for item in tables(hosts["claims"])} == {
         "base",
         "gate",
     }
@@ -1192,8 +1190,8 @@ REFERENCE = "[run the gate first](../AGENTS.claims#gate)"
 MENTION_GUIDE: str = GUIDE.replace("Closing words.", f"Closing words: {REFERENCE}.")
 
 
-def mentions(document: Document) -> list[Mapping[str, object]]:
-    return cast("list[Mapping[str, object]]", document["mentions"])
+def mentions(document: Document) -> list[dict[str, object]]:
+    return tables(document["mentions"])
 
 
 def mention(document: Document, identifier: str) -> Mapping[str, object]:
@@ -1202,7 +1200,7 @@ def mention(document: Document, identifier: str) -> Mapping[str, object]:
 
 
 def lock_document(repo: Path) -> Mapping[str, object]:
-    return cast("Mapping[str, object]", json.loads((repo / "knowledge.lock").read_text()))
+    return table(json.loads((repo / "knowledge.lock").read_text()))
 
 
 def bound_claim(repo: Path, statement: str = STATEMENT) -> None:
@@ -1227,7 +1225,7 @@ def test_a_reference_binds_a_paraphrased_host_once_reviewed(
     assert invoke(repo, capsys, "check")[0] == 0
     lock = lock_document(repo)
     assert lock["schemaVersion"] == 2
-    review = cast("Mapping[str, Mapping[str, object]]", lock["references"])["gate"]
+    review = table(table(lock["references"])["gate"])
     assert list(review) == ["docs/guide.md#steps"]
 
 
@@ -1470,7 +1468,7 @@ def test_retract_names_the_references_to_remove(
     claims(repo, claim("gate", "requires file evidence.txt"))
     status, report = invoke(repo, capsys, "retract", "gate")
     assert status == 0
-    [retracted] = cast("list[Mapping[str, object]]", report["claims"])
+    [retracted] = tables(report["claims"])
     assert retracted["references"] == [{"path": "docs/guide.md", "line": 13}]
 
 
@@ -1771,7 +1769,7 @@ def test_links_dedupes_authored_external_links_and_fails_only_on_dead_or_repeate
         "RESTRICTED": 1,
         "UNREACHABLE": 0,
     }
-    found = cast("list[Mapping[str, object]]", report["links"])
+    found = tables(report["links"])
     assert [item["url"] for item in found] == [
         f"{server}/forbidden",
         f"{server}/moved",
@@ -1788,7 +1786,7 @@ def test_links_dedupes_authored_external_links_and_fails_only_on_dead_or_repeate
     write(repo, "docs/web.md", f"# Web\n\n[down]({server}/drop)\n")
     status, report = invoke(repo, capsys, "links", "--external")
     assert status == 1
-    [down] = cast("list[Mapping[str, object]]", report["links"])
+    [down] = tables(report["links"])
     assert (down["outcome"], down["attempts"]) == ("UNREACHABLE", 2)
 
 

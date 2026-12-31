@@ -7,10 +7,11 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
-from typing import cast
 
 import pytest
 import yaml
+
+from .decoded import table
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -144,7 +145,7 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
     start = run(
         "SessionStart", {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
     )
-    context = cast("dict[str, object]", start["hookSpecificOutput"])
+    context = table(start["hookSpecificOutput"])
     assert str(context["additionalContext"]).startswith("# Agent Conduct")
     # Shell commands run unguarded: no PreToolUse group matches Bash.
     assert not [g for g in events["PreToolUse"] if "Bash" in str(g.get("matcher", "")).split("|")]
