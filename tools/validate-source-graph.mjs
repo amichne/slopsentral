@@ -605,6 +605,23 @@ for (const ref of marketplace.resources ?? []) {
   validatePrimitiveRef(ref, "source/adaptable.marketplace.json");
 }
 
+/**
+ * Every skill that a manifest names, in any field and in any inline `dependsOn`. The closure ships each of them.
+ * @param {PluginManifest} manifest
+ * @returns {Set<string>}
+ */
+function referencedSkills(manifest) {
+  const { skills = [], agents = [], hooks = [], instructions = [], resources = [] } = manifest;
+  const names = new Set();
+  /** @param {Reference} ref */
+  const visit = (ref) => {
+    if (ref?.type === "SKILL") names.add(ref.name);
+    for (const dependency of ref?.dependsOn ?? []) visit(dependency);
+  };
+  for (const ref of [...skills, ...agents, ...hooks, ...instructions, ...resources]) visit(ref);
+  return names;
+}
+
 /** @type {Map<string, string[]>} */
 const skillOwners = new Map();
 /** @type {Map<string, string[]>} */
@@ -624,9 +641,9 @@ for (const [pluginName, manifest] of pluginManifests) {
   assertUniqueRefs(owner, "hook", manifest.hooks);
   assertUniqueRefs(owner, "instruction", manifest.instructions);
   assertUniqueRefs(owner, "resource", manifest.resources);
+  for (const name of referencedSkills(manifest)) addOwner(skillOwners, name, pluginName);
   for (const ref of manifest.skills ?? []) {
     validatePrimitiveRef(ref, owner);
-    addOwner(skillOwners, ref.name, pluginName);
     if (!catalogSkillNames.has(ref.name)) {
       fail(`${owner}: skill ${ref.name} is composed but not listed as a standalone marketplace primitive`);
     }
@@ -646,11 +663,10 @@ for (const [pluginName, manifest] of pluginManifests) {
   }
 }
 
-// A dependency may still carry a skill into another plugin; only direct references are exclusive.
-for (const [skill, owners] of skillOwners) {
-  const plugins = [...new Set(owners)];
+// A hook's own `dependsOn` may still carry a skill into another plugin; only manifest references are exclusive.
+for (const [skill, plugins] of skillOwners) {
   if (plugins.length > 1) {
-    fail(`${plugins.map(pluginManifestPath).join(", ")}: skills: ${skill} is referenced by ${plugins.length} plugins; reference each skill from one plugin`);
+    fail(`${plugins.map(pluginManifestPath).join(", ")}: ${skill} is referenced by ${plugins.length} plugins; reference each skill from one plugin`);
   }
 }
 

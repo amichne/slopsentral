@@ -17,7 +17,8 @@ Use repo-local schemas for manifests, hooks, adapters, and sidecars.
 A new structured shape needs an owning schema before use.
 
 Each selected hook must occur in one plugin closure.
-Reference each skill from one plugin.
+Reference each skill from one plugin, in any manifest field.
+A hook's own `dependsOn` can still carry that skill into another plugin's closure.
 Shared agents, instructions, and resources can serve several plugins.
 For session context, compose the hook whose `dependsOn` names the canonical instruction.
 Do not infer runtime delivery from a valid manifest.

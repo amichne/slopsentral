@@ -60,8 +60,23 @@ test('accepts cross-plugin reuse through a hook dependency', t => {
 test('rejects a skill that two plugins reference directly', t => {
   rejects(t, edit => edit('source/plugins/kotlin-engineering/plugin.json', plugin => {
     plugin.skills.push({ type: 'SKILL', name: 'directory-design', path: 'skills/directory-design', source: { type: 'LOCAL_SOURCE', path: './' } });
-  }), /source\/plugins\/kotlin-engineering\/plugin\.json, source\/plugins\/software-engineering\/plugin\.json: skills: directory-design is referenced by 2 plugins; reference each skill from one plugin/);
+  }), /source\/plugins\/kotlin-engineering\/plugin\.json, source\/plugins\/software-engineering\/plugin\.json: directory-design is referenced by 2 plugins; reference each skill from one plugin/);
 });
+
+/** @type {readonly (readonly [string, (manifest: any, skill: object) => void])[]} */
+const indirectFields = [
+  ['agents', (manifest, skill) => manifest.agents.push(skill)],
+  ['hooks', (manifest, skill) => manifest.hooks.push(skill)],
+  ['instructions', (manifest, skill) => manifest.instructions.push(skill)],
+  ['an inline dependsOn', (manifest, skill) => { manifest.skills[0].dependsOn = [skill]; }],
+];
+for (const [place, add] of indirectFields) {
+  test(`rejects a second plugin that references a skill through ${place}`, t => {
+    rejects(t, edit => edit('source/plugins/kotlin-engineering/plugin.json', plugin => {
+      add(plugin, { type: 'SKILL', name: 'directory-design', path: 'skills/directory-design', source: { type: 'LOCAL_SOURCE', path: './' } });
+    }), /source\/plugins\/kotlin-engineering\/plugin\.json, source\/plugins\/software-engineering\/plugin\.json: directory-design is referenced by 2 plugins; reference each skill from one plugin/);
+  });
+}
 
 test('accepts canonical agent reuse in a profile', t => {
   checks(t, edit => {
