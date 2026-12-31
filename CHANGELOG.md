@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.80](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.79...slopsentral-v4.0.80) (2026-12-31)
+
+
+### Bug Fixes
+
+* **checks:** workflow and eval commands follow the harness owner ([#337](https://github.com/amichne/slopsentral/issues/337)) ([2201fc8](https://github.com/amichne/slopsentral/commit/2201fc8fba170a7c2db5fe67437c223b533eda88))
+
 ## [4.0.79](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.78...slopsentral-v4.0.79) (2026-12-31)
 
 
