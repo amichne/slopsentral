@@ -82,6 +82,12 @@ XCHG_PROJECTOR = "tools/xchg_project.py"
 PKL_PROJECTOR = "tools/project_marketplaces.py"
 # The tuple in `XCHG_PROJECTOR` that names the harnesses it publishes.
 XCHG_HARNESSES = "XCHG_HARNESSES"
+# Each variable replaces a pinned tool of a projector, so a replay runs without it.
+PIN_OVERRIDES = ("PKL_BIN", "XCHG_HOME")
+WITHOUT_OVERRIDES: Command = (
+    "env",
+    *(word for variable in PIN_OVERRIDES for word in ("-u", variable)),
+)
 
 
 class Artifact(StrEnum):
@@ -420,10 +426,10 @@ def replay(
             xchg = xchg_harnesses(source)
             if isinstance(xchg, UnknownProjectors):
                 return xchg
-            # The toolchain keeps an inherited `PKL_BIN`; unset it so the commit's own pin applies.
+            # The toolchain keeps an inherited override; unset each so the commit's own pin applies.
             projectors = tuple(
                 (
-                    *("env", "-u", "PKL_BIN"),
+                    *WITHOUT_OVERRIDES,
                     *TOOLCHAIN,
                     *("python3", XCHG_PROJECTOR if harness in xchg else PKL_PROJECTOR),
                     *("--source", "."),
