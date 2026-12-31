@@ -1,0 +1,12 @@
+{
+  "type": "SKILL_FACTS",
+  "schemaVersion": 1,
+  "invocation": "IMPLICIT",
+  "governs": [
+    {
+      "action": "COMMAND",
+      "pattern": "\\bgit\\s+(commit|switch\\s+-c|checkout\\s+-b|worktree\\s+add|rebase)\\b",
+      "example": "git commit -m \"Fix the heading\""
+    }
+  ]
+}

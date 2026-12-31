@@ -345,7 +345,7 @@
       },
       "symbol tools/catalog.mjs::pluginClosure": {
         "algorithm": "sha256",
-        "sha256": "b60854897ffc29bca55bc6c930d70c97120c5d581153ed89bc430ffe1e01e655"
+        "sha256": "643ea74f2bac6aaa4236a7dd7cc43d157abc6d1314d30d24d5ea847b641a62d3"
       }
     },
     "guard-activation": {
@@ -386,7 +386,7 @@
       },
       "symbol tools/ci.py::source_checks": {
         "algorithm": "sha256",
-        "sha256": "881d50f1a22e1b40c8fdbbaf85b51ddf44902789bb5b08d075dd0dc1299967db"
+        "sha256": "326c1e1b9cf26f0e3fe6c11af7d718c20321894614750586948514632bce377c"
       }
     },
     "offline-controls-in-ci": {
@@ -772,18 +772,18 @@
       }
     },
     "resource-shape": {
-      "lines tools/validate-source-graph.mjs#L289-L299": {
+      "lines tools/validate-source-graph.mjs#L282-L292": {
         "algorithm": "repo-lines-v1",
-        "start": 289,
-        "end": 299,
-        "contentHash": "15664ea35ed899460e0df0b1fb04dabb2760fc3581c3a91012b4c1e2856174ce",
+        "start": 282,
+        "end": 292,
+        "contentHash": "a78903d4f99e985fb31616a3ce55359a599f8261c4613183239ecf268a870d03",
         "selectedLineCount": 11,
-        "firstSelectedLineHash": "97b0abc97702dbc50d005c1e851a521bdff25b5b1c5989681a85f261425fb625",
-        "lastSelectedLineHash": "a1194a2bc4b5716c0b5b388a4618c2a794e6d8ed2d0748af4c5807fad347234f",
+        "firstSelectedLineHash": "d839ba7c96a09341a5c26102a11a5ae97b312b104ddb99edc137afc300e05c26",
+        "lastSelectedLineHash": "9c5e3bfa23d47d81195c1210b2d1a40f4a22e4066579a73ff0c3f2faa6c211f6",
         "precedingContextLineCount": 3,
-        "precedingContextHash": "61383eba54ef04272ce40b0517393b3728974f260801371ceb8a4c82a391e5a5",
+        "precedingContextHash": "deba1ddddbd2960dd6aaf095240c91e37b53e210cb2dc08e8d5567c4399dff8e",
         "followingContextLineCount": 3,
-        "followingContextHash": "a86d3c1e56f82bc045758458555ab52907e599b343d033a50f6210a894a61de6"
+        "followingContextHash": "8e2cc21746a0aab9d87dbf51668ac6c6341ed1d29ef58eeb6cfd7c18a21fc500"
       }
     },
     "route-source-graph": {
@@ -806,6 +806,26 @@
       "symbol tools/slopsentral.py::admit_command": {
         "algorithm": "sha256",
         "sha256": "fc46bdefd8e820e1efe631447879697c4376f3eaa288081e49d8ac172b1667b3"
+      }
+    },
+    "skill-facts-required": {
+      "symbol tools/skill-facts.mjs::loadSkillFacts": {
+        "algorithm": "sha256",
+        "sha256": "5bf584baa44d434ffd65809452ba5eed073a1083bcdf238678c6ad6f113c4894"
+      },
+      "symbol tools/validate-source-graph.mjs::validateSkillFacts": {
+        "algorithm": "sha256",
+        "sha256": "59e168c88cf97ea3de564c9dbab9b5664c806239e293bd1e6cfc3ee3c3517d35"
+      }
+    },
+    "skill-invocation-agreement": {
+      "symbol tools/skill-facts.mjs::hostInvocationIssues": {
+        "algorithm": "sha256",
+        "sha256": "9206bc269db86182cd1fac9caacd889d0ea4c4089a78d925d21c4e947f568804"
+      },
+      "symbol tools/skill-facts.mjs::hostRule": {
+        "algorithm": "sha256",
+        "sha256": "d20a7c1da2c32e4c33baee7f4bbf79cb6983bc4744f38eec3ca8062d6ed90059"
       }
     },
     "software-engineering-hooks": {

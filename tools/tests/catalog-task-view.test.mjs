@@ -32,9 +32,13 @@ function marketplaceEntry({ name, description, version }) {
 test('task selection exposes the canonical trigger once without loading procedure detail', () => {
   const catalog = fixture();
   const plugin = catalog.plugins[0];
-  required(plugin.skills, 'plugin skills').push(required(catalog.marketplace.skills?.[0], 'marketplace skill'));
+  const skill = required(catalog.marketplace.skills?.[0], 'marketplace skill');
+  required(plugin.skills, 'plugin skills').push(skill);
+  /** @type {import('../source-types.mts').Reference} */
+  const carrier = { type: 'HOOK', name: 'carrier', path: 'hooks/carrier.hook.json', source: skill.source, dependsOn: [skill] };
+  catalog.marketplace.hooks = [carrier];
   /** @type {Catalog['plugins'][number]} */
-  const specialty = { ...plugin, name: 'example-specialty',
+  const specialty = { ...plugin, name: 'example-specialty', skills: [], hooks: [carrier],
     metadata: { ...plugin.metadata, role: 'specialty', workstream: 'example-specialty' } };
   catalog.plugins.push(specialty);
   catalog.marketplace.plugins.push(marketplaceEntry(specialty));

@@ -66,6 +66,8 @@ export function loadCatalog(repoRoot) {
 
 /**
  * Compute one plugin's transitive install surface; repeated edges are idempotent.
+ * `skillReferences` holds, for each skill, the edges that count for the one-plugin rule. A hook ships the procedure
+ * that it needs, so an edge that a HOOK entry owns is the only one that does not count.
  * @param {Pick<Catalog, 'marketplace' | 'definitions'>} catalog
  * @param {Pick<PluginManifest, 'name' | PrimitiveField>} plugin
  */
@@ -76,10 +78,18 @@ export function pluginClosure(catalog, plugin) {
   const active = new Set();
   /** @type {string[]} */
   const findings = [];
+  /** @type {Map<string, Set<string>>} */
+  const skillReferences = new Map();
   const canonical = new Map(fields.flatMap(field => catalog.marketplace[field] ?? []).map(ref => [key(ref), ref]));
-  /** @param {Reference} ref */
-  function visit(ref) {
+  /**
+   * @param {Reference} ref
+   * @param {{ type: PrimitiveType | 'PLUGIN', name: string }} owner the entry whose field or `dependsOn` holds `ref`
+   */
+  function visit(ref, owner) {
     const id = key(ref);
+    if (ref.type === 'SKILL' && owner.type !== 'HOOK') {
+      skillReferences.set(ref.name, (skillReferences.get(ref.name) ?? new Set()).add(`${owner.type}/${owner.name} -> ${id}`));
+    }
     if (ref.type === 'RESOURCE' && validateResourceReference(ref).type !== 'RESOURCE_REFERENCE_VALID') findings.push(`${plugin.name}: invalid resource reference ${id}`);
     if (active.has(id)) { findings.push(`${plugin.name}: dependency cycle at ${id}`); return; }
     const expected = canonical.get(id);
@@ -90,19 +100,19 @@ export function pluginClosure(catalog, plugin) {
       if (!sameLocation(ref, known)) findings.push(`${plugin.name}: conflicting dependency locations for ${id}`);
       // Identity is deduplicated, but each occurrence can declare new inline edges.
       active.add(id);
-      for (const child of ref.dependsOn ?? []) visit(child);
+      for (const child of ref.dependsOn ?? []) visit(child, ref);
       active.delete(id);
       return;
     }
     refs.set(id, ref);
     active.add(id);
-    for (const child of ref.dependsOn ?? []) visit(child);
-    for (const child of expected?.dependsOn ?? []) visit(child);
-    for (const child of catalog.definitions.get(id)?.dependsOn ?? []) visit(child);
+    for (const child of ref.dependsOn ?? []) visit(child, ref);
+    for (const child of expected?.dependsOn ?? []) visit(child, ref);
+    for (const child of catalog.definitions.get(id)?.dependsOn ?? []) visit(child, ref);
     active.delete(id);
   }
-  for (const field of fields) for (const ref of plugin[field] ?? []) visit(ref);
-  return { refs, findings };
+  for (const field of fields) for (const ref of plugin[field] ?? []) visit(ref, { type: 'PLUGIN', name: plugin.name });
+  return { refs, findings, skillReferences };
 }
 
 /**
@@ -136,6 +146,26 @@ export function auditProfileComposition(catalog, profile) {
     if (!hooks.has(key(ref))) findings.push(`${profile.name}: profile hook ${ref.name} is not composed by a selected plugin`);
   }
   return ordered(new Set(findings));
+}
+
+/**
+ * The one-plugin rule for skills. It governs the source authored today, so only today's source validator calls it.
+ * `auditCatalog` must not: a validator archived with older source calls that function on a graph that shares skills.
+ * @param {Pick<Catalog, 'marketplace' | 'plugins' | 'definitions'>} catalog
+ * @returns {string[]}
+ */
+export function auditSkillReferences(catalog) {
+  /** @type {Map<string, { plugins: string[], edges: string[] }>} */
+  const skillPlugins = new Map();
+  for (const plugin of catalog.plugins) {
+    for (const [skill, edges] of pluginClosure(catalog, plugin).skillReferences) {
+      const known = skillPlugins.get(skill) ?? { plugins: [], edges: [] };
+      skillPlugins.set(skill, { plugins: [...known.plugins, plugin.name], edges: [...known.edges, ...edges] });
+    }
+  }
+  return ordered([...skillPlugins].filter(([, { plugins }]) => plugins.length > 1).map(([skill, { plugins, edges }]) =>
+    `${ordered(plugins).map(name => `source/plugins/${name}/plugin.json`).join(', ')}: ${skill} is referenced by `
+      + `${plugins.length} plugins; reference each skill from one plugin (${ordered(edges).join('; ')})`));
 }
 
 /**
@@ -380,10 +410,12 @@ export function renderInstallationCatalog(catalog) {
     lines.push(`- [\`${profile.name}\`](profiles/${profile.name}.json): ${profile.plugins.join(' + ')}. ${view.totals.instructionWords} instruction words.`, '');
   }
   lines.push('## Reused assets', '',
-    'Each asset has one canonical source. Plugins may compose it in several bundles.',
-    'Profiles may share skills, agents, and instructions. Select each hook through one plugin to avoid duplicate execution.', '',
-    '| Asset | Composed by |', '| --- | --- |');
-  for (const asset of report.assets.filter(asset => asset.plugins.length > 1)) {
+    'Each asset has one canonical source. At most one plugin references each skill. Plugins may share other assets and dependencies.',
+    'Profiles may share agents and instructions. Select each hook through one plugin to avoid duplicate execution.', '');
+  const reused = report.assets.filter(asset => asset.plugins.length > 1);
+  if (reused.length === 0) lines.push('No asset is composed by more than one plugin.');
+  else lines.push('| Asset | Composed by |', '| --- | --- |');
+  for (const asset of reused) {
     lines.push(`| [\`${asset.primitiveType}/${asset.name}\`](${asset.path}${asset.primitiveType === 'SKILL' ? '/SKILL.md' : ''}) | ${asset.plugins.join(', ')} |`);
   }
   lines.push('', '## Standalone skills', '',

@@ -60,7 +60,7 @@ Choose for Kotlin invariants, API design, libraries, observability, review, Grad
 
 Outside this plugin: Everyday Git and hosted delivery, shell integration, and IntelliJ-specific plugin mechanics.
 
-**Skills:** [`directory-design`](skills/directory-design/SKILL.md), [`gradle-performance-engineering`](skills/gradle-performance-engineering/SKILL.md), [`kotlin-application-stack`](skills/kotlin-application-stack/SKILL.md), [`kotlin-design-practices`](skills/kotlin-design-practices/SKILL.md), [`kotlin-gradle-validation`](skills/kotlin-gradle-validation/SKILL.md), [`kotlin-review`](skills/kotlin-review/SKILL.md), [`negative-capability-proof`](skills/negative-capability-proof/SKILL.md).
+**Skills:** [`gradle-performance-engineering`](skills/gradle-performance-engineering/SKILL.md), [`kotlin-application-stack`](skills/kotlin-application-stack/SKILL.md), [`kotlin-design-practices`](skills/kotlin-design-practices/SKILL.md), [`kotlin-gradle-validation`](skills/kotlin-gradle-validation/SKILL.md), [`kotlin-review`](skills/kotlin-review/SKILL.md), [`negative-capability-proof`](skills/negative-capability-proof/SKILL.md).
 
 ### repository-knowledge
 
@@ -98,12 +98,10 @@ No plugin has the `advanced` role.
 
 ## Reused assets
 
-Each asset has one canonical source. Plugins may compose it in several bundles.
-Profiles may share skills, agents, and instructions. Select each hook through one plugin to avoid duplicate execution.
+Each asset has one canonical source. At most one plugin references each skill. Plugins may share other assets and dependencies.
+Profiles may share agents and instructions. Select each hook through one plugin to avoid duplicate execution.
 
-| Asset | Composed by |
-| --- | --- |
-| [`SKILL/directory-design`](skills/directory-design/SKILL.md) | kotlin-engineering, software-engineering |
+No asset is composed by more than one plugin.
 
 ## Standalone skills
 

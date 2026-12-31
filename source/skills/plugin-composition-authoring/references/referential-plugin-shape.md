@@ -69,7 +69,8 @@ the concept into the installed plugin while the hook injects it at
 ## Rules
 
 - Do not place copied skill or agent directories inside the plugin.
-- Several plugins may reference the same canonical asset, including dependencies.
+- Several plugins may reference the same agent, instruction, or resource. Reference
+  each skill from one plugin; only a hook's own `dependsOn` can carry it into another.
 - Keep each primitive listed once in the marketplace with one source path.
 - Profiles may share skills, agents, and instruction chunks. Select each hook
   through one plugin closure; provider packaging does not prove one execution.

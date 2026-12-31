@@ -65,7 +65,7 @@ test('new standalone skills have bounded procedures and portable local reference
 
 test('canonical dependencies are traversed even when the plugin reference omits them', () => {
   const marketplace = structuredClone(catalog.marketplace);
-  const target = named(marketplace.skills, 'mise-project-tooling');
+  const target = named(marketplace.hooks, 'generated-edit-guard');
   target.dependsOn = [named(marketplace.skills, 'manage-json-schemas')];
   const modified = { ...catalog, marketplace };
   assert.deepEqual(auditCatalog(modified), []);
@@ -91,10 +91,10 @@ test('catalog reports distinguish all-plugin and profile selections', () => {
 
 test('a repeated identity cannot hide additional dependency edges', () => {
   const plugin = named(catalog.plugins, 'software-engineering');
-  const repeated = named(plugin.skills, 'semantic-ratchet');
+  const repeated = named(plugin.hooks, 'generated-edit-guard');
   const foreign = named(catalog.marketplace.skills, 'manage-json-schemas');
   const modified = { ...catalog, plugins: catalog.plugins.map(p => p !== plugin ? p : {
-    ...p, skills: [repeated, ...required(p.skills, 'skills').filter(ref => ref !== repeated).map(ref => ref.name !== 'mise-project-tooling' ? ref : {
+    ...p, hooks: [repeated, ...required(p.hooks, 'hooks').filter(ref => ref !== repeated).map(ref => ref.name !== 'agent-conduct-context' ? ref : {
       ...ref, dependsOn: [{ ...repeated, dependsOn: [foreign] }],
     })],
   }) };
@@ -106,9 +106,9 @@ test('a repeated identity cannot hide additional dependency edges', () => {
 test('reused assets expose every composing plugin with unique source counts', () => {
   const report = catalogReport(catalog);
   assert.equal(report.schemaVersion, 3);
-  const reusedSkill = named(report.assets.filter(asset => asset.primitiveType === 'SKILL'), 'directory-design');
-  assert.deepEqual(reusedSkill.plugins, ['kotlin-engineering', 'software-engineering']);
-  assert.equal(reusedSkill.path, 'skills/directory-design');
+  const skill = named(report.assets.filter(asset => asset.primitiveType === 'SKILL'), 'directory-design');
+  assert.deepEqual(skill.plugins, ['software-engineering']);
+  assert.equal(skill.path, 'skills/directory-design');
   const shared = named(catalog.marketplace.instructions, 'kotlin-engineering');
   /** @param {string[]} names */
   const composeInto = names => ({ ...catalog, plugins: catalog.plugins.map(p => !names.includes(p.name) ? p : {
@@ -119,11 +119,14 @@ test('reused assets expose every composing plugin with unique source counts', ()
   assert.deepEqual(auditCatalog(reusedCatalog), []);
   assert.ok(catalogReport(once).totals.instructionWords > report.totals.instructionWords);
   const reused = catalogReport(reusedCatalog);
+  const reusedInstruction = named(reused.assets.filter(asset => asset.primitiveType === 'INSTRUCTION'), 'kotlin-engineering');
+  assert.deepEqual(reusedInstruction.plugins, ['developer-tooling', 'repository-knowledge']);
+  assert.match(renderInstallationCatalog(reusedCatalog), /\| \[`INSTRUCTION\/kotlin-engineering`\]\([^)]+\) \| developer-tooling, repository-knowledge \|/);
+  assert.match(renderInstallationCatalog(catalog), /^No asset is composed by more than one plugin\.$/m);
   assert.equal(reused.totals.instructionWords, catalogReport(once).totals.instructionWords);
   assert.ok(reused.plugins.reduce((sum, p) => sum + p.instructionWords, 0) > reused.totals.instructionWords);
   const profile = catalogReport(catalog, 'kotlin-repo-default');
-  assert.deepEqual(named(profile.assets, 'directory-design').plugins,
-    ['kotlin-engineering', 'software-engineering']);
+  assert.deepEqual(named(profile.assets, 'directory-design').plugins, ['software-engineering']);
 });
 
 test('report v3 validates and rejects unknown asset kinds or ambiguous composition', () => {

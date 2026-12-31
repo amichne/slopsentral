@@ -203,11 +203,19 @@ test('agent headers reject ambiguous delegation before a host can inherit tools'
   const { repo } = sourceFixture(t);
   const file = path.join(repo, 'source/agents/impact-scout.agent.md');
   const original = fs.readFileSync(file, 'utf8');
-  for (const key of ['"delegation"', 'delegaton', 'delegation: writer\ndelegation', '---note: value\ndelegation']) {
+  /** @type {readonly (readonly [string, RegExp])[]} */
+  const ambiguous = [
+    ['"delegation"', /invalid agent frontmatter/],
+    ['delegaton', /invalid agent frontmatter/],
+    ['delegation: writer\ndelegation', /invalid agent frontmatter/],
+    // Some hosts end the frontmatter at any line that starts with a fence, which would hide the role below it.
+    ['---note: value\ndelegation', /impact-scout\.agent\.md: frontmatter: UNREADABLE: the closing line must be exactly `---`/],
+  ];
+  for (const [key, reason] of ambiguous) {
     fs.writeFileSync(file, original.replace('delegation:', key + ':'));
     const check = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
     assert.equal(check.status, 1, key);
-    assert.match(check.stdout + check.stderr, /invalid agent frontmatter/i);
+    assert.match(check.stdout + check.stderr, reason);
   }
 });
 

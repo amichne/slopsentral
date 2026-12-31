@@ -29,13 +29,37 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - `source/skills/<name>/SKILL.md` has YAML frontmatter with `name` and
   `description`. The folder name, `name`, marketplace name, and plugin reference
   match; use lower-case hyphenated names.
+- Open and close the frontmatter with a line that is exactly `---`, and end each
+  line with a line feed. The validator rejects any other fence as `UNREADABLE`,
+  because hosts disagree about where such frontmatter ends.
 - `description` is the trigger: what the skill does and when to use it. The
   catalogs derive from it, so run `node tools/catalog.mjs --write` after a
   trigger or composition change.
+- `source/skills/<name>/skill.json` declares the skill's facts under
+  [their schema](../source/schemas/primitives/skill-facts.schema.json). Every
+  skill needs one, because an absent file fails validation. Start from the
+  [template](../source/templates/primitives/skill/skill.json.tmpl).
+- `invocation` is `IMPLICIT`, or `EXPLICIT_ONLY` when only the user may select the
+  skill. The validator rejects a host file that disagrees. `EXPLICIT_ONLY` requires
+  `disable-model-invocation: true` in `SKILL.md` and
+  `policy.allow_implicit_invocation: false` in `agents/openai.yaml`; `IMPLICIT`
+  forbids both. Write the host files by hand.
+- Start `description` with `Explicit-only:` for an `EXPLICIT_ONLY` skill and for no
+  other skill. The validator rejects a description that disagrees with `invocation`.
+- The only frontmatter keys are `name`, `description`, and
+  `disable-model-invocation`. Write each at most once, as a plain `key: value`
+  line. The validator rejects every other line, such as a quoted key, a comment, or
+  `user-invocable`, because a host could read a policy from it that `skill.json`
+  does not declare.
+- `governs` lists the actions that mark the skill's situation. Each entry has an
+  `action` (`EDIT` or `COMMAND`), a `pattern`, and an `example`. The validator
+  rejects an example that its pattern misses or that another entry of the skill
+  repeats. Use only syntax that JavaScript and Python read alike. The discovery
+  evals read these entries.
 - Keep `SKILL.md` to the trigger, workflow, completion criteria, and reference
   router. State each reference's condition before its link.
 - Put details in one-level `references/`, repeated deterministic work in
-  `scripts/`, output resources in `assets/`, and UI metadata in
+  `scripts/`, output resources in `assets/`, and Codex metadata in
   `agents/openai.yaml` only when needed. Keep only durable eval or proof inputs.
 - Do not add README, changelog, installation, quick-reference, or status files
   unless the skill's output requires one.
@@ -109,8 +133,12 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
   referenced by `codexMcpServers`.
 - Set `metadata.role` to `default`, `specialty`, or `advanced`, with exactly one
   default. Make `scope`, `dailyDriver`, and `notFor` specific to the user job.
-- A profile may select shared skills, agents, and instructions, but must select
-  each hook through one plugin across its full dependency closure.
+- Reference each skill from at most one plugin. A `SKILL` reference counts in
+  every field of `plugin.json` and in the `dependsOn` of every entry that the
+  plugin's closure reaches. Only a hook's own `dependsOn` may still carry the skill
+  into another plugin's closure.
+- A profile may select shared agents and instructions, but must select each hook
+  through one plugin across its full dependency closure.
 
 ## Resources
 
