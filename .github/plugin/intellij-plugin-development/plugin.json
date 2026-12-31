@@ -1,9 +1,11 @@
 {
+  "name": "intellij-plugin-development",
+  "version": "4.0.77",
+  "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
   "author": {
     "name": "Amichne"
   },
-  "category": "Engineering",
-  "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
+  "license": "UNLICENSED",
   "keywords": [
     "ci",
     "delivery",
@@ -19,9 +21,8 @@
     "ui-testing",
     "verification"
   ],
-  "license": "UNLICENSED",
-  "name": "intellij-plugin-development",
   "skills": "./skills",
+  "category": "Engineering",
   "tags": [
     "ci",
     "delivery",
@@ -35,6 +36,5 @@
     "testing",
     "ui-testing",
     "verification"
-  ],
-  "version": "4.0.77"
+  ]
 }
