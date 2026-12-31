@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T21:42:11Z",
+  "generatedAt": "2026-12-31T21:57:29Z",
   "plugins": [
     {
       "name": "software-engineering",
@@ -349,7 +349,7 @@
         },
         {
           "name": "plugin-composition-authoring",
-          "sha256": "sha256:c4a9ac0cdd4056ac21546c366b71a14776c43cbdba49867802679a3e5a29cc7a",
+          "sha256": "sha256:8a298e0484b1759262de69af894aec920600f2cb3ec4b2e87b125dda63323f24",
           "sourcePath": "source/skills/plugin-composition-authoring",
           "targetPath": "skills/plugin-composition-authoring",
           "type": "SKILL"
@@ -381,6 +381,6 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceSha": "a393ba8ad50b4faa21481514c4597f5d6fbac913",
+  "sourceSha": "762e2c2c581edac60c894ee243423e27be50cf7d",
   "type": "HYDRATED_MARKETPLACE"
 }
