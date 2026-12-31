@@ -176,8 +176,10 @@ def plugin_root(script: Path) -> PluginRoot:
 
     Hosts name this directory in different variables, so the script reads none of them.
     Symlinks stay unresolved: a linked script belongs to the plugin whose path the host ran.
+    `normpath` removes `..` with the name before it, also when that name is a symlink. The
+    system would go to the parent of the link's target. No shipped hook command has a `..`.
     """
-    return PluginRoot(script.absolute().parent.parent)
+    return PluginRoot(Path(os.path.normpath(script.absolute())).parent.parent)
 
 
 def file_text(raw: bytes) -> str:
