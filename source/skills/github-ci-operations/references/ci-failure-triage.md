@@ -69,6 +69,8 @@ timeout as separate events backed by the wait evidence.
 
 - Product or test bug: fix code or tests and run the related suite.
 - Generated drift: run the generator and commit generated outputs.
+- Usage error, or a missing file or flag, in a step that the pull request did
+  not change: check for a [stale head](#stale-head).
 - Dependency install: inspect lockfiles, package manager setup, cache key, and
   tool versions.
 - Permissions: inspect workflow `permissions`, fork PR behavior, token scopes,
@@ -81,6 +83,21 @@ timeout as separate events backed by the wait evidence.
   isolation failures before changing assertions.
 - Unknown status shape: update the typed parser or native `gh` JSON contract.
   Do not downgrade to display-output parsing.
+
+### Stale head
+
+On `pull_request`, GitHub takes the workflow file from the merge of head and base.
+A job that checks out the head SHA then runs the base's commands on the head's
+older tree. For example, the base adds `tool --harness pi` to a step, and the
+head's `tool` exits with code 2 and a usage text that does not list `pi`.
+
+- Signal: the command in the job log is absent from the head's workflow file, or
+  it uses a flag, argument, or file that the head's tree does not have. Confirm
+  with `git diff <head-sha> origin/<base> -- .github/workflows/<file>`.
+- Remedy: merge the base into the head. A rerun repeats the failure, and a rebase
+  disrupts other users of the branch.
+- Prevention: when you change a workflow command on the base, keep the old form
+  working until the open pull requests merge, or state the break in the description.
 
 ## Reruns
 
