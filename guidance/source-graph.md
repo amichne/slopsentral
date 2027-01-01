@@ -34,7 +34,9 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   because hosts disagree about where such frontmatter ends.
 - `description` is the trigger: what the skill does and when to use it. The
   catalogs derive from it, so run `node tools/catalog.mjs --write` after a
-  trigger or composition change.
+  trigger or composition change. After a change of the plugin list, of a
+  plugin description, or of the marketplace name, owner, or description, also run
+  `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write claude-marketplace`.
 - `source/skills/<name>/skill.json` declares the skill's facts under
   [their schema](../source/schemas/primitives/skill-facts.schema.json). Every
   skill needs one, because an absent file fails validation. Start from the
@@ -69,7 +71,7 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   [the generated grammar](../tools/governs-grammar.json), and
   [a conformance test](../tools/python_checks/test_governs_conformance.py) requires
   one verdict from both on xchg's own patterns. After a change of the pinned xchg
-  commit, run `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write governs-grammar governs-matcher`.
+  commit, run `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write claude-marketplace governs-grammar governs-matcher`.
 - [One search](../tools/governs-match.mjs) decides whether a pattern finds a text,
   for the validator and for the discovery grader. It gives the answers of xchg's own
   search and never backtracks. Its steps are at most the length of the pattern

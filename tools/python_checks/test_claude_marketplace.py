@@ -1,7 +1,8 @@
 """The Claude marketplace on the default branch comes from the pinned xchg.
 
 `MARKETPLACE` holds the values that Claude reads when a person adds the repository without a
-branch. The bytes come from xchg alone, so the tests compare the committed tree with a new one.
+branch. The bytes come from xchg alone. The artifact proof in `tools/generated.py` compares each
+committed file with a new one, so no test here repeats that comparison.
 """
 
 from __future__ import annotations
@@ -9,13 +10,28 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
+import threading
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+import claude_marketplace
 import pytest
 import xchg_project
-from claude_marketplace import main, write
+from claude_marketplace import (
+    Absent,
+    Outcome,
+    Place,
+    Present,
+    Written,
+    WrittenBesidePrevious,
+    main,
+    recover,
+    write,
+)
 from source_admission import Frozen
-from xchg_ir import Harness, remote_marketplace
+from xchg_ir import Harness, JsonObject, remote_marketplace
 from xchg_project import Output, Run, XchgError
 
 from tools.generated import Artifact, GitFailed, generator, read_inventory
@@ -23,8 +39,21 @@ from tools.publish import Destination
 
 from .decoded import table, tables
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 ROOT = Path(__file__).resolve().parents[2]
 TREE = ".claude-plugin"
+STAGED = ".claude-plugin.staged"
+PREVIOUS = ".claude-plugin.previous"
+# Python announces each of these steps to an audit hook before the step occurs. It announces no
+# write to an open file, no close and no `stat`.
+STEPS = frozenset(
+    {
+        *("open", "os.mkdir", "os.rename", "os.remove", "os.rmdir", "os.scandir"),
+        *("os.chmod", "os.utime", "shutil.copytree", "shutil.rmtree"),
+    }
+)
 DESCRIPTIONS = {
     "software-engineering": "Design proof-preserving boundaries and implement, verify, and "
     "deliver software with locked, atomic, self-checking scripts.",
@@ -81,6 +110,56 @@ def run(tmp_path: Path) -> Run:
     return Run(ROOT, frozen, workspace, xchg_project.checkout(), tmp_path)
 
 
+class StepError(OSError):
+    """The failure that a test puts into one step."""
+
+
+class KilledError(BaseException):
+    """The end of a process at one step: no handler of the command catches it."""
+
+
+@dataclass
+class Steps:
+    """An audit hook: it records what `repository` holds before each step, and stops one step.
+
+    Python cannot remove an audit hook, so `active` stops it after the test.
+    """
+
+    repository: Path
+    stop: StepError | KilledError
+    stop_at: int
+    thread: int = field(default_factory=threading.get_ident)
+    active: bool = False
+    seen: list[dict[str, dict[str, bytes]]] = field(default_factory=list)
+
+    def __call__(self, event: str, _: tuple[object, ...]) -> None:
+        if not self.active or event not in STEPS or threading.get_ident() != self.thread:
+            return
+        self.active = False
+        self.seen.append(trees(self.repository))
+        self.active = True
+        if len(self.seen) == self.stop_at:
+            raise self.stop
+
+    @property
+    def stopped(self) -> bool:
+        return len(self.seen) >= self.stop_at
+
+
+def trees(repository: Path) -> dict[str, dict[str, bytes]]:
+    """The files of each marketplace directory in `repository`: in use, staged or previous."""
+    return {path.name: files(path) for path in repository.glob(f"{TREE}*")}
+
+
+def earlier(repository: Path) -> dict[str, bytes]:
+    """Put an earlier marketplace in `repository`, and return its files."""
+    target = repository / TREE
+    target.mkdir(parents=True)
+    _ = (target / "marketplace.json").write_text("earlier")
+    _ = (target / "earlier.json").write_text("{}")
+    return files(target)
+
+
 def test_the_committed_marketplace_holds_these_values() -> None:
     assert json.loads((ROOT / TREE / "marketplace.json").read_bytes()) == MARKETPLACE
 
@@ -109,7 +188,7 @@ def test_xchg_writes_each_file_of_the_directory(run: Run, tmp_path: Path) -> Non
     target.mkdir(parents=True)
     _ = (target / "earlier.json").write_text("{}")
     document = remote_marketplace(run.frozen.model)
-    write(document, run, target)
+    assert write(document, run, recover(target)) == Written()
     out = tmp_path / "out"
     assert xchg_project.project_document(Harness.CLAUDE, document, run, Output(ROOT, out)) == []
     assert files(target) == files(out / TREE)
@@ -122,7 +201,197 @@ def test_xchg_writes_each_file_of_the_directory(run: Run, tmp_path: Path) -> Non
     assert found["owner"] == {"name": "Owner", "email": "owner@example.org"}
 
 
-def test_xchg_reads_the_directory_back_unchanged(run: Run) -> None:
+def test_a_failed_copy_keeps_the_earlier_directory(
+    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unreadable(harness: Harness, document: JsonObject, run: Run, out: Output) -> list[object]:
+        found = xchg_project.project_document(harness, document, run, out)
+        (out.path / TREE / "unreadable.json").symlink_to("absent")
+        return found
+
+    monkeypatch.setattr(claude_marketplace, "project_document", unreadable)
+    repository = tmp_path / "repository"
+    before = earlier(repository)
+    with pytest.raises(shutil.Error, match=r"unreadable\.json"):
+        _ = write(remote_marketplace(run.frozen.model), run, recover(repository / TREE))
+    assert trees(repository) == {TREE: before}
+
+
+def test_a_failed_second_rename_returns_the_earlier_directory(
+    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repository = tmp_path / "repository"
+    before = earlier(repository)
+    failure = StepError()
+    rename = Path.rename
+    found: list[dict[str, dict[str, bytes]]] = []
+
+    def fail_from_stage(path: Path, target: Path) -> Path:
+        if path.name == STAGED:
+            found.append(trees(repository))
+            raise failure
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", fail_from_stage)
+    with pytest.raises(StepError) as raised:
+        _ = write(remote_marketplace(run.frozen.model), run, recover(repository / TREE))
+    assert raised.value is failure
+    assert [sorted(names) for names in found] == [[PREVIOUS, STAGED]]
+    assert trees(repository) == {TREE: before}
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """One write that stops at step `stop_at`, and the directories before and after it."""
+
+    steps: Steps
+    before: dict[str, bytes]
+    left: dict[str, dict[str, bytes]]
+    outcome: Outcome | OSError | KilledError
+
+
+@pytest.fixture
+def attempts(run: Run, tmp_path: Path) -> Callable[[type[StepError | KilledError]], list[Attempt]]:
+    """Write once for each step, and stop each write at its own step. The last write completes."""
+
+    def attempt(stop: StepError | KilledError, stop_at: int) -> Attempt:
+        repository = tmp_path / str(stop_at)
+        before = earlier(repository)
+        steps = Steps(repository, stop, stop_at)
+        sys.addaudithook(steps)
+        document = remote_marketplace(run.frozen.model)
+        outcome: Outcome | OSError | KilledError
+        steps.active = True
+        try:
+            place = recover(repository / TREE)
+            outcome = write(document, replace(run, scratch=repository), place)
+        except (OSError, KilledError) as error:
+            outcome = error
+        finally:
+            steps.active = False
+        return Attempt(steps, before, trees(repository), outcome)
+
+    def every(stop: type[StepError | KilledError]) -> list[Attempt]:
+        found = [attempt(stop(), 1)]
+        while found[-1].steps.stopped:
+            found.append(attempt(stop(), len(found) + 1))
+        return found
+
+    return every
+
+
+def test_a_failed_step_leaves_a_whole_directory(
+    attempts: Callable[[type[StepError | KilledError]], list[Attempt]],
+) -> None:
+    *failed, complete = attempts(StepError)
+    assert failed
+    assert complete.outcome == Written()
+    assert complete.left.keys() == {TREE}
+    new = complete.left[TREE]
+    for attempt in failed:
+        match attempt.outcome:
+            case WrittenBesidePrevious(previous, reason):
+                assert reason is attempt.steps.stop
+                assert attempt.left.keys() == {TREE, previous.name}
+                assert attempt.left[TREE] == new
+            case OSError() as error:
+                # `copytree` puts the failures of a copy into its own `shutil.Error`.
+                assert error is attempt.steps.stop or isinstance(error, shutil.Error)
+                assert attempt.left == {TREE: attempt.before}
+            case Written() | KilledError():
+                pytest.fail(f"step {attempt.steps.stop_at} failed without a report")
+
+
+def test_the_run_after_a_killed_one_writes_the_whole_directory(
+    attempts: Callable[[type[StepError | KilledError]], list[Attempt]], run: Run
+) -> None:
+    *killed, complete = attempts(KilledError)
+    new = complete.left[TREE]
+    absent = 0
+    for attempt in killed:
+        assert attempt.outcome is attempt.steps.stop
+        if TREE in attempt.left:
+            assert attempt.left[TREE] in (attempt.before, new)
+        else:
+            absent += 1
+            assert attempt.left[PREVIOUS] == attempt.before
+        repository = attempt.steps.repository
+        place = recover(repository / TREE)
+        assert trees(repository) in ({TREE: attempt.before}, {TREE: new})
+        scratch = repository / "next"
+        scratch.mkdir()
+        document = remote_marketplace(run.frozen.model)
+        assert write(document, replace(run, scratch=scratch), place) == Written()
+        assert trees(repository) == {TREE: new}
+    assert absent == 1
+
+
+@pytest.mark.parametrize(
+    ("found", "place", "kept"),
+    [
+        ((), Absent, None),
+        ((TREE,), Present, TREE),
+        ((PREVIOUS,), Present, PREVIOUS),
+        ((TREE, PREVIOUS), Present, TREE),
+    ],
+    ids=["neither", "target", "previous", "both"],
+)
+@pytest.mark.parametrize("stage", [(), (STAGED,)], ids=["no-stage", "stage"])
+def test_a_run_starts_without_what_a_stopped_run_left(
+    tmp_path: Path,
+    found: tuple[str, ...],
+    place: type[Absent | Present],
+    kept: str | None,
+    stage: tuple[str, ...],
+) -> None:
+    for name in (*found, *stage):
+        (tmp_path / name).mkdir()
+        _ = (tmp_path / name / "from.txt").write_text(name)
+    expected: Place = place(tmp_path / TREE)
+    assert recover(tmp_path / TREE) == expected
+    assert trees(tmp_path) == ({} if kept is None else {TREE: {"from.txt": kept.encode()}})
+
+
+def test_a_refused_run_still_returns_the_earlier_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = earlier(tmp_path)
+    _ = (tmp_path / TREE).rename(tmp_path / PREVIOUS)
+    monkeypatch.setattr(claude_marketplace, "ROOT", tmp_path)
+    monkeypatch.setenv("XCHG_HOME", str(tmp_path))
+    assert main() == 1
+    assert "XCHG_NOT_PINNED" in capsys.readouterr().err
+    assert trees(tmp_path) == {TREE: before}
+
+
+def test_a_previous_directory_that_stays_is_named_and_is_no_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    left = tmp_path / PREVIOUS
+
+    def written(_document: JsonObject, _run: Run, _place: Place) -> Outcome:
+        return WrittenBesidePrevious(left, StepError("busy"))
+
+    monkeypatch.setattr(claude_marketplace, "write", written)
+    monkeypatch.delenv("XCHG_HOME", raising=False)
+    assert main() == 0
+    assert json.loads(capsys.readouterr().err) == {
+        "type": "PREVIOUS_NOT_REMOVED",
+        "path": str(left),
+        "message": "busy",
+    }
+
+
+@pytest.mark.parametrize("name", [STAGED, PREVIOUS])
+def test_git_ignores_what_a_stopped_run_leaves(name: str) -> None:
+    path = f"{name}/marketplace.json"
+    assert xchg_project.git(ROOT, "ls-files", "--", name) == ""
+    assert xchg_project.git(ROOT, "check-ignore", "--", path) == path
+    marked = xchg_project.git(ROOT, "check-attr", "linguist-generated", "--", path)
+    assert marked == f"{path}: linguist-generated: unspecified"
+
+
+def test_xchg_check_has_no_finding_for_the_committed_directory(run: Run) -> None:
     result = xchg_project.launch(
         run.xchg.home, "check", "--from", Harness.CLAUDE.xchg_host, "--source", str(ROOT)
     )
@@ -144,7 +413,7 @@ def test_a_plugin_that_xchg_omits_keeps_the_earlier_directory(run: Run, tmp_path
     target.mkdir()
     _ = (target / "marketplace.json").write_text("earlier")
     with pytest.raises(XchgError, match=r"MARKETPLACE_CHANGED.*OMITTED"):
-        write(document, run, target)
+        _ = write(document, run, recover(target))
     assert files(target) == {"marketplace.json": b"earlier"}
 
 

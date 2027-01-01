@@ -15,6 +15,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import suppress
+from dataclasses import dataclass
+from enum import Enum, auto
 from pathlib import Path
 
 from xchg_ir import Harness, JsonObject, remote_marketplace
@@ -45,8 +48,8 @@ def pinned() -> Pinned:
             raise XchgError(message)
 
 
-def write(document: JsonObject, run: Run, target: Path) -> None:
-    """Replace the directory `target` with the one that xchg writes for `document`.
+def write(document: JsonObject, run: Run, place: Place) -> Outcome:
+    """Put the directory that xchg writes for `document` at `place`.
 
     A finding is a value or a plugin that Claude does not get, so it stops the run before that.
     """
@@ -55,19 +58,138 @@ def write(document: JsonObject, run: Run, target: Path) -> None:
     if findings:
         message = f"MARKETPLACE_CHANGED: xchg reports {json.dumps(findings)}"
         raise XchgError(message)
+    return install(out.path / TREE, place)
+
+
+@dataclass(frozen=True)
+class Absent:
+    """No directory is at `target`, and no earlier run left one beside it."""
+
+    target: Path
+
+
+@dataclass(frozen=True)
+class Present:
+    """A whole directory is at `target`, and no earlier run left one beside it."""
+
+    target: Path
+
+
+type Place = Absent | Present
+
+
+@dataclass(frozen=True)
+class Written:
+    """The new directory is at its place, and nothing is beside it."""
+
+
+@dataclass(frozen=True)
+class WrittenBesidePrevious:
+    """The new directory is at its place. `previous` stays beside it until the next run."""
+
+    previous: Path
+    reason: OSError
+
+
+type Outcome = Written | WrittenBesidePrevious
+
+
+class Found(Enum):
+    """Which of the target and the previous directory exist when a run starts."""
+
+    NEITHER = auto()
+    TARGET = auto()
+    PREVIOUS = auto()
+    BOTH = auto()
+
+
+def staged(target: Path) -> Path:
+    """Where the new directory is until it is complete."""
+    return target.with_name(target.name + ".staged")
+
+
+def previous(target: Path) -> Path:
+    """Where the earlier directory is until the new one is at `target`."""
+    return target.with_name(target.name + ".previous")
+
+
+def find(target: Path) -> Found:
     if target.exists():
-        shutil.rmtree(target)
-    _ = shutil.copytree(out.path / TREE, target)
+        return Found.BOTH if previous(target).exists() else Found.TARGET
+    return Found.PREVIOUS if previous(target).exists() else Found.NEITHER
+
+
+def recover(target: Path) -> Place:
+    """Finish or undo what a stopped run left, so that nothing stays beside `target`.
+
+    A run that stops between its two renames leaves no `target`. The earlier directory returns.
+    """
+    place = settle(target, find(target))
+    if staged(target).exists():
+        shutil.rmtree(staged(target))
+    return place
+
+
+def settle(target: Path, found: Found) -> Place:
+    match found:
+        case Found.NEITHER:
+            return Absent(target)
+        case Found.TARGET:
+            return Present(target)
+        case Found.PREVIOUS:
+            return Present(previous(target).rename(target))
+        case Found.BOTH:
+            shutil.rmtree(previous(target))
+            return Present(target)
+
+
+def install(source: Path, place: Place) -> Outcome:
+    """Put a copy of `source` at `place`.
+
+    A failure leaves the earlier directory or the whole new one. A killed run can also leave no
+    directory there; the next `recover` returns the earlier one. Two runs must not overlap.
+    """
+    stage = staged(place.target)
+    try:
+        _ = shutil.copytree(source, stage)
+        match place:
+            case Absent(target):
+                _ = stage.rename(target)
+                return Written()
+            case Present(target):
+                _ = target.rename(previous(target))
+                _ = stage.rename(target)
+    except (OSError, KeyboardInterrupt):
+        # The first failure is the one to report. If this recovery fails too, the next run repeats it.
+        with suppress(OSError):
+            _ = recover(place.target)
+        raise
+    try:
+        shutil.rmtree(previous(target))
+    except OSError as error:
+        return WrittenBesidePrevious(previous(target), error)
+    return Written()
+
+
+def report(outcome: Outcome) -> None:
+    """Name a directory that stays. The write succeeded, so this is no failure."""
+    match outcome:
+        case Written():
+            pass
+        case WrittenBesidePrevious(left, reason):
+            line = {"type": "PREVIOUS_NOT_REMOVED", "path": str(left), "message": str(reason)}
+            print(json.dumps(line), file=sys.stderr)
 
 
 def main() -> int:
     try:
+        place = recover(ROOT / TREE)
         xchg = pinned()
         with tempfile.TemporaryDirectory(prefix="slopsentral-marketplace-") as temporary:
             run = prepare(ROOT, Path(temporary).resolve(), xchg)
             with translation():
                 document = remote_marketplace(run.frozen.model)
-            write(document, run, ROOT / TREE)
+            report(write(document, run, place))
     except (XchgError, OSError, subprocess.SubprocessError) as error:
         print(json.dumps({"type": "MARKETPLACE_FAILED", "message": str(error)}), file=sys.stderr)
         return 1
