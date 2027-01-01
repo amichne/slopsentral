@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.0.97](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.96...slopsentral-v4.0.97) (2027-01-01)
+
+
+### Features
+
+* **install:** install skills and agents from the Codex tree ([#410](https://github.com/amichne/slopsentral/issues/410)) ([0c08991](https://github.com/amichne/slopsentral/commit/0c089917df70d918bf429c578e7d2db0ffc931e9))
+
+
+### Bug Fixes
+
+* **benchmark-design:** release the Promptfoo report reader ([#409](https://github.com/amichne/slopsentral/issues/409)) ([cf1985b](https://github.com/amichne/slopsentral/commit/cf1985b1b4c65a1c8f2f94c25a2a6f7fb0f6dd7d))
+* **code-knowledge-base:** read a short Markdown page whole ([cf1985b](https://github.com/amichne/slopsentral/commit/cf1985b1b4c65a1c8f2f94c25a2a6f7fb0f6dd7d))
+* **promptfoo-eval-construction:** explain how a suite feeds benchmark-design ([cf1985b](https://github.com/amichne/slopsentral/commit/cf1985b1b4c65a1c8f2f94c25a2a6f7fb0f6dd7d))
+
 ## [4.0.96](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.95...slopsentral-v4.0.96) (2027-01-01)
 
 
