@@ -65,7 +65,8 @@ The list holds plain skill names.
 Claude Code 2.1.358 preloads a skill of the agent's plugin by its plain name and by its qualified name, such as `software-engineering:tdd`.
 Two sessions showed this on 2027-01-01.
 In a probe plugin, an agent with the plain name and an agent with the qualified name each had the skill text in context.
-In the Claude projection, the three agents had their listed skills in context, and the debug log had one `Preloaded skill` line for each skill of each agent.
+In the Claude projection, Impact Scout, Slice Owner and Proof Reviewer had their listed skills in context, and the debug log had one `Preloaded skill` line for each skill of each agent.
+No session has run Delivery Steward.
 No session has tested GitHub Copilot.
 If a host does not find the skill, the agent has only that sentence.
 No host session has shown that an agent then finds and reads the skill.
