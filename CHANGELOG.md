@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.87](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.86...slopsentral-v4.0.87) (2027-01-01)
+
+
+### Features
+
+* **agents:** the delegation agents preload their skills ([#374](https://github.com/amichne/slopsentral/issues/374)) ([1b12092](https://github.com/amichne/slopsentral/commit/1b12092be082c645d8285f7d5243a148e5ba4ed2))
+
 ## [4.0.86](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.85...slopsentral-v4.0.86) (2027-01-01)
 
 
