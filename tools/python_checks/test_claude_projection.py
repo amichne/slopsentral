@@ -301,9 +301,8 @@ def test_native_install(marketplace: Path, tmp_path: Path, ref: str) -> None:
     _ = execute(tmp_path, "git", "init", "-q", "-b", "main", str(repo))
     # The default branch holds only the catalog, whose entries fetch bundles from harness/claude.
     catalog = repo / ".claude-plugin/marketplace.json"
-    catalog.parent.mkdir()
-    _ = shutil.copyfile(ROOT / ".claude-plugin/marketplace.json", catalog)
-    _ = execute(repo, "git", "add", "--", ".claude-plugin/marketplace.json")
+    _ = shutil.copytree(ROOT / ".claude-plugin", catalog.parent)
+    _ = execute(repo, "git", "add", "--", ".claude-plugin")
     _ = execute(
         repo,
         "git",
