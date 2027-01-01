@@ -58,12 +58,14 @@ For example, [Slice Owner](../../source/agents/slice-owner.agent.md) preloads `t
 | Pi | The role prompt and the child profile have no field for it. The projection reports nothing. |
 
 Each agent with a list also names its skills in its instructions.
-On a host without the field, the agent reads the skills from there.
+On a host without the field, that sentence is the only instruction to read them.
+The role profiles give the agent file tools and no skill tool, so the agent must find each skill file.
 
 The list holds plain skill names.
 The Claude Code documentation does not say whether an agent of a plugin names a skill of that plugin as `tdd` or as `software-engineering:tdd`.
 No host session has tested the plain name for an agent of a plugin.
-If a host does not find the skill, the sentence in the instructions still applies.
+If a host does not find the skill, the agent has only that sentence.
+No host session has shown that an agent then finds and reads the skill.
 
 ## Dispatch parallel work
 
