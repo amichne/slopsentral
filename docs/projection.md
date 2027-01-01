@@ -78,13 +78,21 @@ A digest proves byte agreement. It does not prove host discovery or instruction 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
-xchg IR, schema version 3, for each harness. It takes each skill's `invocation`
+xchg IR, schema version 4, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It writes Slopsentral's policy files beside the
 graph: hook adapters and agent TOML. The hook adapters keep the authored Codex
 form. For Claude Code and GitHub Copilot, xchg translates them into the hook file
 that the host reads.
 The emitter refuses a hook that two plugins select for Pi.
+
+Slopsentral still renders the file of each agent, for every host, and gives xchg the finished file.
+An agent without a `delegation` role keeps its authored file.
+The IR also states the description, tools, model and preloaded skills of each agent.
+For Claude Code and GitHub Copilot, xchg compares these facts with the file and keeps a file that states them.
+For Codex and Amp, xchg copies the file and reports the tool limit of each role as `DROPPED`.
+For GitHub Copilot, the IR states `EVERY` for each agent.
+Its agent files have no `tools` line, so a role does not limit the tools there.
 
 The Pi tree holds `xchg-lock.json`, which records per-file digests.
 [The Pi packager](../tools/package_pi.py) archives that tree with its lock, and
