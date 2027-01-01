@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "8a018a41e1c54e911daead9f87e5fa333bbee109",
-    "generatedAt": "2027-01-01T13:03:20Z"
+    "sourceDigest": "6063e1a7c042e9cde245e4be982df41f28ab24a9",
+    "generatedAt": "2027-01-01T13:05:13Z"
   },
   "plugins": [
     {
@@ -331,7 +331,7 @@
         "skills/tdd/references/real-interface-proof.md": "sha256:aca890cef893b9973415ee3d18c18ac8a38718f959e92762f992037159717279",
         "skills/tdd/references/refactoring.md": "sha256:c0c9424361a5e6da326893b994826db1188e7e652b900fd0fafd4ac492fe4d2f",
         "skills/tdd/references/runtime-performance.md": "sha256:e79b23138186bf489a2d032bf0a94368503999787ede77ea7ae89dd26fb3f20e",
-        "skills/tdd/references/tests.md": "sha256:bc8e8b78a3c329f1970425be780ab666650c83d94b889f2c4167834d604760eb",
+        "skills/tdd/references/tests.md": "sha256:7f2cd25ee6e02680ee3d83e2fd1e8ce796e9e29757db61b29c83bb3d62a5846e",
         "skills/tdd/references/tracer-bullets.md": "sha256:63ead6a549adeb001d69ce674f0141e660e6fe24aeaaf3446ff26dc6fdd1c8c3",
         "skills/tdd/scripts/check_record.py": "sha256:29d3834d2e9f0bf864b8d5f5d8cc3046cb5b72d846893ce5c327ea3f4f393b78",
         "skills/tdd/scripts/check_record.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
