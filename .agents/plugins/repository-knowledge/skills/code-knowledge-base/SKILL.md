@@ -58,6 +58,18 @@ Each command accepts `--json`.
    It removes the ledger entry and names the host sentence and references; delete them in the same change.
 7. When prose changes, assess it with controlled-technical-writing.
 
+## Read one section
+
+These commands work on any Markdown page that Git does not ignore, with or without claims:
+
+- `outline PATH[#SLUG]` lists each section with its address, its lines, and the size of its `read`.
+- `read PATH#SLUG` prints the introductions of the parent sections, then the section up to its first subsection.
+  It names the subsections that it leaves out. Read each one that your task needs.
+
+`large` marks a read above 1,792 bytes. The text is still complete.
+An address that names no section exits 2 with the reason.
+Addresses use the heading slugs of a `heading` anchor, so a repeated heading gets `-1`, `-2`, and so on.
+
 ## References
 
 - Before you declare a claim or choose an anchor, read [the ledger reference](references/claim-ledger.md) for the grammar, the seven anchor kinds, implicit links, reachability, and universes.

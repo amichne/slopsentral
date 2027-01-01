@@ -1,5 +1,4 @@
 # Progressive Disclosure
-#surface/references #topic/authoring/layout
 
 Use this reference to keep skills compact and loadable.
 
@@ -26,40 +25,26 @@ Use this reference to keep skills compact and loadable.
   skill unless the skill's output explicitly requires that asset.
 
 ## Structure a bounded read
-#topic/authoring/layout/sections
 
 Use one H1 for the resource and shared prerequisites. Give each H2 one task.
 Use an H3 for one worked sample or one separate explanation. Start its title
 with `Example — ` or `Details — `. Put fenced commands in examples.
-A read includes the introductions of its ancestors and the selected section.
-Keep essential conditions in that path so the reader can skip siblings.
+A section read gives the introductions of the parent headings and the selected
+section. Keep essential conditions in that path so the reader can skip siblings.
 
-For a bounded index, count at most 24 source lines per section up to the
-next heading. Count the combined read with its final newline against both
-384 o200k_base tokens and 1,792 UTF-8 bytes. Split a section that exceeds
-either limit. Never shorten a command or drop a precondition to fit.
+Keep such a read below about 1,792 bytes. Split a larger section into tasks.
+Never shorten a command or drop a precondition to fit.
 
 ### Example — Address a task
-#topic/authoring/layout/addresses
 
 ```md
 # Build reports
-#surface/reports
 Use the selected workspace.
 ## Export a report
-#topic/reports/export
 Choose the destination before exporting.
 ### Details — Select the format
-#topic/reports/export/format
 Choose CSV for a spreadsheet.
 ```
-
-### Details — Find a category
-
-Start with the task address. Use tags to collect a category across files.
-Place optional tags on one line immediately below a heading. The closest
-heading replaces tags in the same namespace and keeps the other namespaces.
-A search matches any requested tag or its slash-separated descendants.
 
 ## Naming Rules
 
