@@ -590,21 +590,25 @@ class Emitter:
             "version": string(plugin["version"]),
             "description": string(plugin["description"]),
         }
-        if self.harness in {Harness.CODEX, Harness.CLAUDE, Harness.GITHUB_COPILOT}:
-            owner = json_value(self.model["owner"])
-            result["author"] = (
-                {"name": string(record(self.model["owner"])["name"])}
-                if self.harness is Harness.CODEX
-                else owner
-            )
-            result["license"] = LICENSE
-            result["keywords"] = list[Json](keywords(plugin))
+        result |= self._attribution(plugin)
         result["components"] = components
         result["files"] = files
         extensions = self._plugin_extensions(plugin)
         if extensions:
             result["extensions"] = extensions
         return result
+
+    def _attribution(self, plugin: dict[str, object]) -> JsonObject:
+        """The author, license, and keywords, for a host whose manifest holds them."""
+        owner = self.model["owner"]
+        terms: JsonObject = {"license": LICENSE, "keywords": list[Json](keywords(plugin))}
+        match self.harness:
+            case Harness.CODEX:
+                return {"author": {"name": string(record(owner)["name"])}, **terms}
+            case Harness.CLAUDE | Harness.GITHUB_COPILOT:
+                return {"author": json_value(owner), **terms}
+            case Harness.AMP | Harness.PI:
+                return {}
 
     def _references(
         self, plugin: dict[str, object], components: list[Json], files: list[Json]
@@ -679,9 +683,12 @@ class Emitter:
             entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
             source = string(entry["source"])
         add("AGENT", agent, target(ref), source)
-        if self.harness in {Harness.CODEX, Harness.GITHUB_COPILOT}:
-            toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
-            files.append(self.policy(name, toml, agent_toml(ref)))
+        match self.harness:
+            case Harness.CODEX | Harness.GITHUB_COPILOT:
+                toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
+                files.append(self.policy(name, toml, agent_toml(ref)))
+            case Harness.AMP | Harness.PI | Harness.CLAUDE:
+                pass
 
     def _hooks(
         self,
@@ -718,19 +725,27 @@ class Emitter:
 
     def _generated(self, plugin: dict[str, object], files: list[Json]) -> None:
         name = string(plugin["name"])
-        if self.harness in {Harness.CODEX, Harness.GITHUB_COPILOT} and (
-            refs(plugin, "INSTRUCTION") or refs(plugin, "AGENT")
-        ):
-            files.append(self.policy(name, "AGENTS.md", agents_index(plugin)))
-        if self.harness is Harness.AMP:
-            files.append(self.policy(name, "capabilities.json", encode(AMP_CAPABILITIES)))
-            if refs(plugin, "INSTRUCTION"):
-                source, path = INSTRUCTION_LOADER
-                files.append({"path": path, "source": source})
-        if self.harness in {Harness.PI, Harness.AMP} and user_instructions(plugin):
-            files.append(
-                self.policy(name, "instructions/context.json", encode({"userInstructions": True}))
-            )
+        match self.harness:
+            case Harness.CODEX | Harness.GITHUB_COPILOT:
+                if refs(plugin, "INSTRUCTION") or refs(plugin, "AGENT"):
+                    files.append(self.policy(name, "AGENTS.md", agents_index(plugin)))
+            case Harness.AMP:
+                files.append(self.policy(name, "capabilities.json", encode(AMP_CAPABILITIES)))
+                if refs(plugin, "INSTRUCTION"):
+                    source, path = INSTRUCTION_LOADER
+                    files.append({"path": path, "source": source})
+                self._context(plugin, files)
+            case Harness.PI:
+                self._context(plugin, files)
+            case Harness.CLAUDE:
+                pass
+
+    def _context(self, plugin: dict[str, object], files: list[Json]) -> None:
+        """What a host that loads instructions in process reads in place of the hook command."""
+        if user_instructions(plugin):
+            context = encode({"userInstructions": True})
+            path = "instructions/context.json"
+            files.append(self.policy(string(plugin["name"]), path, context))
 
     def _plugin_extensions(self, plugin: dict[str, object]) -> JsonObject:
         owner = json_value(self.model["owner"])

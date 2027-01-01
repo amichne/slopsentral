@@ -18,9 +18,28 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from xchg_ir import Harness
+
 root = Path(__file__).resolve().parents[1]
-# The harnesses whose trees a release archives.
-HARNESSES = ("codex", "github-copilot", "amp")
+
+
+def archived_tree(harness: Harness) -> str | None:
+    """The plugin directory in the tree that a release archives, or `None` when it archives none."""
+    match harness:
+        case Harness.CODEX:
+            return ".agents/plugins"
+        case Harness.GITHUB_COPILOT:
+            return ".github/plugin"
+        case Harness.AMP:
+            return ".amp/plugins"
+        case Harness.PI | Harness.CLAUDE:
+            return None
+
+
+def archived() -> dict[str, str]:
+    """The plugin directory of each host whose tree a release archives."""
+    trees = {harness.value: archived_tree(harness) for harness in Harness}
+    return {harness: tree for harness, tree in trees.items() if tree is not None}
 
 
 def main() -> int:
@@ -39,7 +58,7 @@ def main() -> int:
                 base.mkdir(parents=True, exist_ok=False)
             except OSError:
                 parser.exit(2, "Retained output must be a fresh writable directory\n")
-        for harness in HARNESSES:
+        for harness in archived():
             result = subprocess.run(
                 [
                     "python3",
@@ -80,11 +99,7 @@ def main() -> int:
 
             if result.returncode:
                 raise SystemExit(result.returncode)
-        for harness, plugin_tree in (
-            ("codex", ".agents/plugins"),
-            ("github-copilot", ".github/plugin"),
-            ("amp", ".amp/plugins"),
-        ):
+        for harness, plugin_tree in archived().items():
             result = subprocess.run(
                 [
                     "node",

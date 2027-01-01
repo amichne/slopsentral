@@ -103,7 +103,8 @@ function verify(t, failedHarness) {
   const bin = path.join(root, 'bin');
   const temp = path.join(root, 'temp');
   for (const directory of [path.join(repo, 'tools'), bin, temp]) fs.mkdirSync(directory, { recursive: true });
-  fs.cpSync(path.join(repoRoot, 'tools/verify_marketplaces.py'), path.join(repo, 'tools/verify_marketplaces.py'));
+  for (const name of ['tools/verify_marketplaces.py', 'tools/xchg_ir.py'])
+    fs.cpSync(path.join(repoRoot, name), path.join(repo, name));
   const log = path.join(root, 'commands.jsonl');
   for (const command of ['node', 'python3']) {
     fs.writeFileSync(path.join(bin, command), `#!${process.execPath}
