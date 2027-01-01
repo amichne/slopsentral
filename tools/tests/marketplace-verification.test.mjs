@@ -114,10 +114,8 @@ const args = process.argv.slice(2);
 fs.appendFileSync(process.env.VERIFY_TEST_LOG, JSON.stringify({
   command: ${JSON.stringify(command)}, args, cwd: process.cwd(),
   instructionRoot: process.env.INSTRUCTION_MARKETPLACE_ROOT,
-  stopRoot: process.env.STOP_MARKETPLACE_ROOT,
   reuseCodexRoot: process.env.REUSE_CODEX_PROJECTION,
   reuseCopilotRoot: process.env.REUSE_COPILOT_PROJECTION,
-  gradleHookRoot: process.env.SLOPSENTRAL_GRADLE_HOOK_ROOT,
   openapiSkillRoot: process.env.SLOPSENTRAL_OPENAPI_SKILL_ROOT,
   pklSkillRoot: process.env.SLOPSENTRAL_PKL_SKILL_ROOT,
   schemaSkillRoot: process.env.SLOPSENTRAL_SCHEMA_SKILL_ROOT,
@@ -131,7 +129,6 @@ if (args.includes(process.env.VERIFY_TEST_FAILED_HARNESS)) process.exit(37);
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, TMPDIR: temp, VERIFY_TEST_LOG: log };
   delete env.BASH_ENV;
   delete env.INSTRUCTION_MARKETPLACE_ROOT;
-  delete env.STOP_MARKETPLACE_ROOT;
   delete env.REUSE_CODEX_PROJECTION;
   delete env.REUSE_COPILOT_PROJECTION;
   if (failedHarness) env.VERIFY_TEST_FAILED_HARNESS = failedHarness;
@@ -150,7 +147,7 @@ if (args.includes(process.env.VERIFY_TEST_FAILED_HARNESS)) process.exit(37);
 test('verification projects all three providers and checks installed adapters', t => {
   const { result, commands } = verify(t);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(commands.map(({ command }) => command), [...Array(3).fill('python3'), ...Array(8).fill('node')]);
+  assert.deepEqual(commands.map(({ command }) => command), [...Array(3).fill('python3'), ...Array(7).fill('node')]);
   // tools/python_checks/test_harness_ownership.py proves which projector each command runs.
   assert.deepEqual(commands.slice(0, 3).map(({ args }) => args.slice(1, 5)), [
     ['--source', '.', '--harness', 'codex'],
@@ -166,12 +163,9 @@ test('verification projects all three providers and checks installed adapters', 
   assert.deepEqual(commands[4].args, ['--test', 'tools/tests/full-plugin-delivery.test.mjs']);
   assert.deepEqual(commands[5].args, ['--test', 'tools/tests/asset-reuse-projection.test.mjs']);
   assert.equal(commands[6].instructionRoot, codexRoot);
-  assert.equal(commands[7].stopRoot, codexRoot);
   assert.deepEqual(commands[6].args, ['--test', 'tools/tests/instruction-delivery.test.mjs']);
-  assert.deepEqual(commands[7].args, ['--test', 'tools/tests/stop-output-contract.test.mjs']);
-  for (const [index, projection, tree] of [[8, codexRoot, '.agents/plugins'], [9, commands[1].args[6], '.github/plugin'], [10, commands[2].args[6], '.amp/plugins']]) {
+  for (const [index, projection, tree] of [[7, codexRoot, '.agents/plugins'], [8, commands[1].args[6], '.github/plugin'], [9, commands[2].args[6], '.amp/plugins']]) {
     assert.deepEqual(commands[index].args, ['--test', 'tools/tests/openapi-installed-commands.test.mjs', 'tools/tests/pkl-installed-entrypoints.test.mjs', 'tools/tests/schema-contracts-runtime.test.mjs']);
-    assert.equal(commands[index].gradleHookRoot, undefined);
     assert.equal(commands[index].openapiSkillRoot, path.join(projection, tree, 'developer-tooling/skills/openapi-contract-authoring'));
     assert.equal(commands[index].pklSkillRoot, path.join(projection, tree, 'developer-tooling/skills/pkl-engineering'));
     assert.equal(commands[index].schemaSkillRoot, path.join(projection, tree, 'developer-tooling/skills/manage-json-schemas'));

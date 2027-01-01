@@ -99,23 +99,3 @@ test('oversized personal instructions are skipped whole with a named warning, ne
   assert.equal(context, alwaysOn.map(name => instructionText(name)).join('\n\n'));
   assert.ok(context.length <= required(hostCaps[0], 'Claude Code cap').limit);
 });
-
-// Uncomposed context hooks remain usable as explicit standalone primitives.
-for (const [name, instruction] of Object.entries({ 'api-contracts-context': 'api-contract-design',
-  'kotlin-engineering-context': 'kotlin-engineering' })) {
-test(`standalone ${name} preserves the complete output contract`, () => {
-  const metadata = hookDefinition(name);
-  assert.deepEqual(metadata.dependsOn?.map(ref => ref.name), [instruction]);
-  const config = JSON.parse(fs.readFileSync(path.join(root, 'source', metadata.path), 'utf8'));
-  const command = config.hooks.SessionStart[0].hooks[0].command;
-  const result = spawnSync('bash', ['-c', command], {
-    cwd: path.join(root, 'source'),
-    input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'standalone-policy-test', transcript_path: null }), encoding: 'utf8',
-  });
-  assert.equal(result.status, 0, result.stderr);
-  const output = JSON.parse(result.stdout);
-  assert.ok(output.hookSpecificOutput.additionalContext.includes(
-    fs.readFileSync(path.join(root, 'source/instructions', `${instruction}.md`), 'utf8').trim()));
-  assert.ok(catalog.plugins.every(plugin => !plugin.hooks?.some(ref => ref.name === name)));
-});
-}

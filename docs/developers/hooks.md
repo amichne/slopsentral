@@ -58,7 +58,6 @@ automatically in Claude Code and needs an explicit opt-in for Codex.
 
 Software Engineering selects the context and generated edit hooks.
 The other plugins select no hooks.
-A standalone hook declaration does not imply automatic installation.
 
 ## Output forms by host
 

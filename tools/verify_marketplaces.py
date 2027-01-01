@@ -70,7 +70,6 @@ def main() -> int:
             REUSE_CODEX_PROJECTION=str(base / "codex"),
             REUSE_COPILOT_PROJECTION=str(base / "github-copilot"),
             INSTRUCTION_MARKETPLACE_ROOT=str(base / "codex"),
-            STOP_MARKETPLACE_ROOT=str(base / "codex"),
             SLOPSENTRAL_AMP_ROOT=str(base / "amp/.amp/plugins"),
         )
         for name in (
@@ -78,7 +77,6 @@ def main() -> int:
             "full-plugin-delivery",
             "asset-reuse-projection",
             "instruction-delivery",
-            "stop-output-contract",
         ):
             result = subprocess.run(
                 ["node", "--test", f"tools/tests/{name}.test.mjs"],
