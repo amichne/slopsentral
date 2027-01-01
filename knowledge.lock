@@ -370,9 +370,9 @@
         "algorithm": "sha256",
         "sha256": "214f1adae32ccc38f5403f4bccd7aeb0409c51003414a19a2df80e9e2471b524"
       },
-      "key source/hooks/generated-edit-guard.hook.json#/codexActivation": {
+      "symbol tools/xchg_ir.py::registered_hooks": {
         "algorithm": "sha256",
-        "sha256": "8b3791da6bda6e4212033f942eb1b032fcffcbd60751498211f7d9fe20f42e24"
+        "sha256": "b9deb0e0c380ee8ca51d6abfcec7be0b5957553cdd0632fd60ce15e70e705152"
       }
     },
     "gum-environment": {
