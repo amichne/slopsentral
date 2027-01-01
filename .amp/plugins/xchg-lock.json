@@ -4,15 +4,15 @@
   "host": "amp",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "c58003595ad706a25e6970927495dada5b6375e6",
-    "generatedAt": "2027-01-01T09:09:26Z"
+    "sourceDigest": "0bae9611ba44d87ea460cbc8dfc705af95f90365",
+    "generatedAt": "2027-01-01T09:11:54Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": ".amp/plugins/software-engineering",
       "files": {
-        "agents/delivery-steward.agent.md": "sha256:c6acfe6a2ce6a806da42c143fcb77480142cc20e0f8687db54a595017514034d",
+        "agents/delivery-steward.agent.md": "sha256:7ab323a718a58ad6720c413dc4701f99b689f3920af78b68cb917874eb7dad3d",
         "agents/impact-scout.agent.md": "sha256:aa2af275f6a07829844ebf7536ca6140c8eb222d9a9819e95e0c97d825aa842b",
         "agents/proof-reviewer.agent.md": "sha256:e673e4645773814b3723a1f73d4d3924b07905ea26f5fe9268591dc956a64f19",
         "agents/slice-owner.agent.md": "sha256:b6b8e87bcec3164617e558dbf79a91ba23fe7b3a301d52bdb142d637f5acd456",
@@ -126,7 +126,7 @@
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
         "skills/mise-project-tooling/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/parallel-tracks/SKILL.md": "sha256:493ee41e087a0ca841175d8daf3112e0c444b162a4f0b236705de6122f80544b",
-        "skills/parallel-tracks/references/handoff.md": "sha256:d7a26e9e1f51cb19c4022241fd12e32f54308da08a49cd8c199b0180742eb297",
+        "skills/parallel-tracks/references/handoff.md": "sha256:c17be04a77966b955172f904117867b6f3120b1392c9aa73dc6a3d69ed4060fd",
         "skills/parallel-tracks/references/wave.md": "sha256:82d76ca0da4c842b69a1f82b5c448c12fc5f7c6ec0c6f9ea9776cd38f823892f",
         "skills/parallel-tracks/scripts/wave.mjs": "sha256:0bf31a0a485aef42b8b0da768df5719daa1f380e4bd41aac01e36fd81824cc2c",
         "skills/parallel-tracks/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
