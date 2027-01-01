@@ -76,7 +76,8 @@ git diff --check
 
 For an implemented change, every reference resolves to one canonical owner and
 the catalog, schemas, selected profile, and provider projections agree.
-Under representative execution, changed hooks give each host the form it reads.
+Under representative execution, changed hooks obey each host's protocol and
+output form.
 For a review, report the inspected contracts and proposed checks.
 Report static acceptance separately from installed host evidence; neither a
 review nor a successful projection authorizes installation.
