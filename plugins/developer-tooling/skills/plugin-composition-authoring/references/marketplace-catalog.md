@@ -9,9 +9,9 @@ after source validation passes:
 ```sh
 node tools/validate-source-graph.mjs
 out="$(mktemp -d)"
-python3 tools/project_marketplaces.py --source . --harness codex --out "$out/codex"
+python3 tools/xchg_project.py --source . --harness codex --out "$out/codex"
 python3 tools/xchg_project.py --source . --harness github-copilot --out "$out/github-copilot"
-python3 tools/project_marketplaces.py --source . --harness amp --out "$out/amp"
+python3 tools/xchg_project.py --source . --harness amp --out "$out/amp"
 python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
 python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
 ```
