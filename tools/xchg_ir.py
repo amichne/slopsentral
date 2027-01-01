@@ -1015,3 +1015,43 @@ def emit(
     """
     emitter = Emitter(harness, record(model), sources)
     return emitter.ir(), emitter.generated
+
+
+# Where Publish Harnesses puts the Claude bundles, each in the directory that xchg gives it.
+BUNDLE_REPOSITORY = "https://github.com/amichne/slopsentral.git"
+BUNDLE_BRANCH = "harness/claude"
+
+
+def remote_marketplace(model: object) -> JsonObject:
+    """Return the IR of the Claude marketplace whose plugins are on the branch of the bundles.
+
+    A `REMOTE` source is in the format of its host, and xchg writes it unchanged. The document has
+    no `provenance`: its tree is committed with its source, so a commit time would be stale there.
+    """
+    market = record(model)
+    description = string(market["description"])
+    return {
+        "type": "XCHG_MARKETPLACE",
+        "schemaVersion": 3,
+        "origin": "claude",
+        "name": string(market["name"]),
+        "owner": json_value(market["owner"]),
+        "description": description,
+        "extensions": {"claude": {"marketplace": {"description": description}}},
+        "plugins": [_remote_plugin(plugin) for plugin in records(market["plugins"])],
+    }
+
+
+def _remote_plugin(plugin: dict[str, object]) -> JsonObject:
+    name = string(plugin["name"])
+    spec: JsonObject = {
+        "source": "git-subdir",
+        "url": BUNDLE_REPOSITORY,
+        "path": f"plugins/{name}",
+        "ref": BUNDLE_BRANCH,
+    }
+    return {
+        "name": name,
+        "source": {"type": "REMOTE", "host": "claude", "spec": spec},
+        "description": string(plugin["description"]),
+    }

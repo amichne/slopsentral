@@ -18,7 +18,9 @@
 # catalogs
 /source/CATALOG.md linguist-generated generator=catalogs
 /source/INSTALLATION.md linguist-generated generator=catalogs
-/.claude-plugin/marketplace.json linguist-generated generator=catalogs
+
+# claude-marketplace: xchg writes the directory that Claude reads on the default branch.
+/.claude-plugin/** linguist-generated generator=claude-marketplace
 
 # docs-site: Mintlify publishes this tree from `main`; `slopsentral-site sync` writes it.
 /docs/public/** linguist-generated generator=docs-site

@@ -1,0 +1,7 @@
+{
+  "type": "XCHG_LOCK",
+  "schemaVersion": 1,
+  "host": "claude",
+  "marketplace": "slopsentral",
+  "plugins": []
+}
