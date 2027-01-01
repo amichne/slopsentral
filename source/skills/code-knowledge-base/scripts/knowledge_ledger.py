@@ -21,6 +21,9 @@ reference binds a paraphrase in the host section, and anywhere else it is a ment
 digest of each referencing passage; only `confirm` writes it. Every authored Markdown
 link is an implicit requirement, and every host must be reachable by links from the
 root AGENTS.md. Only `links --external` uses the network.
+
+`outline` and `read` navigate any Markdown page by the same `PATH#SLUG` addresses.
+They need Git and read no ledger.
 """
 
 from __future__ import annotations
@@ -1431,8 +1434,8 @@ BLOCK_OPENERS = frozenset({"paragraph_open", "list_item_open", "tr_open"})
 BLOCK_CLOSERS = frozenset({"paragraph_close", "list_item_close", "tr_close"})
 
 
-def enclosing(found: Sequence[Heading], line: int) -> tuple[str, ...]:
-    """The slugs of the headings whose sections contain zero-based `line`."""
+def lineage(found: Sequence[Heading], line: int) -> tuple[Heading, ...]:
+    """The headings whose sections contain zero-based `line`, outermost first."""
     chain: list[Heading] = []
     for heading in found:
         if heading.line > line:
@@ -1440,7 +1443,7 @@ def enclosing(found: Sequence[Heading], line: int) -> tuple[str, ...]:
         while chain and chain[-1].level >= heading.level:
             _ = chain.pop()
         chain.append(heading)
-    return tuple(heading.slug for heading in chain)
+    return tuple(chain)
 
 
 def links(tokens: list[Token], found: Sequence[Heading]) -> tuple[Link, ...]:
@@ -1458,7 +1461,7 @@ def links(tokens: list[Token], found: Sequence[Heading]) -> tuple[Link, ...]:
             continue
         line = token.map[0] + 1
         block = blocks[-1] if blocks else Block(token.map[0], token.map[1])
-        sections = enclosing(found, token.map[0])
+        sections = tuple(heading.slug for heading in lineage(found, token.map[0]))
         pending = list(token.children or [])
         while pending:
             child = pending.pop(0)
@@ -1495,19 +1498,22 @@ def page(text: str) -> Page:
     )
 
 
+def section_end(document: Page, heading: Heading) -> int:
+    """The zero-based line after the section, which includes its subsections."""
+    return next(
+        (
+            later.line
+            for later in document.headings
+            if later.line > heading.line and later.level <= heading.level
+        ),
+        len(document.lines),
+    )
+
+
 def section(document: Page, wanted: str) -> str | None:
-    for index, heading in enumerate(document.headings):
-        if heading.slug != wanted:
-            continue
-        end = next(
-            (
-                later.line
-                for later in document.headings[index + 1 :]
-                if later.level <= heading.level
-            ),
-            len(document.lines),
-        )
-        return "".join(document.lines[heading.line : end])
+    for heading in document.headings:
+        if heading.slug == wanted:
+            return "".join(document.lines[heading.line : section_end(document, heading)])
     return None
 
 
@@ -1568,6 +1574,16 @@ def _no_pages() -> dict[RepoPath, Page | Unresolved]:
     return {}
 
 
+def tree_text(tree: Tree, path: RepoPath) -> str | Unresolved:
+    data = tree.read(path)
+    if isinstance(data, Absent):
+        return Unresolved(BrokenReason.MISSING, f"{path} is not in the universe")
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return Unresolved(BrokenReason.UNREADABLE, f"{path} is not UTF-8")
+
+
 @dataclass(slots=True)
 class Resolver:
     """Resolves anchors in one universe, parsing each Markdown file at most once."""
@@ -1577,13 +1593,7 @@ class Resolver:
     pages: dict[RepoPath, Page | Unresolved] = field(default_factory=_no_pages)
 
     def text(self, path: RepoPath) -> str | Unresolved:
-        data = self.universe.tree.read(path)
-        if isinstance(data, Absent):
-            return Unresolved(BrokenReason.MISSING, f"{path} is not in the universe")
-        try:
-            return data.decode("utf-8")
-        except UnicodeDecodeError:
-            return Unresolved(BrokenReason.UNREADABLE, f"{path} is not UTF-8")
+        return tree_text(self.universe.tree, path)
 
     def page(self, path: RepoPath) -> Page | Unresolved:
         if path not in self.pages:
@@ -2622,6 +2632,135 @@ def judge(loaded: Loaded, universe: Universe) -> Judgment:
     )
 
 
+# Navigation
+
+LARGE_READ_BYTES = 1792
+"""A larger `read` is complete but marked, so a caller can choose a subsection first."""
+
+
+@dataclass(frozen=True, slots=True)
+class SectionEntry:
+    """One heading, its one-based inclusive lines with subsections, and the size of its `read`."""
+
+    address: HeadingAnchor
+    level: int
+    start: int
+    end: int
+    size: int
+
+
+@dataclass(frozen=True, slots=True)
+class Outlined:
+    path: RepoPath
+    sections: tuple[SectionEntry, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SectionRead:
+    entry: SectionEntry
+    text: str
+    subsections: tuple[HeadingAnchor, ...]
+    """The direct subsections, which `text` leaves out."""
+
+
+@dataclass(frozen=True, slots=True)
+class Unaddressed:
+    """The address of an `outline` or `read` names no readable section."""
+
+    address: str
+    cause: Invalid | Unresolved
+
+
+def introduction(document: Page, heading: Heading) -> str:
+    """The heading and its own text, up to the next heading of any level."""
+    end = next(
+        (later.line for later in document.headings if later.line > heading.line),
+        len(document.lines),
+    )
+    return "".join(document.lines[heading.line : end]).rstrip()
+
+
+def preamble(document: Page) -> str:
+    """The text before the first heading, without frontmatter."""
+    body = source_lines(without_frontmatter("".join(document.lines)))
+    end = document.headings[0].line if document.headings else len(body)
+    return "".join(body[:end]).strip()
+
+
+def read_section(path: RepoPath, document: Page, heading: Heading) -> SectionRead:
+    parents = lineage(document.headings, heading.line)
+    parts = [preamble(document), *(introduction(document, parent) for parent in parents)]
+    text = "\n\n".join(part for part in parts if part) + "\n"
+    whole = "".join(document.lines[heading.line : section_end(document, heading)]).rstrip()
+    return SectionRead(
+        SectionEntry(
+            HeadingAnchor(path, heading.slug),
+            heading.level,
+            heading.line + 1,
+            heading.line + len(source_lines(whole)),
+            len(text.encode()),
+        ),
+        text,
+        tuple(
+            HeadingAnchor(path, other.slug)
+            for other in document.headings
+            if lineage(document.headings, other.line)[:-1] == parents
+        ),
+    )
+
+
+def navigated(tree: Tree, path: RepoPath) -> Page | Unresolved:
+    if not markdown(path):
+        return Unresolved(BrokenReason.UNSUPPORTED, f"{path} is not Markdown")
+    text = tree_text(tree, path)
+    return text if isinstance(text, Unresolved) else page(text)
+
+
+def heading_at(document: Page, wanted: HeadingAnchor) -> Heading | Unresolved:
+    for heading in document.headings:
+        if heading.slug == wanted.slug:
+            return heading
+    return Unresolved(BrokenReason.MISSING, f"{wanted.path} has no section #{wanted.slug}")
+
+
+def outline(tree: Tree, wanted: FileAnchor | HeadingAnchor) -> Outlined | Unresolved:
+    document = navigated(tree, wanted.path)
+    if isinstance(document, Unresolved):
+        return document
+    match wanted:
+        case FileAnchor():
+            chosen = document.headings
+        case HeadingAnchor():
+            top = heading_at(document, wanted)
+            if isinstance(top, Unresolved):
+                return top
+            end = section_end(document, top)
+            chosen = tuple(item for item in document.headings if top.line <= item.line < end)
+    return Outlined(
+        wanted.path, tuple(read_section(wanted.path, document, item).entry for item in chosen)
+    )
+
+
+def read(tree: Tree, wanted: HeadingAnchor) -> SectionRead | Unresolved:
+    document = navigated(tree, wanted.path)
+    if isinstance(document, Unresolved):
+        return document
+    found = heading_at(document, wanted)
+    return found if isinstance(found, Unresolved) else read_section(wanted.path, document, found)
+
+
+def section_address(spec: str) -> HeadingAnchor | Invalid:
+    parsed = slugged(spec.removeprefix("./"))
+    return parsed if isinstance(parsed, Invalid) else HeadingAnchor(*parsed)
+
+
+def page_address(spec: str) -> FileAnchor | HeadingAnchor | Invalid:
+    if "#" in spec:
+        return section_address(spec)
+    path = repo_path(spec.removeprefix("./"))
+    return path if isinstance(path, Invalid) else FileAnchor(path)
+
+
 # Commands
 
 
@@ -2664,7 +2803,20 @@ class Why:
 
 
 type LedgerCommand = Check | Confirm | ConfirmMentions | Retract | Impact | Why
-type Command = LedgerCommand | Links
+
+
+@dataclass(frozen=True, slots=True)
+class Outline:
+    address: str
+
+
+@dataclass(frozen=True, slots=True)
+class Read:
+    address: str
+
+
+type Navigation = Outline | Read
+type Command = LedgerCommand | Links | Navigation
 
 
 @dataclass(frozen=True, slots=True)
@@ -2735,6 +2887,9 @@ type Outcome = (
     | RetractRefused
     | Impacted
     | Explained
+    | Outlined
+    | SectionRead
+    | Unaddressed
     | InputErrors
     | Unavailable
 )
@@ -2952,7 +3107,27 @@ def explain(loaded: Loaded, universe: Universe, name: ClaimId) -> Explained:
     return Explained(judged[name], tuple(judged[identifier] for identifier in sorted(trail)), roots)
 
 
+def navigate(tree: Tree, command: Navigation) -> Outcome:
+    match command:
+        case Outline(spec):
+            place = page_address(spec)
+            found = place if isinstance(place, Invalid) else outline(tree, place)
+        case Read(spec):
+            place = section_address(spec)
+            found = place if isinstance(place, Invalid) else read(tree, place)
+    return Unaddressed(spec, found) if isinstance(found, Invalid | Unresolved) else found
+
+
 def execute(root: Path, command: Command) -> Outcome:
+    match command:
+        case Outline() | Read():
+            tree = working_tree(root)
+            return tree if isinstance(tree, Unavailable) else navigate(tree, command)
+        case Links() | Check() | Confirm() | ConfirmMentions() | Retract() | Impact() | Why():
+            return execute_in_universe(root, command)
+
+
+def execute_in_universe(root: Path, command: LedgerCommand | Links) -> Outcome:
     universe = default_universe(root)
     if isinstance(universe, Unavailable):
         return universe
@@ -3428,7 +3603,26 @@ def link_report_document(report: LinkReport) -> dict[str, object]:
     }
 
 
-def outcome_document(outcome: Outcome) -> dict[str, object]:  # noqa: C901, PLR0911 -- one return per closed outcome
+def cause_reason(cause: Invalid | Unresolved) -> str:
+    match cause:
+        case Invalid():
+            return "INVALID"
+        case Unresolved(reason):
+            return reason.value
+
+
+def entry_document(entry: SectionEntry) -> dict[str, object]:
+    return {
+        "address": f"{entry.address.path}#{entry.address.slug}",
+        "level": entry.level,
+        "start": entry.start,
+        "end": entry.end,
+        "bytes": entry.size,
+        "large": entry.size > LARGE_READ_BYTES,
+    }
+
+
+def outcome_document(outcome: Outcome) -> dict[str, object]:  # noqa: C901, PLR0911, PLR0912 -- one return per closed outcome
     match outcome:
         case Checked(judgment):
             return judgment_document(judgment)
@@ -3499,6 +3693,26 @@ def outcome_document(outcome: Outcome) -> dict[str, object]:  # noqa: C901, PLR0
                     for root in roots
                 ],
             }
+        case Outlined(path, sections):
+            return {
+                "type": "OUTLINE",
+                "path": path,
+                "sections": [entry_document(entry) for entry in sections],
+            }
+        case SectionRead(entry, text, subsections):
+            return {
+                "type": "SECTION",
+                **entry_document(entry),
+                "subsections": [f"{item.path}#{item.slug}" for item in subsections],
+                "text": text,
+            }
+        case Unaddressed(address, cause):
+            return {
+                "type": "UNADDRESSED",
+                "address": address,
+                "reason": cause_reason(cause),
+                "detail": cause.detail,
+            }
         case InputErrors(errors):
             return {"type": "INPUT_ERRORS", "errors": [error_document(error) for error in errors]}
         case Unavailable(detail):
@@ -3511,11 +3725,11 @@ def exit_code(outcome: Outcome) -> int:
             return 0 if judgment.ok else 1
         case LinkReport():
             return 0 if outcome.ok else 1
-        case Confirmed() | Retracted() | Impacted() | Explained():
+        case Confirmed() | Retracted() | Impacted() | Explained() | Outlined() | SectionRead():
             return 0
         case ConfirmRefused() | RetractRefused():
             return 1
-        case InputErrors() | Unavailable():
+        case Unaddressed() | InputErrors() | Unavailable():
             return 2
 
 
@@ -3605,7 +3819,22 @@ def link_report_text(report: LinkReport) -> list[str]:
     return lines
 
 
-def outcome_text(outcome: Outcome) -> str:  # noqa: C901 -- one branch per closed outcome
+def entry_text(entry: SectionEntry) -> str:
+    mark = "  large" if entry.size > LARGE_READ_BYTES else ""
+    address = f"{entry.address.path}#{entry.address.slug}"
+    return f"{address}  L{entry.start}-L{entry.end}  {entry.size} bytes{mark}"
+
+
+def section_text(found: SectionRead) -> list[str]:
+    """One header, the omitted subsections, and a blank line before the section itself."""
+    lines = [entry_text(found.entry)]
+    if found.subsections:
+        omitted = " ".join(f"#{item.slug}" for item in found.subsections)
+        lines.append(f"subsections not shown: {omitted}")
+    return [*lines, "", found.text.removesuffix("\n")]
+
+
+def outcome_text(outcome: Outcome) -> str:  # noqa: C901, PLR0912 -- one branch per closed outcome
     match outcome:
         case Checked(judgment):
             lines = judgment_text(judgment)
@@ -3638,6 +3867,12 @@ def outcome_text(outcome: Outcome) -> str:  # noqa: C901 -- one branch per close
             lines.extend(
                 f"root {' -> '.join(root.path)}: {root.verdict.state.value}" for root in roots
             )
+        case Outlined(path, sections):
+            lines = [entry_text(entry) for entry in sections] or [f"{path} has no headings"]
+        case SectionRead():
+            lines = section_text(outcome)
+        case Unaddressed(address, cause):
+            lines = [f"{cause_reason(cause)} {address}: {cause.detail}"]
         case InputErrors(errors):
             lines = [json.dumps(error_document(error)) for error in errors]
         case Unavailable(detail):
@@ -3652,6 +3887,8 @@ class CommandName(StrEnum):
     IMPACT = "impact"
     WHY = "why"
     LINKS = "links"
+    OUTLINE = "outline"
+    READ = "read"
 
 
 HELP = {
@@ -3661,6 +3898,8 @@ HELP = {
     CommandName.IMPACT: "List claims that pin, require, host, or reference these paths",
     CommandName.WHY: "Explain a claim's state through its dependency closure",
     CommandName.LINKS: "Probe external links in authored Markdown over the network",
+    CommandName.OUTLINE: "List a Markdown page's sections with their lines and read sizes",
+    CommandName.READ: "Print one section after the introductions of its parent sections",
 }
 
 
@@ -3686,9 +3925,13 @@ def operands(name: CommandName, command: argparse.ArgumentParser) -> None:
                 required=True,
                 help="Check http(s) links; `check` judges internal links offline",
             )
+        case CommandName.OUTLINE:
+            _ = command.add_argument("address", metavar="PATH[#SLUG]")
+        case CommandName.READ:
+            _ = command.add_argument("address", metavar="PATH#SLUG")
 
 
-def selected(name: CommandName, parsed: argparse.Namespace) -> Command:
+def selected(name: CommandName, parsed: argparse.Namespace) -> Command:  # noqa: PLR0911 -- one return per closed command
     match name:
         case CommandName.CHECK:
             return Check()
@@ -3704,6 +3947,10 @@ def selected(name: CommandName, parsed: argparse.Namespace) -> Command:
             return Why(str(parsed.id))
         case CommandName.LINKS:
             return Links()
+        case CommandName.OUTLINE:
+            return Outline(str(parsed.address))
+        case CommandName.READ:
+            return Read(str(parsed.address))
 
 
 def arguments(argv: Sequence[str] | None) -> tuple[Path, Command, bool]:
