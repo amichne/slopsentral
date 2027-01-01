@@ -23,6 +23,14 @@ test('each key passes, and a changed value, a changed order and a missing value 
   assert.equal(gradeNavigation(item, `Here: ${JSON.stringify(item.expected)}`, measured).pass, true);
 });
 
+test('a wildcard is part of the value, and Markdown emphasis is not', () => {
+  const item = navigationCases.find(({ expected }) => expected[0] === '*.hook.json');
+  assert.ok(item);
+  const [, second, third] = item.expected;
+  assert.equal(grade(item, ['.hook.json', second, third]).pass, false);
+  assert.equal(grade(item, ['**`*.hook.json`**', second, third]).pass, true);
+});
+
 test('no prompt shows its key, and the design plans every case once', () => {
   for (const item of navigationCases) {
     for (const value of item.expected) assert.ok(!taskText(item).includes(value), `${item.id}: ${value}`);

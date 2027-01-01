@@ -71,7 +71,7 @@ export const taskText = (item: NavigationCase): string =>
   `Use the page \`${item.path}\` in this repository to answer.\n\n${item.question}\n\n` +
   "Reply with only a JSON array of 3 strings, in the order asked. Copy each value exactly from the page.";
 
-const normal = (text: string): string => text.replace(/[`"*]/gu, "").replace(/\s+/gu, " ").trim().replace(/\.+$/u, "").toLowerCase();
+const normal = (text: string): string => text.replace(/[`"]|\*\*/gu, "").replace(/\s+/gu, " ").trim().replace(/\.+$/u, "").toLowerCase();
 
 /** The three strings of the last JSON array in the reply, or undefined when there is no such array. */
 export function parseAnswer(reply: string): Answer | undefined {
