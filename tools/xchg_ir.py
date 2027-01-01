@@ -66,6 +66,8 @@ ACRONYMS = {
     "tdd": "TDD",
     "yaml": "YAML",
 }
+# The manifest links that an author states. Every other interface value is policy of this module.
+INTERFACE_LINKS = frozenset({"websiteURL", "privacyPolicyURL", "termsOfServiceURL"})
 AMP_GUIDANCE = (
     "Amp global plugins can lose bundled scripts' executable permissions. When a\n"
     "skill documents a direct script command, read its shebang and invoke that\n"
@@ -417,6 +419,20 @@ def pi_active(plugin: dict[str, object]) -> list[dict[str, object]]:
     ]
 
 
+def admit_to_pi(plugins: list[dict[str, object]]) -> None:
+    """Refuse what one Pi package cannot hold, and what xchg would only report as a finding."""
+    owners: set[str] = set()
+    for plugin in plugins:
+        if plugin.get("mcp") is not None:
+            message = f"{string(plugin['name'])}: Pi cannot register MCP servers"
+            raise ModelError(message)
+        for hook in (string(ref["name"]) for ref in refs(plugin, "HOOK")):
+            if hook in owners:
+                message = f"{hook}: Pi needs one owner for each hook"
+                raise ModelError(message)
+            owners.add(hook)
+
+
 def registered_hooks(harness: Harness, plugin: dict[str, object]) -> list[dict[str, object]]:
     """The hooks of a plugin that a host runs. Each other hook ships as a reference file."""
     match harness:
@@ -530,6 +546,8 @@ class Emitter:
         return {"path": path, "source": source}
 
     def ir(self) -> JsonObject:
+        if self.harness is Harness.PI:
+            admit_to_pi(records(self.model["plugins"]))
         owner = json_value(self.model["owner"])
         description = string(self.model["description"])
         market: JsonObject = {
@@ -611,8 +629,11 @@ class Emitter:
                     files.append({"path": target(ref), "source": source})
                 case "AGENT":
                     self._agent(plugin, ref, add, files)
+                case "HOOK":
+                    pass  # `_hooks` adds these in the order of their paths.
                 case _:
-                    pass
+                    message = f"{name}: unknown reference kind {kind}"
+                    raise ModelError(message)
         self._hooks(plugin, add, files)
         mcp = plugin.get("mcp")
         if mcp is not None and self.harness != "github-copilot":
@@ -771,8 +792,11 @@ class Emitter:
             "capabilities": ["Interactive", "Write"] if writes else ["Interactive"],
         }
         for key, value in record(plugin["interface"]).items():
+            if key not in INTERFACE_LINKS:
+                message = f"{name}: unknown interface field {key}"
+                raise ModelError(message)
             if value is not None:
-                result[key] = json_value(value)
+                result[key] = string(value)
         result["brandColor"] = color(kind)
         result["defaultPrompt"] = [
             f"Use {title(name)} for this task.",

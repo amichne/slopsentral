@@ -264,6 +264,50 @@ def test_a_host_whose_hooks_xchg_writes_gets_the_authored_form(harness: str) -> 
     }
 
 
+def test_pi_refuses_a_plugin_with_mcp_servers() -> None:
+    """Pi has no MCP registration. xchg only reports the file, and the tree stays valid."""
+    model = _model()
+    _first_plugin(model)["mcp"] = "source/plugins/kit/.mcp.json"
+    with pytest.raises(ModelError, match=r"^kit: Pi cannot register MCP servers$"):
+        _ = emit("pi", model, SOURCES)
+    document, _ = emit("codex", model, SOURCES)
+    assert [c["path"] for c in _first_plugin(document)["components"] if c["kind"] == "MCP"] == [
+        ".mcp.json"
+    ]
+
+
+def test_pi_refuses_a_hook_that_two_plugins_select() -> None:
+    """One Pi package installs every plugin, so the hook would run twice for each event."""
+    model = _context_model()
+    hook = _hook("scope", "Stop", "uv run --locked --script hooks/scope.py")
+    other = _first_plugin(model) | {"name": "other", "references": [hook]}
+    model["plugins"] = [_first_plugin(model), other]
+    with pytest.raises(ModelError, match=r"^scope: Pi needs one owner for each hook$"):
+        _ = emit("pi", model, SOURCES)
+    assert emit("codex", model, SOURCES)
+
+
+def test_a_reference_of_an_unknown_kind_is_rejected() -> None:
+    model = _model()
+    unknown = {"type": "THEME", "name": "dark", "sourcePath": "source/themes/dark"}
+    _first_plugin(model)["references"].append(unknown)
+    with pytest.raises(ModelError, match=r"^kit: unknown reference kind THEME$"):
+        _ = emit("claude", model, SOURCES)
+
+
+@pytest.mark.parametrize(
+    "interface",
+    [{"brandColor": "#000000"}, {"category": "Coding"}, {"websiteURL": 1}],
+    ids=["policy-value", "unknown-field", "number"],
+)
+def test_an_authored_interface_holds_only_links(interface: dict[str, object]) -> None:
+    """Every other interface value is policy that the emitter writes."""
+    model = _model()
+    _first_plugin(model)["interface"] = interface
+    with pytest.raises(ModelError):
+        _ = emit("codex", model, SOURCES)
+
+
 def _first_plugin(document: object) -> dict[str, Any]:
     return tables(table(document)["plugins"])[0]
 

@@ -21,20 +21,23 @@ export function tree(directory) {
   return new Map(fs.readdirSync(directory, { recursive: true, encoding: 'utf8' }).filter(f => fs.statSync(path.join(directory, f)).isFile())
     .sort().map(f => [f, { bytes: fs.readFileSync(path.join(directory, f)), mode: fs.statSync(path.join(directory, f)).mode & 0o777 }]));
 }
-const xchgTrees = { codex: '.agents/plugins', 'github-copilot': '.github/plugin', amp: '.amp/plugins' };
+/** The directory of the catalog and the lock in the tree of each host. */
+export const catalogs = /** @type {const} */ ({ codex: '.agents/plugins', 'github-copilot': '.github/plugin',
+  amp: '.amp/plugins', pi: '.pi/slopsentral', claude: '.claude-plugin' });
+/** @typedef {keyof typeof catalogs} Harness */
 /**
- * Project a harness that xchg publishes, with the result and the rejection code that `project` gives.
- * @param {{ source: string, harness: keyof typeof xchgTrees, out: string }} options
+ * Project a harness, and return the output directory with the source identity in its lock.
+ * @param {{ source: string, harness: Harness, out: string, env?: NodeJS.ProcessEnv }} options
  */
-export function projectXchg({ source, harness, out }) {
+export function projectXchg({ source, harness, out, env = process.env }) {
   const result = spawnSync('python3', [path.join(root, 'tools/xchg_project.py'),
-    '--source', source, '--harness', harness, '--out', out], { encoding: 'utf8' });
+    '--source', source, '--harness', harness, '--out', out], { encoding: 'utf8', env });
   if (result.error) throw result.error;
   if (result.status !== 0) {
     const { message } = JSON.parse(result.stderr);
     throw Object.assign(new Error(message), { outcome: { code: message.split(': ', 1)[0] } });
   }
-  const lock = JSON.parse(fs.readFileSync(path.join(out, xchgTrees[harness], 'xchg-lock.json'), 'utf8'));
+  const lock = JSON.parse(fs.readFileSync(path.join(out, catalogs[harness], 'xchg-lock.json'), 'utf8'));
   return { type: 'PROJECTED', sourceSha: lock.provenance.sourceDigest, out };
 }
 /**
@@ -55,7 +58,7 @@ export function projectPi(out) {
 /**
  * The projections that the tests of the Pkl command compare: that command for Pi, and xchg otherwise.
  * xchg publishes Pi too; `projectPi` gives that tree. This function goes with the Pkl command.
- * @param {{ source: string, harness: keyof typeof xchgTrees | 'pi', out: string }} options
+ * @param {{ source: string, harness: Harness, out: string }} options
  */
 export function projectPublished({ source, harness, out }) {
   return harness === 'pi' ? project({ source, harness, out }) : projectXchg({ source, harness, out });
