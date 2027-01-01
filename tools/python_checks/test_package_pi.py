@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 
 import pytest
 import xchg_project
+from xchg_ir import Harness
 
 from tools.package_pi import Code, Packed, Rejected, package
 
@@ -122,7 +123,7 @@ def test_projected_xchg_tree_becomes_a_package(tmp_path: Path) -> None:
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     run = xchg_project.prepare(ROOT, scratch, xchg_project.checkout())
-    _ = xchg_project.project("pi", run, tmp_path / "projected")
+    _ = xchg_project.project(Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "projected"))
     root = tmp_path / "projected/.pi/slopsentral"
     result = package(root, tmp_path / "output")
     assert isinstance(result, Packed)

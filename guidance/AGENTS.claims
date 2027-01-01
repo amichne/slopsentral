@@ -56,10 +56,10 @@ claim resource-shape "Resources exclude skill entry points, directories, symlink
 
 claim generated-publication "xchg publishes Codex output to `.agents/plugins` on `main` and to the `harness/codex` branch."
   in guidance/source-graph.md#generated-output
-  pins symbol tools/xchg_ir.py::HOSTS
+  pins symbol tools/xchg_ir.py::Harness
   pins lines tools/publish.py#L28-L34
 
 claim generated-publication-copilot "xchg publishes GitHub Copilot output to `.github/plugin` on `main` and to the `harness/github-copilot` branch."
   in guidance/source-graph.md#generated-output
-  pins symbol tools/xchg_ir.py::HOSTS
+  pins symbol tools/xchg_ir.py::Harness
   pins lines tools/publish.py#L28-L34

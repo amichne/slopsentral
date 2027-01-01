@@ -261,9 +261,9 @@
         "followingContextLineCount": 3,
         "followingContextHash": "14e3207d8a4fa211c43af6614cb5fb6e6c8510d1e4b54d398f6512a0a341f28b"
       },
-      "symbol tools/xchg_ir.py::HOSTS": {
+      "symbol tools/xchg_ir.py::Harness": {
         "algorithm": "sha256",
-        "sha256": "c56b93c69b285e34ffbfb51050a08f133011f4d40ea2c21a10fe6f4091ee06a6"
+        "sha256": "f5476223da23ae9ede1c83e34528322867e0cf6d1edd24411de526eafab8cfb7"
       }
     },
     "generated-publication-copilot": {
@@ -280,9 +280,9 @@
         "followingContextLineCount": 3,
         "followingContextHash": "14e3207d8a4fa211c43af6614cb5fb6e6c8510d1e4b54d398f6512a0a341f28b"
       },
-      "symbol tools/xchg_ir.py::HOSTS": {
+      "symbol tools/xchg_ir.py::Harness": {
         "algorithm": "sha256",
-        "sha256": "c56b93c69b285e34ffbfb51050a08f133011f4d40ea2c21a10fe6f4091ee06a6"
+        "sha256": "f5476223da23ae9ede1c83e34528322867e0cf6d1edd24411de526eafab8cfb7"
       }
     },
     "generated-recorded": {

@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING
 import pytest
 import xchg_project
 from source_admission import Frozen
-from xchg_project import OverrideDirectory, Run, XchgError, checkout, project
+from xchg_ir import Harness
+from xchg_project import Output, OverrideDirectory, Run, XchgError, checkout, project
 
 from .decoded import table
 
@@ -129,7 +130,7 @@ def test_a_source_graph_without_a_field_is_a_named_failure(tmp_path: Path) -> No
     frozen = Frozen({}, {}, {"name": "slopsentral"})
     run = Run(ROOT, frozen, tmp_path, OverrideDirectory(tmp_path), tmp_path)
     with pytest.raises(XchgError, match=r"^SOURCE_REJECTED: the source graph has no '"):
-        _ = project("claude", run, tmp_path / "out")
+        _ = project(Harness.CLAUDE, run, Output(ROOT, tmp_path / "out"))
 
 
 @pytest.mark.parametrize("text", ["", "[]", '{"commit": "a"}', '{"repository": 1, "commit": "a"}'])

@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 import xchg_check
 import xchg_project
+from xchg_ir import Harness
 
 ROOT = Path(__file__).resolve().parents[2]
 # An xchg whose projection writes no file and prints `PROJECT_OUTPUT`; its check prints
@@ -74,21 +75,23 @@ def _codex_tree(root: Path, plugins: dict[str, str], openai: str = "") -> Path:
 
 def test_a_tree_in_normal_form_has_no_findings(xchg_home: Path, tmp_path: Path) -> None:
     tree = _codex_tree(tmp_path, {"a": "one", "b": "two"})
-    assert xchg_check.check("codex", xchg_home, tree) == ()
+    assert xchg_check.check(Harness.CODEX, xchg_home, tree) == ()
 
 
 def test_a_skill_name_that_two_plugins_register_changes_the_check(
     xchg_home: Path, tmp_path: Path
 ) -> None:
     tree = _codex_tree(tmp_path, {"a": "one", "b": "one"})
-    found = xchg_check.check("codex", xchg_home, tree)
+    found = xchg_check.check(Harness.CODEX, xchg_home, tree)
     assert [finding.code for finding in found] == ["DUPLICATE_NAME"]
     observed = {
         name: tuple(xchg_check.Finding("", code, "", "") for code in codes)
         for name, codes in xchg_check.CHECK_FINDINGS.items()
     }
     assert xchg_check.changed_checks(observed) == {}
-    assert xchg_check.changed_checks(observed | {"codex": found}) == {"codex": ["DUPLICATE_NAME"]}
+    assert xchg_check.changed_checks(observed | {Harness.CODEX: found}) == {
+        Harness.CODEX: ["DUPLICATE_NAME"]
+    }
 
 
 def test_a_tree_whose_policy_files_disagree_is_rejected(xchg_home: Path, tmp_path: Path) -> None:
@@ -96,7 +99,7 @@ def test_a_tree_whose_policy_files_disagree_is_rejected(xchg_home: Path, tmp_pat
     with pytest.raises(
         xchg_check.XchgError, match=r"xchg check rejected codex: .*CONFLICTING_POLICY"
     ):
-        _ = xchg_check.check("codex", xchg_home, tree)
+        _ = xchg_check.check(Harness.CODEX, xchg_home, tree)
 
 
 def test_a_plugin_directory_inside_another_is_rejected(xchg_home: Path, tmp_path: Path) -> None:
@@ -106,11 +109,11 @@ def test_a_plugin_directory_inside_another_is_rejected(xchg_home: Path, tmp_path
     catalog = bundles / "marketplace.json"
     _ = catalog.write_text(catalog.read_text().replace("plugins/b", "plugins/a/b"))
     with pytest.raises(xchg_check.XchgError, match=r"xchg check rejected codex: .*UNSAFE_PATH"):
-        _ = xchg_check.check("codex", xchg_home, tree)
+        _ = xchg_check.check(Harness.CODEX, xchg_home, tree)
 
 
 def test_every_host_has_expected_check_findings() -> None:
-    assert xchg_check.CHECK_FINDINGS.keys() == xchg_check.HOSTS.keys()
+    assert xchg_check.CHECK_FINDINGS.keys() == set(Harness)
 
 
 def test_the_run_checks_the_published_tree_of_every_host() -> None:
@@ -123,7 +126,7 @@ def test_the_run_checks_the_published_tree_of_every_host() -> None:
     assert (result.returncode, result.stderr) == (0, "")
     report: dict[str, dict[str, object]] = json.loads(result.stdout)
     assert report["type"] == "FINDINGS_MATCHED"
-    assert report["checks"].keys() == xchg_check.HOSTS.keys()
+    assert report["checks"].keys() == set(Harness)
 
 
 def test_the_run_takes_no_argument(capsys: pytest.CaptureFixture[str]) -> None:
@@ -132,7 +135,7 @@ def test_the_run_takes_no_argument(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_every_host_has_expected_hook_findings() -> None:
-    assert xchg_check.HOOK_FINDINGS.keys() == xchg_check.HOSTS.keys()
+    assert xchg_check.HOOK_FINDINGS.keys() == set(Harness)
 
 
 @pytest.mark.parametrize(
@@ -154,12 +157,14 @@ def test_a_finding_belongs_to_a_hook_by_its_subject(subject: str, *, hook: bool)
 def test_each_lost_new_or_repeated_hook_finding_is_named() -> None:
     expected = dict(xchg_check.HOOK_FINDINGS)
     assert xchg_check.changed_hooks(expected) == {}
-    kept, lost = expected["github-copilot"][:-1], expected["github-copilot"][-1]
+    kept, lost = expected[Harness.GITHUB_COPILOT][:-1], expected[Harness.GITHUB_COPILOT][-1]
     new = xchg_check.Finding("a", "DROPPED", "hooks/hooks.json:Stop[0]", "Example")
-    observed = expected | {"github-copilot": (new, *kept), "claude": (new, new)}
+    observed = expected | {Harness.GITHUB_COPILOT: (new, *kept), Harness.CLAUDE: (new, new)}
     assert xchg_check.changed_hooks(observed) == {
-        "github-copilot": xchg_check.HookChange(missing=(lost,), unexpected=(new,)),
-        "claude": xchg_check.HookChange(missing=expected["claude"], unexpected=(new, new)),
+        Harness.GITHUB_COPILOT: xchg_check.HookChange(missing=(lost,), unexpected=(new,)),
+        Harness.CLAUDE: xchg_check.HookChange(
+            missing=expected[Harness.CLAUDE], unexpected=(new, new)
+        ),
     }
 
 
@@ -185,7 +190,7 @@ def _report(**changes: object) -> bytes:
 
 
 def test_a_finding_keeps_every_field_that_xchg_reports(tmp_path: Path) -> None:
-    found = xchg_check.check("codex", _stub(tmp_path / "xchg", _report()), tmp_path)
+    found = xchg_check.check(Harness.CODEX, _stub(tmp_path / "xchg", _report()), tmp_path)
     assert [finding.to_json() for finding in found] == [FINDING]
 
 
@@ -216,7 +221,7 @@ def test_a_malformed_check_report_is_an_error_with_its_fault(
 ) -> None:
     home = _stub(tmp_path / "xchg", output)
     with pytest.raises(xchg_check.XchgError, match=f"^xchg check of codex is malformed: .*{fault}"):
-        _ = xchg_check.check("codex", home, tmp_path)
+        _ = xchg_check.check(Harness.CODEX, home, tmp_path)
 
 
 @pytest.mark.parametrize("output", [b"", b'{"type": "CHECKED"}'], ids=["empty", "no-findings"])

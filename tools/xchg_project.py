@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Final
 
 from source_admission import Frozen, SourceError, freeze
-from xchg_ir import HOSTS, JsonObject, emit, items, record, string
+from xchg_ir import Harness, JsonObject, emit, items, record, string
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = ROOT / "tools/xchg.json"
@@ -31,7 +31,7 @@ PIN = ROOT / "tools/xchg.json"
 REDIRECTS = frozenset(
     {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"}
 )
-USAGE = "Use --source <repo> --harness " + "|".join(HOSTS) + " --out <new-directory>"
+USAGE = "Use --source <repo> --harness " + "|".join(Harness) + " --out <new-directory>"
 
 
 class XchgError(Exception):
@@ -219,7 +219,7 @@ def admit(repository: Path, workspace: Path) -> Frozen:
         raise XchgError(message) from error
 
 
-def render(harness: str, frozen: Frozen) -> tuple[JsonObject, dict[str, bytes]]:
+def render(harness: Harness, frozen: Frozen) -> tuple[JsonObject, dict[str, bytes]]:
     """Emit the IR of one harness. A graph that the emitter cannot read is a rejected source."""
     sources = {name: file.data for name, file in frozen.files.items()}
     try:
@@ -268,12 +268,7 @@ class Output:
         self.path = target
 
 
-def project(harness: str, run: Run, out: Path) -> list[object]:
-    """Parse `out` as an `Output`, write the harness tree there, and return xchg's findings."""
-    return write(harness, run, Output(run.repository, out))
-
-
-def write(harness: str, run: Run, out: Output) -> list[object]:
+def project(harness: Harness, run: Run, out: Output) -> list[object]:
     """Write the harness tree to `out` and return xchg's findings."""
     document, generated = render(harness, run.frozen)
     for name, data in generated.items():
@@ -284,7 +279,7 @@ def write(harness: str, run: Run, out: Output) -> list[object]:
     _ = ir_path.write_text(json.dumps(document, indent=2) + "\n")
     result = launch(
         run.xchg.home,
-        *("project", "--to", HOSTS[harness], "--ir", str(ir_path)),
+        *("project", "--to", harness.xchg_host, "--ir", str(ir_path)),
         *("--source", str(run.workspace), "--out", str(out.path)),
     )
     if result.returncode:
@@ -312,10 +307,11 @@ def main(argv: list[str]) -> int:
     if (
         len(argv) % 2
         or set(options) != {"--source", "--harness", "--out"}
-        or options["--harness"] not in HOSTS
+        or options["--harness"] not in set(Harness)
     ):
         print(USAGE, file=sys.stderr)
         return 2
+    harness = Harness(options["--harness"])
     ran: dict[str, object] = {}
     try:
         repository = directory("--source", options["--source"])
@@ -324,13 +320,13 @@ def main(argv: list[str]) -> int:
         ran = {"xchg": describe(xchg)}
         with tempfile.TemporaryDirectory(prefix="slopsentral-xchg-") as temporary:
             run = prepare(repository, Path(temporary).resolve(), xchg)
-            findings = write(options["--harness"], run, out)
+            findings = project(harness, run, out)
     except (XchgError, OSError, subprocess.SubprocessError) as error:
         return failed(ran, error)
     report = {
         "type": "XCHG_PROJECTED",
         **ran,
-        "harness": options["--harness"],
+        "harness": harness,
         "findings": findings,
     }
     print(json.dumps(report, indent=2))

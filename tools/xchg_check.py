@@ -23,18 +23,18 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TypeGuard
 
-from xchg_ir import HOSTS
-from xchg_project import Run, XchgError, checkout, describe, launch, prepare, project
+from xchg_ir import Harness
+from xchg_project import Output, Run, XchgError, checkout, describe, launch, prepare, project
 
 ROOT = Path(__file__).resolve().parent.parent
 USAGE = "Use xchg_check.py without arguments"
 # The finding codes that `xchg check` reports for the published tree of each host, in its order.
-CHECK_FINDINGS: dict[str, tuple[str, ...]] = {
-    "codex": (),
-    "github-copilot": (),
-    "amp": (),
-    "pi": (),
-    "claude": (),
+CHECK_FINDINGS: dict[Harness, tuple[str, ...]] = {
+    Harness.CODEX: (),
+    Harness.GITHUB_COPILOT: (),
+    Harness.AMP: (),
+    Harness.PI: (),
+    Harness.CLAUDE: (),
 }
 
 
@@ -53,9 +53,9 @@ class Finding:
 
 # What the projection to each host reports about hooks: a change here is a change in delivery.
 # This is code, so no regeneration can accept a lost hook.
-HOOK_FINDINGS: dict[str, tuple[Finding, ...]] = {
-    "codex": (),
-    "github-copilot": (
+HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
+    Harness.CODEX: (),
+    Harness.GITHUB_COPILOT: (
         Finding(
             "software-engineering",
             "REWRITTEN",
@@ -80,9 +80,9 @@ HOOK_FINDINGS: dict[str, tuple[Finding, ...]] = {
             "the target shows no status message for the hook",
         ),
     ),
-    "amp": (),
-    "pi": (),
-    "claude": (
+    Harness.AMP: (),
+    Harness.PI: (),
+    Harness.CLAUDE: (
         Finding(
             "software-engineering",
             "REWRITTEN",
@@ -191,9 +191,11 @@ def parse_finding(value: object) -> Finding | None:
     return None
 
 
-def check(harness: str, home: Path, source: Path) -> tuple[Finding, ...]:
+def check(harness: Harness, home: Path, source: Path) -> tuple[Finding, ...]:
     """Return the findings of `xchg check` for the tree at `source`; no other outcome has any."""
-    outcome = parse_check(launch(home, "check", "--from", HOSTS[harness], "--source", str(source)))
+    outcome = parse_check(
+        launch(home, "check", "--from", harness.xchg_host, "--source", str(source))
+    )
     match outcome:
         case Checked(findings):
             return findings
@@ -204,7 +206,7 @@ def check(harness: str, home: Path, source: Path) -> tuple[Finding, ...]:
     raise XchgError(message)
 
 
-def changed_checks(checks: dict[str, tuple[Finding, ...]]) -> dict[str, list[str]]:
+def changed_checks(checks: dict[Harness, tuple[Finding, ...]]) -> dict[Harness, list[str]]:
     """The observed finding codes of each host whose codes differ from `CHECK_FINDINGS`."""
     codes = {harness: [finding.code for finding in found] for harness, found in checks.items()}
     return {h: found for h, found in codes.items() if found != list(CHECK_FINDINGS[h])}
@@ -233,9 +235,9 @@ class HookChange:
         }
 
 
-def changed_hooks(projected: dict[str, tuple[Finding, ...]]) -> dict[str, HookChange]:
+def changed_hooks(projected: dict[Harness, tuple[Finding, ...]]) -> dict[Harness, HookChange]:
     """The hosts whose projection reports other findings about hooks than `HOOK_FINDINGS`."""
-    changes: dict[str, HookChange] = {}
+    changes: dict[Harness, HookChange] = {}
     for harness, findings in projected.items():
         expected, observed = Counter(HOOK_FINDINGS[harness]), Counter(hook_findings(findings))
         if expected != observed:
@@ -245,7 +247,7 @@ def changed_hooks(projected: dict[str, tuple[Finding, ...]]) -> dict[str, HookCh
     return changes
 
 
-def report_projection(harness: str, run: Run, out: Path) -> tuple[Finding, ...]:
+def report_projection(harness: Harness, run: Run, out: Output) -> tuple[Finding, ...]:
     """Write the tree of one harness to `out`, and return what xchg reports about it."""
     findings = parse_findings(project(harness, run, out))
     if isinstance(findings, Malformed):
@@ -262,11 +264,11 @@ class Examined:
     checked: tuple[Finding, ...]
 
 
-def examine(harness: str, run: Run) -> Examined:
+def examine(harness: Harness, run: Run) -> Examined:
     """Project one harness, and check the tree that it publishes."""
-    out = run.scratch / harness
+    out = Output(run.repository, run.scratch / harness)
     findings = report_projection(harness, run, out)
-    return Examined(findings, check(harness, run.xchg.home, out))
+    return Examined(findings, check(harness, run.xchg.home, out.path))
 
 
 def main(argv: list[str]) -> int:
@@ -279,7 +281,7 @@ def main(argv: list[str]) -> int:
         ran = {"xchg": describe(xchg)}
         with tempfile.TemporaryDirectory(prefix="slopsentral-check-") as temporary:
             run = prepare(ROOT, Path(temporary).resolve(), xchg)
-            examined = {harness: examine(harness, run) for harness in HOSTS}
+            examined = {harness: examine(harness, run) for harness in Harness}
     except (XchgError, OSError, subprocess.SubprocessError) as error:
         print(json.dumps({"type": "CHECK_FAILED", **ran, "message": str(error)}), file=sys.stderr)
         return 1

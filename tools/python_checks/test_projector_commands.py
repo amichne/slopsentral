@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 import xchg_project
 import yaml
-from xchg_ir import HOSTS
+from xchg_ir import Harness
 
 from tools.generated import RECORDED, Artifact, GitFailed, read_inventory
 
@@ -103,7 +103,7 @@ def test_the_workflow_rejects_an_unknown_harness(tmp_path: Path) -> None:
 
 def test_the_workflow_publishes_only_known_harnesses() -> None:
     assert published()
-    assert set(published()) <= HOSTS.keys()
+    assert set(published()) <= set(Harness)
 
 
 class CommandError(Exception):
@@ -143,7 +143,7 @@ def harness_in(words: list[str]) -> str:
     if len(named) != 1:
         message = f"NO_SINGLE_HARNESS: the projector command has {len(named)} --harness values"
         raise CommandError(message)
-    if named[0] not in HOSTS:
+    if named[0] not in set(Harness):
         message = f"UNKNOWN_HARNESS: {named[0]}"
         raise CommandError(message)
     return named[0]
@@ -163,7 +163,9 @@ def strings(value: object) -> list[str]:
 def expanded(line: str) -> list[str]:
     """The line once for each harness that its placeholder stands for."""
     return (
-        [line.replace(PLACEHOLDER, harness) for harness in HOSTS] if PLACEHOLDER in line else [line]
+        [line.replace(PLACEHOLDER, harness) for harness in Harness]
+        if PLACEHOLDER in line
+        else [line]
     )
 
 

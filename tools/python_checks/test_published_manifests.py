@@ -14,7 +14,7 @@ import pytest
 import xchg_project
 from source_admission import File, Frozen
 from xchg_check import changed_hooks, report_projection
-from xchg_ir import HOSTS, emit
+from xchg_ir import Harness, emit
 
 from .decoded import table, tables
 
@@ -48,8 +48,8 @@ PI_PACKAGE: dict[str, object] = {
     "engines": {"node": ">=22.19.0"},
 }
 # Every JSON file that a host reads for the market and its one plugin.
-MANIFESTS: dict[str, dict[str, object]] = {
-    "codex": {
+MANIFESTS: dict[Harness, dict[str, object]] = {
+    Harness.CODEX: {
         ".agents/plugins/marketplace.json": {
             "name": "slopsentral",
             "interface": {"displayName": "Slopsentral"},
@@ -83,7 +83,7 @@ MANIFESTS: dict[str, dict[str, object]] = {
             },
         },
     },
-    "github-copilot": {
+    Harness.GITHUB_COPILOT: {
         ".github/plugin/marketplace.json": {
             "name": "slopsentral",
             "owner": {"name": "Owner", "email": "owner@example.org"},
@@ -107,7 +107,7 @@ MANIFESTS: dict[str, dict[str, object]] = {
             "tags": ["kotlin"],
         },
     },
-    "amp": {
+    Harness.AMP: {
         ".amp/plugins/marketplace.json": {
             "name": "slopsentral",
             "plugins": [{"name": "ci-kit", "path": "ci-kit"}],
@@ -123,7 +123,7 @@ MANIFESTS: dict[str, dict[str, object]] = {
             "profiles": "UNSUPPORTED",
         },
     },
-    "pi": {
+    Harness.PI: {
         ".pi/slopsentral/marketplace.json": {
             "name": "slopsentral",
             "plugins": [{"name": "ci-kit", "path": "ci-kit"}],
@@ -141,7 +141,7 @@ MANIFESTS: dict[str, dict[str, object]] = {
             "pi": PI_RESOURCES | {"skills": ["./skills/s"]},
         },
     },
-    "claude": {
+    Harness.CLAUDE: {
         ".claude-plugin/marketplace.json": {
             "name": "slopsentral",
             "owner": {"name": "Owner", "email": "owner@example.org"},
@@ -185,15 +185,15 @@ def run(tmp_path: Path) -> xchg_project.Run:
 
 
 def test_every_host_has_expected_manifests() -> None:
-    assert MANIFESTS.keys() == HOSTS.keys()
+    assert MANIFESTS.keys() == set(Harness)
 
 
 @pytest.mark.parametrize("harness", MANIFESTS)
 def test_a_host_reads_exactly_these_manifests(
-    harness: str, run: xchg_project.Run, tmp_path: Path
+    harness: Harness, run: xchg_project.Run, tmp_path: Path
 ) -> None:
     out = tmp_path / "out"
-    _ = xchg_project.project(harness, run, out)
+    _ = xchg_project.project(harness, run, xchg_project.Output(ROOT, out))
     found: dict[str, object] = {
         path.relative_to(out).as_posix(): json.loads(path.read_bytes())
         for path in out.rglob("*.json")
@@ -205,7 +205,7 @@ def test_a_host_reads_exactly_these_manifests(
 def test_the_amp_entrypoint_holds_the_guidance_for_scripted_skills(
     run: xchg_project.Run, tmp_path: Path
 ) -> None:
-    _ = xchg_project.project("amp", run, tmp_path / "out")
+    _ = xchg_project.project(Harness.AMP, run, xchg_project.Output(ROOT, tmp_path / "out"))
     script = (tmp_path / "out/.amp/plugins/ci-kit/index.js").read_text()
     assert f"const guidance = {json.dumps(GUIDANCE)};\n" in script
 
@@ -222,16 +222,31 @@ def test_a_matcher_that_pi_cannot_hold_changes_the_hook_findings(
     hook |= {"adapter": {"hooks": {"SessionStart": [group]}}}
     reference = {"type": "HOOK", "name": "scope", "sourcePath": "source/hooks/scope.hook.json"}
     plugin["references"] = [*tables(plugin["references"]), reference | {"hook": hook}]
-    assert changed_hooks({"pi": report_projection("pi", run, tmp_path / "every")}) == {}
+    assert (
+        changed_hooks(
+            {
+                Harness.PI: report_projection(
+                    Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "every")
+                )
+            }
+        )
+        == {}
+    )
     group["matcher"] = "startup"
-    (change,) = changed_hooks({"pi": report_projection("pi", run, tmp_path / "startup")}).values()
+    (change,) = changed_hooks(
+        {
+            Harness.PI: report_projection(
+                Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "startup")
+            )
+        }
+    ).values()
     assert [(found.code, found.subject) for found in change.unexpected] == [
         ("DROPPED", "hooks/scope.hooks.json:SessionStart.matcher")
     ]
 
 
 def _interface(model: dict[str, object]) -> dict[str, object]:
-    document, _ = emit("codex", model, FILES)
+    document, _ = emit(Harness.CODEX, model, FILES)
     extension = table(table(tables(document["plugins"])[0]["extensions"])["codex"])
     interface = table(table(extension["manifest"])["interface"])
     assert table(extension["entry"])["category"] == interface["category"]
