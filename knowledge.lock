@@ -50,9 +50,22 @@
       }
     },
     "amp-reference-only": {
-      "symbol tools/xchg_ir.py::AMP_CAPABILITIES": {
+      "lines tools/tests/amp-projection.test.mjs#L39-L54": {
+        "algorithm": "repo-lines-v1",
+        "start": 39,
+        "end": 54,
+        "contentHash": "dd9d6836c644e2e645fc284b46062dded7498952b9524f11612a7b1b41759e39",
+        "selectedLineCount": 16,
+        "firstSelectedLineHash": "4dad9f3de561a2c68811842f37af60d607c7d35f825e3f97717b1fc635b35ee4",
+        "lastSelectedLineHash": "0f78f08b886b4e1f9029d5fc47142b931585280b1fb56baae08977d3a91d90d8",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "59e7c9f6c134b85886622371389a5da20a88f0e038aed5e5b774462549083e45",
+        "followingContextLineCount": 3,
+        "followingContextHash": "6dee3b364bcc7327f36315ce4cf736767c037b485f1b234c3a68936503937dcd"
+      },
+      "symbol tools/xchg_ir.py::registered_hooks": {
         "algorithm": "sha256",
-        "sha256": "5226c2d0b271d1c0c3f80b27c310b444ba2f0c4e654af126fa7301de6a13ffc1"
+        "sha256": "b9deb0e0c380ee8ca51d6abfcec7be0b5957553cdd0632fd60ce15e70e705152"
       }
     },
     "bulk-selector": {

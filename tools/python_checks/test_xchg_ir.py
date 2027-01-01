@@ -519,8 +519,6 @@ DELEGATED_AGENT: dict[Harness, list[Component | PlainFile]] = {
         ),
     ],
 }
-# `_generated` adds these files for the whole plugin; no agent decision writes them.
-PLUGIN_POLICY = {"capabilities.json"}
 
 
 @pytest.mark.parametrize("harness", Harness)
@@ -541,7 +539,6 @@ def test_each_host_gets_this_form_of_an_agent_with_a_role(harness: Harness) -> N
     found += [
         PlainFile(str(entry["path"]), texts[str(entry["source"])])
         for entry in tables(plugin["files"])
-        if entry["path"] not in PLUGIN_POLICY
     ]
     assert found == DELEGATED_AGENT[harness]
 

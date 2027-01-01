@@ -2,9 +2,9 @@
 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps its policy: categories, brand colors,
-default prompts, agent TOML, hook adapters with rooted commands, Amp capabilities,
-and the Pi hook runtime. Each policy file is written under `.xchg/<harness>/<plugin>/`
-in the frozen workspace and reaches the plugin as a composed file.
+default prompts, agent TOML, hook adapters with rooted commands, and the Pi hook
+runtime. Each policy file is written under `.xchg/<harness>/<plugin>/` in the frozen
+workspace and reaches the plugin as a composed file.
 
 `test_published_manifests.py` holds the manifest values of a small plugin for each host, and the
 category and color of each catalog plugin.
@@ -89,15 +89,6 @@ AMP_GUIDANCE = (
     "use `uv run --locked --script <script-path> ...`; for `#!/usr/bin/env python3`,\n"
     "use `python3 <script-path> ...`. Do not chmod or edit installed plugin caches."
 )
-AMP_CAPABILITIES: JsonObject = {
-    "schemaVersion": 1,
-    "skills": "REGISTERED",
-    "instructions": "AGENT_START_CONTEXT",
-    "agents": "REFERENCE_ONLY",
-    "hooks": "REFERENCE_ONLY",
-    "mcp": "REFERENCE_ONLY",
-    "profiles": "UNSUPPORTED",
-}
 
 
 class ModelError(ValueError):
@@ -831,10 +822,8 @@ class Emitter:
             files.extend({"path": path, "source": source} for source, path in PI_RUNTIME)
 
     def _generated(self, plugin: dict[str, object], files: list[Json]) -> None:
-        name = string(plugin["name"])
         match self.harness:
             case Harness.AMP:
-                files.append(self.policy(name, "capabilities.json", encode(AMP_CAPABILITIES)))
                 if refs(plugin, "INSTRUCTION"):
                     source, path = INSTRUCTION_LOADER
                     files.append({"path": path, "source": source})

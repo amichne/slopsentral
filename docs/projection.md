@@ -81,9 +81,9 @@ entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 xchg IR, schema version 3, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It writes Slopsentral's policy files beside the
-graph: hook adapters, agent TOML, and Amp capabilities. The hook
-adapters keep the authored Codex form. For Claude Code and GitHub Copilot, xchg
-translates them into the hook file that the host reads.
+graph: hook adapters and agent TOML. The hook adapters keep the authored Codex
+form. For Claude Code and GitHub Copilot, xchg translates them into the hook file
+that the host reads.
 The emitter refuses a plugin with MCP servers for Pi, and a hook that two plugins select for Pi.
 
 The Pi tree holds `xchg-lock.json`, which records per-file digests.
@@ -237,7 +237,6 @@ Commands still need their declared tools and dependencies.
 
 ### Capability and evidence limits
 
-[The IR emitter](../tools/xchg_ir.py) owns the declared `capabilities.json`.
 xchg writes `index.js`, which registers the skills and supplies the instructions.
 
 | Capability | Amp behavior |
