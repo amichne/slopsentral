@@ -1,15 +1,12 @@
-// Shared fixtures for the projection tests: the checkout, a disposable source tree, and a fake evaluator.
+// Shared fixtures for the projection tests: the checkout, a disposable source tree, and the trees that xchg writes.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { project } from '../../project-marketplaces.mjs';
 import { currentSourceLocalPaths } from '../../routing-source-evidence.mjs';
 
 export const root = path.resolve(import.meta.dirname, '../../..');
-export const pkl = process.env.PKL_BIN;
-export const native = { skip: !pkl };
 /** @param {import("node:test").TestContext} t */
 export function temporary(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'slopsentral projection ')));
@@ -41,37 +38,12 @@ export function projectXchg({ source, harness, out, env = process.env }) {
   return { type: 'PROJECTED', sourceSha: lock.provenance.sourceDigest, out };
 }
 /**
- * The command that publishes a harness, as the owner lists state it.
- * @param {string} harness
- */
-export function projectorOf(harness) {
-  return execFileSync('python3', ['tools/xchg_project.py', '--projector-of', harness], { cwd: root, encoding: 'utf8' }).trim();
-}
-/**
- * Project the published Pi tree of this checkout, and return the package in it.
+ * Project the Pi tree of this checkout, and return the package in it.
  * @param {string} out
  */
 export function projectPi(out) {
-  execFileSync('python3', [projectorOf('pi'), '--source', root, '--harness', 'pi', '--out', out], { cwd: root });
-  return path.join(out, '.pi/slopsentral');
-}
-/**
- * The projections that the tests of the Pkl command compare: that command for Pi, and xchg otherwise.
- * xchg publishes Pi too; `projectPi` gives that tree. This function goes with the Pkl command.
- * @param {{ source: string, harness: Harness, out: string }} options
- */
-export function projectPublished({ source, harness, out }) {
-  return harness === 'pi' ? project({ source, harness, out }) : projectXchg({ source, harness, out });
-}
-/**
- * @param {import("node:test").TestContext} t
- * @param {string} behavior
- */
-export function fake(t, behavior) {
-  const dir = temporary(t);
-  const executable = path.join(dir, 'fake-pkl');
-  fs.writeFileSync(executable, `#!${process.execPath}\nif(process.argv.includes('--version')) { console.log('Pkl 0.32.0 (test boundary)'); process.exit(0); }\n${behavior}\n`, { mode: 0o755 });
-  return { dir, executable };
+  projectXchg({ source: root, harness: 'pi', out });
+  return path.join(out, catalogs.pi);
 }
 /** @param {import("node:test").TestContext} t */
 export function sourceFixture(t) {

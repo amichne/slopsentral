@@ -37,7 +37,7 @@ The [graph validator](../../tools/validate-source-graph.mjs) rejects missing pat
 [The IR emitter](../../tools/xchg_ir.py) translates admitted source for xchg, which publishes every
 harness.
 Projection captures bytes and modes, then records digests in a lock.
-Both projectors reject an existing destination.
+The projector rejects an existing destination.
 
 After a composition edit, run:
 

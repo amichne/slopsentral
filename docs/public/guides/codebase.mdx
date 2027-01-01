@@ -30,10 +30,9 @@ The [architecture reference](/reference/architecture) explains the detailed mech
 
 A plugin manifest selects canonical references, such as `skills/semantic-ratchet`.
 The graph resolver admits their identities, paths, and dependencies.
-Each projector freezes source bytes, writes the provider tree, and records the output digests in a lock.
+The projector freezes source bytes, writes the provider tree, and records the output digests in a lock.
 xchg writes the trees for Codex, GitHub Copilot, Amp, Claude Code, and Pi.
-The Pkl projector publishes no harness.
-Both reject an existing output directory.
+The projector rejects an existing output directory.
 
 The Slopsentral command then uses the host's installation path.
 Native host discovery, trust, and event delivery remain host responsibilities.

@@ -17,10 +17,9 @@ This command is the author of three root files of the archive: `AGENTS.md`,
 requires the first and the last of a package with prompts and extensions. Released copies of older
 installers were not read for this statement.
 
-For an xchg tree, a plugin file that was changed, added, or deleted after the projection ends the
-run with `INVALID_PACKAGE`. The root `marketplace.json` is checked only for the plugins of the lock,
+A plugin file that was changed, added, or deleted after the projection ends the run with
+`INVALID_PACKAGE`. The root `marketplace.json` is checked only for the plugins of the lock,
 and the root `package.json` only for its package fields and the resources that it selects.
-For a Pkl tree, the inventory binds each digest, and a file mode is not checked.
 """
 
 from __future__ import annotations
@@ -75,17 +74,8 @@ class _File:
 
 
 @dataclass(frozen=True, slots=True)
-class _PklTree:
-    """The Pkl projector wrote a version of all three authored files."""
-
-    lock: bytes
-    instructions: bytes
-    inventory: bytes
-
-
-@dataclass(frozen=True, slots=True)
 class _XchgTree:
-    """xchg wrote its own lock and none of the authored files. This is that lock.
+    """The lock that xchg wrote for the tree.
 
     `plugins` names each plugin directory. The other two fields hold paths from the package root:
     the digest of each file of a plugin, and the files with an executable bit.
@@ -97,20 +87,13 @@ class _XchgTree:
     executables: frozenset[str]
 
 
-type _Projected = _PklTree | _XchgTree
-
-
 @dataclass(frozen=True, slots=True)
 class _Content:
-    """The payload of one package, without an authored file or xchg's lock.
-
-    `lock` is the text that the archive records as `marketplace-lock.json`.
-    """
+    """The payload of one package, without xchg's lock."""
 
     version: str
     manifest: dict[str, object]
     payload: dict[str, _File]
-    lock: bytes
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,19 +200,12 @@ def native_selection(manifest: dict[str, object], names: set[str]) -> bool:
     return True
 
 
-def projected_by(files: dict[str, _File]) -> _Projected | Rejected:
-    """Each projector writes its own set of root files. Any other set is from neither."""
-    present = {name for name in (*_Authored, XCHG_LOCK) if name in files}
-    if present == set(_Authored):
-        return _PklTree(
-            files[_Authored.LOCK].data,
-            files[_Authored.INSTRUCTIONS].data,
-            files[_Authored.INVENTORY].data,
-        )
-    if present == {XCHG_LOCK}:
-        lock = read_json(files[XCHG_LOCK].data)
-        return lock if isinstance(lock, Rejected) else xchg_tree(lock.value)
-    return Rejected(Code.INVALID_PACKAGE)
+def recorded_by(files: dict[str, _File]) -> _XchgTree | Rejected:
+    """Read xchg's lock. A tree that holds a file of `_Authored` is not one that xchg wrote."""
+    if XCHG_LOCK not in files or any(name in files for name in _Authored):
+        return Rejected(Code.INVALID_PACKAGE)
+    lock = read_json(files[XCHG_LOCK].data)
+    return lock if isinstance(lock, Rejected) else xchg_tree(lock.value)
 
 
 def xchg_tree(lock: object) -> _XchgTree | Rejected:
@@ -284,19 +260,11 @@ def locked_plugin(value: object, marketplace: str) -> _LockedPlugin | Rejected:
     return _LockedPlugin(name, digests, executables)
 
 
-def lock_text(projected: _Projected) -> bytes:
-    match projected:
-        case _PklTree(lock=lock):
-            return lock
-        case _XchgTree():
-            # `setup-pi.mts` hashes this file as part of the payload and does not interpret it, so
-            # the smallest document is enough.
-            return b"{}\n"
-
-
 def authored(content: _Content) -> dict[str, _File]:
     """Write the three root files of the archive that holds this content."""
-    instructions, lock = _File(b"", 0o644), _File(content.lock, 0o644)
+    # `setup-pi.mts` hashes the lock as part of the payload and does not interpret it, so the
+    # smallest document is enough.
+    instructions, lock = _File(b"", 0o644), _File(b"{}\n", 0o644)
     bound: dict[str, _File] = {
         **content.payload,
         _Authored.INSTRUCTIONS.value: instructions,
@@ -318,31 +286,17 @@ def encode(value: object) -> bytes:
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
 
 
-def agrees(projected: _Projected, content: _Content) -> bool:
-    """Whether the payload is the one that the tree's projector recorded.
+def agrees(tree: _XchgTree, content: _Content) -> bool:
+    """Whether the payload holds the files, digests, and executable bits of the lock.
 
-    A Pkl tree holds the instructions and the inventory that `authored` writes for its payload. The
-    comparison of the inventory ignores JSON formatting and key order.
-
-    An xchg tree holds the files, digests, and executable bits of its lock, and the two files of
-    `UNLOCKED`. Its catalog lists the plugins of the lock.
+    Besides those, it holds only the two files of `UNLOCKED`. Its catalog lists the locked plugins.
     """
-    match projected:
-        case _PklTree(instructions=instructions, inventory=inventory):
-            written = authored(content)
-            recorded = read_json(inventory)
-            return (
-                not isinstance(recorded, Rejected)
-                and instructions == written[_Authored.INSTRUCTIONS].data
-                and encode(recorded.value) == written[_Authored.INVENTORY].data
-            )
-        case _XchgTree(digests=digests, executables=executables):
-            locked = {name: file for name, file in content.payload.items() if name not in UNLOCKED}
-            return (
-                {name: content_digest(file.data) for name, file in locked.items()} == digests
-                and {name for name, file in locked.items() if file.mode & EXECUTABLE} == executables
-                and catalog_agrees(projected, content)
-            )
+    locked = {name: file for name, file in content.payload.items() if name not in UNLOCKED}
+    return (
+        {name: content_digest(file.data) for name, file in locked.items()} == tree.digests
+        and {name for name, file in locked.items() if file.mode & EXECUTABLE} == tree.executables
+        and catalog_agrees(tree, content)
+    )
 
 
 def catalog_agrees(tree: _XchgTree, content: _Content) -> bool:
@@ -412,7 +366,7 @@ def read_manifest(data: bytes) -> _Manifest | Rejected:
 
 
 def inspect(root: Path) -> _Content | Rejected:
-    """Parse the tree that either projector wrote into the content of one package."""
+    """Parse the tree that xchg wrote into the content of one package."""
     if root.is_symlink() or not root.is_dir():
         return Rejected(Code.INVALID_PACKAGE)
     manifest = read_manifest((root / "package.json").read_bytes())
@@ -421,12 +375,12 @@ def inspect(root: Path) -> _Content | Rejected:
     files = read_files(root)
     if isinstance(files, Rejected):
         return files
-    projected = projected_by(files)
-    if isinstance(projected, Rejected):
-        return projected
-    payload = {name: file for name, file in files.items() if name not in {*_Authored, XCHG_LOCK}}
-    content = _Content(manifest.version, manifest.fields, payload, lock_text(projected))
-    if not native_selection(manifest.fields, set(payload)) or not agrees(projected, content):
+    locked = recorded_by(files)
+    if isinstance(locked, Rejected):
+        return locked
+    payload = {name: file for name, file in files.items() if name != XCHG_LOCK}
+    content = _Content(manifest.version, manifest.fields, payload)
+    if not native_selection(manifest.fields, set(payload)) or not agrees(locked, content):
         return Rejected(Code.INVALID_PACKAGE)
     return content
 
@@ -469,7 +423,7 @@ def package(root: Path, output: Path, *, version: str | None = None) -> Packed |
             digest = hashlib.file_digest(payload, "sha256").hexdigest()
         _ = (output / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n")
     except UnicodeError:
-        # A file name or a recorded value that UTF-8 cannot hold, so the inventory cannot either.
+        # A file name that UTF-8 cannot hold, so the inventory cannot hold it either.
         return Rejected(Code.INVALID_PACKAGE)
     except (OSError, tarfile.TarError):
         return Rejected(Code.IO_FAILED)

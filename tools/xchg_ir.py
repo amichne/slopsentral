@@ -7,8 +7,7 @@ commands, hook metadata, Amp capabilities, and the Pi hook runtime. Each policy
 file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
 reaches the plugin as a composed file.
 
-The text and rules below port `tools/projection/Project.pkl`, `Targets.pkl`,
-`Amp.pkl`, and `Pi.pkl`. The shadow comparison holds them to the native output.
+`test_published_manifests.py` holds the values that each host gets.
 """
 
 from __future__ import annotations

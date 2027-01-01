@@ -31,7 +31,7 @@ For example, [Schema Type Enforcer](../../source/agents/schema-type-enforcer.age
 
 Use an agent for a separate delegated result.
 Use a skill for a procedure that the current agent applies.
-Use one unquoted key per line. The projectors accept `name`, `description`, `model` and `delegation` once each.
+Use one unquoted key per line. The projector accepts `name`, `description`, `model` and `delegation` once each.
 A profile can opt into child dispatch with `delegation: read-only` or `delegation: writer`.
 The projector maps those roles to tool lists in Claude Code and Pi.
 Omit the field for an existing review prompt that needs no child registration in Pi.

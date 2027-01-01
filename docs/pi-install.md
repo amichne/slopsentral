@@ -194,11 +194,8 @@ xchg projects native packages for all catalog plugins from the document of `tool
 Skills and role prompts use native discovery. A skill that several plugins carry registers once.
 `tools/package_pi.py` writes three root files of the archive: an empty `AGENTS.md`,
 `marketplace-lock.json`, and `native-inventory.json`.
-It accepts a Pi tree from the Pkl projector or from xchg, and it rejects a tree that mixes the two.
-Releases package the tree that xchg writes.
-For a Pkl tree, `AGENTS.md` and the inventory must agree with what the packager writes,
-and the archive keeps the recorded `marketplace-lock.json`.
-For an xchg tree, every file in a plugin directory must have the digest and the executable bit that
+It accepts only a Pi tree that xchg wrote, and it rejects a tree that already holds one of those files.
+Every file in a plugin directory must have the digest and the executable bit that
 `xchg-lock.json` records, and a missing or additional file is rejected.
 The lock does not record the root `package.json` and `marketplace.json`.
 The catalog must list the plugins of the lock, and each resource that `package.json` selects must exist.

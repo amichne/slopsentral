@@ -66,9 +66,9 @@ claim pi-inventory "The archive inventory binds every payload file to its digest
   in docs/pi-install.md#maintainer-change-contract
   pins symbol tools/package_pi.py::authored
 
-claim pi-package-shapes "It accepts a Pi tree from the Pkl projector or from xchg, and it rejects a tree that mixes the two."
+claim pi-package-shapes "It accepts only a Pi tree that xchg wrote, and it rejects a tree that already holds one of those files."
   in docs/pi-install.md#maintainer-change-contract
-  pins symbol tools/package_pi.py::projected_by
+  pins symbol tools/package_pi.py::recorded_by
 
 # Provider projection
 
@@ -78,24 +78,16 @@ claim delegate-tools "The projector maps those roles to tool lists in Claude Cod
 
 claim projection-source-admission "Source symlinks and non-regular files fail admission."
   in docs/pkl-projection.md#determinism-and-provenance
-  pins lines tools/project_marketplaces.py#L87-L115
+  pins symbol tools/source_admission.py::snapshot
+  pins symbol tools/source_admission.py::read_file
 
-claim projection-pkl-version "The Python projector requires Pkl 0.32.0."
-  in docs/pkl-projection.md#runtime-and-commands
-  pins lines tools/project_marketplaces.py#L262-L270
+claim projection-existing-destination "Refuse an output path that exists or that is inside the source repository."
+  in docs/pkl-projection.md#admit-translate-write
+  pins symbol tools/xchg_project.py::Output
 
-claim projection-toolchain-pin "[The toolchain manifest](../tools/toolchain.json) pins each platform's Pkl asset and digest."
-  in docs/pkl-projection.md#runtime-and-commands
-  pins key tools/toolchain.json#/tools/pkl/assets
-
-claim projection-existing-destination "Publish the tree with an atomic operation that rejects an existing destination."
-  in docs/pkl-projection.md#evaluate-seal-publish
-  pins lines tools/project_marketplaces.py#L370-L382
-
-claim projection-no-replace "Unsupported systems or filesystems reject publication."
-  in docs/pkl-projection.md#evaluate-seal-publish
-  pins symbol tools/projection/publish_directory.py::rename_exclusive
-  pins symbol tools/projection/publish_directory.py::publish
+claim projection-changed-input "Read the repository again, and stop if a file changed during admission."
+  in docs/pkl-projection.md#admit-translate-write
+  pins symbol tools/source_admission.py::Frozen
 
 claim amp-reference-only "Hooks, agents, and MCP configuration remain reference-only; workflow profiles are unsupported."
   in docs/pkl-projection.md#repository-ownership
@@ -111,6 +103,10 @@ claim claude-automatic-hooks "xchg writes each hook declaration with `claudeActi
   pins symbol tools/xchg_ir.py::claude_active
   pins symbol tools/xchg_ir.py::registered_hooks
   pins symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_both_hooks_for_claude
+
+claim toolchain-pkl-pin "[The toolchain manifest](../tools/toolchain.json) pins the Pkl 0.32.0 that the repository checks use."
+  in docs/workflow-resources.md#pkl-composition
+  pins key tools/toolchain.json#/tools/pkl/version
 
 # Hooks
 

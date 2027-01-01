@@ -310,15 +310,14 @@ test("provisioned bundles must hold every required skill and no absent one", asy
     ["repository-knowledge:controlled-technical-writing must be absent but kotlin-engineering provides it"]);
 });
 
-test("the marketplace of each host comes from the projector that the owner names", async (t) => {
+test("the marketplace of each host comes from the projector with the operator cache", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "slopsentral-projector-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const calls = join(directory, "calls");
-  // Answers the owner's question with a projector that no other file names, and records each call.
+  // Records each call.
   await writeFile(join(directory, "python3"), `#!/bin/sh
 echo "$@" >> "$CALLS"
 echo "$XDG_CACHE_HOME" >> "$CALLS"
-if [ "$2" = --projector-of ]; then echo "tools/projector-of-$3.py"; fi
 `, { mode: 0o755 });
   const env = { PATH: `${directory}:${process.env.PATH}`, CALLS: calls };
   const root = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/u, "");
@@ -329,8 +328,7 @@ if [ "$2" = --projector-of ]; then echo "tools/projector-of-$3.py"; fi
     await writeFile(calls, "");
     await projectMarketplace(host, "/out", directory, env, AbortSignal.timeout(30_000));
     assert.deepEqual((await readFile(calls, "utf8")).trimEnd().split("\n"), [
-      `${root}/tools/xchg_project.py --projector-of ${host}`, "/operator/cache",
-      `${root}/tools/projector-of-${host}.py --source ${root}/ --harness ${host} --out /out`, "/operator/cache",
+      `${root}/tools/xchg_project.py --source ${root}/ --harness ${host} --out /out`, "/operator/cache",
     ]);
   }
 });

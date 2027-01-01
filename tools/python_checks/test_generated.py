@@ -20,12 +20,10 @@ from tools.generated import (
     Finding,
     Generator,
     GitFailed,
-    Lack,
     NoPublication,
     Proven,
     Publication,
     ToolMissing,
-    UnknownProjectors,
     Violation,
     Written,
     classify,
@@ -44,9 +42,7 @@ from tools.generated import (
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = frozenset({*(artifact.value for artifact in Artifact), RECORDED})
 PUBLISHED = (".agents/plugins/", ".github/plugin/")
-PKL_PROJECTOR = "tools/project_marketplaces.py"
-XCHG_PROJECTOR = "tools/xchg_project.py"
-FIXTURE = "tools/tests/fixtures/projection-v1/"
+PROJECTOR = "tools/xchg_project.py"
 
 
 def triples(*rows: tuple[str, str, str]) -> bytes:
@@ -85,7 +81,7 @@ def test_every_inconsistent_attribute_is_a_named_violation() -> None:
             ("turned-off", "linguist-generated", "false"),
             ("turned-off", "generator", "docs"),
             ("unknown", "linguist-generated", "set"),
-            ("unknown", "generator", "tools/project_marketplaces.py"),
+            ("unknown", "generator", "tools/xchg_project.py"),
             ("odd", "linguist-generated", "maybe"),
             ("odd", "generator", "docs"),
         ),
@@ -96,7 +92,7 @@ def test_every_inconsistent_attribute_is_a_named_violation() -> None:
         AttributeViolation(Violation.UNREADABLE_MARK, "odd", "maybe"),
         AttributeViolation(Violation.NOT_MARKED, "owner-only", "docs"),
         AttributeViolation(Violation.NOT_MARKED, "turned-off", "docs"),
-        AttributeViolation(Violation.UNKNOWN_GENERATOR, "unknown", "tools/project_marketplaces.py"),
+        AttributeViolation(Violation.UNKNOWN_GENERATOR, "unknown", "tools/xchg_project.py"),
     )
     assert found.outputs["docs"] == frozenset()
 
@@ -108,15 +104,15 @@ def test_writing_in_place_runs_only_the_write_commands(tmp_path: Path) -> None:
         ran.append((command, cwd))
         return 0
 
-    assert main(["--write", "catalogs", "xchg-shadow"], root=tmp_path, executor=record) == 0
-    expected = (*generator(Artifact.CATALOGS).write, *generator(Artifact.XCHG_SHADOW).write)
+    assert main(["--write", "catalogs", "glossary"], root=tmp_path, executor=record) == 0
+    expected = (*generator(Artifact.CATALOGS).write, *generator(Artifact.GLOSSARY).write)
     assert ran == [(command, tmp_path) for command in expected]
     assert not any("npm" in command for command, _ in ran)
 
 
 def test_an_unknown_artifact_name_is_rejected_on_the_command_line() -> None:
     with pytest.raises(SystemExit) as raised:
-        _ = main(["--write", "project_marketplaces"])
+        _ = main(["--write", "xchg_project"])
     assert raised.value.code == 2
 
 
@@ -179,7 +175,7 @@ def test_every_tracked_file_has_its_intended_owner() -> None:
             expected: str | None = Artifact.MARKETPLACES.value
         elif path.startswith("docs/public/"):
             expected = Artifact.DOCS_SITE.value
-        elif path.endswith((".lock", "package-lock.json")) or path.startswith(FIXTURE):
+        elif path.endswith((".lock", "package-lock.json")):
             expected = RECORDED
         else:
             expected = {
@@ -188,7 +184,6 @@ def test_every_tracked_file_has_its_intended_owner() -> None:
                 "source/INSTALLATION.md": Artifact.CATALOGS.value,
                 "docs/GLOSSARY.md": Artifact.GLOSSARY.value,
                 "tools/governs-grammar.json": Artifact.GOVERNS_GRAMMAR.value,
-                "tools/xchg-shadow.json": Artifact.XCHG_SHADOW.value,
             }.get(path)
         assert owner.get(path) == expected, path
 
@@ -265,53 +260,31 @@ def test_a_tree_without_a_publication_is_named(repository: Repository) -> None:
     assert isinstance(publication(repository.root), NoPublication)
 
 
-@pytest.mark.parametrize(
-    ("declared", "codex", "copilot"),
-    [
-        pytest.param('("claude",)', PKL_PROJECTOR, PKL_PROJECTOR, id="before-both-moves"),
-        pytest.param(
-            '("claude", "github-copilot")', PKL_PROJECTOR, XCHG_PROJECTOR, id="copilot-moved"
-        ),
-        pytest.param(
-            '("codex", "github-copilot", "amp", "claude")',
-            XCHG_PROJECTOR,
-            XCHG_PROJECTOR,
-            id="codex-moved",
-        ),
-    ],
-)
-def test_the_replay_uses_the_projectors_of_the_source_commit(
-    repository: Repository, declared: str, codex: str, copilot: str
+def test_the_replay_projects_the_source_commit_with_its_own_projector(
+    repository: Repository,
 ) -> None:
-    source = repository.commit(
-        "feat: author", {"tools/xchg_project.py": f"XCHG_HARNESSES = {declared}\n"}
-    )
+    source = repository.commit("feat: author", {PROJECTOR: "recorded\n"})
     _ = repository.commit(published(source), {".agents/plugins/x.json": "{}\n"})
-    # The current projector list differs from the one that published.
-    _ = repository.commit("later", {"tools/xchg_project.py": "XCHG_HARNESSES = ()\n"})
+    _ = repository.commit("later", {PROJECTOR: "current\n"})
     ran: dict[str, str] = {}
 
     def record(command: tuple[str, ...], *, cwd: Path) -> int:
-        assert cwd != repository.root
         if "--harness" in command:
             harness = command[command.index("--harness") + 1]
-            ran[harness] = command[command.index("--source") - 1]
+            ran[harness] = (cwd / command[command.index("--source") - 1]).read_text()
             root = {"codex": ".agents/plugins", "github-copilot": ".github/plugin"}[harness]
             (Path(command[-1]) / root).mkdir(parents=True)
         return 0
 
     assert replay(repository.root, record) == Written(f"marketplaces from Source-Commit {source}")
-    assert ran == {"codex": codex, "github-copilot": copilot}
+    assert ran == {"codex": "recorded\n", "github-copilot": "recorded\n"}
 
 
 def test_the_replay_ignores_a_variable_that_replaces_a_pin(
     repository: Repository, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    source = repository.commit(
-        "feat: author", {"tools/xchg_project.py": 'XCHG_HARNESSES = ("github-copilot",)\n'}
-    )
+    source = repository.commit("feat: author", {"README": "authored\n"})
     _ = repository.commit(published(source), {".agents/plugins/x.json": "{}\n"})
-    monkeypatch.setenv("PKL_BIN", "/unpinned/pkl")
     monkeypatch.setenv("XCHG_HOME", "/unpinned/xchg")
     monkeypatch.setenv("KEPT", "/unpinned/kept")
     seen: list[list[str]] = []
@@ -330,34 +303,6 @@ def test_the_replay_ignores_a_variable_that_replaces_a_pin(
 
     assert isinstance(replay(repository.root, observe), Written)
     assert seen == [["KEPT=/unpinned/kept"]] * 2
-
-
-@pytest.mark.parametrize(
-    ("text", "lack"),
-    [
-        pytest.param(None, Lack.UNREADABLE, id="absent-file"),
-        pytest.param("XCHG_HARNESSES = (", Lack.UNREADABLE, id="not-python"),
-        pytest.param("OTHER = ('claude',)\n", Lack.NO_DECLARATION, id="no-assignment"),
-        pytest.param("XCHG_HARNESSES = ['claude']\n", Lack.NOT_STRING_LITERALS, id="list"),
-        pytest.param("XCHG_HARNESSES = ('claude')\n", Lack.NOT_STRING_LITERALS, id="string"),
-        pytest.param("XCHG_HARNESSES = ('claude', 1)\n", Lack.NOT_STRING_LITERALS, id="number"),
-        pytest.param("XCHG_HARNESSES = (*OTHER,)\n", Lack.NOT_STRING_LITERALS, id="unpacked"),
-    ],
-)
-def test_a_source_commit_without_readable_projectors_is_a_named_failure(
-    repository: Repository, text: str | None, lack: Lack
-) -> None:
-    files = {"README": "authored\n"} | ({} if text is None else {"tools/xchg_project.py": text})
-    source = repository.commit("feat: author", files)
-    _ = repository.commit(published(source), {".agents/plugins/x.json": "{}\n"})
-
-    def refuse(command: tuple[str, ...], *, cwd: Path) -> int:
-        pytest.fail(f"{command} ran in {cwd} without a known projector")
-
-    outcome = replay(repository.root, refuse)
-    assert isinstance(outcome, UnknownProjectors)
-    assert outcome.lack is lack
-    assert f"source commit {lack.value}: " in describe(outcome, {})
 
 
 # --- Proof --------------------------------------------------------------------------------------

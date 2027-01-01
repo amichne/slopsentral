@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { evidence } from '../projection/source-graph.mjs';
+import { evidence } from '../source-admission.mjs';
 import { effectControlReferences, invalidPaths, nonlocalReferences, validPaths, wrappedPaths } from './fixtures/current-source-paths.mjs';
 import { projectXchg, rejectedWith, root, sourceFixture, temporary, tree } from './fixtures/projection-source.mjs';
 import { required } from './fixtures/required.mjs';

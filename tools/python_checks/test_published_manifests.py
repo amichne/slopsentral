@@ -10,12 +10,11 @@ import json
 import shutil
 from pathlib import Path
 
-import project_marketplaces as native
 import pytest
 import xchg_project
-from projection.materialize import File
+from source_admission import File, Frozen
+from xchg_check import changed_hooks, report_projection
 from xchg_ir import HOSTS, emit
-from xchg_shadow import changed_hooks, report_projection
 
 from .decoded import table, tables
 
@@ -181,7 +180,7 @@ def run(tmp_path: Path) -> xchg_project.Run:
     workspace = tmp_path / "workspace"
     for name, file in files.items():
         file.write(workspace / name)
-    frozen = native.Frozen(files, {}, _model("kotlin"))
+    frozen = Frozen(files, {}, _model("kotlin"))
     return xchg_project.Run(ROOT, frozen, workspace, xchg_project.checkout(), tmp_path)
 
 

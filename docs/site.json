@@ -235,7 +235,7 @@
     {
       "source": "docs/pkl-projection.md",
       "route": "maintainers/projection",
-      "description": "Project provider packages with the pinned projectors and fresh destinations."
+      "description": "Project provider packages with the pinned xchg and fresh destinations."
     },
     {
       "source": "docs/documentation.md",

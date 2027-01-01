@@ -22,7 +22,7 @@ moves to another row.
 | When the change affects | Read |
 | --- | --- |
 | Skills, agents, hooks, plugins, profiles, resources, or the catalogs | [Source graph](guidance/source-graph.md) |
-| Provider projection, Pkl runtime, or generated provider output | [Projection](docs/pkl-projection.md) |
+| Provider projection, the xchg pin, or generated provider output | [Projection](docs/pkl-projection.md) |
 | Native command installation, updates, removal, or setup receipts | [Command installation](docs/cli-install.md#maintainer-change-contract) |
 | Pi bootstrap, packages, native hooks, or recovery | [Pi installation](docs/pi-install.md#maintainer-change-contract) |
 | Versions, release admission, or promotion of retained artifacts | [Releases](docs/releases.md) |

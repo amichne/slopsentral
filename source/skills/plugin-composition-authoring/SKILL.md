@@ -53,7 +53,7 @@ The helper below checks only this source layout.
 ```sh
 node tools/validate-source-graph.mjs
 uv run --locked --script <skill-dir>/scripts/check_plugin_composition --repo <repo> --plugin <name>
-python3 tools/xchg_project.py --source . --harness <xchg-host> --out <fresh-directory>
+python3 tools/xchg_project.py --source . --harness <harness> --out <fresh-directory>
 git diff --check
 ```
 

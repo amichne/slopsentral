@@ -6,9 +6,9 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING
 
-import project_marketplaces as admission
 import pytest
-from project_marketplaces import Failure, ProjectionError, capture, commit_time, freeze
+import source_admission as admission
+from source_admission import Refusal, SourceError, capture, commit_time, freeze
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -53,13 +53,13 @@ def _resolve_after(
 ) -> None:
     """Change one file of the repository after the snapshot, while the graph is resolved."""
 
-    def graph(operation: str, _frozen: Path, repository: Path) -> object:
+    def resolve(operation: str, _frozen: Path, repository: Path) -> object:
         if operation == "evidence":
             return [EVIDENCE]
         change(repository / name)
         return {"name": "kit", "plugins": list[object]()}
 
-    monkeypatch.setattr(admission, "graph", graph)
+    monkeypatch.setattr(admission, "resolve", resolve)
 
 
 @pytest.mark.parametrize("name", [SOURCE, EVIDENCE])
@@ -72,9 +72,9 @@ def test_a_source_that_changes_while_it_is_read_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _resolve_after(monkeypatch, change, name)
-    with pytest.raises(ProjectionError) as refused:
+    with pytest.raises(SourceError) as refused:
         _ = freeze(repository, tmp_path / "workspace")
-    assert refused.value.failure is Failure.INPUT_CHANGED
+    assert refused.value.refusal is Refusal.INPUT_CHANGED
 
 
 def test_a_source_that_does_not_change_is_admitted(
@@ -96,9 +96,9 @@ def test_evidence_that_leads_out_of_the_repository_is_refused(
     (repository / EVIDENCE).unlink()
     (repository / EVIDENCE).symlink_to(outside)
     _resolve_after(monkeypatch, _nothing, SOURCE)
-    with pytest.raises(ProjectionError, match="escaped") as refused:
+    with pytest.raises(SourceError, match="escaped") as refused:
         _ = freeze(repository, tmp_path / "workspace")
-    assert refused.value.failure is Failure.SOURCE_REJECTED
+    assert refused.value.refusal is Refusal.SOURCE_REJECTED
 
 
 def test_a_child_that_prints_too_much_is_stopped(monkeypatch: pytest.MonkeyPatch) -> None:

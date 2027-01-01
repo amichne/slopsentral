@@ -224,7 +224,7 @@
       },
       "symbol tools/generated.py::Artifact": {
         "algorithm": "sha256",
-        "sha256": "ce2d8857e2e4d3f9ce9452d0251c503f89a0e77526606ee5590645c9d29ceb32"
+        "sha256": "6c01fc09d0f45e74d7d333270512d3c83ed38a985bec7886e423ef481c61ba6e"
       }
     },
     "generated-not-version-targets": {
@@ -261,9 +261,9 @@
         "followingContextLineCount": 3,
         "followingContextHash": "14e3207d8a4fa211c43af6614cb5fb6e6c8510d1e4b54d398f6512a0a341f28b"
       },
-      "symbol tools/xchg_project.py::XCHG_HARNESSES": {
+      "symbol tools/xchg_ir.py::HOSTS": {
         "algorithm": "sha256",
-        "sha256": "52518ee99b477f3412609fddb919a051b58a453240a6fd649b9f593ef8c55da8"
+        "sha256": "c56b93c69b285e34ffbfb51050a08f133011f4d40ea2c21a10fe6f4091ee06a6"
       }
     },
     "generated-publication-copilot": {
@@ -280,9 +280,9 @@
         "followingContextLineCount": 3,
         "followingContextHash": "14e3207d8a4fa211c43af6614cb5fb6e6c8510d1e4b54d398f6512a0a341f28b"
       },
-      "symbol tools/xchg_project.py::XCHG_HARNESSES": {
+      "symbol tools/xchg_ir.py::HOSTS": {
         "algorithm": "sha256",
-        "sha256": "52518ee99b477f3412609fddb919a051b58a453240a6fd649b9f593ef8c55da8"
+        "sha256": "c56b93c69b285e34ffbfb51050a08f133011f4d40ea2c21a10fe6f4091ee06a6"
       }
     },
     "generated-recorded": {
@@ -302,13 +302,13 @@
       },
       "symbol tools/generated.py::replay": {
         "algorithm": "sha256",
-        "sha256": "7698713ad4f21f4123e92c2608a3c84b6c0f6b5f6b41fefc7992d80f081d0901"
+        "sha256": "6a6355169e4a6f543542f3ae28ce09072415c8ea686eafbff1141f1f94da5003"
       }
     },
     "generated-trees": {
       "symbol tools/generated.py::generator": {
         "algorithm": "sha256",
-        "sha256": "61186494278d60462ad84824862c9cb081f45f3c994e42e911835baa7e87a5bb"
+        "sha256": "20a3be5b410adb8de5278fd7243c6d3c4c41c8697f7acf5d209762a3664344d8"
       },
       "symbol tools/generated.py::main": {
         "algorithm": "sha256",
@@ -380,7 +380,7 @@
     "handoff-verification": {
       "heading guidance/verification.md#source-graph": {
         "algorithm": "sha256",
-        "sha256": "627446baeffe98a17e23299165daff1da4f8dc93911b0ead2c098ba5c3712251"
+        "sha256": "b7bb4a776fac08024cf267997cd95c7c1bb13ce6f2b0a8e93fd2636601ef535a"
       }
     },
     "ledger-in-ci": {
@@ -476,7 +476,7 @@
     "pi-inventory": {
       "symbol tools/package_pi.py::authored": {
         "algorithm": "sha256",
-        "sha256": "c5226ab3d88f9f07fc9b3500e1b8db82a366685fe7f5a09ed21ab2b6c7f27ea8"
+        "sha256": "4eb1f56efb10f08c993dfe872da486d906e61f3fce315deb3d8cdbdf8c334415"
       }
     },
     "pi-isolated-interpreter": {
@@ -501,9 +501,9 @@
       }
     },
     "pi-package-shapes": {
-      "symbol tools/package_pi.py::projected_by": {
+      "symbol tools/package_pi.py::recorded_by": {
         "algorithm": "sha256",
-        "sha256": "e996ecc93483b0ea760fdcc89cc10163ae0831c474f5cd95a079b25557d80b08"
+        "sha256": "f50d60540b30872d2c9f045925df36517750fc008e81ebb8927874a916848255"
       }
     },
     "pi-release-admission": {
@@ -609,44 +609,16 @@
         "sha256": "63c8e70937b2f77ef616a12276dfd07be2a558277315951f9d6164d14466b62c"
       }
     },
+    "projection-changed-input": {
+      "symbol tools/source_admission.py::Frozen": {
+        "algorithm": "sha256",
+        "sha256": "6c6c0fe58721a560461cddab1ca3c4050b59104f1308e22dfe1614f61525fd04"
+      }
+    },
     "projection-existing-destination": {
-      "lines tools/project_marketplaces.py#L370-L382": {
-        "algorithm": "repo-lines-v1",
-        "start": 370,
-        "end": 382,
-        "contentHash": "79b012947575bc0b16593b7145d1d040980e136f5bbb8518bc5edc51401207bf",
-        "selectedLineCount": 13,
-        "firstSelectedLineHash": "9b69b4b97ad77d2f50ca0193dea7ec2707445058d2fb4f605104159d908d5d32",
-        "lastSelectedLineHash": "55032e964d0932351e5d185269281b171a3a09b08b286e661ea470323c82eb4d",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "198b167c5155b2f2dbf87decf79e2a64842c5e41e4ff47f34b423e0a0a2c1e41",
-        "followingContextLineCount": 3,
-        "followingContextHash": "7cf02634027b2f153ef3dff30b529dcbc309f73b5730b3d88b8566758ac00ad2"
-      }
-    },
-    "projection-no-replace": {
-      "symbol tools/projection/publish_directory.py::publish": {
+      "symbol tools/xchg_project.py::Output": {
         "algorithm": "sha256",
-        "sha256": "3198b2a0bfb0d3c750cc80c49e150cb05a8ef99d49955ca6db6479a1f65b6bd8"
-      },
-      "symbol tools/projection/publish_directory.py::rename_exclusive": {
-        "algorithm": "sha256",
-        "sha256": "12c9a694d5b3188c967017fbd4d50385ecb9fe21d18e5226e42be6ecd6116fa1"
-      }
-    },
-    "projection-pkl-version": {
-      "lines tools/project_marketplaces.py#L262-L270": {
-        "algorithm": "repo-lines-v1",
-        "start": 262,
-        "end": 270,
-        "contentHash": "703823c7320d0c7df642e7b72a3bcfcee48c7bf72b1b7efb8c18f95923b9da80",
-        "selectedLineCount": 9,
-        "firstSelectedLineHash": "bc09e1fe72e1359555f77a6edba404908b5c7d72621ba10ae3a748998c076907",
-        "lastSelectedLineHash": "35f25f015a3c1280230b7088fa1de24a58c38908e3c2980a2235ea06a0dfd649",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "d7223106fd8742b70ea233f9dc359f4b02bbb069b7283eef762499516bd7b9c8",
-        "followingContextLineCount": 3,
-        "followingContextHash": "a26c92f6ee5d82660771fbab47c1ceb8d727f846958ba757475890d245c7517a"
+        "sha256": "f1f789d38e54b6d48c0fbe4812d1be08fef6b4cb861afcbb7efb4a4e6f246272"
       }
     },
     "projection-runtime": {
@@ -660,24 +632,13 @@
       }
     },
     "projection-source-admission": {
-      "lines tools/project_marketplaces.py#L87-L115": {
-        "algorithm": "repo-lines-v1",
-        "start": 87,
-        "end": 115,
-        "contentHash": "3c0e4f48ae48c008311a8c70e4ad92cc1aac5701f9e962a740c639e6e30ca585",
-        "selectedLineCount": 29,
-        "firstSelectedLineHash": "5009cba535d2df3c61b9ce239775166afd54e1b2827099d2b060640d4e7f30b7",
-        "lastSelectedLineHash": "4e2d39acbf17e987139b6ebf8e2075d493107120760b7cdb12e8f92e2f6584d7",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "c214302f5ae2b9f3b9c2d12616b403c83818749120f628fd644bfcbfa39126fe",
-        "followingContextLineCount": 3,
-        "followingContextHash": "229a2f947d1b0e986bfead003c258f5d1e180424d0f2323def5bfd08796b8e4b"
-      }
-    },
-    "projection-toolchain-pin": {
-      "key tools/toolchain.json#/tools/pkl/assets": {
+      "symbol tools/source_admission.py::read_file": {
         "algorithm": "sha256",
-        "sha256": "05e41ae1a607e7711cdb0de173af41fd8ab5903a658c8fcc42e12505b533481f"
+        "sha256": "4ef6b5adbcb4391132e6cc57d2a9b90ced8a04a90cab0ff1521d36c88fa559d8"
+      },
+      "symbol tools/source_admission.py::snapshot": {
+        "algorithm": "sha256",
+        "sha256": "a8ce3fa262cd7d0e607beea0ed5ae6e8c3bd0c805415794b3fdd37c591a353c9"
       }
     },
     "python-gate": {
@@ -812,6 +773,12 @@
       "keys tools/toolchain.json#/tools": {
         "algorithm": "sha256",
         "sha256": "84cfca80ef032f880b1dfbf24001c6df92af639fcfd46ef238bc0e5349e7a7d3"
+      }
+    },
+    "toolchain-pkl-pin": {
+      "key tools/toolchain.json#/tools/pkl/version": {
+        "algorithm": "sha256",
+        "sha256": "12b98a9382e8c8578d6c53bf3a387e20bd1b439aa18a757e2c834d43da3732e8"
       }
     },
     "uv-exact-version": {

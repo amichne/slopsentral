@@ -32,7 +32,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: ./.github/actions/validation-tools
-      # Also proves the xchg shadow baseline, so no separate shadow step runs.
+      # `tools/xchg_check.py` has no step here: "Check Python" runs it through its tests.
       - name: Prove generated files are attributed and current
         run: uv run --locked tools/generated.py
       - name: Validate source, schemas, and retained contracts

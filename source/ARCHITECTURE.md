@@ -16,7 +16,7 @@ Use the [source graph guide](../guidance/source-graph.md) for ownership rules.
 | `instructions/` | Shared policies | Context adapters and installed guidance |
 | `hooks/` | Event contracts, effects, and adapter behavior | Native host lifecycle |
 | `schemas/` | External record shapes | Parsers, validators, and generators |
-| `../tools/projection/` | Provider models and no-replace publication | Generated provider trees |
+| `../tools/source_admission.py`, `../tools/xchg_ir.py`, `../tools/xchg_project.py` | Source admission, provider policy, and the xchg run | Generated provider trees |
 | `../docs/` and `../guidance/` | Operational guides and their ledger claims | Readers and agents |
 
 Software Engineering supplies the default engineering procedures.
@@ -32,14 +32,11 @@ The [graph validator](../tools/validate-source-graph.mjs) resolves references an
 The [catalog generator](../tools/catalog.mjs) reads plugin manifests for the installation catalog.
 It reads canonical skill descriptions for the [task catalog](CATALOG.md).
 
-A projector captures source bytes and file modes before it writes provider output.
-[The xchg projector](../tools/xchg_project.py) publishes every harness.
+The projector captures source bytes and file modes before it writes provider output.
+[The project command](../tools/xchg_project.py) publishes every harness.
 It translates the captured graph into an intermediate document, and xchg writes the provider tree.
-[The Pkl projector](../tools/project_marketplaces.py) publishes no harness.
-Its tests still run its command.
-There, Pkl 0.32.0 evaluates the isolated provider models with explicit access limits.
-The [Python materializer](../tools/projection/materialize.py) copies resources and hashes projected files. The Pkl projector checks those hashes and the frozen input before publication.
-The [directory publisher](../tools/projection/publish_directory.py) rejects an existing destination. It never replaces that destination.
+[Source admission](../tools/source_admission.py) rejects links, invalid graphs, and input that changes while it is read.
+xchg records the digest of each file in a lock, and it never replaces an existing destination.
 
 Codex and Copilot output appears on their harness branches and in the corresponding trees on `main`.
 Amp publishes to `harness/amp`. Claude Code publishes its native marketplace to `harness/claude`.

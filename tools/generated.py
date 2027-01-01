@@ -23,8 +23,7 @@ creates nothing else. `--write` runs the generators in place.
 such as a dependency lock or `knowledge.lock`. Only the tool that captured it replaces it.
 
 The `marketplaces` trees are published after merge, so the generator replays the publication
-that the last `Source-Commit` trailer records: it projects that commit with its own projectors.
-That commit's `XCHG_HARNESSES` names the harnesses that xchg published; Pkl published the others.
+that the last `Source-Commit` trailer records: it projects that commit with its own projector.
 
 Untracked files are not part of the proof: commit or stage what the proof should see.
 """
@@ -32,7 +31,6 @@ Untracked files are not part of the proof: commit or stage what the proof should
 from __future__ import annotations
 
 import argparse
-import ast
 import os
 import re
 import shutil
@@ -78,16 +76,9 @@ PUBLISHED: tuple[tuple[str, str], ...] = (
     ("codex", ".agents/plugins"),
     ("github-copilot", ".github/plugin"),
 )
-XCHG_PROJECTOR = "tools/xchg_project.py"
-PKL_PROJECTOR = "tools/project_marketplaces.py"
-# The tuple in `XCHG_PROJECTOR` that names the harnesses it publishes.
-XCHG_HARNESSES = "XCHG_HARNESSES"
-# Each variable replaces a pinned tool of a projector, so a replay runs without it.
-PIN_OVERRIDES = ("PKL_BIN", "XCHG_HOME")
-WITHOUT_OVERRIDES: Command = (
-    "env",
-    *(word for variable in PIN_OVERRIDES for word in ("-u", variable)),
-)
+PROJECTOR = "tools/xchg_project.py"
+# The variable replaces the xchg that the source commit pins, so a replay runs without it.
+WITHOUT_OVERRIDE: Command = ("env", "-u", "XCHG_HOME")
 
 
 class Artifact(StrEnum):
@@ -96,7 +87,6 @@ class Artifact(StrEnum):
     GLOSSARY = "glossary"
     GOVERNS_GRAMMAR = "governs-grammar"
     MARKETPLACES = "marketplaces"
-    XCHG_SHADOW = "xchg-shadow"
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,28 +153,16 @@ def generator(artifact: Artifact) -> Generator:
             return Generator(
                 (
                     "source",
-                    "tools/projection",
-                    "tools/project_marketplaces.py",
+                    "tools/xchg.json",
+                    "tools/xchg_ir.py",
                     "tools/xchg_project.py",
+                    "tools/source_admission.py",
                 ),
                 ("node", "npm"),
                 (),
                 (("python3", "tools/generated.py", "--replay-publication"),),
                 "The trees replay their last publication; Publish Harnesses republishes them from "
                 "the merged source.",
-            )
-        case Artifact.XCHG_SHADOW:
-            return Generator(
-                ("tools/xchg.json", "tools/xchg_project.py", "tools/xchg_ir.py"),
-                ("node", "npm"),
-                (NODE_PACKAGES,),
-                (
-                    (
-                        *TOOLCHAIN,
-                        *("uv", "run", "--locked", "--no-dev", "python"),
-                        *("tools/xchg_shadow.py", "--update-baseline"),
-                    ),
-                ),
             )
 
 
@@ -357,61 +335,8 @@ def publication(tree: Path) -> Publication | NoPublication | GitFailed:
     return Publication(source)
 
 
-class Lack(StrEnum):
-    """What the source commit lacks, so that no projector can be chosen for its trees."""
-
-    UNREADABLE = "UNREADABLE"  # the file is absent, or it is not Python
-    NO_DECLARATION = "NO_DECLARATION"  # the file does not assign the name
-    NOT_STRING_LITERALS = "NOT_STRING_LITERALS"  # the value is not a tuple of string literals
-
-
-@dataclass(frozen=True, slots=True)
-class UnknownProjectors:
-    lack: Lack
-    detail: str
-
-
-def xchg_harnesses(source: Path) -> frozenset[str] | UnknownProjectors:
-    """The harnesses that the commit checked out at `source` publishes through xchg."""
-    try:
-        module = ast.parse((source / XCHG_PROJECTOR).read_bytes())
-    except (OSError, SyntaxError, ValueError) as error:
-        return UnknownProjectors(Lack.UNREADABLE, f"{XCHG_PROJECTOR} is not readable: {error}")
-    declared = [
-        statement.value
-        for statement in module.body
-        if isinstance(statement, ast.Assign)
-        and [ast.unparse(target) for target in statement.targets] == [XCHG_HARNESSES]
-    ]
-    if not declared:
-        return UnknownProjectors(
-            Lack.NO_DECLARATION, f"{XCHG_PROJECTOR} does not assign {XCHG_HARNESSES}"
-        )
-    names = strings(declared[-1])
-    if names is None:
-        return UnknownProjectors(
-            Lack.NOT_STRING_LITERALS,
-            f"{XCHG_HARNESSES} in {XCHG_PROJECTOR} is not a tuple of string literals",
-        )
-    return names
-
-
-def strings(value: ast.expr) -> frozenset[str] | None:
-    """The items of a tuple of string literals, or `None` for any other expression."""
-    if not isinstance(value, ast.Tuple):
-        return None
-    names = [
-        item.value
-        for item in value.elts
-        if isinstance(item, ast.Constant) and isinstance(item.value, str)
-    ]
-    return frozenset(names) if len(names) == len(value.elts) else None
-
-
-def replay(
-    tree: Path, executor: Executor
-) -> Written | CommandFailed | NoPublication | UnknownProjectors | GitFailed:
-    """Write both published trees by projecting their recorded source commit with its projectors."""
+def replay(tree: Path, executor: Executor) -> Written | CommandFailed | NoPublication | GitFailed:
+    """Write both published trees by projecting their recorded source commit with its projector."""
     found = publication(tree)
     if not isinstance(found, Publication):
         return found
@@ -423,21 +348,18 @@ def replay(
         if isinstance(added, GitFailed):
             return added
         try:
-            xchg = xchg_harnesses(source)
-            if isinstance(xchg, UnknownProjectors):
-                return xchg
-            # The toolchain keeps an inherited override; unset each so the commit's own pin applies.
-            projectors = tuple(
+            # The toolchain keeps an inherited override; unset it so the commit's own pin applies.
+            commands = tuple(
                 (
-                    *WITHOUT_OVERRIDES,
+                    *WITHOUT_OVERRIDE,
                     *TOOLCHAIN,
-                    *("python3", XCHG_PROJECTOR if harness in xchg else PKL_PROJECTOR),
+                    *("python3", PROJECTOR),
                     *("--source", "."),
                     *("--harness", harness, "--out", str(projections / harness)),
                 )
                 for harness, _ in PUBLISHED
             )
-            for command in (NODE_PACKAGES, *projectors):
+            for command in (NODE_PACKAGES, *commands):
                 if code := executor(command, cwd=source):
                     return CommandFailed(artifact, command, code)
             for harness, root in PUBLISHED:
@@ -511,14 +433,7 @@ class Written:
 
 
 type Outcome = (
-    Proven
-    | Disproven
-    | CommandFailed
-    | ToolMissing
-    | GitFailed
-    | NoPublication
-    | UnknownProjectors
-    | Written
+    Proven | Disproven | CommandFailed | ToolMissing | GitFailed | NoPublication | Written
 )
 
 
@@ -666,8 +581,6 @@ def describe(outcome: Outcome, generators: Mapping[str, Generator]) -> str:
             text = f"{REJECTED} {artifact}: `{tool}` is not on PATH"
         case NoPublication(detail):
             text = f"{REJECTED} {Artifact.MARKETPLACES.value}: {detail}"
-        case UnknownProjectors(lack, detail):
-            text = f"{REJECTED} {Artifact.MARKETPLACES.value}: source commit {lack.value}: {detail}"
         case GitFailed(command, detail):
             text = f"{REJECTED} `{' '.join(command)}` failed: {detail}"
     return f"generated: {text}"

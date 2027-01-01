@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 import pytest
+import xchg_check
 import xchg_project
-import xchg_shadow as shadow
 
 ROOT = Path(__file__).resolve().parents[2]
 # An xchg whose projection writes no file and prints `PROJECT_OUTPUT`; its check prints
@@ -74,27 +74,29 @@ def _codex_tree(root: Path, plugins: dict[str, str], openai: str = "") -> Path:
 
 def test_a_tree_in_normal_form_has_no_findings(xchg_home: Path, tmp_path: Path) -> None:
     tree = _codex_tree(tmp_path, {"a": "one", "b": "two"})
-    assert shadow.check("codex", xchg_home, tree) == ()
+    assert xchg_check.check("codex", xchg_home, tree) == ()
 
 
 def test_a_skill_name_that_two_plugins_register_changes_the_check(
     xchg_home: Path, tmp_path: Path
 ) -> None:
     tree = _codex_tree(tmp_path, {"a": "one", "b": "one"})
-    found = shadow.check("codex", xchg_home, tree)
+    found = xchg_check.check("codex", xchg_home, tree)
     assert [finding.code for finding in found] == ["DUPLICATE_NAME"]
     observed = {
-        name: tuple(shadow.Finding("", code, "", "") for code in codes)
-        for name, codes in shadow.CHECK_FINDINGS.items()
+        name: tuple(xchg_check.Finding("", code, "", "") for code in codes)
+        for name, codes in xchg_check.CHECK_FINDINGS.items()
     }
-    assert shadow.changed_checks(observed) == {}
-    assert shadow.changed_checks(observed | {"codex": found}) == {"codex": ["DUPLICATE_NAME"]}
+    assert xchg_check.changed_checks(observed) == {}
+    assert xchg_check.changed_checks(observed | {"codex": found}) == {"codex": ["DUPLICATE_NAME"]}
 
 
 def test_a_tree_whose_policy_files_disagree_is_rejected(xchg_home: Path, tmp_path: Path) -> None:
     tree = _codex_tree(tmp_path, {"a": "one"}, OPENAI_EXPLICIT)
-    with pytest.raises(shadow.XchgError, match=r"xchg check rejected codex: .*CONFLICTING_POLICY"):
-        _ = shadow.check("codex", xchg_home, tree)
+    with pytest.raises(
+        xchg_check.XchgError, match=r"xchg check rejected codex: .*CONFLICTING_POLICY"
+    ):
+        _ = xchg_check.check("codex", xchg_home, tree)
 
 
 def test_a_plugin_directory_inside_another_is_rejected(xchg_home: Path, tmp_path: Path) -> None:
@@ -103,44 +105,34 @@ def test_a_plugin_directory_inside_another_is_rejected(xchg_home: Path, tmp_path
     _ = (bundles / "b").rename(bundles / "a/b")
     catalog = bundles / "marketplace.json"
     _ = catalog.write_text(catalog.read_text().replace("plugins/b", "plugins/a/b"))
-    with pytest.raises(shadow.XchgError, match=r"xchg check rejected codex: .*UNSAFE_PATH"):
-        _ = shadow.check("codex", xchg_home, tree)
+    with pytest.raises(xchg_check.XchgError, match=r"xchg check rejected codex: .*UNSAFE_PATH"):
+        _ = xchg_check.check("codex", xchg_home, tree)
 
 
 def test_every_host_has_expected_check_findings() -> None:
-    assert shadow.CHECK_FINDINGS.keys() == shadow.HOSTS.keys()
+    assert xchg_check.CHECK_FINDINGS.keys() == xchg_check.HOSTS.keys()
 
 
 def test_the_run_checks_the_published_tree_of_every_host() -> None:
     result = subprocess.run(
-        [sys.executable, str(ROOT / "tools/xchg_shadow.py")],
+        [sys.executable, str(ROOT / "tools/xchg_check.py")],
         capture_output=True,
         text=True,
         check=False,
     )
     assert (result.returncode, result.stderr) == (0, "")
     report: dict[str, dict[str, object]] = json.loads(result.stdout)
-    assert (report["type"], report["compared"]) == ("NOTHING_COMPARED", [])
-    assert report["checks"].keys() == shadow.HOSTS.keys()
+    assert report["type"] == "FINDINGS_MATCHED"
+    assert report["checks"].keys() == xchg_check.HOSTS.keys()
 
 
-@pytest.mark.parametrize(
-    ("observed", "baseline", "outcome"),
-    [
-        ({}, {}, "NOTHING_COMPARED"),
-        ({}, {"pi": []}, "SHADOW_CHANGED"),
-        ({"pi": []}, {}, "SHADOW_CHANGED"),
-        ({"pi": []}, {"pi": []}, "SHADOW_MATCHED"),
-    ],
-)
-def test_a_harness_matches_only_when_the_run_compared_it(
-    observed: shadow.Differences, baseline: shadow.Differences, outcome: str
-) -> None:
-    assert shadow.comparison(observed, baseline) == outcome
+def test_the_run_takes_no_argument(capsys: pytest.CaptureFixture[str]) -> None:
+    assert xchg_check.main(["--update-baseline"]) == 2
+    assert capsys.readouterr() == ("", xchg_check.USAGE + "\n")
 
 
 def test_every_host_has_expected_hook_findings() -> None:
-    assert shadow.HOOK_FINDINGS.keys() == shadow.HOSTS.keys()
+    assert xchg_check.HOOK_FINDINGS.keys() == xchg_check.HOSTS.keys()
 
 
 @pytest.mark.parametrize(
@@ -155,19 +147,19 @@ def test_every_host_has_expected_hook_findings() -> None:
     ],
 )
 def test_a_finding_belongs_to_a_hook_by_its_subject(subject: str, *, hook: bool) -> None:
-    found = shadow.Finding("a", "DROPPED", subject, "Example")
-    assert shadow.hook_findings((found,)) == ((found,) if hook else ())
+    found = xchg_check.Finding("a", "DROPPED", subject, "Example")
+    assert xchg_check.hook_findings((found,)) == ((found,) if hook else ())
 
 
 def test_each_lost_new_or_repeated_hook_finding_is_named() -> None:
-    expected = dict(shadow.HOOK_FINDINGS)
-    assert shadow.changed_hooks(expected) == {}
+    expected = dict(xchg_check.HOOK_FINDINGS)
+    assert xchg_check.changed_hooks(expected) == {}
     kept, lost = expected["github-copilot"][:-1], expected["github-copilot"][-1]
-    new = shadow.Finding("a", "DROPPED", "hooks/hooks.json:Stop[0]", "Example")
+    new = xchg_check.Finding("a", "DROPPED", "hooks/hooks.json:Stop[0]", "Example")
     observed = expected | {"github-copilot": (new, *kept), "claude": (new, new)}
-    assert shadow.changed_hooks(observed) == {
-        "github-copilot": shadow.HookChange(missing=(lost,), unexpected=(new,)),
-        "claude": shadow.HookChange(missing=expected["claude"], unexpected=(new, new)),
+    assert xchg_check.changed_hooks(observed) == {
+        "github-copilot": xchg_check.HookChange(missing=(lost,), unexpected=(new,)),
+        "claude": xchg_check.HookChange(missing=expected["claude"], unexpected=(new, new)),
     }
 
 
@@ -180,7 +172,7 @@ def _stub(home: Path, output: bytes, projected: bytes = b'{"findings": []}') -> 
 
 def _run(home: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, str(ROOT / "tools/xchg_shadow.py")],
+        [sys.executable, str(ROOT / "tools/xchg_check.py")],
         env={**os.environ, "XCHG_HOME": str(home)},
         capture_output=True,
         text=True,
@@ -193,7 +185,7 @@ def _report(**changes: object) -> bytes:
 
 
 def test_a_finding_keeps_every_field_that_xchg_reports(tmp_path: Path) -> None:
-    found = shadow.check("codex", _stub(tmp_path / "xchg", _report()), tmp_path)
+    found = xchg_check.check("codex", _stub(tmp_path / "xchg", _report()), tmp_path)
     assert [finding.to_json() for finding in found] == [FINDING]
 
 
@@ -223,8 +215,8 @@ def test_a_malformed_check_report_is_an_error_with_its_fault(
     tmp_path: Path, output: bytes, fault: str
 ) -> None:
     home = _stub(tmp_path / "xchg", output)
-    with pytest.raises(shadow.XchgError, match=f"^xchg check of codex is malformed: .*{fault}"):
-        _ = shadow.check("codex", home, tmp_path)
+    with pytest.raises(xchg_check.XchgError, match=f"^xchg check of codex is malformed: .*{fault}"):
+        _ = xchg_check.check("codex", home, tmp_path)
 
 
 @pytest.mark.parametrize("output", [b"", b'{"type": "CHECKED"}'], ids=["empty", "no-findings"])
@@ -233,7 +225,7 @@ def test_a_malformed_check_report_ends_the_run_by_name(tmp_path: Path, output: b
     result = _run(home)
     assert (result.returncode, result.stdout) == (1, "")
     report: dict[str, object] = json.loads(result.stderr)
-    assert report["type"] == "SHADOW_FAILED"
+    assert report["type"] == "CHECK_FAILED"
     assert report["xchg"] == {"type": "OVERRIDE_WITHOUT_COMMIT", "directory": str(home)}
     assert "xchg check of codex is malformed" in str(report["message"])
 
@@ -254,5 +246,5 @@ def test_a_malformed_projection_finding_ends_the_run_by_name(tmp_path: Path) -> 
     result = _run(_stub(tmp_path / "xchg", _report(), projected))
     assert (result.returncode, result.stdout) == (1, "")
     report: dict[str, object] = json.loads(result.stderr)
-    assert report["type"] == "SHADOW_FAILED"
+    assert report["type"] == "CHECK_FAILED"
     assert report["message"] == "xchg project of codex is malformed: findings[1] is not a finding"

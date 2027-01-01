@@ -7,7 +7,6 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { loadCatalog, pluginClosure, auditCatalog, auditProfileComposition, catalogReport } from '../catalog.mjs';
 import { validateResourceReference } from '../resource-contract.mjs';
-import { project } from '../project-marketplaces.mjs';
 import { projectXchg, rejectedWith } from './fixtures/projection-source.mjs';
 import { named, required } from './fixtures/required.mjs';
 
@@ -188,7 +187,7 @@ for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'
   });
 }
 
-test('resource directories are rejected before an evaluator or output is created', t => {
+test('resource directories are rejected before an output is created', t => {
   const dir = temporary(t);
   const repo = path.join(dir, 'repo');
   fs.mkdirSync(repo);
@@ -199,8 +198,6 @@ test('resource directories are rejected before an evaluator or output is created
   source.resources[0].path = 'skills/pkl-engineering/scripts/tests';
   fs.writeFileSync(manifest, JSON.stringify(source));
   const out = path.join(dir, 'output');
-  assert.throws(() => project({ source: repo, harness: 'pi', out, pkl: '/not/an/evaluator' }),
-    rejectedWith('SOURCE_REJECTED'));
   assert.throws(() => projectXchg({ source: repo, harness: 'codex', out }), rejectedWith('SOURCE_REJECTED'));
   assert.equal(fs.existsSync(out), false);
 });

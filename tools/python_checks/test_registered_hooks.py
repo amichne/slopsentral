@@ -1,6 +1,6 @@
 """Each host registers exactly the hooks that this file names, from the real source graph.
 
-xchg reports no finding for a hook that the emitter ships as a plain file. For Codex the shadow
+xchg reports no finding for a hook that the emitter ships as a plain file. For Codex the xchg
 check expects no hook finding, so it cannot see that loss there.
 """
 
@@ -19,7 +19,7 @@ from xchg_ir import HOSTS, Harness
 from .decoded import table, tables
 
 if TYPE_CHECKING:
-    from project_marketplaces import Frozen
+    from source_admission import Frozen
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTEXT = (
