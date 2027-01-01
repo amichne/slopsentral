@@ -4,8 +4,8 @@
   "host": "amp",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "2d14e6c5938f86c2e16844c24c291a8abc73f151",
-    "generatedAt": "2027-01-01T17:00:51Z"
+    "sourceDigest": "b38219e98b662332c65266166ddab4ed4459377f",
+    "generatedAt": "2027-01-01T17:13:28Z"
   },
   "plugins": [
     {
@@ -126,7 +126,7 @@
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
         "skills/mise-project-tooling/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/parallel-tracks/SKILL.md": "sha256:493ee41e087a0ca841175d8daf3112e0c444b162a4f0b236705de6122f80544b",
-        "skills/parallel-tracks/references/handoff.md": "sha256:617d75ad0d9f7b3e93334cbce41d132c3d0c648643692c11e629da2c782c6952",
+        "skills/parallel-tracks/references/handoff.md": "sha256:43be50b232ca9d808390e293483f811a47cda3b8a669370f3a8d57dd98ecea08",
         "skills/parallel-tracks/references/wave.md": "sha256:82d76ca0da4c842b69a1f82b5c448c12fc5f7c6ec0c6f9ea9776cd38f823892f",
         "skills/parallel-tracks/scripts/wave.mjs": "sha256:0bf31a0a485aef42b8b0da768df5719daa1f380e4bd41aac01e36fd81824cc2c",
         "skills/parallel-tracks/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
