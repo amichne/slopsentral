@@ -34,6 +34,8 @@ first; implementation detail belongs under named subpackages.
 
 ## Read the Kotlin prefix report
 
+Run `slopsentral kotlin-horizontalization` in the repository to check changed Kotlin files.
+
 The checker splits each peer filename into PascalCase tokens. It removes `Default`,
 `Base`, `Abstract`, `Internal`, `Impl`, `Test`, and `Spec` from each token list.
 For example, `InternalInvoiceLine.kt` counts toward both `Invoice` and `Invoice Line`.
