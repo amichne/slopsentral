@@ -4,8 +4,8 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "6063e1a7c042e9cde245e4be982df41f28ab24a9",
-    "generatedAt": "2027-01-01T13:05:13Z"
+    "sourceDigest": "9e3056785e1a48c818b127c9879285883ccc5a77",
+    "generatedAt": "2027-01-01T13:32:07Z"
   },
   "plugins": [
     {
@@ -715,9 +715,9 @@
       "path": ".agents/plugins/developer-tooling",
       "files": {
         ".codex-plugin/plugin.json": "sha256:3c73419347410b7f0adf8bf9812eea3018db09d4b1c5a633cc09c6aca6e6d8c0",
-        "agents/openapi-contract-rater.agent.md": "sha256:84256bf3ea85a55891addf99b9d95463f5281ad6b68449e433953dce5acd2c54",
+        "agents/openapi-contract-rater.agent.md": "sha256:9f9b3f9b725d95a33ba54302277e08ec1333ae42f2769ecfb03879ff5d42298a",
         "agents/openapi-contract-rater.agent.toml": "sha256:3836b1db67079c6e3d3dce416bc897e03a3f5024b444e519b1fbe03be734cc54",
-        "agents/schema-type-enforcer.agent.md": "sha256:893e37370dcc8d84f3bc482ced083b8d8bc0e4900aab98b4136a11c898258769",
+        "agents/schema-type-enforcer.agent.md": "sha256:d725479f6f809a8812d03caaeac8ffce3498b1464dd44030de6578cd57490151",
         "agents/schema-type-enforcer.agent.toml": "sha256:cfa10699c87ee997a573bed7a235ef2206c273ba8252f04acad38ce4c9d3917a",
         "skills/ast-grep/SKILL.md": "sha256:806406d676574f47b29d518c0e8f865fb63a21a42f3839fc4413d1208225a68b",
         "skills/ast-grep/assets/rule-tests/no-console-log.yml": "sha256:6cf72d2559e84d62e7e12d8baee0b1d87287507510ff6013eb7072a014d1076f",
@@ -862,7 +862,7 @@
         "skills/python-tooling/scripts/scaffold.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/python-tooling/skill.json": "sha256:ead0ffbfae7a858eaa8292b9114e76c49d296b5d43137184f296fd0c592a25db",
         "skills/skill-primitive-authoring/SKILL.md": "sha256:b5081e768f577281da67106cd6be897b0333de7bb1e5de50f66226c864ad4caa",
-        "skills/skill-primitive-authoring/references/agent-profiles.md": "sha256:dd463cc18bd51278d4aa111a600f10266d4c6381fe5099ca0b86c494a1c4853a",
+        "skills/skill-primitive-authoring/references/agent-profiles.md": "sha256:fde23eedf4dd615ba23900a32c212966083c4859723ea90516dcedf8647c69d9",
         "skills/skill-primitive-authoring/references/evaluation-scaffold.md": "sha256:1d0fe55ee38ea1f5fa42cb805538d7babe1612c904ab5af36dc040f98aa9241a",
         "skills/skill-primitive-authoring/references/interface-adapters.md": "sha256:3217b60501bd8b74bcf7a9a02952b8bcef7842afee63693674fa6122e711ac76",
         "skills/skill-primitive-authoring/references/progressive-disclosure.md": "sha256:751fdaffe053e32562fbf9c7ebdb3496489006d5688265a94747b04f34bb3f6d",
