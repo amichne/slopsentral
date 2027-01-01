@@ -359,6 +359,58 @@ def test_results_that_do_not_fit_the_design(
     assert (code, found["type"]) == (2, outcome)
 
 
+def promptfoo(pairs: Mapping[str, Pair]) -> list[Document]:
+    return [
+        {
+            "testCase": {"metadata": {"caseId": case}},
+            "prompt": {"label": arm},
+            "failureReason": 1,
+            "namedScores": {"exact": float(value), "usd": 0.00001, "answer": 0.5},
+        }
+        for case, values in pairs.items()
+        for arm, value in zip(("source", "tool"), values, strict=True)
+    ]
+
+
+def test_a_promptfoo_report_gives_the_result_of_its_rows(capsys: Capture, tmp_path: Path) -> None:
+    pairs = spread(lambda _: ("0", "1"), lambda _: ("0", "0"))
+    _ = report(capsys, tmp_path, pairs)
+    path = tmp_path / "design.json"
+    digest = str(run(capsys, "check", path)[1]["digest"])
+    tsv = run(capsys, "report", path, tmp_path / "results.tsv", "--frozen", digest)
+    results = tmp_path / "latest.json"
+    _ = results.write_text(json.dumps({"results": {"results": promptfoo(pairs)}}))
+    code, found = run(capsys, "report", path, results, "--frozen", digest)
+    assert (code, found["type"]) == (0, "REPORTED")
+    assert found["targets"] == tsv[1]["targets"]
+
+
+@pytest.mark.parametrize(
+    ("member", "value", "detail"),
+    [
+        ("failureReason", 2, "provider error"),
+        ("namedScores", {"exact": 1}, "no numeric named score 'usd'"),
+        ("namedScores", {"exact": "1", "usd": 1}, "no numeric named score 'exact'"),
+        ("testCase", {}, "testCase.metadata.caseId"),
+        ("prompt", {"label": "other"}, "does not plan the run"),
+        ("repeatIndex", 1, "does not plan the run"),
+        ("repeatIndex", "0", "repeatIndex"),
+    ],
+)
+def test_a_promptfoo_row_without_a_result_stops_the_report(
+    capsys: Capture, tmp_path: Path, member: str, value: object, detail: str
+) -> None:
+    rows = promptfoo(spread(lambda _: ("0", "1"), lambda _: ("0", "0")))
+    rows[3][member] = value
+    path = write(tmp_path, design())
+    results = tmp_path / "latest.json"
+    _ = results.write_text(json.dumps({"results": {"results": rows}}))
+    digest = str(run(capsys, "check", path)[1]["digest"])
+    code, found = run(capsys, "report", path, results, "--frozen", digest)
+    assert (code, found["type"]) == (2, "INVALID_RESULTS")
+    assert detail in str(found["detail"])
+
+
 def test_a_design_that_changed_after_the_freeze(capsys: Capture, tmp_path: Path) -> None:
     _, ready = check(capsys, tmp_path, design())
     path = write(tmp_path, put(design(), "contrasts.tool.predictions.easy", "UNKNOWN"))

@@ -1,0 +1,1554 @@
+{
+ "subjects": {
+  "slopsentral": {
+   "repository": "https://github.com/amichne/slopsentral",
+   "revision": "dc2974ce61639eebdade92965011a3683a6a4b11"
+  },
+  "kast": {
+   "repository": "https://github.com/amichne/kast",
+   "revision": "20d4ef35bdeba1d9b8bd9f30ffffb8d302ca70e6"
+  }
+ },
+ "cases": [
+  {
+   "id": "long-01",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "docs/skill-evals.md",
+   "pageChars": 28551,
+   "sections": [
+    {
+     "title": "Codex runner settings",
+     "line": 388,
+     "chars": 662
+    }
+   ],
+   "question": "I'm checking how our Codex runner is configured before I start a run. In this order: which model identifier do the current definitions select, which sandbox mode value do they select, and what value is the approval policy set to?",
+   "expected": [
+    "gpt-6-astra",
+    "workspace-write",
+    "never"
+   ]
+  },
+  {
+   "id": "long-02",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/kotlin-design-practices/SKILL.md",
+   "pageChars": 12288,
+   "sections": [
+    {
+     "title": "Workflow",
+     "line": 11,
+     "chars": 1738
+    }
+   ],
+   "question": "I'm about to change how a raw value gets extracted in one of our Kotlin modules, and I want to follow the project's process. Give me, in this order: (1) the path of the reference file I should read before making that kind of change, (2) the name of the skill to use if I only want a read-only review, and (3) the name of the skill that may be read only when the user explicitly selects it.",
+   "expected": [
+    "references/boundary-enforcement.md",
+    "kotlin-review",
+    "kotlin-gradle-validation"
+   ]
+  },
+  {
+   "id": "long-03",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "docs/developers/hooks.md",
+   "pageChars": 15725,
+   "sections": [
+    {
+     "title": "Resources",
+     "line": 250,
+     "chars": 783
+    }
+   ],
+   "question": "I'm adding a shared helper file that one of our primitives needs. Please give me, in this order: (1) the field a primitive uses to select resources, (2) the file name, without its directory path, of the JSON schema that rejects unsupported external shapes, and (3) the file name, without its directory path, of the linked document that supplies the full declaration and focused proof.",
+   "expected": [
+    "dependsOn",
+    "resource-reference.schema.json",
+    "workflow-resources.md"
+   ]
+  },
+  {
+   "id": "long-04",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "guidance/source-graph.md",
+   "pageChars": 13712,
+   "sections": [
+    {
+     "title": "Hooks",
+     "line": 155,
+     "chars": 1311
+    }
+   ],
+   "question": "I'm adding a new hook that injects context when a session begins, and it also needs one data file. In this order: what filename pattern should I use for the file that stores the hook's provider-neutral metadata, which adapter event name should the context injection use, and what dependency type should I declare for the single data file?",
+   "expected": [
+    "*.hook.json",
+    "SessionStart",
+    "RESOURCE"
+   ]
+  },
+  {
+   "id": "long-05",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "docs/projection.md",
+   "pageChars": 18294,
+   "sections": [
+    {
+     "title": "Amp native plugins",
+     "line": 232,
+     "chars": 793
+    }
+   ],
+   "question": "I want to install the Amp plugins in my project by hand, using the prebuilt provider-branch checkout as the source. In this order: what is the exact name of the branch to clone, which local directory does the documented clone command put the checkout in, and what is the name of the commit trailer I have to record along with the checkout's revision?",
+   "expected": [
+    "harness/amp",
+    "/tmp/slopsentral-amp-published",
+    "Source-Commit"
+   ]
+  },
+  {
+   "id": "long-06",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/controlled-technical-writing/references/glossary-authoring.md",
+   "pageChars": 10501,
+   "sections": [
+    {
+     "title": "Local Vale Support",
+     "line": 136,
+     "chars": 854
+    }
+   ],
+   "question": "I'm adding terminology entries to our glossary for the local Vale setup. In this order: which Vale version tag is the linked substitution source code pinned to, which form type should I use to record a label that is wrong everywhere in the declared scope, and what severity does the assessment give to a form whose meaning depends on context?",
+   "expected": [
+    "v3.24.0",
+    "REPLACE",
+    "ADVISORY"
+   ]
+  },
+  {
+   "id": "long-07",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/tdd/references/executable-check-contract.md",
+   "pageChars": 8557,
+   "sections": [
+    {
+     "title": "Valid And Invalid RED",
+     "line": 66,
+     "chars": 2154
+    }
+   ],
+   "question": "I'm triaging several RED runs that the script refused to trust. In this order: which `reason` value will I see if the runner served up a result that only came from a build cache, which `reason` value will I see if the test I declared passed but a different test failed, and which `reason` value will I see if the command modified its own assertion source while it was executing?",
+   "expected": [
+    "STALE_REPORT",
+    "ANOTHER_TEST_FAILED",
+    "ASSERTION_SOURCE_CHANGED_DURING_RUN"
+   ]
+  },
+  {
+   "id": "long-08",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/interactive-views/references/diagrams.md",
+   "pageChars": 10474,
+   "sections": [
+    {
+     "title": "Make the default state prove the title",
+     "line": 28,
+     "chars": 796
+    }
+   ],
+   "question": "I'm drawing a diagram for our docs and want its first frame to follow the project's rules. Which color variable should I use for the path that the title is about, which color variable should I use for all the other paths, and what line style should those other paths get when they represent exceptions or failures?",
+   "expected": [
+    "--chart-1",
+    "--muted-foreground",
+    "dashed"
+   ]
+  },
+  {
+   "id": "long-09",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "docs/developers/procedures.md",
+   "pageChars": 9929,
+   "sections": [
+    {
+     "title": "Templates and changes",
+     "line": 152,
+     "chars": 697
+    }
+   ],
+   "question": "I'm adding a new hook and also touching the Python Tooling skill. Please give me, in this order: (1) the full directory path that holds the starter scaffolds, (2) the name of the only plugin that references the Python Tooling skill, and (3) the file name, without any anchor, of the guide I should open to find the commands to run.",
+   "expected": [
+    "source/templates/primitives/",
+    "Developer Tooling",
+    "contribute.md"
+   ]
+  },
+  {
+   "id": "long-10",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/gradle-performance-engineering/references/measurement.md",
+   "pageChars": 10185,
+   "sections": [
+    {
+     "title": "Get the Verdict",
+     "line": 37,
+     "chars": 3980
+    }
+   ],
+   "question": "I'm benchmarking a change where the two variants differ only in the command line being run, not in the commit. In order: what value should I set for the `intervention` field in the samples file, which `reason` code will I see if the measured effect is real but smaller than the threshold I chose, and which outcome name does the command return with exit code 2 when the input cannot be compared?",
+   "expected": [
+    "invocation",
+    "BELOW_MINIMUM_EFFECT",
+    "EVIDENCE_UNAVAILABLE"
+   ]
+  },
+  {
+   "id": "long-11",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/github-ci-operations/SKILL.md",
+   "pageChars": 8953,
+   "sections": [
+    {
+     "title": "Artifact promotion and installed proof",
+     "line": 135,
+     "chars": 922
+    }
+   ],
+   "question": "I'm working on our delivery pipeline and need three file paths, in this order: first, which reference file should I read when I'm designing stages or promotion; second, which reference file should I read when a claim is about an artifact that has already been installed; and third, which reference file should I read when I'm revising these procedures themselves? Give each as the relative path used in the link target.",
+   "expected": [
+    "references/pipeline-review.md",
+    "references/installed-qualification.md",
+    "references/delivery-provenance.md"
+   ]
+  },
+  {
+   "id": "long-12",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/concepts/schema-driven-design/core.md",
+   "pageChars": 9948,
+   "sections": [
+    {
+     "title": "Principle 4: Static analysis should see the model",
+     "line": 108,
+     "chars": 814
+    }
+   ],
+   "question": "I'm reviewing a handler that enforces a meaningful invariant on its own, and I want to follow our guidance on keeping the contract inspectable by tools. Please give me, in this order: (1) the kind of statement, named as a code keyword, that must not be the only place in a handler where such an invariant lives; (2) the full three-word name of the last of the four destinations listed for moving that invariant; and (3) the two-word term for the kind of checking that is described as needed but not sufficient by itself.",
+   "expected": [
+    "if",
+    "generated contract artifact",
+    "Runtime validation"
+   ]
+  },
+  {
+   "id": "long-13",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/interactive-views/SKILL.md",
+   "pageChars": 8577,
+   "sections": [
+    {
+     "title": "Workflow",
+     "line": 55,
+     "chars": 3261
+    }
+   ],
+   "question": "I'm turning a body fragment into a standalone page and the delivery file already exists from an earlier revision. In this order: what is the file name (without its directory) of the script that does the assembly, which command-line flag must I pass so that it updates that existing file, and what is the maximum fragment size in UTF-8 bytes that it accepts (just the number, as written)?",
+   "expected": [
+    "render.mjs",
+    "--overwrite",
+    "100,000"
+   ]
+  },
+  {
+   "id": "long-14",
+   "stratum": "long-page",
+   "subject": "kast",
+   "path": "agent-tools/skills/kast/SKILL.md",
+   "pageChars": 9504,
+   "sections": [
+    {
+     "title": "Check callback evidence",
+     "line": 104,
+     "chars": 501
+    }
+   ],
+   "question": "I'm looking into callbacks whose callers can't be proven. Please give me, in this order: (1) the exact uppercase code that tells me to go read up on declared effect sets, (2) the full command, without backticks, that I should run right after that reading and before comparing any caller results, and (3) the name of the command-line flag, without its value, that appears in only one of the two caller commands being compared.",
+   "expected": [
+    "CALLBACK_GRAPH_UNPROVEN",
+    "kast declared-effects check",
+    "--declared-effects"
+   ]
+  },
+  {
+   "id": "long-15",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/kotlin-gradle-validation/SKILL.md",
+   "pageChars": 9513,
+   "sections": [
+    {
+     "title": "Coverage",
+     "line": 151,
+     "chars": 819
+    }
+   ],
+   "question": "I'm handling failed runs of our coverage check in CI. Please give me, in this order: (1) the verdict I get when line coverage was measured successfully but is lower than the threshold I set, (2) the Gradle task I should run, after enabling the XML report, when no report matches, and (3) the command-line option I should use to select one set when two reports count the same class.",
+   "expected": [
+    "BELOW_THRESHOLD",
+    "jacocoTestReport",
+    "--report"
+   ]
+  },
+  {
+   "id": "long-16",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/reviewable-artifacts/SKILL.md",
+   "pageChars": 8857,
+   "sections": [
+    {
+     "title": "Make Feedback Precise",
+     "line": 73,
+     "chars": 1537
+    }
+   ],
+   "question": "I'm processing reviewer feedback on one of our pages and want to follow the conventions exactly. In this order: what example id is given to show naming a reviewable block by its content, under what label on the page should I record the change along with the tags involved, and what is the name of the chip that marks a settled question kept in place?",
+   "expected": [
+    "step-dual-write",
+    "What changed",
+    "done"
+   ]
+  },
+  {
+   "id": "long-17",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/concepts/kotlin-repository-engineering/core.md",
+   "pageChars": 13492,
+   "sections": [
+    {
+     "title": "Anti-Patterns To Reject",
+     "line": 214,
+     "chars": 1274
+    }
+   ],
+   "question": "I'm cleaning up a change before review and need three things from our rules: what role should the root project be kept in instead of holding shared domain code, from what source should module membership and ownership be derived rather than from memory, and what should a grouping directory inherit rather than getting its own placeholder?",
+   "expected": [
+    "orchestrator",
+    "current manifests",
+    "the nearest substantive guide"
+   ]
+  },
+  {
+   "id": "long-18",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "docs/pi-install.md",
+   "pageChars": 12954,
+   "sections": [
+    {
+     "title": "Maintainers",
+     "line": 164,
+     "chars": 957
+    }
+   ],
+   "question": "I'm changing the Pi integration and want to check it before handing it off. Give, in this order: (1) the exact version number of Pi that the maintainer dependency is pinned to for executable evidence, (2) the full npm command that is run as part of the maintainer checks, and (3) the file name only, without its directory path, of the source file that owns event translation.",
+   "expected": [
+    "1.3.0",
+    "npm run check:javascript",
+    "adapter.ts"
+   ]
+  },
+  {
+   "id": "long-19",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/controlled-technical-writing/references/provenance.md",
+   "pageChars": 9356,
+   "sections": [
+    {
+     "title": "Complexity Research Boundary",
+     "line": 106,
+     "chars": 504
+    }
+   ],
+   "question": "I'm checking why our assessment never flags a document for its readability score. Give, in this order: (1) the name of the readability estimate that the assessment reports, (2) the two-word term for the kind of metric that estimate is reported as, and (3) the dotted abbreviation naming the comparison that fails to establish a universal cutoff for our documents.",
+   "expected": [
+    "Flesch-Kincaid",
+    "informational metric",
+    "T.E.R.A."
+   ]
+  },
+  {
+   "id": "long-20",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/tdd/references/tests.md",
+   "pageChars": 8641,
+   "sections": [
+    {
+     "title": "When One Rule Fails Twice",
+     "line": 109,
+     "chars": 545
+    }
+   ],
+   "question": "I just got a second bug report against a conversion rule we already patched once. Before I repair it again, answer these in order: (1) what kind of check, in one word, must I add over all cases first; (2) in what two-word place should failures we already know about be kept, given that it may only get smaller; and (3) in the past incident where each fix to a single rule broke a new input, how many successive repairs were made?",
+   "expected": [
+    "property",
+    "baseline list",
+    "Four"
+   ]
+  },
+  {
+   "id": "long-21",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "docs/cli-reference.md",
+   "pageChars": 11634,
+   "sections": [
+    {
+     "title": "Guided setup",
+     "line": 40,
+     "chars": 887
+    }
+   ],
+   "question": "I'm running the interactive plugin selector on a new Mac and want to be ready for a few situations. In this order: what exact command installs the tool that the guided commands depend on for macOS, which key combination toggles every harness at once, and what numeric status is returned if I cancel before accepting the action summary?",
+   "expected": [
+    "brew install gum",
+    "Ctrl-A",
+    "130"
+   ]
+  },
+  {
+   "id": "long-22",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/interactive-views/references/charts.md",
+   "pageChars": 14883,
+   "sections": [
+    {
+     "title": "Drawing a chart by hand",
+     "line": 98,
+     "chars": 902
+    }
+   ],
+   "question": "I'm hand-drawing an inline SVG chart because the kit has nothing for my form. Tell me, in this order: (1) the path of the example file I should follow as the pattern, (2) the name of the browser observer that should trigger redrawing, and (3) the exact attribute, with its value, that lets the SVG take focus so arrow keys can step through points.",
+   "expected": [
+    "assets/examples/cumulative-share.html",
+    "ResizeObserver",
+    "tabindex=\"0\""
+   ]
+  },
+  {
+   "id": "long-23",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/pull-request-lifecycle/SKILL.md",
+   "pageChars": 14120,
+   "sections": [
+    {
+     "title": "Merge verdict",
+     "line": 135,
+     "chars": 3401
+    }
+   ],
+   "question": "I'm scripting around the merge verdict command and one of my PRs is stuck. First, which exact flag do I pass to name a check that our repository policy requires but GitHub does not enforce? Second, which `type` value is reported when a required check has no run at all for the head I asked about? Third, in that situation, which output field should I compare the check's name with?",
+   "expected": [
+    "--require",
+    "CHECKS_MISSING",
+    "other_checks"
+   ]
+  },
+  {
+   "id": "long-24",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/concepts/kotlin-code-correctness/core.md",
+   "pageChars": 14656,
+   "sections": [
+    {
+     "title": "Principle 7: Prefer Standard And Established Libraries",
+     "line": 147,
+     "chars": 835
+    }
+   ],
+   "question": "I'm about to write some helper code in our project and want to check the policy on dependencies first. Please give me, in this order: (1) the exact name of the library I should use for ordinary transformations and value operations when it states the behavior directly; (2) what kind of contract a maintained library must have to be worth inspecting before I write infrastructure for a solved technical domain (the adjective-plus-noun phrase, without the article); and (3) in the list of things not to hand-roll merely to avoid a focused dependency, the very last item named.",
+   "expected": [
+    "Kotlin standard library",
+    "compatible typed contract",
+    "retry machinery"
+   ]
+  },
+  {
+   "id": "long-25",
+   "stratum": "long-page",
+   "subject": "slopsentral",
+   "path": "source/skills/issue-tracker-operations/references/issue-backend-contract.md",
+   "pageChars": 9947,
+   "sections": [
+    {
+     "title": "2. Dependency order",
+     "line": 24,
+     "chars": 750
+    }
+   ],
+   "question": "I'm planning the order of work on the gates and need three things, in this order: (1) the identifier of the gate whose exit condition requires that a declared provider command runs and its status is captured; (2) the uppercase requirement keyword (one word) that says a later gate is permitted to be prototyped early; and (3) the identifier of the gate whose exit condition requires blocker direction and bounded coverage to be explicit.",
+   "expected": [
+    "G2",
+    "MAY",
+    "G4"
+   ]
+  },
+  {
+   "id": "long-26",
+   "stratum": "long-page",
+   "subject": "kast",
+   "path": "guidance/queries.md",
+   "pageChars": 10424,
+   "sections": [
+    {
+     "title": "Callback proof",
+     "line": 47,
+     "chars": 1875
+    }
+   ],
+   "question": "I'm debugging why callback call lists don't complete and why values assigned inside lambdas stay unresolved. In this order, give: (1) the exact rejection code reported when a callback runs but has no row; (2) the file name (with extension) of the Kotlin source file where I must add a reviewed entry when we move to a new Kotlin stdlib, so that `lazy` supplies can be proven; (3) the exact contract identifier that the lambda call must have for value flow through a captured `var` to be resolved.",
+   "expected": [
+    "UNSUPPORTED_CALLBACK_SUPPLY",
+    "CallbackDeferredDependency.kt",
+    "EXACTLY_ONCE"
+   ]
+  },
+  {
+   "id": "long-27",
+   "stratum": "long-page",
+   "subject": "kast",
+   "path": "agent-tools/skills/kast/public-cli.md",
+   "pageChars": 36549,
+   "sections": [
+    {
+     "title": "Details — Choose a pipeline by question",
+     "line": 25,
+     "chars": 1416
+    }
+   ],
+   "question": "I'm tracing where a value produced by a call ends up, and separately walking relationships over several hops. In this order: which flag do I use to pass the seed from a callers row, unchanged, into the value-flow query; which field on a callers row tells me why that row has no seed; and which setting caps how many times the repeated relation expansion runs?",
+   "expected": [
+    "--impact-seed",
+    "producer_seed_unavailable",
+    "maximum_depth"
+   ]
+  },
+  {
+   "id": "long-28",
+   "stratum": "long-page",
+   "subject": "kast",
+   "path": "kotlin/host/AGENTS.md",
+   "pageChars": 9699,
+   "sections": [
+    {
+     "title": "Key Files",
+     "line": 47,
+     "chars": 1589
+    }
+   ],
+   "question": "I'm debugging the hosted runtime in the IntelliJ module and need to know which files to open. Giving just the file name with its extension for each, which file handles when read epochs are owned and retired, which file keeps source output and replay within a single quota, and which file holds the durable mutation stores that are shared?",
+   "expected": [
+    "HostedEpochStore.kt",
+    "HostedSourceStateStore.kt",
+    "HostedChangeResources.kt"
+   ]
+  },
+  {
+   "id": "long-29",
+   "stratum": "long-page",
+   "subject": "kast",
+   "path": "agent-tools/skills/kast/recipes.md",
+   "pageChars": 62484,
+   "sections": [
+    {
+     "title": "Change a signature without rebinding callers",
+     "line": 591,
+     "chars": 633
+    }
+   ],
+   "question": "I'm about to change a function's signature and want to be sure no existing caller silently ends up calling something else. Please tell me, in this order: (1) the two-word command, without its options, that lists the declaration's uses before and after the edit; (2) if an original call has gone missing from the later list, the kind of function, other than another overload, that it may now bind to (two words, no article); and (3) the two-word command, without its options, to run on the affected files at the end.",
+   "expected": [
+    "kast uses",
+    "local function",
+    "diagnostic check"
+   ]
+  },
+  {
+   "id": "short-01",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/intellij-psi-indexing/SKILL.md",
+   "pageChars": 2320,
+   "sections": [
+    {
+     "title": "Completion",
+     "line": 34,
+     "chars": 506
+    }
+   ],
+   "question": "I'm finishing a plugin change that touches element patterns, VFS code and indexes, and I want to confirm it meets our review checks. In this order: what kind of shapes, both true and false, must element patterns be tested against; what must VFS code avoid, besides having to use the platform identity/refresh rules; and what must nested index access not be used as?",
+   "expected": [
+    "PSI shapes",
+    "recursive loops",
+    "an implicit dependency protocol"
+   ]
+  },
+  {
+   "id": "short-02",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/kotlin-design-practices/references/expression-flow.md",
+   "pageChars": 3293,
+   "sections": [
+    {
+     "title": "Local policy",
+     "line": 9,
+     "chars": 1670
+    }
+   ],
+   "question": "I'm cleaning up some Kotlin null handling to match our local policy. Please give me three exact strings, in this order: (1) when a find-by-name lookup comes back empty and the function bails out early in the permitted way, what full outcome expression, including its reason argument, does the legal example return; (2) in the legal example where the jump stays inside the lambda that map owns, what labeled return keyword, without the value after it, is used; and (3) which operator, named first among the three things we must not substitute for a prohibited return, is off limits?",
+   "expected": [
+    "Rejected(NOT_FOUND)",
+    "return@map",
+    "!!"
+   ]
+  },
+  {
+   "id": "short-03",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/python-tooling/references/toolchain.md",
+   "pageChars": 2374,
+   "sections": [
+    {
+     "title": "Development",
+     "line": 17,
+     "chars": 1403
+    }
+   ],
+   "question": "I'm setting up this project on a Windows machine and want my type checking to match the scaffold. In this order: which interpreter path should I select in the editor, which Pyrefly configuration key (name only, without its value) controls whether empty containers need annotations, and what is the full command that starts the Pyrefly language server?",
+   "expected": [
+    ".venv/Scripts/python.exe",
+    "infer-with-first-use",
+    "uv run pyrefly lsp"
+   ]
+  },
+  {
+   "id": "short-04",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/pkl-engineering/references/installation-and-lsp.md",
+   "pageChars": 3406,
+   "sections": [
+    {
+     "title": "CLI installation",
+     "line": 7,
+     "chars": 909
+    }
+   ],
+   "question": "I'm setting up Pkl on several machines. Give, in this order: (1) the full command to install it with Homebrew, (2) the full command to install it on Windows with WinGet, and (3) the full command used to check the version of the Java CLI once it is installed.",
+   "expected": [
+    "brew install pkl",
+    "winget install Apple.Pkl",
+    "jpkl --version"
+   ]
+  },
+  {
+   "id": "short-05",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/intellij-plugin-delivery/references/platform-contracts.md",
+   "pageChars": 3009,
+   "sections": [
+    {
+     "title": "Focused Failure Checks",
+     "line": 45,
+     "chars": 855
+    }
+   ],
+   "question": "I'm debugging an IntelliJ plugin and want to know where to look first. In this order: (1) when a feature never shows up, which kind of registration should I inspect first, alongside the runtime dependency (two-word phrase); (2) when a class is missing at runtime, what should I check besides the bundled-plugin dependency (two-word phrase); and (3) what is the HTML file name of the linked official reference page on disposers?",
+   "expected": [
+    "Descriptor registration",
+    "target product",
+    "disposers.html"
+   ]
+  },
+  {
+   "id": "short-06",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/ast-grep/references/installation-and-languages.md",
+   "pageChars": 3127,
+   "sections": [
+    {
+     "title": "Start the rule server",
+     "line": 37,
+     "chars": 806
+    }
+   ],
+   "question": "I'm registering the ast-grep rule server by hand in my editor's LSP client, and my rule configuration isn't in the workspace root. Please give me, in this order: (1) the full command, including its flag, that I should run first to examine the installed server command; (2) the exact flag I have to pass, as its own argument, right before the path to my configuration; and (3) the name of the skill that supplies the client lifecycle procedure.",
+   "expected": [
+    "ast-grep lsp --help",
+    "--config",
+    "lsp-management"
+   ]
+  },
+  {
+   "id": "short-07",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/pkl-engineering/references/projects-security-and-interop.md",
+   "pageChars": 3249,
+   "sections": [
+    {
+     "title": "Advanced native boundaries",
+     "line": 41,
+     "chars": 920
+    }
+   ],
+   "question": "I'm wiring Pkl into an agent workflow and need to know which native entry points to treat carefully. Give, in this order: (1) the full two-word command that executes command modules and can therefore write to any absolute path the user is permitted to write; (2) the full two-word command that is ruled out for agent automation because it is interactive; (3) the full two-word command that language bindings use as their protocol boundary and that should not be used for developer validation.",
+   "expected": [
+    "pkl run",
+    "pkl repl",
+    "pkl server"
+   ]
+  },
+  {
+   "id": "short-08",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/intellij-platform-testing/references/ide-perf.md",
+   "pageChars": 1594,
+   "sections": [
+    {
+     "title": "Audited Source",
+     "line": 22,
+     "chars": 656
+    }
+   ],
+   "question": "I'm re-checking where our IDE profiling workflow came from and whether we're within the terms. Please give me, in this order: (1) the full commit hash at which the upstream repository was audited, (2) the license identifier recorded for that upstream repository, and (3) the file name, with extension and without its directory, of the upstream user guide that is linked.",
+   "expected": [
+    "26d3a1e834eb78c36585f0d080ceaa080e580b3d",
+    "Apache-2.0",
+    "user-guide.md"
+   ]
+  },
+  {
+   "id": "short-09",
+   "stratum": "short-page",
+   "subject": "kast",
+   "path": "kotlin/distribution/output/AGENTS.md",
+   "pageChars": 2069,
+   "sections": [
+    {
+     "title": "Scope",
+     "line": 21,
+     "chars": 1020
+    }
+   ],
+   "question": "I'm changing how we re-encode a user's dynamic jq projection and need three things. First, which failure code is reported when the re-encoded output parses but its values no longer match the original? Second, which directory path owns the finite set of codes that this failure code belongs to? Third, what is the full command to run for this module once I've made my change?",
+   "expected": [
+    "OUTPUT_VALUE_LOSS",
+    "kotlin/distribution/contract",
+    "mise run module :distribution:output"
+   ]
+  },
+  {
+   "id": "short-10",
+   "stratum": "short-page",
+   "subject": "kast",
+   "path": "gradle/AGENTS.md",
+   "pageChars": 1893,
+   "sections": [
+    {
+     "title": "Scope",
+     "line": 20,
+     "chars": 1207
+    }
+   ],
+   "question": "I'm moving a project to a different directory while keeping its Gradle ID. Which file, given by its bare file name, holds the ID-to-directory mapping I need to edit, what is the full command I then run to regenerate the verification graph, and what is the repository file name (without its path) of the JSON file that command regenerates?",
+   "expected": [
+    "projects.tsv",
+    "mise run generated --write verification-graph",
+    "verification-graph.json"
+   ]
+  },
+  {
+   "id": "short-11",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/benchmark-design/references/running.md",
+   "pageChars": 3016,
+   "sections": [
+    {
+     "title": "Start from a decision",
+     "line": 5,
+     "chars": 573
+    }
+   ],
+   "question": "I'm planning our next eval suite and want to follow the project's guidance. In this order: (1) if earlier runs show that the baseline already succeeds, which metric should I use, assuming I keep the task as it is; (2) when I compare the failed cases with the solved ones, which countable property is listed first as an example; and (3) which countable property is listed last as an example?",
+   "expected": [
+    "cost",
+    "false matches",
+    "number of files"
+   ]
+  },
+  {
+   "id": "short-12",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/kotlin-design-practices/references/layout-package-code-style.md",
+   "pageChars": 3137,
+   "sections": [
+    {
+     "title": "Package Layout",
+     "line": 6,
+     "chars": 730
+    }
+   ],
+   "question": "I'm reorganizing a Kotlin module and want to follow the project's guidance. In this order: what is the exact name of the thing I should use to decide which distinction goes first in a package path, which example of an overly broad package name is said to require an established meaning, and what is the file name of the linked document I should consult when a directory directly holds many Kotlin files?",
+   "expected": [
+    "directory-design",
+    "common",
+    "horizontalization-heuristic.md"
+   ]
+  },
+  {
+   "id": "short-13",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/model-instruction-design/references/provenance.md",
+   "pageChars": 2408,
+   "sections": [
+    {
+     "title": "Examined source",
+     "line": 7,
+     "chars": 863
+    }
+   ],
+   "question": "I want to check whether my setup matches the one used for the upstream skill review. In this order: what exact command was run to retrieve the whole skill catalog, which revision identifier of the writing-prompts skill was resolved and downloaded, and what was the full version string of the CLI used?",
+   "expected": [
+    "amp skill list",
+    "5daeef585502d265",
+    "0.0.1794499251-g8dc9ce"
+   ]
+  },
+  {
+   "id": "short-15",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/model-instruction-design/references/task-briefs.md",
+   "pageChars": 2399,
+   "sections": [
+    {
+     "title": "Example investigation brief",
+     "line": 21,
+     "chars": 656
+    }
+   ],
+   "question": "I'm picking up the review of the failed project import. Please give me, in this order: (1) the exact identifier the log gives for the stage that failed, (2) the condition of the workspace that is suspected, but not proven, to have caused the failure, as the brief words it, and (3) what the contrasting control must have in common with the first failed condition, as the brief words it.",
+   "expected": [
+    "WorkspaceAdmission",
+    "stale workspace state",
+    "the same input contract"
+   ]
+  },
+  {
+   "id": "short-16",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/github-ci-operations/references/provenance.md",
+   "pageChars": 2050,
+   "sections": [
+    {
+     "title": "CI Performance Extension",
+     "line": 17,
+     "chars": 1188
+    }
+   ],
+   "question": "I'm checking where our CI performance guidance came from and how it is meant to be applied. In this order: on what date was the external GitHub Actions skill reviewed (in the format the page uses), which kind of job barrier was rejected when it is made mandatory (give just the hyphenated term that describes the barrier), and whose documentation governs implementation (give the full phrase naming that documentation, without the verb)?",
+   "expected": [
+    "2026-09-16",
+    "install-job",
+    "Official GitHub documentation"
+   ]
+  },
+  {
+   "id": "short-17",
+   "stratum": "short-page",
+   "subject": "kast",
+   "path": "experiments/host-work/AGENTS.md",
+   "pageChars": 2590,
+   "sections": [
+    {
+     "title": "Check a performance change",
+     "line": 43,
+     "chars": 675
+    }
+   ],
+   "question": "I'm preparing a performance change on my 16 GB laptop. Give me, in this order: (1) the full command I should run right after committing to check that the steps fall while the answer stays the same, (2) the exact command-line flag, with its value, that I should pass when running native fixtures so they don't run out of memory, and (3) the name of the field in the scale that I have to increase if I change a price.",
+   "expected": [
+    "mise run host-work measure",
+    "--max-workers=2",
+    "version"
+   ]
+  },
+  {
+   "id": "short-18",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/interactive-views/references/provenance.md",
+   "pageChars": 2646,
+   "sections": [
+    {
+     "title": "Changed",
+     "line": 27,
+     "chars": 1066
+    }
+   ],
+   "question": "I'm adding a new example and want to know what the local renderer and kit will do with it. In this order: what kind of sprite does the renderer inline into the standalone document alongside the theme tokens, CSS, and runtime (the one adjective used for it); which example uses a narrower ledger on phones (its hyphenated name only); and what word does that example use to label its prices?",
+   "expected": [
+    "attributed",
+    "snapshot-cost",
+    "illustrative"
+   ]
+  },
+  {
+   "id": "short-19",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/type-driven-design/references/domain-values.md",
+   "pageChars": 1816,
+   "sections": [
+    {
+     "title": "Rules",
+     "line": 15,
+     "chars": 820
+    }
+   ],
+   "question": "I'm adding a validated value type to our project and want to follow our guidelines. Give me, in this order and in the guidelines' exact wording: (1) what must unchecked construction be kept private to; (2) besides the proven value, what is the only other thing parsing or creation may return; and (3) which component's need to serialize the primitive carrier is the point until which that carrier must stay hidden?",
+   "expected": [
+    "the owning boundary",
+    "a finite failure",
+    "an outer adapter"
+   ]
+  },
+  {
+   "id": "short-20",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/type-driven-design/references/state-and-capability-modeling.md",
+   "pageChars": 1886,
+   "sections": [
+    {
+     "title": "Prove a property through a graph",
+     "line": 18,
+     "chars": 1043
+    }
+   ],
+   "question": "I'm reviewing a change to the editor and its preview worker and need to check the safety argument. In this order: what exact quoted protocol (the words inside the code formatting) are we told to reject, which kind of lifecycle fields must be rejected (the single adjective used for them), and how many arbitrary traversals must a cycle be proved after, in addition to on entry (the single number word)?",
+   "expected": [
+    "call this first",
+    "nullable",
+    "one"
+   ]
+  },
+  {
+   "id": "short-21",
+   "stratum": "short-page",
+   "subject": "kast",
+   "path": "guidance/spikes.md",
+   "pageChars": 3344,
+   "sections": [
+    {
+     "title": "Keep it or end it",
+     "line": 47,
+     "chars": 624
+    }
+   ],
+   "question": "Our spike's check has started failing because it is too old, and we have decided not to continue with it. Give, in this order: (1) the maximum number of days after its measurement that a spike can last before it expires, as a number only; (2) the place where we must state our decision before we remove the spike, as the two-word phrase the page uses; (3) the full command that deletes the spike's code and entry, with its placeholder for the spike's name.",
+   "expected": [
+    "30",
+    "its issue",
+    "mise run spikes retire NAME"
+   ]
+  },
+  {
+   "id": "short-22",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/benchmark-design/references/difficulty.md",
+   "pageChars": 2722,
+   "sections": [
+    {
+     "title": "Know the ceiling",
+     "line": 30,
+     "chars": 586
+    }
+   ],
+   "question": "I'm checking whether our eval can actually show an improvement. Please give me, in this order: (1) the exact identifier that `report` uses when the baseline already solves nearly all cases; (2) the name of the arm to run on a few screened cases to find out whether the prompt, key, or grader needs repair; and (3) what should be added, as a two-word noun phrase without the article, when the baseline fails every case and progress can't be seen.",
+   "expected": [
+    "NO_HEADROOM",
+    "supplied",
+    "intermediate stratum"
+   ]
+  },
+  {
+   "id": "short-23",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/kotlin-application-stack/references/graalvm-native-cli.md",
+   "pageChars": 2851,
+   "sections": [
+    {
+     "title": "Prove the produced executable",
+     "line": 41,
+     "chars": 736
+    }
+   ],
+   "question": "I'm validating our GraalVM native build and need three things in this order: which Gradle-style task name should I run after the JVM tests to cover native behavior, which task name do I then run to build the binary that I have to execute, and which command-line flag, listed first among the things to exercise through that binary, should I try?",
+   "expected": [
+    "nativeTest",
+    "nativeCompile",
+    "--help"
+   ]
+  },
+  {
+   "id": "short-24",
+   "stratum": "short-page",
+   "subject": "kast",
+   "path": "guidance/testing.md",
+   "pageChars": 3434,
+   "sections": [
+    {
+     "title": "Rules",
+     "line": 23,
+     "chars": 2701
+    }
+   ],
+   "question": "I need semantic coverage evidence from the native fixture suites on my 16 GB laptop, and I also want to back up a performance claim. In this order: which file lists the tasks that Gradle leaves out by default (full path), what exact environment variable assignment makes Gradle include them, and what exact command-line flag with its value sets the highest worker count I should use on this machine?",
+   "expected": [
+    "config/ci/semantic-fixture-tasks.txt",
+    "KAST_SEMANTIC_FIXTURES=true",
+    "--max-workers=2"
+   ]
+  },
+  {
+   "id": "short-25",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/manage-json-schemas/references/hierarchical-schema-layout.md",
+   "pageChars": 3295,
+   "sections": [
+    {
+     "title": "File Tree Rule",
+     "line": 59,
+     "chars": 1253
+    }
+   ],
+   "question": "I'm adding schemas for the type whose discriminator value is KNOWLEDGE_ARTIFACT, and I also want to follow our naming conventions. In this order: what is the exact nested key used for that type, what is the full path of its variant schema file, and what casing style is required for schema directories and filenames?",
+   "expected": [
+    "knowledgeArtifact",
+    "schemas/knowledge-artifact/reference.schema.json",
+    "kebab-case"
+   ]
+  },
+  {
+   "id": "short-26",
+   "stratum": "short-page",
+   "subject": "kast",
+   "path": "config/json-contracts/AGENTS.md",
+   "pageChars": 1868,
+   "sections": [
+    {
+     "title": "Scope",
+     "line": 17,
+     "chars": 1306
+    }
+   ],
+   "question": "I have a negative test that needs deliberately broken JSON, so I want to add an allowance for it. In this order: what is the full command I run to perform the JSON contract scan, what is the path of the file from which I copy the values that identify the exact expression, and in which allowance field do I write the reason for the exception?",
+   "expected": [
+    "mise run json",
+    "build/reports/json-contracts/report.json",
+    "justification"
+   ]
+  },
+  {
+   "id": "short-27",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/openapi-contract-authoring/references/operation-contracts.md",
+   "pageChars": 3061,
+   "sections": [
+    {
+     "title": "Parameters",
+     "line": 15,
+     "chars": 630
+    }
+   ],
+   "question": "I'm cleaning up the parameter definitions in our API spec. Please tell me, in this order: (1) the exact requiredness setting, written as key and value, that every path parameter must always carry; (2) what we should use in place of a boolean that secretly selects a mode, if we don't want to split it into separate operations (one word); and (3) the exact inline schema declaration, from the word 'schema' through the closing brace, that we must not leave on domain identifiers or statuses when their accepted values are narrower?",
+   "expected": [
+    "required: true",
+    "enums",
+    "schema: { type: string }"
+   ]
+  },
+  {
+   "id": "short-28",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "docs/developers/composition.md",
+   "pageChars": 2882,
+   "sections": [
+    {
+     "title": "Marketplace and plugins",
+     "line": 6,
+     "chars": 937
+    }
+   ],
+   "question": "I want to change which primitives the Software Engineering plugin ships. Please tell me, in this order: (1) the identifier of the hook that this plugin currently selects, (2) the full command, including its flag, that I must run to regenerate the installation catalog after I change the composition, and (3) the name of the branch whose Claude marketplace also changes if I edit the plugin's description.",
+   "expected": [
+    "generated-edit-guard",
+    "node tools/catalog.mjs --write",
+    "main"
+   ]
+  },
+  {
+   "id": "short-29",
+   "stratum": "short-page",
+   "subject": "slopsentral",
+   "path": "source/skills/model-instruction-design/references/evaluation.md",
+   "pageChars": 2084,
+   "sections": [
+    {
+     "title": "Define the oracle",
+     "line": 6,
+     "chars": 618
+    }
+   ],
+   "question": "I'm adding an evaluation for a small wording change to a skill. Name, in this order: (1) the kind of case I must include alongside the motivating case and the one that preserves useful existing behavior; (2) what kind of identities I should use in examples in place of private names or live resource identifiers; (3) the item that, together with transient fixtures, must be kept outside the distributed skill.",
+   "expected": [
+    "nearby non-trigger",
+    "neutral example identities",
+    "raw responses"
+   ]
+  },
+  {
+   "id": "two-01",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "docs/skill-evals.md",
+   "pageChars": 28551,
+   "sections": [
+    {
+     "title": "Compare type-driven design guidance",
+     "line": 95,
+     "chars": 1825
+    },
+    {
+     "title": "Run execution scenarios",
+     "line": 312,
+     "chars": 2635
+    }
+   ],
+   "question": "I'm setting up a comparison of the current design guidance against an older revision, and then an execution run. In this order: (1) which environment variable do I set to the directory holding the extracted older revision's files, (2) which environment variable do I set to the path of my ignored fixture registry, and (3) what exact status is reported when the pre-model check of an installed plugin's projected bundle finds a required skill missing?",
+   "expected": [
+    "SLOPSENTRAL_DESIGN_BASELINE",
+    "SLOPSENTRAL_EXECUTION_FIXTURES",
+    "BLOCKED_SETUP"
+   ]
+  },
+  {
+   "id": "two-02",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/skills/kotlin-design-practices/SKILL.md",
+   "pageChars": 12288,
+   "sections": [
+    {
+     "title": "Syntax Lint",
+     "line": 77,
+     "chars": 3404
+    },
+    {
+     "title": "Reference Routing",
+     "line": 137,
+     "chars": 2787
+    }
+   ],
+   "question": "I'm linting my Kotlin branch and the script stopped because one of its rule files is missing. I also want to run the script against our project's own copy of the rules, and then rework some guard clauses and early returns it flagged. In this order, give: (1) the exact outcome name the script's JSON `type` shows when a rule file is absent or wrong, (2) the command-line flag, without its argument, that makes the script use the project's copy of the rules, and (3) the file name, without its directory, of the reference to read before changing conditionals, guards, early returns, or evaluation order.",
+   "expected": [
+    "INVALID_RULES",
+    "--rules",
+    "branch-preservation.md"
+   ]
+  },
+  {
+   "id": "two-03",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "docs/developers/hooks.md",
+   "pageChars": 15725,
+   "sections": [
+    {
+     "title": "Hook declarations and effects",
+     "line": 6,
+     "chars": 3873
+    },
+    {
+     "title": "Change evidence",
+     "line": 264,
+     "chars": 586
+    }
+   ],
+   "question": "I'm changing the hook that injects our conduct instructions and the user's private instructions file. In this order: what identifier does the warning name when a user file is skipped because it would push the context past its total size cap, which Git attribute marks a file as generated so that the edit guard denies changes to it, and which file does the documentation link to for the list of repository commands?",
+   "expected": [
+    "CONTEXT_OVER_LIMIT",
+    "linguist-generated",
+    "contribute.md"
+   ]
+  },
+  {
+   "id": "two-04",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "guidance/source-graph.md",
+   "pageChars": 13712,
+   "sections": [
+    {
+     "title": "Hooks",
+     "line": 155,
+     "chars": 1311
+    },
+    {
+     "title": "Plugins and profiles",
+     "line": 177,
+     "chars": 1530
+    }
+   ],
+   "question": "I'm adding a hook that injects session-wide policy and wiring it into a new plugin. In this order: which adapter event does a context injection hook use, which dependency type should I declare when the hook needs just one executable or data file, and which file defines the type that lists the only keys allowed in the plugin's manifest (give the file name without its directory)?",
+   "expected": [
+    "SessionStart",
+    "RESOURCE",
+    "source-types.mts"
+   ]
+  },
+  {
+   "id": "two-05",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "docs/projection.md",
+   "pageChars": 18294,
+   "sections": [
+    {
+     "title": "Updates and rollback",
+     "line": 250,
+     "chars": 761
+    },
+    {
+     "title": "Repository ownership",
+     "line": 298,
+     "chars": 1325
+    }
+   ],
+   "question": "I copied an Amp bundle by hand and want to replace it with a newer build. Give, in this order: (1) the full command I should run after reloading Amp to check that the copied bundle is discovered, (2) the directory, as a relative path, into which Amp directory plugins are projected, and (3) the name of the only branch to which the Amp output is published.",
+   "expected": [
+    "amp plugins list",
+    ".amp/plugins",
+    "harness/amp"
+   ]
+  },
+  {
+   "id": "two-06",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/skills/controlled-technical-writing/references/glossary-authoring.md",
+   "pageChars": 10501,
+   "sections": [
+    {
+     "title": "Record and Review",
+     "line": 98,
+     "chars": 1174
+    },
+    {
+     "title": "Local Vale Support",
+     "line": 136,
+     "chars": 854
+    }
+   ],
+   "question": "I'm adding a glossary entry and some of its rejected wordings are only wrong in certain contexts. Give, in this order: (1) the file name of the schema that defines the record shape, (2) the form type under which I should record a wording whose meaning depends on context, and (3) the severity level the assessment reports for a wording recorded that way.",
+   "expected": [
+    "glossary.schema.json",
+    "REVIEW",
+    "ADVISORY"
+   ]
+  },
+  {
+   "id": "two-07",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/skills/tdd/references/executable-check-contract.md",
+   "pageChars": 8557,
+   "sections": [
+    {
+     "title": "Widening Rings",
+     "line": 129,
+     "chars": 911
+    },
+    {
+     "title": "Tests That Already Fail",
+     "line": 149,
+     "chars": 931
+    }
+   ],
+   "question": "I'm planning the checks for a change that may touch a test that already fails on my machine because of an environment problem. Give, in this order: (1) the kind of check that owns RED and GREEN; (2) the status I must record for that failing test for this change if I cannot make it runnable; (3) what I must compare that test's failure message with, since its name alone does not identify a known failure.",
+   "expected": [
+    "focused check",
+    "unverified",
+    "saved baseline message"
+   ]
+  },
+  {
+   "id": "two-08",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/skills/interactive-views/references/diagrams.md",
+   "pageChars": 10474,
+   "sections": [
+    {
+     "title": "Timelines and waterfalls",
+     "line": 66,
+     "chars": 1178
+    },
+    {
+     "title": "Race timelines",
+     "line": 76,
+     "chars": 601
+    }
+   ],
+   "question": "I'm drawing a trace of two requests that collide. In this order: which color variable should fill the bars for the steps that the title does not name, what pixel height range should the bars have, and what example wording is given for stating the real time gap in the title of a chart about concurrent callers?",
+   "expected": [
+    "--chart-context",
+    "8–10px",
+    "40 ms apart"
+   ]
+  },
+  {
+   "id": "two-09",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "docs/developers/procedures.md",
+   "pageChars": 9929,
+   "sections": [
+    {
+     "title": "Delivery steward",
+     "line": 74,
+     "chars": 1315
+    },
+    {
+     "title": "Dispatch parallel work",
+     "line": 93,
+     "chars": 1665
+    }
+   ],
+   "question": "I want to run parallel work from Codex and have the delivery steward agent push the result. Give, in this order: (1) the exact skill name, including its prefix, that I type on Codex to start dispatching parallel work; (2) the exact setting, written as key and value, that turns off app connectors on Codex while leaving the shell on; and (3) the name of the one role that gives the delivery steward the shell it needs for its command-line tools.",
+   "expected": [
+    "$software-engineering:parallel-tracks",
+    "apps = false",
+    "writer"
+   ]
+  },
+  {
+   "id": "two-10",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/skills/gradle-performance-engineering/references/measurement.md",
+   "pageChars": 10185,
+   "sections": [
+    {
+     "title": "gradle-profiler samples",
+     "line": 119,
+     "chars": 742
+    },
+    {
+     "title": "Metric Definitions",
+     "line": 140,
+     "chars": 2570
+    }
+   ],
+   "question": "I'm importing gradle-profiler results into a cohort and then reporting on task caching. In this order: (1) which JSON key do I add to the CSV import settings when a single scenario was run with several Gradle versions, (2) what status does the command return if the number of rows in the CSV doesn't match the iteration count I declared, and (3) which task outcome label is the numerator of the build-cache effectiveness ratio?",
+   "expected": [
+    "tool",
+    "INCOMPLETE_BENCHMARK",
+    "FROM-CACHE"
+   ]
+  },
+  {
+   "id": "two-11",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/skills/github-ci-operations/SKILL.md",
+   "pageChars": 8953,
+   "sections": [
+    {
+     "title": "Reference Routing",
+     "line": 96,
+     "chars": 1828
+    },
+    {
+     "title": "Artifact promotion and installed proof",
+     "line": 135,
+     "chars": 922
+    }
+   ],
+   "question": "I'm reworking our delivery pipeline and need three pointers, in this order: (1) the file name of the reference to load when I change `needs`, matrices, or fan-out gates; (2) the name of the skill given as an example for diagnosing causes internal to the build tool; and (3) the file name of the reference to read when a claim concerns an artifact that has already been installed. What are they?",
+   "expected": [
+    "workflow-graph-optimization.md",
+    "gradle-performance-engineering",
+    "installed-qualification.md"
+   ]
+  },
+  {
+   "id": "two-12",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/concepts/schema-driven-design/core.md",
+   "pageChars": 9948,
+   "sections": [
+    {
+     "title": "Principle 7: Each shape has one author",
+     "line": 158,
+     "chars": 910
+    },
+    {
+     "title": "Anti-patterns to reject",
+     "line": 196,
+     "chars": 935
+    }
+   ],
+   "question": "I'm reviewing a change where a service reads bytes that come from an external producer, and its handler checks them only with assertions at run time. Give, in this order: (1) the number of the principle under which a reader must parse such bytes at its boundary, written as the word 'Principle' plus its number; (2) the number that the table of rejected patterns assigns to assertions that exist only at run time in handlers; (3) the place to which that table's fix says the assertion must be promoted, as a two-word noun phrase without the article.",
+   "expected": [
+    "Principle 1",
+    "7",
+    "boundary model"
+   ]
+  },
+  {
+   "id": "two-13",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/skills/interactive-views/SKILL.md",
+   "pageChars": 8577,
+   "sections": [
+    {
+     "title": "When to Use a View",
+     "line": 18,
+     "chars": 956
+    },
+    {
+     "title": "Workflow",
+     "line": 55,
+     "chars": 3261
+    }
+   ],
+   "question": "I'm putting together a proposal that has several sections and a revision history, and I also want to embed a latency chart in it that I'll assemble from a body fragment and later regenerate after feedback. In this order: (1) what is the name of the skill I should use for the proposal document itself, (2) what is the maximum size, in UTF-8 bytes, of the body fragment the renderer will accept (give the number only), and (3) which command-line flag must I pass so that re-rendering updates the same delivery file?",
+   "expected": [
+    "reviewable-artifacts",
+    "100,000",
+    "--overwrite"
+   ]
+  },
+  {
+   "id": "two-14",
+   "stratum": "two-sections",
+   "subject": "kast",
+   "path": "agent-tools/skills/kast/SKILL.md",
+   "pageChars": 9504,
+   "sections": [
+    {
+     "title": "Details — Choose a command for a whole set",
+     "line": 84,
+     "chars": 1347
+    },
+    {
+     "title": "Check callback evidence",
+     "line": 104,
+     "chars": 501
+    }
+   ],
+   "question": "I'm auditing our Kotlin project and need three exact strings. In this order: (1) which flag do I add to a query to list the functions that no test under a given directory calls (flag name only, without its directory argument); (2) when an inspection profile run returns a partial answer, which field holds the list whose entries each give a next step to do (the name of the containing field, not of the step itself); and (3) when the callback graph is reported as unproven, which flag do I add to the second of the two caller lookups I compare, so that it applies one specific effect set (flag name only, without the equals sign or value)?",
+   "expected": [
+    "--not-called-in",
+    "gaps",
+    "--declared-effects"
+   ]
+  },
+  {
+   "id": "two-15",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/skills/kotlin-gradle-validation/SKILL.md",
+   "pageChars": 9513,
+   "sections": [
+    {
+     "title": "Operating Contract",
+     "line": 18,
+     "chars": 1142
+    },
+    {
+     "title": "Coverage",
+     "line": 151,
+     "chars": 819
+    }
+   ],
+   "question": "I'm diagnosing a Gradle build where the coverage check failed because two reports count the same class, and I may also need to run a cache experiment afterwards. Give, in this order: (1) the verdict string the coverage check prints for that double-counting situation, (2) the command-line option used to select just one set of reports, and (3) the name of the skill to use for performance baselines and cache or compilation experiments.",
+   "expected": [
+    "OVERLAPPING_REPORTS",
+    "--report",
+    "gradle-performance-engineering"
+   ]
+  },
+  {
+   "id": "two-16",
+   "stratum": "two-sections",
+   "subject": "slopsentral",
+   "path": "source/skills/reviewable-artifacts/SKILL.md",
+   "pageChars": 8857,
+   "sections": [
+    {
+     "title": "When to Make a Page",
+     "line": 17,
+     "chars": 1193
+    },
+    {
+     "title": "Make Feedback Precise",
+     "line": 73,
+     "chars": 1537
+    }
+   ],
+   "question": "I'm turning a rollout proposal into something my teammates can comment on. In this order: (1) if the proposal is a specification checked into the repository, what is the name of the skill or guide it belongs to instead; (2) what example `id` value is given to show a block named for its content rather than its position; and (3) once a question on the page has been settled, what is the name of the chip that should mark it while it stays in place?",
+   "expected": [
+    "technical-documentation",
+    "step-dual-write",
+    "done"
+   ]
+  }
+ ]
+}

@@ -17,6 +17,8 @@ those owners for a missing decision instead of starting another evaluation runne
 - **Tool use.** Run the task in a pinned fixture. Use an independent assertion on the requested effect.
 
 When the claim compares two setups, use `benchmark-design` for its arms, strata, and number of cases.
+Write one prompt for each arm, and let its label name the arm. Set `metadata.caseId` on each test, and return each metric in the grader's `namedScores`.
+The `report` command of `benchmark-design` then reads the Promptfoo `.json` report directly. Never copy scores by hand.
 
 Keep deterministic parser and detector behavior in their native tests. If the model must interpret a detector result, give it that result in a decision case.
 

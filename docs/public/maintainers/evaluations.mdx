@@ -16,6 +16,7 @@ Use the [session audit tool](/maintainers/session-audit) to examine Pi, Claude C
 | Writing revisions | `source/evals/promptfoo/revisions.mts` | `npm run eval:revisions` | Supplied writing skill against a no-skill control, graded by fixed lexical checks |
 | Automatic discovery | `source/evals/promptfoo/discovery.mts` | `npm run eval:discovery` | Claude Code with its usual settings in a disposable repository; the trace shows which skill loaded and when |
 | Field discovery | `source/evals/promptfoo/discovery.mts` | `npm run eval:discovery:field -- <transcripts>` | Stored Claude Code sessions graded by the same rules, without a model call |
+| Section navigation | `source/evals/promptfoo/navigation.json` | `npm run eval:navigation` | Claude Code answers from one named Markdown page, with three forms of reading guidance |
 | Offline controls | `tools/promptfoo/smoke.ts` and unit tests | `npm run check:evals` | Synthetic answers exercise the grader and pipeline |
 | Plugin execution | `source/evals/promptfoo/execution/` | `npm run eval:execution` | Ready fixtures, real turns, and independent effects evidence |
 | Routing contracts | `source/evals/routing/` | `node tools/run-routing-evals.mjs --require-all-fixtures` | Golden consistency and separately recorded historical evidence |
@@ -476,3 +477,58 @@ Each trial record keeps `reached_governing` and adds three fields:
 `read_governing` (the trace reads one), and
 `unresolved_governing` (governing paths absent from the trial's checkout).
 The summary counts `namedGoverning` and `readGoverning` for each variant.
+
+## Measure section navigation
+
+This suite asks whether `slopsentral-knowledge outline` and `read` help an agent that needs part of one Markdown page.
+Each case names a page and asks for three exact strings from it.
+Three arms have the same task, tools, and permissions. Only one line of guidance differs:
+
+| Arm | Guidance |
+| --- | --- |
+| `source` | None |
+| `ranged` | List the headings with `grep`, then read the lines of one section |
+| `section` | Run `slopsentral-knowledge outline`, then `slopsentral-knowledge read` |
+
+[The design](https://github.com/amichne/slopsentral/blob/main/source/evals/promptfoo/navigation-design.json) holds the strata, the predictions, and the screened cases that never run.
+The suite exports both subject repositories at their pinned revisions, so the answer key is in no subject.
+A session that names this checkout, changes a subject, or passes the money limit has no result.
+Set the location of a Kast checkout that holds the pinned revision, then run the suite and the report:
+
+```sh
+SLOPSENTRAL_NAVIGATION_KAST=<kast-checkout> npm run eval:navigation
+script=source/skills/benchmark-design/scripts/benchmark_design.py
+uv run --locked --script "$script" check source/evals/promptfoo/navigation-design.json
+uv run --locked --script "$script" report source/evals/promptfoo/navigation-design.json \
+  .promptfoo/results/navigation.json --frozen <digest>
+```
+
+`check` prints the digest. The 195 sessions take about three minutes and cost about $3.30.
+
+### Result of the first comparison
+
+On 2027-01-01, `claude-sonnet-5-6` at medium effort ran every planned case once in each arm.
+The design digest was `1e1dbe9f890ad9d151d633b91d0d901ab69606a0f46cbedcf8788decffc51f01`.
+The table shows the median change for a case. A negative number is a saving. Context is the size of the last request and its output.
+
+| Pages | Cases | `section` against `source` | `ranged` against `source` | `section` against `ranged` |
+| --- | --- | --- | --- | --- |
+| Long, one section | 26 | Context -19%, cost -32% | Context -22%, cost -37% | Context +4%, cost +11% |
+| Short | 25 | Context +1%, cost +19% | Context +1%, cost +21% | Context +2%, cost +7% |
+| Long, two sections | 14 | Context -10%, cost -12% | Context -18%, cost -29% | Context +4%, cost +17% |
+
+- Both forms of guidance reduce context on long pages (`GAIN`, `LOCALIZED`). `section` used less context than `source` in 25 of 26 cases.
+- The commands show no advantage over the line-range advice (`NOT_SHOWN`, 10 wins and 16 losses, p = 0.33).
+- On short pages, the commands cost more in all 25 cases.
+- Exact answers were 63 of 65 for `source`, 62 for `ranged`, and 63 for `section`. Most of the seven misses differ from the key only in an article or a digit separator.
+
+The cost changes for `ranged`, the cost of `section` against `ranged`, and all results on two-section pages had no frozen `GAIN` prediction. They are observations.
+
+An earlier run with the same cases permitted only the `slopsentral-knowledge` command and read-only shell commands.
+The host then refused shell loops, and 30 of 65 `section` sessions used a loop or a variable, against 4 of 65 `ranged` sessions.
+The design was corrected and frozen again, and all arms ran again. The `advice-alone` contrast was added after the first run showed its effect.
+The results of the three first contrasts were the same in both runs.
+
+Limits: one model, one host, two repositories by one author, and questions that name their page and ask for exact strings.
+The suite does not measure whether an agent finds the correct page, or edits it correctly.
+Use the result to keep the skill trigger on claims. It does not support a rule that tells agents to prefer the commands.
