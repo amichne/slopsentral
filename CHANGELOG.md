@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.91](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.90...slopsentral-v4.0.91) (2027-01-01)
+
+
+### Bug Fixes
+
+* **source:** the build rejects unknown plugin manifest keys ([#386](https://github.com/amichne/slopsentral/issues/386)) ([80b8406](https://github.com/amichne/slopsentral/commit/80b8406351bced7ad84f3e236c71b757e7a54c02))
+
 ## [4.0.90](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.89...slopsentral-v4.0.90) (2027-01-01)
 
 
