@@ -37,7 +37,8 @@ names `CONTEXT_OVER_LIMIT`. The text is never truncated.
 with a 2,500-character personal file and checks each host's documented cap.
 Token cost is a review choice: the test sets no other size budget.
 
-Claude Code and Codex run the [context helper](../../source/hooks/inject-instruction-context.py) at `SessionStart`.
+Claude Code, Codex, and GitHub Copilot run the
+[context helper](../../source/hooks/inject-instruction-context.py) at `SessionStart`.
 Pi and Amp load the same text in process through
 [the shared loader](../../source/hooks/pi/instruction-context.mjs). A projected
 `instructions/context.json` tells the loader that the plugin includes the user file.
@@ -58,6 +59,54 @@ automatically in Claude Code and needs an explicit opt-in for Codex.
 Software Engineering selects the context and generated edit hooks.
 The other plugins select no hooks.
 A standalone hook declaration does not imply automatic installation.
+
+## Output forms by host
+
+Each host reads the session start context in its own form.
+The context helper prints the form of the host that started it:
+
+| Host | Context at session start | Denial before a tool runs |
+| --- | --- | --- |
+| Claude Code | `hookSpecificOutput.additionalContext` | `hookSpecificOutput.permissionDecision` |
+| Codex | `hookSpecificOutput.additionalContext` | `hookSpecificOutput.permissionDecision` |
+| GitHub Copilot | top-level `additionalContext` | `hookSpecificOutput.permissionDecision` |
+
+These forms come from the [Claude Code](https://code.claude.com/docs/en/hooks),
+[Codex](https://developers.openai.com/codex/hooks), and
+[GitHub Copilot](https://docs.github.com/en/copilot/reference/hooks-reference) pages,
+and from the code of Claude Code 2.1.337, Codex 0.180.0, and Copilot CLI 1.0.129.
+The code confirms these three facts:
+
+- Codex rejects a session start object that has an unknown top-level key.
+- Copilot ignores `hookSpecificOutput` at session start.
+- Copilot reads the nested denial when the hook file names the event `PreToolUse`.
+
+The helper identifies the host from the event that it receives.
+An event with `transcript_path` comes from Claude Code or Codex, whatever else it holds.
+An event without that key and with a `timestamp` string comes from Copilot.
+An event with neither fails as `UNKNOWN_HOST`.
+The helper supports the hook file that Slopsentral publishes for Copilot, which names events in
+PascalCase, such as `SessionStart`.
+
+The helper accepts each session source that a host documents, and delivers the same context for all.
+Claude Code and Codex send `startup`, `resume`, `clear`, `compact`, and `fork`.
+Copilot sends `startup`, `resume`, and `new`.
+Any other source fails as `INVALID_EVENT`.
+
+A failed context hook names its failure code:
+
+- For Claude Code and Codex, the helper prints `continue: false` with the reason and exits with 0.
+  Both hosts document `continue: false` as a stop.
+- For Copilot, the helper prints the reason on stderr and exits with 2.
+  Copilot shows the reason to the user, and the session continues without the policy.
+- Before the host is known, the helper prints the `continue: false` object and exits with 0.
+  It also prints the reason on stderr.
+  Copilot ignores the object, so the session continues without the policy and without a message.
+
+An event can have at most 16 MiB, because Copilot includes the first prompt in it.
+A larger event fails as `EVENT_TOO_LARGE` before the host is known.
+
+For Copilot, the warning about a skipped user file goes to stderr.
 
 ## Native adapters
 

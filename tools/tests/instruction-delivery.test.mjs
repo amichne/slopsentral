@@ -54,7 +54,7 @@ function runConductHook(userInstructions) {
   const result = spawnSync('bash', ['-c', conductHandler.command], {
     cwd: path.join(root, 'source'),
     env: { ...process.env, SLOPSENTRAL_USER_INSTRUCTIONS: userInstructions },
-    input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'always-on-policy-test' }), encoding: 'utf8',
+    input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'always-on-policy-test', transcript_path: null }), encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout);
@@ -110,7 +110,7 @@ test(`standalone ${name} preserves the complete output contract`, () => {
   const command = config.hooks.SessionStart[0].hooks[0].command;
   const result = spawnSync('bash', ['-c', command], {
     cwd: path.join(root, 'source'),
-    input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'standalone-policy-test' }), encoding: 'utf8',
+    input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'standalone-policy-test', transcript_path: null }), encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
   const output = JSON.parse(result.stdout);

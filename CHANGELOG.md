@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.83](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.82...slopsentral-v4.0.83) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pi:** the packager no longer accepts a damaged xchg tree ([#352](https://github.com/amichne/slopsentral/issues/352)) ([24b38d6](https://github.com/amichne/slopsentral/commit/24b38d64b15d8fa59f2be18a82af436691397f39))
+
 ## [4.0.82](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.81...slopsentral-v4.0.82) (2027-01-01)
 
 
