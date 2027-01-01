@@ -42,7 +42,8 @@
   ],
   "skills": "./skills/",
   "hooks": [
-    "./hooks/agent-conduct-context.hooks.json"
+    "./hooks/agent-conduct-context.hooks.json",
+    "./hooks/skill-route.hooks.json"
   ],
   "interface": {
     "displayName": "Software Engineering",
