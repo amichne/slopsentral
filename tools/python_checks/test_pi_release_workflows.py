@@ -39,6 +39,15 @@ def test_version_pr_admission_requires_every_validation_job() -> None:
     assert sorted(str(field(job, "name")) for job in jobs.values()) == sorted(REQUIRED_JOBS)
 
 
+def test_only_an_admitted_version_pr_is_merged() -> None:
+    steps = field(workflow("release-please.yml"), "jobs", "merge-pr", "steps")
+    assert sequence(steps)
+    merges = [step for step in steps if mapping(step) and "gh pr merge" in str(step.get("run"))]
+    assert [step.get("if") for step in merges] == [
+        "steps.admission.outputs.admission == 'ADMITTED'"
+    ]
+
+
 def test_release_only_promotes_a_successful_main_push_without_rebuilding() -> None:
     release = workflow("release-pi.yml")
     assert field(release, "on", "workflow_run", "workflows") == ["Validate Source"]

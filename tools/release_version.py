@@ -170,10 +170,32 @@ class Selection:
 
 
 @dataclass(frozen=True, slots=True)
-class _ValidatedReleasePr:
+class Admitted:
     number: int
     revision: str
     version: str
+
+
+@dataclass(frozen=True, slots=True)
+class Superseded:
+    """Main gained commits that belong in the changelog after Release Please built this PR."""
+
+    number: int
+    revision: str
+    missing: tuple[str, ...]
+
+
+# The types that the changelog of Release Please shows, and the `!` and footer of a breaking change.
+# A squash message can hold several conventional commits, each in its own paragraph.
+USER_FACING = re.compile(
+    r"(?:\A|\n\n)(?:(?:feat|feature|fix|perf|revert)(?:\([^()\n]*\))?|[a-z]+(?:\([^()\n]*\))?!): "
+    r"|^BREAKING[ -]CHANGE: ",
+    re.MULTILINE,
+)
+
+
+def user_facing(message: str) -> bool:
+    return USER_FACING.search(message.replace("\r\n", "\n")) is not None
 
 
 def _release_paths() -> frozenset[str]:
@@ -195,7 +217,7 @@ def _release_paths() -> frozenset[str]:
     return frozenset(paths)
 
 
-def _validated_pr(repository: str, revision: str, author: str, number: int) -> _ValidatedReleasePr:
+def _validated_pr(repository: str, revision: str, author: str, number: int) -> Admitted:
     pull = observe(f"repos/{repository}/pulls/{number}")
     if (
         not mapping(pull)
@@ -238,7 +260,22 @@ def _validated_pr(repository: str, revision: str, author: str, number: int) -> _
     previous_parts = tuple(int(part) for part in previous.split("."))
     if current_parts != (previous_parts[0], previous_parts[1], previous_parts[2] + 1):
         raise CandidateError(Failure.INVALID_IDENTITY)
-    return _ValidatedReleasePr(number, revision, version)
+    return Admitted(number, revision, version)
+
+
+def _missing_from_changelog(repository: str, revision: str) -> tuple[str, ...]:
+    """The titles of user-facing commits on main that the version PR at `revision` lacks."""
+    comparison = observe(f"repos/{repository}/compare/{revision}...main")
+    if not mapping(comparison) or not sequence(commits := comparison.get("commits")):
+        raise CandidateError(Failure.INVALID_RECORD)
+    if comparison.get("total_commits") != len(commits):
+        raise CandidateError(Failure.INCOMPLETE_RESPONSE)
+    messages: list[str] = []
+    for item in commits:
+        if not mapping(item) or not mapping(commit := item.get("commit")):
+            raise CandidateError(Failure.INVALID_RECORD)
+        messages.append(text_field(commit, "message"))
+    return tuple(message.splitlines()[0] for message in messages if user_facing(message))
 
 
 # Each job of Validate Source. The run conclusion alone would accept a job that was skipped.
@@ -252,7 +289,7 @@ REQUIRED_JOBS = (
 )
 
 
-def admit_pr(repository: str, revision: str, run_id: int, author: str) -> _ValidatedReleasePr:
+def admit_pr(repository: str, revision: str, run_id: int, author: str) -> Admitted | Superseded:
     require_identity(repository, revision)
     if not positive(run_id) or not re.fullmatch(r"[a-z0-9-]+\[bot\]", author):
         raise CandidateError(Failure.INVALID_IDENTITY)
@@ -297,7 +334,27 @@ def admit_pr(repository: str, revision: str, run_id: int, author: str) -> _Valid
     ]
     if len(matches) != 1:
         raise CandidateError(Failure.WRONG_PRODUCER)
-    return _validated_pr(repository, revision, author, number_field(matches[0], "number"))
+    admitted = _validated_pr(repository, revision, author, number_field(matches[0], "number"))
+    missing = _missing_from_changelog(repository, revision)
+    return Superseded(admitted.number, revision, missing) if missing else admitted
+
+
+def admission_record(admission: Admitted | Superseded) -> dict[str, str]:
+    match admission:
+        case Admitted(number, revision, version):
+            return {
+                "admission": "ADMITTED",
+                "pull_request": str(number),
+                "revision": revision,
+                "version": version,
+            }
+        case Superseded(number, revision, missing):
+            return {
+                "admission": "SUPERSEDED",
+                "pull_request": str(number),
+                "revision": revision,
+                "missing": json.dumps(missing),
+            }
 
 
 def select(repository: str, revision: str, run_id: int) -> Selection:
@@ -454,14 +511,11 @@ def main() -> int:
             finalize(str(args.repository), str(args.revision))
             result = {"revision": str(args.revision)}
         elif args.command == "admit-pr":
-            admitted = admit_pr(
-                str(args.repository), str(args.revision), int(args.run_id), str(args.author)
+            result = admission_record(
+                admit_pr(
+                    str(args.repository), str(args.revision), int(args.run_id), str(args.author)
+                )
             )
-            result = {
-                "pull_request": str(admitted.number),
-                "revision": admitted.revision,
-                "version": admitted.version,
-            }
         else:
             selected = select(str(args.repository), str(args.revision), int(args.run_id))
             result = {

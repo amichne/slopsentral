@@ -845,12 +845,12 @@
       }
     },
     "version-pr-admission": {
-      "lines .github/workflows/release-please.yml#L44-L85": {
+      "lines .github/workflows/release-please.yml#L44-L87": {
         "algorithm": "repo-lines-v1",
         "start": 44,
-        "end": 85,
-        "contentHash": "7ce5d10c068c73d937c6e0faae76982b11bd11babd3b65afc613717836bc5b7e",
-        "selectedLineCount": 42,
+        "end": 87,
+        "contentHash": "892b315436872d59618a7bbb84d78a49daf2c5f9cb123a7b10cd5c6b423021ee",
+        "selectedLineCount": 44,
         "firstSelectedLineHash": "1aa2b50c7f97b6106c53d3ac3c629f1acf2ad8e6ec58bb866e0a1755dbe750f9",
         "lastSelectedLineHash": "bf4ee3c7efda048ea2c50c72da18094d6c916bb018c9478632c5eb1b7f2f4ed8",
         "precedingContextLineCount": 3,
@@ -860,11 +860,34 @@
       },
       "symbol tools/release_version.py::_validated_pr": {
         "algorithm": "sha256",
-        "sha256": "96979dfedec0f9bc43c7cea3f9c5d5c75fa0fce776c0baf0a79488f8f6d43f29"
+        "sha256": "5b2aee3be010a95617b78f742737bf6101d7c686b57a723032998faea9e49908"
       },
       "symbol tools/release_version.py::admit_pr": {
         "algorithm": "sha256",
-        "sha256": "ebcb7e4b6571e7f30f3995bc4c3d505a38a56aeb6a049730f8eb6d5df0c48619"
+        "sha256": "f2dc8a7bb40343a9edfe651fb98463b16af48baf1f9592f829c5b8021cdeb7df"
+      }
+    },
+    "version-pr-superseded": {
+      "lines .github/workflows/release-please.yml#L82-L87": {
+        "algorithm": "repo-lines-v1",
+        "start": 82,
+        "end": 87,
+        "contentHash": "284a6cf9594973fe597001491e04a6a05628ef450ee4e63decaed49422657ed9",
+        "selectedLineCount": 6,
+        "firstSelectedLineHash": "27703f8eb700b7502afc6544532b9e08221fb2e9da3ad612e5dbe172f7ba50cc",
+        "lastSelectedLineHash": "bf4ee3c7efda048ea2c50c72da18094d6c916bb018c9478632c5eb1b7f2f4ed8",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "3521f011401114918dc6b6754cc73e9a50e71ff65f1ed7978a172374f2f57be7",
+        "followingContextLineCount": 0,
+        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "symbol tools/release_version.py::admit_pr": {
+        "algorithm": "sha256",
+        "sha256": "f2dc8a7bb40343a9edfe651fb98463b16af48baf1f9592f829c5b8021cdeb7df"
+      },
+      "symbol tools/release_version.py::user_facing": {
+        "algorithm": "sha256",
+        "sha256": "f5508eed36c656862f7114c92742ebf94e195a295adcfb376cbee42bf34cd943"
       }
     }
   },

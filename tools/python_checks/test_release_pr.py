@@ -23,6 +23,9 @@ RUN = f"repos/{REPOSITORY}/actions/runs/123"
 JOBS = f"{RUN}/attempts/1/jobs?per_page=100"
 PULL = f"repos/{REPOSITORY}/pulls/42"
 ASSOCIATED = f"repos/{REPOSITORY}/commits/{REVISION}/pulls?per_page=100"
+COMPARE = f"repos/{REPOSITORY}/compare/{REVISION}...main"
+FEATURE = "feat(tools): a user can do more (#404)"
+PUBLISH = "chore: publish main"
 FILES = [
     "package.json",
     "package-lock.json",
@@ -43,6 +46,14 @@ def content(version: str) -> dict[str, str]:
     return {
         "encoding": "base64",
         "content": base64.b64encode(json.dumps({"version": version}).encode()).decode(),
+    }
+
+
+def main_gained(*messages: str) -> dict[str, object]:
+    return {
+        "status": "diverged" if messages else "behind",
+        "total_commits": len(messages),
+        "commits": [{"commit": {"message": message}} for message in messages],
     }
 
 
@@ -85,6 +96,7 @@ def documents(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
             ],
         },
         ASSOCIATED: [dict(pull)],
+        COMPARE: main_gained(),
         PULL: pull,
         f"{PULL}/files?per_page=100": [{"filename": name, "status": "modified"} for name in FILES],
         f"repos/{REPOSITORY}/contents/package.json?ref={REVISION}": content("4.0.5"),
@@ -105,6 +117,7 @@ def test_exact_app_authored_patch_with_every_successful_job_is_admitted(
 ) -> None:
     assert documents
     result = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
+    assert isinstance(result, release_version.Admitted)
     assert (result.number, result.revision, result.version) == (42, REVISION, "4.0.5")
 
 
@@ -200,6 +213,30 @@ def test_workflow_success_does_not_replace_required_job_success(
         _ = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
 
 
+def test_a_version_pr_waits_when_main_gained_a_user_facing_commit(
+    documents: dict[str, object],
+) -> None:
+    documents[COMPARE] = main_gained(FEATURE, PUBLISH)
+    result = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
+    assert result == release_version.Superseded(42, REVISION, (FEATURE,))
+
+
+def test_commits_outside_the_changelog_do_not_hold_a_version_pr(
+    documents: dict[str, object],
+) -> None:
+    documents[COMPARE] = main_gained(PUBLISH, "docs(tdd): observe a host (#1)")
+    result = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
+    assert isinstance(result, release_version.Admitted)
+
+
+def test_a_partial_list_of_new_commits_cannot_authorize_a_merge(
+    documents: dict[str, object],
+) -> None:
+    documents[COMPARE] = {**main_gained(PUBLISH), "total_commits": 2}
+    with pytest.raises(CandidateError):
+        _ = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
+
+
 def test_ambiguous_pr_identity_is_not_resolved_by_list_order(documents: dict[str, object]) -> None:
     documents[ASSOCIATED] = [documents[PULL], documents[PULL]]
     with pytest.raises(CandidateError):
@@ -256,8 +293,11 @@ def test_public_admission_command_emits_only_the_bound_pr_and_head(
     assert result.returncode == 0, result.stdout + result.stderr
     assert json.loads(result.stdout) == {
         "type": "RELEASE_VERSION",
+        "admission": "ADMITTED",
         "pull_request": "42",
         "revision": REVISION,
         "version": "4.0.5",
     }
-    assert output.read_text() == f"pull_request=42\nrevision={REVISION}\nversion=4.0.5\n"
+    assert output.read_text() == (
+        f"admission=ADMITTED\npull_request=42\nrevision={REVISION}\nversion=4.0.5\n"
+    )

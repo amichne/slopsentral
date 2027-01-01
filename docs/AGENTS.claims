@@ -271,7 +271,13 @@ claim version-pr-admission "Its exact head must pass a complete `Validate Source
   in docs/releases.md#version-prs-and-publication
   pins symbol tools/release_version.py::_validated_pr
   pins symbol tools/release_version.py::admit_pr
-  pins lines .github/workflows/release-please.yml#L44-L85
+  pins lines .github/workflows/release-please.yml#L44-L87
+
+claim version-pr-superseded "The PR then stays open with the result `SUPERSEDED`, because its changelog lacks that commit."
+  in docs/releases.md#version-prs-and-publication
+  pins symbol tools/release_version.py::admit_pr
+  pins symbol tools/release_version.py::user_facing
+  pins lines .github/workflows/release-please.yml#L82-L87
 
 claim generated-not-version-targets "Generated provider trees are not version-update targets."
   in docs/releases.md#version-prs-and-publication
