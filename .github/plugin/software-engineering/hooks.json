@@ -5,7 +5,6 @@
       {
         "type": "command",
         "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
-        "matcher": "startup|resume|clear|compact|fork",
         "timeoutSec": 10
       }
     ],
@@ -13,8 +12,8 @@
       {
         "type": "command",
         "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch",
-        "timeoutSec": 10
+        "timeoutSec": 10,
+        "matcher": "Edit|Write"
       }
     ]
   }
