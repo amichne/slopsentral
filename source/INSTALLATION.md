@@ -22,7 +22,7 @@ Outside this plugin: Language and platform syntax beyond the shared baseline; ad
 
 **Skills:** [`directory-design`](skills/directory-design/SKILL.md), [`git-change-flow`](skills/git-change-flow/SKILL.md), [`github-ci-operations`](skills/github-ci-operations/SKILL.md), [`issue-tracker-operations`](skills/issue-tracker-operations/SKILL.md), [`mise-project-tooling`](skills/mise-project-tooling/SKILL.md), [`parallel-tracks`](skills/parallel-tracks/SKILL.md), [`portable-scripts`](skills/portable-scripts/SKILL.md), [`pull-request-lifecycle`](skills/pull-request-lifecycle/SKILL.md), [`semantic-ratchet`](skills/semantic-ratchet/SKILL.md), [`structural-prevention`](skills/structural-prevention/SKILL.md), [`tdd`](skills/tdd/SKILL.md), [`type-driven-design`](skills/type-driven-design/SKILL.md).
 
-**Agents:** [`impact-scout`](agents/impact-scout.agent.md), [`proof-reviewer`](agents/proof-reviewer.agent.md), [`slice-owner`](agents/slice-owner.agent.md).
+**Agents:** [`delivery-steward`](agents/delivery-steward.agent.md), [`impact-scout`](agents/impact-scout.agent.md), [`proof-reviewer`](agents/proof-reviewer.agent.md), [`slice-owner`](agents/slice-owner.agent.md).
 
 **Hooks:** [`agent-conduct-context`](hooks/agent-conduct-context.hook.json), [`generated-edit-guard`](hooks/generated-edit-guard.hook.json), [`skill-route`](hooks/skill-route.hook.json).
 

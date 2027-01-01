@@ -152,6 +152,7 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
 def _lost_preloads(host: str) -> tuple[Finding, ...]:
     """What xchg reports for a host that has no field for the skills that an agent preloads."""
     agents = {
+        "delivery-steward": "pull-request-lifecycle, github-ci-operations",
         "impact-scout": "semantic-ratchet",
         "proof-reviewer": "tdd, type-driven-design",
         "slice-owner": "tdd, type-driven-design",

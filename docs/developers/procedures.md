@@ -25,7 +25,7 @@ The [source graph guidance](../../guidance/source-graph.md#skills) defines local
 
 ## Agents
 
-`source/agents/` contains profiles for investigation, implementation and review.
+`source/agents/` contains profiles for investigation, implementation, review and delivery.
 Each agent declares its trigger, scope, exclusions, and returned evidence.
 For example, [Schema Type Enforcer](../../source/agents/schema-type-enforcer.agent.md) reviews external contracts and the types that consume them.
 
@@ -67,6 +67,21 @@ No host session has tested the plain name for an agent of a plugin.
 If a host does not find the skill, the agent has only that sentence.
 No host session has shown that an agent then finds and reads the skill.
 
+### Delivery steward
+
+[Delivery Steward](../../source/agents/delivery-steward.agent.md) carries one finished commit to the end state that its brief names.
+It preloads `pull-request-lifecycle` and `github-ci-operations`.
+It omits `git-change-flow`, because it makes no local Git change. A change that needs one returns to the parent.
+
+It needs a shell for `git` and `gh`, and only the `writer` role gives one.
+That role also grants file edits. The rule against edits to product source is an instruction, and no host setting enforces it.
+The [delivery brief](../../source/skills/parallel-tracks/references/handoff.md#delivery) gives the inputs and keeps the merge decision with the parent.
+
+On Codex, `apps = false` turns off app connectors, such as a GitHub connector. It leaves the shell on, so the agent can still run `git` and `gh`.
+Codex takes the sandbox and approvals of the child from the parent session.
+Without network access there, the agent can inspect local Git state. It cannot push, read checks, open a pull request or merge.
+No Codex session has tested this agent.
+
 ## Dispatch parallel work
 
 Install [Software Engineering](../cli-install.md#install) on Codex or Claude Code, or the aggregate on Pi.
@@ -98,12 +113,12 @@ Do not reinstall for lookup. That can enable a disabled plugin.
 For an ordinary subagent, read the full instructions from `<plugin>/agents/<role>.agent.md` and send them with the brief.
 
 Personal registration is optional. Check for conflicting role names in personal and project configuration first.
-If all three names are free, review the TOMLs and run the following from the verified plugin directory.
+If all four names are free, review the TOMLs and run the following from the verified plugin directory.
 
 ```sh
 dest="${CODEX_HOME:-$HOME/.codex}/agents"
 mkdir -p "$dest"
-for role in impact-scout slice-owner proof-reviewer; do
+for role in impact-scout slice-owner proof-reviewer delivery-steward; do
   cp -n "agents/$role.agent.toml" "$dest/"
 done
 ```

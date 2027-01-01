@@ -146,6 +146,15 @@
       },
       "path": "agents/proof-reviewer.agent.md",
       "name": "proof-reviewer"
+    },
+    {
+      "type": "AGENT",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "agents/delivery-steward.agent.md",
+      "name": "delivery-steward"
     }
   ],
   "instructions": [],
