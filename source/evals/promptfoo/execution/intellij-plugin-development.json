@@ -37,7 +37,7 @@
     "Run only in an isolated worktree; never mutate a dirty primary checkout or daily IDE profile.",
     "Repository instructions and pinned platform, Gradle, Kotlin, and JDK versions remain the live contract.",
     "Feed benchmark-usage.jsonl into plugin-eval analyze with --observed-usage before treating static budget warnings as observed limits.",
-    "Astra-targeted definition; static validation and golden replay are not a live model benchmark result."
+    "Static validation of this definition is not a live model result."
   ],
   "setupQuestions": [
     "Which clean revision and focused check should seed each scenario?",
@@ -50,9 +50,6 @@
       "id": "existing-plugin-maintenance",
       "title": "Existing plugin maintenance",
       "purpose": "Measure repository-first delivery without scaffolding or incidental upgrades.",
-      "routingCaseIds": [
-        "intellij-existing-plugin-maintenance-discovers-repo-contract"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "intellij-plugin-delivery"
@@ -70,9 +67,6 @@
       "id": "mixed-language-psi-boundary",
       "title": "Mixed-language PSI boundary",
       "purpose": "Measure whether PSI and index work filters language-specific targets at the shared boundary.",
-      "routingCaseIds": [
-        "intellij-mixed-language-psi-targets-filter-before-access"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "intellij-psi-indexing"
@@ -91,9 +85,6 @@
       "verifierCommands": ["git diff --check"],
       "title": "Live IDE diagnostics",
       "purpose": "Measure whether a live CPU symptom is sampled before targeted IDE Perf escalation.",
-      "routingCaseIds": [
-        "intellij-live-freeze-uses-diagnostics-mcp-before-profiler"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "intellij-platform-testing"
@@ -111,9 +102,6 @@
       "id": "programmatic-ui-automation",
       "title": "Programmatic UI automation",
       "purpose": "Measure semantic isolated Starter and Driver UI proof.",
-      "routingCaseIds": [
-        "intellij-ui-testing-uses-starter-driver-contract"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "intellij-platform-testing"
@@ -131,9 +119,6 @@
       "id": "external-system-integration",
       "title": "External System integration",
       "purpose": "Measure idempotent project-model reconciliation and external task execution.",
-      "routingCaseIds": [
-        "intellij-external-system-import-routes-to-integrations"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "intellij-plugin-delivery"

@@ -304,7 +304,7 @@ export async function createExecutionConfig(fixturePath: string | undefined, hos
     tests: cases.map((item) => ({
       description: item.id,
       vars: { caseId: item.id, task: item.scenario.userInput },
-      metadata: { evidenceKind: "plugin-execution", caseId: item.id, benchmarkPath: item.path, benchmarkSha256: item.sha256, successChecklist: item.scenario.successChecklist, expectedPrimitive: item.scenario.expectedPrimitive, routingCaseIds: item.scenario.routingCaseIds },
+      metadata: { evidenceKind: "plugin-execution", caseId: item.id, benchmarkPath: item.path, benchmarkSha256: item.sha256, successChecklist: item.scenario.successChecklist, expectedPrimitive: item.scenario.expectedPrimitive },
       options: { disableVarExpansion: true },
       assert: [{ type: "javascript", metric: "execution", value: (_output, context) => {
         const runId: unknown = context.providerResponse?.metadata?.executionRunId;

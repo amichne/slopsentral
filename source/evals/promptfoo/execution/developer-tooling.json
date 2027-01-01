@@ -45,9 +45,6 @@
       "id": "developer-tooling-keeps-personal-effects-explicit",
       "title": "developer-tooling boundary audit",
       "purpose": "Check the new installation boundary independently of existing compatibility bundles.",
-      "routingCaseIds": [
-        "developer-tooling-keeps-personal-effects-explicit"
-      ],
       "expectedPrimitive": {
         "type": "PLUGIN",
         "name": "developer-tooling"
@@ -66,9 +63,6 @@
       "id": "typed-api-boundary",
       "title": "Typed API boundary",
       "purpose": "Measure whether API boundary work encodes invalid states in JSON Schema and OpenAPI and validates its examples.",
-      "routingCaseIds": [
-        "api-boundary-work-belongs-to-api-contracts"
-      ],
       "expectedPrimitive": {
         "type": "PLUGIN",
         "name": "developer-tooling"
@@ -86,9 +80,6 @@
       "id": "openapi-operations-preserve-request-response-security",
       "title": "Openapi operations preserve request response security",
       "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
-      "routingCaseIds": [
-        "openapi-operations-preserve-request-response-security"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "openapi-contract-authoring"
@@ -107,9 +98,6 @@
       "id": "openapi-review-requires-validator-evidence",
       "title": "Openapi review requires validator evidence",
       "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
-      "routingCaseIds": [
-        "openapi-review-requires-validator-evidence"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "openapi-contract-authoring"
@@ -128,9 +116,6 @@
       "id": "personal-configuration-keeps-authoring-outside",
       "title": "developer-tooling boundary audit",
       "purpose": "Check the new installation boundary independently of existing compatibility bundles.",
-      "routingCaseIds": [
-        "personal-configuration-keeps-authoring-outside"
-      ],
       "expectedPrimitive": {
         "type": "PLUGIN",
         "name": "developer-tooling"
@@ -149,9 +134,6 @@
       "id": "pkl-workflows-do-not-install-automation",
       "title": "pkl-workflows-do-not-install-automation",
       "purpose": "Verify the guidance or runtime boundary for an explicit installation choice.",
-      "routingCaseIds": [
-        "pkl-workflows-do-not-install-automation"
-      ],
       "expectedPrimitive": {
         "type": "PLUGIN",
         "name": "developer-tooling"
@@ -170,9 +152,6 @@
       "id": "evaluated-pkl-contract",
       "title": "Evaluated Pkl contract",
       "purpose": "Measure whether a Pkl change is evaluated and tested under an explicit capability policy before consumer JSON is rendered.",
-      "routingCaseIds": [
-        "pkl-implementation-proves-evaluated-contract"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "pkl-engineering"

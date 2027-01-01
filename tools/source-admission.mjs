@@ -1,11 +1,10 @@
-// Resolves the source graph for `source_admission.py`: the shared validator, catalog closure, and evidence grammar.
+// Resolves the source graph for `source_admission.py`: the shared validator and the catalog closure.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadCatalog, pluginClosure } from './catalog.mjs';
-import { currentSourceEvidenceFindings, currentSourceLocalPaths } from './routing-source-evidence.mjs';
 
-/** @import { CurrentSource, HookDefinition, Reference } from './source-types.mts' */
+/** @import { HookDefinition, Reference } from './source-types.mts' */
 /**
  * @typedef {{ type: Reference['type'], name: string, sourcePath: string, text?: string,
  *   hook?: HookDefinition & { adapter: unknown } }} ProjectedReference
@@ -14,29 +13,6 @@ import { currentSourceEvidenceFindings, currentSourceLocalPaths } from './routin
 /** @param {string} file */
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 class UnsupportedSource extends Error {}
-
-/**
- * @param {string} frozen
- * @param {string} repository
- */
-export function evidence(frozen, repository) {
-  const directory = path.join(frozen, 'source/evals');
-  /** @type {Set<string>} */
-  const paths = new Set();
-  for (const name of fs.readdirSync(directory, { recursive: true, encoding: 'utf8' })) {
-    if (!name.endsWith('.json')) continue;
-    /** @type {{ type: string, cases: { source: CurrentSource }[] }} */
-    const payload = read(path.join(directory, name));
-    if (payload.type !== 'ROUTING_CASE_SET') continue;
-    for (const {source} of payload.cases) {
-      const refs = currentSourceLocalPaths(source).filter(ref => !ref.startsWith('source/'));
-      if (refs.length && currentSourceEvidenceFindings({type:'CURRENT_SOURCE', evidenceRefs:refs}, repository, name).length)
-        throw new Error('Invalid current evidence');
-      for (const ref of refs) paths.add(ref);
-    }
-  }
-  return [...paths].sort();
-}
 
 /** @param {string} frozen */
 function graph(frozen) {
@@ -73,8 +49,8 @@ function graph(frozen) {
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
   try {
-    const [operation, frozen = '', repository = ''] = process.argv.slice(2);
-    console.log(JSON.stringify(operation === 'evidence' ? evidence(frozen, repository) : graph(frozen)));
+    const [frozen = ''] = process.argv.slice(2);
+    console.log(JSON.stringify(graph(frozen)));
   } catch (error) {
     process.exitCode = error instanceof UnsupportedSource ? 2 : 1;
   }

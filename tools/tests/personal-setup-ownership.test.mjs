@@ -6,7 +6,6 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { required } from './fixtures/required.mjs';
 
-/** @import { RoutingCase } from '../source-types.mts' */
 
 const root = path.resolve(import.meta.dirname, '../..');
 const directory = 'source/skills/personal-setup-management';
@@ -87,37 +86,4 @@ test('standalone skill retains discovery, archive, legacy, privacy and activatio
   assert.match(reference, /It need not have an\norigin/);
   assert.match(reference, /Missing or conflicting evidence stops\ndependent writes/);
   assert.match(reference, /do not establish model routing, better model outcomes/);
-  /** @type {(RoutingCase & { observedRoute: { loadedPrimitives: string[] }, notes: string })[]} */
-  const cases = JSON.parse(fs.readFileSync(path.join(root, 'source/evals/routing/personal-setup-workflows.json'), 'utf8')).cases;
-  for (const id of ['personal-setup-verifies-current-dotfiles-authority',
-    'personal-setup-retains-verified-legacy-layout', 'personal-setup-resolves-ayi-archive-registry']) {
-    const entry = cases.find(value => value.id === id);
-    assert.ok(entry);
-    assert.deepEqual(entry.observedRoute.loadedPrimitives, []);
-    assert.match(entry.notes, /not an observed model routing result/);
-  }
-});
-
-test('consumer setup contract follows the current installer without manufacturing field evidence', () => {
-  /** @param {string} file */
-  const readJson = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-  const id = 'repository-consumer-setup-uses-current-marketplace-cli';
-  /** @type {{ cases: (RoutingCase & { source: { evidenceRefs: string[] }, allowedActions: string[], forbiddenActions: string[], observedRoute: { loadedPrimitives: string[] } })[] }} */
-  const corpus = readJson('source/evals/routing/marketplace-workflows.json');
-  const entry = required(corpus.cases.find(value => value.id === id), `case ${id}`);
-  assert.equal(entry.source.type, 'CURRENT_SOURCE');
-  assert.ok(entry.source.evidenceRefs.includes('tools/slopsentral.py'));
-  assert.ok(entry.source.evidenceRefs.includes('tools/slopsentral.py.lock'),
-    'frozen source validation needs the portable script dependency lock');
-  assert.match(fs.readFileSync(path.join(root, 'guidance/contribute.md'), 'utf8'), /tools\/slopsentral\.py self install/);
-  assert.ok(entry.allowedActions.some(value => value.includes('tools/slopsentral.py')));
-  assert.ok(entry.allowedActions.some(value => value.includes('--host') && value.includes('--plugin')));
-  assert.ok(!entry.allowedActions.some(value => /intelligence/i.test(value)));
-  assert.deepEqual(entry.observedRoute.loadedPrimitives, []);
-  /** @type {{ observations: { caseId: string, notes: string, satisfiedAllowedActions: string[], avoidedForbiddenActions: string[] }[] }} */
-  const fixtures = readJson('source/evals/routing/fixtures/golden-routing-observations.json');
-  const golden = required(fixtures.observations.find(value => value.caseId === id), `golden observation ${id}`);
-  assert.deepEqual(golden.satisfiedAllowedActions, entry.allowedActions);
-  assert.deepEqual(golden.avoidedForbiddenActions, entry.forbiddenActions);
-  assert.match(golden.notes, /Synthetic golden contract fixture/);
 });

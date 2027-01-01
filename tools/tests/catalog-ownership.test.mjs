@@ -8,9 +8,6 @@ import { auditCatalog, loadCatalog, pluginClosure } from '../catalog.mjs';
 import { named } from './fixtures/required.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
-// Installed dependencies, such as node_modules, are not source inputs.
-/** @param {string} source */
-const sourceInput = source => !source.split(path.sep).includes('node_modules');
 /**
  * Edits one source JSON file. The value is untyped because a mutation can write an invalid shape.
  * @typedef {(relative: string, transform: (value: any) => void) => void} Edit
@@ -24,8 +21,6 @@ function checks(t, mutate, expected) {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-contract-'));
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
   fs.cpSync(path.join(root, 'source'), path.join(fixture, 'source'), { recursive: true });
-  for (const entry of ['tools', 'docs', '.github'])
-    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true, filter: sourceInput });
   /** @type {Edit} */
   const edit = (relative, transform) => {
     const file = path.join(fixture, relative);
@@ -155,8 +150,7 @@ test('checkout-local planning rejects duplicate hook activation before any host 
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'profile-composition-'));
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
   fs.cpSync(path.join(root, 'source'), path.join(fixture, 'source'), { recursive: true });
-  for (const entry of ['tools', 'docs', '.github'])
-    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true, filter: sourceInput });
+  fs.cpSync(path.join(root, 'tools'), path.join(fixture, 'tools'), { recursive: true });
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(fixture, 'node_modules'));
   const file = path.join(fixture, 'source/plugins/developer-tooling/plugin.json');
   const plugin = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -256,29 +250,8 @@ test('the context hook and the validator agree about the matcher', t => {
   checks(t, () => {});
 });
 
-test('field observations preserve a missing route without inventing success', t => {
-  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'routing-field-contract-'));
-  t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
-  fs.cpSync(path.join(root, 'source'), path.join(fixture, 'source'), { recursive: true });
-  for (const entry of ['tools', 'docs', '.github'])
-    fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true, filter: sourceInput });
-  const file = path.join(fixture, 'source/evals/routing/field-observations.json');
-  const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
-  payload.observations[0].route = { type: 'NO_PRIMITIVE_ROUTE' };
-  payload.observations[0].outcome = 'DRIFT';
-  const check = () => {
-    fs.writeFileSync(file, JSON.stringify(payload));
-    return spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', fixture], { encoding: 'utf8' });
-  };
-  const drift = check();
-  assert.equal(drift.status, 0, drift.stdout + drift.stderr);
-  payload.observations[0].outcome = 'PASS';
-  const falsePass = check();
-  assert.equal(falsePass.status, 1);
-  assert.match(falsePass.stdout + falsePass.stderr, /PASS requires the expected primitive route/);
-  payload.observations[0].outcome = 'DRIFT';
-  payload.observations[0].route.primitive = { type: 'SKILL', name: 'tdd' };
-  const invalidRoute = check();
-  assert.equal(invalidRoute.status, 1);
-  assert.match(invalidRoute.stdout + invalidRoute.stderr, /observation schema/);
+test('rejects an execution scenario that expects a primitive outside the source', t => {
+  rejects(t, edit => edit('source/evals/promptfoo/execution/software-engineering.json', benchmark => {
+    benchmark.scenarios[0].expectedPrimitive.name = 'retired-skill';
+  }), /expected SKILL retired-skill does not exist in source/);
 });

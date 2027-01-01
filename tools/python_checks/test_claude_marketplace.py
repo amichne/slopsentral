@@ -106,7 +106,7 @@ def model(*names: str) -> dict[str, object]:
 def run(tmp_path: Path) -> Run:
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    frozen = Frozen({}, {}, model("one", "two"))
+    frozen = Frozen({}, model("one", "two"))
     return Run(ROOT, frozen, workspace, xchg_project.checkout(), tmp_path)
 
 

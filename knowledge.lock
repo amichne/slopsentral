@@ -459,7 +459,7 @@
       },
       "symbol tools/ci.py::source_checks": {
         "algorithm": "sha256",
-        "sha256": "326c1e1b9cf26f0e3fe6c11af7d718c20321894614750586948514632bce377c"
+        "sha256": "f98ee2664363bbf619a6290cc513862ce7a30ca9e238ac6d6d950ec538928c2c"
       }
     },
     "offline-controls-in-ci": {
@@ -697,7 +697,7 @@
     "projection-changed-input": {
       "symbol tools/source_admission.py::Frozen": {
         "algorithm": "sha256",
-        "sha256": "6c6c0fe58721a560461cddab1ca3c4050b59104f1308e22dfe1614f61525fd04"
+        "sha256": "23d7a65c001f63ee6113cd513ee18886a21d9b06e4f87616008c58d4d0f7abe1"
       }
     },
     "projection-existing-destination": {

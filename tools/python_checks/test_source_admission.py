@@ -15,18 +15,16 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 SOURCE = "source/skills/s/SKILL.md"
-EVIDENCE = "docs/evidence.txt"
 IDENTITY = ("-c", "user.name=Test", "-c", "user.email=test@example.org")
 
 
 @pytest.fixture
 def repository(tmp_path: Path) -> Path:
     root = tmp_path / "repository"
-    for name in (SOURCE, EVIDENCE):
-        path = root / name
-        path.parent.mkdir(parents=True)
-        _ = path.write_text("authored\n")
-        path.chmod(0o644)
+    path = root / SOURCE
+    path.parent.mkdir(parents=True)
+    _ = path.write_text("authored\n")
+    path.chmod(0o644)
     for command in (("init", "-q"), (*IDENTITY, "commit", "--allow-empty", "-qm", "source")):
         _ = subprocess.run(("git", *command), cwd=root, check=True)
     return root
@@ -49,29 +47,25 @@ def _removal(path: Path) -> None:
 
 
 def _resolve_after(
-    monkeypatch: pytest.MonkeyPatch, change: Callable[[Path], None], name: str
+    monkeypatch: pytest.MonkeyPatch, change: Callable[[Path], None], repository: Path
 ) -> None:
     """Change one file of the repository after the snapshot, while the graph is resolved."""
 
-    def resolve(operation: str, _frozen: Path, repository: Path) -> object:
-        if operation == "evidence":
-            return [EVIDENCE]
-        change(repository / name)
+    def resolve(_frozen: Path) -> object:
+        change(repository / SOURCE)
         return {"name": "kit", "plugins": list[object]()}
 
     monkeypatch.setattr(admission, "resolve", resolve)
 
 
-@pytest.mark.parametrize("name", [SOURCE, EVIDENCE])
 @pytest.mark.parametrize("change", [_bytes, _mode, _removal])
 def test_a_source_that_changes_while_it_is_read_is_refused(
     change: Callable[[Path], None],
-    name: str,
     repository: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _resolve_after(monkeypatch, change, name)
+    _resolve_after(monkeypatch, change, repository)
     with pytest.raises(SourceError) as refused:
         _ = freeze(repository, tmp_path / "workspace")
     assert refused.value.refusal is Refusal.INPUT_CHANGED
@@ -81,24 +75,11 @@ def test_a_source_that_does_not_change_is_admitted(
     repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The nearest accepted input. A change after this cannot reach the workspace."""
-    _resolve_after(monkeypatch, _nothing, SOURCE)
+    _resolve_after(monkeypatch, _nothing, repository)
     frozen = freeze(repository, tmp_path / "workspace")
     _bytes(repository / SOURCE)
-    assert (frozen.files.keys(), frozen.evidence.keys()) == ({SOURCE}, {EVIDENCE})
+    assert frozen.files.keys() == {SOURCE}
     assert (tmp_path / "workspace" / SOURCE).read_text() == "authored\n"
-
-
-def test_evidence_that_leads_out_of_the_repository_is_refused(
-    repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    outside = tmp_path / "outside.txt"
-    _ = outside.write_text("private\n")
-    (repository / EVIDENCE).unlink()
-    (repository / EVIDENCE).symlink_to(outside)
-    _resolve_after(monkeypatch, _nothing, SOURCE)
-    with pytest.raises(SourceError, match="escaped") as refused:
-        _ = freeze(repository, tmp_path / "workspace")
-    assert refused.value.refusal is Refusal.SOURCE_REJECTED
 
 
 def test_a_child_that_prints_too_much_is_stopped(monkeypatch: pytest.MonkeyPatch) -> None:

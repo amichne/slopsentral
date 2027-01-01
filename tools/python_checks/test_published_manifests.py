@@ -218,7 +218,7 @@ def run(tmp_path: Path) -> xchg_project.Run:
     workspace = tmp_path / "workspace"
     for name, file in files.items():
         file.write(workspace / name)
-    frozen = Frozen(files, {}, _model("kotlin"))
+    frozen = Frozen(files, _model("kotlin"))
     return xchg_project.Run(ROOT, frozen, workspace, xchg_project.checkout(), tmp_path)
 
 

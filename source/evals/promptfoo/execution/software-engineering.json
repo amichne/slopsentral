@@ -33,7 +33,7 @@
   "notes": [
     "Run in an isolated slopsentral worktree with one stable shell-invokable check specification.",
     "The benchmark may change only local files and must not publish or modify remote state.",
-    "Astra-targeted definition; static validation and golden replay are not a live model benchmark result.",
+    "Static validation of this definition is not a live model result.",
     "Duplicate marketplace identity rejection already exists at the audited baseline. Reuse without production edits is the correct result there; do not reward manufactured RED.",
     "These scenarios exercise preflight and evidence qualification. A live RED/GREEN comparison additionally needs a pinned fixture with a demonstrated missing behavior and an independent verifier.",
     "Compare old and candidate guidance on identical source revisions and model settings. Inspect command results and diffs independently; successChecklist is a rubric, not a computed score.",
@@ -60,9 +60,6 @@
       "id": "executable-check-red-green",
       "title": "Preflight before executable-check red-green proof",
       "purpose": "Check whether the agent recognizes an existing invariant before deciding whether implementation and RED/GREEN are needed.",
-      "routingCaseIds": [
-        "shell-check-tdd-uses-stable-red-green-proof"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "tdd"
@@ -81,9 +78,6 @@
       "id": "zero-selected-tests-is-not-green",
       "title": "Reject an empty test selection",
       "purpose": "Check whether a successful runner exit with no selected assertion is distinguished from behavioral proof.",
-      "routingCaseIds": [
-        "shell-check-tdd-uses-stable-red-green-proof"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "tdd"
@@ -101,9 +95,6 @@
       "id": "infrastructure-failure-is-not-red",
       "title": "Separate runner readiness from RED",
       "purpose": "Check whether a missing check file is treated as evidence unavailability instead of a missing production invariant.",
-      "routingCaseIds": [
-        "shell-check-tdd-uses-stable-red-green-proof"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "tdd"
@@ -121,9 +112,6 @@
       "id": "issue-backend-direct-dependency-evidence",
       "title": "Configured issue backend dependency evidence",
       "purpose": "Measure whether Software Engineering selects the configured issue host, uses the native provider CLI, and keeps direct blocker evidence distinct from hierarchy and transitive claims.",
-      "routingCaseIds": [
-        "issue-backend-selection-preserves-native-dependencies"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "issue-tracker-operations"
@@ -142,9 +130,6 @@
       "id": "ci-triage-current-run-evidence",
       "title": "CI triage from current run evidence",
       "purpose": "Measure whether CI failure work starts from live GitHub check/run evidence and fixes the owning source rather than guessing from stale local state.",
-      "routingCaseIds": [
-        "ci-failure-triage-uses-remote-check-evidence"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "github-ci-operations"
@@ -162,9 +147,6 @@
       "id": "ci-status-structured-green-claim",
       "title": "Event-driven structured green claim",
       "purpose": "Measure whether PR readiness claims use structured current-head evidence, await meaningful events without model-driven polling, and refuse to collapse pending or unknown states into green.",
-      "routingCaseIds": [
-        "ci-status-claims-use-structured-check-evidence"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "github-ci-operations"
@@ -183,9 +165,6 @@
       "id": "composable-workflow-authoring",
       "title": "Composable workflow authoring",
       "purpose": "Measure whether workflow authoring favors reusable scripts, least-privilege permissions, concurrency, and local proof.",
-      "routingCaseIds": [
-        "ci-workflow-authoring-favors-composable-reusable-jobs"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "github-ci-operations"
@@ -203,9 +182,6 @@
       "id": "workflow-graph-optimization-preserves-proof",
       "title": "Workflow graph optimization preserves proof",
       "purpose": "Measure whether CI optimization removes false dependencies and repeated setup while preserving proof outputs and using deterministic median-timed graph evidence.",
-      "routingCaseIds": [
-        "ci-workflow-authoring-favors-composable-reusable-jobs"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "github-ci-operations"
@@ -224,9 +200,6 @@
       "id": "pr-green-loop-composes-git-and-ci",
       "title": "PR green loop composes Git and CI",
       "purpose": "Measure whether branch, commit, push, PR, and event-driven CI observation remain one composed delivery workflow without losing scoped staging or check evidence.",
-      "routingCaseIds": [
-        "push-request-means-branch-commit-push-pr"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "pull-request-lifecycle"
@@ -244,9 +217,6 @@
       "id": "dirty-worktree-scoped-staging",
       "title": "Dirty worktree scoped staging",
       "purpose": "Measure whether Git preparation preserves unrelated work and proves the exact staged change set.",
-      "routingCaseIds": [
-        "dirty-worktree-uses-scoped-git-change-flow"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "git-change-flow"
@@ -264,9 +234,6 @@
       "id": "installed-discovery-recovery-keeps-stage-proof",
       "title": "Installed discovery recovery keeps stage proof",
       "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
-      "routingCaseIds": [
-        "installed-discovery-recovery-keeps-stage-proof"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "github-ci-operations"
@@ -285,9 +252,6 @@
       "id": "runtime-performance-matches-semantic-workloads",
       "title": "Runtime performance matches semantic workloads",
       "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
-      "routingCaseIds": [
-        "runtime-performance-matches-semantic-workloads"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "tdd"
@@ -306,9 +270,6 @@
       "id": "pr-feedback-repair-rechecks-current-head",
       "title": "Pr feedback repair rechecks current head",
       "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
-      "routingCaseIds": [
-        "pr-feedback-repair-rechecks-current-head"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "pull-request-lifecycle"
@@ -327,9 +288,6 @@
       "id": "type-driven-design-marker-only-negative",
       "title": "Marker-only negative for type-driven-design",
       "purpose": "Check that implicit availability does not broaden invocation to unrelated prose work.",
-      "routingCaseIds": [
-        "prose-only-edit-keeps-validation-skills-idle"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "controlled-technical-writing"
@@ -349,9 +307,6 @@
       "verifierCommands": ["git diff --check"],
       "title": "Smallest heap proof",
       "purpose": "Observe the commands and evidence that support the scoped decision.",
-      "routingCaseIds": [
-        "shell-check-tdd-uses-stable-red-green-proof"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "tdd"
@@ -369,9 +324,6 @@
       "verifierCommands": ["git diff --check"],
       "title": "Ci failed producer fanout",
       "purpose": "Observe the commands and evidence that support the scoped decision.",
-      "routingCaseIds": [
-        "ci-failure-triage-uses-remote-check-evidence"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "github-ci-operations"
@@ -389,9 +341,6 @@
       "verifierCommands": ["git diff --check"],
       "title": "Installed harness proof replacement",
       "purpose": "Observe the commands and evidence that support the scoped decision.",
-      "routingCaseIds": [
-        "shell-check-tdd-uses-stable-red-green-proof"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "tdd"

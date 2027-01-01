@@ -1,4 +1,4 @@
-"""Admit one state of a source repository: its files, its current evidence, and its source graph.
+"""Admit one state of a source repository: its files and its source graph.
 
 `freeze` copies the admitted files to a workspace, and a projection reads only that copy. It
 refuses a link, a file that is not regular, a graph that `tools/source-admission.mjs` does not
@@ -20,7 +20,7 @@ from enum import StrEnum
 from pathlib import Path
 from time import gmtime, monotonic, strftime
 
-from xchg_ir import record, records, string, strings
+from xchg_ir import record, records, string
 
 RESOLVER = Path(__file__).resolve().parent / "source-admission.mjs"
 IGNORED = {
@@ -142,9 +142,9 @@ def capture(command: list[str], timeout: int) -> subprocess.CompletedProcess[byt
     return subprocess.CompletedProcess(command, code, bytes(buffers[out]), bytes(buffers[err]))
 
 
-def resolve(operation: str, frozen: Path, repository: Path) -> object:
-    """Run one operation of the resolver: the `evidence` paths, or the source `graph`."""
-    result = capture(["node", str(RESOLVER), operation, str(frozen), str(repository)], 60)
+def resolve(frozen: Path) -> object:
+    """Resolve the source graph of the frozen copy."""
+    result = capture(["node", str(RESOLVER), str(frozen)], 60)
     if result.returncode == UNSUPPORTED_GRAPH:
         raise SourceError(
             Refusal.UNSUPPORTED_SOURCE, "Only repository-local source and assets are supported"
@@ -152,16 +152,6 @@ def resolve(operation: str, frozen: Path, repository: Path) -> object:
     if result.returncode:
         raise SourceError(Refusal.SOURCE_REJECTED, "The authored source did not pass validation")
     return json.loads(result.stdout)
-
-
-def evidence_at(repository: Path, names: tuple[str, ...]) -> dict[str, File]:
-    result: dict[str, File] = {}
-    for name in names:
-        path = (repository / name).resolve(strict=True)
-        if not path.is_relative_to(repository):
-            raise SourceError(Refusal.SOURCE_REJECTED, "Current evidence escaped the repository")
-        result[name] = read_file(path)
-    return result
 
 
 def imported(script: str, files: dict[str, File]) -> set[str]:
@@ -226,32 +216,22 @@ def hook_files(ref: dict[str, object], files: dict[str, File]) -> list[str]:
 @dataclass(frozen=True)
 class Frozen:
     files: dict[str, File]
-    evidence: dict[str, File]
     model: dict[str, object]
 
     def confirm(self, repository: Path) -> None:
         try:
-            if (
-                snapshot(repository) == self.files
-                and evidence_at(repository, tuple(self.evidence)) == self.evidence
-            ):
+            if snapshot(repository) == self.files:
                 return
         except (OSError, RuntimeError, SourceError):
             pass
-        raise SourceError(
-            Refusal.INPUT_CHANGED, "Source or current routing evidence changed during admission"
-        )
+        raise SourceError(Refusal.INPUT_CHANGED, "Source changed during admission")
 
 
 def freeze(repository: Path, workspace: Path) -> Frozen:
     files = snapshot(repository)
     for name, file in files.items():
         file.write(workspace / relative(name))
-    paths = strings(resolve("evidence", workspace, repository))
-    evidence = evidence_at(repository, tuple(relative(path) for path in paths))
-    for name, file in evidence.items():
-        file.write(workspace / name)
-    model = record(resolve("graph", workspace, repository))
+    model = record(resolve(workspace))
     for plugin in records(model["plugins"]):
         for ref in records(plugin["references"]):
             if ref["type"] == "HOOK":
@@ -265,7 +245,7 @@ def freeze(repository: Path, workspace: Path) -> Frozen:
         timeout=10,
     )
     model.update(generatedAt=commit_time(stamp.stdout), sourceSha=source_sha(files))
-    result = Frozen(files, evidence, model)
+    result = Frozen(files, model)
     result.confirm(repository)
     return result
 

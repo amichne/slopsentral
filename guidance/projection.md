@@ -12,7 +12,7 @@ Authored source stays under `source/`. Generated trees and installed caches rema
 
 1. Refuse an output path that exists or that is inside the source repository.
 2. Copy the regular files below `source/`, with their modes, to a private workspace.
-3. Validate the graph and the current routing evidence against that copy.
+3. Validate the graph against that copy.
 4. Read the repository again, and stop if a file changed during admission.
 5. Translate the graph into an xchg IR, and write Slopsentral's policy files beside the copy.
 6. Run the pinned xchg, which writes the complete tree in one step.
