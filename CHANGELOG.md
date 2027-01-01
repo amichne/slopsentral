@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.96](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.95...slopsentral-v4.0.96) (2027-01-01)
+
+
+### Features
+
+* **projection:** Copilot role agents state their true tool list ([#406](https://github.com/amichne/slopsentral/issues/406)) ([9299807](https://github.com/amichne/slopsentral/commit/9299807fad37e8f450cc47e435560a86aeebb151))
+
 ## [4.0.95](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.94...slopsentral-v4.0.95) (2027-01-01)
 
 
