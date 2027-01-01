@@ -17,7 +17,10 @@
     "tools"
   ],
   "skills": "./skills",
-  "agents": "./agents",
+  "agents": [
+    "./agents/openapi-contract-rater.agent.md",
+    "./agents/schema-type-enforcer.agent.md"
+  ],
   "category": "Productivity",
   "tags": [
     "ast-grep",

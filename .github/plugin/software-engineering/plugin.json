@@ -41,7 +41,12 @@
     "workflow-graph"
   ],
   "skills": "./skills",
-  "agents": "./agents",
+  "agents": [
+    "./agents/delivery-steward.agent.md",
+    "./agents/impact-scout.agent.md",
+    "./agents/proof-reviewer.agent.md",
+    "./agents/slice-owner.agent.md"
+  ],
   "hooks": "./hooks.json",
   "category": "Engineering",
   "tags": [
