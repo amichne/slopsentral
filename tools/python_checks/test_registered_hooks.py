@@ -1,7 +1,7 @@
 """Each host registers exactly the hooks that this file names, from the real source graph.
 
-xchg reports no finding for a hook that the emitter ships as a plain file, so the shadow check
-cannot see that loss.
+xchg reports no finding for a hook that the emitter ships as a plain file. For Codex the shadow
+check expects no hook finding, so it cannot see that loss there.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ REGISTERED: dict[str, list[tuple[str, str, str]]] = {
     "github-copilot": [CONTEXT, GUARD],
     # An Amp bundle cannot register a hook; its entrypoint loads the instructions in process.
     "amp": [],
-    # Pi loads the instructions in process, and it receives no tool-call events for the guard.
+    # Pi loads the instructions in process, and the Pi adapter runs no hook on tool calls.
     "pi": [],
     # Both hooks declare `claudeActivation: automatic`.
     "claude": [CONTEXT, GUARD],
