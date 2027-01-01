@@ -116,7 +116,6 @@ test("the design comparison changes only the supplied guidance and keeps the sam
 });
 
 test("a baseline with the design skill uses the same source selection as the candidate", () => {
-  const runtime = { codexHome: "/isolated/codex", workspace: "/isolated/workspace" };
   for (const kind of /** @type {const} */ (["design-comparison", "design-sketches"])) {
     /** @type {{ tests: { vars: { task: string, baselineTask: string }, metadata: { baselineSources: object[], candidateSources: object[] } }[] }} */
     const config = decisionPlans[kind]({

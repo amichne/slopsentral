@@ -171,7 +171,7 @@ test('upgrade removes legacy filtered, project-shadowing and local-path registra
   const project = { packages: [source], model: 'project-model' };
   write(path.join(options.agentDir, 'settings.json'), personal); write(path.join(options.cwd, '.pi/settings.json'), project);
   const journal = path.join(options.agentDir, 'sessions/old-session.jsonl'); fs.mkdirSync(path.dirname(journal)); fs.writeFileSync(journal, 'old slopsentral-profile and journal sentinel');
-  const first = await install(await qualify(producer(bundle(options.directory)).client), options);
+  await install(await qualify(producer(bundle(options.directory)).client), options);
   const current = JSON.parse(fs.readFileSync(path.join(options.agentDir, 'settings.json'), 'utf8'));
   assert.equal(current.packages.length, 1); assert.equal(typeof current.packages[0], 'string'); assert.deepEqual(current.extensions, []); assert.deepEqual(current.custom, personal.custom);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.cwd, '.pi/settings.json'), 'utf8')), { packages: [], model: 'project-model' });
@@ -188,7 +188,7 @@ test('project instructions preserve existing text, occur once, and respect nativ
   const options = { ...workspace(t), project: true }, instruction = 'Scoped fixture instruction.\n';
   fs.writeFileSync(path.join(options.cwd, 'AGENTS.md'), '# Existing project\nPreserve me.\n');
   const original = fs.readFileSync(path.join(options.cwd, 'AGENTS.md'));
-  const first = await install(await qualify(producer(bundle(options.directory, '0.1.123', instruction)).client), options);
+  await install(await qualify(producer(bundle(options.directory, '0.1.123', instruction)).client), options);
   await install(await qualify(producer(bundle(options.directory, '0.1.123', instruction)).client), options);
   const updated = fs.readFileSync(path.join(options.cwd, 'AGENTS.md'), 'utf8');
   assert.ok(updated.startsWith(original.toString())); assert.equal(updated.split(instruction.trim()).length, 2);
@@ -216,7 +216,7 @@ test('later edits block rollback and concurrent edits block installation', async
   const config = path.join(options.agentDir, 'settings.json');
   await assert.rejects(install(admitted, { ...options, beforeCommit: () => write(config, { model: 'concurrent change' }) }), /CONFIG_CHANGED/);
   assert.deepEqual(JSON.parse(fs.readFileSync(config, 'utf8')), { model: 'concurrent change' });
-  const result = await install(admitted, options);
+  await install(admitted, options);
   write(config, { model: 'later edit' });
   assert.throws(() => rollback(options), /CONFIG_CHANGED/);
   assert.deepEqual(JSON.parse(fs.readFileSync(config, 'utf8')), { model: 'later edit' });
@@ -244,7 +244,7 @@ test('existing native version damage is reported rather than overwritten', async
 test('empty incoming instructions remove only the owned block and keep scope boundaries', async t => {
   const options = workspace(t), file = path.join(options.agentDir, 'AGENTS.md');
   fs.writeFileSync(file, '<!-- slopsentral:begin -->\nOld rule.\n<!-- slopsentral:end -->');
-  const result = await install(await qualify(producer(bundle(options.directory)).client), options);
+  await install(await qualify(producer(bundle(options.directory)).client), options);
   assert.equal(fs.readFileSync(file, 'utf8'), ''); rollback(options);
   assert.match(fs.readFileSync(file, 'utf8'), /Old rule/);
 });
