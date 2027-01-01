@@ -7,7 +7,8 @@ commands, hook metadata, Amp capabilities, and the Pi hook runtime. Each policy
 file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
 reaches the plugin as a composed file.
 
-`test_published_manifests.py` holds the values that each host gets.
+`test_published_manifests.py` holds the manifest values of a small plugin for each host, and the
+category and color of each catalog plugin. `test_xchg_ir.py` holds the whole text of `AGENTS.md`.
 """
 
 from __future__ import annotations
@@ -67,6 +68,9 @@ ACRONYMS = {
     "tdd": "TDD",
     "yaml": "YAML",
 }
+# The tags that select a category. An Engineering tag wins over a Coding tag.
+ENGINEERING_TAGS = frozenset({"git", "github", "ci", "schemas", "audit", "governance"})
+CODING_TAGS = frozenset({"kotlin", "testing"})
 # The manifest links that an author states. Every other interface value is policy of this module.
 INTERFACE_LINKS = frozenset({"websiteURL", "privacyPolicyURL", "termsOfServiceURL"})
 AMP_GUIDANCE = (
@@ -146,9 +150,9 @@ def title(value: str) -> str:
 
 
 def category(tags: list[str]) -> str:
-    if any(t in {"git", "github", "ci", "schemas", "audit", "governance"} for t in tags):
+    if any(t in ENGINEERING_TAGS for t in tags):
         return "Engineering"
-    if any(t in {"kotlin", "testing"} for t in tags):
+    if any(t in CODING_TAGS for t in tags):
         return "Coding"
     return "Productivity"
 

@@ -79,21 +79,93 @@ def test_agent_toml_matches_the_published_codex_file() -> None:
     assert agent_toml(agent) == published.read_bytes()
 
 
-def test_agents_index_lists_sections_by_source_path() -> None:
+def _index_agent(name: str, delegation: str) -> dict[str, object]:
+    path = f"source/agents/{name}.agent.md"
+    text = f"---\nname: {name}\ndescription: Example\n{delegation}---\nBody\n"
+    return {"type": "AGENT", "name": name, "sourcePath": path, "text": text}
+
+
+@pytest.mark.parametrize(
+    ("delegation", "rule"),
+    [
+        ("", "Treat bundled agent profiles as review criteria or focused review passes."),
+        (
+            "delegation: read-only\n",
+            "Use the assigned profile and respect its tools and write scope.",
+        ),
+    ],
+    ids=["review-prompt", "child-profile"],
+)
+def test_the_agents_index_has_exactly_this_text(delegation: str, rule: str) -> None:
+    """Every sentence of `AGENTS.md`, with each section in the order of its source paths."""
+    hook: dict[str, object] = {"path": "hooks/codex/scope.hooks.json"}
     plugin: dict[str, object] = {
-        "name": "developer-tooling",
-        "description": "Tools.",
+        "name": "ci-kit",
+        "description": "Kit.",
         "references": [
+            {
+                "type": "HOOK",
+                "name": "scope",
+                "sourcePath": "source/hooks/scope.hook.json",
+                "hook": hook,
+            },
             {"type": "SKILL", "name": "z", "sourcePath": "source/skills/z"},
-            _agent(),
+            _index_agent("scout", delegation),
             {"type": "SKILL", "name": "a", "sourcePath": "source/skills/a"},
+            {
+                "type": "INSTRUCTION",
+                "name": "conduct",
+                "sourcePath": "source/instructions/conduct.md",
+            },
         ],
     }
-    text = agents_index(plugin).decode()
-    assert text.startswith("# Developer Tooling Plugin Instructions\n")
-    assert text.index("## Agent Profile Primitives") < text.index("## Skill Primitives")
-    assert text.index("`a`") < text.index("`z`")
-    assert text.endswith("(source: `source/skills/z`)\n")
+    assert agents_index(plugin).decode() == (
+        "# CI Kit Plugin Instructions\n"
+        "\n"
+        "## Scope\n"
+        "\n"
+        "This generated adapter applies to the `ci-kit` plugin payload. Do not edit it directly; "
+        "update the provider-neutral primitives or plugin manifest, then regenerate the "
+        "marketplace output.\n"
+        "\n"
+        "## Runtime Boundary\n"
+        "\n"
+        "The source graph keeps skills, agent profiles, instructions, concepts, and hooks as "
+        "independent primitives. This `AGENTS.md` adapts bundled agent and instruction primitives "
+        "into a plain instruction file for runtimes that do not expose those primitive kinds "
+        "directly.\n"
+        "\n"
+        "## Plugin Intent\n"
+        "\n"
+        "Kit.\n"
+        "\n"
+        "## Operating Rules\n"
+        "\n"
+        "- Treat this file as an adapter, not a new source of truth.\n"
+        "- Use bundled skills for step-by-step workflows.\n"
+        "- Apply bundled instructions as normative guidance when their scope matches the task.\n"
+        f"- {rule}\n"
+        "- Keep hook behavior in bundled hook files and runtime adapter configs.\n"
+        "- When guidance conflicts with the target repository's nearest `AGENTS.md`, follow the "
+        "target repository unless the user explicitly chooses this plugin's rule.\n"
+        "\n"
+        "## Instruction Primitives\n"
+        "\n"
+        "- `conduct`: `instructions/conduct.md` (source: `source/instructions/conduct.md`)\n"
+        "\n"
+        "## Agent Profile Primitives\n"
+        "\n"
+        "- `scout`: `agents/scout.agent.md` (source: `source/agents/scout.agent.md`)\n"
+        "\n"
+        "## Skill Primitives\n"
+        "\n"
+        "- `a`: `skills/a` (source: `source/skills/a`)\n"
+        "- `z`: `skills/z` (source: `source/skills/z`)\n"
+        "\n"
+        "## Hook Primitives\n"
+        "\n"
+        "- `scope`: `hooks/scope.hooks.json` (source: `source/hooks/scope.hook.json`)\n"
+    )
 
 
 def _model() -> dict[str, object]:

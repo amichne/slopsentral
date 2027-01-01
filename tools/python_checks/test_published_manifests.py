@@ -14,7 +14,7 @@ import pytest
 import xchg_project
 from source_admission import File, Frozen
 from xchg_check import changed_hooks, report_projection
-from xchg_ir import Harness, emit
+from xchg_ir import CODING_TAGS, ENGINEERING_TAGS, Harness, emit
 
 from .decoded import table, tables
 
@@ -152,6 +152,53 @@ MANIFESTS: dict[Harness, dict[str, object]] = {
         | {"author": {"name": "Owner", "email": "owner@example.org"}},
     },
 }
+# The category that each tag selects. Every other tag selects none.
+TAG_CATEGORIES = {
+    "git": "Engineering",
+    "github": "Engineering",
+    "ci": "Engineering",
+    "schemas": "Engineering",
+    "audit": "Engineering",
+    "governance": "Engineering",
+    "kotlin": "Coding",
+    "testing": "Coding",
+}
+# The hosts that read a category: the directory of the market, and the manifest in each plugin.
+CATEGORY_FILES = {
+    Harness.CODEX: (".agents/plugins", ".codex-plugin/plugin.json"),
+    Harness.GITHUB_COPILOT: (".github/plugin", "plugin.json"),
+}
+
+
+def _codex(category: str, color: str) -> dict[str, object]:
+    return {
+        "entry.category": category,
+        "interface.category": category,
+        "interface.brandColor": color,
+    }
+
+
+def _copilot(category: str) -> dict[str, object]:
+    return {"entry.category": category, "manifest.category": category}
+
+
+# What the real catalog publishes for each of its plugins.
+CATALOG: dict[Harness, dict[str, dict[str, object]]] = {
+    Harness.CODEX: {
+        "software-engineering": _codex("Engineering", "#0F766E"),
+        "kotlin-engineering": _codex("Coding", "#2563EB"),
+        "intellij-plugin-development": _codex("Engineering", "#0F766E"),
+        "repository-knowledge": _codex("Productivity", "#7C3AED"),
+        "developer-tooling": _codex("Productivity", "#7C3AED"),
+    },
+    Harness.GITHUB_COPILOT: {
+        "software-engineering": _copilot("Engineering"),
+        "kotlin-engineering": _copilot("Coding"),
+        "intellij-plugin-development": _copilot("Engineering"),
+        "repository-knowledge": _copilot("Productivity"),
+        "developer-tooling": _copilot("Productivity"),
+    },
+}
 
 
 def _model(*tags: str, description: str = "Kit.") -> dict[str, object]:
@@ -254,19 +301,64 @@ def _interface(model: dict[str, object]) -> dict[str, object]:
 
 
 @pytest.mark.parametrize(
-    ("tags", "category", "color"),
+    ("tags", "category"),
     [
-        (("kotlin", "github"), "Engineering", "#0F766E"),
-        (("schemas",), "Engineering", "#0F766E"),
-        (("testing",), "Coding", "#2563EB"),
-        ((), "Productivity", "#7C3AED"),
+        *(((tag,), category) for tag, category in TAG_CATEGORIES.items()),
+        (("kotlin", "git", "github"), "Engineering"),
+        (("gradle",), "Productivity"),
+        ((), "Productivity"),
     ],
+    ids=lambda value: "+".join(value) or "none" if isinstance(value, tuple) else value,
 )
-def test_the_tags_select_the_category_and_its_color(
-    tags: tuple[str, ...], category: str, color: str
-) -> None:
-    interface = _interface(_model(*tags))
-    assert (interface["category"], interface["brandColor"]) == (category, color)
+def test_the_tags_select_the_category(tags: tuple[str, ...], category: str) -> None:
+    assert _interface(_model(*tags))["category"] == category
+
+
+def test_no_other_tag_selects_a_category() -> None:
+    selected = {(tag, "Engineering") for tag in ENGINEERING_TAGS}
+    selected |= {(tag, "Coding") for tag in CODING_TAGS}
+    assert selected - TAG_CATEGORIES.items() == set()
+
+
+@pytest.mark.parametrize(
+    ("tags", "color"),
+    [(("git", "github"), "#0F766E"), (("kotlin", "testing"), "#2563EB"), ((), "#7C3AED")],
+    ids=["Engineering", "Coding", "Productivity"],
+)
+def test_each_category_has_its_color(tags: tuple[str, ...], color: str) -> None:
+    assert _interface(_model(*tags))["brandColor"] == color
+
+
+def _published(harness: Harness, out: Path) -> dict[str, dict[str, object]]:
+    """Each category and color in the tree of one host, by plugin and by the place that holds it."""
+    market, manifest = CATEGORY_FILES[harness]
+    values: dict[str, dict[str, object]] = {}
+    for entry in tables(
+        table(json.loads((out / market / "marketplace.json").read_bytes()))["plugins"]
+    ):
+        name = str(entry["name"])
+        fields = table(json.loads((out / market / name / manifest).read_bytes()))
+        places = {
+            "entry": entry,
+            "manifest": fields,
+            "interface": table(fields.get("interface", {})),
+        }
+        values[name] = {
+            f"{place}.{key}": found[key]
+            for place, found in places.items()
+            for key in ("category", "brandColor")
+            if key in found
+        }
+    return values
+
+
+@pytest.mark.parametrize("harness", CATEGORY_FILES)
+def test_every_catalog_plugin_has_its_category_and_color(harness: Harness, tmp_path: Path) -> None:
+    """The real catalog. The other hosts have no such field, as `MANIFESTS` shows."""
+    source = xchg_project.prepare(ROOT, tmp_path.resolve(), xchg_project.checkout())
+    out = tmp_path / "out"
+    _ = xchg_project.project(harness, source, xchg_project.Output(ROOT, out))
+    assert _published(harness, out) == CATALOG[harness]
 
 
 @pytest.mark.parametrize(
