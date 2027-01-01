@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ARMS, GUIDANCE, gradeNavigation, navigationCases, parseSession, taskText } from '../promptfoo/navigation-suite.mts';
+import { ARMS, GUIDANCE, gradeNavigation, keyAccess, navigationCases, parseSession, taskText } from '../promptfoo/navigation-suite.mts';
 
 const measured = { context: 9000, usd: 0.02 };
 /** @param {(typeof navigationCases)[number]} item @param {readonly string[]} answer */
@@ -39,8 +39,16 @@ test('the context is the last request, and a run without a result gives no sessi
   const turn = (/** @type {number} */ read) => JSON.stringify({ type: 'assistant', message: {
     usage: { input_tokens: 1, cache_creation_input_tokens: 10, cache_read_input_tokens: read, output_tokens: 5 },
     content: [{ type: 'tool_use', name: 'Read', input: { file_path: 'a.md' } }] } });
-  const end = JSON.stringify({ type: 'result', result: '[]', total_cost_usd: 0.5 });
+  const end = JSON.stringify({ type: 'result', result: '[]', total_cost_usd: 0.5, permission_denials: [{}] });
   assert.deepEqual(parseSession([turn(100), turn(200), end].join('\n')),
-    { reply: '[]', usd: 0.5, context: 216, calls: Array(2).fill('Read {"file_path":"a.md"}') });
+    { reply: '[]', usd: 0.5, denied: 1, context: 216, calls: Array(2).fill('Read {"file_path":"a.md"}') });
   assert.equal(parseSession(turn(100)), undefined);
+});
+
+test('a session that names the checkout with the key is found', () => {
+  const key = new URL('../../source/evals/promptfoo/navigation.json', import.meta.url).pathname;
+  assert.equal(keyAccess(['Read {"file_path":"docs/projection.md"}']), undefined);
+  for (const call of [`Bash {"command":"cat ${key}"}`, 'Grep {"path":"source/evals/promptfoo/navigation.json"}']) {
+    assert.equal(keyAccess(['Read {}', call]), call);
+  }
 });

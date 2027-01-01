@@ -5,7 +5,8 @@
   "held": {
     "model": "claude-sonnet-5-6 at medium effort",
     "subject": "amichne/slopsentral at dc2974ce61639eebdade92965011a3683a6a4b11 and amichne/kast at 20d4ef35bdeba1d9b8bd9f30ffffb8d302ca70e6",
-    "prompt": "The task text, tools, and permissions are equal; only the guidance line differs"
+    "prompt": "The task text, tools, and permissions are equal; only the guidance line differs",
+    "permissions": "Read, Grep, Glob, and every Bash command in all arms; a session that names the checkout with the key has no result"
   },
   "factors": {
     "guidance": [
@@ -127,6 +128,17 @@
       "hypothesis": "The section commands reduce the final context on long pages because the agent does not load the other sections.",
       "from": "source",
       "to": "section",
+      "metric": "context",
+      "predictions": {
+        "long-page": "GAIN",
+        "short-page": "NONE",
+        "two-sections": "UNKNOWN"
+      }
+    },
+    "advice-alone": {
+      "hypothesis": "Advice to grep headings and read a line range reduces the final context on long pages without a new command.",
+      "from": "source",
+      "to": "ranged",
       "metric": "context",
       "predictions": {
         "long-page": "GAIN",

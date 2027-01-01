@@ -92,13 +92,15 @@ export function gradeNavigation(item: NavigationCase, reply: unknown, measured: 
 export interface Session extends Measured {
   readonly reply: string;
   readonly calls: readonly string[];
+  /** Calls that the host refused. A refusal in one arm only makes the comparison unfair. */
+  readonly denied: number;
 }
 
 /** `context` is the prompt and the output of the last request: what the session holds at its end. */
 export function parseSession(stream: string): Session | undefined {
   const calls: string[] = [];
   let context = 0;
-  let end: { reply: string; usd: number } | undefined;
+  let end: { reply: string; usd: number; denied: number } | undefined;
   for (const line of stream.split("\n")) {
     if (line.trim() === "") continue;
     const record: unknown = JSON.parse(line);
@@ -114,8 +116,8 @@ export function parseSession(stream: string): Session | undefined {
         if (isRecord(part) && part.type === "tool_use") calls.push(`${String(part.name)} ${JSON.stringify(part.input)}`);
       }
     }
-    if (record.type === "result" && record.is_error !== true && typeof record.result === "string" && typeof record.total_cost_usd === "number") {
-      end = { reply: record.result, usd: record.total_cost_usd };
+    if (record.type === "result" && record.is_error !== true && typeof record.result === "string" && typeof record.total_cost_usd === "number" && Array.isArray(record.permission_denials)) {
+      end = { reply: record.result, usd: record.total_cost_usd, denied: record.permission_denials.length };
     }
   }
   return end === undefined || context === 0 ? undefined : { ...end, context, calls };
@@ -137,6 +139,10 @@ export function prepareSubjects(directory: string, checkouts: Readonly<Record<Su
   return { slopsentral: prepare("slopsentral"), kast: prepare("kast") };
 }
 
+/** The first call that names this checkout, which holds the key. Every shell command is permitted, so the trace is the guard. */
+export const keyAccess = (calls: readonly string[]): string | undefined =>
+  calls.find((call) => call.includes(root.pathname) || call.includes("evals/promptfoo/navigation"));
+
 /** Puts the command of this checkout on PATH in every arm, so that only the guidance differs. */
 export function prepareCommand(directory: string, uv: string): string {
   const bin = join(directory, "bin");
@@ -151,7 +157,7 @@ export function prepareCommand(directory: string, uv: string): string {
 export function claudeNavigationArgs(model: string, effort: Effort): string[] {
   return [
     "-p", "--model", model, "--effort", effort, "--tools", "Read,Grep,Glob,Bash",
-    "--allowedTools", "Bash(slopsentral-knowledge:*)", "--setting-sources", "", "--strict-mcp-config",
+    "--allowedTools", "Bash", "--setting-sources", "", "--strict-mcp-config",
     "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands", "--no-session-persistence",
     "--max-budget-usd", "1", "--output-format", "stream-json", "--verbose",
   ];
@@ -181,9 +187,11 @@ export function navigationProvider(runtime: NavigationRuntime): ApiProvider {
       const session = exit.code === 0 ? parseSession(exit.stdout) : undefined;
       if (session === undefined) return { error: `NO_RESULT: ${exit.timedOut ? "timed out" : `exit ${String(exit.code)}`}: ${exit.stderr.slice(-300)}` };
       spent += session.usd;
+      const reached = keyAccess(session.calls);
+      if (reached !== undefined) return { error: `KEY_ACCESS: ${reached.slice(0, 300)}` };
       const changed = execFileSync("git", ["-C", work, "status", "--porcelain"], { encoding: "utf8" });
       if (changed !== "") return { error: `SUBJECT_CHANGED: ${changed.slice(0, 300)}` };
-      return { output: session.reply, cost: session.usd, metadata: { context: session.context, calls: session.calls } };
+      return { output: session.reply, cost: session.usd, metadata: { context: session.context, calls: session.calls, denied: session.denied } };
     },
   };
 }
