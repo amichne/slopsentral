@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "ae7609093174b73111abb450869288d1940e3aac",
-    "generatedAt": "2027-01-01T17:21:20Z"
+    "sourceDigest": "b3b710def18c6c850450028d7223a83a61b907c0",
+    "generatedAt": "2027-01-01T17:32:40Z"
   },
   "plugins": [
     {
@@ -602,7 +602,7 @@
       "path": ".github/plugin/repository-knowledge",
       "files": {
         "plugin.json": "sha256:155854f8a2f2e00d9ee01b0bd6cc47f0a9e9c03aebf5eca2bc006067254748cc",
-        "skills/code-knowledge-base/SKILL.md": "sha256:f1f5567fcc7d19f18ead171a624871a6ec30f7263ed2e16b2207d491f8186603",
+        "skills/code-knowledge-base/SKILL.md": "sha256:47500c1495a6a26b187751d00680987057392d840ad5439501421495e01f07ff",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
         "skills/code-knowledge-base/scripts/knowledge_ledger.py": "sha256:db8fb33b26af7262673d037e512029793f3412b96b340e46f0b733c509f703e6",
@@ -717,15 +717,15 @@
         "skills/ast-grep/references/installation-and-languages.md": "sha256:ed2f657d7e05bcf2bc9045cfffcdcd960352306737105550aaa86886838b265a",
         "skills/ast-grep/references/structural-rules.md": "sha256:6ecb76aa573354c2dcf4d1b7ff1b45b0ec6e09c6175db70874857715ade9f7e7",
         "skills/ast-grep/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/benchmark-design/SKILL.md": "sha256:9ed907cb5d716c276569017608681662f74cf48ba9b6c9cb400dc45e0f5fb416",
+        "skills/benchmark-design/SKILL.md": "sha256:dac8b25e90e4ad40b0d687e0bd010ffd5330e77532282b1d0544ab66824a904d",
         "skills/benchmark-design/assets/design.json": "sha256:6698e5af09a945d97fbeb0db56db926e09ed4daad91df83fc690b9779d450e6f",
         "skills/benchmark-design/references/difficulty.md": "sha256:127e744ac2c49826cc764eedc29bd651f9b99743c06019807141372b59935d7a",
         "skills/benchmark-design/references/localization.md": "sha256:c265d8c3590547267d4df769b85823037a29f6e3f34af51bc2ca5eb4c6755eb3",
         "skills/benchmark-design/references/provenance.md": "sha256:e92dd3ece9fd5599b4a10e373eb4b1a0c3cb210f4bb844574e495767c9851bf8",
         "skills/benchmark-design/references/running.md": "sha256:af636410119ffd7f3fa9e0d1696657711b36bd573035914f8c444ce319ea6830",
-        "skills/benchmark-design/scripts/benchmark_design.py": "sha256:6144e503b9633bd314954710fa5a9eb2473f0cba6c358d9aa903f08dc8107c57",
+        "skills/benchmark-design/scripts/benchmark_design.py": "sha256:06eb4bffb0fbab4c3c01de01d449b63c139bfd33035c8a346ed8d50169fe64a7",
         "skills/benchmark-design/scripts/benchmark_design.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "skills/benchmark-design/scripts/tests/test_benchmark_design.py": "sha256:d67de6ac2f39087394f7bba6b8c2243f8542f562666eecbfee4c0d72c7fb2db3",
+        "skills/benchmark-design/scripts/tests/test_benchmark_design.py": "sha256:b9f1c566f3279a923fa0567a9de4d7fc375f8942c829f190d6b1d74f0c5d3c7a",
         "skills/benchmark-design/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/cli-creator/LICENSE.txt": "sha256:4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
         "skills/cli-creator/SKILL.md": "sha256:b1dd4c0f242c2fa16f50341a30404a626b5712c92187c4e24295fb983043b72c",
@@ -835,7 +835,7 @@
         "skills/plugin-composition-authoring/scripts/check_plugin_composition": "sha256:e450adbad9ef8cc161e61de2bc506dd94386787839a9249e32be5ddb40dce877",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/plugin-composition-authoring/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/promptfoo-eval-construction/SKILL.md": "sha256:061fd5f5ba5f4d73e7fabcd34002c8b0c66770181e3fe70a4461775b7b8ede70",
+        "skills/promptfoo-eval-construction/SKILL.md": "sha256:d9ef987482b31e4abb0eadd01a24377353f133357c3e09eea86ab67d9c0e1a3f",
         "skills/promptfoo-eval-construction/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/python-tooling/SKILL.md": "sha256:35012672a39d2f37b8a4c03af82fbfd1abbfa9b5045b81a53969fa1dbc65b725",
         "skills/python-tooling/assets/pyproject.toml": "sha256:971d01e6716add36f7607d0033343bc97baf37a16fed0a0c1e3725255afe957c",
