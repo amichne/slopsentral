@@ -67,11 +67,23 @@ condition that every test holds equal.
 - For a statistical claim, simulate data without the claimed effect and compare
   the rate of false claims with the stated limit. Include groups that differ in
   size and baseline.
+- When several spellings must name one value, such as the paths that a consumer
+  resolves to one file, compare parsed values and generate the spellings from
+  the grammar that the consumer accepts. Measure that grammar on the consumer.
+  A list of spellings written by hand proves only the cases that its author
+  thought of.
 
 A benchmark report once claimed that an equal improvement was local to one
 group in 24% of simulations, against a limit of 5%. Its author had simulated
 only groups of equal difficulty. One relation shows the defect directly:
 adding cases that cannot improve must not change the comparison.
+
+A check once had to find each manifest string that named one file. Four repairs
+each added spellings to a list, and each review found one more: a path in a
+nested object, a parent segment, a pattern, a trailing `/.`. One run of the
+consumer's validator showed how it reads these forms: it resolved `./dir/.` and
+`./.`, read a pattern as a literal name, and rejected each path that contains
+`..`.
 
 ## Test At The Declared Limit
 
