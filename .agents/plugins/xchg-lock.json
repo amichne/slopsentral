@@ -4,8 +4,8 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "cd4205cd142c1a3a77b549bce147a37b8b7f2fa9",
-    "generatedAt": "2027-01-01T15:49:15Z"
+    "sourceDigest": "2d14e6c5938f86c2e16844c24c291a8abc73f151",
+    "generatedAt": "2027-01-01T17:00:51Z"
   },
   "plugins": [
     {
@@ -13,14 +13,10 @@
       "path": ".agents/plugins/software-engineering",
       "files": {
         ".codex-plugin/plugin.json": "sha256:0ce98432bb6f21491aa81d202b02314abf535f2a0f32c39233fb0e7f5287bebe",
-        "agents/delivery-steward.agent.md": "sha256:d0aa8e731fa40faf21543572b933fbbd9f67fc50895006b6da92c0c555cfa165",
-        "agents/delivery-steward.agent.toml": "sha256:5eb2496db51cd0a2a4f62ca5c6d9de47d0a1cfb681388f37ec5277e1900eb943",
-        "agents/impact-scout.agent.md": "sha256:7c4d6e461fb2c137c34d14fb18815b3060179fc3b49693ddf5ce3999199abc72",
-        "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
-        "agents/proof-reviewer.agent.md": "sha256:e82dd9c630df723e856c73597bf76b122fde91825d6eb0a7219ebfa5760b6258",
-        "agents/proof-reviewer.agent.toml": "sha256:6a9828decc3f4163d9217bfef6b287efed5bdaf3677418c1955742f63b6f8f6b",
-        "agents/slice-owner.agent.md": "sha256:90338ddd34fddaeb2d253f23490fa2a043ad639d1d361f83fb36e10805518071",
-        "agents/slice-owner.agent.toml": "sha256:53ae493a1490f542f60858c7eac72edf61c8e91c497dfe654fc2b398463e8b8d",
+        "agents/delivery-steward.agent.toml": "sha256:5385edf424b4764a67549eb95fa463fc2b12dec3c6f10781eb5efbe0a97ce819",
+        "agents/impact-scout.agent.toml": "sha256:9ba87578711885f11e0b59dce193ed8f091dba523b788fbaee6b6fdee751a04d",
+        "agents/proof-reviewer.agent.toml": "sha256:ac02275c3fed5d0b82b78637f037c659799188bce4c862fada7d568e19dd3d45",
+        "agents/slice-owner.agent.toml": "sha256:862e901dc4722ce3aaa28205345f52c990597bb446ccbd5590bbef1ff4de4595",
         "hooks/agent-conduct-context.hooks.json": "sha256:40e162ae52250575525e24a2e9fa2f303646fe41e34818c9c902fd625046a71c",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
@@ -127,7 +123,7 @@
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
         "skills/mise-project-tooling/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/parallel-tracks/SKILL.md": "sha256:493ee41e087a0ca841175d8daf3112e0c444b162a4f0b236705de6122f80544b",
-        "skills/parallel-tracks/references/handoff.md": "sha256:c17be04a77966b955172f904117867b6f3120b1392c9aa73dc6a3d69ed4060fd",
+        "skills/parallel-tracks/references/handoff.md": "sha256:617d75ad0d9f7b3e93334cbce41d132c3d0c648643692c11e629da2c782c6952",
         "skills/parallel-tracks/references/wave.md": "sha256:82d76ca0da4c842b69a1f82b5c448c12fc5f7c6ec0c6f9ea9776cd38f823892f",
         "skills/parallel-tracks/scripts/wave.mjs": "sha256:0bf31a0a485aef42b8b0da768df5719daa1f380e4bd41aac01e36fd81824cc2c",
         "skills/parallel-tracks/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
@@ -377,14 +373,10 @@
         "skills/tdd/scripts/check_record.py"
       ],
       "sources": {
-        "agents/delivery-steward.agent.md": ".xchg/codex/software-engineering/agents/delivery-steward.agent.md",
-        "agents/delivery-steward.agent.toml": ".xchg/codex/software-engineering/agents/delivery-steward.agent.toml",
-        "agents/impact-scout.agent.md": ".xchg/codex/software-engineering/agents/impact-scout.agent.md",
-        "agents/impact-scout.agent.toml": ".xchg/codex/software-engineering/agents/impact-scout.agent.toml",
-        "agents/proof-reviewer.agent.md": ".xchg/codex/software-engineering/agents/proof-reviewer.agent.md",
-        "agents/proof-reviewer.agent.toml": ".xchg/codex/software-engineering/agents/proof-reviewer.agent.toml",
-        "agents/slice-owner.agent.md": ".xchg/codex/software-engineering/agents/slice-owner.agent.md",
-        "agents/slice-owner.agent.toml": ".xchg/codex/software-engineering/agents/slice-owner.agent.toml",
+        "agents/delivery-steward.agent.md": "source/agents/delivery-steward.agent.md",
+        "agents/impact-scout.agent.md": "source/agents/impact-scout.agent.md",
+        "agents/proof-reviewer.agent.md": "source/agents/proof-reviewer.agent.md",
+        "agents/slice-owner.agent.md": "source/agents/slice-owner.agent.md",
         "hooks/agent-conduct-context.hooks.json": ".xchg/codex/software-engineering/hooks/agent-conduct-context.hooks.json",
         "hooks/generated-edit-guard.hooks.json": ".xchg/codex/software-engineering/hooks/generated-edit-guard.hooks.json",
         "hooks/generated-edit-guard.py": "source/hooks/generated-edit-guard.py",
@@ -715,9 +707,7 @@
       "path": ".agents/plugins/developer-tooling",
       "files": {
         ".codex-plugin/plugin.json": "sha256:0b5018a4791b7725d52faed81703743b63864e36782b0f1e94faec8f452631ea",
-        "agents/openapi-contract-rater.agent.md": "sha256:9f9b3f9b725d95a33ba54302277e08ec1333ae42f2769ecfb03879ff5d42298a",
         "agents/openapi-contract-rater.agent.toml": "sha256:3836b1db67079c6e3d3dce416bc897e03a3f5024b444e519b1fbe03be734cc54",
-        "agents/schema-type-enforcer.agent.md": "sha256:d725479f6f809a8812d03caaeac8ffce3498b1464dd44030de6578cd57490151",
         "agents/schema-type-enforcer.agent.toml": "sha256:cfa10699c87ee997a573bed7a235ef2206c273ba8252f04acad38ce4c9d3917a",
         "skills/ast-grep/SKILL.md": "sha256:806406d676574f47b29d518c0e8f865fb63a21a42f3839fc4413d1208225a68b",
         "skills/ast-grep/assets/rule-tests/no-console-log.yml": "sha256:6cf72d2559e84d62e7e12d8baee0b1d87287507510ff6013eb7072a014d1076f",
@@ -885,9 +875,7 @@
       ],
       "sources": {
         "agents/openapi-contract-rater.agent.md": "source/agents/openapi/openapi-contract-rater.agent.md",
-        "agents/openapi-contract-rater.agent.toml": ".xchg/codex/developer-tooling/agents/openapi-contract-rater.agent.toml",
         "agents/schema-type-enforcer.agent.md": "source/agents/schema-type-enforcer.agent.md",
-        "agents/schema-type-enforcer.agent.toml": ".xchg/codex/developer-tooling/agents/schema-type-enforcer.agent.toml",
         "skills/ast-grep": "source/skills/ast-grep",
         "skills/benchmark-design": "source/skills/benchmark-design",
         "skills/cli-creator": "source/skills/cli-creator",
