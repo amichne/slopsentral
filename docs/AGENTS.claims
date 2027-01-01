@@ -81,7 +81,7 @@ claim pi-package-shapes "`tools/package_pi.py` accepts only a Pi tree with the l
 
 # Provider projection
 
-claim delegate-tools "The projector maps those roles to tool lists in Claude Code and Pi."
+claim delegate-tools "The projector maps those roles to tool lists in Claude Code, GitHub Copilot and Pi."
   in docs/developers/procedures.md#agents
   pins symbol tools/xchg_ir.py::pi_child_profile
   pins symbol tools/xchg_ir.py::role_tools

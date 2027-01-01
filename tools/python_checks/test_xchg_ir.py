@@ -165,11 +165,11 @@ def test_an_agent_component_states_the_skills_that_it_preloads(harness: Harness)
 EVERY: dict[str, object] = {"type": "EVERY"}
 INSPECT: dict[str, object] = {"type": "ONLY", "names": ["READ", "SEARCH"]}
 CHANGE: dict[str, object] = {"type": "ONLY", "names": ["READ", "SEARCH", "FILE_EDIT", "SHELL"]}
-# The `tools` of an agent without a role, with `read-only`, and with `writer`. Copilot gives each of
-# them every tool, because its agent file has no `tools` line. Pi gets a role as a `COMMAND`.
+# The `tools` of an agent without a role, with `read-only`, and with `writer`. Pi gets a role as a
+# `COMMAND`.
 TOOLS: dict[Harness, tuple[object, object, object]] = {
     Harness.CODEX: (EVERY, INSPECT, CHANGE),
-    Harness.GITHUB_COPILOT: (EVERY, EVERY, EVERY),
+    Harness.GITHUB_COPILOT: (EVERY, INSPECT, CHANGE),
     Harness.AMP: (EVERY, INSPECT, CHANGE),
     Harness.PI: (EVERY, None, None),
     Harness.CLAUDE: (EVERY, INSPECT, CHANGE),
@@ -473,13 +473,7 @@ class PlainFile:
 # What a plugin gets for one agent with a role: its components, then its files, each in order.
 DELEGATED_AGENT: dict[Harness, list[Component | PlainFile]] = {
     Harness.CODEX: [Component("AGENT", "agents/scout.agent.md", AUTHORED_SCOUT)],
-    Harness.GITHUB_COPILOT: [
-        Component(
-            "AGENT",
-            "agents/scout.agent.md",
-            "---\nname: scout\ndescription: Example\n---\nBody\n",
-        ),
-    ],
+    Harness.GITHUB_COPILOT: [Component("AGENT", "agents/scout.agent.md", AUTHORED_SCOUT)],
     Harness.AMP: [Component("AGENT", "agents/scout.agent.md", AUTHORED_SCOUT)],
     Harness.PI: [
         Component(
@@ -521,7 +515,7 @@ def test_each_host_gets_this_form_of_an_agent_with_a_role(harness: Harness) -> N
     assert found == DELEGATED_AGENT[harness]
 
 
-@pytest.mark.parametrize("harness", [Harness.CLAUDE, Harness.CODEX])
+@pytest.mark.parametrize("harness", [Harness.CLAUDE, Harness.CODEX, Harness.GITHUB_COPILOT])
 @pytest.mark.parametrize("role", ["", "delegation: read-only\n", "delegation: writer\n"])
 def test_a_host_whose_agents_xchg_writes_gets_the_authored_file(
     harness: Harness, role: str
@@ -547,7 +541,7 @@ LISTED: dict[Harness, tuple[str, str]] = {
         "name: scout\ndescription: Example\nskills:\n  - s",
     ),
     Harness.GITHUB_COPILOT: (
-        "name: scout\ndescription: Example\nskills:\n  - s",
+        "name: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s",
         "name: scout\ndescription: Example\nskills:\n  - s",
     ),
     Harness.AMP: (

@@ -112,9 +112,10 @@ test('codex: the handoff of parallel-tracks names a file that each role has', t 
     assert.ok(files.has(`${bundle}/${named.replace('<role>', role)}`), named);
 });
 
-test('github-copilot: a delegated role keeps its frontmatter without the delegation line', t => {
+test('github-copilot: a delegated role states its tools in place of the delegation line', t => {
   const files = tree(projectXchg({ source: root, harness: 'github-copilot', out: path.join(temporary(t), 'out') }).out);
   const profile = text(files, '.github/plugin/software-engineering/agents/impact-scout.agent.md');
   assert.match(profile, /^---\nname: impact-scout\n/);
+  assert.match(profile, /^tools: \[read, search\]$/m);
   assert.doesNotMatch(profile, /^delegation\s*:/m);
 });

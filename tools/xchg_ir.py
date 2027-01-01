@@ -420,16 +420,14 @@ class PromptAndChildProfile:
 
 
 @dataclass(frozen=True, slots=True)
-class WithoutRole:
-    """The authored file without its `delegation` line. It keeps the preloaded skills."""
-
-
-@dataclass(frozen=True, slots=True)
 class Authored:
-    """The authored file at its own path. xchg writes the TOML file of Codex from it."""
+    """The authored file at its own path.
+
+    xchg writes the TOML file of Codex and the header for GitHub Copilot from it and the IR facts.
+    """
 
 
-type AgentForm = HeaderFromFacts | PromptAndChildProfile | WithoutRole | Authored
+type AgentForm = HeaderFromFacts | PromptAndChildProfile | Authored
 
 
 def agent_form(harness: Harness, role: Role | None) -> AgentForm:
@@ -441,9 +439,7 @@ def agent_form(harness: Harness, role: Role | None) -> AgentForm:
             return HeaderFromFacts()
         case Harness.PI:
             return PromptAndChildProfile(role)
-        case Harness.GITHUB_COPILOT:
-            return WithoutRole()
-        case Harness.CODEX | Harness.AMP:
+        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP:
             return Authored()
 
 
@@ -554,23 +550,12 @@ def role_tools(role: Role | None) -> AgentTools:
             return AgentTools.CHANGE
 
 
-def stated_tools(harness: Harness, role: Role | None) -> AgentTools:
-    """The tools that the IR of one host states for an agent."""
-    match harness:
-        case Harness.GITHUB_COPILOT:
-            # Not the limit of the role. The Copilot file of an agent with a role has no `tools`
-            # line yet, so Copilot gives the agent every tool. `role_tools` would add the line.
-            return AgentTools.EVERY
-        case Harness.CODEX | Harness.AMP | Harness.PI | Harness.CLAUDE:
-            return role_tools(role)
-
-
-def agent_component(harness: Harness, ref: dict[str, object], path: str, source: str) -> JsonObject:
+def agent_component(ref: dict[str, object], path: str, source: str) -> JsonObject:
     """An `AGENT` component with the facts of the agent. No authored agent can name a model."""
     header = frontmatter(string(ref["text"]))
     return component("AGENT", string(ref["name"]), path, source) | {
         "description": header.fields["description"],
-        "tools": stated_tools(harness, delegation(ref)).field(),
+        "tools": role_tools(delegation(ref)).field(),
         "model": {"type": "INHERIT"},
         "skills": list[Json](header.skills),
     }
@@ -735,7 +720,7 @@ class Emitter:
         match agent_form(self.harness, delegation(ref)):
             case HeaderFromFacts():
                 path = f"agents/{agent}.md"
-                components.append(agent_component(self.harness, ref, path, source))
+                components.append(agent_component(ref, path, source))
             case PromptAndChildProfile(role):
                 # A generic agent conversion drops inline assignments. Only the
                 # current-session prompt needs Pi's argument placeholder.
@@ -752,14 +737,8 @@ class Emitter:
                 files.append(
                     self.policy(name, f"subagents/{agent}.md", pi_child_profile(ref, role))
                 )
-            case WithoutRole():
-                header, rest = split_agent(string(ref["text"]))
-                cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
-                entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
-                source = string(entry["source"])
-                components.append(agent_component(self.harness, ref, target(ref), source))
             case Authored():
-                components.append(agent_component(self.harness, ref, target(ref), source))
+                components.append(agent_component(ref, target(ref), source))
 
     def _hooks(
         self,

@@ -24,6 +24,13 @@ PRELOADS = {
     "schema-type-enforcer": None,
     "slice-owner": ["tdd", "type-driven-design"],
 }
+# The `tools` line of each agent with a role. Copilot gives an agent without this line every tool.
+TOOLS = {
+    "delivery-steward": "[read, search, edit, execute]",
+    "impact-scout": "[read, search]",
+    "proof-reviewer": "[read, search]",
+    "slice-owner": "[read, search, edit, execute]",
+}
 
 
 @pytest.fixture(scope="module")
@@ -79,6 +86,33 @@ def test_catalog_and_payload_delivery(marketplace: Path) -> None:
         assert manifest.get("agents", []) == registered
         assert len(registered) == len(original["agents"])
     assert projected == PRELOADS.keys()
+
+
+@pytest.mark.parametrize("agent", TOOLS)
+def test_xchg_writes_the_header_of_each_agent_with_a_role(marketplace: Path, agent: str) -> None:
+    """The file has the tools of the role, the preloaded skills, and the authored body."""
+    _, header, body = (ROOT / f"source/agents/{agent}.agent.md").read_text().split("---\n", 2)
+    description = json.dumps(table(yaml.safe_load(header))["description"], ensure_ascii=False)
+    skills = "".join(f"  - {skill}\n" for skill in PRELOADS[agent] or [])
+    path = f"agents/{agent}.agent.md"
+    assert (marketplace / "software-engineering" / path).read_text() == (
+        f"---\nname: {agent}\ndescription: {description}\ntools: {TOOLS[agent]}\n"
+        f"skills:\n{skills}---\n" + body.lstrip("\n")
+    )
+    lock = table(json.loads((marketplace / "xchg-lock.json").read_bytes()))
+    sources = {str(p["name"]): table(p["sources"]) for p in tables(lock["plugins"])}
+    assert sources["software-engineering"][path] == f"source/{path}"
+
+
+def test_an_agent_without_a_role_keeps_its_authored_file(marketplace: Path) -> None:
+    """It states no `tools`, so Copilot gives it every tool."""
+    agents = sorted((marketplace / "developer-tooling/agents").iterdir())
+    assert [path.name.removesuffix(".agent.md") for path in agents] == sorted(
+        PRELOADS.keys() - TOOLS.keys()
+    )
+    authored = {path.name: path for path in (ROOT / "source/agents").rglob("*.agent.md")}
+    for path in agents:
+        assert path.read_bytes() == authored[path.name].read_bytes(), path.name
 
 
 def test_xchg_writes_the_lock_of_the_tree(marketplace: Path) -> None:
