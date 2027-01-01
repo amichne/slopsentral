@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.93](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.92...slopsentral-v4.0.93) (2027-01-01)
+
+
+### Bug Fixes
+
+* **agents:** an authored agent states no model ([#394](https://github.com/amichne/slopsentral/issues/394)) ([44659a2](https://github.com/amichne/slopsentral/commit/44659a2380e3da2373d345ebd71222a32c3a6ba5))
+
 ## [4.0.92](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.91...slopsentral-v4.0.92) (2027-01-01)
 
 
