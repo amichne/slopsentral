@@ -1,28 +1,11 @@
 {
+  "name": "repository-knowledge",
+  "version": "4.0.80",
+  "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
   "author": {
     "name": "Amichne"
   },
-  "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
-  "interface": {
-    "brandColor": "#7C3AED",
-    "capabilities": [
-      "Interactive",
-      "Write"
-    ],
-    "category": "Productivity",
-    "defaultPrompt": [
-      "Use Repository Knowledge for this task.",
-      "Review this repo with Repository Knowledge.",
-      "Show the Repository Knowledge workflow."
-    ],
-    "developerName": "Amichne",
-    "displayName": "Repository Knowledge",
-    "longDescription": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
-    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
-    "shortDescription": "Write technical documentation with source-backed glossaries and keep...",
-    "termsOfServiceURL": "https://github.com/amichne/slopsentral",
-    "websiteURL": "https://github.com/amichne/slopsentral"
-  },
+  "license": "UNLICENSED",
   "keywords": [
     "claims",
     "controlled-language",
@@ -40,8 +23,25 @@
     "terminology",
     "validation"
   ],
-  "license": "UNLICENSED",
-  "name": "repository-knowledge",
   "skills": "./skills/",
-  "version": "4.0.80"
+  "interface": {
+    "displayName": "Repository Knowledge",
+    "shortDescription": "Write technical documentation with source-backed glossaries and keep...",
+    "longDescription": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
+    "developerName": "Amichne",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/amichne/slopsentral",
+    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
+    "termsOfServiceURL": "https://github.com/amichne/slopsentral",
+    "brandColor": "#7C3AED",
+    "defaultPrompt": [
+      "Use Repository Knowledge for this task.",
+      "Review this repo with Repository Knowledge.",
+      "Show the Repository Knowledge workflow."
+    ]
+  }
 }

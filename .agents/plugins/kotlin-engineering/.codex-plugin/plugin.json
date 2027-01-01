@@ -1,28 +1,11 @@
 {
+  "name": "kotlin-engineering",
+  "version": "4.0.80",
+  "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
   "author": {
     "name": "Amichne"
   },
-  "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
-  "interface": {
-    "brandColor": "#2563EB",
-    "capabilities": [
-      "Interactive",
-      "Write"
-    ],
-    "category": "Coding",
-    "defaultPrompt": [
-      "Use Kotlin Engineering for this task.",
-      "Review this repo with Kotlin Engineering.",
-      "Show the Kotlin Engineering workflow."
-    ],
-    "developerName": "Amichne",
-    "displayName": "Kotlin Engineering",
-    "longDescription": "Design, verify, review, and optimize Kotlin and Gradle changes.",
-    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
-    "shortDescription": "Design, verify, review, and optimize Kotlin and Gradle changes.",
-    "termsOfServiceURL": "https://github.com/amichne/slopsentral",
-    "websiteURL": "https://github.com/amichne/slopsentral"
-  },
+  "license": "UNLICENSED",
   "keywords": [
     "api-design",
     "best-practices",
@@ -53,8 +36,25 @@
     "type-safety",
     "validation"
   ],
-  "license": "UNLICENSED",
-  "name": "kotlin-engineering",
   "skills": "./skills/",
-  "version": "4.0.80"
+  "interface": {
+    "displayName": "Kotlin Engineering",
+    "shortDescription": "Design, verify, review, and optimize Kotlin and Gradle changes.",
+    "longDescription": "Design, verify, review, and optimize Kotlin and Gradle changes.",
+    "developerName": "Amichne",
+    "category": "Coding",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/amichne/slopsentral",
+    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
+    "termsOfServiceURL": "https://github.com/amichne/slopsentral",
+    "brandColor": "#2563EB",
+    "defaultPrompt": [
+      "Use Kotlin Engineering for this task.",
+      "Review this repo with Kotlin Engineering.",
+      "Show the Kotlin Engineering workflow."
+    ]
+  }
 }
