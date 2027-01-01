@@ -3,14 +3,16 @@ from __future__ import annotations
 import hashlib
 import json
 import tarfile
-from typing import TYPE_CHECKING, Literal
+from pathlib import Path
+from typing import Literal
 
 import pytest
+import xchg_project
 
 from tools.package_pi import Code, Packed, Rejected, package
 
-if TYPE_CHECKING:
-    from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+AUTHORED = ("AGENTS.md", "marketplace-lock.json", "native-inventory.json")
 
 
 def legacy_fixture(root: Path) -> Path:
@@ -56,9 +58,8 @@ def seal(root: Path) -> None:
         for file in root.rglob("*")
         if file.is_file()
     }
-    _ = inventory.write_text(
-        json.dumps({"type": "PI_PLUGIN_PACKAGE", "schemaVersion": 1, "files": files})
-    )
+    value = {"type": "PI_PLUGIN_PACKAGE", "schemaVersion": 1, "files": files}
+    _ = inventory.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
 
 def native_fixture(root: Path) -> Path:
@@ -93,6 +94,100 @@ def fixture(root: Path) -> Path:
     result = native_fixture(root)
     (result / "owner/skills/example/SKILL.md").chmod(0o755)
     return result
+
+
+def xchg_fixture(root: Path) -> Path:
+    """The native package as xchg writes it: its own lock, and no file that the packager writes."""
+    result = native_fixture(root)
+    for name in AUTHORED:
+        (result / name).unlink()
+    _ = (result / "xchg-lock.json").write_text('{"type": "XCHG_LOCK"}')
+    return result
+
+
+def extracted(packed: Packed, destination: Path) -> Path:
+    with tarfile.open(packed.archive) as archive:
+        archive.extractall(destination, filter="data")
+    return destination / "package"
+
+
+def payloads(root: Path) -> dict[str, bytes]:
+    return {
+        file.relative_to(root).as_posix(): file.read_bytes()
+        for file in root.rglob("*")
+        if file.is_file()
+    }
+
+
+def assert_archive_binds(tree: Path, packed: Packed, destination: Path) -> None:
+    """The archive of an xchg tree: its payload, plus the three root files setup requires."""
+    archive = payloads(extracted(packed, destination))
+    payload = payloads(tree)
+    del payload["xchg-lock.json"]
+    assert {name: archive[name] for name in archive if name not in AUTHORED} == payload
+    assert archive["AGENTS.md"] == b""
+    assert json.loads(archive["marketplace-lock.json"]) == {}
+    inventory = json.loads(archive.pop("native-inventory.json"))
+    assert inventory == {
+        "type": "PI_PLUGIN_PACKAGE",
+        "schemaVersion": 1,
+        "files": {
+            name: "sha256:" + hashlib.sha256(data).hexdigest() for name, data in archive.items()
+        },
+    }
+
+
+def test_xchg_tree_gains_the_root_files_that_setup_requires(tmp_path: Path) -> None:
+    root = xchg_fixture(tmp_path / "package")
+    result = package(root, tmp_path / "output")
+    assert isinstance(result, Packed)
+    assert_archive_binds(root, result, tmp_path / "extracted")
+
+
+def test_projected_xchg_tree_becomes_a_package(tmp_path: Path) -> None:
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    run = xchg_project.prepare(ROOT, scratch, xchg_project.checkout())
+    _ = xchg_project.project("pi", run, tmp_path / "projected")
+    root = tmp_path / "projected/.pi/slopsentral"
+    result = package(root, tmp_path / "output")
+    assert isinstance(result, Packed)
+    assert_archive_binds(root, result, tmp_path / "extracted")
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("native-inventory.json", "{}"),
+        ("AGENTS.md", "Unrecorded instruction.\n"),
+        ("marketplace-lock.json", "{}"),
+    ],
+)
+def test_xchg_tree_rejects_a_root_file_that_disagrees(tmp_path: Path, name: str, text: str) -> None:
+    root = xchg_fixture(tmp_path / "package")
+    _ = (root / name).write_text(text)
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+    assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize("name", AUTHORED)
+def test_native_tree_requires_each_root_file(tmp_path: Path, name: str) -> None:
+    root = native_fixture(tmp_path / "package")
+    (root / name).unlink()
+    if name != "native-inventory.json":
+        seal(root)
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+    assert not (tmp_path / "output").exists()
+
+
+def test_archive_of_a_native_tree_keeps_its_recorded_lock(tmp_path: Path) -> None:
+    root = native_fixture(tmp_path / "package")
+    _ = (root / "marketplace-lock.json").write_text('{"sourceSha": "recorded"}')
+    seal(root)
+    result = package(root, tmp_path / "output")
+    assert isinstance(result, Packed)
+    archive = extracted(result, tmp_path / "extracted")
+    assert (archive / "marketplace-lock.json").read_text() == '{"sourceSha": "recorded"}'
 
 
 def test_retired_complete_runtime_never_produces_an_archive(tmp_path: Path) -> None:
@@ -260,6 +355,7 @@ def test_native_inventory_requires_the_complete_contract(tmp_path: Path, field: 
         ("schemaVersion", 2),
         ("files", []),
         ("unknown", "field"),
+        ("unknown", "\ud800"),
     ],
 )
 def test_native_inventory_rejects_invalid_or_unknown_fields(
