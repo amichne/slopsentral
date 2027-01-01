@@ -66,19 +66,6 @@
       }
     },
     "claude-automatic-hooks": {
-      "lines tools/xchg_ir.py#L631-L642": {
-        "algorithm": "repo-lines-v1",
-        "start": 631,
-        "end": 642,
-        "contentHash": "5c61df59d8a79f6a6b3c24ec59b8c827cb9546ff3b751dfca588ce59db256940",
-        "selectedLineCount": 12,
-        "firstSelectedLineHash": "1f3475872e5eaf5853ef632bb2fad21990fb2a940651a4fc0665c005bd53264e",
-        "lastSelectedLineHash": "6f54329cf31f39b161b57ee6472c32de484af9d7dfa482e63f28a2dbacf51d8a",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "e343fcdeba22d0ccd8cba35ee47bf2842d2ffae7ba4729054636c41e45ad601a",
-        "followingContextLineCount": 3,
-        "followingContextHash": "384c2f3f30dd67f885478eff51ce619e8d6993ed0d25b784e2f1a35e155ffad0"
-      },
       "symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_both_hooks_for_claude": {
         "algorithm": "sha256",
         "sha256": "440246ffdb4764232c36568069c384851f85d2616bd1a8f88cd137efd555879a"
@@ -86,6 +73,10 @@
       "symbol tools/xchg_ir.py::claude_active": {
         "algorithm": "sha256",
         "sha256": "5a0e20f54b02c5dce6f8a17ef5fd040d007da911e71e6f31e60d6f64bd8ddf40"
+      },
+      "symbol tools/xchg_ir.py::registered_hooks": {
+        "algorithm": "sha256",
+        "sha256": "b9deb0e0c380ee8ca51d6abfcec7be0b5957553cdd0632fd60ce15e70e705152"
       }
     },
     "claude-harness-ref": {
