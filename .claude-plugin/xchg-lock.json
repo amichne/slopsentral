@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "4eef6c198678e7025a60aec779c3a7a4ce7b2a59",
-    "generatedAt": "2027-01-01T15:07:31Z"
+    "sourceDigest": "3cdcae6a3069564ed10a29171c7abd0b28d03bc6",
+    "generatedAt": "2027-01-01T15:20:19Z"
   },
   "plugins": [
     {
@@ -308,7 +308,7 @@
         "skills/structural-prevention/scripts/tests/test_gate_ratchet.py": "sha256:673920eac010c895fc68791fbf9710405a0a3391de146bc9c5b478762a952fee",
         "skills/structural-prevention/scripts/tests/test_rule_evals.py": "sha256:90160218651ae88423eedc79eba86061ecea584af283058a5c38ac8fa7066a48",
         "skills/structural-prevention/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/tdd/SKILL.md": "sha256:3cdb108057d12a577cd1985da907acd6fdcbe163957515342e8cfba1b443e622",
+        "skills/tdd/SKILL.md": "sha256:5d1f59359f88d1b6ca5cbf3a00d0a3c155fee2d4fda6971cdfbb0683099fa376",
         "skills/tdd/define-goal-LICENSE.txt": "sha256:4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
         "skills/tdd/references/codebase-preflight.md": "sha256:c7b35da9ae2cb49edbbb75a067af709c1eb1b2b8de68506fd645d025571a437f",
         "skills/tdd/references/deep-modules.md": "sha256:f2123700bf953db1740625686c75bdd145efd486357c47c6818c869fee657a32",
@@ -324,7 +324,7 @@
         "skills/tdd/references/planning-playbook.md": "sha256:b283f974779415add7075a5ac82378ccc06b89773ec67677fd24e28ff4dcc454",
         "skills/tdd/references/planning-provenance.md": "sha256:fdde7314a790ba1b161e477038400388ab541ff60f0f722c47f7f024358fcf0e",
         "skills/tdd/references/real-components.md": "sha256:7fd6eca208975cf76834f711bfd7123423adc433944c97eb66d02211aaa8df16",
-        "skills/tdd/references/real-interface-proof.md": "sha256:aca890cef893b9973415ee3d18c18ac8a38718f959e92762f992037159717279",
+        "skills/tdd/references/real-interface-proof.md": "sha256:88ab01f92687c61e520f33f0c97b99d54f7df737d1123febca69049d6ae2e446",
         "skills/tdd/references/refactoring.md": "sha256:c0c9424361a5e6da326893b994826db1188e7e652b900fd0fafd4ac492fe4d2f",
         "skills/tdd/references/runtime-performance.md": "sha256:e79b23138186bf489a2d032bf0a94368503999787ede77ea7ae89dd26fb3f20e",
         "skills/tdd/references/tests.md": "sha256:7f2cd25ee6e02680ee3d83e2fd1e8ce796e9e29757db61b29c83bb3d62a5846e",
@@ -828,7 +828,7 @@
         "skills/pkl-engineering/scripts/tests/test_pkl_tooling.py": "sha256:4fb73ea2a1d7002d90a6eab58516912fd16933f61e0abfd7ccef4665bbb81cce",
         "skills/pkl-engineering/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/plugin-composition-authoring/SKILL.md": "sha256:b668bcb24f6678164a3cea662c42ad1ab6e34c1c3ab58b5b3e534edb9b61be81",
-        "skills/plugin-composition-authoring/references/hooks.md": "sha256:55900057c48acd46662958456b5e33d71a4d2fc857264b66e7d8cf3c219aa178",
+        "skills/plugin-composition-authoring/references/hooks.md": "sha256:a5e132ff20c217693c4d6d4c2ff11d73021662c1b04e5ccbae93d384514c5033",
         "skills/plugin-composition-authoring/references/instruction-scope.md": "sha256:9522eb8729a674b403adcd9e10e52b9502a44d779bc0f28899422372aaec33f5",
         "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:54319bc4d47cf53831a83b8ae5bc3f360bbced7c6aa91e44031d211512ce19a8",
         "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:a217c1f88d298c2f90e58d5889a87f58166c020e9f92ed946d550292ea20a86d",
