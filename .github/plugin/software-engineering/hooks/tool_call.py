@@ -15,7 +15,12 @@ from typing import cast
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch"}
 SHELL_TOOL = "Bash"
-PATCHED = re.compile(r"^\*\*\* (?:Update|Add|Delete) File: (?P<path>.+?)\s*$", re.MULTILINE)
+# The headers of a patch that name a file. A move names the old path and then the new one, and it
+# changes both files. The greedy path ends at the last character that is not a space, so the time
+# of a search grows with the length of the line, and not with its square.
+PATCHED = re.compile(
+    r"^\*\*\* (?:(?:Update|Add|Delete) File|Move to): (?P<path>.*\S)", re.MULTILINE
+)
 
 
 @dataclass(frozen=True, slots=True)
