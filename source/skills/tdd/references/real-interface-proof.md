@@ -35,6 +35,7 @@ A documentation page supplies the cases to try.
 - Use an empty environment, a new home directory, and no real credential.
   When the case needs a session, use a made-up key and a scripted local model provider.
 - Take the observation from the host's own action, such as a hook that appends a line to a log.
+- Run a control case that the host must load, in the same setup. An empty log has more than one cause: a host that skips a hook until the user trusts it leaves the same log as a host that does not load the file.
 - Compare the host with its peer. Run the origin host on the input and the target host on the converted output, then explain each difference.
   Observe each host separately before you apply a rule from one host to another.
 
@@ -42,7 +43,7 @@ Name each claim that still rests only on a page.
 
 On 2027-01-01, GitHub Copilot CLI 1.0.129 ran no hook from a marketplace entry in any tried form, although its plugin reference documents that field.
 Codex CLI 0.180.0 ran the default hook file when the manifest `hooks` value was `[]`, although its page says that the value replaces the file.
-After a new installation with a changed plugin file, `codex exec` skipped the plugin's hooks without a warning.
+Codex CLI 0.180.0 ran no hook of a new plugin until the hooks were trusted. After a new installation with a changed plugin file, it skipped the hooks again until a new review, and the output of `codex exec` said nothing about it.
 
 ## Limits
 

@@ -106,9 +106,9 @@ For another language, use the core and the repository's own test command.
 
 - Read [real-interface-proof.md](references/real-interface-proof.md) when asked
   to smoke-test a live integration or verify an installed or running change.
+  Passing tests are supporting checks, not a substitute for that interface.
   Also read it before you write or review a rule about what an agent host loads
   or runs, or test a hook, plugin, or agent on a host.
-  Passing tests are supporting checks, not a substitute for that interface.
 - Read [runtime-performance.md](references/runtime-performance.md) when the
   acceptance claim concerns runtime latency, throughput, or reduced semantic work.
   Use `gradle-performance-engineering` for build performance and `intellij-platform-testing`
