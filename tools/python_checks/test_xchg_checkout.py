@@ -15,6 +15,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from .decoded import table
+from .sources import is_array
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -186,10 +189,16 @@ def test_a_cached_directory_that_is_not_the_pin_is_refused_and_kept(
 
 def _commands(trace: Path) -> list[list[str]]:
     """The arguments of each Git process in the trace, and of each child that one of them starts."""
-    events: list[dict[str, list[str]]] = [
-        json.loads(line) for line in trace.read_text().splitlines()
-    ]
-    return [event["argv"] for event in events if "argv" in event]
+    commands: list[list[str]] = []
+    for line in trace.read_text().splitlines():
+        event = table(json.loads(line))
+        if "argv" in event:
+            argv = event["argv"]
+            assert is_array(argv), f"argv is not an array: {line}"
+            command = [word for word in argv if isinstance(word, str)]
+            assert command == argv, f"argv holds a value that is not a string: {line}"
+            commands.append(command)
+    return commands
 
 
 def test_no_git_command_starts_maintenance_that_can_outlive_it(
