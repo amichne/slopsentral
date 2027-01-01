@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { auditCatalog, loadCatalog, pluginClosure } from '../catalog.mjs';
-import { named, required } from './fixtures/required.mjs';
+import { named } from './fixtures/required.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 // Installed dependencies, such as node_modules, are not source inputs.

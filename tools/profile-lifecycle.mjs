@@ -12,7 +12,7 @@ import {
   validateWorkflowProfile,
 } from "./validate-profile-contracts.mjs";
 
-/** @import { Reference, SourceLocation } from "./source-types.mts" */
+/** @import { Reference } from "./source-types.mts" */
 /**
  * @import { FileAbsent, FileChange, FileContent, ProfileOperation, ProfileTransaction,
  *   StoredFileContent, WorkflowProfile } from "./profile-types.mts"
