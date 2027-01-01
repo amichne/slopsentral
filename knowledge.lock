@@ -709,7 +709,7 @@
       },
       "symbol tools/xchg_project.py::main": {
         "algorithm": "sha256",
-        "sha256": "2d99878db168c7552e5f86965735d0d61f55de139fea314aa1540b1a9cabf2b2"
+        "sha256": "5126f084a90eaeb49349b6a2f6642dce3b4129e0f43ff3d0108a111db3deb644"
       }
     },
     "projection-source-admission": {
