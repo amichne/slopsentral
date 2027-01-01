@@ -402,7 +402,7 @@
     "pi-child-profiles": {
       "key source/plugins/software-engineering/plugin.json#/agents": {
         "algorithm": "sha256",
-        "sha256": "c687dfbf2d2b7ee067dca12aec40d80bee3bcdb3d37ed190afc383543b309e70"
+        "sha256": "b4887ec384107418520007ba5dbae29517b136886f802b0604dcb4399d1a1cc1"
       },
       "symbol tools/xchg_ir.py::has_children": {
         "algorithm": "sha256",

@@ -27,7 +27,8 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
   const software = path.join(pkg, 'software-engineering');
   const plugin = JSON.parse(fs.readFileSync(path.join(software, 'package.json'), 'utf8'));
   assert.deepEqual(plugin['pi-subagents'], { agents: ['./subagents'] });
-  const roles = ['impact-scout', 'proof-reviewer', 'slice-owner'];
+  const roles = ['delivery-steward', 'impact-scout', 'proof-reviewer', 'slice-owner'];
+  const writers = ['delivery-steward', 'slice-owner'];
   assert.deepEqual(fs.readdirSync(path.join(software, 'subagents')).sort(), roles.map(role => role + '.md'));
   for (const role of roles) {
     const profile = fs.readFileSync(path.join(software, 'subagents', role + '.md'), 'utf8');
@@ -37,7 +38,7 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
     assert.doesNotMatch(body, /\$ARGUMENTS/);
     assert.ok(profile.includes('\nname: ' + role + '\n'));
     assert.match(profile, /^allowNestedSubagents: false$/m);
-    if (role === 'slice-owner') {
+    if (writers.includes(role)) {
       assert.match(profile, /^acceptanceRole: writer$/m);
       assert.match(profile, /^tools: read, grep, find, ls, edit, write, bash$/m);
     } else {

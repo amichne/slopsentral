@@ -4,15 +4,17 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "8456f05e41c5e6a882371dc0304dc885323085d0",
-    "generatedAt": "2027-01-01T07:50:09Z"
+    "sourceDigest": "ed12c49b654ec0e482b692838d17cf6752d4e432",
+    "generatedAt": "2027-01-01T08:43:49Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": ".github/plugin/software-engineering",
       "files": {
-        "AGENTS.md": "sha256:945ccbdbc6e6c0359b9e76a1e49e03829a6b69ff8441db507a5d48c249398746",
+        "AGENTS.md": "sha256:1e10215da9da05fa478833853ce57632db86d8b90af850d5bb814b2eb0851f27",
+        "agents/delivery-steward.agent.md": "sha256:b5ad6bb6e9a96834a2ec19bedf2d354e8a25c8ac2a04c759ffc99f79536de500",
+        "agents/delivery-steward.agent.toml": "sha256:4c19b8b9d462ff82b22fc44bdb1dec78070da18fbaef402ceb4ef041d42531d0",
         "agents/impact-scout.agent.md": "sha256:d8b1e2dea8cf9c907e85511379bf0e4e21de935b0b4cb618ce715bd05ed43211",
         "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
         "agents/proof-reviewer.agent.md": "sha256:2251699b552a4f778e47539eb28ac5da84dc581397de7690eb3cf3975591af22",
@@ -129,10 +131,10 @@
         "skills/mise-project-tooling/references/environment-and-tasks.md": "sha256:d8065932fba444a231d46545cfd8e7b66a5843f6f3f49c8bc9c3b483201074a0",
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
         "skills/mise-project-tooling/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/parallel-tracks/SKILL.md": "sha256:0c4337ab4c91f5c2ac0af7333a865477419c217ef893c7ce183b73521ff07a1d",
-        "skills/parallel-tracks/references/handoff.md": "sha256:47fcb4ef50c85354d8c13ef757b1c7ba568263f21acde714c0914ab65c5ba067",
-        "skills/parallel-tracks/references/wave.md": "sha256:9eeb27ebcc6d1ab2e6270f4228d90b32cbbcfec6162a40d10e16d9a1a80d7bd7",
-        "skills/parallel-tracks/scripts/wave.mjs": "sha256:9bac5ff385dd4c24c60494c80edaf88d7611a3a738b186d66ef8814dc81a281a",
+        "skills/parallel-tracks/SKILL.md": "sha256:493ee41e087a0ca841175d8daf3112e0c444b162a4f0b236705de6122f80544b",
+        "skills/parallel-tracks/references/handoff.md": "sha256:d7a26e9e1f51cb19c4022241fd12e32f54308da08a49cd8c199b0180742eb297",
+        "skills/parallel-tracks/references/wave.md": "sha256:82d76ca0da4c842b69a1f82b5c448c12fc5f7c6ec0c6f9ea9776cd38f823892f",
+        "skills/parallel-tracks/scripts/wave.mjs": "sha256:0bf31a0a485aef42b8b0da768df5719daa1f380e4bd41aac01e36fd81824cc2c",
         "skills/parallel-tracks/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/portable-scripts/SKILL.md": "sha256:f2b3002ace1cfaea3dd03b1eba1e1082b9f77d0f8411f45259f2d6e3649ad35e",
         "skills/portable-scripts/assets/self_check.py": "sha256:66a0ef95c76a64934b1991f106381a42cc279804bdd693c8ef340254de760aa0",
@@ -381,6 +383,8 @@
       ],
       "sources": {
         "AGENTS.md": ".xchg/github-copilot/software-engineering/AGENTS.md",
+        "agents/delivery-steward.agent.md": ".xchg/github-copilot/software-engineering/agents/delivery-steward.agent.md",
+        "agents/delivery-steward.agent.toml": ".xchg/github-copilot/software-engineering/agents/delivery-steward.agent.toml",
         "agents/impact-scout.agent.md": ".xchg/github-copilot/software-engineering/agents/impact-scout.agent.md",
         "agents/impact-scout.agent.toml": ".xchg/github-copilot/software-engineering/agents/impact-scout.agent.toml",
         "agents/proof-reviewer.agent.md": ".xchg/github-copilot/software-engineering/agents/proof-reviewer.agent.md",
