@@ -13,6 +13,16 @@ type ObjectValue = Record<string, unknown>;
 type Snapshot = { path: string; before: string | null; after: string | null; mode: number };
 type Scope = { agentDir: string; cwd: string; project: boolean };
 type Transaction = { schemaVersion: 1; status: 'pending' | 'applied' | 'restored'; version: string; scope: Scope; files: Snapshot[] };
+// The lock that xchg writes for a Pi tree. The paths of a plugin start at its directory.
+type LockedFile = { readonly digest: string; readonly executable: boolean };
+type LockedPlugin = { readonly name: string; readonly files: ReadonlyMap<string, LockedFile> };
+type XchgLock = { readonly plugins: readonly LockedPlugin[] };
+type PackageFault =
+  | 'LOCK_UNREADABLE' | 'LOCK_IDENTITY_DIFFERS' | 'LOCK_PLUGIN_REPEATED' | 'LOCK_EXECUTABLE_UNRECORDED'
+  | 'ROOT_ENTRY_UNRECORDED' | 'ROOT_ENTRY_ABSENT'
+  | 'FILE_UNRECORDED' | 'FILE_ABSENT' | 'FILE_CHANGED' | 'FILE_MODE_DIFFERS';
+// A package root, and the text for the owned block of the user's instructions. Empty text removes that block.
+type Unpacked = { readonly root: string; readonly instruction: string };
 export type Client = { json: (route: string) => Promise<unknown>; bytes: (url: string) => Promise<Buffer> };
 const qualification = Symbol('qualified-main-release');
 export type Qualified = { readonly [qualification]: true; version: string; revision: string; archive: Buffer; setup: Buffer; candidate: Buffer; promotion: Buffer };
@@ -227,7 +237,42 @@ function checkSubagents(manifest: ObjectValue, files: string[]): void {
   const expected = directories.size ? { agents: [...directories].sort() } : undefined;
   if (JSON.stringify(manifest['pi-subagents']) !== JSON.stringify(expected)) reject('ARCHIVE_REJECTED', 'Child directories differ from the package inventory.');
 }
-function unpack(archive: Buffer, temporary: string): string {
+const lockName = 'xchg-lock.json';
+function refuse(fault: PackageFault, subject: string): never { reject('ARCHIVE_REJECTED', fault + ': ' + subject); }
+function lockedPlugin(value: unknown): LockedPlugin {
+  const plugin = object(value), name = text(plugin.name);
+  const digests = Object.entries(object(plugin.files)), executables = new Set(list(plugin.executables).map(text));
+  const files = new Map(digests.map(([file, digest]) => [file, { digest: text(digest), executable: executables.has(file) }]));
+  for (const file of executables) if (!files.has(file)) refuse('LOCK_EXECUTABLE_UNRECORDED', name + '/' + file);
+  return { name, files };
+}
+function xchgLock(bytes: Buffer): XchgLock {
+  let lock: ObjectValue;
+  try { lock = parse(bytes); } catch { refuse('LOCK_UNREADABLE', lockName); }
+  for (const [field, expected] of Object.entries({ type: 'XCHG_LOCK', schemaVersion: 1, host: 'pi' })) if (lock[field] !== expected) refuse('LOCK_IDENTITY_DIFFERS', field);
+  const plugins = list(lock.plugins).map(lockedPlugin), names = new Set<string>();
+  for (const { name } of plugins) { if (names.has(name)) refuse('LOCK_PLUGIN_REPEATED', name); names.add(name); }
+  return { plugins };
+}
+// The lock records no digest for the other root files. The release receipt binds them with the whole archive.
+function checkRoot(root: string, lock: XchgLock): void {
+  const recorded = new Set(['marketplace.json', 'package.json', lockName, ...lock.plugins.map(plugin => plugin.name + '/')]);
+  const present = new Set(fs.readdirSync(root, { withFileTypes: true }).map(entry => entry.isDirectory() ? entry.name + '/' : entry.name));
+  for (const entry of present) if (!recorded.has(entry)) refuse('ROOT_ENTRY_UNRECORDED', entry);
+  for (const entry of recorded) if (!present.has(entry)) refuse('ROOT_ENTRY_ABSENT', entry);
+}
+function checkPlugin(root: string, { name, files }: LockedPlugin): void {
+  const folder = path.join(root, name);
+  const present = new Set(fs.readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(file => fs.statSync(path.join(folder, file)).isFile()));
+  for (const file of present) if (!files.has(file)) refuse('FILE_UNRECORDED', name + '/' + file);
+  for (const [file, { digest, executable }] of files) {
+    const subject = name + '/' + file, target = path.join(folder, file);
+    if (!present.has(file)) refuse('FILE_ABSENT', subject);
+    if ('sha256:' + hash(fs.readFileSync(target)) !== digest) refuse('FILE_CHANGED', subject);
+    if (((fs.statSync(target).mode & 0o111) !== 0) !== executable) refuse('FILE_MODE_DIFFERS', subject);
+  }
+}
+function unpack(archive: Buffer, temporary: string): Unpacked {
   gunzipSync(archive, { maxOutputLength: maxBytes });
   const file = path.join(temporary, 'package.tgz'); fs.writeFileSync(file, archive);
   const listing = spawnSync('tar', ['-tzf', file], { encoding: 'utf8', maxBuffer: maxBytes });
@@ -243,17 +288,11 @@ function unpack(archive: Buffer, temporary: string): string {
   same(manifest.name, 'slopsentral-pi', 'Unexpected package identity.');
   const resources = object(manifest.pi);
   if (manifest.peerDependencies || manifest.dependencies || manifest.scripts) reject('ARCHIVE_REJECTED', 'Package dependencies and lifecycle scripts are unsupported.');
-  if (fs.existsSync(path.join(root, 'native-inventory.json'))) {
-    const inventory = parse(fs.readFileSync(path.join(root, 'native-inventory.json')));
-    same(inventory.type, 'PI_PLUGIN_PACKAGE', 'Unexpected native inventory.');
-    same(inventory.schemaVersion, 1, 'Unexpected native inventory version.');
-    if (Object.keys(inventory).sort().join() !== 'files,schemaVersion,type') reject('ARCHIVE_REJECTED', 'Unexpected native inventory fields.');
-    const files = object(inventory.files);
-    const actual = fs.readdirSync(root, { recursive: true }).filter((name): name is string => typeof name === 'string')
-      .filter(name => fs.statSync(path.join(root, name)).isFile() && name !== 'native-inventory.json').sort();
-    same(JSON.stringify(Object.keys(files).sort()), JSON.stringify(actual), 'Native inventory differs from archive files.');
-    checkSubagents(manifest, actual);
-    for (const name of actual) same(files[name], 'sha256:' + hash(fs.readFileSync(path.join(root, name))), 'Native payload digest differs.');
+  if (fs.existsSync(path.join(root, lockName))) {
+    const lock = xchgLock(fs.readFileSync(path.join(root, lockName)));
+    checkRoot(root, lock);
+    for (const plugin of lock.plugins) checkPlugin(root, plugin);
+    checkSubagents(manifest, lock.plugins.flatMap(({ name, files }) => [...files.keys()].map(file => name + '/' + file)));
     if (Object.keys(resources).sort().join() !== 'extensions,prompts,skills' || !list(resources.skills).length) reject('ARCHIVE_REJECTED', 'Invalid native resource selection.');
     for (const [kind, pattern] of [
       ['skills', /^\.\/[a-z][a-z0-9-]*\/skills\/[a-z][a-z0-9-]*$/],
@@ -264,12 +303,12 @@ function unpack(archive: Buffer, temporary: string): string {
       if (new Set(selected).size !== selected.length) reject('ARCHIVE_REJECTED', 'Duplicate native resources.');
       for (const item of selected) if (typeof item !== 'string' || !pattern.test(item) || !fs.existsSync(path.join(root, item, kind === 'skills' ? 'SKILL.md' : ''))) reject('ARCHIVE_REJECTED', 'Invalid native resource path.');
     }
-    same(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), '', 'Native instructions belong to plugin adapters.');
+    return { root, instruction: '' };
   } else {
     if ('pi-subagents' in manifest || Object.keys(resources).join() !== 'skills' || !list(resources.skills).length) reject('ARCHIVE_REJECTED', 'Only native content is supported.');
     for (const name of ['extensions', 'profiles.json', 'capabilities.json']) if (fs.existsSync(path.join(root, name))) reject('ARCHIVE_REJECTED', 'Legacy runtime payload.');
+    return { root, instruction: fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8') };
   }
-  return root;
 }
 function normalized(scope: Scope): Scope {
   const value = { agentDir: path.resolve(scope.agentDir), cwd: path.resolve(scope.cwd), project: scope.project };
@@ -547,10 +586,9 @@ export async function install(qualified: Qualified, options: { agentDir: string;
     const targets = [...new Set([path.join(options.agentDir, 'settings.json'), path.join(projectDir, 'settings.json')])];
     for (const file of targets.filter(file => fs.existsSync(file) || file === path.join(scope, 'settings.json')).sort()) locks.push(acquire(file + '.lock'));
     const originals = targets.map(file => ({ file, ...settings(file) }));
-    const pkg = unpack(qualified.archive, temporary);
+    const { root: pkg, instruction } = unpack(qualified.archive, temporary);
     same(parse(fs.readFileSync(path.join(pkg, 'package.json'))).version, qualified.version, 'Archive version differs.');
     const destination = path.join(state, 'packages', qualified.version);
-    const instruction = fs.readFileSync(path.join(pkg, 'AGENTS.md'), 'utf8');
     const files: Snapshot[] = originals.map(saved => {
       const value = narrowed(saved.value, path.dirname(saved.file));
       if (saved.file === path.join(scope, 'settings.json')) value.packages = [...(value.packages === undefined ? [] : list(value.packages)), destination];

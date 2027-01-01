@@ -112,3 +112,7 @@ gen
 node_modules/
 
 .venv/
+
+# What a stopped `tools/claude_marketplace.py` leaves; its next run removes both
+/.claude-plugin.staged/
+/.claude-plugin.previous/

@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { Ajv2020 } from 'ajv/dist/2020.js';
 import { composedPromptNames, composedSkillNames } from './fixtures/composed-skills.mjs';
 import { projectPi, root, tree } from './fixtures/projection-source.mjs';
 
@@ -34,14 +33,10 @@ test('current projector emits every native Pi plugin deterministically', t => {
   assert.equal(packed.status, 0, packed.stdout + packed.stderr);
   const { type, archive } = JSON.parse(packed.stdout);
   assert.equal(type, 'PACKAGED');
-  // The packager writes the root files that setup requires.
   execFileSync('tar', ['-xzf', archive, '-C', directory]);
-  const release = path.join(directory, 'package');
-  const inventory = JSON.parse(fs.readFileSync(path.join(release, 'native-inventory.json'), 'utf8'));
-  const validate = new Ajv2020({ strict: true }).compile(JSON.parse(fs.readFileSync(path.join(root, 'source/schemas/pi/native-package.schema.json'), 'utf8')));
-  assert.equal(validate(inventory), true, JSON.stringify(validate.errors));
-  assert.equal(inventory.type, 'PI_PLUGIN_PACKAGE');
-  assert.equal(fs.readFileSync(path.join(release, 'AGENTS.md'), 'utf8'), '');
+  assert.deepEqual(tree(path.join(directory, 'package')), tree(pkg));
+  assert.deepEqual(fs.readdirSync(pkg, { withFileTypes: true }).filter(entry => entry.isFile()).map(entry => entry.name).sort(),
+    ['marketplace.json', 'package.json', 'xchg-lock.json']);
 });
 
 test('Pi workflow-profile emulation remains unsupported', t => {

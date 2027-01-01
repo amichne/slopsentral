@@ -194,10 +194,8 @@ It delegates to the tested native installer from the selected stable release.
 xchg projects native packages for all catalog plugins from the document of `tools/xchg_ir.py`.
 `source/hooks/pi/adapter.ts` maps canonical hooks to native Pi events.
 Skills and role prompts use native discovery. A skill that several plugins carry registers once.
-`tools/package_pi.py` writes three root files of the archive: an empty `AGENTS.md`,
-`marketplace-lock.json`, and `native-inventory.json`.
-It accepts only a Pi tree that xchg wrote, and it rejects a tree that already
-holds one of those files.
+`tools/package_pi.py` accepts only a Pi tree with the lock that xchg wrote.
+The archive holds the files of that tree, including `xchg-lock.json`, and no other file.
 Every file in a plugin directory must have the digest and the executable bit that
 `xchg-lock.json` records, and a missing or additional file is rejected.
 The lock does not record the root `package.json` and `marketplace.json`.
@@ -205,8 +203,12 @@ The catalog must list the plugins of the lock, and each resource that `package.j
 The packager accepts a `package.json` that no longer selects a resource.
 It also rejects another package or catalog name, scripts, and dependencies.
 Some other changes pass, such as a new description.
-The archive leaves out `xchg-lock.json`, and its `marketplace-lock.json` is `{}`.
-The archive inventory binds every payload file to its digest.
+`--version` writes the release version into the root `package.json`.
+Setup reads `xchg-lock.json` from the archive and rejects another lock type, schema version, or host.
+The package root must hold `package.json`, `marketplace.json`, `xchg-lock.json`, and one directory for
+each plugin of the lock, and no other entry.
+Setup rejects a plugin file that is changed, missing, or additional, or whose executable bit differs from the lock.
+The release receipt binds the two root files without a digest in the lock, because it holds the digest of the whole archive.
 `tools/package_pi.py`, `tools/pi_candidate.py`, and `tools/setup_assets.py` own
 archive validation and source-bound candidate/installer receipts.
 `Release Slopsentral` publishes retained tested bytes only after a successful main

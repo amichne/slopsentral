@@ -17,11 +17,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 ROOT = Path(__file__).resolve().parents[2]
-AUTHORED = ("AGENTS.md", "marketplace-lock.json", "native-inventory.json")
 
 
 def fixture(root: Path) -> Path:
-    """A Pi tree as xchg writes it: its own lock, and no file that the packager writes."""
+    """A Pi tree as xchg writes it, with its own lock."""
     root.mkdir()
     _ = (root / "package.json").write_text(
         json.dumps(
@@ -94,29 +93,17 @@ def payloads(root: Path) -> dict[str, bytes]:
     }
 
 
-def assert_archive_binds(tree: Path, packed: Packed, destination: Path) -> None:
-    """The archive of an xchg tree: its payload, plus the three root files setup requires."""
-    archive = payloads(extracted(packed, destination))
-    payload = payloads(tree)
-    del payload["xchg-lock.json"]
-    assert {name: archive[name] for name in archive if name not in AUTHORED} == payload
-    assert archive["AGENTS.md"] == b""
-    assert json.loads(archive["marketplace-lock.json"]) == {}
-    inventory = json.loads(archive.pop("native-inventory.json"))
-    assert inventory == {
-        "type": "PI_PLUGIN_PACKAGE",
-        "schemaVersion": 1,
-        "files": {
-            name: "sha256:" + hashlib.sha256(data).hexdigest() for name, data in archive.items()
-        },
-    }
+def assert_archive_is_the_tree(tree: Path, packed: Packed, destination: Path) -> None:
+    """The archive holds the xchg tree, with its lock byte for byte, and no other file."""
+    assert (tree / "xchg-lock.json").is_file()
+    assert payloads(extracted(packed, destination)) == payloads(tree)
 
 
-def test_xchg_tree_gains_the_root_files_that_setup_requires(tmp_path: Path) -> None:
+def test_the_archive_is_the_xchg_tree_with_its_lock(tmp_path: Path) -> None:
     root = fixture(tmp_path / "package")
     result = package(root, tmp_path / "output")
     assert isinstance(result, Packed)
-    assert_archive_binds(root, result, tmp_path / "extracted")
+    assert_archive_is_the_tree(root, result, tmp_path / "extracted")
 
 
 def test_projected_xchg_tree_becomes_a_package(tmp_path: Path) -> None:
@@ -127,18 +114,20 @@ def test_projected_xchg_tree_becomes_a_package(tmp_path: Path) -> None:
     root = tmp_path / "projected/.pi/slopsentral"
     result = package(root, tmp_path / "output")
     assert isinstance(result, Packed)
-    assert_archive_binds(root, result, tmp_path / "extracted")
+    assert_archive_is_the_tree(root, result, tmp_path / "extracted")
 
 
 @pytest.mark.parametrize(
     ("name", "text"),
     [
-        ("native-inventory.json", "{}"),
+        ("profiles.json", "{}"),
         ("AGENTS.md", "Unrecorded instruction.\n"),
-        ("marketplace-lock.json", "{}"),
+        ("AGENTS.md", ""),
     ],
 )
-def test_xchg_tree_rejects_a_root_file_that_disagrees(tmp_path: Path, name: str, text: str) -> None:
+def test_xchg_tree_rejects_a_root_file_that_xchg_does_not_write(
+    tmp_path: Path, name: str, text: str
+) -> None:
     root = fixture(tmp_path / "package")
     _ = (root / name).write_text(text)
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
@@ -422,14 +411,10 @@ def test_archive_keeps_payload_modes_and_repeats_exactly(tmp_path: Path) -> None
         expected = {
             "package/" + file.relative_to(root).as_posix(): file
             for file in root.rglob("*")
-            if file.is_file() and file.name != "xchg-lock.json"
+            if file.is_file()
         }
-        authored = {"package/" + name for name in AUTHORED}
-        assert set(packed.getnames()) == set(expected) | authored
+        assert set(packed.getnames()) == set(expected)
         for member in packed.getmembers():
-            if member.name in authored:
-                assert member.mode == 0o644
-                continue
             payload = packed.extractfile(member)
             assert payload is not None
             assert payload.read() == expected[member.name].read_bytes()
@@ -508,7 +493,7 @@ def test_ci_version_rejects_paths_and_output_injection(tmp_path: Path, version: 
         "owner/instructions/rogue.md",
     ],
 )
-def test_native_archive_rejects_files_outside_the_inventory(tmp_path: Path, file: str) -> None:
+def test_native_archive_rejects_files_outside_the_lock(tmp_path: Path, file: str) -> None:
     root = fixture(tmp_path / "package")
     extra = root / file
     extra.parent.mkdir(parents=True, exist_ok=True)
@@ -517,20 +502,20 @@ def test_native_archive_rejects_files_outside_the_inventory(tmp_path: Path, file
     assert not (tmp_path / "output").exists()
 
 
-def test_the_inventory_binds_the_version_that_a_release_states(tmp_path: Path) -> None:
+def test_the_version_of_a_release_changes_only_the_root_manifest(tmp_path: Path) -> None:
     root = fixture(tmp_path / "package")
     result = package(root, tmp_path / "output", version="4.0.3")
     assert isinstance(result, Packed)
     manifest = json.loads((root / "package.json").read_text()) | {"version": "4.0.3"}
     _ = (root / "package.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    assert_archive_binds(root, result, tmp_path / "extracted")
+    assert_archive_is_the_tree(root, result, tmp_path / "extracted")
 
 
 @pytest.mark.parametrize(
     "roots",
     [["../outside"], ["./other/subagents"], ["./owner/subagents"] * 2, []],
 )
-def test_registration_must_match_inventoried_child_directories(
+def test_registration_must_match_recorded_child_directories(
     tmp_path: Path, roots: list[str]
 ) -> None:
     root = fixture(tmp_path / "package")

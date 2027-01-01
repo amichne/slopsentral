@@ -62,11 +62,20 @@ claim pi-shared-skills "A skill that several plugins carry registers once."
   in docs/pi-install.md#maintainer-change-contract
   pins lines tools/tests/pi-plugins.test.mjs#L23-L23
 
-claim pi-inventory "The archive inventory binds every payload file to its digest."
+claim pi-archive-content "The archive holds the files of that tree, including `xchg-lock.json`, and no other file."
   in docs/pi-install.md#maintainer-change-contract
-  pins symbol tools/package_pi.py::authored
+  pins symbol tools/package_pi.py::inspect
+  pins symbol tools/package_pi.py::package
 
-claim pi-package-shapes "It accepts only a Pi tree that xchg wrote, and it rejects a tree that already holds one of those files."
+claim pi-archive-root "The package root must hold `package.json`, `marketplace.json`, `xchg-lock.json`, and one directory for each plugin of the lock, and no other entry."
+  in docs/pi-install.md#maintainer-change-contract
+  pins symbol tools/setup-pi.mts::checkRoot
+
+claim pi-archive-files "Setup rejects a plugin file that is changed, missing, or additional, or whose executable bit differs from the lock."
+  in docs/pi-install.md#maintainer-change-contract
+  pins symbol tools/setup-pi.mts::checkPlugin
+
+claim pi-package-shapes "`tools/package_pi.py` accepts only a Pi tree with the lock that xchg wrote."
   in docs/pi-install.md#maintainer-change-contract
   pins symbol tools/package_pi.py::recorded_by
 

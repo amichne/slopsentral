@@ -12,10 +12,8 @@
 # ///
 """Package a projected Pi tree without npm, dependency downloads, or lifecycle scripts.
 
-This command is the author of three root files of the archive: `AGENTS.md`,
-`marketplace-lock.json`, and `native-inventory.json`. The `tools/setup-pi.mts` of this repository
-requires the first and the last of a package with prompts and extensions. Released copies of older
-installers were not read for this statement.
+The archive holds the files of the tree and no other file. `--version` writes another version into
+the root `package.json`. `tools/setup-pi.mts` checks the archive against the `xchg-lock.json` in it.
 
 A plugin file that was changed, added, or deleted after the projection ends the run with
 `INVALID_PACKAGE`. The root `marketplace.json` is checked only for the plugins of the lock,
@@ -48,22 +46,14 @@ class Rejected:
     code: Code
 
 
-class _Authored(StrEnum):
-    """The root files that this packager writes."""
-
-    INSTRUCTIONS = "AGENTS.md"
-    LOCK = "marketplace-lock.json"
-    INVENTORY = "native-inventory.json"
-
-
-# The lock that xchg writes for its own tree. The archive does not hold it.
+# The lock that xchg writes for its own tree. It does not record itself.
 XCHG_LOCK = "xchg-lock.json"
-# xchg locks each file of a plugin directory. These two are beside the plugins, so it records
-# neither. `agrees` compares the catalog with the lock, and `inspect` and `native_selection` check
-# the manifest: each resource that it selects must be in the payload. A resource that it no longer
-# selects, or another description, is not found here.
+# xchg locks each file of a plugin directory. The catalog and `package.json` are beside the plugins,
+# so it records neither. `agrees` compares the catalog with the lock, and `inspect` and
+# `native_selection` check the manifest: each resource that it selects must be in the payload. A
+# resource that it no longer selects, or another description, is not found here.
 CATALOG = "marketplace.json"
-UNLOCKED = frozenset({CATALOG, "package.json"})
+UNLOCKED = frozenset({CATALOG, "package.json", XCHG_LOCK})
 EXECUTABLE = 0o111
 # The deepest nesting of arrays and objects in a file that `read_json` parses. Those files have fewer
 # than 10 levels in a real tree. Python parses deeper values than it can write with an indent, so
@@ -93,7 +83,7 @@ class _XchgTree:
 
 @dataclass(frozen=True, slots=True)
 class _Content:
-    """The payload of one package, without xchg's lock."""
+    """The payload of one package, with xchg's lock."""
 
     version: str
     manifest: dict[str, object]
@@ -231,8 +221,8 @@ def native_selection(manifest: dict[str, object], names: set[str]) -> bool:
 
 
 def recorded_by(files: dict[str, _File]) -> _XchgTree | Rejected:
-    """Read xchg's lock. A tree that holds a file of `_Authored` is not one that xchg wrote."""
-    if XCHG_LOCK not in files or any(name in files for name in _Authored):
+    """Read xchg's lock. A tree without it is not one that xchg wrote."""
+    if XCHG_LOCK not in files:
         return Rejected(Code.INVALID_PACKAGE)
     lock = read_json(files[XCHG_LOCK].data)
     return lock if isinstance(lock, Rejected) else xchg_tree(lock.value)
@@ -290,36 +280,10 @@ def locked_plugin(value: object, marketplace: str) -> _LockedPlugin | Rejected:
     return _LockedPlugin(name, digests, executables)
 
 
-def authored(content: _Content) -> dict[str, _File]:
-    """Write the three root files of the archive that holds this content."""
-    # `setup-pi.mts` hashes the lock as part of the payload and does not interpret it, so the
-    # smallest document is enough.
-    instructions, lock = _File(b"", 0o644), _File(b"{}\n", 0o644)
-    bound: dict[str, _File] = {
-        **content.payload,
-        _Authored.INSTRUCTIONS.value: instructions,
-        _Authored.LOCK.value: lock,
-    }
-    inventory = {
-        "type": "PI_PLUGIN_PACKAGE",
-        "schemaVersion": 1,
-        "files": {name: content_digest(file.data) for name, file in bound.items()},
-    }
-    return {
-        _Authored.INSTRUCTIONS.value: instructions,
-        _Authored.LOCK.value: lock,
-        _Authored.INVENTORY.value: _File(encode(inventory), 0o644),
-    }
-
-
-def encode(value: object) -> bytes:
-    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
-
-
 def agrees(tree: _XchgTree, content: _Content) -> bool:
     """Whether the payload holds the files, digests, and executable bits of the lock.
 
-    Besides those, it holds only the two files of `UNLOCKED`. Its catalog lists the locked plugins.
+    Besides those, it holds only the files of `UNLOCKED`. Its catalog lists the locked plugins.
     """
     locked = {name: file for name, file in content.payload.items() if name not in UNLOCKED}
     return (
@@ -351,11 +315,23 @@ def catalog_agrees(tree: _XchgTree, content: _Content) -> bool:
     )
 
 
+def is_utf8(name: str) -> bool:
+    """Whether UTF-8 can hold a file name. Python reads other bytes of a name as lone surrogates."""
+    try:
+        _ = name.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def read_files(root: Path) -> dict[str, _File] | Rejected:
     entries = tuple(root.rglob("*"))
     forbidden = {".git", "node_modules", "__pycache__", ".pytest_cache", ".ruff_cache", ".venv"}
     if any(
-        entry.is_symlink() or not (entry.is_dir() or entry.is_file()) or entry.name in forbidden
+        entry.is_symlink()
+        or not (entry.is_dir() or entry.is_file())
+        or entry.name in forbidden
+        or not is_utf8(entry.name)
         for entry in entries
     ):
         return Rejected(Code.INVALID_PACKAGE)
@@ -408,9 +384,8 @@ def inspect(root: Path) -> _Content | Rejected:
     locked = recorded_by(files)
     if isinstance(locked, Rejected):
         return locked
-    payload = {name: file for name, file in files.items() if name != XCHG_LOCK}
-    content = _Content(manifest.version, manifest.fields, payload)
-    if not native_selection(manifest.fields, set(payload)) or not agrees(locked, content):
+    content = _Content(manifest.version, manifest.fields, files)
+    if not native_selection(manifest.fields, set(files)) or not agrees(locked, content):
         return Rejected(Code.INVALID_PACKAGE)
     return content
 
@@ -436,7 +411,6 @@ def package(root: Path, output: Path, *, version: str | None = None) -> Packed |
         if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", selected):
             return Rejected(Code.INVALID_PACKAGE)
         content = inspected if version is None else with_version(inspected, version)
-        members = content.payload | authored(content)
         output.mkdir(parents=True, exist_ok=False)
         archive = output / f"slopsentral-pi-{selected}.tgz"
         with (
@@ -444,17 +418,14 @@ def package(root: Path, output: Path, *, version: str | None = None) -> Packed |
             gzip.GzipFile(fileobj=stream, mode="wb", filename="", mtime=0) as compressed,
             tarfile.open(fileobj=compressed, mode="w") as packed,
         ):
-            for name in sorted(members, key=PurePosixPath):
+            for name in sorted(content.payload, key=PurePosixPath):
                 info = tarfile.TarInfo("package/" + name)
-                info.size = len(members[name].data)
-                info.mode = members[name].mode
-                packed.addfile(info, io.BytesIO(members[name].data))
+                info.size = len(content.payload[name].data)
+                info.mode = content.payload[name].mode
+                packed.addfile(info, io.BytesIO(content.payload[name].data))
         with archive.open("rb") as payload:
             digest = hashlib.file_digest(payload, "sha256").hexdigest()
         _ = (output / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n")
-    except UnicodeError:
-        # A file name that UTF-8 cannot hold, so the inventory cannot hold it either.
-        return Rejected(Code.INVALID_PACKAGE)
     except (OSError, tarfile.TarError):
         return Rejected(Code.IO_FAILED)
     return Packed(selected, archive, digest)
