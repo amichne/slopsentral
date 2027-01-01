@@ -240,7 +240,6 @@ def _context_model() -> dict[str, object]:
             "PreToolUse",
             "uv run --locked --script hooks/guard.py",
             claudeActivation="automatic",
-            codexActivation="opt-in",
         ),
         _hook("scope", "Stop", "uv run --locked --script hooks/scope.py"),
     ]

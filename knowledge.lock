@@ -65,7 +65,7 @@
       },
       "symbol tools/xchg_ir.py::registered_hooks": {
         "algorithm": "sha256",
-        "sha256": "b9deb0e0c380ee8ca51d6abfcec7be0b5957553cdd0632fd60ce15e70e705152"
+        "sha256": "ba9c00fc23143bc1f18b7afce2f9fabc96f153bf2937c369e7be5efb60bf3a92"
       }
     },
     "bulk-selector": {
@@ -89,7 +89,7 @@
       },
       "symbol tools/xchg_ir.py::registered_hooks": {
         "algorithm": "sha256",
-        "sha256": "b9deb0e0c380ee8ca51d6abfcec7be0b5957553cdd0632fd60ce15e70e705152"
+        "sha256": "ba9c00fc23143bc1f18b7afce2f9fabc96f153bf2937c369e7be5efb60bf3a92"
       }
     },
     "claude-harness-ref": {
@@ -372,7 +372,7 @@
       },
       "symbol tools/xchg_ir.py::registered_hooks": {
         "algorithm": "sha256",
-        "sha256": "b9deb0e0c380ee8ca51d6abfcec7be0b5957553cdd0632fd60ce15e70e705152"
+        "sha256": "ba9c00fc23143bc1f18b7afce2f9fabc96f153bf2937c369e7be5efb60bf3a92"
       }
     },
     "gum-environment": {

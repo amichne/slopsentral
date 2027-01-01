@@ -12,7 +12,7 @@ import { auditAgentPreloads } from "./agent-preloads.mjs";
 import { delimitFrontmatter, readAgentFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from "./frontmatter.mjs";
 import { descriptionIssues, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
 
-/** @import { PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
+/** @import { HookDefinition, PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
 // This script tests raw JSON, field by field. A parameter that is not tested yet has the type
 // `any`, because a named shape would claim the result of the test.
@@ -64,6 +64,17 @@ const pluginManifestFields = {
   adapters: true,
 };
 const pluginManifestKeys = new Set(Object.keys(pluginManifestFields));
+// `HookDefinition` owns this set in the same way.
+/** @type {Record<keyof HookDefinition, true>} */
+const hookDefinitionFields = {
+  type: true,
+  source: true,
+  path: true,
+  name: true,
+  claudeActivation: true,
+  dependsOn: true,
+};
+const hookDefinitionKeys = new Set(Object.keys(hookDefinitionFields));
 const codexHooksConfigKeys = new Set(["hooks"]);
 const codexHookGroupKeys = new Set(["matcher", "hooks"]);
 const codexCommandHookKeys = new Set([
@@ -660,9 +671,7 @@ for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.
   const relativePath = relativeToRepo(hookPath);
   const hook = readJson(relativePath);
   if (!hook?.name) continue;
-  if (Object.hasOwn(hook, "codexActivation") && !["automatic", "opt-in"].includes(hook.codexActivation)) {
-    fail(`${relativePath}: codexActivation must be automatic or opt-in`);
-  }
+  validateAllowedKeys(relativePath, hook, hookDefinitionKeys);
   if (Object.hasOwn(hook, "claudeActivation") && !["automatic", "opt-in"].includes(hook.claudeActivation)) {
     fail(`${relativePath}: claudeActivation must be automatic or opt-in`);
   }

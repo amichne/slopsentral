@@ -190,15 +190,6 @@ def refs(plugin: dict[str, object], kind: str) -> list[dict[str, object]]:
     return [r for r in records(plugin["references"]) if r["type"] == kind]
 
 
-def automatic(plugin: dict[str, object]) -> list[dict[str, object]]:
-    hooks = [
-        r
-        for r in refs(plugin, "HOOK")
-        if record(r["hook"]).get("codexActivation", "automatic") == "automatic"
-    ]
-    return sorted(hooks, key=target)
-
-
 def adapter(ref: dict[str, object], *, root: bool) -> JsonObject:
     """The hook adapter document; `root` roots each `hooks/...` command path."""
     events: JsonObject = {}
@@ -398,9 +389,7 @@ def admit_to_pi(plugins: list[dict[str, object]]) -> None:
 def registered_hooks(harness: Harness, plugin: dict[str, object]) -> list[dict[str, object]]:
     """The hooks of a plugin that a host runs. Each other hook ships as a reference file."""
     match harness:
-        case Harness.CODEX:
-            return automatic(plugin)
-        case Harness.GITHUB_COPILOT:
+        case Harness.CODEX | Harness.GITHUB_COPILOT:
             return refs(plugin, "HOOK")
         case Harness.CLAUDE:
             return claude_active(plugin)
@@ -871,7 +860,7 @@ class Emitter:
     def _interface(self, plugin: dict[str, object]) -> JsonObject:
         name, description = string(plugin["name"]), string(plugin["description"])
         kind = category(strings(plugin["tags"]))
-        writes = bool(refs(plugin, "SKILL")) or bool(automatic(plugin))
+        writes = bool(refs(plugin, "SKILL")) or bool(registered_hooks(Harness.CODEX, plugin))
         short = description if len(description) <= 72 else description[:69].rstrip() + "..."  # noqa: PLR2004
         result: JsonObject = {
             "displayName": title(name),

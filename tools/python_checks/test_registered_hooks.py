@@ -36,9 +36,8 @@ GUARD = (
 ROUTE = ("software-engineering", "skill-route", "hooks/skill-route.hooks.json")
 # The plugin, the name, and the path of every `HOOKS` component in the IR of each host.
 REGISTERED: dict[Harness, list[tuple[str, str, str]]] = {
-    # No hook declares `codexActivation`, so Codex registers every hook that a plugin selects.
+    # Codex and Copilot have no activation field, so each registers every hook that a plugin selects.
     Harness.CODEX: [CONTEXT, GUARD, ROUTE],
-    # Copilot has no activation field, so it registers every hook that a plugin selects.
     Harness.GITHUB_COPILOT: [CONTEXT, GUARD, ROUTE],
     # An Amp bundle cannot register a hook; its entrypoint loads the instructions in process.
     Harness.AMP: [],
