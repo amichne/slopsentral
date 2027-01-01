@@ -56,6 +56,7 @@ assert "# Agent Conduct" in stdout
 assert json.loads(stdout) == {"additionalContext": policy}
 ```
 
+Before you write a rule about what a host loads or runs, use `tdd` to observe the host's own binary.
 A vendor page can omit how the host treats an unknown key, an exit code, or stderr at exit 0.
 Then read the shipped code of the host, and record its version beside the statement.
 
