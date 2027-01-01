@@ -84,7 +84,7 @@ file by its path. It writes Slopsentral's policy files beside the
 graph: hook adapters and agent TOML. The hook adapters keep the authored Codex
 form. For Claude Code and GitHub Copilot, xchg translates them into the hook file
 that the host reads.
-The emitter refuses a plugin with MCP servers for Pi, and a hook that two plugins select for Pi.
+The emitter refuses a hook that two plugins select for Pi.
 
 The Pi tree holds `xchg-lock.json`, which records per-file digests.
 [The Pi packager](../tools/package_pi.py) writes `AGENTS.md`, `marketplace-lock.json`, and
