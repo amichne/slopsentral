@@ -42,8 +42,8 @@ These facts come from the vendor pages and from shipped code:
 Claude Code 2.1.337, Codex 0.180.0, and Copilot CLI 1.0.129.
 
 Identify the host from the event that it sends, then print the form of that host.
-At session start, Claude Code and Codex send `transcript_path`.
-Copilot sends a `timestamp` string without it.
+At session start, Claude Code and Codex send the key `transcript_path`. Codex can set it to null.
+When the hook file names the event `SessionStart`, Copilot sends a `timestamp` string without that key.
 An environment variable can come from another host.
 In each test, parse the output and compare the value at the place where the host reads it.
 Keep one test row per host, with its event and the exact output.
