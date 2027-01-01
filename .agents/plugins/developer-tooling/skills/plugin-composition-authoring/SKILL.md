@@ -54,12 +54,10 @@ The helper below checks only this source layout.
 node tools/validate-source-graph.mjs
 uv run --locked --script <skill-dir>/scripts/check_plugin_composition --repo <repo> --plugin <name>
 python3 tools/xchg_project.py --source . --harness <xchg-host> --out <fresh-directory>
-python3 tools/project_marketplaces.py --source . --harness <pkl-host> --out <fresh-directory>
 git diff --check
 ```
 
-`xchg_project.py` accepts `codex`, `github-copilot`, `amp`, and `claude`.
-`project_marketplaces.py` accepts `pi`.
+`xchg_project.py` accepts `codex`, `github-copilot`, `amp`, `claude`, and `pi`.
 
 ## References
 
@@ -76,7 +74,8 @@ git diff --check
 
 For an implemented change, every reference resolves to one canonical owner and
 the catalog, schemas, selected profile, and provider projections agree.
-Changed hooks obey the host protocol under representative execution.
+Under representative execution, changed hooks obey each host's protocol and
+output form.
 For a review, report the inspected contracts and proposed checks.
 Report static acceptance separately from installed host evidence; neither a
 review nor a successful projection authorizes installation.

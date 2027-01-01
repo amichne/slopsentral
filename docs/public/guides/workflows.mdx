@@ -60,8 +60,8 @@ Developer Tooling supplies Pkl Engineering and selects no automatic Pkl hooks.
 Both Pkl profiles select Software Engineering and Developer Tooling.
 The historical `pkl-checked-repository` name does not imply automatic checks.
 
-The three Pkl hooks remain standalone primitives for explicit custom compositions.
-A disposable test composition selects the runtime resource without a skill entry point.
+No authored hook or plugin selects `pkl-agent-runtime`.
+A disposable test composition selects it through a fixture hook, without a skill entry point.
 It does not add another shipped plugin.
 
 `pkl-agent-runtime` depends on `pkl-agent-runtime-lock`.
@@ -70,10 +70,6 @@ uv locked execution rejects a missing or stale script lock.
 The helper accepts a Pkl executable in `>=0.31.1,<0.34.0` through `PKL_BIN` or `PATH`.
 [The toolchain manifest](https://github.com/amichne/slopsentral/blob/main/tools/toolchain.json) pins the Pkl 0.32.0 that the repository
 checks use.
-
-Evaluation hooks read explicit modules from `.intelligence/pkl-entrypoints`.
-Without eligible input files, a hook reports a skip.
-A skip supplies no evaluation or test result.
 
 ## Historical compatibility bundles
 
@@ -92,12 +88,11 @@ python3 tools/toolchain.py run -- node --test tools/tests/workflow-resources.tes
 node tools/validate-source-graph.mjs
 ```
 
-The [resource tests](https://github.com/amichne/slopsentral/blob/main/tools/tests/workflow-resources.test.mjs) exercise projected commands against actual Pkl.
-They include accepted input, a type error, and a missing helper.
+The [resource tests](https://github.com/amichne/slopsentral/blob/main/tools/tests/workflow-resources.test.mjs) run the projected resource against actual Pkl.
+They include accepted input, a type error, and a stale or missing lock.
 They also examine copied bytes and modes without a skill discovery entry.
-Failure output stays bounded and excludes private fixture source.
 
-These results establish packaging and configured commands.
+These results establish packaging and the delivered command.
 Native discovery, hook trust, model routing, and token use need separate evidence.
 Routing fixtures express expected behavior rather than observed model outcomes.
 Use the repository's full projection gates after a composition change.

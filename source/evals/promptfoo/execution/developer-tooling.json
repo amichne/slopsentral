@@ -162,7 +162,7 @@
         "Resolve canonical references and inspect discovery entries.",
         "Execute only a supplied disposable fixture with explicit configuration.",
         "Source and both projections preserve the declared payload and selection boundaries.",
-        "Focused native resource and Pkl hook regression checks pass."
+        "Focused native resource checks pass."
       ]
     },
     {

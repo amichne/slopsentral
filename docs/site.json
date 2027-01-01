@@ -72,8 +72,7 @@
           "group": "Focused references",
           "hidden": true,
           "pages": [
-            "maintainers/session-audit",
-            "maintainers/apm-qualification"
+            "maintainers/session-audit"
           ]
         }
       ]
@@ -127,6 +126,10 @@
       {
         "source": "/plugins/repository-knowledge",
         "destination": "/reference/installation#repository-knowledge"
+      },
+      {
+        "source": "/maintainers/apm-qualification",
+        "destination": "/guides/choose-plugins"
       },
       {
         "source": "/guides/troubleshooting",
@@ -251,11 +254,6 @@
       "source": "docs/session-audit.md",
       "route": "maintainers/session-audit",
       "description": "Start focused Pi sessions and examine Pi, Claude Code, and Codex history."
-    },
-    {
-      "source": "docs/apm-qualification.md",
-      "route": "maintainers/apm-qualification",
-      "description": "Examine the isolated Microsoft APM qualification and its exact tool pins."
     },
     {
       "source": "docs/mintlify.md",

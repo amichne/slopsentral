@@ -58,7 +58,6 @@ automatically in Claude Code and needs an explicit opt-in for Codex.
 
 Software Engineering selects the context and generated edit hooks.
 The other plugins select no hooks.
-A standalone hook declaration does not imply automatic installation.
 
 ## Output forms by host
 
@@ -103,7 +102,8 @@ A failed context hook names its failure code:
   It also prints the reason on stderr.
   Copilot ignores the object, so the session continues without the policy, and Copilot may show no message.
 
-The helper reads at most 16 MiB, which leaves room for the first prompt that Copilot includes.
+The helper accepts an event of at most 16 MiB,
+which leaves room for the first prompt that Copilot includes.
 A larger event fails as `EVENT_TOO_LARGE` before the host is known.
 
 For Copilot, the warning about a skipped user file goes to stderr.

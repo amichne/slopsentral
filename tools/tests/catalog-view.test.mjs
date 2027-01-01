@@ -109,9 +109,15 @@ test('reused assets expose every composing plugin with unique source counts', ()
   const skill = named(report.assets.filter(asset => asset.primitiveType === 'SKILL'), 'directory-design');
   assert.deepEqual(skill.plugins, ['software-engineering']);
   assert.equal(skill.path, 'skills/directory-design');
-  const shared = named(catalog.marketplace.instructions, 'kotlin-engineering');
+  // Software Engineering composes every authored instruction, so reuse needs one that exists in this test alone.
+  /** @type {import('../source-types.mts').Reference} */
+  const shared = { type: 'INSTRUCTION', name: 'shared-fixture', path: 'instructions/shared-fixture.md',
+    source: { type: 'LOCAL_SOURCE', path: './' } };
+  const extended = { ...catalog,
+    marketplace: { ...catalog.marketplace, instructions: [...catalog.marketplace.instructions ?? [], shared] },
+    contents: new Map([...catalog.contents, ['INSTRUCTION/shared-fixture', 'One shared policy.']]) };
   /** @param {string[]} names */
-  const composeInto = names => ({ ...catalog, plugins: catalog.plugins.map(p => !names.includes(p.name) ? p : {
+  const composeInto = names => ({ ...extended, plugins: catalog.plugins.map(p => !names.includes(p.name) ? p : {
     ...p, instructions: [...p.instructions ?? [], shared],
   }) });
   const once = composeInto(['repository-knowledge']);
@@ -119,9 +125,9 @@ test('reused assets expose every composing plugin with unique source counts', ()
   assert.deepEqual(auditCatalog(reusedCatalog), []);
   assert.ok(catalogReport(once).totals.instructionWords > report.totals.instructionWords);
   const reused = catalogReport(reusedCatalog);
-  const reusedInstruction = named(reused.assets.filter(asset => asset.primitiveType === 'INSTRUCTION'), 'kotlin-engineering');
+  const reusedInstruction = named(reused.assets.filter(asset => asset.primitiveType === 'INSTRUCTION'), 'shared-fixture');
   assert.deepEqual(reusedInstruction.plugins, ['developer-tooling', 'repository-knowledge']);
-  assert.match(renderInstallationCatalog(reusedCatalog), /\| \[`INSTRUCTION\/kotlin-engineering`\]\([^)]+\) \| developer-tooling, repository-knowledge \|/);
+  assert.match(renderInstallationCatalog(reusedCatalog), /\| \[`INSTRUCTION\/shared-fixture`\]\([^)]+\) \| developer-tooling, repository-knowledge \|/);
   assert.match(renderInstallationCatalog(catalog), /^No asset is composed by more than one plugin\.$/m);
   assert.equal(reused.totals.instructionWords, catalogReport(once).totals.instructionWords);
   assert.ok(reused.plugins.reduce((sum, p) => sum + p.instructionWords, 0) > reused.totals.instructionWords);
@@ -152,11 +158,10 @@ test('report v3 validates and rejects unknown asset kinds or ambiguous compositi
 test('profile hook activation includes dependencies and fails closed on missing definitions', () => {
   const modified = { ...catalog, definitions: new Map(catalog.definitions) };
   const sourceHook = named(catalog.marketplace.hooks, 'generated-edit-guard');
-  // Only Software Engineering composes hooks, so give a second plugin a standalone carrier.
-  const carrierRef = named(catalog.marketplace.hooks, 'source-graph-valid');
-  const carrier = structuredClone(required(modified.definitions.get('HOOK/source-graph-valid'), 'hook definition'));
-  carrier.dependsOn = [...carrier.dependsOn ?? [], sourceHook];
-  modified.definitions.set('HOOK/source-graph-valid', carrier);
+  // Only Software Engineering composes hooks, so give a second plugin a carrier that exists in this test alone.
+  const carrierRef = { ...sourceHook, name: 'carrier', path: 'hooks/carrier.hook.json' };
+  modified.marketplace = { ...catalog.marketplace, hooks: [...catalog.marketplace.hooks ?? [], carrierRef] };
+  modified.definitions.set('HOOK/carrier', { ...carrierRef, dependsOn: [sourceHook] });
   modified.plugins = catalog.plugins.map(p => p.name !== 'repository-knowledge' ? p
     : { ...p, hooks: [...p.hooks ?? [], carrierRef] });
   const profile = { name: 'shared-hook', plugins: ['software-engineering', 'repository-knowledge'] };

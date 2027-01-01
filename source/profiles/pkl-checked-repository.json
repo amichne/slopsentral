@@ -2,7 +2,7 @@
   "type": "WORKFLOW_PROFILE",
   "schemaVersion": 2,
   "name": "pkl-checked-repository",
-  "description": "Legacy profile identifier for Pkl guidance. Selects the same plugins as developer-tooling-default. Automatic Pkl checks need an explicit custom hook composition.",
+  "description": "Legacy profile identifier for Pkl guidance. Selects the same plugins as developer-tooling-default. The catalog has no Pkl hooks; run pkl_agent from pkl-engineering for Pkl checks.",
   "marketplaces": [
     {
       "type": "WORKFLOW_MARKETPLACE",

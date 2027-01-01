@@ -215,8 +215,7 @@ Choose proof that matches the risk:
 - compiler rejection for unreachable misuse;
 - focused tests for public behavior and expected failures;
 - semantic tooling for symbol identity, references, hierarchy, and diagnostics;
-- Gradle tasks for module-level compile or test proof;
-- hooks for package-layout and turn-end checks.
+- Gradle tasks for module-level compile or test proof.
 
 Kotlin does not natively prohibit nullable types or primitive signatures. A
 BuildLogic convention must wire resolved-type and dependency checks for those

@@ -42,7 +42,7 @@ const rejects = checks;
 
 test('accepts reuse of a canonical instruction across plugins', t => {
   checks(t, edit => edit('source/plugins/repository-knowledge/plugin.json', plugin => {
-    plugin.instructions.push({ type: 'INSTRUCTION', name: 'kotlin-engineering', path: 'instructions/kotlin-engineering.md', source: { type: 'LOCAL_SOURCE', path: './' } });
+    plugin.instructions.push({ type: 'INSTRUCTION', name: 'type-driven-design', path: 'instructions/type-driven-design.md', source: { type: 'LOCAL_SOURCE', path: './' } });
   }));
 });
 
@@ -50,12 +50,6 @@ test('rejects duplicate identities in the standalone marketplace', t => {
   rejects(t, edit => edit('source/adaptable.marketplace.json', market => {
     market.skills.push(structuredClone(market.skills[0]));
   }), /duplicate marketplace SKILL/i);
-});
-
-test('accepts cross-plugin reuse through a hook dependency', t => {
-  checks(t, edit => edit('source/hooks/source-graph-valid.hook.json', hook => {
-    hook.dependsOn = [{ type: 'SKILL', name: 'manage-json-schemas', path: 'skills/manage-json-schemas', source: { type: 'LOCAL_SOURCE', path: './' } }];
-  }));
 });
 
 test('rejects a skill that two plugins reference directly', t => {
@@ -135,20 +129,17 @@ test('accepts canonical agent reuse in a profile', t => {
 
 test('hooks can be reused across alternative bundles', t => {
   checks(t, edit => edit('source/plugins/repository-knowledge/plugin.json', plugin => {
-    plugin.hooks.push({ type: 'HOOK', name: 'source-graph-valid', path: 'hooks/source-graph-valid.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
+    plugin.hooks.push({ type: 'HOOK', name: 'generated-edit-guard', path: 'hooks/generated-edit-guard.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
   }));
 });
 
 test('rejects duplicate hook activation in a profile', t => {
   rejects(t, edit => {
-    edit('source/plugins/developer-tooling/plugin.json', plugin => {
-      plugin.hooks.push({ type: 'HOOK', name: 'source-graph-valid', path: 'hooks/source-graph-valid.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
-    });
     edit('source/plugins/repository-knowledge/plugin.json', plugin => {
-      plugin.hooks.push({ type: 'HOOK', name: 'source-graph-valid', path: 'hooks/source-graph-valid.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
+      plugin.hooks.push({ type: 'HOOK', name: 'generated-edit-guard', path: 'hooks/generated-edit-guard.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
     });
     edit('source/profiles/agent-authoring-default.json', profile => profile.plugins.push('repository-knowledge'));
-  }, /agent-authoring-default: selected plugins activate HOOK\/source-graph-valid multiple times/);
+  }, /agent-authoring-default: selected plugins activate HOOK\/generated-edit-guard multiple times/);
 });
 
 test('rejects conflicting source locations across bundles', t => {
@@ -202,43 +193,38 @@ test('rejects competing default choices', t => {
 });
 
 test('rejects context delivery without the policy it requests', t => {
-  rejects(t, edit => edit('source/hooks/kotlin-engineering-context.hook.json', hook => {
+  rejects(t, edit => edit('source/hooks/agent-conduct-context.hook.json', hook => {
     hook.dependsOn.pop();
   }), /instruction arguments must exactly match canonical instruction dependencies/);
 });
 
 test('rejects lifecycle omissions', t => {
-  rejects(t, edit => edit('source/hooks/codex/kotlin-engineering-context.hooks.json', adapter => {
+  rejects(t, edit => edit('source/hooks/codex/agent-conduct-context.hooks.json', adapter => {
     adapter.hooks.SessionStart[0].matcher = '^startup$';
   }), /instruction context must cover the complete SessionStart lifecycle/);
 });
 
 for (const [field, value] of Object.entries({ additionalContextLimit: 8192, commandWindows: 'true', matcher: '*' }))
   test(`rejects the unsupported hook handler field ${field}`, t => {
-    rejects(t, edit => edit('source/hooks/codex/kotlin-engineering-context.hooks.json', adapter => {
+    rejects(t, edit => edit('source/hooks/codex/agent-conduct-context.hooks.json', adapter => {
       adapter.hooks.SessionStart[0].hooks[0][field] = value;
-    }), new RegExp(`kotlin-engineering-context\\.hooks\\.json: hooks\\.SessionStart\\[0\\]\\.hooks\\[0\\]: unsupported key ${field}\\n`));
+    }), new RegExp(`agent-conduct-context\\.hooks\\.json: hooks\\.SessionStart\\[0\\]\\.hooks\\[0\\]: unsupported key ${field}\\n`));
   });
 
 const contextMatcher = 'startup|resume|clear|compact|fork';
 const otherContextMatchers = ['^(startup|resume|clear|compact)$', '^(startup|resume|clear|compact|fork)$'];
-const contextAdapters = ['agent-conduct', 'api-contracts', 'kotlin-engineering']
-  .map(name => `source/hooks/codex/${name}-context.hooks.json`);
+const contextAdapter = 'source/hooks/codex/agent-conduct-context.hooks.json';
 
 test('the validator accepts one spelling of the instruction context matcher', t => {
-  checks(t, edit => {
-    for (const file of contextAdapters) edit(file, adapter => { adapter.hooks.SessionStart[0].matcher = contextMatcher; });
-  });
-  for (const matcher of otherContextMatchers) for (const file of contextAdapters)
-    rejects(t, edit => edit(file, adapter => { adapter.hooks.SessionStart[0].matcher = matcher; }),
-      new RegExp(`${path.basename(file, '.hooks.json')}: instruction context must cover the complete SessionStart lifecycle`));
+  checks(t, edit => edit(contextAdapter, adapter => { adapter.hooks.SessionStart[0].matcher = contextMatcher; }));
+  for (const matcher of otherContextMatchers)
+    rejects(t, edit => edit(contextAdapter, adapter => { adapter.hooks.SessionStart[0].matcher = matcher; }),
+      /agent-conduct-context: instruction context must cover the complete SessionStart lifecycle/);
 });
 
-test('the context hooks and the validator agree about the matcher', t => {
-  for (const file of contextAdapters) {
-    const adapter = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-    assert.equal(adapter.hooks.SessionStart[0].matcher, contextMatcher, file);
-  }
+test('the context hook and the validator agree about the matcher', t => {
+  const authored = JSON.parse(fs.readFileSync(path.join(root, contextAdapter), 'utf8'));
+  assert.equal(authored.hooks.SessionStart[0].matcher, contextMatcher);
   checks(t, () => {});
 });
 
