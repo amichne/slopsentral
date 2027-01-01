@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "6063e1a7c042e9cde245e4be982df41f28ab24a9",
-    "generatedAt": "2027-01-01T13:05:13Z"
+    "sourceDigest": "9e3056785e1a48c818b127c9879285883ccc5a77",
+    "generatedAt": "2027-01-01T13:32:07Z"
   },
   "plugins": [
     {
@@ -863,7 +863,7 @@
         "skills/python-tooling/scripts/scaffold.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/python-tooling/skill.json": "sha256:ead0ffbfae7a858eaa8292b9114e76c49d296b5d43137184f296fd0c592a25db",
         "skills/skill-primitive-authoring/SKILL.md": "sha256:b5081e768f577281da67106cd6be897b0333de7bb1e5de50f66226c864ad4caa",
-        "skills/skill-primitive-authoring/references/agent-profiles.md": "sha256:dd463cc18bd51278d4aa111a600f10266d4c6381fe5099ca0b86c494a1c4853a",
+        "skills/skill-primitive-authoring/references/agent-profiles.md": "sha256:fde23eedf4dd615ba23900a32c212966083c4859723ea90516dcedf8647c69d9",
         "skills/skill-primitive-authoring/references/evaluation-scaffold.md": "sha256:1d0fe55ee38ea1f5fa42cb805538d7babe1612c904ab5af36dc040f98aa9241a",
         "skills/skill-primitive-authoring/references/interface-adapters.md": "sha256:3217b60501bd8b74bcf7a9a02952b8bcef7842afee63693674fa6122e711ac76",
         "skills/skill-primitive-authoring/references/progressive-disclosure.md": "sha256:751fdaffe053e32562fbf9c7ebdb3496489006d5688265a94747b04f34bb3f6d",
