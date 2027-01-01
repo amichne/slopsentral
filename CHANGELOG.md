@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.89](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.88...slopsentral-v4.0.89) (2027-01-01)
+
+
+### Bug Fixes
+
+* **agents:** the delivery steward states its limits ([#383](https://github.com/amichne/slopsentral/issues/383)) ([16f65f9](https://github.com/amichne/slopsentral/commit/16f65f91fc721a9d6558d86baf592f81132c7179))
+
 ## [4.0.88](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.87...slopsentral-v4.0.88) (2027-01-01)
 
 
