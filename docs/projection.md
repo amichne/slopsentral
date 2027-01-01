@@ -22,7 +22,7 @@ It stops with one of these codes:
 
 | Code | Cause |
 | --- | --- |
-| `UNSAFE_PATH` | `source/` is missing, or the source holds a link or a file that is not regular. |
+| `UNSAFE_PATH` | `source/` is a link or not a directory, or holds a link or a non-regular file. |
 | `SOURCE_REJECTED` | The graph, a name, or the current evidence is not valid. |
 | `UNSUPPORTED_SOURCE` | The graph names a source that is not local to the repository. |
 | `INPUT_CHANGED` | A source or evidence file changed during admission. |
