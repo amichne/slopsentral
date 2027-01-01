@@ -404,6 +404,20 @@
         "sha256": "b7bb4a776fac08024cf267997cd95c7c1bb13ce6f2b0a8e93fd2636601ef535a"
       }
     },
+    "harness-context-files": {
+      "key package.json#/scripts/check:source": {
+        "algorithm": "sha256",
+        "sha256": "a0480a211982c0397e99175df78f2ed4267e420827f6002eadd04df27d81901e"
+      },
+      "symbol tools/harness-context-files.mjs::contextFiles": {
+        "algorithm": "sha256",
+        "sha256": "ea5be54b1c838a20e2fa3735b1543bb6340a931817c767cb47302058d06f8650"
+      },
+      "symbol tools/harness-context-files.mjs::judge": {
+        "algorithm": "sha256",
+        "sha256": "d6dea20ea1d2d53fb230255ca6d9d84e2880270204cd3121fbab71a9fbd59407"
+      }
+    },
     "ledger-in-ci": {
       "key .github/workflows/validate-source.yml#/jobs/source": {
         "algorithm": "sha256",

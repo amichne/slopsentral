@@ -61,6 +61,11 @@ Regenerate an artifact with `python3 tools/toolchain.py run -- uv run --locked t
 The `marketplaces` artifact replays the publication that the last `Source-Commit` trailer names, because Publish Harnesses writes both trees after merge.
 `generator=recorded` marks a lock or other capture that no generator reproduces; only the tool that wrote it replaces it.
 
+## Agent context files
+
+`npm run check:source` rejects a tracked file whose name makes it the context file of one agent host, such as `CLAUDE.md`.
+[The check](../tools/harness-context-files.mjs) owns the names and their hosts, and ignores case. `AGENTS.md` stays permitted.
+
 ## Python
 
 Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyrefly with full type coverage, and pytest under the exact

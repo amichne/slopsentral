@@ -28,6 +28,12 @@ claim generated-recorded "`generator=recorded` marks a lock or other capture tha
   requires file .gitattributes
   pins symbol tools/generated.py::run_checks
 
+claim harness-context-files "`npm run check:source` rejects a tracked file whose name makes it the context file of one agent host, such as `CLAUDE.md`."
+  in guidance/verification.md#agent-context-files
+  pins key package.json#/scripts/check:source
+  pins symbol tools/harness-context-files.mjs::contextFiles
+  pins symbol tools/harness-context-files.mjs::judge
+
 claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, which supplies the pinned tools; the projector never replaces an existing tree."
   in guidance/verification.md#source-graph
   pins symbol tools/toolchain.py::execute

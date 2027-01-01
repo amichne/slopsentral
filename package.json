@@ -17,7 +17,7 @@
     "eval:skills:smoke": "npm run promptfoo -- eval --config tools/promptfoo/smoke.ts --no-cache --no-write --no-share --no-progress-bar --no-table",
     "check:evals": "python3 tools/toolchain.py run -- sh -c \"node tools/check-javascript.mjs && node --test tools/tests/promptfoo-*.test.mjs && npm run eval:skills:smoke\"",
     "check:javascript": "node tools/check-javascript.mjs",
-    "check:source": "node tools/validate-source-graph.mjs && node tools/catalog.mjs --check && git diff --check && git diff --cached --check && git diff --check origin/main...HEAD",
+    "check:source": "node tools/validate-source-graph.mjs && node tools/catalog.mjs --check && node tools/harness-context-files.mjs && git diff --check && git diff --cached --check && git diff --check origin/main...HEAD",
     "verify:marketplaces": "python3 tools/toolchain.py run -- uv run --locked tools/verify_marketplaces.py",
     "verify": "npm run check:python && npm run check:javascript && npm run check:source && npm run check:generated && npm run check:site && npm run check:docs && npm run check:evals && npm test && npm run verify:marketplaces",
     "validate:profile-contracts": "node tools/validate-profile-contracts.mjs",
