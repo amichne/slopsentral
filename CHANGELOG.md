@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.86](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.85...slopsentral-v4.0.86) (2027-01-01)
+
+
+### Features
+
+* **hooks:** the first governed action names its skill ([#370](https://github.com/amichne/slopsentral/issues/370)) ([cf418d9](https://github.com/amichne/slopsentral/commit/cf418d965bdcdfd50dc2e0c94186a152c6853911))
+
 ## [4.0.85](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.84...slopsentral-v4.0.85) (2027-01-01)
 
 
