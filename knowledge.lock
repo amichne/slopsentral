@@ -31,33 +31,28 @@
       }
     },
     "amp-interpreter-guidance": {
-      "lines tools/projection/Amp.pkl#L28-L97": {
+      "lines tools/tests/amp-projection.test.mjs#L60-L75": {
         "algorithm": "repo-lines-v1",
-        "start": 28,
-        "end": 97,
-        "contentHash": "ac3b51f9ff212e6b5d215ce9751a2b533b31151c4c42265b4fded049037a8ba8",
-        "selectedLineCount": 70,
-        "firstSelectedLineHash": "1f85bb51ef27d1751746dbfa7be334d8eccfd50e615550e61992bb87680340b0",
-        "lastSelectedLineHash": "3f90320e4c81d4d09077045394ee955de32905ac6394aa5cc5881f160a34a8ce",
+        "start": 60,
+        "end": 75,
+        "contentHash": "2f7062b2a43c8e5e5d1ade3f01128505ec3e607aaadd10c9b5486cee1a1a0e3f",
+        "selectedLineCount": 16,
+        "firstSelectedLineHash": "eae1fcfbd9a775e5e97475a532fa8337aab31a702c7c5b1498e68c68ac50af8a",
+        "lastSelectedLineHash": "2658b4a24033136650bcc2774cbe7ad72871570434d6245a4718f52d2e544f0e",
         "precedingContextLineCount": 3,
-        "precedingContextHash": "246110c95e22315256935fb2ea73dd0518c9aaa6f0bab538245407a193cdea6a",
-        "followingContextLineCount": 0,
-        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "precedingContextHash": "c83aa2944e86fe5bef67c9a91789b86b9a0e7a86e80eab7fe62c7e9ad13e706f",
+        "followingContextLineCount": 3,
+        "followingContextHash": "03aff78a8ab898f526593d2f91363737cd2188c1692a8261fc1d7291210cf41a"
+      },
+      "symbol tools/xchg_ir.py::AMP_GUIDANCE": {
+        "algorithm": "sha256",
+        "sha256": "c49d027b8629cb833cc075537d82729f5186d57104492d4ea9f680bb879a87cf"
       }
     },
     "amp-reference-only": {
-      "lines tools/projection/Amp.pkl#L28-L97": {
-        "algorithm": "repo-lines-v1",
-        "start": 28,
-        "end": 97,
-        "contentHash": "ac3b51f9ff212e6b5d215ce9751a2b533b31151c4c42265b4fded049037a8ba8",
-        "selectedLineCount": 70,
-        "firstSelectedLineHash": "1f85bb51ef27d1751746dbfa7be334d8eccfd50e615550e61992bb87680340b0",
-        "lastSelectedLineHash": "3f90320e4c81d4d09077045394ee955de32905ac6394aa5cc5881f160a34a8ce",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "246110c95e22315256935fb2ea73dd0518c9aaa6f0bab538245407a193cdea6a",
-        "followingContextLineCount": 0,
-        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "symbol tools/xchg_ir.py::AMP_CAPABILITIES": {
+        "algorithm": "sha256",
+        "sha256": "5226c2d0b271d1c0c3f80b27c310b444ba2f0c4e654af126fa7301de6a13ffc1"
       }
     },
     "bulk-selector": {
@@ -275,9 +270,9 @@
         "followingContextLineCount": 3,
         "followingContextHash": "14e3207d8a4fa211c43af6614cb5fb6e6c8510d1e4b54d398f6512a0a341f28b"
       },
-      "symbol tools/projection/materialize.py::TREES": {
+      "symbol tools/xchg_project.py::XCHG_HARNESSES": {
         "algorithm": "sha256",
-        "sha256": "28f33eec48241ddd8cdca3829097f21608a9dca9e44c09d315c1d707ca3c49bf"
+        "sha256": "387e6651a1f016a33ceead11551296752871096e9236dcb8cd5837528a406caa"
       }
     },
     "generated-publication-copilot": {
@@ -296,7 +291,7 @@
       },
       "symbol tools/xchg_project.py::XCHG_HARNESSES": {
         "algorithm": "sha256",
-        "sha256": "5307143b426a155495b03ee6feb9543c68c70fa075197a0c725f61b8aa1a1b2e"
+        "sha256": "387e6651a1f016a33ceead11551296752871096e9236dcb8cd5837528a406caa"
       }
     },
     "generated-recorded": {
@@ -394,7 +389,7 @@
     "handoff-verification": {
       "heading guidance/verification.md#source-graph": {
         "algorithm": "sha256",
-        "sha256": "89826c2f6e764439eb1ffdb8d8045fa23d7df86c54542d2dfbd43cde45743681"
+        "sha256": "3c685b92e4a0ec8d8dedc3c19b9d33f73215f2d44a990a455a4ea93e00576690"
       }
     },
     "ledger-in-ci": {

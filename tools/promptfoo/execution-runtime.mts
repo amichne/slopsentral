@@ -321,7 +321,9 @@ export async function createExecutionConfig(fixturePath: string | undefined, hos
 }
 
 // The owner of the harness lists names the projector, so a harness can move without an edit here.
-export async function projectMarketplace(host: ExecutionHost, out: string, cwd: string, env: NodeJS.ProcessEnv, signal: AbortSignal) {
+// It reads the operator's cache: under the isolated HOME, xchg would fetch its pin again for each case.
+export async function projectMarketplace(host: ExecutionHost, out: string, cwd: string, isolated: NodeJS.ProcessEnv, signal: AbortSignal) {
+  const env = { ...isolated, XDG_CACHE_HOME: process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache") };
   const owner = await required("python3", [join(repository, "tools/xchg_project.py"), "--projector-of", host], cwd, env, signal);
   return required("python3", [join(repository, owner.stdout.trim()), "--source", repository, "--harness", host, "--out", out], cwd, env, signal);
 }

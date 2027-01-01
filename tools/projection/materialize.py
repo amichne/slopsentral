@@ -149,12 +149,8 @@ class Payload:
         self.add(tree + "/native-inventory.json", File(data, 0o644))
 
 
-TREES = {
-    "codex": ".agents/plugins",
-    "amp": ".amp/plugins",
-    "pi": ".pi/slopsentral",
-}
-# xchg projects Claude Code and GitHub Copilot: tools/xchg_project.py.
+# xchg projects the other harnesses: tools/xchg_project.py.
+TREES = {"pi": ".pi/slopsentral"}
 
 
 @dataclass(frozen=True)
@@ -192,10 +188,7 @@ class Layout:
             if ref.get("type") == "RESOURCE" and relative(ref["sourcePath"]) not in frozen:
                 raise ValueError(InvalidPlan.REFERENCE)
             payload.reference(ref, name, root, expected)
-        required = {
-            "amp": ("index.js", "package.json", "capabilities.json"),
-        }.get(self.harness, ())
-        if expected or any(root + "/" + file not in payload.files for file in required):
+        if expected:
             raise ValueError(InvalidPlan.MISSING)
 
     def materialize(

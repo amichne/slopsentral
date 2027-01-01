@@ -1,31 +1,11 @@
 {
+  "name": "software-engineering",
+  "version": "4.0.80",
+  "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
   "author": {
     "name": "Amichne"
   },
-  "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
-  "hooks": [
-    "./hooks/agent-conduct-context.hooks.json"
-  ],
-  "interface": {
-    "brandColor": "#0F766E",
-    "capabilities": [
-      "Interactive",
-      "Write"
-    ],
-    "category": "Engineering",
-    "defaultPrompt": [
-      "Use Software Engineering for this task.",
-      "Review this repo with Software Engineering.",
-      "Show the Software Engineering workflow."
-    ],
-    "developerName": "Amichne",
-    "displayName": "Software Engineering",
-    "longDescription": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
-    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
-    "shortDescription": "Design proof-preserving boundaries and implement, verify, and deliver...",
-    "termsOfServiceURL": "https://github.com/amichne/slopsentral",
-    "websiteURL": "https://github.com/amichne/slopsentral"
-  },
+  "license": "UNLICENSED",
   "keywords": [
     "actions",
     "automation",
@@ -60,8 +40,28 @@
     "testing",
     "workflow-graph"
   ],
-  "license": "UNLICENSED",
-  "name": "software-engineering",
   "skills": "./skills/",
-  "version": "4.0.80"
+  "hooks": [
+    "./hooks/agent-conduct-context.hooks.json"
+  ],
+  "interface": {
+    "displayName": "Software Engineering",
+    "shortDescription": "Design proof-preserving boundaries and implement, verify, and deliver...",
+    "longDescription": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
+    "developerName": "Amichne",
+    "category": "Engineering",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/amichne/slopsentral",
+    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
+    "termsOfServiceURL": "https://github.com/amichne/slopsentral",
+    "brandColor": "#0F766E",
+    "defaultPrompt": [
+      "Use Software Engineering for this task.",
+      "Review this repo with Software Engineering.",
+      "Show the Software Engineering workflow."
+    ]
+  }
 }

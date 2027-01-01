@@ -8,7 +8,7 @@ import { required } from './fixtures/required.mjs';
 import { pathToFileURL } from 'node:url';
 import { project } from '../project-marketplaces.mjs';
 import { loadCatalog, pluginClosure } from '../catalog.mjs';
-import { externalEvidencePaths, fake, native, pkl, projectCopilot, rejectedWith, root, sourceFixture, temporary, tree } from './fixtures/projection-source.mjs';
+import { externalEvidencePaths, fake, native, pkl, projectPublished, rejectedWith, root, sourceFixture, temporary, tree } from './fixtures/projection-source.mjs';
 
 const compatibilityBaselines = [
   // PROVENANCE.md names the original source. The first fixture commit preserves those exact provider bytes.
@@ -37,12 +37,12 @@ function checksum(files, prefix) {
   return 'sha256:' + hash.digest('hex');
 }
 
-for (const [harness, prefix, published] of /** @type {const} */ ([
-  ['codex', '.agents/plugins', project], ['github-copilot', '.github/plugin', projectCopilot], ['amp', '.amp/plugins', project]])) {
+for (const [harness, prefix] of /** @type {const} */ ([
+  ['codex', '.agents/plugins'], ['github-copilot', '.github/plugin'], ['amp', '.amp/plugins'], ['pi', '.pi/slopsentral']])) {
   test(`${harness}: complete deterministic current projection, source bytes, modes, and digests`, native, t => {
     const dir = temporary(t);
-    const first = published({ source: root, harness, out: path.join(dir, 'first'), pkl });
-    const second = published({ source: root, harness, out: path.join(dir, 'second'), pkl });
+    const first = projectPublished({ source: root, harness, out: path.join(dir, 'first') });
+    const second = projectPublished({ source: root, harness, out: path.join(dir, 'second') });
     assert.equal(first.type, 'PROJECTED');
     assert.deepEqual(tree(first.out), tree(second.out), 'repeated projections must be byte and mode identical');
     const files = tree(first.out);
@@ -91,47 +91,32 @@ for (const [harness, prefix, published] of /** @type {const} */ ([
     if (harness === 'github-copilot') {
       const profile = text(files, prefix + '/software-engineering/agents/impact-scout.agent.md');
       assert.doesNotMatch(profile, /^delegation:/m);
-      /** @type {{ plugins: { path: string, files: Record<string, string> }[] }} */
-      const lock = JSON.parse(text(files, prefix + '/xchg-lock.json'));
-      for (const plugin of lock.plugins) for (const [name, digest] of Object.entries(plugin.files))
-        assert.equal(digest, checksum(files, plugin.path + '/' + name));
     }
-    if (harness === 'codex' || harness === 'amp') {
+    if (harness === 'pi') {
       const lock = JSON.parse(text(files, prefix + '/marketplace-lock.json'));
       for (const plugin of lock.plugins) for (const ref of plugin.references)
         assert.equal(ref.sha256, checksum(files, prefix + '/' + plugin.name + '/' + ref.targetPath));
+    } else {
+      /** @type {{ plugins: { path: string, files: Record<string, string> }[] }} */
+      const lock = JSON.parse(text(files, prefix + '/xchg-lock.json'));
+      const locked = new Set([prefix + '/marketplace.json', prefix + '/xchg-lock.json']);
+      for (const plugin of lock.plugins) for (const [name, digest] of Object.entries(plugin.files)) {
+        locked.add(plugin.path + '/' + name);
+        assert.equal(digest, checksum(files, plugin.path + '/' + name));
+      }
+      assert.deepEqual([...files.keys()].filter(name => !locked.has(name)), [], 'the lock must hold every plugin file');
+      assert.equal(files.has(prefix + '/marketplace-lock.json'), false);
     }
   });
 }
 
 /**
- * The current Pkl projector with the schemas and validator of `repo`. The Pkl projector still
- * publishes Codex, so its current mapping must reproduce the historical bytes.
- * @param {string} runtime
- * @param {string} repo
- */
-function currentProjector(runtime, repo) {
-  fs.mkdirSync(path.join(runtime, 'source'), { recursive: true });
-  fs.cpSync(path.join(repo, 'tools'), path.join(runtime, 'tools'), { recursive: true });
-  fs.cpSync(path.join(repo, 'source/schemas'), path.join(runtime, 'source/schemas'), { recursive: true });
-  fs.symlinkSync(path.join(root, 'node_modules'), path.join(runtime, 'node_modules'), 'dir');
-  // Copy the current projector unchanged so this proves current mapping compatibility, not an old projector replay.
-  for (const name of ['project-marketplaces.mjs', 'project_marketplaces.py', 'catalog.mjs', 'frontmatter.mjs', 'resource-contract.mjs', 'routing-source-evidence.mjs'])
-    fs.copyFileSync(path.join(root, 'tools', name), path.join(runtime, 'tools', name));
-  fs.cpSync(path.join(root, 'tools/projection'), path.join(runtime, 'tools/projection'), { recursive: true });
-  fs.mkdirSync(path.join(runtime, 'source/schemas/primitives'), { recursive: true });
-  fs.copyFileSync(path.join(root, 'source/schemas/primitives/resource-reference.schema.json'),
-    path.join(runtime, 'source/schemas/primitives/resource-reference.schema.json'));
-}
-
-/**
- * The projector that wrote the fixtures at `revision`. xchg publishes GitHub Copilot now and rejects
+ * The projector that wrote the fixtures at `revision`. xchg publishes both harnesses now and rejects
  * these sources, so the old publication is replayed with its own projector.
  * @param {string} runtime
- * @param {string} _repo
  * @param {string} revision
  */
-function historicalProjector(runtime, _repo, revision) {
+function historicalProjector(runtime, revision) {
   fs.mkdirSync(runtime);
   const archive = execFileSync('git', ['archive', '--format=tar', revision, '--', 'tools', 'source/schemas'],
     { cwd: root, maxBuffer: 32 * 1024 * 1024 });
@@ -139,7 +124,7 @@ function historicalProjector(runtime, _repo, revision) {
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(runtime, 'node_modules'), 'dir');
 }
 
-for (const [harness, install] of /** @type {const} */ ([['codex', currentProjector], ['github-copilot', historicalProjector]]))
+for (const harness of ['codex', 'github-copilot'])
 for (const baseline of compatibilityBaselines) test(`${harness}: ${baseline.name} from pinned source and fixtures`, native, t => {
   const dir = temporary(t);
   const repo = path.join(dir, 'historical-source');
@@ -160,7 +145,7 @@ for (const baseline of compatibilityBaselines) test(`${harness}: ${baseline.name
   // Historical source uses its original policy gate. Current uv policy intentionally rejects its old hook commands.
   // Keep runtime schemas separate so the archived source remains unchanged.
   const runtime = path.join(dir, 'projector');
-  install(runtime, repo, baseline.fixtureRevision);
+  historicalProjector(runtime, baseline.fixtureRevision);
   const sourceCheck = spawnSync(process.execPath, [path.join(runtime, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
   assert.equal(sourceCheck.status, 0, sourceCheck.stdout + sourceCheck.stderr);
   const output = execFileSync(process.execPath, [path.join(runtime, 'tools/project-marketplaces.mjs'),
@@ -195,23 +180,25 @@ test('unsupported harness and existing or repository output fail before writing'
   fs.writeFileSync(path.join(existing, 'sentinel'), 'preserved');
   for (const [harness, out, code] of /** @type {[string, string, string][]} */ ([
     ['unknown', path.join(dir, 'unused'), 'INVALID_INVOCATION'],
-    ['codex', existing, 'OUTPUT_EXISTS'],
-    ['codex', path.join(root, 'source', 'projection'), 'UNSAFE_PATH'],
+    // xchg publishes these harnesses, so this projector has no output for them.
+    ...['codex', 'github-copilot', 'amp', 'claude'].map(harness => [harness, path.join(dir, 'unused'), 'INVALID_INVOCATION']),
+    ['pi', existing, 'OUTPUT_EXISTS'],
+    ['pi', path.join(root, 'source', 'projection'), 'UNSAFE_PATH'],
   ])) assert.throws(() => project({ source: root, harness, out }), rejectedWith(code));
   const dangling = path.join(dir, 'dangling');
   fs.symlinkSync(path.join(dir, 'absent'), dangling);
-  assert.throws(() => project({ source: root, harness: 'codex', out: dangling }), rejectedWith('OUTPUT_EXISTS'));
+  assert.throws(() => project({ source: root, harness: 'pi', out: dangling }), rejectedWith('OUTPUT_EXISTS'));
   assert.equal(fs.readFileSync(path.join(existing, 'sentinel'), 'utf8'), 'preserved');
 });
 
 test('malformed evaluation and incomplete plans cannot create output; diagnostics exclude source text', t => {
   for (const behavior of [
     "process.stderr.write('PRIVATE SOURCE PAYLOAD'); process.exit(3);",
-    "process.stdout.write(JSON.stringify({type:'PROJECTION_PLAN',schemaVersion:1,harness:'codex',plugins:[],files:[]}));",
+    "process.stdout.write(JSON.stringify({type:'PROJECTION_PLAN',schemaVersion:1,harness:'pi',plugins:[],files:[]}));",
   ]) {
     const { dir, executable } = fake(t, behavior);
     const out = path.join(dir, 'output');
-    assert.throws(() => project({ source: root, harness: 'codex', out, pkl: executable }), /** @param {Error & { outcome?: { code: string } }} error */ error =>
+    assert.throws(() => project({ source: root, harness: 'pi', out, pkl: executable }), /** @param {Error & { outcome?: { code: string } }} error */ error =>
       rejectedWith('PKL_REJECTED', 'INVALID_PLAN')(error) && !JSON.stringify(error.outcome).includes('PRIVATE SOURCE'));
     assert.equal(fs.existsSync(out), false);
     assert.deepEqual(fs.readdirSync(dir), ['fake-pkl']);
@@ -225,7 +212,7 @@ test('a noisy evaluator is stopped at the diagnostic size limit before publicati
       () => fs.writeFileSync(process.argv[1] + '.exceeded', 'emitted 40 MiB'));
   `);
   const out = path.join(dir, 'output');
-  assert.throws(() => project({ source: root, harness: 'codex', out, pkl: executable }),
+  assert.throws(() => project({ source: root, harness: 'pi', out, pkl: executable }),
     rejectedWith('PKL_REJECTED'));
   assert.equal(fs.existsSync(out), false);
   assert.equal(fs.existsSync(executable + '.exceeded'), false);
@@ -325,7 +312,7 @@ test('Pkl rejects impossible asset variants and unknown nested input fields', na
     const file = path.join(dir, 'input.json');
     fs.writeFileSync(file, JSON.stringify(input));
     const result = spawnSync(required(pkl, 'PKL_BIN'), ['eval', '--no-project', '--no-cache', '--root-dir', dir, '--allowed-modules', '^pkl:,^file:',
-      '--allowed-resources', '^prop:,^file:', '-p', 'harness=codex', '-p', 'input=' + pathToFileURL(file).href, path.join(dir, 'Project.pkl')],
+      '--allowed-resources', '^prop:,^file:', '-p', 'harness=pi', '-p', 'input=' + pathToFileURL(file).href, path.join(dir, 'Project.pkl')],
       { encoding: 'utf8', timeout: 10000 });
     assert.notEqual(result.status, 0, 'invalid asset state must fail native Pkl evaluation');
     assert.equal(result.stdout, '');

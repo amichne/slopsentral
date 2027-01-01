@@ -32,7 +32,7 @@ from xchg_ir import HOSTS, JsonObject, emit, items, record, string
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = ROOT / "tools/xchg.json"
-XCHG_HARNESSES = ("claude", "github-copilot")
+XCHG_HARNESSES = ("codex", "github-copilot", "amp", "claude")
 # Each variable makes Git use another repository than the one in its working directory.
 REDIRECTS = frozenset(
     {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"}

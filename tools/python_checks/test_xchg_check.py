@@ -182,4 +182,4 @@ def test_a_malformed_check_report_ends_the_run_by_name(tmp_path: Path, output: b
     report: dict[str, object] = json.loads(result.stderr)
     assert report["type"] == "SHADOW_FAILED"
     assert report["xchg"] == {"type": "OVERRIDE_WITHOUT_COMMIT", "directory": str(home)}
-    assert "xchg check of codex is malformed" in str(report["message"])
+    assert "xchg check of pi is malformed" in str(report["message"])

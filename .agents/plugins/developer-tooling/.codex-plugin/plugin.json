@@ -1,28 +1,11 @@
 {
+  "name": "developer-tooling",
+  "version": "4.0.80",
+  "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
   "author": {
     "name": "Amichne"
   },
-  "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
-  "interface": {
-    "brandColor": "#7C3AED",
-    "capabilities": [
-      "Interactive",
-      "Write"
-    ],
-    "category": "Productivity",
-    "defaultPrompt": [
-      "Use Developer Tooling for this task.",
-      "Review this repo with Developer Tooling.",
-      "Show the Developer Tooling workflow."
-    ],
-    "developerName": "Amichne",
-    "displayName": "Developer Tooling",
-    "longDescription": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
-    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
-    "shortDescription": "Author typed Python tools, schemas, Pkl contracts, and agent resource...",
-    "termsOfServiceURL": "https://github.com/amichne/slopsentral",
-    "websiteURL": "https://github.com/amichne/slopsentral"
-  },
+  "license": "UNLICENSED",
   "keywords": [
     "ast-grep",
     "cli",
@@ -33,8 +16,25 @@
     "structural-search",
     "tools"
   ],
-  "license": "UNLICENSED",
-  "name": "developer-tooling",
   "skills": "./skills/",
-  "version": "4.0.80"
+  "interface": {
+    "displayName": "Developer Tooling",
+    "shortDescription": "Author typed Python tools, schemas, Pkl contracts, and agent resource...",
+    "longDescription": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
+    "developerName": "Amichne",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/amichne/slopsentral",
+    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
+    "termsOfServiceURL": "https://github.com/amichne/slopsentral",
+    "brandColor": "#7C3AED",
+    "defaultPrompt": [
+      "Use Developer Tooling for this task.",
+      "Review this repo with Developer Tooling.",
+      "Show the Developer Tooling workflow."
+    ]
+  }
 }

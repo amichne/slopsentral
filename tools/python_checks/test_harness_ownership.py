@@ -108,9 +108,9 @@ def test_a_harness_that_no_projector_lists_is_a_named_failure() -> None:
 def test_a_harness_that_both_projectors_list_is_a_named_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(xchg_project, "XCHG_HARNESSES", ("codex",))
-    with pytest.raises(HarnessOwnerError, match=r"^HARNESS_WITH_TWO_PROJECTORS: codex$"):
-        _ = projector_of("codex")
+    monkeypatch.setattr(xchg_project, "XCHG_HARNESSES", ("pi",))
+    with pytest.raises(HarnessOwnerError, match=r"^HARNESS_WITH_TWO_PROJECTORS: pi$"):
+        _ = projector_of("pi")
 
 
 @pytest.mark.parametrize(
@@ -150,7 +150,7 @@ def test_the_marketplace_verification_names_a_harness_without_a_projector(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """The run ends before it projects a harness or creates the retained directory."""
-    monkeypatch.setattr(xchg_project, "TREES", {"codex": "tree"})
+    monkeypatch.setattr(xchg_project, "XCHG_HARNESSES", ("codex", "github-copilot"))
     monkeypatch.setenv("PATH", str(tmp_path))
     out = tmp_path / "retained"
     monkeypatch.setattr(sys, "argv", ["verify_marketplaces.py", "--out", str(out)])
@@ -353,7 +353,7 @@ def test_a_workflow_that_runs_the_wrong_projector_is_found(tmp_path: Path) -> No
     ("text", "message"),
     [
         pytest.param(
-            "runs: {steps: [{run: python3 tools/xchg_project.py --harness codex}]}",
+            "runs: {steps: [{run: python3 tools/project_marketplaces.py --harness codex}]}",
             "WRONG_PROJECTOR",
             id="composite-action",
         ),
@@ -368,7 +368,7 @@ def test_a_workflow_that_runs_the_wrong_projector_is_found(tmp_path: Path) -> No
             id="projector-in-a-variable",
         ),
         pytest.param(
-            """jobs: {a: {steps: [{run: "true\\ntools/xchg_project.py \\\\\\n --harness amp"}]}}""",
+            """jobs: {a: {steps: [{run: "true\\ntools/project_marketplaces.py \\\\\\n --harness amp"}]}}""",
             "WRONG_PROJECTOR",
             id="continued-line",
         ),
@@ -406,8 +406,8 @@ def test_the_projector_command_refuses_a_harness_without_a_projector(
     ("command", "message"),
     [
         ("tools/project_marketplaces.py --harness github-copilot", "WRONG_PROJECTOR"),
-        ("tools/xchg_project.py --harness codex", "WRONG_PROJECTOR"),
-        ("true && python3 ./tools/xchg_project.py --harness amp; true", "WRONG_PROJECTOR"),
+        ("tools/xchg_project.py --harness pi", "WRONG_PROJECTOR"),
+        ("true && python3 ./tools/project_marketplaces.py --harness amp; true", "WRONG_PROJECTOR"),
         ("python3 tools/xchg_project.py", "NO_SINGLE_HARNESS"),
         ("python3 tools/xchg_project.py --harness", "NO_SINGLE_HARNESS"),
         ("python3 tools/xchg_project.py; echo --harness claude", "NO_SINGLE_HARNESS"),
