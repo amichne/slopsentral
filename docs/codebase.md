@@ -43,7 +43,7 @@ See [plugins and profiles](developers/composition.md) and [hooks and resources](
 | Amp | Directory plugins with skills and turn-start instructions. Hooks, agents, and MCP configuration remain reference-only. Profiles are unsupported. |
 | Pi | Native packages, skills, role prompts, optional child profiles, and event adapters. The shared command installs the aggregate. |
 
-The [projection guide](pkl-projection.md) owns exact provider details.
+The [projection guide](projection.md) owns exact provider details.
 A projected file establishes packaged content. A real host session establishes discovery and consumption.
 
 ## Delivery and evidence

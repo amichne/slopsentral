@@ -41,7 +41,7 @@ xchg records the digest of each file in a lock, and it never replaces an existin
 Codex and Copilot output appears on their harness branches and in the corresponding trees on `main`.
 Amp publishes to `harness/amp`. Claude Code publishes its native marketplace to `harness/claude`.
 Pi projection produces native packages for the catalog plugins.
-See the [projection guide](../docs/pkl-projection.md) for commands and provider limits.
+See the [projection guide](../docs/projection.md) for commands and provider limits.
 
 A `RESOURCE` identifies one executable or data file.
 It cannot identify a directory, symlink, skill entry point, or destination alias.

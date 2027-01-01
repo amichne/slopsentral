@@ -77,29 +77,29 @@ claim delegate-tools "The projector maps those roles to tool lists in Claude Cod
   pins symbol tools/xchg_ir.py::child_profile
 
 claim projection-source-admission "Source symlinks and non-regular files fail admission."
-  in docs/pkl-projection.md#determinism-and-provenance
+  in docs/projection.md#determinism-and-provenance
   pins symbol tools/source_admission.py::snapshot
   pins symbol tools/source_admission.py::read_file
 
 claim projection-existing-destination "Refuse an output path that exists or that is inside the source repository."
-  in docs/pkl-projection.md#admit-translate-write
+  in docs/projection.md#admit-translate-write
   pins symbol tools/xchg_project.py::Output
 
 claim projection-changed-input "Read the repository again, and stop if a file changed during admission."
-  in docs/pkl-projection.md#admit-translate-write
+  in docs/projection.md#admit-translate-write
   pins symbol tools/source_admission.py::Frozen
 
 claim amp-reference-only "Hooks, agents, and MCP configuration remain reference-only; workflow profiles are unsupported."
-  in docs/pkl-projection.md#repository-ownership
+  in docs/projection.md#repository-ownership
   pins symbol tools/xchg_ir.py::AMP_CAPABILITIES
 
 claim amp-interpreter-guidance "Amp adds interpreter guidance to a successful skill load when the skill bundles scripts."
-  in docs/pkl-projection.md#capability-and-evidence-limits
+  in docs/projection.md#capability-and-evidence-limits
   pins symbol tools/xchg_ir.py::AMP_GUIDANCE
   pins lines tools/tests/amp-projection.test.mjs#L60-L75
 
 claim claude-automatic-hooks "xchg writes each hook declaration with `claudeActivation: \"automatic\"` into the bundle's `hooks/hooks.json`."
-  in docs/pkl-projection.md#claude-code-native-plugins
+  in docs/projection.md#claude-code-native-plugins
   pins symbol tools/xchg_ir.py::claude_active
   pins symbol tools/xchg_ir.py::registered_hooks
   pins symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_both_hooks_for_claude

@@ -6,7 +6,7 @@ Both references point to canonical authored assets.
 A resource does not introduce another implementation or a skill discovery entry.
 
 The [source graph guide](../guidance/source-graph.md#resources) defines primitive ownership.
-The [projection guide](pkl-projection.md) explains copied bytes and recorded digests.
+The [projection guide](projection.md) explains copied bytes and recorded digests.
 
 ## Decision
 

@@ -54,6 +54,6 @@ git diff --check
 
 Run them through `python3 tools/toolchain.py run --`, which supplies the pinned tools.
 Set a new `out` for every run.
-The [projection runbook](../pkl-projection.md) includes runtime setup and Pi packaging.
+The [projection runbook](../projection.md) includes runtime setup and Pi packaging.
 These gates establish composition and package content.
 Native discovery and model behavior need separate host evidence.
