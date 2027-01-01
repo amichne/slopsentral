@@ -127,8 +127,9 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 
 - Store provider-neutral profiles in Markdown; adapters project them later. Each
   frontmatter value follows the YAML rule for [skills](#skills).
-- The frontmatter keys of an agent are `name`, `description`, `model`, `delegation`, and
-  `skills`. Write each at most once.
+- The frontmatter keys of an agent are `name`, `description`, `delegation`, and `skills`.
+  Write each at most once. An agent states no model, because a model name belongs to one
+  host and every host gets the agent.
 - `skills` lists the skills that the agent preloads, by their plain names. Write `skills:`
   alone on its line, then each name on its own line as `  - name`. The validator rejects
   every other form with `PRELOAD_FORM`.

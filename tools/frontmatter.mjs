@@ -28,8 +28,11 @@ export function delimitFrontmatter(text) {
 export const policyKey = 'disable-model-invocation';
 /** Every key that the frontmatter of a SKILL.md can hold. A host can read a policy from any other key. */
 export const skillFrontmatterKeys = new Set(['name', 'description', policyKey]);
-/** The keys of an agent that hold one line of text. */
-const agentTextKeys = new Set(['name', 'description', 'model', 'delegation']);
+/**
+ * The keys of an agent that hold one line of text. Every host gets each agent, so no key has a value that only one host
+ * knows, such as the name of a model.
+ */
+const agentTextKeys = new Set(['name', 'description', 'delegation']);
 /** Every key that the frontmatter of an agent can hold. `skills` names the skills that the agent preloads. */
 export const agentFrontmatterKeys = new Set([...agentTextKeys, 'skills']);
 const inQuotes = 'write the value in double quotes';

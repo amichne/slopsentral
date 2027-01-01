@@ -98,6 +98,11 @@ test('rejects a preload of a skill that the model cannot invoke', t => {
     `${software}: PRELOAD_EXPLICIT_ONLY: agent ${agent} of plugin software-engineering preloads tdd, whose skill.json declares EXPLICIT_ONLY`));
 });
 
+test('rejects an agent that states a model, because a model name belongs to one host', t => {
+  assert.deepEqual(findings(t, listing(`\nmodel: sonnet${authored}`)),
+    [`ERROR ${owner}: invalid agent frontmatter: line 5: \`model: sonnet\` must be one of the plain keys \`name\`, \`description\`, \`delegation\`, used once, as \`key: value\``]);
+});
+
 test('the source graph guide lists the keys that the frontmatter of an agent can hold', () => {
   const guide = fs.readFileSync(path.join(root, 'guidance/source-graph.md'), 'utf8').replace(/\s+/gu, ' ');
   const [, listed = ''] = guide.match(/The frontmatter keys of an agent are ([^.]*)\./u) ?? [];
