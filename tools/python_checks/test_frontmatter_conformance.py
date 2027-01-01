@@ -59,7 +59,7 @@ def samples() -> list[str]:
         lines.append("description:" + random.choice(("", " ", " a", " a")) + text)
         lines.append("description: " + random.choice(('"{}"', "'{}'")).format(text))
         lines.append("#" + text)
-    return [f"---\nname: example\n{line}\nmodel: sonnet\n---\n" for line in lines]
+    return [f"---\nname: example\n{line}\ndelegation: writer\n---\n" for line in lines]
 
 
 def read(texts: Sequence[str], *, agent: bool) -> list[dict[str, object] | None]:
@@ -153,12 +153,12 @@ LISTS: dict[str, list[str] | None] = {
 
 
 def test_both_readers_accept_one_form_of_a_preload_list() -> None:
-    texts = [f"---\nname: example\n{lines}model: sonnet\n---\nBody\n" for lines in LISTS]
+    texts = [f"---\nname: example\n{lines}delegation: writer\n---\nBody\n" for lines in LISTS]
     for text, expected, given in zip(texts, LISTS.values(), read(texts, agent=True), strict=True):
         if expected is None:
             assert given is None, text
             with pytest.raises(ModelError, match="PRELOAD_FORM"):
                 _ = frontmatter(text)
         else:
-            stated = {"name": "example", "model": "sonnet", "skills": expected}
+            stated = {"name": "example", "delegation": "writer", "skills": expected}
             assert (given, emitted(text), parsed(text)) == (stated, stated, stated), text

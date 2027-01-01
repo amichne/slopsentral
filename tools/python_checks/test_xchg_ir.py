@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from tools.xchg_ir import (
     ModelError,
     SkillFacts,
     agent_toml,
+    body,
     emit,
     frontmatter,
     keywords,
@@ -64,15 +66,22 @@ def test_command_paths_are_rooted_once_per_reference() -> None:
 
 
 def test_frontmatter_reads_plain_and_quoted_scalars() -> None:
-    text = "---\nname: a\ndescription: \"x: y\"\nmodel: 'it''s'\n---\nbody\n"
+    text = "---\nname: 'it''s'\ndescription: \"x: y\"\ndelegation: writer\n---\nbody\n"
     assert frontmatter(text) == Frontmatter(
-        {"name": "a", "description": "x: y", "model": "it's"}, ()
+        {"name": "it's", "description": "x: y", "delegation": "writer"}, ()
     )
 
 
 def test_frontmatter_reads_the_preloaded_skills_in_their_order() -> None:
-    text = "---\nname: a\nskills:\n  - tdd\n  - review\nmodel: sonnet\n---\nbody\n"
-    assert frontmatter(text) == Frontmatter({"name": "a", "model": "sonnet"}, ("tdd", "review"))
+    text = "---\nname: a\nskills:\n  - tdd\n  - review\ndelegation: writer\n---\nbody\n"
+    assert frontmatter(text) == Frontmatter(
+        {"name": "a", "delegation": "writer"}, ("tdd", "review")
+    )
+
+
+def test_an_agent_cannot_state_a_model() -> None:
+    with pytest.raises(ModelError, match="Invalid agent frontmatter field: model"):
+        _ = frontmatter("---\nname: a\nmodel: sonnet\n---\nbody\n")
 
 
 @pytest.mark.parametrize("text", ["name: a\n---\nbody\n", "---\nname: a\n---note: value\n"])
@@ -84,8 +93,14 @@ def test_agent_requires_complete_delimiter_lines(text: str) -> None:
 def test_agent_toml_matches_the_published_codex_file() -> None:
     # One publication wrote both files. The authored source can be ahead of it until the next merge.
     published = ROOT / ".agents/plugins/developer-tooling/agents/schema-type-enforcer.agent.toml"
-    agent = _agent() | {"text": published.with_suffix(".md").read_text(encoding="utf-8")}
-    assert agent_toml(agent) == published.read_bytes()
+    # Its Markdown can also hold a key that the source no longer admits, so only its body is read.
+    expected = published.read_bytes()
+    header = tomllib.loads(expected.decode())
+    text = (
+        f"---\nname: {header['name']}\ndescription: {json.dumps(header['description'])}\n---\n"
+        + body(published.with_suffix(".md").read_text(encoding="utf-8"))
+    )
+    assert agent_toml(_agent() | {"text": text}) == expected
 
 
 def _index_agent(name: str, delegation: str) -> dict[str, object]:

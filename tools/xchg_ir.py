@@ -264,11 +264,7 @@ def _scalars(lines: list[str]) -> dict[str, str]:
             message = f"Invalid agent frontmatter: `{line}` {PRELOAD_FORM}"
             raise ModelError(message)
         key, separator, raw = line.partition(":")
-        if (
-            not separator
-            or key not in {"name", "description", "model", "delegation"}
-            or key in values
-        ):
+        if not separator or key not in {"name", "description", "delegation"} or key in values:
             message = f"Invalid agent frontmatter field: {key}"
             raise ModelError(message)
         value = raw.strip()
