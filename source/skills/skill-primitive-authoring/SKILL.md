@@ -4,7 +4,6 @@ description: "Create, revise, consolidate, or assess reusable skills and agent p
 ---
 
 # Skill Primitive Authoring
-#surface/skill #topic/authoring
 
 Give each reusable workflow one owner, one trigger, and an explicit result.
 When changing the decisions expressed by instructions, use model-instruction-design.
@@ -30,7 +29,6 @@ the missing operation. Use `portable-scripts` for its lock, atomic
 writes, and self-checks. Keep decisions pure and effect adapters explicit.
 
 ## Workflow
-#topic/authoring/ownership
 
 1. Name the consumer, accepted input, protected invariant, authorized scope, and result.
 2. Inspect overlapping skills or agents. Reuse an owner that already meets the
@@ -41,7 +39,6 @@ writes, and self-checks. Keep decisions pure and effect adapters explicit.
 4. For agent profiles, define delegated ownership, excluded work, tool access, stop conditions, and returned evidence.
 
 ## Verify the workflow
-#topic/authoring/verification
 
 1. Define a focused executable assertion or a recorded assessment with an explicit evidence limit.
    Historical traces diagnose a candidate fix; they do not measure the edited

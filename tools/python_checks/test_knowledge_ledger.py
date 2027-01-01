@@ -1805,3 +1805,154 @@ def test_check_never_opens_a_connection(
     monkeypatch.setattr(socket, "create_connection", refuse)
     write(repo, "docs/web.md", "# Web\n\n[a](https://example.com/x)\n")
     assert invoke(repo, capsys, "check")[0] == 0
+
+
+# Navigation
+
+NAVIGATED = """\
+---
+title: Reports
+---
+Applies to every report.
+
+# Build reports
+
+Use the selected workspace.
+
+## Export
+
+Choose the destination first.
+
+```sh
+# not a heading
+```
+
+### Format
+
+Choose CSV for a spreadsheet.
+
+## Export
+
+Second export.
+"""
+
+
+def addresses(document: Document) -> list[object]:
+    return [item["address"] for item in tables(document["sections"])]
+
+
+def test_outline_lists_each_heading_with_its_lines_and_read_size(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/reports.md", NAVIGATED)
+    status, document = invoke(repo, capsys, "outline", "docs/reports.md")
+    assert status == 0
+    assert document["type"] == "OUTLINE"
+    assert [
+        (item["address"], item["level"], item["start"], item["end"])
+        for item in tables(document["sections"])
+    ] == [
+        ("docs/reports.md#build-reports", 1, 6, 24),
+        ("docs/reports.md#export", 2, 10, 20),
+        ("docs/reports.md#format", 3, 18, 20),
+        ("docs/reports.md#export-1", 2, 22, 24),
+    ]
+    for item in tables(document["sections"]):
+        text = invoke(repo, capsys, "read", str(item["address"]))[1]["text"]
+        assert item["bytes"] == len(str(text).encode())
+
+
+def test_outline_of_a_section_lists_only_its_branch(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/reports.md", NAVIGATED)
+    document = invoke(repo, capsys, "outline", "./docs/reports.md#export")[1]
+    assert addresses(document) == ["docs/reports.md#export", "docs/reports.md#format"]
+
+
+def test_outline_of_a_page_without_headings_is_empty(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/plain.md", "Only prose.\n")
+    assert invoke(repo, capsys, "outline", "docs/plain.md") == (
+        0,
+        {"type": "OUTLINE", "path": "docs/plain.md", "sections": []},
+    )
+    assert ledger.main(["--repo", str(repo), "outline", "docs/plain.md"]) == 0
+    assert capsys.readouterr().out == "docs/plain.md has no headings\n"
+
+
+def test_read_keeps_parent_introductions_and_names_omitted_subsections(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/reports.md", NAVIGATED)
+    status, document = invoke(repo, capsys, "read", "docs/reports.md#export")
+    assert status == 0
+    assert document["text"] == (
+        "Applies to every report.\n\n# Build reports\n\nUse the selected workspace.\n\n"
+        "## Export\n\nChoose the destination first.\n\n```sh\n# not a heading\n```\n"
+    )
+    assert document["subsections"] == ["docs/reports.md#format"]
+    nested = invoke(repo, capsys, "read", "docs/reports.md#format")[1]
+    assert "Choose the destination first." in str(nested["text"])
+    assert "Second export." not in str(nested["text"])
+    assert nested["subsections"] == []
+
+
+def test_a_skipped_heading_level_does_not_hide_a_subsection(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/levels.md", "# A\n### Deep\n#### Deeper\n## Next\n### Below\n# B\n## Other\n")
+    document = invoke(repo, capsys, "read", "docs/levels.md#a")[1]
+    assert document["subsections"] == ["docs/levels.md#deep", "docs/levels.md#next"]
+
+
+def test_a_large_read_returns_the_whole_section_and_says_so(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fixed = len(b"# A\n\n\n")
+    for size, large in ((ledger.LARGE_READ_BYTES, False), (ledger.LARGE_READ_BYTES + 1, True)):
+        body = "x" * (size - fixed)
+        write(repo, "docs/large.md", f"# A\n\n{body}\n")
+        status, document = invoke(repo, capsys, "read", "docs/large.md#a")
+        assert status == 0
+        assert (document["bytes"], document["large"]) == (size, large)
+        assert body in str(document["text"])
+        for command in ("read", "outline"):
+            assert ledger.main(["--repo", str(repo), command, "docs/large.md#a"]) == 0
+            assert ("large" in capsys.readouterr().out.splitlines()[0].split()) == large
+
+
+@pytest.mark.parametrize(
+    ("command", "address", "reason"),
+    [
+        ("read", "docs/guide.md", "INVALID"),
+        ("read", "docs/guide.md#", "INVALID"),
+        ("outline", "../outside.md", "INVALID"),
+        ("outline", "docs/absent.md", "MISSING"),
+        ("read", "docs/guide.md#absent", "MISSING"),
+        ("outline", "docs/guide.md#absent", "MISSING"),
+        ("outline", "evidence.txt", "UNSUPPORTED"),
+        ("outline", "docs/binary.md", "UNREADABLE"),
+    ],
+)
+def test_an_address_that_names_no_section_fails(
+    repo: Path, capsys: pytest.CaptureFixture[str], command: str, address: str, reason: str
+) -> None:
+    _ = (repo / "docs/binary.md").write_bytes(b"# \xff\n")
+    status, document = invoke(repo, capsys, command, address)
+    assert status == 2
+    assert (document["type"], document["address"], document["reason"]) == (
+        "UNADDRESSED",
+        address,
+        reason,
+    )
+
+
+def test_navigation_does_not_need_valid_ledgers(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    claims(repo, "not a ledger\n")
+    write(repo, "source/plugins/a/plugin.json", "{")
+    assert invoke(repo, capsys, "outline", "AGENTS.md")[0] == 0
+    assert invoke(repo, capsys, "read", "AGENTS.md#rules")[0] == 0
