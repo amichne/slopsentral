@@ -9,7 +9,7 @@ from pathlib import Path
 from verify_marketplaces import archived
 from xchg_ir import Harness
 
-from tools.release_assets import PROVIDERS
+from tools.release_assets import PROVIDERS, ArchiveLayout
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOGS = """
@@ -31,4 +31,12 @@ def test_the_projection_tests_read_the_tree_of_every_host() -> None:
 
 
 def test_the_marketplace_check_projects_every_tree_that_a_release_archives() -> None:
-    assert archived() == PROVIDERS
+    assert archived() == {harness: layout.root for harness, layout in PROVIDERS.items()}
+
+
+def test_a_release_archives_exactly_these_trees_in_this_order() -> None:
+    assert list(PROVIDERS.items()) == [
+        ("codex", ArchiveLayout(".agents/plugins", ".codex-plugin/plugin.json")),
+        ("github-copilot", ArchiveLayout(".github/plugin", "plugin.json")),
+        ("amp", ArchiveLayout(".amp/plugins", "package.json")),
+    ]

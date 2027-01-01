@@ -14,24 +14,20 @@ if TYPE_CHECKING:
 
 REVISION = "a" * 40
 VERSION = "4.0.1"
+# The archived directory of each provider, and the manifest of a plugin in it.
+TREES = {
+    "codex": (".agents/plugins", ".codex-plugin/plugin.json"),
+    "github-copilot": (".github/plugin", "plugin.json"),
+    "amp": (".amp/plugins", "package.json"),
+}
 
 
 def projections(tmp_path: Path) -> Path:
-    for harness, root in release_assets.PROVIDERS.items():
+    for harness, (root, name) in TREES.items():
         directory = tmp_path / harness / root
         directory.mkdir(parents=True)
         _ = (directory / "marketplace.json").write_text("{}\n")
-        manifest = (
-            directory
-            / "example"
-            / (
-                ".codex-plugin/plugin.json"
-                if harness == "codex"
-                else "plugin.json"
-                if harness == "github-copilot"
-                else "package.json"
-            )
-        )
+        manifest = directory / "example" / name
         manifest.parent.mkdir(parents=True)
         _ = manifest.write_text(json.dumps({"version": VERSION}))
         executable = directory / "example/script"
@@ -49,11 +45,11 @@ def test_all_providers_are_packaged_at_one_version_with_stable_bytes_and_modes(
     release_assets.package(source, second, REVISION, VERSION)
     archives = release_assets.inspect(first, REVISION, VERSION)
     assert {archive.name for archive in archives} == {
-        f"slopsentral-{name}.tar.gz" for name in release_assets.PROVIDERS
+        f"slopsentral-{name}.tar.gz" for name in TREES
     }
     for file in first.iterdir():
         assert file.read_bytes() == (second / file.name).read_bytes()
-    for archive, root in zip(archives, release_assets.PROVIDERS.values(), strict=True):
+    for archive, (root, _) in zip(archives, TREES.values(), strict=True):
         with tarfile.open(archive) as packed:
             assert packed.getmember(f"{root}/example/script").mode == 0o755
     with pytest.raises(CandidateError, match=Failure.INVALID_RECORD):
@@ -62,11 +58,11 @@ def test_all_providers_are_packaged_at_one_version_with_stable_bytes_and_modes(
         _ = release_assets.inspect(first, "b" * 40, VERSION)
 
 
-@pytest.mark.parametrize("harness", list(release_assets.PROVIDERS))
+@pytest.mark.parametrize("harness", list(TREES))
 def test_mixed_payload_versions_are_not_a_shared_release(tmp_path: Path, harness: str) -> None:
     source = projections(tmp_path / "input")
-    directory = source / harness / release_assets.PROVIDERS[harness] / "example"
-    manifest = next(directory.rglob("*.json"))
+    root, name = TREES[harness]
+    manifest = source / harness / root / "example" / name
     _ = manifest.write_text(json.dumps({"version": "3.1.0"}))
     with pytest.raises(CandidateError, match=Failure.PAYLOAD_MISMATCH):
         release_assets.package(source, tmp_path / "bundle", REVISION, VERSION)
