@@ -297,6 +297,13 @@ def test_xchg_tree_rejects_a_manifest_nested_too_deep_to_write(tmp_path: Path) -
     assert not (tmp_path / "output").exists()
 
 
+def test_xchg_tree_rejects_a_catalog_nested_past_the_depth_limit(tmp_path: Path) -> None:
+    root = fixture(tmp_path / "package")
+    add_nested_field(root / "marketplace.json", PARSED_NESTING)
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+    assert not (tmp_path / "output").exists()
+
+
 def test_xchg_tree_keeps_a_shallow_manifest_field_with_another_version(tmp_path: Path) -> None:
     """The nearest accepted manifest: the packager writes it again with the field and the version."""
     root = fixture(tmp_path / "package")
