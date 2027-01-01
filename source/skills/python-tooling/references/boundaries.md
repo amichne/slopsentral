@@ -25,6 +25,69 @@ forbid capability calls on rejected paths; Python cannot prove it statically.
 Wire adapters to the core in one composition root, usually `main`.
 Pass every argument to a subprocess as a list element, never through a shell.
 
+A JSON value that parses can still fail when the program writes it. On CPython
+3.12.3, `json.loads` accepts lists nested 9,997 deep and raises `RecursionError`
+above that. `json.dumps` with `indent` raises it near the interpreter's recursion
+limit, 1,000 by default: a list nested 2,000 deep parses, then fails with
+`indent=2`, yet succeeds without `indent`. Other versions differ. Bound the depth
+where you parse, without recursion, far above the depth of real data:
+
+```python
+MAX_DEPTH = 100
+
+
+@dataclass(frozen=True, slots=True)
+class Parsed:
+    value: object  # The shape is unknown until the caller's shape checks.
+
+
+@dataclass(frozen=True, slots=True)
+class InvalidInput:
+    """The bytes are not JSON that Python can parse."""
+
+
+@dataclass(frozen=True, slots=True)
+class TooDeep:
+    """The value nests beyond MAX_DEPTH."""
+
+
+type JsonRead = Parsed | InvalidInput | TooDeep
+
+
+def is_container(value: object) -> TypeGuard[dict[str, object] | list[object]]:
+    return isinstance(value, (dict, list))
+
+
+def read_json(raw: bytes) -> JsonRead:
+    try:
+        value: object = json.loads(raw)
+    except ValueError:
+        return InvalidInput()
+    except RecursionError:
+        return TooDeep()
+    level: list[object] = [value]
+    for _ in range(MAX_DEPTH + 1):
+        containers = [item for item in level if is_container(item)]
+        if not containers:
+            return Parsed(value)
+        level = [
+            child
+            for item in containers
+            for child in (item.values() if isinstance(item, dict) else item)
+        ]
+    return TooDeep()
+```
+
+Catch `ValueError` here: `JSONDecodeError` is only one of its cases. Invalid UTF-8
+in `bytes` raises `UnicodeDecodeError`, and an integer with more digits than
+`sys.get_int_max_str_digits()`, 4,300 by default, raises a plain `ValueError`.
+`RecursionError` is a `RuntimeError`, so it needs its own clause.
+
+Before you narrow a wide `except` clause, list each error that it converts and the
+step that raises it. Keep one test input for each raising step. An input that fails
+in the first step proves nothing about later steps: a list nested 200,000 deep
+fails in `json.loads`, so only a shallower one, such as 2,000, reaches the encoder.
+
 Tests should cover boundaries and laws: valid and invalid values, each failure,
 exhaustive mapping, retained failure identity, and no effect after rejection.
 Replace a capability with a small typed fake that records its calls and holds
