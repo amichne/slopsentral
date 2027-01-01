@@ -57,6 +57,8 @@ Have an independent reader challenge the least supported claim when review is in
 A repair moves the head, so when review is in scope, review the repair's own diff again. Limit that review to the new commits and give the reader the exact claims.
 The [handoff guide](references/handoff.md#brief) gives the evidence for this rule.
 
+To delegate an authorized push, pull request or merge, send the accepted commit with [the delivery brief](references/handoff.md#delivery).
+
 Report the result, evidence by criterion and remaining decisions.
 Name the exact tree or build, command or source, observation and any failed, skipped or unrun checks.
 Keep a criterion open when evidence covers a different target. Recommend closure only after every required criterion is proved.

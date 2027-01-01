@@ -25,7 +25,7 @@ QUIET = ("--no-audit", "--no-fund")
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
     commands = (
-        Command(Stage.SETUP, "uv", ("sync", "--locked", "--group", "refactor")),
+        Command(Stage.SETUP, "uv", ("sync", "--locked")),
         Command(Stage.SETUP, "npm", ("ci", "--ignore-scripts", *QUIET)),
         Command(Stage.SETUP, "npm", ("ci", "--ignore-scripts", *QUIET, "--prefix", "docs/tooling")),
     )

@@ -83,6 +83,7 @@ WITHOUT_OVERRIDE: Command = ("env", "-u", "XCHG_HOME")
 
 class Artifact(StrEnum):
     CATALOGS = "catalogs"
+    CLAUDE_MARKETPLACE = "claude-marketplace"
     DOCS_SITE = "docs-site"
     GLOSSARY = "glossary"
     GOVERNS_GRAMMAR = "governs-grammar"
@@ -108,6 +109,21 @@ def generator(artifact: Artifact) -> Generator:
                 ("node", "npm"),
                 (NODE_PACKAGES,),
                 ((*TOOLCHAIN, "node", "tools/catalog.mjs", "--write"),),
+            )
+        case Artifact.CLAUDE_MARKETPLACE:
+            return Generator(
+                (
+                    "source/adaptable.marketplace.json",
+                    "source/plugins",
+                    "tools/xchg.json",
+                    "tools/xchg_ir.py",
+                    "tools/claude_marketplace.py",
+                ),
+                ("node", "npm"),
+                (NODE_PACKAGES,),
+                ((*TOOLCHAIN, "python3", "tools/claude_marketplace.py"),),
+                "Claude reads this directory on the default branch; the bundles that it names are "
+                "on `harness/claude`.",
             )
         case Artifact.DOCS_SITE:
             # Mintlify publishes `docs/public` from `main`; the projector judges cited claims.
@@ -136,31 +152,14 @@ def generator(artifact: Artifact) -> Generator:
                     ),
                 ),
             )
-        case Artifact.GOVERNS_GRAMMAR:
+        case Artifact.GOVERNS_GRAMMAR | Artifact.GOVERNS_MATCHER:
+            # `tools/governs_grammar.py` and `tools/governs_matcher.py`.
+            script = f"tools/{artifact.value.replace('-', '_')}.py"
             return Generator(
-                ("tools/xchg.json", "tools/governs_grammar.py"),
+                ("tools/xchg.json", script),
                 (),
                 (),
-                (
-                    (
-                        *TOOLCHAIN,
-                        *("uv", "run", "--locked", "--no-dev", "python"),
-                        "tools/governs_grammar.py",
-                    ),
-                ),
-            )
-        case Artifact.GOVERNS_MATCHER:
-            return Generator(
-                ("tools/xchg.json", "tools/governs_matcher.py"),
-                (),
-                (),
-                (
-                    (
-                        *TOOLCHAIN,
-                        *("uv", "run", "--locked", "--no-dev", "python"),
-                        "tools/governs_matcher.py",
-                    ),
-                ),
+                ((*TOOLCHAIN, *("uv", "run", "--locked", "--no-dev", "python"), script),),
             )
         case Artifact.MARKETPLACES:
             # Publish Harnesses republishes both trees after each merge to main.

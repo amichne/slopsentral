@@ -15,6 +15,8 @@ Assign only literal relative paths. A directory includes descendants. The checke
 
 Set `worktree` on each track that has its own Git worktree. Add it after dispatch if the host creates the worktree. The checker then reads the changed paths from Git. It compares the plan `base` with the commits, the index, the worktree and the untracked files. Use a commit ID for `base`, because a branch name can move. Start each worktree clean at the base, because the checker assigns every difference to that track. Two tracks cannot name one worktree.
 
+A `delivery-steward` track changes no files. Give it an empty `write` list and list its branch and pull request in `resources`. Omit `worktree`, because the checker would assign the finished commits to this track.
+
 The checker accepts one summary report per ID. The parent keeps the detailed observation rows, including conflicting results or targets, and keeps unresolved criteria open.
 
 Copy each summary into a separate JSON file. Bind evidence to the actual tested target. Include the command, exact patch identity, observation and limits in evidence. Use `passed`, `failed`, `skipped`, `not run` or `blocked`. Never invent evidence or a target to match the plan.
