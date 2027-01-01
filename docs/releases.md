@@ -25,6 +25,8 @@ A failed main run keeps an unpublished increment pending for repair.
 
 Release Please counts only conventional commits that change files in the root component.
 A squash title such as `Add a skill` is not a conventional commit, so it proposes no version.
+A `test`, `docs`, `build`, or `refactor` title is conventional, but it also proposes no version.
+When a change alters a shipped skill, agent, or hook, use `feat` or `fix`, even when most of the diff is tests.
 To release those changes, merge a commit that changes a file and has a `Release-As: X.Y.Z` footer.
 That commit also needs a conventional title, such as `fix: …`.
 Release Please ignores the footer of a commit whose title it cannot parse.
