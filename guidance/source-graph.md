@@ -118,7 +118,7 @@ Use them for one section of a long guide. Read a guide that governs your change 
   names a skill once (`PRELOAD_REPEATED`). The skill's `invocation` is `IMPLICIT`
   (`PRELOAD_EXPLICIT_ONLY`), because Claude Code cannot preload a skill that blocks the
   model. The IR emitter applies the same rule to each plugin that it emits.
-- Codex, Amp, and Pi cannot hold the list. Give each agent with a list one sentence that
+- Codex, Amp, and the prompt of Pi cannot hold the list. Give each agent with a list one sentence that
   names its skills and tells it to read those that are not in its context. Then update
   `PRELOAD_FINDINGS` in [the xchg check](../docs/projection.md#check-xchgs-findings).
 - A new agent, or another `delegation` role, changes what xchg reports too. State each

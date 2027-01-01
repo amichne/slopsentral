@@ -176,36 +176,54 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
 }
 
 
-def _lost_preloads(host: str) -> tuple[Finding, ...]:
-    """What xchg reports for a host that has no field for the skills that an agent preloads."""
-    agents = {
-        "delivery-steward": "pull-request-lifecycle, github-ci-operations",
-        "impact-scout": "semantic-ratchet",
-        "proof-reviewer": "tdd, type-driven-design",
-        "slice-owner": "tdd, type-driven-design",
-    }
+# The skills that each agent with a list preloads.
+PRELOADED = {
+    "delivery-steward": "pull-request-lifecycle, github-ci-operations",
+    "impact-scout": "semantic-ratchet",
+    "proof-reviewer": "tdd, type-driven-design",
+    "slice-owner": "tdd, type-driven-design",
+}
+
+
+def _lost_preloads(reason: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host file without a field for the skills that an agent preloads."""
     return tuple(
         Finding(
             "software-engineering",
             "DROPPED",
             f"agents/{agent}.agent.md",
-            f"Agent '{agent}' preloads {skills}: xchg knows no {host} field for this list",
+            f"Agent '{agent}' preloads {skills}: {reason}",
         )
-        for agent, skills in agents.items()
+        for agent, skills in PRELOADED.items()
+    )
+
+
+def _named_preloads() -> tuple[Finding, ...]:
+    """What xchg reports for a child profile of Pi, which names each skill but not its text."""
+    return tuple(
+        Finding(
+            "software-engineering",
+            "UNSUPPORTED",
+            f"subagents/{agent}.md",
+            f"Agent '{agent}' preloads {skills}: in pi-subagents the agent starts with the name, "
+            "description, and location of each skill, and it must read the text itself",
+        )
+        for agent, skills in PRELOADED.items()
     )
 
 
 # What the projection to each host reports about the skills that an agent preloads. Each agent with
 # a list also names its skills in its instructions, for the hosts that lose the list.
 PRELOAD_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
-    Harness.CODEX: _lost_preloads("codex"),
+    Harness.CODEX: _lost_preloads("xchg knows no codex field for this list"),
     # These two read the list from the header of the agent file, which states it.
     Harness.GITHUB_COPILOT: (),
     Harness.CLAUDE: (),
-    Harness.AMP: _lost_preloads("amp"),
-    # Pi loses each list too, and xchg cannot report it: an agent with a role is a prompt there, and
-    # a prompt has no list in the IR. `test_xchg_ir.py` states the Pi files of such an agent.
-    Harness.PI: (),
+    Harness.AMP: _lost_preloads("xchg knows no amp field for this list"),
+    Harness.PI: (
+        *_lost_preloads("a Pi prompt has no field for this list"),
+        *_named_preloads(),
+    ),
 }
 
 
@@ -260,23 +278,65 @@ def _unwritten_role(agent: str, path: str, host: str) -> Finding:
     )
 
 
-def _unlimited_tools(host: str) -> tuple[Finding, ...]:
-    """What xchg reports for a host that has no field for the tools that an agent may use."""
-    agents = {
-        "delivery-steward": "READ, SEARCH, FILE_EDIT, SHELL",
-        "impact-scout": "READ, SEARCH",
-        "proof-reviewer": "READ, SEARCH",
-        "slice-owner": "READ, SEARCH, FILE_EDIT, SHELL",
-    }
+# The tools that each agent with a role may use.
+LIMITS = {
+    "delivery-steward": "READ, SEARCH, FILE_EDIT, SHELL",
+    "impact-scout": "READ, SEARCH",
+    "proof-reviewer": "READ, SEARCH",
+    "slice-owner": "READ, SEARCH, FILE_EDIT, SHELL",
+}
+
+
+def _unlimited_tools(reason: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host file without a field for the tools that an agent may use."""
     return tuple(
         Finding(
             "software-engineering",
             "DROPPED",
             f"agents/{agent}.agent.md",
-            f"Agent '{agent}' may use only {tools}: xchg knows no {host} field for the tools, "
-            f"so the agent gets every tool on {host}",
+            f"Agent '{agent}' may use only {tools}: {reason}",
         )
-        for agent, tools in agents.items()
+        for agent, tools in LIMITS.items()
+    )
+
+
+def _unlimited_host(host: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that has no field for the tools of an agent."""
+    return _unlimited_tools(
+        f"xchg knows no {host} field for the tools, so the agent gets every tool on {host}"
+    )
+
+
+def _pi_prompts() -> tuple[Finding, ...]:
+    """What xchg reports for the prompt of each agent, which runs in the session of the user."""
+    return tuple(
+        Finding(
+            plugin,
+            "REWRITTEN",
+            f"prompts/slopsentral-{agent}.md",
+            f"Converted agents/{agent}.agent.md to a Pi prompt that keeps only its description",
+        )
+        for agent, plugin in AGENT_PLUGINS.items()
+    )
+
+
+def _pi_profiles() -> tuple[Finding, ...]:
+    """What xchg reports for the child profile of each agent with a role. It states every tool."""
+    profiles = {
+        "delivery-steward": "read, grep, find, ls, edit, write, bash",
+        "impact-scout": "read, grep, find, ls",
+        "proof-reviewer": "read, grep, find, ls",
+        "slice-owner": "read, grep, find, ls, edit, write, bash",
+    }
+    return tuple(
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            f"subagents/{agent}.md",
+            f"Converted agents/{agent}.agent.md to a profile for the pi-subagents package, "
+            f"in which the agent has only {tools}; Pi without that package has only the prompt",
+        )
+        for agent, tools in profiles.items()
     )
 
 
@@ -320,7 +380,7 @@ def _written_headers(host: str, suffix: str) -> tuple[Finding, ...]:
 AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
     Harness.CODEX: (
         *_unregistered_in_codex(),
-        *_unlimited_tools("codex"),
+        *_unlimited_host("codex"),
         *(_unwritten_role(agent, f"agents/{agent}.agent.md", "codex") for agent in ROLE_AGENTS),
     ),
     Harness.GITHUB_COPILOT: (
@@ -329,26 +389,18 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
     ),
     Harness.AMP: (
         *_unregistered_in_amp(),
-        *_unlimited_tools("amp"),
+        *_unlimited_host("amp"),
         *_connected_apps("amp", ".agent.md"),
     ),
-    # An agent with a role is a prompt in the IR for Pi, so xchg converts only these two. A prompt
-    # has no `apps` in the IR, so xchg cannot report that no Pi file turns app connectors off.
+    # The prompt of an agent has every tool of the session. Its child profile has the limit.
     Harness.PI: (
-        Finding(
-            "developer-tooling",
-            "REWRITTEN",
-            "prompts/slopsentral-openapi-contract-rater.md",
-            "Converted agents/openapi-contract-rater.agent.md to a Pi prompt "
-            "that keeps only its description",
+        *_pi_prompts(),
+        *_pi_profiles(),
+        *_unlimited_tools(
+            "a Pi prompt has no field for the tools, "
+            "so the prompt runs with every tool of the session"
         ),
-        Finding(
-            "developer-tooling",
-            "REWRITTEN",
-            "prompts/slopsentral-schema-type-enforcer.md",
-            "Converted agents/schema-type-enforcer.agent.md to a Pi prompt "
-            "that keeps only its description",
-        ),
+        *_connected_apps("pi", ".agent.md"),
     ),
     Harness.CLAUDE: (*_written_headers("claude", ".md"), *_connected_apps("claude", ".md")),
 }

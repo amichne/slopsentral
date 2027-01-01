@@ -57,7 +57,7 @@ PRELOAD_FORM = (
 # The names that some YAML parser reads as a boolean or as null.
 PRELOAD_WORDS = frozenset({"true", "false", "null", "yes", "no", "on", "off", "y", "n"})
 COMMAND_PATH = re.compile(r"\bhooks/[A-Za-z0-9_.-]+")
-PI_ENGINES: JsonObject = {"node": ">=22.19.0"}
+PI_PACKAGE: JsonObject = {"engines": {"node": ">=22.19.0"}}
 PI_EVENTS = {"SessionStart", "UserPromptSubmit", "Stop"}
 # Pi and Amp load instructions in process through this module; it applies the same
 # rules as hooks/inject-instruction-context.py.
@@ -216,12 +216,12 @@ def adapter(ref: dict[str, object], *, root: bool) -> JsonObject:
     return {"hooks": events}
 
 
-def split_agent(text: str) -> tuple[str, str]:
-    header, separator, instructions = text.partition("\n---\n")
+def agent_header(text: str) -> str:
+    header, separator, _ = text.partition("\n---\n")
     if not header.startswith("---\n") or not separator:
         message = "Invalid agent frontmatter delimiters"
         raise ModelError(message)
-    return header, instructions
+    return header
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,7 +243,7 @@ def frontmatter(text: str) -> Frontmatter:
 
     `skills:` has one skill on each line below it, as xchg writes the list for a host.
     """
-    header, _ = split_agent(text)
+    header = agent_header(text)
     lines = header.removeprefix("---\n").split("\n")
     key = lines.index("skills:") if "skills:" in lines else len(lines)
     skills: list[str] = []
@@ -278,46 +278,12 @@ def _scalars(lines: list[str]) -> dict[str, str]:
     return values
 
 
-def body(text: str) -> str:
-    _, instructions = split_agent(text)
-    return instructions.strip() + "\n"
-
-
 def delegation(ref: dict[str, object]) -> Role | None:
     role = frontmatter(string(ref["text"])).fields.get("delegation")
     if role is None or role in ("read-only", "writer"):
         return role
     message = f"Unknown delegation role: {role}"
     raise ModelError(message)
-
-
-def has_children(plugin: dict[str, object]) -> bool:
-    return any(delegation(ref) is not None for ref in refs(plugin, "AGENT"))
-
-
-def pi_package(plugins: list[dict[str, object]], *, aggregate: bool) -> JsonObject:
-    package: JsonObject = {"engines": PI_ENGINES}
-    roots = sorted(
-        "./" + (string(plugin["name"]) + "/" if aggregate else "") + "subagents"
-        for plugin in plugins
-        if has_children(plugin)
-    )
-    if roots:
-        package["pi-subagents"] = {"agents": list[Json](roots)}
-    return package
-
-
-def pi_child_profile(ref: dict[str, object], role: Role) -> bytes:
-    """The profile of a child in Pi. It has no field for the preloaded skills."""
-    text = string(ref["text"])
-    header = frontmatter(text).fields
-    tools = "read, grep, find, ls" + (", edit, write, bash" if role == "writer" else "")
-    return (
-        f"---\nname: {header['name']}\n"
-        f"description: {json.dumps(header['description'], ensure_ascii=False)}\n"
-        f"tools: {tools}\nacceptanceRole: {role}\n"
-        "systemPromptMode: append\nallowNestedSubagents: false\n---\n" + body(text)
-    ).encode()
 
 
 def user_instructions(plugin: dict[str, object]) -> bool:
@@ -403,44 +369,18 @@ def needs_hook_runtime(harness: Harness) -> bool:
             return False
 
 
-@dataclass(frozen=True, slots=True)
-class HeaderFromFacts:
-    """The authored file at the name of the agent. xchg writes its header from the IR facts."""
+def agent_path(harness: Harness, ref: dict[str, object]) -> str:
+    """Where a plugin holds the authored file of an agent. xchg writes every other form of it.
 
-
-@dataclass(frozen=True, slots=True)
-class PromptAndChildProfile:
-    """A prompt for the current session, the authored file, and a child profile.
-
-    Neither the prompt nor the profile has a field for the preloaded skills. The IR gets a
-    `COMMAND` in place of an `AGENT`, so xchg reports no lost list. The instructions name the skills.
+    xchg writes the header of a Claude Code agent with a role, whose file has the name of the agent.
     """
-
-    role: Role
-
-
-@dataclass(frozen=True, slots=True)
-class Authored:
-    """The authored file at its own path.
-
-    xchg writes the TOML file of Codex and the header for GitHub Copilot from it and the IR facts.
-    """
-
-
-type AgentForm = HeaderFromFacts | PromptAndChildProfile | Authored
-
-
-def agent_form(harness: Harness, role: Role | None) -> AgentForm:
-    """What a host gets for an agent. Each form with an `AGENT` component states the list there."""
-    if role is None:
-        return Authored()
+    if delegation(ref) is None:
+        return target(ref)
     match harness:
         case Harness.CLAUDE:
-            return HeaderFromFacts()
-        case Harness.PI:
-            return PromptAndChildProfile(role)
-        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP:
-            return Authored()
+            return f"agents/{string(ref['name'])}.md"
+        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.PI:
+            return target(ref)
 
 
 @dataclass(frozen=True, slots=True)
@@ -662,8 +602,7 @@ class Emitter:
             case Harness.CLAUDE:
                 return {"claude": {"marketplace": {"description": description}}}
             case Harness.PI:
-                package = pi_package(records(self.model["plugins"]), aggregate=True)
-                return {"pi": {"package": package}}
+                return {"pi": {"package": PI_PACKAGE}}
             case Harness.GITHUB_COPILOT | Harness.AMP:
                 return {}
 
@@ -714,7 +653,7 @@ class Emitter:
                 case "RESOURCE":
                     files.append({"path": target(ref), "source": source})
                 case "AGENT":
-                    self._agent(plugin, ref, components, files)
+                    self._agent(plugin, ref, components)
                 case "HOOK":
                     pass  # `_hooks` adds these in the order of their paths.
                 case _:
@@ -730,7 +669,6 @@ class Emitter:
         plugin: dict[str, object],
         ref: dict[str, object],
         components: list[Json],
-        files: list[Json],
     ) -> None:
         name = string(plugin["name"])
         agent = string(ref["name"])
@@ -740,28 +678,7 @@ class Emitter:
             for skill in refs(plugin, "SKILL")
         }
         admit_preloads(name, agent, frontmatter(string(ref["text"])).skills, composed)
-        match agent_form(self.harness, delegation(ref)):
-            case HeaderFromFacts():
-                path = f"agents/{agent}.md"
-                components.append(agent_component(ref, path, source))
-            case PromptAndChildProfile(role):
-                # A generic agent conversion drops inline assignments. Only the
-                # current-session prompt needs Pi's argument placeholder.
-                text = string(ref["text"])
-                description = json.dumps(
-                    frontmatter(text).fields["description"], ensure_ascii=False
-                )
-                prompt = f"---\ndescription: {description}\n---\n{body(text)}\n$ARGUMENTS\n"
-                path = f"prompts/slopsentral-{agent}.md"
-                entry = self.policy(name, path, prompt.encode())
-                command = f"slopsentral-{agent}"
-                components.append(component("COMMAND", command, path, string(entry["source"])))
-                files.append({"path": target(ref), "source": source})
-                files.append(
-                    self.policy(name, f"subagents/{agent}.md", pi_child_profile(ref, role))
-                )
-            case Authored():
-                components.append(agent_component(ref, target(ref), source))
+        components.append(agent_component(ref, agent_path(self.harness, ref), source))
 
     def _hooks(
         self,
@@ -847,7 +764,7 @@ class Emitter:
                     entrypoint["instructionLoader"] = INSTRUCTION_LOADER[1]
                 return {"amp": {"entrypoint": entrypoint}}
             case Harness.PI:
-                extension: JsonObject = {"package": pi_package([plugin], aggregate=False)}
+                extension: JsonObject = {"package": PI_PACKAGE}
                 if refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION"):
                     extension["entrypoint"] = {"runtime": "hooks/pi-adapter.ts"}
                 return {"pi": extension}

@@ -207,45 +207,71 @@ def test_a_finding_has_one_kind(code: str, subject: str, detail: str, kind: Find
     assert xchg_check.kind_of(xchg_check.Finding("a", code, subject, detail)) is kind
 
 
-# The agents whose list xchg drops, and the hosts that it drops it for.
+# The skills that each agent with a role preloads.
 PRELOADS = {
-    "agents/delivery-steward.agent.md": "pull-request-lifecycle, github-ci-operations",
-    "agents/impact-scout.agent.md": "semantic-ratchet",
-    "agents/proof-reviewer.agent.md": "tdd, type-driven-design",
-    "agents/slice-owner.agent.md": "tdd, type-driven-design",
+    "delivery-steward": "pull-request-lifecycle, github-ci-operations",
+    "impact-scout": "semantic-ratchet",
+    "proof-reviewer": "tdd, type-driven-design",
+    "slice-owner": "tdd, type-driven-design",
 }
-DROPPING = {Harness.CODEX, Harness.AMP}
+DROPPED_LIST = [("DROPPED", f"agents/{agent}.agent.md", agent) for agent in PRELOADS]
+# What becomes of each list. The prompt of Pi loses it, and its profile names the skills.
+LOST_PRELOADS: dict[Harness, list[tuple[str, str, str]]] = {
+    Harness.CODEX: DROPPED_LIST,
+    Harness.GITHUB_COPILOT: [],
+    Harness.AMP: DROPPED_LIST,
+    Harness.PI: [
+        *DROPPED_LIST,
+        *(("UNSUPPORTED", f"subagents/{agent}.md", agent) for agent in PRELOADS),
+    ],
+    Harness.CLAUDE: [],
+}
 
 
 @pytest.mark.parametrize("harness", Harness)
-def test_xchg_drops_each_preload_list_on_exactly_these_hosts(harness: Harness) -> None:
+def test_xchg_reports_each_preload_list_that_a_host_cannot_hold(harness: Harness) -> None:
     found = [
         (finding.code, finding.subject, finding.detail.partition(": ")[0])
         for finding in xchg_check.PRELOAD_FINDINGS[harness]
     ]
-    lost = [
-        ("DROPPED", path, f"Agent '{Path(path).name.partition('.')[0]}' preloads {skills}")
-        for path, skills in PRELOADS.items()
+    assert found == [
+        (code, subject, f"Agent '{agent}' preloads {PRELOADS[agent]}")
+        for code, subject, agent in LOST_PRELOADS[harness]
     ]
-    assert found == (lost if harness in DROPPING else [])
 
 
-# The hosts that get an agent with a role and have no field that turns its app connectors off.
-WITHOUT_APPS = {Harness.CLAUDE, Harness.GITHUB_COPILOT, Harness.AMP}
+# The agent file of each host that has no field that turns app connectors off.
+WITHOUT_APPS = {
+    Harness.CLAUDE: ".md",
+    Harness.GITHUB_COPILOT: ".agent.md",
+    Harness.AMP: ".agent.md",
+    Harness.PI: ".agent.md",
+}
 
 
 @pytest.mark.parametrize("harness", Harness)
 def test_xchg_drops_the_app_limit_of_each_role_on_exactly_these_hosts(
     observed: Observed, harness: Harness
 ) -> None:
-    suffix = ".md" if harness is Harness.CLAUDE else ".agent.md"
-    lost = [("DROPPED", f"agents/{Path(path).name.partition('.')[0]}{suffix}") for path in PRELOADS]
     found = [
         (finding["code"], finding["subject"])
         for finding in observed[harness]
         if "has app connectors off" in finding["detail"]
     ]
-    assert sorted(found) == (lost if harness in WITHOUT_APPS else [])
+    lost = (
+        [("DROPPED", f"agents/{agent}{WITHOUT_APPS[harness]}") for agent in PRELOADS]
+        if harness in WITHOUT_APPS
+        else []
+    )
+    assert sorted(found) == lost
+
+
+def test_no_profile_of_pi_loses_a_tool(observed: Observed) -> None:
+    """Only the prompt has no tool limit. A profile with another limit than its role is a defect."""
+    lost = [
+        finding["subject"] for finding in observed[Harness.PI] if "may use" in finding["detail"]
+    ]
+    assert sorted(lost) == [f"agents/{agent}.agent.md" for agent in PRELOADS]
 
 
 def test_each_lost_new_or_repeated_hook_finding_is_named() -> None:

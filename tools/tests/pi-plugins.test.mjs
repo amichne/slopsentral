@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { required } from './fixtures/required.mjs';
-import { projectPi } from './fixtures/projection-source.mjs';
+import { delimitFrontmatter, readAgentFrontmatter } from '../frontmatter.mjs';
+import { named, required } from './fixtures/required.mjs';
+import { projectPi, root } from './fixtures/projection-source.mjs';
 import { composedPromptNames, composedSkillNames, pluginPromptNames, pluginSkillNames } from './fixtures/composed-skills.mjs';
 import { DefaultResourceLoader, SettingsManager } from '@earendil-works/pi-coding-agent';
 
@@ -30,7 +31,18 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
   const roles = ['delivery-steward', 'impact-scout', 'proof-reviewer', 'slice-owner'];
   const writers = ['delivery-steward', 'slice-owner'];
   assert.deepEqual(fs.readdirSync(path.join(software, 'subagents')).sort(), roles.map(role => role + '.md'));
+  /** @type {Record<string, string>} */
+  const preloads = {
+    'delivery-steward': 'pull-request-lifecycle, github-ci-operations', 'impact-scout': 'semantic-ratchet',
+    'proof-reviewer': 'tdd, type-driven-design', 'slice-owner': 'tdd, type-driven-design',
+  };
+  // xchg writes both files of a role from the authored agent, so no policy file is a source of them.
+  /** @type {{ plugins: { name: string, sources: Record<string, string> }[] }} */
+  const lock = JSON.parse(fs.readFileSync(path.join(pkg, 'xchg-lock.json'), 'utf8'));
+  const { sources } = named(lock.plugins, 'software-engineering');
+  assert.deepEqual(Object.keys(sources).filter(file => /^(?:prompts|subagents)\//.test(file)), []);
   for (const role of roles) {
+    assert.equal(sources[`agents/${role}.agent.md`], `source/agents/${role}.agent.md`);
     const profile = fs.readFileSync(path.join(software, 'subagents', role + '.md'), 'utf8');
     const prompt = fs.readFileSync(path.join(software, 'prompts', 'slopsentral-' + role + '.md'), 'utf8');
     const body = required(profile.split('\n---\n')[1], `body of ${role}`);
@@ -38,6 +50,12 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
     assert.doesNotMatch(body, /\$ARGUMENTS/);
     assert.ok(profile.includes('\nname: ' + role + '\n'));
     assert.match(profile, /^allowNestedSubagents: false$/m);
+    assert.match(profile, /^systemPromptMode: append$/m);
+    const authored = delimitFrontmatter(fs.readFileSync(path.join(root, 'source/agents', role + '.agent.md'), 'utf8'));
+    assert.ok(authored.type === 'FRONTMATTER');
+    const description = required(readAgentFrontmatter(authored.text).fields.get('description'), role);
+    assert.ok(profile.includes(`\ndescription: ${JSON.stringify(description)}\n`), role);
+    assert.ok(profile.includes('\nskills: ' + preloads[role] + '\n---\n'), role);
     if (writers.includes(role)) {
       assert.match(profile, /^acceptanceRole: writer$/m);
       assert.match(profile, /^tools: read, grep, find, ls, edit, write, bash$/m);

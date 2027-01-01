@@ -26,8 +26,8 @@ claim pi-release-admission "Setup admits the release tag, asset digests, source 
 claim pi-child-profiles "The aggregate and the standalone Software Engineering package register the same child profiles."
   in docs/pi-install.md#parallel-work
   pins key source/plugins/software-engineering/plugin.json#/agents
-  pins symbol tools/xchg_ir.py::pi_package
-  pins symbol tools/xchg_ir.py::has_children
+  pins symbol tools/xchg_ir.py::role_tools
+  pins key tools/xchg.json#/commit
 
 claim pi-hook-choices-invalid "Invalid choices stop hook effects."
   in docs/pi-install.md#turn-hooks-on-or-off
@@ -83,7 +83,6 @@ claim pi-package-shapes "`tools/package_pi.py` accepts only a Pi tree with the l
 
 claim delegate-tools "The projector maps those roles to tool lists in Claude Code, GitHub Copilot and Pi."
   in docs/developers/procedures.md#agents
-  pins symbol tools/xchg_ir.py::pi_child_profile
   pins symbol tools/xchg_ir.py::role_tools
   pins symbol tools/xchg_ir.py::AgentTools
 
