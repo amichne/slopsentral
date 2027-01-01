@@ -13,6 +13,7 @@
 ### Features
 
 * **install:** install skills and agents from the Codex tree ([#410](https://github.com/amichne/slopsentral/issues/410)) ([0c08991](https://github.com/amichne/slopsentral/commit/0c089917df70d918bf429c578e7d2db0ffc931e9))
+* **projection:** Codex role agents turn app connectors off again ([#413](https://github.com/amichne/slopsentral/issues/413)) ([e69a023](https://github.com/amichne/slopsentral/commit/e69a0230b75fa0c03646d4c3a426ff51d8ea4812))
 
 
 ### Bug Fixes
@@ -26,6 +27,7 @@
 
 ### Features
 
+* **code-knowledge-base:** list and read one section of a Markdown guide ([#404](https://github.com/amichne/slopsentral/issues/404)) ([97a5524](https://github.com/amichne/slopsentral/commit/97a55240b8c8fdc9b1698107fee8361006dc16c3))
 * **projection:** Copilot role agents state their true tool list ([#406](https://github.com/amichne/slopsentral/issues/406)) ([9299807](https://github.com/amichne/slopsentral/commit/9299807fad37e8f450cc47e435560a86aeebb151))
 
 ## [4.0.95](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.94...slopsentral-v4.0.95) (2027-01-01)
