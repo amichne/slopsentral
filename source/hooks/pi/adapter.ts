@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { getAgentDir, type ExtensionAPI, type ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { readHookSettings, registerHookControls, type Adapter, type Hook, type HookEvent, type HookSettings } from './controls.ts';
-// Shared with Amp; the same rules as the SessionStart injector used by Claude Code and Codex.
+// Shared with Amp; the same rules as the SessionStart helper that Claude Code, Codex, and Copilot run.
 import { loadInstructionContext } from './instruction-context.mjs';
 export type { Adapter, Hook } from './controls.ts';
 export type Result =

@@ -503,7 +503,7 @@
     "pi-package-shapes": {
       "symbol tools/package_pi.py::projected_by": {
         "algorithm": "sha256",
-        "sha256": "0c64f99b6e9086bd11c05d6739abca245e7749b0e9a40a6f7b6579bfa61429d8"
+        "sha256": "e996ecc93483b0ea760fdcc89cc10163ae0831c474f5cd95a079b25557d80b08"
       }
     },
     "pi-release-admission": {
