@@ -4,17 +4,17 @@
   "host": "amp",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "17d3f76bbac1f8740e97e8cf3c93ab44d3e87d53",
-    "generatedAt": "2027-01-01T07:33:34Z"
+    "sourceDigest": "8f4af0ab84eae62005cd6d719c48118e6da70e26",
+    "generatedAt": "2027-01-01T07:41:58Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": ".amp/plugins/software-engineering",
       "files": {
-        "agents/impact-scout.agent.md": "sha256:8de1f240b3bcc9616803c0cd6b74afb8500f41a25a3e87b7df7c04afc526c504",
-        "agents/proof-reviewer.agent.md": "sha256:5f89245509abe000ad5b93431b0e880860e13eb76a1ba40ed9cdb9780b43da72",
-        "agents/slice-owner.agent.md": "sha256:70a2c6834d13eba4c0c09a2b36a1409e2bee83c648a1aafdbac4abcab482ebb8",
+        "agents/impact-scout.agent.md": "sha256:aa2af275f6a07829844ebf7536ca6140c8eb222d9a9819e95e0c97d825aa842b",
+        "agents/proof-reviewer.agent.md": "sha256:e673e4645773814b3723a1f73d4d3924b07905ea26f5fe9268591dc956a64f19",
+        "agents/slice-owner.agent.md": "sha256:b6b8e87bcec3164617e558dbf79a91ba23fe7b3a301d52bdb142d637f5acd456",
         "capabilities.json": "sha256:4a12280b26d3a2b7f9d2c400ac8fb85ffd94f564f996ce7b7482ef60ada51fea",
         "hooks/agent-conduct-context.hooks.json": "sha256:40e162ae52250575525e24a2e9fa2f303646fe41e34818c9c902fd625046a71c",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
