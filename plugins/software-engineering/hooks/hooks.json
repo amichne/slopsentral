@@ -24,6 +24,28 @@
             "statusMessage": "Checking for edits to generated files"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --locked --script \"$CLAUDE_PLUGIN_ROOT/hooks/skill-route.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking which skill governs the edit"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --locked --script \"$CLAUDE_PLUGIN_ROOT/hooks/skill-route.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking which skill governs the command"
+          }
+        ]
       }
     ]
   }
