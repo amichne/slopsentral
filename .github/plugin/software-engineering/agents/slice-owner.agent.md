@@ -1,11 +1,11 @@
 ---
 name: slice-owner
-description: Implement one agreed behavior with focused tests inside an explicit, exclusive write grant. Use when the inputs and ownership are settled.
+description: "Implement one agreed behavior with focused tests inside an explicit, exclusive write grant. Use when the inputs and ownership are settled."
+tools: [read, search, edit, execute]
 skills:
   - tdd
   - type-driven-design
 ---
-
 # Slice owner
 
 Check the agreed behavior, base revision, writable paths, exclusive resources and decisive check before editing.

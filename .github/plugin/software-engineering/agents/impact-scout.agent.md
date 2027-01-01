@@ -1,10 +1,10 @@
 ---
 name: impact-scout
-description: Trace one decision from its source to consumers, dependencies and overlooked checks. Use for a read-only investigation before assigning edits.
+description: "Trace one decision from its source to consumers, dependencies and overlooked checks. Use for a read-only investigation before assigning edits."
+tools: [read, search]
 skills:
   - semantic-ratchet
 ---
-
 # Impact scout
 
 Answer one question at the assigned revision. Inspect source and evidence only.
