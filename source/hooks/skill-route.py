@@ -201,10 +201,9 @@ def subject_of(event: dict[str, object]) -> Subject | Passed:
         case FileEdit(paths):
             return edit_subject(paths)
         case ShellCommand(command):
-            lines = LINE_BREAK.split(command)
-            kept = bounded(lines)
-            whole = len(kept) == len(lines)
-            return Subject(Action.COMMAND, kept, Passed.NO_MATCH if whole else Passed.UNPROVEN)
+            kept = command[:MAX_SEARCHED]
+            without_match = Passed.NO_MATCH if kept == command else Passed.UNPROVEN
+            return Subject(Action.COMMAND, tuple(LINE_BREAK.split(kept)), without_match)
         case OtherCall():
             return Passed.OTHER_TOOL
 
@@ -235,7 +234,10 @@ def located(path: Path) -> RepositoryPath | Passed:
 
 
 def bounded(texts: list[str]) -> tuple[str, ...]:
-    """The first texts that have at most `MAX_SEARCHED` characters together."""
+    """The first texts that have at most `MAX_SEARCHED` characters together.
+
+    A part of a path is the path of another file, so each one is kept or left out as a whole.
+    """
     lengths = accumulate(len(text) + 1 for text in texts)
     return tuple(
         text for text, length in zip(texts, lengths, strict=True) if length <= MAX_SEARCHED

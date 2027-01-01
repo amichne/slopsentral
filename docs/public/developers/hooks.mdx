@@ -128,7 +128,8 @@ The command starts with `uv`, so a machine without `uv` on `PATH` loses edits an
   Its [hook page](https://learn.chatgpt.com/docs/hooks) documents no agent identifier for this event,
   so a parent and its subagents can share one denial.
 - Claude Code has a separate PowerShell tool, and the hook does not run for it.
-- The hook searches at most 16,384 characters of one call. It leaves out the lines after that limit.
+- The hook searches the first 16,384 characters of a command, and a line that crosses the limit ends there.
+  For a patch, it searches the first paths that have at most that many characters together.
 - On Windows, and for a second user of one temporary directory, the hook cannot create its files and passes every call.
 
 ## Output forms by host

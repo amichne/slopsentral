@@ -626,11 +626,24 @@ def test_a_host_without_file_locks_lets_the_call_pass(
     assert routed(CLAUDE_SHELL, plugin, state) is Passed.STATE_UNAVAILABLE
 
 
-def test_a_long_command_still_has_its_first_lines_searched(plugin: Path, state: Path) -> None:
-    command = "git push\n" + "x" * 20_000
-    assert routed({**CLAUDE_SHELL, "tool_input": {"command": command}}, plugin, state) == (
-        "publish",
-    )
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("git push\n" + "x" * 20_000, ("publish",)),
+        ("git push " + "x" * 20_000, ("publish",)),
+        ("ls\n" + "git push " + "x" * 20_000, ("publish",)),
+        ("x " * 10_000 + "git push", Passed.UNPROVEN),
+        ("x" * 16_384, Passed.NO_MATCH),
+        ("x" * 16_385, Passed.UNPROVEN),
+    ],
+    ids=["first line", "one line", "second line", "after the limit", "at the limit", "one over"],
+)
+def test_the_first_part_of_a_long_command_is_searched(
+    command: str, expected: object, plugin: Path, state: Path
+) -> None:
+    event = {**CLAUDE_SHELL, "tool_input": {"command": command}}
+    assert routed(event, plugin, state) == expected
+    assert sum(map(len, hook.subject_of(event).texts)) <= hook.MAX_SEARCHED
 
 
 # --- The published skills ------------------------------------------------------------------------
