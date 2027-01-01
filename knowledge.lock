@@ -358,7 +358,7 @@
     "graph-identities": {
       "symbol tools/catalog.mjs::auditCatalog": {
         "algorithm": "sha256",
-        "sha256": "47669c0178acf6fa0bb2c82374343a31d231a5034c54afbaa8ac661dfab4ba62"
+        "sha256": "0764673e5f55ad649b99ef84dbbba14a09b297368fd9641535941c7707bf1b49"
       },
       "symbol tools/catalog.mjs::pluginClosure": {
         "algorithm": "sha256",

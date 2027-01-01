@@ -181,9 +181,10 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
   whose name differs from the name in its `plugin.json`, so two entries cannot
   share one. xchg also rejects a published tree in which two plugins share a
   directory, or in which one plugin is inside another.
-- Never put the only copy of a primitive, generated output, or cache in a plugin
-  directory. Keep packaging-only files plugin-adjacent, such as a `.mcp.json`
-  referenced by `codexMcpServers`.
+- Keep only `plugin.json` in a plugin directory. The validator rejects every other
+  file there.
+- Use only the keys of `PluginManifest` in [the source types](../tools/source-types.mts)
+  in a `plugin.json`. The validator rejects every other key.
 - Set `metadata.role` to `default`, `specialty`, or `advanced`, with exactly one
   default. Make `scope`, `dailyDriver`, and `notFor` specific to the user job.
 - Reference each skill from at most one plugin. A `SKILL` reference counts in

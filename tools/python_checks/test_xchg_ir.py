@@ -279,18 +279,6 @@ def test_a_host_whose_hooks_xchg_writes_gets_the_authored_form(harness: Harness)
     }
 
 
-def test_pi_refuses_a_plugin_with_mcp_servers() -> None:
-    """Pi has no MCP registration. xchg only reports the file, and the tree stays valid."""
-    model = _model()
-    _first_plugin(model)["mcp"] = "source/plugins/kit/.mcp.json"
-    with pytest.raises(ModelError, match=r"^kit: Pi cannot register MCP servers$"):
-        _ = emit(Harness.PI, model, SOURCES)
-    document, _ = emit(Harness.CODEX, model, SOURCES)
-    assert [c["path"] for c in _first_plugin(document)["components"] if c["kind"] == "MCP"] == [
-        ".mcp.json"
-    ]
-
-
 def test_pi_refuses_a_hook_that_two_plugins_select() -> None:
     """One Pi package installs every plugin, so the hook would run twice for each event."""
     model = _context_model()
@@ -399,28 +387,6 @@ def test_only_pi_refuses_a_hook_with_two_owners() -> None:
         Harness.PI: "scope: Pi needs one owner for each hook",
         Harness.CLAUDE: None,
     }
-
-
-# The paths of the MCP components of a plugin with MCP servers. Pi refuses the plugin.
-MCP_COMPONENTS: dict[Harness, list[str]] = {
-    Harness.CODEX: [".mcp.json"],
-    Harness.GITHUB_COPILOT: [],
-    Harness.AMP: [".mcp.json"],
-    Harness.CLAUDE: [".mcp.json"],
-}
-
-
-def test_each_host_ships_or_omits_or_refuses_mcp_servers() -> None:
-    model = _model()
-    _first_plugin(model)["mcp"] = "source/plugins/kit/.mcp.json"
-    refused = {harness for harness in Harness if _refusal(harness, model) is not None}
-    assert refused == {Harness.PI}
-    shipped: dict[Harness, list[str]] = {}
-    for harness in set(Harness) - refused:
-        document, _ = emit(harness, model, SOURCES)
-        components = tables(_first_plugin(document)["components"])
-        shipped[harness] = [str(c["path"]) for c in components if c["kind"] == "MCP"]
-    assert shipped == MCP_COMPONENTS
 
 
 ROOTED = 'uv run --locked --script "$PLUGIN_ROOT/hooks/guard.py"'
