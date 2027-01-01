@@ -66,8 +66,7 @@ function graph(frozen) {
       return reference;
     }).sort((a,b) => (a.type + '/' + a.sourcePath).localeCompare(b.type + '/' + b.sourcePath, 'en'));
     return {name:p.name, description:p.description, version:p.version, tags:entry.tags ?? [],
-      interface:p.interface ?? {}, references:refs,
-      ...(p.codexMcpServers ? {mcp:'source/plugins/' + p.name + '/.mcp.json'} : {})};
+      interface:p.interface ?? {}, references:refs};
   });
   return {name:market.name, description:market.description, owner:market.owner, plugins};
 }

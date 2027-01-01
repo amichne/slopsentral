@@ -20,7 +20,6 @@ test('developer tooling consolidates explicit authoring without automatic effect
     assert.ok(tooling.refs.has(`SKILL/${name}`));
   }
   for (const name of ['schema-type-enforcer', 'openapi-contract-rater']) assert.ok(tooling.refs.has(`AGENT/${name}`));
-  assert.ok(!('codexMcpServers' in plugin('developer-tooling')));
   for (const name of ['personal-setup', 'personal-configuration', 'api-contracts', 'pkl-workflows']) {
     assert.equal(catalog.plugins.some(plugin => plugin.name === name), false);
   }
