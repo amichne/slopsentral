@@ -62,6 +62,10 @@ Each command accepts `--json`.
 
 These commands work on any Markdown page that Git does not ignore, with or without claims:
 
+Use them when a page is long, about 8,500 characters or more, and the task needs one or two of its sections.
+Read a short page whole: an outline adds a request and saves no text.
+When you can list headings with `grep -n '^#'` and read a line range, that costs about the same.
+
 - `outline PATH[#SLUG]` lists each section with its address, its lines, and the size of its `read`.
 - `read PATH#SLUG` prints the introductions of the parent sections, then the section up to its first subsection.
   It names the subsections that it leaves out. Read each one that your task needs.
