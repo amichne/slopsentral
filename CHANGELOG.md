@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.85](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.84...slopsentral-v4.0.85) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pi:** only an unreadable JSON file reads as a bad package ([#358](https://github.com/amichne/slopsentral/issues/358)) ([2299ad4](https://github.com/amichne/slopsentral/commit/2299ad4b52da527b65735e498c0ea3b3e30fb39a))
+
 ## [4.0.84](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.83...slopsentral-v4.0.84) (2027-01-01)
 
 
