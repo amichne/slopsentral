@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -345,6 +346,16 @@ def _state_is_a_file(_plugin: Path, state: Path) -> None:
     _ = state.write_text("")
 
 
+def _others_can_write_the_state(_plugin: Path, state: Path) -> None:
+    state.mkdir()
+    state.chmod(0o777)
+
+
+def _state_is_a_link(_plugin: Path, state: Path) -> None:
+    (behind := state.with_name("behind")).mkdir(mode=0o700)
+    state.symlink_to(behind)
+
+
 def _facts_of(value: object) -> Callable[[Path, Path], None]:
     def change(plugin: Path, _state: Path) -> None:
         write_json(plugin / "skills/typing/skill.json", value)
@@ -394,6 +405,8 @@ PASSING: list[Case] = [
     ("HOST_UNKNOWN", SHELL, _with_a_nameless_manifest),
     ("ALREADY_NAMED", SHELL, _spend_the_records),
     ("STATE_UNAVAILABLE", SHELL, _state_is_a_file),
+    ("STATE_UNAVAILABLE", SHELL, _others_can_write_the_state),
+    ("STATE_UNAVAILABLE", SHELL, _state_is_a_link),
 ]
 
 
@@ -418,8 +431,9 @@ def test_a_call_passes_without_a_record(
 
 
 def test_every_passing_outcome_has_a_case() -> None:
-    # The test below covers `FAILED`, which no input gives.
-    assert {name for name, _, _ in PASSING} | {"FAILED"} == set(Passed)
+    # No event gives these. Each has its own test below.
+    elsewhere = {"FAILED", "NO_TEMPORARY_DIRECTORY"}
+    assert {name for name, _, _ in PASSING} | elsewhere == set(Passed)
 
 
 def test_an_unexpected_error_lets_the_call_pass(
@@ -439,6 +453,94 @@ def test_a_directory_that_cannot_be_created_lets_the_call_pass(
     plugin: Path, tmp_path: Path
 ) -> None:
     assert routed(CLAUDE_SHELL, plugin, tmp_path / "absent/state") is Passed.STATE_UNAVAILABLE
+
+
+@pytest.mark.parametrize("mode", [0o777, 0o720, 0o702])
+def test_a_state_directory_that_others_can_write_is_not_used(
+    mode: int, plugin: Path, state: Path
+) -> None:
+    """Another user could delete a record there, and the same skill would be named again."""
+    state.mkdir()
+    state.chmod(mode)
+    assert routed(CLAUDE_SHELL, plugin, state) is Passed.STATE_UNAVAILABLE
+    assert list(state.iterdir()) == []
+    state.chmod(0o755)
+    assert routed(CLAUDE_SHELL, plugin, state) == ("publish",)
+
+
+def test_a_state_directory_of_another_user_is_not_used(
+    plugin: Path, state: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state.mkdir(mode=0o700)
+    other = os.geteuid() + 1
+    with monkeypatch.context() as patched:
+        patched.setattr(os, "geteuid", lambda: other)
+        assert routed(CLAUDE_SHELL, plugin, state) is Passed.STATE_UNAVAILABLE
+    assert list(state.iterdir()) == []
+    assert routed(CLAUDE_SHELL, plugin, state) == ("publish",)
+
+
+def test_a_link_in_place_of_the_state_directory_is_not_followed(
+    plugin: Path, state: Path, tmp_path: Path
+) -> None:
+    (behind := tmp_path / "behind").mkdir(mode=0o700)
+    state.symlink_to(behind)
+    assert routed(CLAUDE_SHELL, plugin, state) is Passed.STATE_UNAVAILABLE
+    assert list(behind.iterdir()) == []
+
+
+def test_a_state_directory_that_is_replaced_gets_no_record(
+    plugin: Path, state: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The records go to the directory that was checked, whatever has its name later."""
+    (behind := tmp_path / "behind").mkdir()
+    marker = hook.marker
+
+    def replacing(agent: object, skill: str) -> str:
+        _ = state.rename(tmp_path / "checked")
+        state.symlink_to(behind)
+        return str(marker(agent, skill))
+
+    monkeypatch.setattr(hook, "marker", replacing)
+    assert routed(CLAUDE_SHELL, plugin, state) == ("publish",)
+    assert list(behind.iterdir()) == []
+    assert len(list((tmp_path / "checked").iterdir())) == 1
+
+
+def _only_temporary_directories(monkeypatch: pytest.MonkeyPatch, *candidates: Path) -> None:
+    """Python tries these, in place of `TMPDIR`, the directories of the system, and its own."""
+    monkeypatch.setattr(tempfile, "tempdir", None)
+    monkeypatch.setattr(
+        tempfile, "_candidate_tempdir_list", lambda: [str(path) for path in candidates]
+    )
+
+
+def test_no_record_is_kept_in_the_working_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Python takes the working directory when it can use no temporary directory."""
+    (project := tmp_path / "project").mkdir()
+    monkeypatch.chdir(project)
+    _only_temporary_directories(monkeypatch, tmp_path / "absent", project)
+    assert hook.state_directory() is Passed.STATE_UNAVAILABLE
+    _only_temporary_directories(monkeypatch, tmp_path / "absent", tmp_path, project)
+    assert hook.state_directory() == tmp_path / "slopsentral-skill-route"
+
+
+def test_the_process_keeps_no_record_in_its_working_directory(
+    plugin: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (project := tmp_path / "project").mkdir()
+    monkeypatch.chdir(project)
+    assert run(SHELL, plugin, project) == b""
+    assert list(project.iterdir()) == []
+
+
+def test_a_system_without_a_temporary_directory_has_its_own_outcome(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _only_temporary_directories(monkeypatch, tmp_path / "absent")
+    assert hook.state_directory() is Passed.NO_TEMPORARY_DIRECTORY
 
 
 def test_a_refused_record_never_denies(

@@ -99,6 +99,8 @@ to the hook and to xchg.
 The hook creates one empty file for each session, agent, and skill before it denies.
 The files are in `slopsentral-skill-route` below the temporary directory of the system.
 Their names hold the SHA-256 digest of the session identifier.
+The hook uses this directory only when it is not a link, the current user owns it, and no other user can write to it.
+It keeps no files in its own working directory, which Python offers when no temporary directory is usable.
 Two equal calls at the same time give one denial.
 Delete the directory to make the hook name each skill again.
 
@@ -107,7 +109,7 @@ Delete the directory to make the hook name each skill again.
 The hook denies only after it has created a file for a skill, so it cannot repeat a denial.
 In each other case, it prints nothing and exits with 0.
 `Passed` in the script lists these cases, such as an event without a session identifier, an invalid `skill.json`,
-or a temporary directory that refuses the file.
+or a state directory that the hook cannot use.
 GitHub Copilot denies a call when the command of a hook exits with another status.
 The command starts with `uv`, so a machine without `uv` on `PATH` loses edits and shell commands in Copilot.
 

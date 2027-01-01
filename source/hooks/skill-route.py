@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -78,8 +79,10 @@ class Passed(StrEnum):
     HOST_UNKNOWN = "HOST_UNKNOWN"
     """The plugin does not show how its host names a skill."""
     ALREADY_NAMED = "ALREADY_NAMED"
+    NO_TEMPORARY_DIRECTORY = "NO_TEMPORARY_DIRECTORY"
+    """The system has no temporary directory that the hook can write to."""
     STATE_UNAVAILABLE = "STATE_UNAVAILABLE"
-    """No record could be created."""
+    """No record could be created in a directory that only this user can change."""
     FAILED = "FAILED"
     """The hook has a defect or met an unexpected error."""
 
@@ -261,31 +264,52 @@ def plugin_at(root: Path) -> Plugin | Passed:
         return Passed.HOST_UNKNOWN
 
 
+def state_directory() -> Path | Passed:
+    """Where the records are. Python falls back to the working directory, which is the project."""
+    try:
+        temporary = Path(tempfile.gettempdir())
+        fallback = temporary.samefile(os.curdir)
+    except FileNotFoundError:
+        return Passed.NO_TEMPORARY_DIRECTORY
+    except OSError:
+        return Passed.STATE_UNAVAILABLE
+    return Passed.STATE_UNAVAILABLE if fallback else temporary / STATE
+
+
 def claim(state: Path, agent: Agent, skills: tuple[str, ...]) -> tuple[str, ...] | Passed:
     """Record the skills, and return those without an earlier record.
 
     The lock makes the records of one call one step. Without it, two calls at once that match the
     same two skills could each create one record, and both would deny.
+
+    The records go to the directory that was checked, also when another one gets its name.
     """
     try:
         import fcntl  # noqa: PLC0415 - Windows has no such module.
 
         state.mkdir(mode=0o700, exist_ok=True)
-        lock = os.open(state, os.O_RDONLY)
+        directory = os.open(state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     except (ImportError, OSError):
         return Passed.STATE_UNAVAILABLE
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        records = {skill: record(state / marker(agent, skill)) for skill in skills}
+        if not private(os.fstat(directory)):
+            return Passed.STATE_UNAVAILABLE
+        fcntl.flock(directory, fcntl.LOCK_EX)
+        records = {skill: record(directory, marker(agent, skill)) for skill in skills}
     except OSError:
         return Passed.STATE_UNAVAILABLE
     finally:
-        os.close(lock)
+        os.close(directory)
     created = tuple(skill for skill, result in records.items() if result is Record.CREATED)
     if created:
         return created
     refused = Record.REFUSED in records.values()
     return Passed.STATE_UNAVAILABLE if refused else Passed.ALREADY_NAMED
+
+
+def private(found: os.stat_result) -> bool:
+    """Only this user can change the directory, so no other user can remove a record."""
+    return found.st_uid == os.geteuid() and not found.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
 
 
 def marker(agent: Agent, skill: str) -> str:
@@ -298,9 +322,10 @@ def digest(identifier: str) -> str:
     return hashlib.sha256(identifier.encode("utf-8", "surrogatepass")).hexdigest()
 
 
-def record(path: Path) -> Record:
+def record(directory: int, name: str) -> Record:
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
     try:
-        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        os.close(os.open(name, flags, 0o600, dir_fd=directory))
     except FileExistsError:
         return Record.EXISTED
     except OSError:
@@ -320,7 +345,10 @@ def reason(denied: Denied) -> str:
 def main() -> int:
     try:
         root = Path(__file__).absolute().parents[1]
-        outcome = route(sys.stdin.buffer.read(), root, Path(tempfile.gettempdir()) / STATE)
+        state = state_directory()
+        outcome = (
+            state if isinstance(state, Passed) else route(sys.stdin.buffer.read(), root, state)
+        )
     except Exception:  # noqa: BLE001 - Copilot denies the call when this process fails.
         outcome = Passed.FAILED
     match outcome:
