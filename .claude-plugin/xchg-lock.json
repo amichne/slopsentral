@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "c58003595ad706a25e6970927495dada5b6375e6",
-    "generatedAt": "2027-01-01T09:09:26Z"
+    "sourceDigest": "0bae9611ba44d87ea460cbc8dfc705af95f90365",
+    "generatedAt": "2027-01-01T09:11:54Z"
   },
   "plugins": [
     {
@@ -13,7 +13,7 @@
       "path": "plugins/software-engineering",
       "files": {
         ".claude-plugin/plugin.json": "sha256:27bcb7348cdeeabe4595d87d3c8f6730498640ab83bdde9b200c6de56a655054",
-        "agents/delivery-steward.md": "sha256:d13c10ba3ffd1ae8944c14afaca6f94a5931b806f90baf563a4f409bc8ee9f8d",
+        "agents/delivery-steward.md": "sha256:c0f7604aa33dc1b22424707055b395d9db342a9a35b1f37037b3c72c581eb2ba",
         "agents/impact-scout.md": "sha256:7c9842d9297ea0cdf4acd4b883611892a38fb335496da2b68184c9e23b1f5554",
         "agents/proof-reviewer.md": "sha256:12b649bcffc839101bf1fd814b0c687802e55f5da93a8d26f4cdd95c9244e484",
         "agents/slice-owner.md": "sha256:c5afbcde6df36be00f9e152a9c1193a24e1ad84d7ff8b00f34e5e070bb946159",
@@ -124,7 +124,7 @@
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
         "skills/mise-project-tooling/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/parallel-tracks/SKILL.md": "sha256:493ee41e087a0ca841175d8daf3112e0c444b162a4f0b236705de6122f80544b",
-        "skills/parallel-tracks/references/handoff.md": "sha256:d7a26e9e1f51cb19c4022241fd12e32f54308da08a49cd8c199b0180742eb297",
+        "skills/parallel-tracks/references/handoff.md": "sha256:c17be04a77966b955172f904117867b6f3120b1392c9aa73dc6a3d69ed4060fd",
         "skills/parallel-tracks/references/wave.md": "sha256:82d76ca0da4c842b69a1f82b5c448c12fc5f7c6ec0c6f9ea9776cd38f823892f",
         "skills/parallel-tracks/scripts/wave.mjs": "sha256:0bf31a0a485aef42b8b0da768df5719daa1f380e4bd41aac01e36fd81824cc2c",
         "skills/parallel-tracks/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
