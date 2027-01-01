@@ -4,21 +4,19 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { required } from './fixtures/required.mjs';
-import { project } from '../project-marketplaces.mjs';
+import { projectPi } from './fixtures/projection-source.mjs';
 import { composedPromptNames, composedSkillNames, pluginPromptNames, pluginSkillNames } from './fixtures/composed-skills.mjs';
 import { DefaultResourceLoader, SettingsManager } from '@earendil-works/pi-coding-agent';
 
-const root = path.resolve(import.meta.dirname, '../..');
-test('all five plugins load native skills, agent prompts, and hook adapters without duplicate skills', { skip: !process.env.PKL_BIN }, async t => {
+test('all five plugins load native skills, agent prompts, and hook adapters without duplicate skills', async t => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-plugin-contract-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  // The projector finds its pinned xchg in the user's cache, so it runs before HOME changes.
+  const pkg = projectPi(path.join(directory, 'projection'));
   const oldHome = process.env.HOME;
   process.env.HOME = directory;
   t.after(() => { if (oldHome === undefined) delete process.env.HOME; else process.env.HOME = oldHome; });
-  const out = path.join(directory, 'projection');
-  const result = project({ source: root, harness: 'pi', out });
-  assert.equal(result.plugins, 5);
-  const pkg = path.join(out, '.pi/slopsentral');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(pkg, 'marketplace.json'), 'utf8')).plugins.length, 5);
   const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'), 'utf8'));
   /** @type {{ skills: string[], prompts: string[] }} */
   const { skills: skillPaths, prompts: promptPaths } = manifest.pi;

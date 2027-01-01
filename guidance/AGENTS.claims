@@ -28,11 +28,10 @@ claim generated-recorded "`generator=recorded` marks a lock or other capture tha
   requires file .gitattributes
   pins symbol tools/generated.py::run_checks
 
-claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl through `PKL_BIN`; the Pkl projector never downloads a runtime, and no projector replaces an existing tree."
+claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, which supplies the pinned tools; no projector replaces an existing tree."
   in guidance/verification.md#source-graph
-  pins key tools/toolchain.json#/tools/pkl/environment
-  pins lines tools/project_marketplaces.py#L370-L382
-  pins symbol tools/xchg_project.py::main
+  pins symbol tools/toolchain.py::execute
+  pins symbol tools/xchg_project.py::Output
 
 claim graph-identities "Keep identities unique; reject conflicting paths and cycles."
   in guidance/source-graph.md#primitives

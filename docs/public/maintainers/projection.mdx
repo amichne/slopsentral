@@ -7,7 +7,8 @@ description: "Project provider packages with the pinned projectors and fresh des
 
 A projector turns canonical source references into complete provider packages.
 The source graph validator checks plugin composition first.
-xchg projects Codex, GitHub Copilot, Amp, and Claude Code. The Pkl projector projects Pi.
+xchg projects Codex, GitHub Copilot, Amp, Claude Code, and Pi.
+The Pkl projector publishes no harness. Its command can still write a Pi tree for its own tests.
 In the Pkl projector, Pkl defines provider manifests and copy plans.
 Python runs Pkl, copies frozen assets, hashes projected files, and stages the output.
 Authored source stays under `source/`. Generated trees and installed caches remain consumers.
@@ -42,19 +43,17 @@ Unsupported systems or filesystems reject publication. No replacement fallback e
 ## Runtime and commands
 
 Use a Git checkout with a resolvable HEAD.
-The Python projector requires Pkl 0.32.0. xchg does not use Pkl. Source graph validation requires Node.js 22.22.0 or later and the locked npm dependencies.
+The Python projector requires Pkl 0.32.0. The xchg commands below do not use Pkl.
+Source graph validation requires Node.js 22.22.0 or later and the locked npm dependencies.
 [The toolchain manifest](https://github.com/amichne/slopsentral/blob/main/tools/toolchain.json) pins each platform's Pkl asset and digest.
-Fetch the pinned evaluator and pass its path to the Pkl projector.
 
 ```sh
 npm ci --ignore-scripts
-python3 tools/toolchain.py fetch pkl
-export PKL_BIN="$(python3 tools/toolchain.py path pkl)"
 out="$(mktemp -d)"
 python3 tools/xchg_project.py --source . --harness codex --out "$out/codex"
 python3 tools/xchg_project.py --source . --harness github-copilot --out "$out/github-copilot"
 python3 tools/xchg_project.py --source . --harness amp --out "$out/amp"
-python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
+python3 tools/xchg_project.py --source . --harness pi --out "$out/pi"
 python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
 ```
 
@@ -90,7 +89,7 @@ A digest proves byte agreement. It does not prove host discovery or instruction 
 
 ## xchg migration
 
-[xchg](https://github.com/amichne/xchg) is replacing the Pkl projector.
+[xchg](https://github.com/amichne/xchg) replaced the Pkl projector.
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](https://github.com/amichne/slopsentral/blob/main/tools/xchg_ir.py) turns the frozen graph into an
@@ -101,31 +100,28 @@ graph: hook adapters, hook metadata, `AGENTS.md`, agent TOML, and Amp
 capabilities. The hook adapters keep the authored Codex form. For Claude Code and
 GitHub Copilot, xchg translates them into the hook file that the host reads.
 
-xchg publishes Codex, GitHub Copilot, Amp, and Claude Code through
-[the project command](https://github.com/amichne/slopsentral/blob/main/tools/xchg_project.py).
-The Pkl projector still publishes Pi.
-[The shadow check](https://github.com/amichne/slopsentral/blob/main/tools/xchg_shadow.py) projects Pi both ways
-and compares the trees. JSON files are compared as values.
-[The baseline](https://github.com/amichne/slopsentral/blob/main/tools/xchg-shadow.json) lists the accepted differences, and
-CI fails when the observed set changes in either direction:
+xchg publishes every harness through [the project command](https://github.com/amichne/slopsentral/blob/main/tools/xchg_project.py).
+The Pi tree holds `xchg-lock.json`, which records per-file digests.
+[The Pi packager](https://github.com/amichne/slopsentral/blob/main/tools/package_pi.py) writes `AGENTS.md`, `marketplace-lock.json`, and
+`native-inventory.json` into the release archive.
+The reference hook files in the Pi tree hold commands without `$PLUGIN_ROOT`. Pi does not read them.
 
-- xchg writes `xchg-lock.json` instead of `marketplace-lock.json`.
-- xchg omits the empty root `AGENTS.md` and `native-inventory.json`.
-  The lock records per-file digests in place of the inventory.
-  [The Pi packager](https://github.com/amichne/slopsentral/blob/main/tools/package_pi.py) writes both files into the release archive.
-- Pi hook files hold the commands its runtime receives, without `$PLUGIN_ROOT`.
+[The shadow check](https://github.com/amichne/slopsentral/blob/main/tools/xchg_shadow.py) compares xchg with the Pkl projector for each harness
+in `PKL_HARNESSES`. That list is empty, so the run compares no harness.
+Its report shows an empty `compared` list.
+Its type is `NOTHING_COMPARED` when the other checks pass.
+[The baseline](https://github.com/amichne/slopsentral/blob/main/tools/xchg-shadow.json) is empty too. An entry for a harness that the run does not
+compare fails as `SHADOW_CHANGED`.
 
-The run also prints xchg's findings: every value a host cannot hold.
-xchg reports the Codex `statusMessage` field that Copilot and Pi drop.
-The Pkl projector drops it for Pi without a report.
+The run prints xchg's findings: every value a host cannot hold.
+xchg reports the Codex `statusMessage` field that Copilot drops.
 An authored hook sets no context limit, so Codex applies its default threshold of 2,500 tokens
 to delivered context.
 A `DERIVED` finding whose subject is a kind and a path, such as `HOOKS hooks/hooks.json`, names a
 stored file that the host activates because of its location. The source graph does not register that file.
 If you did not intend the activation, correct the source. No harness has such a finding now.
 
-The run also passes the published tree of every host to `xchg check`: the Pkl tree of Pi, and the
-trees that xchg projects for Codex, GitHub Copilot, Amp, and Claude Code.
+The run also passes the published tree of every host to `xchg check`.
 The check reads the tree, projects it to the same host, and requires an identical IR.
 `CHECK_FINDINGS` in the shadow check lists the exact finding codes of each tree.
 Another list or a rejection fails the run, and `--update-baseline` does not change that list.
@@ -180,7 +176,7 @@ A failure report has no `xchg` field when the run stopped before it had a checko
 
 ## Compatibility and supported scope
 
-The Pkl projector supports `pi`; xchg supports `codex`, `github-copilot`, `amp`, and `claude`.
+xchg supports `codex`, `github-copilot`, `amp`, `claude`, and `pi`.
 Only local marketplace assets are supported.
 Remote resolution and provider overrides stop projection until their typed implementation exists.
 A new shape needs accepted and rejected cases before distribution.

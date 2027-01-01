@@ -166,13 +166,13 @@ Later edits return `CONFIG_CHANGED` and remain intact.
 
 ## Maintainers
 
-[Pi projection](https://github.com/amichne/slopsentral/blob/main/tools/projection/Pi.pkl) owns package shapes.
+[The IR emitter](https://github.com/amichne/slopsentral/blob/main/tools/xchg_ir.py) and xchg own package shapes.
 [Native setup](https://github.com/amichne/slopsentral/blob/main/tools/setup-pi.mts) owns migration, removal, and recovery.
 The [adapter](https://github.com/amichne/slopsentral/blob/main/source/hooks/pi/adapter.ts) owns event translation.
-Use a fresh external output with pinned Pkl 0.32.0:
+Use a fresh external output:
 
 ```sh
-python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/slopsentral-pi-fresh
+python3 tools/xchg_project.py --source . --harness pi --out /tmp/slopsentral-pi-fresh
 npm run check:javascript
 node --test tools/tests/pi-*.test.mjs
 ```
@@ -194,11 +194,12 @@ Consumer installation alone does not require a source rewrite.
 `tools/install-pi.sh` preserves the documented curl-to-shell entry point.
 It delegates to the tested native installer from the selected stable release.
 `tools/setup-pi.mts` owns settings migration, removal, and private recovery.
-`tools/projection/Pi.pkl` owns native packages for all catalog plugins.
+xchg projects native packages for all catalog plugins from the document of `tools/xchg_ir.py`.
 `source/hooks/pi/adapter.ts` maps canonical hooks to native Pi events.
 Skills and role prompts use native discovery. A skill that several plugins carry registers once.
 `tools/package_pi.py` writes three root files of the archive: an empty `AGENTS.md`,
 `marketplace-lock.json`, and `native-inventory.json`.
+Releases package the tree that xchg writes.
 It accepts a Pi tree from the Pkl projector or from xchg, and it rejects a tree that mixes the two.
 For a Pkl tree, `AGENTS.md` and the inventory must agree with what the packager writes,
 and the archive keeps the recorded `marketplace-lock.json`.
@@ -206,6 +207,8 @@ For an xchg tree, every file in a plugin directory must have the digest and the 
 `xchg-lock.json` records, and a missing or additional file is rejected.
 The lock does not record the root `package.json` and `marketplace.json`.
 The catalog must list the plugins of the lock, and each resource that `package.json` selects must exist.
+The packager accepts a `package.json` that no longer selects a resource.
+Other changes to these two files are not detected.
 The archive leaves out `xchg-lock.json`, and its `marketplace-lock.json` is `{}`.
 The archive inventory binds every payload file to its digest.
 `tools/package_pi.py`, `tools/pi_candidate.py`, and `tools/setup_assets.py` own
@@ -215,6 +218,7 @@ version increment. It is independent of `Publish Harnesses`; do not restore reti
 workflow emulation, or the old documentation/projector stack.
 `tools/install-pi.sh` must not add Python, uv, Pkl, or npm prerequisites.
 Run `npm run check:javascript`, `node --test tools/tests/pi-*.test.mjs`, and the focused
-Python Pi checks after installer/release changes. Use `PKL_BIN` to exercise native
-projection and `SLOPSENTRAL_PI_ARCHIVE` to exercise archive installation.
+Python Pi checks after installer/release changes. The Pi tests project the
+current source, or use the package that `SLOPSENTRAL_PI_PACKAGE` names.
+Use `SLOPSENTRAL_PI_ARCHIVE` to exercise archive installation.
 Run `node --test tools/tests/pi-bootstrap.test.mjs` after launcher changes.

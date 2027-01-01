@@ -1,13 +1,12 @@
-"""Compare xchg with the native projector, and hold every published tree to `xchg check`.
+"""Hold every published tree to `xchg check`, and compare xchg with the native projector.
 
-The native Pkl projector still publishes Pi; xchg publishes the other harnesses
-(see `xchg_project.py`). This shadow run proves how far xchg reproduces the native
-tree: each difference is a path and a kind. A reviewed baseline
-records the accepted differences. The run fails when the observed set differs from
-the baseline in either direction, so the migration can only move by an explicit
-baseline change.
+The comparison covers the harnesses in `PKL_HARNESSES`, which the native Pkl projector publishes.
+xchg publishes every harness now, so the comparison has no subject: the report lists no harness in
+`compared`, and its type is `NOTHING_COMPARED` when the other checks pass. For a compared harness,
+each difference is a path and a kind, and the run fails when the observed set differs from the
+reviewed baseline in either direction. A baseline for a harness that is not compared fails too.
 
-The run also holds the published tree of every host, xchg's own included, to `xchg check`:
+The run holds the published tree of every host to `xchg check`:
 xchg must ingest the tree and project it back unchanged. `CHECK_FINDINGS` states the exact
 findings of each tree, and `--update-baseline` does not change them.
 
@@ -29,11 +28,12 @@ import sys
 import tempfile
 from collections import Counter
 from dataclasses import asdict, dataclass
+from enum import StrEnum
 from pathlib import Path
 from typing import TypeGuard
 
 import project_marketplaces as native
-from projection.materialize import TREES, File, Layout
+from projection.materialize import PKL_HARNESSES, TREES, File, Layout
 from xchg_ir import HOSTS, ModelError
 from xchg_project import Run, XchgError, checkout, describe, launch, prepare, project
 
@@ -336,6 +336,24 @@ def examine(harness: str, run: Run) -> Examined:
     return Examined(findings, check(harness, run.xchg.home, out))
 
 
+type Differences = dict[str, list[dict[str, str]]]
+
+
+class Comparison(StrEnum):
+    """What the comparison with the native projector found."""
+
+    NOTHING_COMPARED = "NOTHING_COMPARED"
+    MATCHED = "SHADOW_MATCHED"
+    CHANGED = "SHADOW_CHANGED"
+
+
+def comparison(observed: Differences, baseline: Differences) -> Comparison:
+    """Judge the observed differences of each compared harness against the baseline."""
+    if observed != baseline:
+        return Comparison.CHANGED
+    return Comparison.MATCHED if observed else Comparison.NOTHING_COMPARED
+
+
 def main(argv: list[str]) -> int:
     update = "--update-baseline" in argv
     rest = [a for a in argv if a != "--update-baseline"]
@@ -349,8 +367,8 @@ def main(argv: list[str]) -> int:
         ran = {"xchg": describe(xchg)}
         with tempfile.TemporaryDirectory(prefix="slopsentral-shadow-") as temporary:
             run = prepare(ROOT, Path(temporary).resolve(), xchg)
-            shadows = {h: shadow(h, run, pkl) for h in HOSTS if h in TREES}
-            published = {h: examine(h, run) for h in HOSTS if h not in TREES}
+            shadows = {h: shadow(h, run, pkl) for h in HOSTS if h in PKL_HARNESSES}
+            published = {h: examine(h, run) for h in HOSTS if h not in PKL_HARNESSES}
     except (
         XchgError,
         ModelError,
@@ -365,24 +383,22 @@ def main(argv: list[str]) -> int:
     checks = {harness: result.checked for harness, result in examined.items()}
     if update:
         _ = BASELINE.write_text(json.dumps(observed, indent=2) + "\n")
-    baseline: dict[str, list[dict[str, str]]] = (
-        json.loads(BASELINE.read_bytes()) if BASELINE.is_file() else {}
-    )
-    matched = baseline == observed
+    baseline: Differences = json.loads(BASELINE.read_bytes()) if BASELINE.is_file() else {}
+    compared = comparison(observed, baseline)
     changed = changed_checks(checks)
     hooks = changed_hooks({harness: result.findings for harness, result in examined.items()})
-    compared = "SHADOW_MATCHED" if matched else "SHADOW_CHANGED"
     checked = "CHECK_CHANGED" if changed else compared
     report: dict[str, object] = {
         "type": "HOOK_FINDINGS_CHANGED" if hooks else checked,
         **ran,
+        "compared": list(observed),
         "differences": {h: len(d) for h, d in observed.items()},
         "findings": {
             h: [finding.to_json() for finding in result.findings] for h, result in examined.items()
         },
         "checks": {h: [finding.to_json() for finding in found] for h, found in checks.items()},
     }
-    if not matched:
+    if compared is Comparison.CHANGED:
         report["unexpected"] = {
             h: [d for d in observed[h] if d not in baseline.get(h, [])] for h in observed
         }
@@ -397,7 +413,7 @@ def main(argv: list[str]) -> int:
     if hooks:
         report["changedHooks"] = {h: change.to_json() for h, change in hooks.items()}
     print(json.dumps(report, indent=2))
-    return 0 if matched and not changed and not hooks else 1
+    return 1 if compared is Comparison.CHANGED or changed or hooks else 0
 
 
 if __name__ == "__main__":

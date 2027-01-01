@@ -120,8 +120,23 @@ def test_the_run_checks_the_published_tree_of_every_host() -> None:
     )
     assert (result.returncode, result.stderr) == (0, "")
     report: dict[str, dict[str, object]] = json.loads(result.stdout)
-    assert report["type"] == "SHADOW_MATCHED"
+    assert (report["type"], report["compared"]) == ("NOTHING_COMPARED", [])
     assert report["checks"].keys() == shadow.HOSTS.keys()
+
+
+@pytest.mark.parametrize(
+    ("observed", "baseline", "outcome"),
+    [
+        ({}, {}, "NOTHING_COMPARED"),
+        ({}, {"pi": []}, "SHADOW_CHANGED"),
+        ({"pi": []}, {}, "SHADOW_CHANGED"),
+        ({"pi": []}, {"pi": []}, "SHADOW_MATCHED"),
+    ],
+)
+def test_a_harness_matches_only_when_the_run_compared_it(
+    observed: shadow.Differences, baseline: shadow.Differences, outcome: str
+) -> None:
+    assert shadow.comparison(observed, baseline) == outcome
 
 
 def test_every_host_has_expected_hook_findings() -> None:
@@ -220,7 +235,7 @@ def test_a_malformed_check_report_ends_the_run_by_name(tmp_path: Path, output: b
     report: dict[str, object] = json.loads(result.stderr)
     assert report["type"] == "SHADOW_FAILED"
     assert report["xchg"] == {"type": "OVERRIDE_WITHOUT_COMMIT", "directory": str(home)}
-    assert "xchg check of pi is malformed" in str(report["message"])
+    assert "xchg check of codex is malformed" in str(report["message"])
 
 
 def test_a_dropped_hook_ends_the_run_by_name(tmp_path: Path) -> None:
@@ -240,4 +255,4 @@ def test_a_malformed_projection_finding_ends_the_run_by_name(tmp_path: Path) -> 
     assert (result.returncode, result.stdout) == (1, "")
     report: dict[str, object] = json.loads(result.stderr)
     assert report["type"] == "SHADOW_FAILED"
-    assert report["message"] == "xchg project of pi is malformed: findings[1] is not a finding"
+    assert report["message"] == "xchg project of codex is malformed: findings[1] is not a finding"
