@@ -4,15 +4,15 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "3e4817356f0ef538a6e741a9eb9e956fc4ba1cf8",
-    "generatedAt": "2027-01-01T13:39:04Z"
+    "sourceDigest": "d33dfdddb38f5eb878e997442db1a6ce06c7c080",
+    "generatedAt": "2027-01-01T13:43:22Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": ".agents/plugins/software-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:db3f0e849a384dfbda8315034a9504737728fe2b1c4459f6632b627b1ba54369",
+        ".codex-plugin/plugin.json": "sha256:d0620f0fda0f03ef76f748b29415f3298fb650034f44433a7a998ed4e97367ce",
         "agents/delivery-steward.agent.md": "sha256:d0aa8e731fa40faf21543572b933fbbd9f67fc50895006b6da92c0c555cfa165",
         "agents/delivery-steward.agent.toml": "sha256:5eb2496db51cd0a2a4f62ca5c6d9de47d0a1cfb681388f37ec5277e1900eb943",
         "agents/impact-scout.agent.md": "sha256:7c4d6e461fb2c137c34d14fb18815b3060179fc3b49693ddf5ce3999199abc72",
