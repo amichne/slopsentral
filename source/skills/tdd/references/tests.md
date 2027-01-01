@@ -29,6 +29,32 @@ and a continuation for another authority is rejected.
 Those assertions protect one paging contract. They need not become separate
 application-wide tests or a mock verification for every collaborator.
 
+## Recognize An Injected Failure By Identity
+
+Recognize a failure that the test injects by object identity or by a type that only the test raises. Never use its
+message text. Library code between the injection point and the assertion can change the attributes and the text of
+an exception, and a patch release can add such a change.
+
+```python
+class InjectedFailure(OSError):
+    """Raised only by this test; the library still handles it as an OSError."""
+
+failure = InjectedFailure("step 12")
+# Inject `failure`, run the subject, and keep the exception that arrives as `caught`.
+
+assert "step 12" in str(caught)  # Bad: the library can change the text.
+assert caught is failure  # Good: the same object, whatever its text.
+```
+
+Some library code raises a new exception in place of the one that it caught. `shutil.copytree` of Python collects
+each failure into its own `shutil.Error`, so neither the object nor its type arrives. There, assert the type that
+the library documents, and assert separately that the injection point was reached.
+
+A test recognized an injected `OSError` by its message. It passed locally and failed in CI, where a newer patch
+release of Python ran. There, `shutil.rmtree` set `filename` on the exception, and the text became
+`[Errno None] None: <path>`. When a test depends on library internals, run it on the version that CI pins before
+you report it as passed.
+
 ## Vary What Must Not Matter
 
 Tests usually vary the input that changes the result. A defect can hide in a
@@ -41,11 +67,23 @@ condition that every test holds equal.
 - For a statistical claim, simulate data without the claimed effect and compare
   the rate of false claims with the stated limit. Include groups that differ in
   size and baseline.
+- When several spellings must name one value, such as the paths that a consumer
+  resolves to one file, compare parsed values and generate the spellings from
+  the grammar that the consumer accepts. Measure that grammar on the consumer.
+  A list of spellings written by hand proves only the cases that its author
+  thought of.
 
 A benchmark report once claimed that an equal improvement was local to one
 group in 24% of simulations, against a limit of 5%. Its author had simulated
 only groups of equal difficulty. One relation shows the defect directly:
 adding cases that cannot improve must not change the comparison.
+
+A check once had to find each manifest string that named one file. Four repairs
+each added spellings to a list, and each review found one more: a path in a
+nested object, a parent segment, a pattern, a trailing `/.`. One run of the
+consumer's validator showed how it reads these forms: it resolved `./dir/.` and
+`./.`, read a pattern as a literal name, and rejected each path that contains
+`..`.
 
 ## Test At The Declared Limit
 
