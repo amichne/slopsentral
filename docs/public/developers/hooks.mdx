@@ -148,7 +148,7 @@ The [hook page](https://learn.chatgpt.com/docs/hooks#pretooluse) documents statu
 
 With status 2, both hooks deny file edits.
 Only the skill route also denies shell commands, because the guard has no `Bash` matcher.
-The statuses come from `uv` 0.12.9 on Linux. No test runs these cases in Codex.
+The statuses come from `uv` 0.12.9 on Linux. No test runs these failure cases in Codex.
 
 ### Limits
 
@@ -235,13 +235,16 @@ After you install the plugin, review and trust each hook once:
 - In the CLI, open `/hooks`.
 - In the desktop app, select **Review hooks** in the composer or open **Settings > Hooks**.
 
-When an update changes the definition or the script of a hook, Codex skips it again and asks for a new review.
+After each update of the plugin, review the hooks again.
+In a test with Codex 0.180.0, a change to any file of the plugin, followed by a new installation, set each hook to `modified`.
+Codex then skipped the hooks, and `codex exec` printed no warning.
 
 The guard runs before each `apply_patch` call.
 A shell command that writes a file does not reach the guard.
 The hook page calls tool hooks "a useful guardrail, not a complete enforcement boundary".
 When it denies the edit, the patch does not run.
 Codex gets the reason, which names the generated file and its generator when the repository records one.
+In that test, Codex denied a patch to a file with the attribute `linguist-generated` and applied a patch to a file without it.
 
 To turn an entry off, use `/hooks` in the CLI or **Settings > Hooks** in the desktop app.
 Earlier versions needed a manual copy of the guard in your user or project `hooks.json`. Remove that copy, because Codex can run both.
