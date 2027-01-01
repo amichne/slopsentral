@@ -78,7 +78,7 @@ A digest proves byte agreement. It does not prove host discovery or instruction 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
-xchg IR, schema version 2, for each harness. It takes each skill's `invocation`
+xchg IR, schema version 3, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It writes Slopsentral's policy files beside the
 graph: hook adapters, hook metadata, `AGENTS.md`, agent TOML, and Amp

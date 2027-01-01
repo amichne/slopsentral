@@ -208,7 +208,7 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: Harness) -> No
 @pytest.mark.parametrize("harness", Harness)
 def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> None:
     document, _ = emit(harness, _model(), SOURCES)
-    assert document["schemaVersion"] == 2
+    assert document["schemaVersion"] == 3
     assert _first_plugin(document)["components"][0] == {
         "kind": "SKILL",
         "name": "s",
@@ -217,6 +217,22 @@ def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> 
         "invocation": FACTS["invocation"],
         "governs": FACTS["governs"],
     }
+
+
+@pytest.mark.parametrize("harness", Harness)
+def test_an_agent_component_states_the_skills_that_it_preloads(harness: Harness) -> None:
+    model = _model()
+    _first_plugin(model)["references"] = [_agent()]
+    document, _ = emit(harness, model, SOURCES)
+    assert _first_plugin(document)["components"] == [
+        {
+            "kind": "AGENT",
+            "name": "schema-type-enforcer",
+            "path": "agents/schema-type-enforcer.agent.md",
+            "source": AGENT,
+            "skills": [],
+        }
+    ]
 
 
 def test_the_sidecar_reader_returns_an_owned_type() -> None:

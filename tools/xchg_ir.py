@@ -20,7 +20,7 @@ from enum import Enum, StrEnum, auto
 from typing import TYPE_CHECKING, Literal, TypeGuard
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Mapping
 
 type Json = None | bool | int | float | str | list[Json] | dict[str, Json]
 type JsonObject = dict[str, Json]
@@ -594,6 +594,15 @@ def _exactly(value: object, fields: set[str]) -> dict[str, object]:
     return raw
 
 
+def component(kind: str, name: str, path: str, source: str) -> JsonObject:
+    return {"kind": kind, "name": name, "path": path, "source": source}
+
+
+def agent_component(name: str, path: str, source: str) -> JsonObject:
+    """An `AGENT` component. The IR requires the skills that the agent preloads; none does."""
+    return component("AGENT", name, path, source) | {"skills": list[Json]()}
+
+
 class Emitter:
     """Collect one harness's IR plugins and the policy files they compose."""
 
@@ -617,7 +626,7 @@ class Emitter:
         description = string(self.model["description"])
         market: JsonObject = {
             "type": "XCHG_MARKETPLACE",
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "origin": "codex",
             "name": string(self.model["name"]),
             "owner": owner,
@@ -682,31 +691,27 @@ class Emitter:
     ) -> None:
         name = string(plugin["name"])
 
-        def add(kind: str, component: str, path: str, source: str) -> None:
-            components.append({"kind": kind, "name": component, "path": path, "source": source})
-
         for ref in records(plugin["references"]):
             kind, source = string(ref["type"]), string(ref["sourcePath"])
             match kind:
                 case "SKILL":
-                    skill: JsonObject = {"kind": kind, "name": string(ref["name"])}
-                    skill |= {"path": target(ref), "source": source}
+                    skill = component(kind, string(ref["name"]), target(ref), source)
                     components.append(skill | skill_facts(self.sources, source).fields())
                 case "INSTRUCTION":
-                    add("INSTRUCTION", string(ref["name"]), target(ref), source)
+                    components.append(component(kind, string(ref["name"]), target(ref), source))
                 case "RESOURCE":
                     files.append({"path": target(ref), "source": source})
                 case "AGENT":
-                    self._agent(plugin, ref, add, files)
+                    self._agent(plugin, ref, components, files)
                 case "HOOK":
                     pass  # `_hooks` adds these in the order of their paths.
                 case _:
                     message = f"{name}: unknown reference kind {kind}"
                     raise ModelError(message)
-        self._hooks(plugin, add, files)
+        self._hooks(plugin, components, files)
         mcp = plugin.get("mcp")
         if mcp is not None and ships_mcp(self.harness):
-            add("MCP", "mcp", ".mcp.json", string(mcp))
+            components.append(component("MCP", "mcp", ".mcp.json", string(mcp)))
         self._generated(plugin, files)
         if not components:
             raise ModelError(name)
@@ -715,7 +720,7 @@ class Emitter:
         self,
         plugin: dict[str, object],
         ref: dict[str, object],
-        add: Callable[[str, str, str, str], None],
+        components: list[Json],
         files: list[Json],
     ) -> None:
         name = string(plugin["name"])
@@ -723,13 +728,13 @@ class Emitter:
         source = string(ref["sourcePath"])
         role = delegation(ref)
         if role is None:
-            self._agent_file(plugin, ref, source, add, files)
+            self._agent_file(plugin, ref, source, components, files)
             return
         match agent_form(self.harness):
             case AgentForm.CHILD_PROFILE:
                 path = f"agents/{agent}.md"
                 entry = self.policy(name, path, child_profile(ref, role, pi=False))
-                add("AGENT", agent, path, string(entry["source"]))
+                components.append(agent_component(agent, path, string(entry["source"])))
             case AgentForm.PROMPT_AND_CHILD_PROFILE:
                 # A generic agent conversion drops inline assignments. Only the
                 # current-session prompt needs Pi's argument placeholder.
@@ -738,32 +743,33 @@ class Emitter:
                 prompt = f"---\ndescription: {description}\n---\n{body(text)}\n$ARGUMENTS\n"
                 path = f"prompts/slopsentral-{agent}.md"
                 entry = self.policy(name, path, prompt.encode())
-                add("COMMAND", f"slopsentral-{agent}", path, string(entry["source"]))
+                command = f"slopsentral-{agent}"
+                components.append(component("COMMAND", command, path, string(entry["source"])))
                 files.append({"path": target(ref), "source": source})
                 files.append(
                     self.policy(name, f"subagents/{agent}.md", child_profile(ref, role, pi=True))
                 )
             case AgentForm.INSTRUCTIONS:
                 entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
-                self._agent_file(plugin, ref, string(entry["source"]), add, files)
+                self._agent_file(plugin, ref, string(entry["source"]), components, files)
             case AgentForm.WITHOUT_ROLE:
                 header, rest = split_agent(string(ref["text"]))
                 cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
                 entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
-                self._agent_file(plugin, ref, string(entry["source"]), add, files)
+                self._agent_file(plugin, ref, string(entry["source"]), components, files)
             case AgentForm.AUTHORED:
-                self._agent_file(plugin, ref, source, add, files)
+                self._agent_file(plugin, ref, source, components, files)
 
     def _agent_file(
         self,
         plugin: dict[str, object],
         ref: dict[str, object],
         source: str,
-        add: Callable[[str, str, str, str], None],
+        components: list[Json],
         files: list[Json],
     ) -> None:
         """The agent at its own path, with the TOML file that Codex and Copilot also get."""
-        add("AGENT", string(ref["name"]), target(ref), source)
+        components.append(agent_component(string(ref["name"]), target(ref), source))
         match self.harness:
             case Harness.CODEX | Harness.GITHUB_COPILOT:
                 toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
@@ -774,7 +780,7 @@ class Emitter:
     def _hooks(
         self,
         plugin: dict[str, object],
-        add: Callable[[str, str, str, str], None],
+        components: list[Json],
         files: list[Json],
     ) -> None:
         name = string(plugin["name"])
@@ -788,12 +794,8 @@ class Emitter:
             data = encode(adapter(ref, root=roots_commands(self.harness)))
             entry = self.policy(name, path, data)
             if path in registered:
-                add(
-                    "HOOKS",
-                    path.removeprefix("hooks/").removesuffix(".hooks.json"),
-                    path,
-                    string(entry["source"]),
-                )
+                hook = path.removeprefix("hooks/").removesuffix(".hooks.json")
+                components.append(component("HOOKS", hook, path, string(entry["source"])))
             else:
                 files.append(entry)
             files.append(
