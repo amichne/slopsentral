@@ -5,7 +5,7 @@
   "marketplace": "slopsentral",
   "provenance": {
     "sourceDigest": "c58003595ad706a25e6970927495dada5b6375e6",
-    "generatedAt": "2027-01-01T08:54:36Z"
+    "generatedAt": "2027-01-01T09:09:26Z"
   },
   "plugins": [
     {
@@ -24,9 +24,6 @@
         "hooks/hooks.json": "sha256:3efa46f0b40f904306cd3fd6cfdca1268af427a3d09fd081ff14da4b29d6607d",
         "hooks/inject-instruction-context.py": "sha256:3edff6cac19823689a29dd076e9892bed560705c02faeb3302e893915f6b2c8b",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
-        "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
-        "hooks/metadata/skill-route.hook.json": "sha256:515a51db12ef62283ea3c3378e091cade39b1c695d6323d4d9ff1e812f4f9fb1",
         "hooks/skill-route.hooks.json": "sha256:a62b143992cdd2d49f399ff181bcc565186bc1ae2ffb80ab5e0b54f3ff8c0f64",
         "hooks/skill-route.py": "sha256:dd4a45147f1a76d1738705bb4987a2dfe820e7ba9bc753f3743db85f9ef36922",
         "hooks/skill-route.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
@@ -387,9 +384,6 @@
         "hooks/generated-edit-guard.py.lock": "source/hooks/generated-edit-guard.py.lock",
         "hooks/inject-instruction-context.py": "source/hooks/inject-instruction-context.py",
         "hooks/inject-instruction-context.py.lock": "source/hooks/inject-instruction-context.py.lock",
-        "hooks/metadata/agent-conduct-context.hook.json": ".xchg/claude/software-engineering/hooks/metadata/agent-conduct-context.hook.json",
-        "hooks/metadata/generated-edit-guard.hook.json": ".xchg/claude/software-engineering/hooks/metadata/generated-edit-guard.hook.json",
-        "hooks/metadata/skill-route.hook.json": ".xchg/claude/software-engineering/hooks/metadata/skill-route.hook.json",
         "hooks/skill-route.hooks.json": ".xchg/claude/software-engineering/hooks/skill-route.hooks.json",
         "hooks/skill-route.py": "source/hooks/skill-route.py",
         "hooks/skill-route.py.lock": "source/hooks/skill-route.py.lock",
