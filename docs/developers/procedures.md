@@ -55,11 +55,13 @@ For example, [Slice Owner](../../source/agents/slice-owner.agent.md) preloads `t
 | --- | --- |
 | Claude Code, GitHub Copilot | The agent file states it in its `skills` field. |
 | Codex, Amp | The host has no field for it, and the projection reports the loss as `DROPPED`. |
-| Pi | The role prompt and the child profile have no field for it. The projection reports nothing. |
+| Pi | The child profile names the skills, and the agent reads each text itself. The role prompt has no field for the list. The projection reports both. |
 
 Each agent with a list also names its skills in its instructions.
 On a host without the field, that sentence is the only instruction to read them.
 The role profiles give the agent file tools and no skill tool, so the agent must find each skill file.
+With Pi 1.12.0 and pi-subagents 0.91.0, a child starts with the name, description and location of each skill that its profile names.
+A run of xchg with a scripted model provider showed this on 2027-01-01.
 
 The list holds plain skill names.
 Claude Code 2.1.358 preloads a skill of the agent's plugin by its plain name and by its qualified name, such as `software-engineering:tdd`.

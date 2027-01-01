@@ -234,10 +234,6 @@
         "algorithm": "sha256",
         "sha256": "06d1cd85ab88129a2cd82d42e5703dafdc8b0aacbc84b0658e2c48cc9494bbd9"
       },
-      "symbol tools/xchg_ir.py::pi_child_profile": {
-        "algorithm": "sha256",
-        "sha256": "3872ad59ea0701caaa8ec7cc09a373605da921f5e6482ae9ca3078ac6fd0ef7c"
-      },
       "symbol tools/xchg_ir.py::role_tools": {
         "algorithm": "sha256",
         "sha256": "00922987c6a76b4958fe86aae131b237be8dac2ce7fd2e76b58e2e78b9737484"
@@ -499,13 +495,13 @@
         "algorithm": "sha256",
         "sha256": "b4887ec384107418520007ba5dbae29517b136886f802b0604dcb4399d1a1cc1"
       },
-      "symbol tools/xchg_ir.py::has_children": {
+      "key tools/xchg.json#/commit": {
         "algorithm": "sha256",
-        "sha256": "263ba6334e885a54804b468858f934f5d620866eb5a9c7ddef16001cb91f395e"
+        "sha256": "1b7d69137b16031f1b3a49b4e1e0611ebd619052c8a6e63a0f85f2cf9b1b24e7"
       },
-      "symbol tools/xchg_ir.py::pi_package": {
+      "symbol tools/xchg_ir.py::role_tools": {
         "algorithm": "sha256",
-        "sha256": "49ed93699d4ce8e128cf4ccb7fbcccd8d12e2a0b0b572c79d38d97ab9622c3e3"
+        "sha256": "00922987c6a76b4958fe86aae131b237be8dac2ce7fd2e76b58e2e78b9737484"
       }
     },
     "pi-consumer-prerequisites": {

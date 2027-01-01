@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import subprocess
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, get_args
 
@@ -169,15 +168,6 @@ def test_an_agent_component_states_the_skills_that_it_preloads(harness: Harness)
 EVERY: dict[str, object] = {"type": "EVERY"}
 INSPECT: dict[str, object] = {"type": "ONLY", "names": ["READ", "SEARCH"]}
 CHANGE: dict[str, object] = {"type": "ONLY", "names": ["READ", "SEARCH", "FILE_EDIT", "SHELL"]}
-# The `tools` of an agent without a role, with `read-only`, and with `writer`. Pi gets a role as a
-# `COMMAND`.
-TOOLS: dict[Harness, tuple[object, object, object]] = {
-    Harness.CODEX: (EVERY, INSPECT, CHANGE),
-    Harness.GITHUB_COPILOT: (EVERY, INSPECT, CHANGE),
-    Harness.AMP: (EVERY, INSPECT, CHANGE),
-    Harness.PI: (EVERY, None, None),
-    Harness.CLAUDE: (EVERY, INSPECT, CHANGE),
-}
 
 
 @pytest.mark.parametrize("harness", Harness)
@@ -187,8 +177,8 @@ def test_an_agent_component_states_the_tools_of_the_role(harness: Harness) -> No
         model = _model()
         _first_plugin(model)["references"] = [_index_agent("scout", delegation)]
         document, _ = emit(harness, model, SOURCES)
-        stated.append(tables(_first_plugin(document)["components"])[0].get("tools"))
-    assert tuple(stated) == TOOLS[harness]
+        stated.append(tables(_first_plugin(document)["components"])[0]["tools"])
+    assert stated == [EVERY, INSPECT, CHANGE]
 
 
 # What the component states about app connectors, for each authored role.
@@ -212,10 +202,7 @@ def test_an_agent_component_turns_app_connectors_off_for_a_role(
     _first_plugin(model)["references"] = [_index_agent("scout", delegation)]
     document, _ = emit(harness, model, SOURCES)
     component = tables(_first_plugin(document)["components"])[0]
-    # Pi gets a role as a `COMMAND`, which has no such field.
-    stated = APPS[role] if component["kind"] == "AGENT" else None
-    assert (component["kind"] == "COMMAND") is (harness is Harness.PI and role is not None)
-    assert component.get("apps") == stated
+    assert (component["kind"], component["apps"]) == ("AGENT", APPS[role])
 
 
 def test_the_sidecar_reader_returns_an_owned_type() -> None:
@@ -480,122 +467,45 @@ def test_each_host_ships_this_hook_runtime(harness: Harness) -> None:
     assert [path for path in paths if path.endswith((".ts", ".mjs"))] == RUNTIME_FILES[harness]
 
 
-SCOUT = "---\nname: scout\ndescription: Example\ndelegation: read-only\n---\nBody\n"
-AUTHORED_SCOUT = "the authored file"
-
-
-@dataclass(frozen=True)
-class Component:
-    """One entry of a plugin's `components`, with the text of its source."""
-
-    kind: str
-    path: str
-    text: str
-
-
-@dataclass(frozen=True)
-class PlainFile:
-    """One entry of a plugin's `files`, with the text of its source."""
-
-    path: str
-    text: str
-
-
-# What a plugin gets for one agent with a role: its components, then its files, each in order.
-DELEGATED_AGENT: dict[Harness, list[Component | PlainFile]] = {
-    Harness.CODEX: [Component("AGENT", "agents/scout.agent.md", AUTHORED_SCOUT)],
-    Harness.GITHUB_COPILOT: [Component("AGENT", "agents/scout.agent.md", AUTHORED_SCOUT)],
-    Harness.AMP: [Component("AGENT", "agents/scout.agent.md", AUTHORED_SCOUT)],
-    Harness.PI: [
-        Component(
-            "COMMAND",
-            "prompts/slopsentral-scout.md",
-            '---\ndescription: "Example"\n---\nBody\n\n$ARGUMENTS\n',
-        ),
-        PlainFile("agents/scout.agent.md", AUTHORED_SCOUT),
-        PlainFile(
-            "subagents/scout.md",
-            '---\nname: scout\ndescription: "Example"\ntools: read, grep, find, ls\n'
-            "acceptanceRole: read-only\nsystemPromptMode: append\nallowNestedSubagents: false\n"
-            "---\nBody\n",
-        ),
-    ],
-    Harness.CLAUDE: [Component("AGENT", "agents/scout.md", AUTHORED_SCOUT)],
+# Where each host gets the authored file of an agent with a role. Claude Code names its file itself.
+AGENT_PATHS: dict[Harness, str] = {
+    Harness.CODEX: "agents/scout.agent.md",
+    Harness.GITHUB_COPILOT: "agents/scout.agent.md",
+    Harness.AMP: "agents/scout.agent.md",
+    Harness.PI: "agents/scout.agent.md",
+    Harness.CLAUDE: "agents/scout.md",
 }
 
 
 @pytest.mark.parametrize("harness", Harness)
-def test_each_host_gets_this_form_of_an_agent_with_a_role(harness: Harness) -> None:
-    agent = _index_agent("scout", "delegation: read-only\n")
-    assert agent["text"] == SCOUT
-    model = _model()
-    _first_plugin(model)["references"] = [agent]
-    document, generated = emit(harness, model, SOURCES)
-    plugin = _first_plugin(document)
-    texts = {"source/agents/scout.agent.md": AUTHORED_SCOUT} | {
-        source: data.decode() for source, data in generated.items()
-    }
-    found: list[Component | PlainFile] = [
-        Component(str(entry["kind"]), str(entry["path"]), texts[str(entry["source"])])
-        for entry in tables(plugin["components"])
-    ]
-    found += [
-        PlainFile(str(entry["path"]), texts[str(entry["source"])])
-        for entry in tables(plugin["files"])
-    ]
-    assert found == DELEGATED_AGENT[harness]
-
-
-@pytest.mark.parametrize("harness", [Harness.CLAUDE, Harness.CODEX, Harness.GITHUB_COPILOT])
 @pytest.mark.parametrize("role", ["", "delegation: read-only\n", "delegation: writer\n"])
-def test_a_host_whose_agents_xchg_writes_gets_the_authored_file(
-    harness: Harness, role: str
-) -> None:
-    """xchg writes the agent file from the facts in the IR, so no policy file holds an agent."""
+def test_every_host_gets_an_agent_as_its_authored_file(harness: Harness, role: str) -> None:
+    """xchg writes each agent file, prompt and profile, so no policy file holds an agent."""
     model = _model()
     _first_plugin(model)["references"] = [_index_agent("scout", role)]
     document, generated = emit(harness, model, SOURCES)
-    agent = tables(_first_plugin(document)["components"])[0]
-    assert (agent["kind"], agent["source"]) == ("AGENT", "source/agents/scout.agent.md")
-    assert generated == {}
+    plugin = _first_plugin(document)
+    (agent,) = tables(plugin["components"])
+    path = AGENT_PATHS[harness] if role else "agents/scout.agent.md"
+    assert (agent["kind"], agent["name"], agent["path"]) == ("AGENT", "scout", path)
+    assert agent["source"] == "source/agents/scout.agent.md"
+    assert (plugin["files"], generated) == ([], {})
+
+
+def test_the_pi_policy_states_only_the_engines() -> None:
+    """xchg registers the profiles itself, so no `package` value names them."""
+    model = _model()
+    _first_plugin(model)["references"] = [_index_agent("scout", "delegation: read-only\n")]
+    document, _ = emit(Harness.PI, model, SOURCES)
+    policy = {"pi": {"package": {"engines": {"node": ">=22.19.0"}}}}
+    assert table(document)["extensions"] == policy
+    assert _first_plugin(document)["extensions"] == policy
 
 
 LISTED_SCOUT = (
     "---\nname: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s\n---\nBody\n"
 )
 LISTED_REVIEWER = "---\nname: scout\ndescription: Example\nskills:\n  - s\n---\nBody\n"
-# The header of the agent file that xchg gets for these two.
-# Codex and Amp have no field for the list, so xchg reports it as `DROPPED`.
-LISTED: dict[Harness, tuple[str, str]] = {
-    Harness.CODEX: (
-        "name: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s",
-        "name: scout\ndescription: Example\nskills:\n  - s",
-    ),
-    Harness.GITHUB_COPILOT: (
-        "name: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s",
-        "name: scout\ndescription: Example\nskills:\n  - s",
-    ),
-    Harness.AMP: (
-        "name: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s",
-        "name: scout\ndescription: Example\nskills:\n  - s",
-    ),
-    Harness.PI: (
-        'description: "Example"',
-        "name: scout\ndescription: Example\nskills:\n  - s",
-    ),
-    Harness.CLAUDE: (
-        "name: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s",
-        "name: scout\ndescription: Example\nskills:\n  - s",
-    ),
-}
-# The `skills` of the component of each agent. A role gives Pi a `COMMAND`, which has no such field.
-STATED: dict[Harness, tuple[list[str] | None, list[str] | None]] = {
-    Harness.CODEX: (["s"], ["s"]),
-    Harness.GITHUB_COPILOT: (["s"], ["s"]),
-    Harness.AMP: (["s"], ["s"]),
-    Harness.PI: (None, ["s"]),
-    Harness.CLAUDE: (["s"], ["s"]),
-}
 
 
 def _preloading(text: str, *skills: str) -> dict[str, object]:
@@ -612,21 +522,13 @@ def _implicit(*skills: str) -> dict[str, bytes]:
     return {f"source/skills/{skill}/skill.json": facts for skill in skills}
 
 
+@pytest.mark.parametrize("text", [LISTED_SCOUT, LISTED_REVIEWER], ids=["role", "no-role"])
 @pytest.mark.parametrize("harness", Harness)
-def test_each_host_gets_this_form_of_a_preload_list(harness: Harness) -> None:
-    headers: list[str] = []
-    stated: list[object] = []
-    for text in (LISTED_SCOUT, LISTED_REVIEWER):
-        document, generated = emit(harness, _preloading(text, "s"), _implicit("s"))
-        agent = tables(_first_plugin(document)["components"])[0]
-        written = generated.get(str(agent["source"]), text.encode()).decode()
-        header, fence, _ = written.removeprefix("---\n").partition("\n---\n")
-        assert fence
-        headers.append(header)
-        stated.append(agent.get("skills"))
-        policies = [data.decode() for name, data in generated.items() if name != agent["source"]]
-        assert [policy for policy in policies if "skills:" in policy or "skills =" in policy] == []
-    assert (tuple(headers), tuple(stated)) == (LISTED[harness], STATED[harness])
+def test_every_host_gets_a_preload_list_from_the_component(harness: Harness, text: str) -> None:
+    """xchg writes the list for a host with a field for it, and reports it for each other host."""
+    document, generated = emit(harness, _preloading(text, "s"), _implicit("s"))
+    agent = tables(_first_plugin(document)["components"])[0]
+    assert (agent["kind"], agent["skills"], generated) == ("AGENT", ["s"], {})
 
 
 @pytest.mark.parametrize("text", [LISTED_SCOUT, LISTED_REVIEWER], ids=["role", "no-role"])
@@ -634,7 +536,6 @@ def test_each_host_gets_this_form_of_a_preload_list(harness: Harness) -> None:
 def test_no_host_gets_an_agent_whose_preload_its_plugin_cannot_hold(
     harness: Harness, text: str
 ) -> None:
-    """Pi too: it has no `AGENT` component here, so xchg would not see the list."""
     absent = r"^kit: PRELOAD_NOT_COMPOSED: agent scout preloads s, which is no skill of plugin kit$"
     with pytest.raises(ModelError, match=absent):
         _ = emit(harness, _preloading(text, "other"), _implicit("other"))

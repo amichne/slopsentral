@@ -81,7 +81,7 @@ entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 xchg IR, schema version 5, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It writes Slopsentral's policy files beside the
-graph: hook adapters and the agent files of Pi. The hook adapters keep the authored Codex
+graph, such as the hook adapters. The hook adapters keep the authored Codex
 form. For Claude Code and GitHub Copilot, xchg translates them into the hook file
 that the host reads.
 The emitter refuses a hook that two plugins select for Pi.
@@ -97,8 +97,11 @@ That file has the keys `name`, `description` and `developer_instructions`.
 For an agent with a role, it also has the table `[features]` with `apps = false`.
 Codex CLI 0.180.0 registers a file with this table, and a start of the role carries its instructions.
 No run has measured the effect of the key on the tools of an app connector.
-For Pi, Slopsentral still renders the files of an agent with a role. Amp gets the authored file.
-For Codex and Amp, xchg reports the tool limit of each role as `DROPPED`.
+For Pi, xchg gets every authored file too. It writes each agent as the prompt `slopsentral-<agent>`, which ends with `$ARGUMENTS` for the text that the user types.
+For an agent with a role, it also writes the child profile `subagents/<agent>.md` and registers it under `pi-subagents` in `package.json`.
+The `tools` line of the profile holds the limit of the role, and its `skills` line names the preloaded skills.
+Amp gets the authored file.
+For Codex and Amp, xchg reports the tool limit of each role as `DROPPED`. For Pi, it reports the same for the prompt, which runs with every tool of the session.
 Claude Code, GitHub Copilot, Amp and Pi have no field for app connectors, so no file for them states this.
 No run has measured what the tool list of a role file does to the tools of a connector there.
 
@@ -156,7 +159,8 @@ The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
 `PRELOAD_FINDINGS` lists every finding that names the [preloaded skills](developers/procedures.md#preloaded-skills) of an agent, for each host.
 Codex and Amp have one `DROPPED` finding for each agent with a list.
 Claude Code and GitHub Copilot have none, because the agent file states the list there.
-Pi loses the lists without a finding. An agent with a `delegation` role is a prompt there, and a prompt has no list in the IR.
+Pi has one `DROPPED` finding for the prompt of each agent with a list, and one `UNSUPPORTED` finding for its child profile.
+The profile names the skills, and the agent must read their texts itself.
 
 `AGENT_FINDINGS` has three findings for Claude Code and for GitHub Copilot for each agent with a role:
 
@@ -166,8 +170,9 @@ Pi loses the lists without a finding. An agent with a `delegation` role is a pro
 | `DROPPED` | The header has no `delegation` key. No host reads this key, and the `tools` line holds its tool limit. |
 | `DROPPED` | The header does not turn app connectors off, because xchg knows no field for that. |
 
-Amp has the same `DROPPED` finding for app connectors.
-Pi has none, because an agent with a role is a prompt there, and a prompt has no `apps` in the IR.
+Amp and Pi have the same `DROPPED` finding for app connectors.
+Pi also has one `REWRITTEN` finding for each prompt and each child profile, and one `DROPPED` finding for the tool limit of each agent with a role, because its prompt has no field for tools.
+A `DROPPED` finding for a tool of a child profile is a defect. Do not state it in the table.
 Codex has the same `DROPPED` finding for `delegation`, and one for the tool limit of each agent with a role, because its file has no key for tools.
 Codex also has one `REFERENCE_ONLY` finding for each agent. Codex registers no agent from a plugin, so [the installer puts the file in the Codex home](developers/procedures.md#named-codex-roles).
 
