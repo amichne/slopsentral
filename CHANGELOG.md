@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.0.82](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.81...slopsentral-v4.0.82) (2027-01-01)
+
+
+### Features
+
+* **projection:** xchg translates the hooks for Claude and Copilot ([#346](https://github.com/amichne/slopsentral/issues/346)) ([ff3bb68](https://github.com/amichne/slopsentral/commit/ff3bb68f2cca8bee0213c3bab65543a99fb678df))
+
+
+### Bug Fixes
+
+* **projection:** xchg refuses an output path inside the source ([#347](https://github.com/amichne/slopsentral/issues/347)) ([780c3c0](https://github.com/amichne/slopsentral/commit/780c3c0ea004ea09645d4e2596a5cda63430cfed))
+
 ## [4.0.81](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.80...slopsentral-v4.0.81) (2027-01-01)
 
 

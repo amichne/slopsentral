@@ -514,18 +514,9 @@
       }
     },
     "pi-inventory": {
-      "lines tools/projection/materialize.py#L146-L149": {
-        "algorithm": "repo-lines-v1",
-        "start": 146,
-        "end": 149,
-        "contentHash": "4cc84d4075e468f85d706357dfe9a4f98983a411924cfa980144427279c690e5",
-        "selectedLineCount": 4,
-        "firstSelectedLineHash": "ce60c34ad0af1095a853007fe7f1a3f1d519db2fa2f50be9a9b7d741d040f588",
-        "lastSelectedLineHash": "82afd73d62fbdc70646510c3c154fe135c334fa2e20fbc7000059879004198e8",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "c0ac12e4cd5b12d7952c617f82043ae3f07c2c3dbdb3e4763417c52e9ccaed59",
-        "followingContextLineCount": 3,
-        "followingContextHash": "4c403800c9ecefe2182b5a8a4b1e749ccefa70f8d7fa2866ead5a3db33544f07"
+      "symbol tools/package_pi.py::authored": {
+        "algorithm": "sha256",
+        "sha256": "c5226ab3d88f9f07fc9b3500e1b8db82a366685fe7f5a09ed21ab2b6c7f27ea8"
       }
     },
     "pi-isolated-interpreter": {
@@ -547,6 +538,12 @@
       "symbol tools/setup-pi.mts::prepareHookRuntime": {
         "algorithm": "sha256",
         "sha256": "03e32e2644755cd84fa8c3e2ce73f12167b527e663ddc3bb39298a841acc7aed"
+      }
+    },
+    "pi-package-shapes": {
+      "symbol tools/package_pi.py::projected_by": {
+        "algorithm": "sha256",
+        "sha256": "9c4a37ec3152352186dac58a924a75d471e2de517dec630400f0fdd84b4a9809"
       }
     },
     "pi-release-admission": {
@@ -712,7 +709,7 @@
       },
       "symbol tools/xchg_project.py::main": {
         "algorithm": "sha256",
-        "sha256": "2d99878db168c7552e5f86965735d0d61f55de139fea314aa1540b1a9cabf2b2"
+        "sha256": "5126f084a90eaeb49349b6a2f6642dce3b4129e0f43ff3d0108a111db3deb644"
       }
     },
     "projection-source-admission": {

@@ -10,7 +10,12 @@
 # url = "https://pypi.org/simple"
 # default = true
 # ///
-"""Package a projected Pi tree without npm, dependency downloads, or lifecycle scripts."""
+"""Package a projected Pi tree without npm, dependency downloads, or lifecycle scripts.
+
+This command is the author of three root files of the archive: `AGENTS.md`,
+`marketplace-lock.json`, and `native-inventory.json`. Every installed `setup-pi.mts` requires the
+first and the last.
+"""
 
 from __future__ import annotations
 
@@ -20,10 +25,11 @@ import hashlib
 import io
 import json
 import re
+import stat
 import tarfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TypeGuard
 
 
@@ -37,11 +43,52 @@ class Rejected:
     code: Code
 
 
+class _Authored(StrEnum):
+    """The root files that this packager writes."""
+
+    INSTRUCTIONS = "AGENTS.md"
+    LOCK = "marketplace-lock.json"
+    INVENTORY = "native-inventory.json"
+
+
+# The lock that xchg writes for its own tree. The archive does not hold it.
+XCHG_LOCK = "xchg-lock.json"
+
+
 @dataclass(frozen=True, slots=True)
-class _Package:
-    root: Path
+class _File:
+    data: bytes
+    mode: int
+
+
+@dataclass(frozen=True, slots=True)
+class _PklTree:
+    """The Pkl projector wrote a version of all three authored files."""
+
+    lock: bytes
+    instructions: bytes
+    inventory: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class _XchgTree:
+    """xchg wrote its own lock and none of the authored files."""
+
+
+type _Projected = _PklTree | _XchgTree
+
+
+@dataclass(frozen=True, slots=True)
+class _Content:
+    """The payload of one package, without an authored file or xchg's lock.
+
+    `lock` is the text that the archive records as `marketplace-lock.json`.
+    """
+
     version: str
-    files: tuple[Path, ...]
+    manifest: dict[str, object]
+    payload: dict[str, _File]
+    lock: bytes
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,8 +128,8 @@ def content_paths(value: object, names: set[str]) -> _ContentPaths | Rejected:
     return _ContentPaths(tuple(selected))
 
 
-def content_digest(file: Path) -> str:
-    return "sha256:" + hashlib.sha256(file.read_bytes()).hexdigest()
+def content_digest(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
 def subagent_selection(manifest: dict[str, object], names: set[str]) -> bool:
@@ -99,21 +146,10 @@ def subagent_selection(manifest: dict[str, object], names: set[str]) -> bool:
     return manifest.get("pi-subagents") == {"agents": sorted(directories)}
 
 
-def native_selection(root: Path, manifest: dict[str, object], names: set[str]) -> bool:
-    inventory: object = json.loads((root / "native-inventory.json").read_bytes())
+def native_selection(manifest: dict[str, object], names: set[str]) -> bool:
     if (
-        not mapping(inventory)
-        or set(inventory) != {"type", "schemaVersion", "files"}
-        or inventory["type"] != "PI_PLUGIN_PACKAGE"
-        or type(inventory["schemaVersion"]) is not int
-        or inventory["schemaVersion"] != 1
-        or not mapping(files := inventory["files"])
-        or set(files) != names - {"native-inventory.json"}
+        not {"package.json", "marketplace.json"} <= names
         or not subagent_selection(manifest, names)
-        or not {"package.json", "marketplace.json", "marketplace-lock.json", "AGENTS.md"}.issubset(
-            files
-        )
-        or any(files[name] != content_digest(root / name) for name in files)
         or manifest.get("peerDependencies")
     ):
         return False
@@ -142,54 +178,128 @@ def native_selection(root: Path, manifest: dict[str, object], names: set[str]) -
             ):
                 return False
             selected.add(item)
-    return (root / "AGENTS.md").read_bytes() == b""
+    return True
 
 
-def inspect(root: Path) -> _Package | Rejected:
-    if root.is_symlink() or not root.is_dir():
-        return Rejected(Code.INVALID_PACKAGE)
-    value: object = json.loads((root / "package.json").read_bytes())
-    if not mapping(value):
-        return Rejected(Code.INVALID_PACKAGE)
-    version = value.get("version")
-    if (
-        value.get("name") != "slopsentral-pi"
-        or not isinstance(version, str)
-        or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
-        or value.get("scripts")
-        or value.get("dependencies")
-        or value.get("optionalDependencies")
-        or value.get("devDependencies")
-    ):
-        return Rejected(Code.INVALID_PACKAGE)
-    entries = tuple(sorted(root.rglob("*")))
+def projected_by(files: dict[str, _File]) -> _Projected | Rejected:
+    """Each projector writes its own set of root files. Any other set is from neither."""
+    present = {name for name in (*_Authored, XCHG_LOCK) if name in files}
+    if present == set(_Authored):
+        return _PklTree(
+            files[_Authored.LOCK].data,
+            files[_Authored.INSTRUCTIONS].data,
+            files[_Authored.INVENTORY].data,
+        )
+    if present == {XCHG_LOCK}:
+        return _XchgTree()
+    return Rejected(Code.INVALID_PACKAGE)
+
+
+def lock_text(projected: _Projected) -> bytes:
+    match projected:
+        case _PklTree(lock=lock):
+            return lock
+        case _XchgTree():
+            # No installer reads this file, so the smallest document is enough.
+            return b"{}\n"
+
+
+def authored(content: _Content) -> dict[str, _File]:
+    """Write the three root files of the archive that holds this content."""
+    instructions, lock = _File(b"", 0o644), _File(content.lock, 0o644)
+    bound: dict[str, _File] = {
+        **content.payload,
+        _Authored.INSTRUCTIONS.value: instructions,
+        _Authored.LOCK.value: lock,
+    }
+    inventory = {
+        "type": "PI_PLUGIN_PACKAGE",
+        "schemaVersion": 1,
+        "files": {name: content_digest(file.data) for name, file in bound.items()},
+    }
+    return {
+        _Authored.INSTRUCTIONS.value: instructions,
+        _Authored.LOCK.value: lock,
+        _Authored.INVENTORY.value: _File(encode(inventory), 0o644),
+    }
+
+
+def encode(value: object) -> bytes:
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
+
+
+def agrees(projected: _Projected, content: _Content) -> bool:
+    """Whether the tree's own instructions and inventory are the ones that `authored` writes.
+
+    The comparison of the inventory ignores JSON formatting and key order.
+    """
+    match projected:
+        case _PklTree(instructions=instructions, inventory=inventory):
+            written = authored(content)
+            return (
+                instructions == written[_Authored.INSTRUCTIONS].data
+                and encode(json.loads(inventory)) == written[_Authored.INVENTORY].data
+            )
+        case _XchgTree():
+            return True
+
+
+def read_files(root: Path) -> dict[str, _File] | Rejected:
+    entries = tuple(root.rglob("*"))
     forbidden = {".git", "node_modules", "__pycache__", ".pytest_cache", ".ruff_cache", ".venv"}
     if any(
         entry.is_symlink() or not (entry.is_dir() or entry.is_file()) or entry.name in forbidden
         for entry in entries
     ):
         return Rejected(Code.INVALID_PACKAGE)
-    files = tuple(entry for entry in entries if entry.is_file())
-    names = {entry.relative_to(root).as_posix() for entry in files}
-    if "native-inventory.json" not in names or not native_selection(root, value, names):
+    return {
+        entry.relative_to(root).as_posix(): _File(
+            entry.read_bytes(), stat.S_IMODE(entry.stat().st_mode)
+        )
+        for entry in entries
+        if entry.is_file()
+    }
+
+
+def inspect(root: Path) -> _Content | Rejected:
+    """Parse the tree that either projector wrote into the content of one package."""
+    if root.is_symlink() or not root.is_dir():
         return Rejected(Code.INVALID_PACKAGE)
-    return _Package(root, version, files)
+    manifest: object = json.loads((root / "package.json").read_bytes())
+    if (
+        not mapping(manifest)
+        or manifest.get("name") != "slopsentral-pi"
+        or not isinstance(version := manifest.get("version"), str)
+        or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+        or manifest.get("scripts")
+        or manifest.get("dependencies")
+        or manifest.get("optionalDependencies")
+        or manifest.get("devDependencies")
+    ):
+        return Rejected(Code.INVALID_PACKAGE)
+    files = read_files(root)
+    if isinstance(files, Rejected):
+        return files
+    projected = projected_by(files)
+    if isinstance(projected, Rejected):
+        return projected
+    payload = {name: file for name, file in files.items() if name not in {*_Authored, XCHG_LOCK}}
+    content = _Content(version, manifest, payload, lock_text(projected))
+    if not native_selection(manifest, set(payload)) or not agrees(projected, content):
+        return Rejected(Code.INVALID_PACKAGE)
+    return content
 
 
-def version_payloads(inspected: _Package, version: str | None) -> dict[str, bytes] | Rejected:
-    overrides: dict[str, bytes] = {}
-    if version is not None:
-        manifest: object = json.loads((inspected.root / "package.json").read_bytes())
-        if not mapping(manifest):
-            return Rejected(Code.INVALID_PACKAGE)
-        manifest["version"] = version
-        overrides["package.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
-        inventory: object = json.loads((inspected.root / "native-inventory.json").read_bytes())
-        if not mapping(inventory) or not mapping(records := inventory["files"]):
-            return Rejected(Code.INVALID_PACKAGE)
-        records["package.json"] = "sha256:" + hashlib.sha256(overrides["package.json"]).hexdigest()
-        overrides["native-inventory.json"] = (json.dumps(inventory, indent=2) + "\n").encode()
-    return overrides
+def with_version(content: _Content, version: str) -> _Content:
+    manifest = {**content.manifest, "version": version}
+    data = (json.dumps(manifest, indent=2) + "\n").encode()
+    file = _File(data, content.payload["package.json"].mode)
+    return replace(
+        content,
+        version=version,
+        manifest=manifest,
+        payload={**content.payload, "package.json": file},
+    )
 
 
 def package(root: Path, output: Path, *, version: str | None = None) -> Packed | Rejected:
@@ -200,9 +310,8 @@ def package(root: Path, output: Path, *, version: str | None = None) -> Packed |
         selected = inspected.version if version is None else version
         if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", selected):
             return Rejected(Code.INVALID_PACKAGE)
-        overrides = version_payloads(inspected, version)
-        if isinstance(overrides, Rejected):
-            return overrides
+        content = inspected if version is None else with_version(inspected, version)
+        members = content.payload | authored(content)
         output.mkdir(parents=True, exist_ok=False)
         archive = output / f"slopsentral-pi-{selected}.tgz"
         with (
@@ -210,24 +319,15 @@ def package(root: Path, output: Path, *, version: str | None = None) -> Packed |
             gzip.GzipFile(fileobj=stream, mode="wb", filename="", mtime=0) as compressed,
             tarfile.open(fileobj=compressed, mode="w") as packed,
         ):
-            for file in inspected.files:
-                info = packed.gettarinfo(
-                    str(file), "package/" + file.relative_to(inspected.root).as_posix()
-                )
-                info.uid = info.gid = info.mtime = 0
-                info.uname = info.gname = ""
-                name = file.relative_to(inspected.root).as_posix()
-                if name in overrides:
-                    data = overrides[name]
-                    info.size = len(data)
-                    packed.addfile(info, io.BytesIO(data))
-                    continue
-                with file.open("rb") as payload:
-                    packed.addfile(info, payload)
+            for name in sorted(members, key=PurePosixPath):
+                info = tarfile.TarInfo("package/" + name)
+                info.size = len(members[name].data)
+                info.mode = members[name].mode
+                packed.addfile(info, io.BytesIO(members[name].data))
         with archive.open("rb") as payload:
             digest = hashlib.file_digest(payload, "sha256").hexdigest()
         _ = (output / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n")
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except (json.JSONDecodeError, UnicodeError):
         return Rejected(Code.INVALID_PACKAGE)
     except (OSError, tarfile.TarError):
         return Rejected(Code.IO_FAILED)

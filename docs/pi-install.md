@@ -192,6 +192,12 @@ It delegates to the tested native installer from the selected stable release.
 `tools/projection/Pi.pkl` owns native packages for all catalog plugins.
 `source/hooks/pi/adapter.ts` maps canonical hooks to native Pi events.
 Skills and role prompts use native discovery. A skill that several plugins carry registers once.
+`tools/package_pi.py` writes three root files of the archive: an empty `AGENTS.md`,
+`marketplace-lock.json`, and `native-inventory.json`.
+It accepts a Pi tree from the Pkl projector or from xchg, and it rejects a tree that mixes the two.
+For a Pkl tree, `AGENTS.md` and the inventory must agree with what the packager writes,
+and the archive keeps the recorded `marketplace-lock.json`.
+For an xchg tree, the archive leaves out `xchg-lock.json`, and its `marketplace-lock.json` is `{}`.
 The archive inventory binds every payload file to its digest.
 `tools/package_pi.py`, `tools/pi_candidate.py`, and `tools/setup_assets.py` own
 archive validation and source-bound candidate/installer receipts.

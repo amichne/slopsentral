@@ -6,7 +6,8 @@ fetched once into the user cache; `XCHG_HOME` selects a local checkout instead.
 
     python3 tools/xchg_project.py --source . --harness claude --out <new-directory>
 
-The output directory must not exist. The command prints a JSON report with xchg's
+The output directory must not exist. Its parent must exist, and it must be outside the source
+repository. The command prints a JSON report with xchg's
 findings: values a host cannot hold. Its `xchg` field names the pinned commit or the override.
 
     python3 tools/xchg_project.py --projector-of codex
@@ -25,6 +26,7 @@ import tempfile
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from typing import Final
 
 import project_marketplaces as native
 from projection.materialize import TREES
@@ -229,8 +231,9 @@ def git(home: Path, *arguments: str) -> str:
 
 @dataclass(frozen=True)
 class Run:
-    """One frozen source workspace, the xchg checkout, and a scratch directory."""
+    """One source repository and its frozen workspace, the xchg checkout, and a scratch directory."""
 
+    repository: Path
     frozen: native.Frozen
     workspace: Path
     xchg: Checkout
@@ -240,7 +243,7 @@ class Run:
 def prepare(repository: Path, scratch: Path, xchg: Checkout) -> Run:
     workspace = scratch / "workspace"
     workspace.mkdir()
-    return Run(freeze(repository, workspace), workspace, xchg, scratch)
+    return Run(repository, freeze(repository, workspace), workspace, xchg, scratch)
 
 
 def freeze(repository: Path, workspace: Path) -> native.Frozen:
@@ -284,7 +287,33 @@ def launch(home: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+class Output:
+    """A path that a run may create: nothing is there, and it is outside the source repository.
+
+    The constructor is the only way to get one, and it refuses every other path by name.
+    `path` has no link and no `..` in it, so the path that it checks is the path that xchg writes.
+    """
+
+    path: Final[Path]
+
+    def __init__(self, repository: Path, requested: Path) -> None:
+        absolute = requested.absolute()
+        target = directory("the parent of --out", str(absolute.parent)) / absolute.name
+        if target.is_relative_to(repository.resolve()):
+            message = f"OUTPUT_INSIDE_SOURCE: {requested} is in the source repository {repository}"
+            raise XchgError(message)
+        if target.exists() or target.is_symlink():
+            message = f"OUTPUT_EXISTS: {requested}"
+            raise XchgError(message)
+        self.path = target
+
+
 def project(harness: str, run: Run, out: Path) -> list[object]:
+    """Parse `out` as an `Output`, write the harness tree there, and return xchg's findings."""
+    return write(harness, run, Output(run.repository, out))
+
+
+def write(harness: str, run: Run, out: Output) -> list[object]:
     """Write the harness tree to `out` and return xchg's findings."""
     document, generated = render(harness, run.frozen)
     for name, data in generated.items():
@@ -296,7 +325,7 @@ def project(harness: str, run: Run, out: Path) -> list[object]:
     result = launch(
         run.xchg.home,
         *("project", "--to", HOSTS[harness], "--ir", str(ir_path)),
-        *("--source", str(run.workspace), "--out", str(out)),
+        *("--source", str(run.workspace), "--out", str(out.path)),
     )
     if result.returncode:
         message = f"xchg rejected {harness}: {result.stderr.strip()}"
@@ -311,14 +340,6 @@ def read_findings(report: str) -> list[object]:
     except (KeyError, ValueError) as error:
         message = f"XCHG_REPORT_MALFORMED: {error!r}"
         raise XchgError(message) from error
-
-
-def unused(out: Path) -> Path:
-    """The output path, which must not exist: no run replaces a tree."""
-    if out.exists():
-        message = f"OUTPUT_EXISTS: {out}"
-        raise XchgError(message)
-    return out
 
 
 def failed(ran: dict[str, object], error: Exception) -> int:
@@ -350,12 +371,12 @@ def main(argv: list[str]) -> int:
     ran: dict[str, object] = {}
     try:
         repository = directory("--source", options["--source"])
-        out = unused(Path(options["--out"]).absolute())
+        out = Output(repository, Path(options["--out"]))
         xchg = checkout()
         ran = {"xchg": describe(xchg)}
         with tempfile.TemporaryDirectory(prefix="slopsentral-xchg-") as temporary:
             run = prepare(repository, Path(temporary).resolve(), xchg)
-            findings = project(options["--harness"], run, out)
+            findings = write(options["--harness"], run, out)
     except (XchgError, OSError, subprocess.SubprocessError) as error:
         return failed(ran, error)
     report = {
