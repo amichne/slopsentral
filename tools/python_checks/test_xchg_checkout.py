@@ -15,6 +15,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from .decoded import table
+from .sources import is_array
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -41,6 +44,18 @@ class Remote:
     @property
     def url(self) -> str:
         return self.root.as_uri()
+
+
+@pytest.fixture(autouse=True)
+def no_git_maintenance(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stop the maintenance that `git commit` and `git fetch` start, which can outlive them.
+
+    It changes files in `.git` while a test compares them. Every process that a test starts
+    inherits this environment, and so does the Git that the product runs.
+    """
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "maintenance.auto")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "false")
 
 
 def _git(root: Path, *arguments: str) -> str:
@@ -170,6 +185,35 @@ def test_a_cached_directory_that_is_not_the_pin_is_refused_and_kept(
     assert (status, out) == (1, "")
     assert f"XchgError: CACHE_NOT_PINNED: {home}" in err
     assert {path: path.stat().st_mtime_ns for path in home.rglob("*")} == before
+
+
+def _commands(trace: Path) -> list[list[str]]:
+    """The arguments of each Git process in the trace, and of each child that one of them starts."""
+    commands: list[list[str]] = []
+    for line in trace.read_text().splitlines():
+        event = table(json.loads(line))
+        if "argv" in event:
+            argv = event["argv"]
+            assert is_array(argv), f"argv is not an array: {line}"
+            command = [word for word in argv if isinstance(word, str)]
+            assert command == argv, f"argv holds a value that is not a string: {line}"
+            commands.append(command)
+    return commands
+
+
+def test_no_git_command_starts_maintenance_that_can_outlive_it(
+    remote: Remote, cache: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    trace = tmp_path / "trace.jsonl"
+    monkeypatch.setenv("GIT_TRACE2_EVENT", str(trace))
+    status, home, _ = _pinned(cache, remote)
+    assert status == 0
+    _move_head(Path(home))
+    commands = _commands(trace)
+    # The trace holds the fetch of the product and the commit of this module.
+    assert any("fetch" in command for command in commands)
+    assert any("commit" in command for command in commands)
+    assert [command for command in commands if {"maintenance", "gc"} & set(command)] == []
 
 
 def test_a_repository_in_the_environment_does_not_stand_in_for_the_checkout(
