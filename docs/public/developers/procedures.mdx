@@ -68,7 +68,9 @@ The role profiles give the agent file tools and no skill tool, so the agent must
 
 The list holds plain skill names.
 Claude Code 2.1.358 preloads a skill of the agent's plugin by its plain name and by its qualified name, such as `software-engineering:tdd`.
-One session showed this on 2027-01-01 for the three agents of the Claude projection: each agent had its listed skills in context before its first tool call, and the debug log had one `Preloaded skill` line for each name.
+Two sessions showed this on 2027-01-01.
+In a probe plugin, an agent with the plain name and an agent with the qualified name each had the skill text in context.
+In the Claude projection, the three agents had their listed skills in context, and the debug log had one `Preloaded skill` line for each skill of each agent.
 No session has tested GitHub Copilot.
 If a host does not find the skill, the agent has only that sentence.
 No host session has shown that an agent then finds and reads the skill.
