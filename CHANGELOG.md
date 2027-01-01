@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.81](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.80...slopsentral-v4.0.81) (2027-01-01)
+
+
+### Bug Fixes
+
+* **hooks:** the context hook accepts `..` in its script path ([#339](https://github.com/amichne/slopsentral/issues/339)) ([0213b03](https://github.com/amichne/slopsentral/commit/0213b0388c4f5aa11b171dadd282a3d2d1ce8bca))
+
 ## [4.0.80](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.79...slopsentral-v4.0.80) (2026-12-31)
 
 
