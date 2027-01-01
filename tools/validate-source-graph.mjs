@@ -8,7 +8,8 @@ import process from "node:process";
 import { validateFieldObservations, fieldObservationFindings } from "./routing-field-observations.mjs";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { currentSourceEvidenceFindings } from "./routing-source-evidence.mjs";
-import { delimitFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from "./frontmatter.mjs";
+import { auditAgentPreloads } from "./agent-preloads.mjs";
+import { delimitFrontmatter, readAgentFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from "./frontmatter.mjs";
 import { descriptionIssues, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
 
 /** @import { PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
@@ -200,8 +201,6 @@ for (const root of ["bin", "source", "tools"]) {
   }
 }
 
-const agentFields = new Set(["name", "description", "model", "delegation"]);
-
 /**
  * @param {string} relativePath
  * @param {{ agent?: boolean }} [options]
@@ -218,7 +217,9 @@ function parseFrontmatter(relativePath, { agent = false } = {}) {
     fail(`${relativePath}: frontmatter: UNREADABLE: ${frontmatter.reason}`);
     return {};
   }
-  const { fields, rejected } = readFrontmatterFields(frontmatter.text, agent ? agentFields : skillFrontmatterKeys, { comments: agent });
+  const { fields, rejected } = agent
+    ? readAgentFrontmatter(frontmatter.text)
+    : readFrontmatterFields(frontmatter.text, skillFrontmatterKeys);
   // `hostInvocationIssues` reports each rejected line of a skill once.
   for (const { number, text, reason } of agent ? rejected : []) {
     fail(`${relativePath}: invalid agent frontmatter: line ${number}: \`${text}\` ${reason}`);
@@ -629,7 +630,8 @@ for (const [pluginName, manifest] of pluginManifests) {
 // Canonical closure permits reuse, except that one plugin references each skill. Profile selection checks hook activation.
 try {
   const catalog = loadCatalog(repoRoot);
-  for (const finding of [...auditCatalog(catalog), ...auditSkillReferences(catalog)]) fail(finding);
+  for (const finding of [...auditCatalog(catalog), ...auditSkillReferences(catalog),
+    ...auditAgentPreloads(catalog, sourceRoot)]) fail(finding);
 } catch (error) {
   fail(`catalog: ${error instanceof Error ? error.message : error}`);
 }

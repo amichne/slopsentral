@@ -154,6 +154,47 @@ def test_a_finding_belongs_to_a_hook_by_its_subject(subject: str, *, hook: bool)
     assert xchg_check.hook_findings((found,)) == ((found,) if hook else ())
 
 
+def test_every_host_has_expected_preload_findings() -> None:
+    assert xchg_check.PRELOAD_FINDINGS.keys() == set(Harness)
+
+
+# The agents whose list xchg drops, and the hosts that it drops it for.
+PRELOADS = {
+    "agents/impact-scout.agent.md": "semantic-ratchet",
+    "agents/proof-reviewer.agent.md": "tdd, type-driven-design",
+    "agents/slice-owner.agent.md": "tdd, type-driven-design",
+}
+DROPPING = {Harness.CODEX, Harness.AMP}
+
+
+@pytest.mark.parametrize("harness", Harness)
+def test_xchg_drops_each_preload_list_on_exactly_these_hosts(harness: Harness) -> None:
+    found = [
+        (finding.code, finding.subject, finding.detail.partition(": ")[0])
+        for finding in xchg_check.PRELOAD_FINDINGS[harness]
+    ]
+    lost = [
+        ("DROPPED", path, f"Agent '{Path(path).name.partition('.')[0]}' preloads {skills}")
+        for path, skills in PRELOADS.items()
+    ]
+    assert found == (lost if harness in DROPPING else [])
+
+
+@pytest.mark.parametrize(
+    ("code", "detail", "preload"),
+    [
+        ("DROPPED", "Agent 'scout' preloads tdd: xchg knows no codex field for this list", True),
+        ("REWRITTEN", "States the skills that the agent preloads as tdd", True),
+        ("REFERENCE_ONLY", "Codex plugins do not register AGENT components", False),
+    ],
+)
+def test_a_finding_belongs_to_a_preload_by_its_detail(
+    code: str, detail: str, *, preload: bool
+) -> None:
+    found = xchg_check.Finding("a", code, "agents/scout.agent.md", detail)
+    assert xchg_check.preload_findings((found,)) == ((found,) if preload else ())
+
+
 def test_each_lost_new_or_repeated_hook_finding_is_named() -> None:
     expected = dict(xchg_check.HOOK_FINDINGS)
     assert xchg_check.changed_hooks(expected) == {}
@@ -161,8 +202,8 @@ def test_each_lost_new_or_repeated_hook_finding_is_named() -> None:
     new = xchg_check.Finding("a", "DROPPED", "hooks/hooks.json:Stop[0]", "Example")
     observed = expected | {Harness.GITHUB_COPILOT: (new, *kept), Harness.CLAUDE: (new, new)}
     assert xchg_check.changed_hooks(observed) == {
-        Harness.GITHUB_COPILOT: xchg_check.HookChange(missing=(lost,), unexpected=(new,)),
-        Harness.CLAUDE: xchg_check.HookChange(
+        Harness.GITHUB_COPILOT: xchg_check.FindingChange(missing=(lost,), unexpected=(new,)),
+        Harness.CLAUDE: xchg_check.FindingChange(
             missing=expected[Harness.CLAUDE], unexpected=(new, new)
         ),
     }
@@ -244,6 +285,25 @@ def test_a_dropped_hook_ends_the_run_by_name(tmp_path: Path) -> None:
     report: dict[str, dict[str, object]] = json.loads(result.stdout)
     assert (result.returncode, report["type"]) == (1, "HOOK_FINDINGS_CHANGED")
     assert report["changedHooks"]["codex"] == {"missing": [], "unexpected": [dropped]}
+
+
+def test_a_changed_preload_ends_the_run_by_name(tmp_path: Path) -> None:
+    clean = json.dumps({"type": "CHECKED", "findings": []}).encode()
+    lost = FINDING | {
+        "code": "DROPPED",
+        "subject": "agents/a.agent.md",
+        "detail": "Agent 'a' preloads b: no field",
+    }
+    projected = json.dumps({"findings": [lost]}).encode()
+    result = _run(_stub(tmp_path / "xchg", clean, projected))
+    report: dict[str, dict[str, dict[str, object]]] = json.loads(result.stdout)
+    assert result.returncode == 1
+    assert report["changedPreloads"]["claude"] == {"missing": [], "unexpected": [lost]}
+    missing = xchg_check.PRELOAD_FINDINGS[Harness.CODEX]
+    assert report["changedPreloads"]["codex"] == {
+        "missing": [finding.to_json() for finding in missing],
+        "unexpected": [lost],
+    }
 
 
 def test_a_malformed_projection_finding_ends_the_run_by_name(tmp_path: Path) -> None:

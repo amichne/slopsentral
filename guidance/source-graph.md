@@ -125,6 +125,21 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 
 - Store provider-neutral profiles in Markdown; adapters project them later. Each
   frontmatter value follows the YAML rule for [skills](#skills).
+- The frontmatter keys of an agent are `name`, `description`, `model`, `delegation`, and
+  `skills`. Write each at most once.
+- `skills` lists the skills that the agent preloads, by their plain names. Write `skills:`
+  alone on its line, then each name on its own line as `  - name`. The validator rejects
+  every other form with `PRELOAD_FORM`.
+- [One rule](../tools/agent-preloads.mjs) decides which names an agent can preload. Every
+  plugin that composes the agent composes the skill too (`PRELOAD_NOT_COMPOSED`). The list
+  names a skill once (`PRELOAD_REPEATED`). The skill's `invocation` is `IMPLICIT`
+  (`PRELOAD_EXPLICIT_ONLY`), because Claude Code cannot preload a skill that blocks the
+  model. The IR emitter applies the same rule to each plugin that it emits.
+- Codex, Amp, and Pi cannot hold the list. Give each agent with a list one sentence that
+  names its skills and tells it to read those that are not in its context. Then update
+  `PRELOAD_FINDINGS` in [the xchg check](../docs/projection.md#check-xchgs-findings).
+- A preloaded `SKILL.md` enters the context of every run of the agent. List only the
+  skills that each run needs.
 - Reference concepts by repository-relative path, such as
   `source/concepts/type-safety/core.md`. Projection does not ship concepts, so
   an agent states its own checks and treats a concept as optional context.

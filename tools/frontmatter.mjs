@@ -28,6 +28,10 @@ export function delimitFrontmatter(text) {
 export const policyKey = 'disable-model-invocation';
 /** Every key that the frontmatter of a SKILL.md can hold. A host can read a policy from any other key. */
 export const skillFrontmatterKeys = new Set(['name', 'description', policyKey]);
+/** The keys of an agent that hold one line of text. */
+const agentTextKeys = new Set(['name', 'description', 'model', 'delegation']);
+/** Every key that the frontmatter of an agent can hold. `skills` names the skills that the agent preloads. */
+export const agentFrontmatterKeys = new Set([...agentTextKeys, 'skills']);
 const inQuotes = 'write the value in double quotes';
 
 /**
@@ -95,4 +99,42 @@ export function readFrontmatterFields(frontmatter, keys, { comments = false } = 
     }
   }
   return { fields, rejected };
+}
+
+const preloadForm = 'PRELOAD_FORM: write `skills:` once, then each skill on a line of its own, as `  - name`';
+const preloadItem = /^  - ([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/u;
+// A line that can belong to a preload list in another form.
+const preloadLine = /^ *(?:-|["']?skills\b)/u;
+
+/**
+ * The skill that one line of a preload list names.
+ * @param {string} line
+ * @returns {string | undefined} `undefined` when the line is not an item of the list
+ */
+function preloadedSkill(line) {
+  const [, name] = line.match(preloadItem) ?? [];
+  return name !== undefined && readScalarText(name).type === 'TEXT' ? name : undefined;
+}
+
+/**
+ * The one reader of an agent's frontmatter. `skills` holds the skills that the agent preloads, in the order of its
+ * author, and is empty without the key. The list has one form, which is the form that xchg writes for a host.
+ * `frontmatter` in `xchg_ir.py` reads the same form.
+ * @param {string} frontmatter
+ * @returns {{ fields: Map<string, string>, skills: string[], rejected: RejectedLine[] }}
+ */
+export function readAgentFrontmatter(frontmatter) {
+  const lines = frontmatter.split('\n');
+  const key = lines.indexOf('skills:');
+  /** @type {string[]} */
+  const skills = [];
+  for (const line of key < 0 ? [] : lines.slice(key + 1)) {
+    const skill = preloadedSkill(line);
+    if (skill === undefined) break;
+    skills.push(skill);
+  }
+  // A list takes its lines. An empty line in their place keeps the number of each later line.
+  if (skills.length) lines.fill('', key, key + 1 + skills.length);
+  const { fields, rejected } = readFrontmatterFields(lines.join('\n'), agentTextKeys, { comments: true });
+  return { fields, skills, rejected: rejected.map(line => preloadLine.test(line.text) ? { ...line, reason: preloadForm } : line) };
 }

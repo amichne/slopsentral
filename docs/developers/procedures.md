@@ -32,10 +32,40 @@ For example, [Schema Type Enforcer](../../source/agents/schema-type-enforcer.age
 Use an agent for a separate delegated result.
 Use a skill for a procedure that the current agent applies.
 Use one unquoted key per line.
-The projector accepts `name`, `description`, `model` and `delegation` once each.
+The projector accepts `name`, `description`, `model`, `delegation` and `skills` once each.
 A profile can opt into child dispatch with `delegation: read-only` or `delegation: writer`.
 The projector maps those roles to tool lists in Claude Code and Pi.
 Omit the field for an existing review prompt that needs no child registration in Pi.
+
+### Preloaded skills
+
+An agent can start with the full text of some skills in its context.
+List their names under `skills`, one on each line:
+
+```yaml
+skills:
+  - tdd
+  - type-driven-design
+```
+
+[The source graph guide](../../guidance/source-graph.md#agents) gives the rules for a name.
+For example, [Slice Owner](../../source/agents/slice-owner.agent.md) preloads `tdd` and `type-driven-design`.
+
+| Host | What happens to the list |
+| --- | --- |
+| Claude Code, GitHub Copilot | The agent file states it in its `skills` field. |
+| Codex, Amp | The host has no field for it, and the projection reports the loss as `DROPPED`. |
+| Pi | The role prompt and the child profile have no field for it. The projection reports nothing. |
+
+Each agent with a list also names its skills in its instructions.
+On a host without the field, that sentence is the only instruction to read them.
+The role profiles give the agent file tools and no skill tool, so the agent must find each skill file.
+
+The list holds plain skill names.
+The Claude Code documentation does not say whether an agent of a plugin names a skill of that plugin as `tdd` or as `software-engineering:tdd`.
+No host session has tested the plain name for an agent of a plugin.
+If a host does not find the skill, the agent has only that sentence.
+No host session has shown that an agent then finds and reads the skill.
 
 ## Dispatch parallel work
 
