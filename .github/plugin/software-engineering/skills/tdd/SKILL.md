@@ -122,8 +122,8 @@ For another language, use the core and the repository's own test command.
 - Read [tracer-bullets.md](references/tracer-bullets.md) for an uncertain boundary;
   distinguish a retained real path from a disposable feasibility spike.
 - Read [tests.md](references/tests.md) for behavior tests, conditions that must
-  not matter, tests at a declared limit, a second defect in one rule, and
-  generated input, and
+  not matter, injected failures, tests at a declared limit, a second defect in
+  one rule, and generated input, and
   [real components](references/real-components.md) for test-local state and external effects.
 - Read [interface-design.md](references/interface-design.md) or
   [deep-modules.md](references/deep-modules.md) when test friction exposes a seam.
