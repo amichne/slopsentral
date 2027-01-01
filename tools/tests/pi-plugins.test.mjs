@@ -59,14 +59,14 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
   // but not the expansion step, and a listed prompt can still drop its input.
   const { expandPromptTemplate } = await import(new URL('./core/prompt-templates.js',
     import.meta.resolve('@earendil-works/pi-coding-agent')).href);
-  for (const role of roles) {
-    const command = '/slopsentral-' + role;
+  for (const name of composedPromptNames()) {
+    const command = '/' + name;
     const brief = 'Track T7 at revision a1b2c3. Only inspect src/main.';
     const prompts = loader.getPrompts().prompts;
     const expanded = expandPromptTemplate(command + ' ' + brief, prompts);
-    assert.equal(expanded.split(brief).length, 2, role);
+    assert.equal(expanded.split(brief).length, 2, name);
     assert.equal(expanded.replace(brief, ''), expandPromptTemplate(command, prompts));
-    assert.ok(expanded.includes('track ID'), role);
+    assert.equal(expanded.includes('track ID'), roles.some(role => command === '/slopsentral-' + role), name);
   }
   assert.equal(loader.getExtensions().extensions.length, 1);
   for (const [name, extensions] of Object.entries({
