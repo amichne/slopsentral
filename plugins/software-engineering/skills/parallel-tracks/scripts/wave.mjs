@@ -192,7 +192,7 @@ function assignments({ base, decision, reserved, reservedResources = [], tracks 
   for (const track of tracks) {
     const { id, role, result, target, check, write } = track;
     requireThat(text(id) && id !== 'parent' && !byId.has(id), 'Invalid or duplicate track ' + id);
-    requireThat(['impact-scout', 'slice-owner', 'proof-reviewer'].includes(role) &&
+    requireThat(['impact-scout', 'slice-owner', 'proof-reviewer', 'delivery-steward'].includes(role) &&
       text(result) && text(target) && text(check) && strings(write) && strings(track.resources),
     'Incomplete brief ' + id);
     requireThat((role === 'slice-owner') === (write.length > 0), 'Invalid write grant ' + id);

@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "8456f05e41c5e6a882371dc0304dc885323085d0",
-    "generatedAt": "2027-01-01T08:11:07Z"
+    "sourceDigest": "ed12c49b654ec0e482b692838d17cf6752d4e432",
+    "generatedAt": "2027-01-01T08:43:49Z"
   },
   "plugins": [
     {
@@ -13,6 +13,7 @@
       "path": "plugins/software-engineering",
       "files": {
         ".claude-plugin/plugin.json": "sha256:f177c261f11ed1d3405576708d9d5ba9d5df3c41fd8b345d072d2339363e2fce",
+        "agents/delivery-steward.md": "sha256:d13c10ba3ffd1ae8944c14afaca6f94a5931b806f90baf563a4f409bc8ee9f8d",
         "agents/impact-scout.md": "sha256:7c9842d9297ea0cdf4acd4b883611892a38fb335496da2b68184c9e23b1f5554",
         "agents/proof-reviewer.md": "sha256:12b649bcffc839101bf1fd814b0c687802e55f5da93a8d26f4cdd95c9244e484",
         "agents/slice-owner.md": "sha256:c5afbcde6df36be00f9e152a9c1193a24e1ad84d7ff8b00f34e5e070bb946159",
@@ -125,10 +126,10 @@
         "skills/mise-project-tooling/references/environment-and-tasks.md": "sha256:d8065932fba444a231d46545cfd8e7b66a5843f6f3f49c8bc9c3b483201074a0",
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
         "skills/mise-project-tooling/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/parallel-tracks/SKILL.md": "sha256:0c4337ab4c91f5c2ac0af7333a865477419c217ef893c7ce183b73521ff07a1d",
-        "skills/parallel-tracks/references/handoff.md": "sha256:47fcb4ef50c85354d8c13ef757b1c7ba568263f21acde714c0914ab65c5ba067",
-        "skills/parallel-tracks/references/wave.md": "sha256:9eeb27ebcc6d1ab2e6270f4228d90b32cbbcfec6162a40d10e16d9a1a80d7bd7",
-        "skills/parallel-tracks/scripts/wave.mjs": "sha256:9bac5ff385dd4c24c60494c80edaf88d7611a3a738b186d66ef8814dc81a281a",
+        "skills/parallel-tracks/SKILL.md": "sha256:493ee41e087a0ca841175d8daf3112e0c444b162a4f0b236705de6122f80544b",
+        "skills/parallel-tracks/references/handoff.md": "sha256:d7a26e9e1f51cb19c4022241fd12e32f54308da08a49cd8c199b0180742eb297",
+        "skills/parallel-tracks/references/wave.md": "sha256:82d76ca0da4c842b69a1f82b5c448c12fc5f7c6ec0c6f9ea9776cd38f823892f",
+        "skills/parallel-tracks/scripts/wave.mjs": "sha256:0bf31a0a485aef42b8b0da768df5719daa1f380e4bd41aac01e36fd81824cc2c",
         "skills/parallel-tracks/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/portable-scripts/SKILL.md": "sha256:f2b3002ace1cfaea3dd03b1eba1e1082b9f77d0f8411f45259f2d6e3649ad35e",
         "skills/portable-scripts/assets/self_check.py": "sha256:66a0ef95c76a64934b1991f106381a42cc279804bdd693c8ef340254de760aa0",
@@ -376,6 +377,7 @@
         "skills/tdd/scripts/check_record.py"
       ],
       "sources": {
+        "agents/delivery-steward.md": ".xchg/claude/software-engineering/agents/delivery-steward.md",
         "agents/impact-scout.md": ".xchg/claude/software-engineering/agents/impact-scout.md",
         "agents/proof-reviewer.md": ".xchg/claude/software-engineering/agents/proof-reviewer.md",
         "agents/slice-owner.md": ".xchg/claude/software-engineering/agents/slice-owner.md",
