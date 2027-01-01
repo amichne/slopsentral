@@ -34,10 +34,12 @@ first; implementation detail belongs under named subpackages.
 
 ## Read the Kotlin prefix report
 
-The hook splits each peer filename into PascalCase tokens. It removes `Default`,
+Run `slopsentral kotlin-horizontalization` in the repository to check changed Kotlin files.
+
+The checker splits each peer filename into PascalCase tokens. It removes `Default`,
 `Base`, `Abstract`, `Internal`, `Impl`, `Test`, and `Spec` from each token list.
 For example, `InternalInvoiceLine.kt` counts toward both `Invoice` and `Invoice Line`.
-The hook reports three or more peers with the same first token or first two tokens left.
+The checker reports three or more peers with the same first token or first two tokens left.
 
 If a group covers at least half the directory, examine it first.
 Use `directory-design` to compare the groups with the tasks readers bring to the package.
@@ -60,12 +62,12 @@ Allowed exceptions:
 Flag a file when it contains multiple unrelated primary members, multiple
 public owners, or a mix of domain model and transport/adapter code.
 
-## Hook Decision
+## Checker report
 
-At turn end, inspect changed Kotlin files plus their package directories and
-ancestors. The checker reports file-count and filename-prefix concerns and
+The checker inspects changed Kotlin files plus their package directories and
+ancestors. It reports file-count and filename-prefix concerns and
 exits 0 when inspection completes. Its JSON output has `status: advisory`;
-`--summary` emits only the bounded finding count for the runtime adapter.
+`--summary` emits only the bounded finding count.
 Operational errors remain failures, not successful inspections.
 
 The checker does not infer top-level declarations from source text. Nested
