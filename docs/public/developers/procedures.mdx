@@ -80,16 +80,20 @@ No host session has shown that an agent then finds and reads the skill.
 
 [Delivery Steward](https://github.com/amichne/slopsentral/blob/main/source/agents/delivery-steward.agent.md) carries one finished commit to the end state that its brief names.
 It preloads `pull-request-lifecycle` and `github-ci-operations`.
-It omits `git-change-flow`, because it makes no local Git change. A change that needs one returns to the parent.
+It omits `git-change-flow`, because it edits and commits no file. It returns each needed change to the parent.
 
 It needs a shell for `git` and `gh`, and only the `writer` role gives one.
-That role also grants file edits. The rule against edits to product source is an instruction, and no host setting enforces it.
+That role also grants file edits. The rule against edits and commits is an instruction, and no host setting enforces it.
+The parent compares the returned head SHA and checks `git status` in the worktree.
 The [delivery brief](https://github.com/amichne/slopsentral/blob/main/source/skills/parallel-tracks/references/handoff.md#delivery) gives the inputs and keeps the merge decision with the parent.
 
 On Codex, `apps = false` turns off app connectors, such as a GitHub connector. It leaves the shell on, so the agent can still run `git` and `gh`.
 Codex takes the sandbox and approvals of the child from the parent session.
 Without network access there, the agent can inspect local Git state. It cannot push, read checks, open a pull request or merge.
 No Codex session has tested this agent.
+
+On Pi, the agent has the `writer` acceptance role, but it returns no patch.
+No Pi session has shown how [Pi judges that result](/guides/pi#parallel-work).
 
 ## Dispatch parallel work
 
