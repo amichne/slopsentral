@@ -35,7 +35,8 @@ It reads canonical skill descriptions for the [task catalog](CATALOG.md).
 The projector captures source bytes and file modes before it writes provider output.
 [The project command](../tools/xchg_project.py) publishes every harness.
 It translates the captured graph into an intermediate document, and xchg writes the provider tree.
-[Source admission](../tools/source_admission.py) rejects links, invalid graphs, and input that changes while it is read.
+[Source admission](../tools/source_admission.py) rejects links, invalid graphs, and input
+that changes while it is read.
 xchg records the digest of each file in a lock, and it never replaces an existing destination.
 
 Codex and Copilot output appears on their harness branches and in the corresponding trees on `main`.

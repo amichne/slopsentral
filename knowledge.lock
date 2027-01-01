@@ -308,7 +308,7 @@
     "generated-trees": {
       "symbol tools/generated.py::generator": {
         "algorithm": "sha256",
-        "sha256": "20a3be5b410adb8de5278fd7243c6d3c4c41c8697f7acf5d209762a3664344d8"
+        "sha256": "09877411875267ce23e8cfd5bcf9f63eb912a8feaca28cd9ad08baf291c62eab"
       },
       "symbol tools/generated.py::main": {
         "algorithm": "sha256",

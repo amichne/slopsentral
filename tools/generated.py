@@ -157,6 +157,7 @@ def generator(artifact: Artifact) -> Generator:
                     "tools/xchg_ir.py",
                     "tools/xchg_project.py",
                     "tools/source_admission.py",
+                    "tools/source-admission.mjs",
                 ),
                 ("node", "npm"),
                 (),

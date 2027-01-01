@@ -17,11 +17,12 @@ Authored source stays under `source/`. Generated trees and installed caches rema
 5. Translate the graph into an xchg IR, and write Slopsentral's policy files beside the copy.
 6. Run the pinned xchg, which writes the complete tree in one step.
 
-[Source admission](../tools/source_admission.py) owns steps 2 to 4. It stops with one of these codes:
+[Source admission](../tools/source_admission.py) owns steps 2 to 4.
+It stops with one of these codes:
 
 | Code | Cause |
 | --- | --- |
-| `UNSAFE_PATH` | The source holds a link or a file that is not regular. |
+| `UNSAFE_PATH` | `source/` is missing, or the source holds a link or a file that is not regular. |
 | `SOURCE_REJECTED` | The graph, a name, or the current evidence is not valid. |
 | `UNSUPPORTED_SOURCE` | The graph names a source that is not local to the repository. |
 | `INPUT_CHANGED` | A source or evidence file changed during admission. |
@@ -59,7 +60,8 @@ An invalid invocation prints only its usage on stderr and exits with status 2.
 
 ## Determinism and provenance
 
-Inputs include frozen bytes and modes, HEAD commit time, and the xchg commit in [the pin](../tools/xchg.json).
+Inputs include frozen bytes and modes, HEAD commit time, and the xchg commit in
+[the pin](../tools/xchg.json).
 Identical inputs produce identical payload bytes and modes.
 Current time and temporary directory names do not enter output.
 
@@ -160,8 +162,10 @@ Only local marketplace assets are supported.
 Remote resolution and provider overrides stop projection until their typed implementation exists.
 A new shape needs accepted and rejected cases before distribution.
 
-[Projection tests](../tools/tests/xchg-projection.test.mjs) exercise repeated output, copied bytes, modes, and competing writers.
-[Manifest tests](../tools/python_checks/test_published_manifests.py) hold the values that each host reads.
+[Projection tests](../tools/tests/xchg-projection.test.mjs) exercise repeated output, copied
+bytes, modes, and competing writers.
+[Manifest tests](../tools/python_checks/test_published_manifests.py) hold the manifest
+values that each host reads.
 [Provider fixtures](../tools/tests/projection-workflow-contract.test.mjs) preserve publication relationships.
 These are generated-package results. Native host behavior needs separate evidence.
 
