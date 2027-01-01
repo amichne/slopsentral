@@ -105,5 +105,5 @@ test("rejects unknown options without prompting", (t) => {
 
   assert.equal(result.status, 2);
   assert.match(result.stderr, /error: unrecognized arguments: --surprise/);
-  assert.match(result.stderr, /--codex-home.*--force/);
+  assert.match(result.stderr, /--codex-home.*--force/s);
 });

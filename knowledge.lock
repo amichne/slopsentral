@@ -107,6 +107,24 @@
         "followingContextHash": "c760cc2f7d4719ba8025e4ab1ff27f5db8b4d7b8bd4b9647d88a6a86cd27d0dc"
       }
     },
+    "codex-agent-install": {
+      "symbol tools/install_skill.py::place_agents": {
+        "algorithm": "sha256",
+        "sha256": "da3f91f103f98ca385371d1225a8121f1e2fcf268216fe1a7e72f31a644623e5"
+      },
+      "symbol tools/install_skill.py::plan": {
+        "algorithm": "sha256",
+        "sha256": "23ad129d51d4a05f3c3ff3fb7c39ab80bb73c9c968671280a8621cffe961c331"
+      },
+      "symbol tools/install_skill.py::restore": {
+        "algorithm": "sha256",
+        "sha256": "c9bb8bfabf4961d3d47591a6232adbc10ca1735a90e74a0e42da234a1461ce82"
+      },
+      "symbol tools/install_skill.py::write": {
+        "algorithm": "sha256",
+        "sha256": "909681f218c59a185602987c2ccea661bdeddccc4a8b13791f49e257f893bb64"
+      }
+    },
     "codex-disabled-update": {
       "symbol tools/slopsentral.py::native": {
         "algorithm": "sha256",
@@ -115,6 +133,16 @@
       "symbol tools/slopsentral.py::native_plan": {
         "algorithm": "sha256",
         "sha256": "256a452238feb57342d5b7d715be894ed0c4ee50bd59418b518100051f09f29d"
+      }
+    },
+    "codex-install-tree": {
+      "symbol tools/codex_tree.py::is_current": {
+        "algorithm": "sha256",
+        "sha256": "49e76260dbec49b50f82c3f6196d52cdf33ff9ecf1d7395993aacdee2d45a18c"
+      },
+      "symbol tools/codex_tree.py::resolve": {
+        "algorithm": "sha256",
+        "sha256": "cc4560c65f999c715b9ebd049364e67e2d170ab2fb99085946b4efc85fc93bb4"
       }
     },
     "codex-runner-isolation": {

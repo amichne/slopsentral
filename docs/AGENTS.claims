@@ -87,6 +87,18 @@ claim delegate-tools "The projector maps those roles to tool lists in Claude Cod
   pins symbol tools/xchg_ir.py::role_tools
   pins symbol tools/xchg_ir.py::AgentTools
 
+claim codex-agent-install "The installer checks every file before it writes, and it writes all of them or restores the earlier files."
+  in docs/developers/procedures.md#named-codex-roles
+  pins symbol tools/install_skill.py::place_agents
+  pins symbol tools/install_skill.py::plan
+  pins symbol tools/install_skill.py::write
+  pins symbol tools/install_skill.py::restore
+
+claim codex-install-tree "The published tree in the checkout serves while it is the projection of that checkout, and this needs no network."
+  in docs/developers/procedures.md#named-codex-roles
+  pins symbol tools/codex_tree.py::is_current
+  pins symbol tools/codex_tree.py::resolve
+
 claim projection-source-admission "Source symlinks and non-regular files fail admission."
   in docs/projection.md#determinism-and-provenance
   pins symbol tools/source_admission.py::snapshot
