@@ -103,7 +103,8 @@ A failed context hook names its failure code:
   It also prints the reason on stderr.
   Copilot ignores the object, so the session continues without the policy, and Copilot may show no message.
 
-The helper reads at most 16 MiB, which leaves room for the first prompt that Copilot includes.
+The helper accepts an event of at most 16 MiB,
+which leaves room for the first prompt that Copilot includes.
 A larger event fails as `EVENT_TOO_LARGE` before the host is known.
 
 For Copilot, the warning about a skipped user file goes to stderr.

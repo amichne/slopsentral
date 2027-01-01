@@ -20,7 +20,7 @@ Inspect expanded commands with `wt hook show --expanded`.
 Worktrunk owns approval for project hooks. A skipped hook supplies no passing result.
 
 `npm run verify` needs locked Node dependencies and Pkl 0.32.0.
-Run a command with `python3 tools/toolchain.py run --` in front of it to get the exact runtime.
+Run a command with `python3 tools/toolchain.py run --` in front of it to get the exact Pkl runtime.
 Temporary projections stay outside authored output.
 
 ## Create and commit a CLI worktree

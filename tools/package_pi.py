@@ -66,6 +66,10 @@ XCHG_LOCK = "xchg-lock.json"
 CATALOG = "marketplace.json"
 UNLOCKED = frozenset({CATALOG, "package.json"})
 EXECUTABLE = 0o111
+# The deepest nesting of arrays and objects that a JSON file of a tree may have. The files of a real
+# tree have fewer than 10 levels. Python parses deeper values than it can write with an indent, so
+# this limit is what makes a parsed value safe to write again.
+MAX_JSON_DEPTH = 64
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,16 +156,38 @@ def content_paths(value: object, names: set[str]) -> _ContentPaths | Rejected:
 
 @dataclass(frozen=True, slots=True)
 class _Json:
+    """A parsed value whose arrays and objects nest at most `MAX_JSON_DEPTH` levels."""
+
     value: object
+
+
+def nests_within(value: object, limit: int) -> bool:
+    """Whether arrays and objects nest at most `limit` levels. It walks level by level."""
+    level = [value]
+    for _ in range(limit + 1):
+        children: list[object] = []
+        nested = False
+        for item in level:
+            if mapping(item):
+                nested = True
+                children.extend(item.values())
+            elif sequence(item):
+                nested = True
+                children.extend(item)
+        if not nested:
+            return True
+        level = children
+    return False
 
 
 def read_json(data: bytes) -> _Json | Rejected:
     """Parse one JSON file of the tree. This is the only reader of JSON in this module."""
     try:
-        return _Json(json.loads(data))
+        value: object = json.loads(data)
     except (ValueError, RecursionError):
-        # Bad syntax or UTF-8, an integer with too many digits, or nesting that is too deep.
+        # Bad syntax or UTF-8, an integer with too many digits, or nesting that Python cannot parse.
         return Rejected(Code.INVALID_PACKAGE)
+    return _Json(value) if nests_within(value, MAX_JSON_DEPTH) else Rejected(Code.INVALID_PACKAGE)
 
 
 def content_digest(data: bytes) -> str:

@@ -209,7 +209,7 @@ The lock does not record the root `package.json` and `marketplace.json`.
 The catalog must list the plugins of the lock, and each resource that `package.json` selects must exist.
 The packager accepts a `package.json` that no longer selects a resource.
 It also rejects another package or catalog name, scripts, and dependencies.
-It does not detect other changes, such as a new description.
+Some other changes pass, such as a new description.
 The archive leaves out `xchg-lock.json`, and its `marketplace-lock.json` is `{}`.
 The archive inventory binds every payload file to its digest.
 `tools/package_pi.py`, `tools/pi_candidate.py`, and `tools/setup_assets.py` own

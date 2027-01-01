@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal
 import pytest
 import xchg_project
 
-from tools.package_pi import Code, Packed, Rejected, package
+from tools.package_pi import MAX_JSON_DEPTH, Code, Packed, Rejected, package, read_json
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -339,6 +339,43 @@ def test_xchg_tree_rejects_an_unreadable_lock(tmp_path: Path, data: bytes) -> No
     root = xchg_fixture(tmp_path / "package")
     _ = (root / "xchg-lock.json").write_bytes(data)
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+
+
+# `json.loads` accepts this nesting, and `json.dumps` with an indent raises a `RecursionError`.
+PARSED_NESTING = "[" * 2_000 + "]" * 2_000
+
+
+def add_nested_field(file: Path) -> None:
+    """Add one field to the JSON object of a file as text, which needs no encoder."""
+    text = file.read_text().rstrip().removesuffix("}").rstrip()
+    _ = file.write_text(f'{text}, "extra": {PARSED_NESTING}}}')
+    assert "extra" in json.loads(file.read_text())
+
+
+def test_native_tree_rejects_an_inventory_nested_too_deep_to_write(tmp_path: Path) -> None:
+    root = native_fixture(tmp_path / "package")
+    add_nested_field(root / "native-inventory.json")
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+    assert not (tmp_path / "output").exists()
+
+
+def test_xchg_tree_rejects_a_manifest_nested_too_deep_to_write(tmp_path: Path) -> None:
+    root = xchg_fixture(tmp_path / "package")
+    add_nested_field(root / "package.json")
+    assert package(root, tmp_path / "output", version="9.9.9") == Rejected(Code.INVALID_PACKAGE)
+    assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize(
+    ("opening", "closing"),
+    [pytest.param("[", "]", id="lists"), pytest.param('{"a": ', "}", id="objects")],
+)
+def test_json_is_read_up_to_the_depth_limit(opening: str, closing: str) -> None:
+    def nested(depth: int) -> bytes:
+        return (opening * depth + "1" + closing * depth).encode()
+
+    assert not isinstance(read_json(nested(MAX_JSON_DEPTH)), Rejected)
+    assert read_json(nested(MAX_JSON_DEPTH + 1)) == Rejected(Code.INVALID_PACKAGE)
 
 
 def test_an_output_path_that_python_refuses_is_not_a_package_defect(tmp_path: Path) -> None:
