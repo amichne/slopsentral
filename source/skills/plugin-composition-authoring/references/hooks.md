@@ -29,6 +29,33 @@ A hook that finds its project from that folder can return an empty reply with ex
 Search the checkouts directly below the folder, or name the skipped project in the reply.
 Run a project hook once from the folder above two checkouts before you call it active.
 
+## Output by Host
+
+Hosts read one result at different places, and one object cannot serve all of them.
+At session start, Claude Code and Codex read `hookSpecificOutput.additionalContext`.
+GitHub Copilot ignores that object and reads only a top-level `additionalContext`.
+Codex rejects a session start object that has an unknown top-level key.
+These facts come from the code of Claude Code 2.1.337, Codex 0.180.0, and Copilot CLI 1.0.129.
+
+Identify the host from the event that it sends, then print the form of that host.
+In each test, parse the output and compare the value at the place where the host reads it.
+Keep one test row per host, with its event and the exact output.
+A search of stdout also passes when the text is in a field that the host ignores:
+
+```python
+# Wrong: passes when Copilot receives no policy.
+assert "# Agent Conduct" in stdout
+# Right: Copilot reads this key at session start.
+assert json.loads(stdout) == {"additionalContext": policy}
+```
+
+A vendor page can omit how the host treats an unknown key, an exit code, or stderr at exit 0.
+Then read the shipped code of the host, and record its version beside the statement.
+
+Set the input size limit above the largest field that any host sends.
+Copilot sends the whole first prompt at session start.
+A 64 KiB limit there dropped the policy for a long prompt.
+
 ## Codex Adapters
 
 [Codex cloud](https://learn.chatgpt.com/docs/hooks) runs no command hooks from plugins or local configuration.
