@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.98](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.97...slopsentral-v4.0.98) (2027-01-01)
+
+
+### Bug Fixes
+
+* **skill-primitive-authoring:** test the session text before a skill split ([#415](https://github.com/amichne/slopsentral/issues/415)) ([22d31ad](https://github.com/amichne/slopsentral/commit/22d31adfeb1f12413501119ce708c3b8c141971e))
+
 ## [4.0.97](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.96...slopsentral-v4.0.97) (2027-01-01)
 
 
