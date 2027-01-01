@@ -267,4 +267,6 @@ Run the helper's focused tests and the source graph gate after a hook change.
 After an adapter change, exercise that adapter's actual event path.
 Use a rejection case for missing dependencies or invalid input.
 Keep adapter results separate from native host evidence.
+Before you write or review a rule about what a host loads, registers, or runs from a plugin,
+[observe the host's own binary](../../source/skills/tdd/references/real-interface-proof.md#observe-an-agent-host).
 The [contribution guide](contribute.md#choose-the-smallest-gate) lists repository commands.
