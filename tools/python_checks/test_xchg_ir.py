@@ -6,20 +6,23 @@ import json
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 
 from tools.xchg_ir import (
+    AgentApps,
     Frontmatter,
     GovernedAction,
     Harness,
     ModelError,
+    Role,
     SkillFacts,
     emit,
     frontmatter,
     keywords,
     rewritten,
+    role_apps,
     skill_facts,
     title,
 )
@@ -132,7 +135,7 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: Harness) -> No
 @pytest.mark.parametrize("harness", Harness)
 def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> None:
     document, _ = emit(harness, _model(), SOURCES)
-    assert document["schemaVersion"] == 4
+    assert document["schemaVersion"] == 5
     assert _first_plugin(document)["components"][0] == {
         "kind": "SKILL",
         "name": "s",
@@ -158,6 +161,7 @@ def test_an_agent_component_states_the_skills_that_it_preloads(harness: Harness)
             "tools": EVERY,
             "model": {"type": "INHERIT"},
             "skills": [],
+            "apps": "HOST_DEFAULT",
         }
     ]
 
@@ -185,6 +189,33 @@ def test_an_agent_component_states_the_tools_of_the_role(harness: Harness) -> No
         document, _ = emit(harness, model, SOURCES)
         stated.append(tables(_first_plugin(document)["components"])[0].get("tools"))
     assert tuple(stated) == TOOLS[harness]
+
+
+# What the component states about app connectors, for each authored role.
+APPS: dict[Role | None, str] = {None: "HOST_DEFAULT", "read-only": "OFF", "writer": "OFF"}
+
+
+def test_every_role_decides_about_app_connectors() -> None:
+    assert APPS.keys() == {None, *get_args(Role.__value__)}
+    assert {role: role_apps(role) for role in APPS} == {
+        role: AgentApps(value) for role, value in APPS.items()
+    }
+
+
+@pytest.mark.parametrize("harness", Harness)
+@pytest.mark.parametrize("role", APPS)
+def test_an_agent_component_turns_app_connectors_off_for_a_role(
+    harness: Harness, role: Role | None
+) -> None:
+    model = _model()
+    delegation = f"delegation: {role}\n" if role else ""
+    _first_plugin(model)["references"] = [_index_agent("scout", delegation)]
+    document, _ = emit(harness, model, SOURCES)
+    component = tables(_first_plugin(document)["components"])[0]
+    # Pi gets a role as a `COMMAND`, which has no such field.
+    stated = APPS[role] if component["kind"] == "AGENT" else None
+    assert (component["kind"] == "COMMAND") is (harness is Harness.PI and role is not None)
+    assert component.get("apps") == stated
 
 
 def test_the_sidecar_reader_returns_an_owned_type() -> None:

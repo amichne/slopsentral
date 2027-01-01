@@ -46,7 +46,7 @@ class Harness(StrEnum):
 
 
 # The schema version of the IR that the xchg commit in `tools/xchg.json` reads.
-IR_VERSION = 4
+IR_VERSION = 5
 LICENSE = "UNLICENSED"
 PRELOAD_ITEM = re.compile(r"  - (?P<skill>[a-z][a-z0-9]*(?:-[a-z0-9]+)*)")
 # A line that can belong to a preload list in another form.
@@ -550,14 +550,37 @@ def role_tools(role: Role | None) -> AgentTools:
             return AgentTools.CHANGE
 
 
+class AgentApps(Enum):
+    """Whether an agent can use the app connectors of its session, such as one for GitHub.
+
+    Each value is an `apps` of an xchg `AGENT` component.
+    """
+
+    HOST_DEFAULT = "HOST_DEFAULT"
+    """The authored agent states nothing, so the host decides."""
+    OFF = "OFF"
+    """The agent uses none of them."""
+
+
+def role_apps(role: Role | None) -> AgentApps:
+    """What the authored role of an agent says about app connectors."""
+    match role:
+        case None:
+            return AgentApps.HOST_DEFAULT
+        case "read-only" | "writer":
+            return AgentApps.OFF
+
+
 def agent_component(ref: dict[str, object], path: str, source: str) -> JsonObject:
     """An `AGENT` component with the facts of the agent. No authored agent can name a model."""
     header = frontmatter(string(ref["text"]))
+    role = delegation(ref)
     return component("AGENT", string(ref["name"]), path, source) | {
         "description": header.fields["description"],
-        "tools": role_tools(delegation(ref)).field(),
+        "tools": role_tools(role).field(),
         "model": {"type": "INHERIT"},
         "skills": list[Json](header.skills),
+        "apps": role_apps(role).value,
     }
 
 

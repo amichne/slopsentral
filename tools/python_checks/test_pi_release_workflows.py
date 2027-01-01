@@ -236,6 +236,14 @@ def test_a_version_pr_is_updated_from_main_before_it_can_merge() -> None:
     ]
 
 
+def test_a_newer_main_commit_does_not_cancel_the_run_that_releases_a_version() -> None:
+    # The release takes the commit of the first successful run that has the new version.
+    group = field(workflow("validate-source.yml"), "concurrency", "group")
+    assert group == (
+        "validate-source-${{ github.event_name == 'push' && github.sha || github.ref }}"
+    )
+
+
 def test_existing_tag_is_never_replaced(monkeypatch: pytest.MonkeyPatch) -> None:
     revision = "a" * 40
     tag = "slopsentral-v0.1.123"

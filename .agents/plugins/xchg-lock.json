@@ -4,19 +4,19 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "b3b710def18c6c850450028d7223a83a61b907c0",
-    "generatedAt": "2027-01-01T17:50:23Z"
+    "sourceDigest": "6045746d8ddfbe8291e474dd7fa163cb5bdd3f6f",
+    "generatedAt": "2027-01-01T18:23:30Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": ".agents/plugins/software-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:60796504d1a46e1160280a0beecd8ffb086a0d6203ce50a095091687db2505d1",
-        "agents/delivery-steward.agent.toml": "sha256:5385edf424b4764a67549eb95fa463fc2b12dec3c6f10781eb5efbe0a97ce819",
-        "agents/impact-scout.agent.toml": "sha256:9ba87578711885f11e0b59dce193ed8f091dba523b788fbaee6b6fdee751a04d",
-        "agents/proof-reviewer.agent.toml": "sha256:ac02275c3fed5d0b82b78637f037c659799188bce4c862fada7d568e19dd3d45",
-        "agents/slice-owner.agent.toml": "sha256:862e901dc4722ce3aaa28205345f52c990597bb446ccbd5590bbef1ff4de4595",
+        ".codex-plugin/plugin.json": "sha256:275963b1cd5b6357a795bbfb59e058f214838041c453585255c6f3ac06fe565e",
+        "agents/delivery-steward.agent.toml": "sha256:5eb2496db51cd0a2a4f62ca5c6d9de47d0a1cfb681388f37ec5277e1900eb943",
+        "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
+        "agents/proof-reviewer.agent.toml": "sha256:6a9828decc3f4163d9217bfef6b287efed5bdaf3677418c1955742f63b6f8f6b",
+        "agents/slice-owner.agent.toml": "sha256:53ae493a1490f542f60858c7eac72edf61c8e91c497dfe654fc2b398463e8b8d",
         "hooks/agent-conduct-context.hooks.json": "sha256:40e162ae52250575525e24a2e9fa2f303646fe41e34818c9c902fd625046a71c",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
@@ -409,7 +409,7 @@
       "name": "kotlin-engineering",
       "path": ".agents/plugins/kotlin-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:490bc8d620f66eed8a2bb1208f3e5a94fa40103b01672a96fc5d1a2ee6d3cfbd",
+        ".codex-plugin/plugin.json": "sha256:d6e87cbe45426d8357c5fca6307c2af2b4688da0bfe7e1205b1c4612ab86c267",
         "skills/gradle-performance-engineering/SKILL.md": "sha256:9460d9d80c154b9037c5fc92199d72ac0511dc3ccd9a1c489b20d505ed6ddd0a",
         "skills/gradle-performance-engineering/assets/cacheability/build.gradle": "sha256:39ba0a868cf83af72a47e699b6aa3d8796f5928d19ed272ec382bacca4465282",
         "skills/gradle-performance-engineering/assets/cacheability/settings.gradle": "sha256:787b2b032baf5c89dfdfe6d998af1170dd34f86d58726d4dbba98143dab00a6a",
@@ -567,7 +567,7 @@
       "name": "intellij-plugin-development",
       "path": ".agents/plugins/intellij-plugin-development",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:1c38f5c94d110f42e01855bc6c6eec386ba20860cd4f6715d3bbb5f690739a62",
+        ".codex-plugin/plugin.json": "sha256:b52eb20c7f13c68f079370a76d24103c3121285f27249fc45e00e3a24a5caa01",
         "skills/intellij-platform-testing/SKILL.md": "sha256:51ac783323f7027eaa8e4402f8ff570653879feba5f27b9ec55f9f8441b49cdc",
         "skills/intellij-platform-testing/references/ide-perf.md": "sha256:130d44cd854da212f5c1c5d2f4c5b3f04d445b421de190d3c31f645ec8253b5f",
         "skills/intellij-platform-testing/references/live-diagnostics.md": "sha256:0726bedf90cfbc2a46e59c2cce6510bfa97d27f0723b6a7693e3b60827e333a6",
@@ -600,7 +600,7 @@
       "name": "repository-knowledge",
       "path": ".agents/plugins/repository-knowledge",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:906030db2d784bce9572be41b195914a7dc47403dbbf1c337d43120914a7ed79",
+        ".codex-plugin/plugin.json": "sha256:2a2e5165cacf71ff08c369abfbcf6bacf4c0d3f0342a0a620c8039b684f3d857",
         "skills/code-knowledge-base/SKILL.md": "sha256:47500c1495a6a26b187751d00680987057392d840ad5439501421495e01f07ff",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
@@ -706,7 +706,7 @@
       "name": "developer-tooling",
       "path": ".agents/plugins/developer-tooling",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:fe06a48bd438dd2ae51db9065273f1d42c69afef482802b5dc34fdfa3162e319",
+        ".codex-plugin/plugin.json": "sha256:1282ebb6b1e2088d06e8b2fe32b734c6201c58955a664445e3c942aad0316119",
         "agents/openapi-contract-rater.agent.toml": "sha256:3836b1db67079c6e3d3dce416bc897e03a3f5024b444e519b1fbe03be734cc54",
         "agents/schema-type-enforcer.agent.toml": "sha256:cfa10699c87ee997a573bed7a235ef2206c273ba8252f04acad38ce4c9d3917a",
         "skills/ast-grep/SKILL.md": "sha256:806406d676574f47b29d518c0e8f865fb63a21a42f3839fc4413d1208225a68b",
@@ -851,11 +851,11 @@
         "skills/python-tooling/scripts/scaffold.py": "sha256:11440f75e150ddbf152e273f90e444214eca3b2a3914d5715883ae88da2ab766",
         "skills/python-tooling/scripts/scaffold.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/python-tooling/skill.json": "sha256:ead0ffbfae7a858eaa8292b9114e76c49d296b5d43137184f296fd0c592a25db",
-        "skills/skill-primitive-authoring/SKILL.md": "sha256:0340d8ce0d82275850ab028780bd7db21b7ba151a13d1d0a7c0ad64c16e7bdeb",
+        "skills/skill-primitive-authoring/SKILL.md": "sha256:30804a3f18a3c95e3f354f1af8c0ec47d1e5c18fd8b6edc7e00a7caea260e337",
         "skills/skill-primitive-authoring/references/agent-profiles.md": "sha256:0cdaddaf40af7f3827d26d668fc83d97e8c6494bf22f4d89fe77bd3c34af44d9",
         "skills/skill-primitive-authoring/references/evaluation-scaffold.md": "sha256:4e006d81b89f05ce1e60a15153d308c984cb91e1cdd5ebbecacf532a8744d1a0",
         "skills/skill-primitive-authoring/references/interface-adapters.md": "sha256:0b57f934726792bd78d358a3bfce2a079dd5715029ad9c98687a3906b9ae3503",
-        "skills/skill-primitive-authoring/references/progressive-disclosure.md": "sha256:913b9e35bd12baf20d8466c1f7e9197fbc681ec872f349097d3b091be2651782",
+        "skills/skill-primitive-authoring/references/progressive-disclosure.md": "sha256:84762778c92110fb473d6e5f817ac526222f7ea844afc9e1272e674027332a17",
         "skills/skill-primitive-authoring/references/routing-evidence.md": "sha256:2a6e97f9e908a40e2826e7dc992394fc3a0e2c1125bc82669e51a685c31aa80f",
         "skills/skill-primitive-authoring/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0"
       },

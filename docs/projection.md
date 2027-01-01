@@ -78,7 +78,7 @@ A digest proves byte agreement. It does not prove host discovery or instruction 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
-xchg IR, schema version 4, for each harness. It takes each skill's `invocation`
+xchg IR, schema version 5, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It writes Slopsentral's policy files beside the
 graph: hook adapters and the agent files of Pi. The hook adapters keep the authored Codex
@@ -86,14 +86,21 @@ form. For Claude Code and GitHub Copilot, xchg translates them into the hook fil
 that the host reads.
 The emitter refuses a hook that two plugins select for Pi.
 
-The IR states the description, tools, model and preloaded skills of each agent.
+The IR states the description, tools, model, preloaded skills and app connectors of each agent.
+An app connector gives a session the tools of a service, such as GitHub.
+The IR turns app connectors off for each agent with a `delegation` role. For every other agent, the host decides.
 An agent without a `delegation` role keeps its authored file.
 For Claude Code and GitHub Copilot, xchg gets the authored file of every agent and writes the header of an agent with a role from these facts.
 The `tools` line there holds the limit of the role.
 For Codex, xchg also gets every authored file. It writes one `<agent>.agent.toml` for each agent in place of the Markdown file.
-That file has only the keys `name`, `description` and `developer_instructions`. It has no `[features]` table, so it does not turn off apps.
+That file has the keys `name`, `description` and `developer_instructions`.
+For an agent with a role, it also has the table `[features]` with `apps = false`.
+Codex CLI 0.180.0 registers a file with this table, and a start of the role carries its instructions.
+No run has measured the effect of the key on the tools of an app connector.
 For Pi, Slopsentral still renders the files of an agent with a role. Amp gets the authored file.
 For Codex and Amp, xchg reports the tool limit of each role as `DROPPED`.
+Claude Code, GitHub Copilot, Amp and Pi have no field for app connectors, so no file for them states this.
+No run has measured what the tool list of a role file does to the tools of a connector there.
 
 The Pi tree holds `xchg-lock.json`, which records per-file digests.
 [The Pi packager](../tools/package_pi.py) archives that tree with its lock, and
@@ -151,13 +158,16 @@ Codex and Amp have one `DROPPED` finding for each agent with a list.
 Claude Code and GitHub Copilot have none, because the agent file states the list there.
 Pi loses the lists without a finding. An agent with a `delegation` role is a prompt there, and a prompt has no list in the IR.
 
-`AGENT_FINDINGS` has two findings for Claude Code and for GitHub Copilot for each agent with a role:
+`AGENT_FINDINGS` has three findings for Claude Code and for GitHub Copilot for each agent with a role:
 
 | Finding | Effect |
 | --- | --- |
 | `REWRITTEN` | xchg wrote the header, because the authored file has no `tools` line. |
-| `DROPPED` | The header has no `delegation` key. No host reads this key, and the `tools` line holds its meaning. |
+| `DROPPED` | The header has no `delegation` key. No host reads this key, and the `tools` line holds its tool limit. |
+| `DROPPED` | The header does not turn app connectors off, because xchg knows no field for that. |
 
+Amp has the same `DROPPED` finding for app connectors.
+Pi has none, because an agent with a role is a prompt there, and a prompt has no `apps` in the IR.
 Codex has the same `DROPPED` finding for `delegation`, and one for the tool limit of each agent with a role, because its file has no key for tools.
 Codex also has one `REFERENCE_ONLY` finding for each agent. Codex registers no agent from a plugin, so [the installer puts the file in the Codex home](developers/procedures.md#named-codex-roles).
 

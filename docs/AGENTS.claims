@@ -99,6 +99,11 @@ claim codex-install-tree "The published tree in the checkout serves while it is 
   pins symbol tools/codex_tree.py::is_current
   pins symbol tools/codex_tree.py::resolve
 
+claim delegate-apps "The IR turns app connectors off for each agent with a `delegation` role."
+  in docs/projection.md#xchg-and-the-slopsentral-policy
+  pins symbol tools/xchg_ir.py::role_apps
+  pins symbol tools/xchg_ir.py::AgentApps
+
 claim projection-source-admission "Source symlinks and non-regular files fail admission."
   in docs/projection.md#determinism-and-provenance
   pins symbol tools/source_admission.py::snapshot
