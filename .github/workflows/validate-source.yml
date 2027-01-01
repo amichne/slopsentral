@@ -13,8 +13,10 @@ on:
 permissions:
   contents: read
 
+# Each main commit keeps its own run. If a newer commit cancelled the run of a version commit,
+# the version would be released from the newer commit, which its changelog does not list.
 concurrency:
-  group: validate-source-${{ github.ref }}
+  group: validate-source-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 # The jobs do not wait for each other. A release admits a candidate only from a run whose
