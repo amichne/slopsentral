@@ -2,13 +2,12 @@
 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps its policy: categories, brand colors,
-default prompts, the `AGENTS.md` adapter, agent TOML, hook adapters with rooted
-commands, Amp capabilities, and the Pi hook runtime. Each policy file is written
-under `.xchg/<harness>/<plugin>/` in the frozen workspace and reaches the plugin
-as a composed file.
+default prompts, agent TOML, hook adapters with rooted commands, Amp capabilities,
+and the Pi hook runtime. Each policy file is written under `.xchg/<harness>/<plugin>/`
+in the frozen workspace and reaches the plugin as a composed file.
 
 `test_published_manifests.py` holds the manifest values of a small plugin for each host, and the
-category and color of each catalog plugin. `test_xchg_ir.py` holds the whole text of `AGENTS.md`.
+category and color of each catalog plugin.
 """
 
 from __future__ import annotations
@@ -361,51 +360,6 @@ def agent_toml(ref: dict[str, object]) -> bytes:
         + "\n"
         + ("\n[features]\napps = false\n" if delegation(ref) else "")
     ).encode()
-
-
-def section(plugin: dict[str, object], kind: str, heading: str) -> str:
-    members = sorted(refs(plugin, kind), key=lambda r: string(r["sourcePath"]))
-    if not members:
-        return ""
-    lines = [
-        f"- `{string(r['name'])}`: `{target(r)}` (source: `{string(r['sourcePath'])}`)"
-        for r in members
-    ]
-    return "## " + heading + "\n\n" + "\n".join(lines) + "\n\n"
-
-
-def agents_index(plugin: dict[str, object]) -> bytes:
-    name = string(plugin["name"])
-    rule = (
-        "Use the assigned profile and respect its tools and write scope."
-        if has_children(plugin)
-        else "Treat bundled agent profiles as review criteria or focused review passes."
-    )
-    text = (
-        f"# {title(name)} Plugin Instructions\n\n"
-        "## Scope\n\n"
-        f"This generated adapter applies to the `{name}` plugin payload. Do not edit it directly; "
-        "update the provider-neutral primitives or plugin manifest, then regenerate the marketplace output.\n\n"
-        "## Runtime Boundary\n\n"
-        "The source graph keeps skills, agent profiles, instructions, concepts, and hooks as independent "
-        "primitives. This `AGENTS.md` adapts bundled agent and instruction primitives into a plain "
-        "instruction file for runtimes that do not expose those primitive kinds directly.\n\n"
-        "## Plugin Intent\n\n"
-        f"{string(plugin['description'])}\n\n"
-        "## Operating Rules\n\n"
-        "- Treat this file as an adapter, not a new source of truth.\n"
-        "- Use bundled skills for step-by-step workflows.\n"
-        "- Apply bundled instructions as normative guidance when their scope matches the task.\n"
-        f"- {rule}\n"
-        "- Keep hook behavior in bundled hook files and runtime adapter configs.\n"
-        "- When guidance conflicts with the target repository's nearest `AGENTS.md`, follow the "
-        "target repository unless the user explicitly chooses this plugin's rule.\n\n"
-        + section(plugin, "INSTRUCTION", "Instruction Primitives")
-        + section(plugin, "AGENT", "Agent Profile Primitives")
-        + section(plugin, "SKILL", "Skill Primitives")
-        + section(plugin, "HOOK", "Hook Primitives")
-    )
-    return (text.rstrip() + "\n").encode()
 
 
 def user_instructions(plugin: dict[str, object]) -> bool:
@@ -879,9 +833,6 @@ class Emitter:
     def _generated(self, plugin: dict[str, object], files: list[Json]) -> None:
         name = string(plugin["name"])
         match self.harness:
-            case Harness.CODEX | Harness.GITHUB_COPILOT:
-                if refs(plugin, "INSTRUCTION") or refs(plugin, "AGENT"):
-                    files.append(self.policy(name, "AGENTS.md", agents_index(plugin)))
             case Harness.AMP:
                 files.append(self.policy(name, "capabilities.json", encode(AMP_CAPABILITIES)))
                 if refs(plugin, "INSTRUCTION"):
@@ -890,7 +841,7 @@ class Emitter:
                 self._context(plugin, files)
             case Harness.PI:
                 self._context(plugin, files)
-            case Harness.CLAUDE:
+            case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.CLAUDE:
                 pass
 
     def _context(self, plugin: dict[str, object], files: list[Json]) -> None:
