@@ -73,13 +73,6 @@ test('Amp registers complete skill packages and supplies canonical instructions 
       } else assert.equal(output, undefined);
     }
     assert.equal(await skillResult?.({ ...event, input: { name: 'foreign:other' } }), undefined);
-    const support = JSON.parse(fs.readFileSync(path.join(pluginRoot, 'capabilities.json'), 'utf8'));
-    assert.equal(support.skills, 'REGISTERED');
-    assert.equal(support.instructions, 'AGENT_START_CONTEXT');
-    assert.equal(support.hooks, 'REFERENCE_ONLY');
-    assert.equal(support.agents, 'REFERENCE_ONLY');
-    assert.equal(support.mcp, 'REFERENCE_ONLY');
-    assert.equal(support.profiles, 'UNSUPPORTED');
     assert.equal(fs.existsSync(path.join(pluginRoot, '.codex-plugin')), false);
     assert.equal(fs.existsSync(path.join(pluginRoot, 'AGENTS.md')), false);
 

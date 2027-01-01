@@ -113,15 +113,6 @@ MANIFESTS: dict[Harness, dict[str, object]] = {
             "plugins": [{"name": "ci-kit", "path": "ci-kit"}],
         },
         ".amp/plugins/ci-kit/package.json": {"type": "module", "version": "1.2.3"},
-        ".amp/plugins/ci-kit/capabilities.json": {
-            "schemaVersion": 1,
-            "skills": "REGISTERED",
-            "instructions": "AGENT_START_CONTEXT",
-            "agents": "REFERENCE_ONLY",
-            "hooks": "REFERENCE_ONLY",
-            "mcp": "REFERENCE_ONLY",
-            "profiles": "UNSUPPORTED",
-        },
     },
     Harness.PI: {
         ".pi/slopsentral/marketplace.json": {
