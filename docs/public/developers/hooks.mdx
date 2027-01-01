@@ -237,7 +237,9 @@ After you install the plugin, review and trust each hook once:
 
 When an update changes the definition or the script of a hook, Codex skips it again and asks for a new review.
 
-The guard runs before each `apply_patch` call, which is how Codex edits files.
+The guard runs before each `apply_patch` call.
+A shell command that writes a file does not reach the guard.
+The hook page calls tool hooks "a useful guardrail, not a complete enforcement boundary".
 When it denies the edit, the patch does not run.
 Codex gets the reason, which names the generated file and its generator when the repository records one.
 
