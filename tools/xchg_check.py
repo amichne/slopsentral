@@ -199,7 +199,7 @@ def _lost_preloads(host: str) -> tuple[Finding, ...]:
 # a list also names its skills in its instructions, for the hosts that lose the list.
 PRELOAD_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
     Harness.CODEX: _lost_preloads("codex"),
-    # These two read the list from the agent file, and the emitter writes it as xchg does.
+    # These two read the list from the header of the agent file, which states it.
     Harness.GITHUB_COPILOT: (),
     Harness.CLAUDE: (),
     Harness.AMP: _lost_preloads("amp"),
@@ -250,6 +250,31 @@ def _unlimited_tools(host: str) -> tuple[Finding, ...]:
     )
 
 
+def _written_headers() -> tuple[Finding, ...]:
+    """What xchg reports for each agent with a role, whose header it writes for Claude Code.
+
+    The authored `delegation` is no key of any host, so the file leaves it out. Its meaning is in
+    the `tools` line, which xchg writes from the IR.
+    """
+    agents = ("delivery-steward", "impact-scout", "proof-reviewer", "slice-owner")
+    return tuple(
+        Finding("software-engineering", code, f"agents/{agent}.md", detail)
+        for agent in agents
+        for code, detail in (
+            (
+                "REWRITTEN",
+                "Wrote the header of the agent from the IR, "
+                "because the file did not state the same tools",
+            ),
+            (
+                "DROPPED",
+                f"Agent '{agent}' has the key 'delegation' of codex, "
+                "which xchg does not write for claude",
+            ),
+        )
+    )
+
+
 # What the projection to each host reports about an agent, apart from its preloaded skills.
 AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
     Harness.CODEX: (*_unregistered_agents("Codex plugins"), *_unlimited_tools("codex")),
@@ -272,7 +297,7 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "that keeps only its description",
         ),
     ),
-    Harness.CLAUDE: (),
+    Harness.CLAUDE: _written_headers(),
 }
 
 

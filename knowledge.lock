@@ -192,9 +192,17 @@
       }
     },
     "delegate-tools": {
-      "symbol tools/xchg_ir.py::child_profile": {
+      "symbol tools/xchg_ir.py::AgentTools": {
         "algorithm": "sha256",
-        "sha256": "c547ff6f97f2bc1cb67e4b114734a8a1820e0b9115463219cf12202b29b0680a"
+        "sha256": "06d1cd85ab88129a2cd82d42e5703dafdc8b0aacbc84b0658e2c48cc9494bbd9"
+      },
+      "symbol tools/xchg_ir.py::pi_child_profile": {
+        "algorithm": "sha256",
+        "sha256": "3872ad59ea0701caaa8ec7cc09a373605da921f5e6482ae9ca3078ac6fd0ef7c"
+      },
+      "symbol tools/xchg_ir.py::role_tools": {
+        "algorithm": "sha256",
+        "sha256": "00922987c6a76b4958fe86aae131b237be8dac2ce7fd2e76b58e2e78b9737484"
       }
     },
     "execution-blocked-setup": {
