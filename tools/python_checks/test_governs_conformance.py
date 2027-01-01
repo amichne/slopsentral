@@ -25,10 +25,15 @@ import pytest
 
 # The modules in `tools` import each other by name. The end of the path hides no other module.
 sys.path.append(str(Path(__file__).resolve().parents[1]))
+sys.path.append(str(Path(__file__).resolve().parents[2] / "source/hooks"))
 
 import governs_grammar
+import governs_matcher
 from governs_grammar import AttributeKindError, attribute, expression
+from governs_matcher import UnsupportedImportError, renamed
+from xchg_governs import Pattern
 from xchg_ir import items, record, records, string, strings
+from xchg_jsonvalue import Rejected
 from xchg_project import checkout
 
 if TYPE_CHECKING:
@@ -394,3 +399,60 @@ def test_the_generator_names_an_attribute_that_it_cannot_read(name: str, value: 
     setattr(module, name, value)
     with pytest.raises(AttributeKindError, match=rf"governs\.{name} is not"):
         _ = governs_grammar.read(module)
+
+
+def test_the_copy_for_hooks_answers_every_case_of_xchg(home: Path) -> None:
+    """Each row of the pattern table states its answer, so neither search is the judge."""
+    table = read_table(json.loads((home / "conformance/patterns.json").read_bytes()))
+    assert table["accepted"]
+    assert table["rejected"]
+    wrong = [
+        (row["pattern"], text, expected)
+        for row in table["accepted"]
+        for expected, texts in ((True, row["found"]), (False, row["absent"]))
+        for text in texts
+        if Pattern(row["pattern"], "case").found_in(text) is not expected
+    ]
+    assert wrong == []
+    for row in table["rejected"]:
+        with pytest.raises(Rejected, match=r"^case"):
+            _ = Pattern(row["pattern"], "case")
+
+
+def test_the_copy_for_hooks_is_the_code_of_xchg(home: Path) -> None:
+    """The pattern table cannot hold every rule: no row of it has a text with a line break."""
+    written = governs_matcher.copies(home)
+    assert written.keys() == {"xchg_governs.py", "xchg_jsonvalue.py"}
+    drifted = [
+        name
+        for name, text in written.items()
+        if (governs_matcher.OUTPUT / name).read_text(encoding="utf-8") != text
+    ]
+    assert drifted == []
+
+
+def test_the_copy_for_hooks_is_never_made_from_an_override(
+    home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(governs_matcher, "OUTPUT", tmp_path)
+    monkeypatch.setenv("XCHG_HOME", str(home))
+    assert governs_matcher.main() == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_copy_for_hooks_changes_only_the_names_of_modules() -> None:
+    text = "from xchg.values import (\n    a,\n)\nif A:\n    from xchg.names import b\n"
+    copy, needed = renamed("governs", text)
+    assert copy == (
+        "# Written by tools/governs_matcher.py from src/xchg/governs.py of the pinned xchg.\n"
+        "from xchg_values import (\n    a,\n)\nif A:\n    from xchg_names import b\n"
+    )
+    assert needed == {"values", "names"}
+
+
+@pytest.mark.parametrize(
+    "line", ["import xchg.values", "from xchg import values", "from . import a", "from .a import b"]
+)
+def test_an_import_that_a_hook_cannot_resolve_stops_the_copy(line: str) -> None:
+    with pytest.raises(UnsupportedImportError, match=r"^UNSUPPORTED_IMPORT: src/xchg/x\.py line 2"):
+        _ = renamed("x", f"import json\n{line}\n")

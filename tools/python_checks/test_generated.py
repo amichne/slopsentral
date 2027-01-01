@@ -184,6 +184,8 @@ def test_every_tracked_file_has_its_intended_owner() -> None:
                 "source/INSTALLATION.md": Artifact.CATALOGS.value,
                 "docs/GLOSSARY.md": Artifact.GLOSSARY.value,
                 "tools/governs-grammar.json": Artifact.GOVERNS_GRAMMAR.value,
+                "source/hooks/xchg_governs.py": Artifact.GOVERNS_MATCHER.value,
+                "source/hooks/xchg_jsonvalue.py": Artifact.GOVERNS_MATCHER.value,
             }.get(path)
         assert owner.get(path) == expected, path
 
