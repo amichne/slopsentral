@@ -65,8 +65,8 @@ XCHG_LOCK = "xchg-lock.json"
 CATALOG = "marketplace.json"
 UNLOCKED = frozenset({CATALOG, "package.json"})
 EXECUTABLE = 0o111
-# The deepest nesting of arrays and objects that a JSON file of a tree may have. The files of a real
-# tree have fewer than 10 levels. Python parses deeper values than it can write with an indent, so
+# The deepest nesting of arrays and objects in a file that `read_json` parses. Those files have fewer
+# than 10 levels in a real tree. Python parses deeper values than it can write with an indent, so
 # this limit is what makes a parsed value safe to write again.
 MAX_JSON_DEPTH = 64
 
@@ -164,7 +164,11 @@ def nests_within(value: object, limit: int) -> bool:
 
 
 def read_json(data: bytes) -> _Json | Rejected:
-    """Parse one JSON file of the tree. This is the only reader of JSON in this module."""
+    """Parse the root `package.json`, xchg's lock, or the catalog.
+
+    This is the only reader of JSON in this module. Every other file of the tree is copied as bytes,
+    so a JSON file in a plugin can have any depth.
+    """
     try:
         value: object = json.loads(data)
     except (ValueError, RecursionError):

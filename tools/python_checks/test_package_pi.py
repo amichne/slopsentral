@@ -283,18 +283,30 @@ def test_xchg_tree_rejects_an_unreadable_lock(tmp_path: Path, data: bytes) -> No
 PARSED_NESTING = "[" * 2_000 + "]" * 2_000
 
 
-def add_nested_field(file: Path) -> None:
+def add_nested_field(file: Path, nesting: str) -> None:
     """Add one field to the JSON object of a file as text, which needs no encoder."""
     text = file.read_text().rstrip().removesuffix("}").rstrip()
-    _ = file.write_text(f'{text}, "extra": {PARSED_NESTING}}}')
+    _ = file.write_text(f'{text}, "extra": {nesting}}}')
     assert "extra" in json.loads(file.read_text())
 
 
 def test_xchg_tree_rejects_a_manifest_nested_too_deep_to_write(tmp_path: Path) -> None:
     root = fixture(tmp_path / "package")
-    add_nested_field(root / "package.json")
+    add_nested_field(root / "package.json", PARSED_NESTING)
     assert package(root, tmp_path / "output", version="9.9.9") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
+
+
+def test_xchg_tree_keeps_a_shallow_manifest_field_with_another_version(tmp_path: Path) -> None:
+    """The nearest accepted manifest: the packager writes it again with the field and the version."""
+    root = fixture(tmp_path / "package")
+    add_nested_field(root / "package.json", "[[1]]")
+    expected = json.loads((root / "package.json").read_bytes()) | {"version": "9.9.9"}
+    result = package(root, tmp_path / "output", version="9.9.9")
+    assert isinstance(result, Packed)
+    assert expected["extra"] == [[1]]
+    archive = extracted(result, tmp_path / "extracted")
+    assert json.loads((archive / "package.json").read_bytes()) == expected
 
 
 @pytest.mark.parametrize(
