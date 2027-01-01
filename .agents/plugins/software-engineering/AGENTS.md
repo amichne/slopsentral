@@ -28,6 +28,7 @@ Design proof-preserving boundaries and implement, verify, and deliver software w
 
 ## Agent Profile Primitives
 
+- `delivery-steward`: `agents/delivery-steward.agent.md` (source: `source/agents/delivery-steward.agent.md`)
 - `impact-scout`: `agents/impact-scout.agent.md` (source: `source/agents/impact-scout.agent.md`)
 - `proof-reviewer`: `agents/proof-reviewer.agent.md` (source: `source/agents/proof-reviewer.agent.md`)
 - `slice-owner`: `agents/slice-owner.agent.md` (source: `source/agents/slice-owner.agent.md`)
