@@ -19,6 +19,9 @@ denies the call once with the name of the skill. Every later call passes.
 The hook fails open. It denies only after it has created the record of a skill, so it cannot
 repeat a denial, and each other outcome is a `Passed` without output and with exit status 0.
 GitHub Copilot denies a call when a hook exits with another status.
+
+The modules beside this script are imported in the functions that use them. An import at the top
+would run before `run`, the one place that turns an error into an outcome.
 """
 
 from __future__ import annotations
@@ -40,24 +43,15 @@ from typing import TYPE_CHECKING, cast
 # plugin stays as its host wrote it.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
-from tool_call import (  # noqa: E402
-    FileEdit,
-    OtherCall,
-    ShellCommand,
-    denial,
-    repository,
-    tool_call,
-)
-from xchg_governs import Action, decode  # noqa: E402
-from xchg_jsonvalue import Rejected, exact, load, obj, text  # noqa: E402
 
 if TYPE_CHECKING:
-    from xchg_governs import GovernedAction
+    from xchg_governs import Action, GovernedAction
 
 STATE = "slopsentral-skill-route"
 # The characters that one call can have searched. The time of a search can grow with the square of
 # the length of a line; at this limit the patterns of this repository take about 0.15 seconds.
 MAX_SEARCHED = 16 * 1024
+STANDARD_OUTPUT = 1
 LINE_BREAK = re.compile(r"\r?\n|\r")
 
 
@@ -87,7 +81,7 @@ class Passed(StrEnum):
     STATE_UNAVAILABLE = "STATE_UNAVAILABLE"
     """No record could be created in a directory that only this user can change."""
     FAILED = "FAILED"
-    """The hook has a defect or met an unexpected error."""
+    """The hook has a defect, its installation is not complete, or its answer was not written."""
 
 
 class Host(Enum):
@@ -197,6 +191,14 @@ def agent_of(event: dict[str, object]) -> Agent | Passed:
 
 
 def subject_of(event: dict[str, object]) -> Subject | Passed:
+    from tool_call import (  # noqa: PLC0415 - See the module text.
+        FileEdit,
+        OtherCall,
+        ShellCommand,
+        tool_call,
+    )
+    from xchg_governs import Action  # noqa: PLC0415 - See the module text.
+
     match tool_call(event):
         case FileEdit(paths):
             return edit_subject(paths)
@@ -209,6 +211,8 @@ def subject_of(event: dict[str, object]) -> Subject | Passed:
 
 
 def edit_subject(paths: tuple[Path, ...]) -> Subject:
+    from xchg_governs import Action  # noqa: PLC0415 - See the module text.
+
     found = [located(path) for path in paths]
     texts = [item.text for item in found if isinstance(item, RepositoryPath)]
     kept = bounded(texts)
@@ -224,6 +228,8 @@ def edit_subject(paths: tuple[Path, ...]) -> Subject:
 
 
 def located(path: Path) -> RepositoryPath | Passed:
+    from tool_call import repository  # noqa: PLC0415 - See the module text.
+
     try:
         root = repository(path)
     except OSError:
@@ -256,6 +262,8 @@ def matching(root: Path, subject: Subject) -> tuple[str, ...] | Passed:
 
 
 def skills_of(root: Path) -> tuple[Skill, ...] | Passed:
+    from xchg_jsonvalue import Rejected  # noqa: PLC0415 - See the module text.
+
     try:
         return tuple(skill_at(path) for path in sorted(root.glob("skills/*/skill.json")))
     except (OSError, Rejected):
@@ -263,6 +271,9 @@ def skills_of(root: Path) -> tuple[Skill, ...] | Passed:
 
 
 def skill_at(path: Path) -> Skill:
+    from xchg_governs import decode  # noqa: PLC0415 - See the module text.
+    from xchg_jsonvalue import Rejected, exact, load, obj  # noqa: PLC0415 - See the module text.
+
     where = str(path)
     raw = exact(
         obj(load(path.read_bytes(), where), where),
@@ -285,6 +296,8 @@ def governs(skill: Skill, subject: Subject) -> bool:
 
 def plugin_at(root: Path) -> Plugin | Passed:
     """The host and the name of the plugin. An environment variable can come from another host."""
+    from xchg_jsonvalue import Rejected, load, obj, text  # noqa: PLC0415 - See the module text.
+
     hosts = [host for host in Host if (root / host.value).is_file()]
     if len(hosts) != 1:
         return Passed.HOST_UNKNOWN
@@ -374,20 +387,38 @@ def reason(denied: Denied) -> str:
     )
 
 
-def main() -> int:
+def answer(denied: Denied) -> None:
+    """Write the denial. The file is closed here, so a write that fails does so before the exit."""
+    from tool_call import denial  # noqa: PLC0415 - See the module text.
+
+    with open(STANDARD_OUTPUT, "wb", closefd=False) as output:
+        _ = output.write(json.dumps(denial(reason(denied))).encode())
+
+
+def run() -> Outcome:
+    """Handle the event on standard input. Only this function turns an error into an outcome.
+
+    A denial that cannot be written is an error after the record: this call passes, and so does
+    the next one.
+    """
     try:
-        root = Path(__file__).absolute().parents[1]
         state = state_directory()
-        outcome = (
-            state if isinstance(state, Passed) else route(sys.stdin.buffer.read(), root, state)
-        )
+        if isinstance(state, Passed):
+            return state
+        root = Path(__file__).absolute().parents[1]
+        outcome = route(sys.stdin.buffer.read(), root, state)
+        match outcome:
+            case Denied():
+                answer(outcome)
+            case Passed():
+                pass
     except Exception:  # noqa: BLE001 - Copilot denies the call when this process fails.
-        outcome = Passed.FAILED
-    match outcome:
-        case Denied():
-            json.dump(denial(reason(outcome)), sys.stdout)
-        case Passed():
-            pass
+        return Passed.FAILED
+    return outcome
+
+
+def main() -> int:
+    _ = run()
     return 0
 
 

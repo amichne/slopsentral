@@ -66,6 +66,22 @@ CLAUDE_EDIT: dict[str, object] = {
         "replace_all": False,
     },
 }
+CLAUDE_WRITE: dict[str, object] = {
+    **CLAUDE_SHELL,
+    "tool_name": "Write",
+    "tool_input": {"file_path": "/work/app/tests/test_slug.py", "content": "x = 1\n"},
+}
+CLAUDE_NOTEBOOK: dict[str, object] = {
+    **CLAUDE_SHELL,
+    "tool_name": "NotebookEdit",
+    "tool_input": {
+        "notebook_path": "/work/app/analysis/report.ipynb",
+        "cell_id": "cell-1",
+        "new_source": "x = 1",
+        "cell_type": "code",
+        "edit_mode": "replace",
+    },
+}
 # https://learn.chatgpt.com/docs/hooks, sections "Common input fields" and "PreToolUse"
 CODEX_SHELL: dict[str, object] = {
     "session_id": "abc123",
@@ -106,6 +122,7 @@ SKILLS = {
     "publish": ("COMMAND", r"\bgit\s+push\b", "git push"),
     "tests": ("EDIT", r"(^|/)test_[^/]*\.py$", "test_a.py"),
     "typing": ("EDIT", r"\.py$", "a.py"),
+    "notebooks": ("EDIT", r"\.ipynb$", "a.ipynb"),
 }
 
 
@@ -160,13 +177,19 @@ def routed(event: dict[str, object], plugin: Path, state: Path) -> object:
     return outcome.skills if isinstance(outcome, hook.Denied) else outcome
 
 
+def environment(temporary: Path) -> dict[str, str]:
+    """An empty `PYTHONUNBUFFERED` gives the default of Python: a failed write shows at exit."""
+    own = {"TMPDIR": str(temporary), "PYTHONSAFEPATH": "1", "PYTHONUNBUFFERED": ""}
+    return {**os.environ, **own}
+
+
 def start(plugin: Path, temporary: Path) -> subprocess.Popen[bytes]:
     return subprocess.Popen(
         (sys.executable, str(plugin / "hooks/skill-route.py")),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        env={**os.environ, "TMPDIR": str(temporary), "PYTHONSAFEPATH": "1"},
+        env=environment(temporary),
     )
 
 
@@ -186,6 +209,8 @@ def run(event: bytes, plugin: Path, temporary: Path) -> bytes:
     [
         ("claude", CLAUDE_SHELL, "/kit:publish"),
         ("claude", CLAUDE_EDIT, "/kit:tests, /kit:typing"),
+        ("claude", CLAUDE_WRITE, "/kit:tests, /kit:typing"),
+        ("claude", CLAUDE_NOTEBOOK, "/kit:notebooks"),
         ("codex", CODEX_SHELL, "$kit:publish"),
         ("codex", CODEX_EDIT, "$kit:tests, $kit:typing"),
         ("copilot", COPILOT_SHELL, "/publish"),
@@ -501,7 +526,7 @@ def test_every_passing_outcome_has_a_case() -> None:
 
 
 def test_an_unexpected_error_lets_the_call_pass(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """Copilot denies a call when the process of the hook fails."""
 
@@ -509,8 +534,47 @@ def test_an_unexpected_error_lets_the_call_pass(
         raise RuntimeError
 
     monkeypatch.setattr(hook, "route", defect)
+    assert hook.run() is Passed.FAILED
     assert hook.main() == 0
-    assert capsys.readouterr() == ("", "")
+    assert capfd.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("name", MODULES[1:])
+@pytest.mark.parametrize("content", [None, "not Python"], ids=["missing", "broken"])
+def test_a_module_that_cannot_be_imported_lets_the_call_pass(
+    name: str, content: str | None, plugin: Path, tmp_path: Path
+) -> None:
+    module = plugin / "hooks" / name
+    module.unlink()
+    if content is not None:
+        _ = module.write_text(content)
+    assert run(SHELL, plugin, tmp_path) == b""
+    assert run(sent(CLAUDE_EDIT, plugin), plugin, tmp_path) == b""
+
+
+def test_a_closed_standard_output_lets_the_call_pass(plugin: Path, tmp_path: Path) -> None:
+    """The record of the skill exists by then, so the next call passes too."""
+    answer = subprocess.run(
+        ("sh", "-c", '"$@" >&-', "sh", sys.executable, plugin / "hooks/skill-route.py"),
+        input=SHELL,
+        capture_output=True,
+        env=environment(tmp_path),
+        check=False,
+        timeout=30,
+    )
+    assert (answer.returncode, answer.stdout, answer.stderr) == (0, b"", b"")
+    assert len(list((tmp_path / "slopsentral-skill-route").iterdir())) == 1
+    assert run(SHELL, plugin, tmp_path) == b""
+
+
+def test_a_reader_that_is_gone_lets_the_call_pass(plugin: Path, tmp_path: Path) -> None:
+    process = start(plugin, tmp_path)
+    assert process.stdout is not None
+    process.stdout.close()
+    process.stdout = None
+    _, stderr = process.communicate(SHELL, timeout=30)
+    assert (process.returncode, stderr) == (0, b"")
+    assert run(SHELL, plugin, tmp_path) == b""
 
 
 def test_a_directory_that_cannot_be_created_lets_the_call_pass(

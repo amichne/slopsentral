@@ -116,8 +116,16 @@ The hook denies only after it has created a file for a skill, so it cannot repea
 In each other case, it prints nothing and exits with 0.
 `Passed` in the script lists these cases, such as an event without a session identifier, an invalid `skill.json`,
 or a state directory that the hook cannot use.
-GitHub Copilot denies a call when the command of a hook exits with another status.
-The command starts with `uv`, so a machine without `uv` on `PATH` loses edits and shell commands in Copilot.
+A module that is missing beside the script and a closed standard output are such cases too.
+When the hook cannot write its denial, the file for the skill already exists, so the next call also passes.
+
+The command of the hook exits with another status only when `uv` cannot start the script:
+
+- `uv` is not on `PATH`.
+- `uv` is older than the version that the script requires, 0.12.9.
+- `uv` can neither find nor download Python 3.12 or 3.13.
+
+GitHub Copilot then denies the call, so such a machine loses edits and shell commands in Copilot.
 
 ### Limits
 
