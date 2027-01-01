@@ -43,6 +43,7 @@
   "skills": "./skills/",
   "hooks": [
     "./hooks/agent-conduct-context.hooks.json",
+    "./hooks/generated-edit-guard.hooks.json",
     "./hooks/skill-route.hooks.json"
   ],
   "interface": {
