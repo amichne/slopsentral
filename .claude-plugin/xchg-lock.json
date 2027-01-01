@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "17d3f76bbac1f8740e97e8cf3c93ab44d3e87d53",
-    "generatedAt": "2027-01-01T07:33:34Z"
+    "sourceDigest": "8f4af0ab84eae62005cd6d719c48118e6da70e26",
+    "generatedAt": "2027-01-01T07:41:58Z"
   },
   "plugins": [
     {
@@ -13,9 +13,9 @@
       "path": "plugins/software-engineering",
       "files": {
         ".claude-plugin/plugin.json": "sha256:39b18b7bd2f6e013fa65b76ec8332ab1f889902428797c9320ea8b09e4394a28",
-        "agents/impact-scout.md": "sha256:c4028fa515fa0b070bc02f8fec52d5a2a42d0899b6ce92e49c5d4aaf0913e002",
-        "agents/proof-reviewer.md": "sha256:80c3b5460223f5572eedaa1da29a5c89f3f25c05d5a810a914f73c1e6bfead12",
-        "agents/slice-owner.md": "sha256:e5ee450d2a4b0842cea4ad81acc187522648ad080dbc66ceb6736773e3ecd09b",
+        "agents/impact-scout.md": "sha256:7c9842d9297ea0cdf4acd4b883611892a38fb335496da2b68184c9e23b1f5554",
+        "agents/proof-reviewer.md": "sha256:12b649bcffc839101bf1fd814b0c687802e55f5da93a8d26f4cdd95c9244e484",
+        "agents/slice-owner.md": "sha256:c5afbcde6df36be00f9e152a9c1193a24e1ad84d7ff8b00f34e5e070bb946159",
         "hooks/agent-conduct-context.hooks.json": "sha256:50bc4f053cd585749eb7cb59b669d7cfb6145b5420df759ce2fe1c6bdf6b5541",
         "hooks/generated-edit-guard.hooks.json": "sha256:9e4d515bcfb063a6ff897b4c0310e0ab47ea273d487354e7ab13985a6a8b3666",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
