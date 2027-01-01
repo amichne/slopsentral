@@ -45,7 +45,7 @@ test('the full plugins compose the expected skill catalog', () => {
   }
   const engineering = read(path.join(root, 'source/plugins/software-engineering/plugin.json'));
   assert.deepEqual(names(engineering.hooks),
-    ['agent-conduct-context', 'generated-edit-guard']);
+    ['agent-conduct-context', 'generated-edit-guard', 'skill-route']);
 });
 
 for (const [prefix, projection] of Object.entries({

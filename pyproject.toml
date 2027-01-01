@@ -32,7 +32,7 @@ project-excludes = [
     "source/skills/structural-prevention/assets/rule-evals/python/evals/plant",
     "tools/python_checks/fixtures/non_exhaustive.py",
 ]
-search-path = [".", "tools", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/pull-request-lifecycle/scripts", "source/skills/github-ci-operations/scripts", "source/skills/structural-prevention/scripts", "source/skills/issue-tracker-operations/scripts", "source/skills/structural-prevention/assets/build-rules/python", "source/skills/structural-prevention/assets/rule-evals/python/core", "source/skills/structural-prevention/assets/rule-evals/python/edge", "source/skills/structural-prevention/assets/rule-evals/typescript/writer"]
+search-path = [".", "tools", "source/hooks", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/pull-request-lifecycle/scripts", "source/skills/github-ci-operations/scripts", "source/skills/structural-prevention/scripts", "source/skills/issue-tracker-operations/scripts", "source/skills/structural-prevention/assets/build-rules/python", "source/skills/structural-prevention/assets/rule-evals/python/core", "source/skills/structural-prevention/assets/rule-evals/python/edge", "source/skills/structural-prevention/assets/rule-evals/typescript/writer"]
 python-version = "3.12"
 preset = "strict"
 enabled-ignores = []
@@ -74,6 +74,8 @@ ignore = ["D", "COM812", "ISC001", "E501", "T201", "S603", "S607"]
 # directories `tests`, so a relative import in one skill could find another skill's package.
 "source/skills/*/scripts/tests/*" = ["INP001"]
 "source/hooks/tests/*" = ["INP001"]
+# A hook script imports the modules beside it by their path, as a bundled script does.
+"source/hooks/*" = ["INP001"]
 # A bundled script imports the modules beside it by their path. Each skill is delivered alone,
 # so its `scripts` directory is not a package.
 "source/skills/*/scripts/*" = ["INP001"]

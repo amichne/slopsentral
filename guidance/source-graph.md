@@ -69,11 +69,13 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   [the generated grammar](../tools/governs-grammar.json), and
   [a conformance test](../tools/python_checks/test_governs_conformance.py) requires
   one verdict from both on xchg's own patterns. After a change of the pinned xchg
-  commit, run `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write governs-grammar`.
+  commit, run `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write governs-grammar governs-matcher`.
 - [One search](../tools/governs-match.mjs) decides whether a pattern finds a text,
   for the validator and for the discovery grader. It gives the answers of xchg's own
   search and never backtracks. Its steps are at most the length of the pattern
   times the length of the text, each plus one.
+- A hook script searches with xchg's own code. [A generator](../tools/governs_matcher.py)
+  copies it from the pin to `source/hooks/xchg_*.py`.
 - An `example` is one line of printable ASCII with at most 256 characters. The
   validator rejects an example that its pattern misses or that another entry of
   the skill repeats.
@@ -135,6 +137,9 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 - Store provider-neutral metadata in `*.hook.json` and adapter projections in
   adapter directories such as `source/hooks/codex/`. Keep executables at the
   hook root unless adapter-specific.
+- A hook script can import a module beside it, such as
+  [the shared tool call parser](../source/hooks/tool_call.py). Projection ships
+  every such module with the script.
 - xchg writes the Claude Code and GitHub Copilot hook files from the Codex adapter.
   Use only events, matchers, and fields that xchg models. The
   [xchg check](../docs/projection.md#check-xchgs-findings) fails when xchg's findings about a

@@ -60,7 +60,7 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "software-engineering",
             "REWRITTEN",
             "hooks.json",
-            "Translated 2 hook file(s) to Copilot's single hooks document",
+            "Translated 3 hook file(s) to Copilot's single hooks document",
         ),
         Finding(
             "software-engineering",
@@ -79,7 +79,25 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             'STATUS_NOT_WRITTEN "Checking for edits to generated files": '
             "the target shows no status message for the hook",
         ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/skill-route.hooks.json:PreToolUse[0]",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
+            'STATUS_NOT_WRITTEN "Checking which skill governs the edit": '
+            "the target shows no status message for the hook",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/skill-route.hooks.json:PreToolUse[1]",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
+            'STATUS_NOT_WRITTEN "Checking which skill governs the command": '
+            "the target shows no status message for the hook",
+        ),
     ),
+    # xchg reports nothing here, because the emitter ships each hook of these two as a plain file.
+    # `test_registered_hooks.py` states every hook that they do not run.
     Harness.AMP: (),
     Harness.PI: (),
     Harness.CLAUDE: (
@@ -105,7 +123,26 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "software-engineering",
             "REWRITTEN",
             "hooks/hooks.json",
-            "Merged 2 hook files into Claude's single hooks document",
+            "Merged 3 hook files into Claude's single hooks document",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/skill-route.hooks.json",
+            "${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}; target expansion is unverified",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/skill-route.hooks.json:PreToolUse[0]",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools",
+        ),
+        # Claude Code has a PowerShell tool, and its matcher `Bash` leaves that tool out.
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/skill-route.hooks.json:PreToolUse[1]",
+            "TOOLS_NOT_PROVEN NOT_STATED to NARROWER: the hook can start for other tools",
         ),
     ),
 }

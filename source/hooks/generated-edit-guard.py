@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -33,13 +32,24 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+# The modules beside this script, also when `PYTHONSAFEPATH` leaves its directory out. An installed
+# plugin stays as its host wrote it.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).parent))
+from tool_call import (  # noqa: E402
+    FileEdit,
+    OtherCall,
+    ShellCommand,
+    denial,
+    repository,
+    tool_call,
+)
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 MARK = "linguist-generated"
 OWNER = "generator"
-EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch"}
-PATCHED = re.compile(r"^\*\*\* (?:Update|Add|Delete) File: (?P<path>.+?)\s*$", re.MULTILINE)
 
 
 class Mark(StrEnum):
@@ -78,39 +88,11 @@ Verdict = Generated | Unreadable | Authored
 
 
 def targets(event: dict[str, object]) -> tuple[Path, ...]:
-    tool = event.get("tool_name")
-    raw = event.get("tool_input")
-    if tool not in EDIT_TOOLS or not isinstance(raw, dict):
-        return ()
-    arguments = cast("dict[str, object]", raw)
-    cwd = event.get("cwd")
-    base = Path(cwd) if isinstance(cwd, str) and cwd.startswith("/") else None
-    named: list[str] = []
-    for key in ("file_path", "notebook_path", "path"):
-        value = arguments.get(key)
-        if isinstance(value, str):
-            named.append(value)
-    for key in ("patch", "input", "command"):
-        value = arguments.get(key)
-        if isinstance(value, str):
-            named.extend(match.group("path") for match in PATCHED.finditer(value))
-    resolved: list[Path] = []
-    for name in named:
-        path = Path(name)
-        if not path.is_absolute():
-            if base is None:
-                continue
-            path = base / path
-        resolved.append(Path(os.path.normpath(path)))
-    return tuple(resolved)
-
-
-def repository(path: Path) -> Path | None:
-    """The nearest directory above the path that holds a `.git` entry, or None outside any repository."""
-    for directory in path.parents:
-        if (directory / ".git").exists():
-            return directory
-    return None
+    match tool_call(event):
+        case FileEdit(paths):
+            return paths
+        case ShellCommand() | OtherCall():
+            return ()
 
 
 def attributes(top: Path, path: Path) -> dict[str, str] | Unreadable:
@@ -177,13 +159,7 @@ def decide(event: dict[str, object]) -> dict[str, object] | None:
             case Authored():
                 continue
             case Generated() | Unreadable():
-                return {
-                    "hookSpecificOutput": {
-                        "hookEventName": "PreToolUse",
-                        "permissionDecision": "deny",
-                        "permissionDecisionReason": reason(found),
-                    }
-                }
+                return denial(reason(found))
     return None
 
 

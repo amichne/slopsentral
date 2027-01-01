@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import source_admission as admission
-from source_admission import Refusal, SourceError, capture, commit_time, freeze
+from source_admission import File, Refusal, SourceError, capture, commit_time, freeze, hook_files
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -132,3 +132,32 @@ def test_commit_time_matches_strict_iso_with_z_for_utc(stamp: str, expected: str
 def test_commit_time_rejects_unexpected_output() -> None:
     with pytest.raises(ValueError, match="2025-12-11"):
         _ = commit_time("2025-12-11T14:44:28+00:00")
+
+
+def test_a_hook_ships_every_module_beside_it_that_its_script_imports() -> None:
+    """A projected script fails at its first line when a module that it imports stays behind."""
+    command = {"type": "command", "command": "uv run --locked --script hooks/guard.py"}
+    hook = {"adapter": {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [command]}]}}}
+    texts = {
+        "guard.py": "import json\nfrom first import thing\nfrom pathlib import Path\n",
+        "guard.py.lock": "",
+        "first.py": "if True:\n    import second\n    from . import sibling\n",
+        "second.py": "import first, second.third\n",
+        "sibling.py": "",
+        "unused.py": "import first\n",
+    }
+    files = {"source/hooks/" + name: File(text.encode(), 0o644) for name, text in texts.items()}
+    assert hook_files({"hook": hook}, files) == [
+        "hooks/first.py",
+        "hooks/guard.py",
+        "hooks/guard.py.lock",
+        "hooks/second.py",
+    ]
+
+
+def test_a_hook_script_that_python_cannot_parse_is_refused() -> None:
+    command = {"type": "command", "command": "uv run --locked --script hooks/guard.py"}
+    hook = {"adapter": {"hooks": {"Stop": [{"hooks": [command]}]}}}
+    files = {"source/hooks/guard.py": File(b"def\n", 0o644)}
+    with pytest.raises(SourceError, match=r"^SOURCE_REJECTED: .*source/hooks/guard\.py"):
+        _ = hook_files({"hook": hook}, files)

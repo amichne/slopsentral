@@ -82,7 +82,7 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
     assert not list(marketplace.glob("plugins/*/instructions/context.json"))
 
 
-def test_xchg_writes_both_hooks_for_claude(marketplace: Path) -> None:
+def test_xchg_writes_every_hook_for_claude(marketplace: Path) -> None:
     files = sorted(marketplace.glob("plugins/*/hooks/hooks.json"))
     bundle = marketplace / "plugins/software-engineering"
     assert files == [bundle / "hooks/hooks.json"]
@@ -99,17 +99,34 @@ def test_xchg_writes_both_hooks_for_claude(marketplace: Path) -> None:
         "timeout": 10,
         "statusMessage": "Checking for edits to generated files",
     }
+
+    def route(status: str) -> dict[str, object]:
+        command = RUN + 'skill-route.py"'
+        return {"type": "command", "command": command, "timeout": 10, "statusMessage": status}
+
     text = files[0].read_text()
     assert json.loads(text) == {
         "hooks": {
             "SessionStart": [
                 {"matcher": "startup|resume|clear|compact|fork", "hooks": [context]},
             ],
-            "PreToolUse": [{"matcher": "Edit|Write|NotebookEdit", "hooks": [guard]}],
+            "PreToolUse": [
+                {"matcher": "Edit|Write|NotebookEdit", "hooks": [guard]},
+                {
+                    "matcher": "Edit|Write|NotebookEdit",
+                    "hooks": [route("Checking which skill governs the edit")],
+                },
+                {"matcher": "Bash", "hooks": [route("Checking which skill governs the command")]},
+            ],
         }
     }
     scripts = re.findall(r"\$CLAUDE_PLUGIN_ROOT/([\w./-]+)", text)
-    assert len(scripts) == 2
+    assert scripts == [
+        "hooks/inject-instruction-context.py",
+        "hooks/generated-edit-guard.py",
+        "hooks/skill-route.py",
+        "hooks/skill-route.py",
+    ]
     for script in scripts:
         assert (bundle / script).is_file(), script
         assert (bundle / (script + ".lock")).is_file(), script
@@ -121,6 +138,7 @@ def test_claude_never_loads_the_reference_copies_of_hooks(marketplace: Path) -> 
     assert [copy.name for copy in copies] == [
         "agent-conduct-context.hooks.json",
         "generated-edit-guard.hooks.json",
+        "skill-route.hooks.json",
     ]
     catalog = marketplace / ".claude-plugin/marketplace.json"
     manifests = sorted(marketplace.glob("plugins/*/.claude-plugin/plugin.json"))
@@ -159,33 +177,44 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
     bundle = marketplace / "plugins/software-engineering"
     if shutil.which("uv") is None:
         pytest.skip("uv unavailable")
+    (temporary := tmp_path / "temporary").mkdir()
     env = {
         **os.environ,
         "CLAUDE_PLUGIN_ROOT": str(bundle),
+        "TMPDIR": str(temporary),
         "HOME": str(tmp_path),
         "SLOPSENTRAL_USER_INSTRUCTIONS": str(tmp_path / "absent.md"),
     }
     events = json.loads((bundle / "hooks/hooks.json").read_bytes())["hooks"]
 
-    def run(event: str, payload: dict[str, object]) -> dict[str, object]:
-        # The host runs the group whose matcher names the tool; groups have no meaningful order.
+    def run(event: str, payload: dict[str, object]) -> dict[str, dict[str, object]]:
+        """The answer of each script whose group matches, by the name of the script."""
         tool = payload.get("tool_name")
         groups = (
             [g for g in events[event] if str(tool) in str(g.get("matcher", "")).split("|")]
             if tool is not None
-            else events[event][:1]
+            else events[event]
         )
-        assert len(groups) == 1, groups
-        command = groups[0]["hooks"][0]["command"]
-        result = subprocess.run(
-            ["sh", "-c", command],
-            input=json.dumps(payload),
-            capture_output=True,
-            text=True,
-            env=env,
-            check=True,
-        )
-        return json.loads(result.stdout) if result.stdout.strip() else {}
+        answers: dict[str, dict[str, object]] = {}
+        for command in [str(hook["command"]) for group in groups for hook in group["hooks"]]:
+            script = re.search(r"/hooks/([\w.-]+)", command)
+            assert script is not None
+            assert script[1] not in answers
+            stdout = subprocess.run(
+                ["sh", "-c", command],
+                input=json.dumps(payload),
+                capture_output=True,
+                text=True,
+                env=env,
+                check=True,
+            ).stdout
+            answers[script[1]] = table(json.loads(stdout)) if stdout.strip() else {}
+        return answers
+
+    def reason(answer: dict[str, object]) -> str:
+        output = table(answer["hookSpecificOutput"])
+        assert output["permissionDecision"] == "deny"
+        return str(output["permissionDecisionReason"])
 
     start = run(
         "SessionStart",
@@ -197,25 +226,40 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
             "source": "startup",
         },
     )
-    context = table(start["hookSpecificOutput"])
+    assert start.keys() == {"inject-instruction-context.py"}
+    context = table(start["inject-instruction-context.py"]["hookSpecificOutput"])
     assert str(context["additionalContext"]).startswith("# Agent Conduct")
-    # Shell commands run unguarded: no PreToolUse group matches Bash.
-    assert not [g for g in events["PreToolUse"] if "Bash" in str(g.get("matcher", "")).split("|")]
     _ = subprocess.run(("git", "init", "-q", str(tmp_path)), check=True)
     _ = (tmp_path / ".gitattributes").write_text(
         "/install.sh linguist-generated generator=installer\n"
     )
-    output = tmp_path / "install.sh"
-    edit: dict[str, object] = {
-        "tool_name": "Edit",
-        "tool_input": {"file_path": str(output)},
-        "cwd": str(tmp_path),
-    }
-    denial = table(run("PreToolUse", edit)["hookSpecificOutput"])
-    assert denial["permissionDecision"] == "deny"
-    assert str(denial["permissionDecisionReason"]).strip()
-    authored = {**edit, "tool_input": {"file_path": str(tmp_path / "authored.sh")}}
-    assert run("PreToolUse", authored) == {}
+
+    def call(tool: str, **arguments: str) -> dict[str, object]:
+        common = {"session_id": "s", "cwd": str(tmp_path), "hook_event_name": "PreToolUse"}
+        return {**common, "tool_name": tool, "tool_input": arguments}
+
+    silent: dict[str, object] = {}
+    answers = run("PreToolUse", call("Edit", file_path=str(tmp_path / "install.sh")))
+    assert answers.keys() == {"generated-edit-guard.py", "skill-route.py"}
+    assert "generator=installer" in reason(answers["generated-edit-guard.py"])
+    assert answers["skill-route.py"] == silent
+    both_silent = {"generated-edit-guard.py": silent, "skill-route.py": silent}
+    assert run("PreToolUse", call("Edit", file_path=str(tmp_path / "authored.sh"))) == both_silent
+    governed = call("Edit", file_path=str(tmp_path / "tools/report.py"))
+    answers = run("PreToolUse", governed)
+    assert answers["generated-edit-guard.py"] == silent
+    assert (
+        "/software-engineering:portable-scripts, /software-engineering:type-driven-design."
+        in reason(answers["skill-route.py"])
+    )
+    assert run("PreToolUse", governed) == both_silent
+    # Of the two hooks, only the skill route starts before a shell command.
+    assert run("PreToolUse", call("Bash", command="ls")) == {"skill-route.py": silent}
+    push = call("Bash", command="git push -u origin topic")
+    answers = run("PreToolUse", push)
+    assert answers.keys() == {"skill-route.py"}
+    assert "/software-engineering:pull-request-lifecycle." in reason(answers["skill-route.py"])
+    assert run("PreToolUse", push) == {"skill-route.py": silent}
 
 
 @pytest.mark.parametrize("ref", ["", "#harness/claude"], ids=["default-branch", "harness-branch"])

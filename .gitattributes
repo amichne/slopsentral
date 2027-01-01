@@ -29,6 +29,9 @@
 # governs-grammar: the portable subset of xchg at the pin, for the source validator.
 /tools/governs-grammar.json linguist-generated generator=governs-grammar
 
+# governs-matcher: the `governs` search of xchg at the pin, for the hook scripts.
+/source/hooks/xchg_*.py linguist-generated generator=governs-matcher
+
 # marketplaces: Publish Harnesses writes both trees after each merge to main.
 /.agents/plugins/** linguist-generated generator=marketplaces
 /.github/plugin/** linguist-generated generator=marketplaces

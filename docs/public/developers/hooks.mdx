@@ -61,8 +61,71 @@ contents. A path outside any Git repository stays editable. Inside a repository,
 an attribute that the guard cannot read denies the edit. The guard runs
 automatically in Claude Code and needs an explicit opt-in for Codex.
 
-Software Engineering selects the context and generated edit hooks.
+Software Engineering selects the context, generated edit, and skill route hooks.
 The other plugins select no hooks.
+
+| Hook | Claude Code | Codex | GitHub Copilot | Pi and Amp |
+| --- | --- | --- | --- | --- |
+| Agent conduct context | Runs | Runs | Runs | No hook; the same text loads in process |
+| Generated edit guard | Runs | Opt-in | Runs | Does not run |
+| Skill route | Runs | Runs | Runs | Does not run |
+
+Pi and Amp get the files of a hook that does not run there as reference files.
+xchg reports no finding for such a file.
+[The registration test](https://github.com/amichne/slopsentral/blob/main/tools/python_checks/test_registered_hooks.py) therefore states, for each host,
+which hooks it runs and which it gets only as files.
+
+## Skill route
+
+A skill can state in `governs` which edits and commands it has the procedure for.
+The [skill route hook](https://github.com/amichne/slopsentral/blob/main/source/hooks/skill-route.py) runs before each file edit and each shell command.
+It reads `governs` from every `skills/<name>/skill.json` in its own plugin.
+The first call that matches a skill is denied once, with the name of the skill:
+
+```text
+The procedure for this call is in: /software-engineering:pull-request-lifecycle. Read each skill
+in this list, then repeat the call. If you have already read them, repeat the call now. This hook
+names each skill once, so the repeated call passes.
+```
+
+Each host gets the name that it uses for a plugin skill: `/software-engineering:tdd` in Claude Code,
+`$software-engineering:tdd` in Codex, and `/tdd` in GitHub Copilot.
+The manifest in the plugin tells the hook which host it serves.
+
+An edit is matched by its path from the repository of the working directory.
+Each line of a command is matched on its own.
+The hook runs [the search code of xchg](https://github.com/amichne/slopsentral/blob/main/source/hooks/xchg_governs.py), which
+[a generator](https://github.com/amichne/slopsentral/blob/main/tools/governs_matcher.py) copies from the pinned commit, so the patterns mean the same
+to the hook and to xchg.
+
+### What the hook remembers
+
+The hook creates one empty file for each session, agent, and skill before it denies.
+The files are in `slopsentral-skill-route` below the temporary directory of the system.
+Their names hold the SHA-256 digest of the session identifier.
+Two equal calls at the same time give one denial.
+Delete the directory to make the hook name each skill again.
+
+### When a call passes
+
+The hook denies only after it has created a file for a skill, so it cannot repeat a denial.
+In each other case, it prints nothing and exits with 0.
+`Passed` in the script lists these cases, such as an event without a session identifier, an invalid `skill.json`,
+or a temporary directory that refuses the file.
+GitHub Copilot denies a call when the command of a hook exits with another status.
+The command starts with `uv`, so a machine without `uv` on `PATH` loses edits and shell commands in Copilot.
+
+### Limits
+
+- No host tells a hook which skills are loaded.
+  An agent that has already read the skill also gets the denial, and its text says to repeat the call.
+- The hook finds the skills of Software Engineering only. A skill of another plugin is never named.
+- Codex sends the session identifier of the parent for a subagent.
+  Its [hook page](https://learn.chatgpt.com/docs/hooks) documents no agent identifier for this event,
+  so a parent and its subagents can share one denial.
+- Claude Code has a separate PowerShell tool, and the hook does not run for it.
+- The hook searches at most 16,384 characters of one call. It leaves out the lines after that limit.
+- On Windows, and for a second user of one temporary directory, the hook cannot create its files and passes every call.
 
 ## Output forms by host
 
@@ -117,15 +180,17 @@ For Copilot, the warning about a skipped user file goes to stderr.
 
 Pi maps canonical hooks to `before_agent_start`, `tool_call`, and `agent_before_settle`.
 Slopsentral hooks start off in Pi. Use `/hooks` to select them.
+The adapter runs no command hook before a tool call, so Pi has neither the generated edit guard nor the skill route.
 Its adapter preserves earlier extension messages and continuation requests.
 Amp supplies turn-start instructions, while its hooks remain reference-only.
+Amp has neither of these two hooks.
 
 Use [Pi setup and recovery](/guides/pi) for runtime preparation, `/hooks` controls, and event failures.
 The [projection runbook](/maintainers/projection) defines other provider limits.
 
 ## Turn optional hooks on or off in Codex
 
-The Codex plugin registers the Software Engineering context hook.
+The Codex plugin registers the Software Engineering context and skill route hooks.
 The generated edit guard needs an explicit opt-in.
 Its source declaration sets `codexActivation` to `opt-in`. The plugin includes its files for manual setup.
 
