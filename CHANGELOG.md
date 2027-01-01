@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.94](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.93...slopsentral-v4.0.94) (2027-01-01)
+
+
+### Features
+
+* **hooks:** Codex registers the generated edit guard ([#393](https://github.com/amichne/slopsentral/issues/393)) ([2905189](https://github.com/amichne/slopsentral/commit/290518995bce3b0e8cb1b169e7db6c73d9ac3b6c))
+
 ## [4.0.93](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.92...slopsentral-v4.0.93) (2027-01-01)
 
 
