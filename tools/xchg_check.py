@@ -280,10 +280,24 @@ def _unlimited_tools(host: str) -> tuple[Finding, ...]:
     )
 
 
+def _connected_apps(host: str, suffix: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that has no field that turns app connectors off."""
+    return tuple(
+        Finding(
+            "software-engineering",
+            "DROPPED",
+            f"agents/{agent}{suffix}",
+            f"Agent '{agent}' has app connectors off: xchg knows no {host} field for that, "
+            f"so no file states it for {host}",
+        )
+        for agent in ROLE_AGENTS
+    )
+
+
 def _written_headers(host: str, suffix: str) -> tuple[Finding, ...]:
     """What xchg reports for each agent with a role, whose header it writes for this host.
 
-    The file leaves the authored `delegation` out. Its meaning is in the `tools` line, which xchg
+    The file leaves the authored `delegation` out. Its tool limit is in the `tools` line, which xchg
     writes from the IR.
     """
     return tuple(
@@ -309,9 +323,17 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
         *_unlimited_tools("codex"),
         *(_unwritten_role(agent, f"agents/{agent}.agent.md", "codex") for agent in ROLE_AGENTS),
     ),
-    Harness.GITHUB_COPILOT: _written_headers("copilot", ".agent.md"),
-    Harness.AMP: (*_unregistered_in_amp(), *_unlimited_tools("amp")),
-    # An agent with a role is a prompt in the IR for Pi, so xchg converts only these two.
+    Harness.GITHUB_COPILOT: (
+        *_written_headers("copilot", ".agent.md"),
+        *_connected_apps("copilot", ".agent.md"),
+    ),
+    Harness.AMP: (
+        *_unregistered_in_amp(),
+        *_unlimited_tools("amp"),
+        *_connected_apps("amp", ".agent.md"),
+    ),
+    # An agent with a role is a prompt in the IR for Pi, so xchg converts only these two. A prompt
+    # has no `apps` in the IR, so xchg cannot report that no Pi file turns app connectors off.
     Harness.PI: (
         Finding(
             "developer-tooling",
@@ -328,7 +350,7 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "that keeps only its description",
         ),
     ),
-    Harness.CLAUDE: _written_headers("claude", ".md"),
+    Harness.CLAUDE: (*_written_headers("claude", ".md"), *_connected_apps("claude", ".md")),
 }
 
 
