@@ -81,10 +81,8 @@ jobs:
         id: projection
         run: |
           projection_path="$RUNNER_TEMP/projected-${{ matrix.harness }}"
-          # xchg owns the Claude Code and GitHub Copilot projections; the others still use the Pkl projector.
           case '${{ matrix.harness }}' in
-            claude | github-copilot) projector=tools/xchg_project.py ;;
-            codex | amp) projector=tools/project_marketplaces.py ;;
+            codex | github-copilot | amp | claude) projector=tools/xchg_project.py ;;
             *)
               echo "::error::No projector publishes ${{ matrix.harness }}"
               exit 1

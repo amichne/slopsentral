@@ -8,7 +8,7 @@ import test from 'node:test';
 import { loadCatalog, pluginClosure, auditCatalog, auditProfileComposition, catalogReport } from '../catalog.mjs';
 import { validateResourceReference } from '../resource-contract.mjs';
 import { project } from '../project-marketplaces.mjs';
-import { projectCopilot, rejectedWith } from './fixtures/projection-source.mjs';
+import { projectXchg, rejectedWith } from './fixtures/projection-source.mjs';
 import { named, required } from './fixtures/required.mjs';
 
 /** @typedef {import('../source-types.mts').Catalog} Catalog */
@@ -91,7 +91,7 @@ test('resource identity conflicts and cycles stay rejected across shared consume
   assert.match(auditCatalog(cyclic).join('\n'), /dependency cycle at RESOURCE\/pkl-agent-runtime/);
 });
 
-for (const [harness, tree, published] of /** @type {const} */ ([['codex', '.agents/plugins', project], ['github-copilot', '.github/plugin', projectCopilot]])) {
+for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'], ['github-copilot', '.github/plugin']])) {
   test(`${harness}: runtime-only resource is delivered without discovery and configured hooks execute actual Pkl`, { skip: !pkl }, t => {
     const dir = temporary(t);
     const repo = path.join(dir, 'source-repo');
@@ -132,7 +132,7 @@ for (const [harness, tree, published] of /** @type {const} */ ([['codex', '.agen
       '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-qm', 'projection fixture'], { cwd: repo });
     const sourceCheck = spawnSync(process.execPath, [path.join(root, 'tools/validate-source-graph.mjs'), '--repo', repo], { encoding: 'utf8' });
     assert.equal(sourceCheck.status, 0, sourceCheck.stdout + sourceCheck.stderr);
-    const result = published({ source: repo, harness, out: path.join(dir, 'projection'), pkl });
+    const result = projectXchg({ source: repo, harness, out: path.join(dir, 'projection') });
     const bundle = path.join(result.out, tree, fixtureName);
     const target = path.join(bundle, resource.path);
     assert.deepEqual(fs.readFileSync(target), fs.readFileSync(path.join(root, 'source', resource.path)));
@@ -148,16 +148,12 @@ for (const [harness, tree, published] of /** @type {const} */ ([['codex', '.agen
     const workflowManifest = JSON.parse(fs.readFileSync(path.join(workflowBundle, harness === 'codex' ? '.codex-plugin/plugin.json' : 'plugin.json'), 'utf8'));
     assert.equal(Object.hasOwn(workflowManifest, 'hooks'), false);
     assert.ok(fs.existsSync(path.join(workflowBundle, 'skills/pkl-engineering/SKILL.md')));
-    if (harness === 'codex') {
-      const lock = JSON.parse(fs.readFileSync(path.join(result.out, tree, 'marketplace-lock.json'), 'utf8'));
-      /** @type {{ name: string, references: { name: string, sha256: string }[] }[]} */
-      const plugins = lock.plugins;
-      const { references } = named(plugins, fixtureName);
-      const ref = named(references, resource.name);
-      assert.equal(ref.sha256, 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex'));
-      const lockRef = named(references, 'pkl-agent-runtime-lock');
-      assert.equal(lockRef.sha256, 'sha256:' + crypto.createHash('sha256').update(sourceLock).digest('hex'));
-    }
+    const lock = JSON.parse(fs.readFileSync(path.join(result.out, tree, 'xchg-lock.json'), 'utf8'));
+    /** @type {{ name: string, files: Record<string, string> }[]} */
+    const plugins = lock.plugins;
+    const { files } = named(plugins, fixtureName);
+    assert.equal(files[resource.path], 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex'));
+    assert.equal(files[`${resource.path}.lock`], 'sha256:' + crypto.createHash('sha256').update(sourceLock).digest('hex'));
     const config = JSON.parse(fs.readFileSync(path.join(bundle, 'hooks/pkl-evaluate-check.hooks.json'), 'utf8'));
     const command = config.hooks.Stop[0].hooks[0].command;
     const fixture = path.join(dir, 'fixture');
@@ -203,7 +199,8 @@ test('resource directories are rejected before an evaluator or output is created
   source.resources[0].path = 'skills/pkl-engineering/scripts/tests';
   fs.writeFileSync(manifest, JSON.stringify(source));
   const out = path.join(dir, 'output');
-  assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: '/not/an/evaluator' }),
+  assert.throws(() => project({ source: repo, harness: 'pi', out, pkl: '/not/an/evaluator' }),
     rejectedWith('SOURCE_REJECTED'));
+  assert.throws(() => projectXchg({ source: repo, harness: 'codex', out }), rejectedWith('SOURCE_REJECTED'));
   assert.equal(fs.existsSync(out), false);
 });
