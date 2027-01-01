@@ -43,17 +43,19 @@ command returns. On Git 2.43.0, `commit`, `fetch`, `merge`, and `rebase --apply`
 start `git maintenance run --auto`. On Git 2.56.1, that process outlived `git commit`:
 `.git/objects/maintenance.lock` was present in one listing and absent from the next.
 
-When a test compares a repository directory (listing, modification times, tree hash), turn
-auto maintenance off in the environment of every process that the test starts:
+When a test compares a repository directory (listing, modification times, content hash),
+turn auto maintenance off in the environment of every process that the test starts:
 
 ```bash
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
 ```
 
-If the environment already sets `GIT_CONFIG_COUNT`, add this entry at the next index.
-Child processes inherit the variables, so the subject's own Git calls are covered too.
-`git -c` reaches only the command that carries it and that command's children. Do not filter
-out the lock file, sleep, or retry: maintenance can also replace loose objects with a pack.
+If `GIT_CONFIG_COUNT` is already set to `n`, use index `n` for this entry and set the count
+to `n + 1`. Child processes inherit the variables unless their environment is replaced. Git
+clears them for the receiving side of a push to a local path, which runs `git gc --auto` on
+Git 2.43.0: set `receive.autogc=false` in that repository. `git -c` reaches at most the
+command that carries it and that command's children. Do not filter out the lock file, sleep,
+or retry: maintenance can also replace loose objects with a pack.
 
 ## Containerized Agent Evaluation
 
