@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.95](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.94...slopsentral-v4.0.95) (2027-01-01)
+
+
+### Features
+
+* the source check rejects a context file of one agent host ([#402](https://github.com/amichne/slopsentral/issues/402)) ([551e6d2](https://github.com/amichne/slopsentral/commit/551e6d2477cbfaf0c9512a9545a3703bb176ac25))
+
 ## [4.0.94](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.93...slopsentral-v4.0.94) (2027-01-01)
 
 
