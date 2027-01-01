@@ -3,11 +3,12 @@
 xchg must ingest each published tree and project it back unchanged. `CHECK_FINDINGS` states the
 exact findings of `xchg check` for each tree.
 
-A hook that a host cannot hold is dropped or changed with a finding, and the tree stays valid.
-So `HOOK_FINDINGS` states every finding about a hook that the projection to each host reports.
-`PRELOAD_FINDINGS` does the same for the skills that an agent preloads.
+A value that a host cannot hold is dropped or changed with a finding, and the tree stays valid.
+So four tables state every finding that the projection to each host reports. `kind_of` gives each
+finding one kind, and `gate` names the table of that kind: `HOOK_FINDINGS`, `PRELOAD_FINDINGS`,
+`AGENT_FINDINGS`, or `OTHER_FINDINGS`.
 
-The run fails when a tree has other findings than its table, and the report names the difference.
+The run fails when a host has other findings than its tables, and the report names the difference.
 xchg comes from the commit pinned in `tools/xchg.json`, fetched once into the user cache.
 `XCHG_HOME` selects a local checkout instead, for development. The `xchg` field of the report
 names the pinned commit or the override.
@@ -21,6 +22,7 @@ import sys
 import tempfile
 from collections import Counter
 from dataclasses import asdict, dataclass
+from enum import Enum, auto
 from pathlib import Path
 from typing import TypeGuard
 
@@ -50,6 +52,31 @@ class Finding:
 
     def to_json(self) -> dict[str, str]:
         return asdict(self)
+
+
+class FindingKind(Enum):
+    """What a finding is about. Every finding has exactly one kind, and every kind has a gate."""
+
+    HOOK = auto()
+    PRELOAD = auto()
+    AGENT = auto()
+    OTHER = auto()
+
+
+def kind_of(finding: Finding) -> FindingKind:
+    """The kind of a finding. It selects the table to compare with, so each answer is compared.
+
+    xchg names a hook by its file, which is `hooks.json` or is below `hooks/`, or by a `hooks` field.
+    It says `preloads` in the detail of each finding about preloaded skills. It names an agent by
+    its source file, in the subject or, when the host gets another file, in the detail.
+    """
+    if "hooks" in finding.subject:
+        return FindingKind.HOOK
+    if "preloads" in finding.detail:
+        return FindingKind.PRELOAD
+    if "agents/" in finding.subject or "agents/" in finding.detail:
+        return FindingKind.AGENT
+    return FindingKind.OTHER
 
 
 # What the projection to each host reports about hooks: a change here is a change in delivery.
@@ -182,6 +209,125 @@ PRELOAD_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
 }
 
 
+def _unregistered_agents(registry: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host whose plugins hold an agent file but do not register it."""
+    agents = {
+        "openapi-contract-rater": "developer-tooling",
+        "schema-type-enforcer": "developer-tooling",
+        "delivery-steward": "software-engineering",
+        "impact-scout": "software-engineering",
+        "proof-reviewer": "software-engineering",
+        "slice-owner": "software-engineering",
+    }
+    return tuple(
+        Finding(
+            plugin,
+            "REFERENCE_ONLY",
+            f"agents/{agent}.agent.md",
+            f"{registry} do not register AGENT components",
+        )
+        for agent, plugin in agents.items()
+    )
+
+
+def _unlimited_tools(host: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that has no field for the tools that an agent may use."""
+    agents = {
+        "delivery-steward": "READ, SEARCH, FILE_EDIT, SHELL",
+        "impact-scout": "READ, SEARCH",
+        "proof-reviewer": "READ, SEARCH",
+        "slice-owner": "READ, SEARCH, FILE_EDIT, SHELL",
+    }
+    return tuple(
+        Finding(
+            "software-engineering",
+            "DROPPED",
+            f"agents/{agent}.agent.md",
+            f"Agent '{agent}' may use only {tools}: xchg knows no {host} field for the tools, "
+            f"so the agent gets every tool on {host}",
+        )
+        for agent, tools in agents.items()
+    )
+
+
+# What the projection to each host reports about an agent, apart from its preloaded skills.
+AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
+    Harness.CODEX: (*_unregistered_agents("Codex plugins"), *_unlimited_tools("codex")),
+    Harness.GITHUB_COPILOT: (),
+    Harness.AMP: (*_unregistered_agents("Amp bundles"), *_unlimited_tools("amp")),
+    # An agent with a role is a prompt in the IR for Pi, so xchg converts only these two.
+    Harness.PI: (
+        Finding(
+            "developer-tooling",
+            "REWRITTEN",
+            "prompts/slopsentral-openapi-contract-rater.md",
+            "Converted agents/openapi-contract-rater.agent.md to a Pi prompt "
+            "that keeps only its description",
+        ),
+        Finding(
+            "developer-tooling",
+            "REWRITTEN",
+            "prompts/slopsentral-schema-type-enforcer.md",
+            "Converted agents/schema-type-enforcer.agent.md to a Pi prompt "
+            "that keeps only its description",
+        ),
+    ),
+    Harness.CLAUDE: (),
+}
+
+
+def _unregistered_instructions(registry: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host whose plugins do not register an instruction file."""
+    return tuple(
+        Finding(
+            "software-engineering",
+            "REFERENCE_ONLY",
+            f"instructions/{instruction}.md",
+            f"{registry} do not register INSTRUCTION components",
+        )
+        for instruction in ("agent-conduct", "type-driven-design")
+    )
+
+
+# Every finding that is about no hook, preloaded skill, or agent. A finding of a new sort has this
+# kind, and it fails the run until this table states it.
+OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
+    Harness.CODEX: (
+        Finding("", "DROPPED", "description", "Codex marketplaces have no such field"),
+        Finding("", "DROPPED", "owner", "Codex marketplaces have no such field"),
+        *_unregistered_instructions("Codex plugins"),
+    ),
+    Harness.GITHUB_COPILOT: _unregistered_instructions("Copilot plugins here"),
+    Harness.AMP: (
+        Finding("", "DROPPED", "description", "Amp catalogs have no such field"),
+        Finding("", "DROPPED", "owner", "Amp catalogs have no such field"),
+    ),
+    Harness.PI: (Finding("", "DROPPED", "owner", "Pi catalogs have no such field"),),
+    Harness.CLAUDE: _unregistered_instructions("Claude plugins"),
+}
+
+
+@dataclass(frozen=True)
+class Gate:
+    """The expected findings of one kind, and how the report names a difference from them."""
+
+    table: dict[Harness, tuple[Finding, ...]]
+    report_type: str
+    field: str
+
+
+def gate(kind: FindingKind) -> Gate:
+    match kind:
+        case FindingKind.HOOK:
+            return Gate(HOOK_FINDINGS, "HOOK_FINDINGS_CHANGED", "changedHooks")
+        case FindingKind.PRELOAD:
+            return Gate(PRELOAD_FINDINGS, "PRELOAD_FINDINGS_CHANGED", "changedPreloads")
+        case FindingKind.AGENT:
+            return Gate(AGENT_FINDINGS, "AGENT_FINDINGS_CHANGED", "changedAgents")
+        case FindingKind.OTHER:
+            return Gate(OTHER_FINDINGS, "OTHER_FINDINGS_CHANGED", "changedOthers")
+
+
 @dataclass(frozen=True)
 class Checked:
     """xchg projected the tree back unchanged."""
@@ -283,20 +429,6 @@ def changed_checks(checks: dict[Harness, tuple[Finding, ...]]) -> dict[Harness, 
     return {h: found for h, found in codes.items() if found != list(CHECK_FINDINGS[h])}
 
 
-def hook_findings(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
-    """The findings about hooks. xchg names a hook by its file, or by a `hooks` field.
-
-    Each hook file of a published tree is `hooks.json` or is below `hooks/`. Another subject that
-    contains `hooks` is included too, so the rule can only make the comparison stricter.
-    """
-    return tuple(finding for finding in findings if "hooks" in finding.subject)
-
-
-def preload_findings(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
-    """The findings about preloaded skills. xchg says `preloads` in the detail of each one."""
-    return tuple(finding for finding in findings if "preloads" in finding.detail)
-
-
 @dataclass(frozen=True)
 class FindingChange:
     """How the findings of one host differ from its table; at least one is not empty."""
@@ -311,16 +443,17 @@ class FindingChange:
         }
 
 
-def changed_hooks(projected: dict[Harness, tuple[Finding, ...]]) -> dict[Harness, FindingChange]:
-    """The hosts whose projection reports other findings about hooks than `HOOK_FINDINGS`."""
-    return _changes(HOOK_FINDINGS, {h: hook_findings(found) for h, found in projected.items()})
-
-
-def changed_preloads(projected: dict[Harness, tuple[Finding, ...]]) -> dict[Harness, FindingChange]:
-    """The hosts whose projection reports other findings than `PRELOAD_FINDINGS`."""
-    return _changes(
-        PRELOAD_FINDINGS, {h: preload_findings(found) for h, found in projected.items()}
-    )
+def changed_findings(
+    projected: dict[Harness, tuple[Finding, ...]],
+) -> dict[FindingKind, dict[Harness, FindingChange]]:
+    """For each kind, the hosts whose projection reports other findings than the table states."""
+    return {
+        kind: _changes(
+            gate(kind).table,
+            {h: tuple(f for f in found if kind_of(f) is kind) for h, found in projected.items()},
+        )
+        for kind in FindingKind
+    }
 
 
 def _changes(
@@ -377,11 +510,12 @@ def main(argv: list[str]) -> int:
     checks = {harness: result.checked for harness, result in examined.items()}
     changed = changed_checks(checks)
     projected = {harness: result.findings for harness, result in examined.items()}
-    hooks, preloads = changed_hooks(projected), changed_preloads(projected)
+    differences = [
+        (gate(kind), changes) for kind, changes in changed_findings(projected).items() if changes
+    ]
     checked = "CHECK_CHANGED" if changed else "FINDINGS_MATCHED"
-    agents = "PRELOAD_FINDINGS_CHANGED" if preloads else checked
     report: dict[str, object] = {
-        "type": "HOOK_FINDINGS_CHANGED" if hooks else agents,
+        "type": next((found.report_type for found, _ in differences), checked),
         **ran,
         "findings": {
             h: [finding.to_json() for finding in result.findings] for h, result in examined.items()
@@ -393,12 +527,10 @@ def main(argv: list[str]) -> int:
             h: {"expected": list(CHECK_FINDINGS[h]), "observed": codes}
             for h, codes in changed.items()
         }
-    if hooks:
-        report["changedHooks"] = {h: change.to_json() for h, change in hooks.items()}
-    if preloads:
-        report["changedPreloads"] = {h: change.to_json() for h, change in preloads.items()}
+    for found, changes in differences:
+        report[found.field] = {h: change.to_json() for h, change in changes.items()}
     print(json.dumps(report, indent=2))
-    return 1 if changed or hooks or preloads else 0
+    return 1 if changed or differences else 0
 
 
 if __name__ == "__main__":
