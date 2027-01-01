@@ -29,6 +29,28 @@ and a continuation for another authority is rejected.
 Those assertions protect one paging contract. They need not become separate
 application-wide tests or a mock verification for every collaborator.
 
+## Recognize An Injected Failure By Identity
+
+Recognize a failure that the test injects by object identity or by a type that only the test raises. Never use its
+message text. Library code between the injection point and the assertion can change the attributes and the text of
+an exception, and a patch release can add such a change.
+
+```python
+class InjectedFailure(OSError):
+    """Raised only by this test; the library still handles it as an OSError."""
+
+failure = InjectedFailure("step 12")
+# Inject `failure`, run the subject, and keep the exception that arrives as `caught`.
+
+assert "step 12" in str(caught)  # Bad: the library can change the text.
+assert caught is failure  # Good: the same object arrives with any text.
+```
+
+A test recognized an injected `OSError` by its message. It passed locally and failed in CI, where a newer patch
+release of Python ran. There, `shutil.rmtree` set `filename` on the exception, and the text became
+`[Errno None] None: <path>`. When a test depends on library internals, run it on the version that CI pins before
+you report it as passed.
+
 ## Vary What Must Not Matter
 
 Tests usually vary the input that changes the result. A defect can hide in a
