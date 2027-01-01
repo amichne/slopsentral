@@ -412,6 +412,28 @@
         "sha256": "d1c3e0a236661d2e0ce3a121f341b3592d26624cc0d57ec2fc06d761aee2dfa1"
       }
     },
+    "pi-archive-content": {
+      "symbol tools/package_pi.py::inspect": {
+        "algorithm": "sha256",
+        "sha256": "291bd52a896f5c1848077f5b3330edecf5ff5c5993cbdeff094b92cd17f8b3bb"
+      },
+      "symbol tools/package_pi.py::package": {
+        "algorithm": "sha256",
+        "sha256": "71f319d2cfc3c6a84a29491374179a66477a2862f7abaaf835ac88cf6503d784"
+      }
+    },
+    "pi-archive-files": {
+      "symbol tools/setup-pi.mts::checkPlugin": {
+        "algorithm": "sha256",
+        "sha256": "779d0930a3e1602424641481bd6131df78b46b1202f767652852e869c3ea37da"
+      }
+    },
+    "pi-archive-root": {
+      "symbol tools/setup-pi.mts::checkRoot": {
+        "algorithm": "sha256",
+        "sha256": "aeadd330ce029f302fc10ddd7f24309b6d1246e00239aeab6f250feb13f090d8"
+      }
+    },
     "pi-child-profiles": {
       "key source/plugins/software-engineering/plugin.json#/agents": {
         "algorithm": "sha256",
@@ -486,12 +508,6 @@
         "followingContextHash": "59c1c211e2150d9b62a2884358c5473bbcd5387661bd2f9ab8f5ab3bbc40d191"
       }
     },
-    "pi-inventory": {
-      "symbol tools/package_pi.py::authored": {
-        "algorithm": "sha256",
-        "sha256": "4eb1f56efb10f08c993dfe872da486d906e61f3fce315deb3d8cdbdf8c334415"
-      }
-    },
     "pi-isolated-interpreter": {
       "lines source/hooks/pi/adapter.ts#L62-L80": {
         "algorithm": "repo-lines-v1",
@@ -516,7 +532,7 @@
     "pi-package-shapes": {
       "symbol tools/package_pi.py::recorded_by": {
         "algorithm": "sha256",
-        "sha256": "f50d60540b30872d2c9f045925df36517750fc008e81ebb8927874a916848255"
+        "sha256": "8d59b5147c171758c2f6645b7c12c4e0696889f0c486446e6b446903c9b459f0"
       }
     },
     "pi-release-admission": {
@@ -543,7 +559,7 @@
     "pi-setup-preserves": {
       "symbol tools/setup-pi.mts::install": {
         "algorithm": "sha256",
-        "sha256": "7ae175f73be496eb626f76a70067827f0aefa343f54baf2cb07fe658df491b59"
+        "sha256": "99a82d4047040b4896d8b81cf13a3074c2a65559ffe9be5d599f374c2efd5b86"
       }
     },
     "pi-shared-runtime": {

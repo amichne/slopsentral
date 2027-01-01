@@ -92,8 +92,8 @@ that the host reads.
 The emitter refuses a hook that two plugins select for Pi.
 
 The Pi tree holds `xchg-lock.json`, which records per-file digests.
-[The Pi packager](https://github.com/amichne/slopsentral/blob/main/tools/package_pi.py) writes `AGENTS.md`, `marketplace-lock.json`, and
-`native-inventory.json` into the release archive.
+[The Pi packager](https://github.com/amichne/slopsentral/blob/main/tools/package_pi.py) archives that tree with its lock, and
+[native setup](https://github.com/amichne/slopsentral/blob/main/tools/setup-pi.mts) checks the archive against the lock.
 The reference hook files in the Pi tree hold commands without `$PLUGIN_ROOT`. Pi does not read them.
 
 ## Check xchg's findings
