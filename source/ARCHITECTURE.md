@@ -33,10 +33,11 @@ The [catalog generator](../tools/catalog.mjs) reads plugin manifests for the ins
 It reads canonical skill descriptions for the [task catalog](CATALOG.md).
 
 A projector captures source bytes and file modes before it writes provider output.
-[The xchg projector](../tools/xchg_project.py) publishes Codex, GitHub Copilot, Amp, and Claude Code.
+[The xchg projector](../tools/xchg_project.py) publishes every harness.
 It translates the captured graph into an intermediate document, and xchg writes the provider tree.
-[The Pkl projector](../tools/project_marketplaces.py) publishes Pi.
-Pkl 0.32.0 evaluates the isolated provider models with explicit access limits.
+[The Pkl projector](../tools/project_marketplaces.py) publishes no harness.
+Its tests still run its command.
+There, Pkl 0.32.0 evaluates the isolated provider models with explicit access limits.
 The [Python materializer](../tools/projection/materialize.py) copies resources and hashes projected files. The Pkl projector checks those hashes and the frozen input before publication.
 The [directory publisher](../tools/projection/publish_directory.py) rejects an existing destination. It never replaces that destination.
 

@@ -38,7 +38,23 @@ export function projectXchg({ source, harness, out }) {
   return { type: 'PROJECTED', sourceSha: lock.provenance.sourceDigest, out };
 }
 /**
- * Project a harness with the projector that publishes it: the Pkl projector for Pi, and xchg otherwise.
+ * The command that publishes a harness, as the owner lists state it.
+ * @param {string} harness
+ */
+export function projectorOf(harness) {
+  return execFileSync('python3', ['tools/xchg_project.py', '--projector-of', harness], { cwd: root, encoding: 'utf8' }).trim();
+}
+/**
+ * Project the published Pi tree of this checkout, and return the package in it.
+ * @param {string} out
+ */
+export function projectPi(out) {
+  execFileSync('python3', [projectorOf('pi'), '--source', root, '--harness', 'pi', '--out', out], { cwd: root });
+  return path.join(out, '.pi/slopsentral');
+}
+/**
+ * The projections that the tests of the Pkl command compare: that command for Pi, and xchg otherwise.
+ * xchg publishes Pi too; `projectPi` gives that tree. This function goes with the Pkl command.
  * @param {{ source: string, harness: keyof typeof xchgTrees | 'pi', out: string }} options
  */
 export function projectPublished({ source, harness, out }) {

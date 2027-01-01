@@ -46,7 +46,8 @@ The projector preserves the authored path. No destination alias exists.
 
 [Reference schema](../source/schemas/primitives/resource-reference.schema.json) owns the JSON shape.
 [Graph validation](../tools/validate-source-graph.mjs) owns filesystem and dependency rules.
-[Pkl schema](../tools/projection/Schema.pkl) owns the finite asset variants for the Pi projection.
+[Pkl schema](../tools/projection/Schema.pkl) owns the finite asset variants for the Pkl projector.
+That projector publishes no harness.
 Repeated identical references share one identity.
 Conflicting definitions and dependency cycles fail.
 
@@ -64,7 +65,7 @@ It does not add another shipped plugin.
 Both reach the same scripts directory.
 uv locked execution rejects a missing or stale script lock.
 The helper accepts a Pkl executable in `>=0.31.1,<0.34.0` through `PKL_BIN` or `PATH`.
-The Pi projection separately needs exactly Pkl 0.32.0.
+The tests of the Pkl projector separately need exactly Pkl 0.32.0.
 
 Evaluation hooks read explicit modules from `.intelligence/pkl-entrypoints`.
 Without eligible input files, a hook reports a skip.

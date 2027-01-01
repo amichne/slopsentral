@@ -40,13 +40,12 @@ python3 tools/xchg_project.py --source . --harness codex --out "$out/codex"
 python3 tools/xchg_project.py --source . --harness github-copilot --out "$out/github-copilot"
 python3 tools/xchg_project.py --source . --harness amp --out "$out/amp"
 python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
-python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
+python3 tools/xchg_project.py --source . --harness pi --out "$out/pi"
 git diff --check
 ```
 
-Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl
-through `PKL_BIN`; the Pkl projector never downloads a runtime, and no projector
-replaces an existing tree. The xchg projector fetches its pinned commit into the
+Run them through `python3 tools/toolchain.py run --`, which supplies the pinned
+tools; no projector replaces an existing tree. The xchg projector fetches its pinned commit into the
 user cache when the cache does not hold it. Each output path must not exist yet, so
 set a new `out` for every run.
 

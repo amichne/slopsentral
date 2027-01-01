@@ -17,8 +17,10 @@ This command is the author of three root files of the archive: `AGENTS.md`,
 requires the first and the last of a package with prompts and extensions. Released copies of older
 installers were not read for this statement.
 
-A tree from either projector states what it holds. A file that was changed, added, or deleted after
-the projection ends the run with `INVALID_PACKAGE`.
+For an xchg tree, a plugin file that was changed, added, or deleted after the projection ends the
+run with `INVALID_PACKAGE`. The root `marketplace.json` is checked only for the plugins of the lock,
+and the root `package.json` only for its package fields and the resources that it selects.
+For a Pkl tree, the inventory binds each digest, and a file mode is not checked.
 """
 
 from __future__ import annotations
@@ -428,7 +430,9 @@ def package(root: Path, output: Path, *, version: str | None = None) -> Packed |
         with archive.open("rb") as payload:
             digest = hashlib.file_digest(payload, "sha256").hexdigest()
         _ = (output / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n")
-    except (json.JSONDecodeError, UnicodeError):
+    except (ValueError, RecursionError):
+        # JSON that Python cannot read: bad syntax or UTF-8, an integer with too many digits, or
+        # nesting that is too deep.
         return Rejected(Code.INVALID_PACKAGE)
     except (OSError, tarfile.TarError):
         return Rejected(Code.IO_FAILED)

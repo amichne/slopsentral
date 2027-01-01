@@ -1,8 +1,8 @@
 """Project one harness through xchg from the validated source graph.
 
-xchg publishes the harnesses listed in `XCHG_HARNESSES`; the native Pkl projector
-publishes the rest until each one moves. The xchg commit comes from `tools/xchg.json`,
-fetched once into the user cache; `XCHG_HOME` selects a local checkout instead.
+xchg publishes the harnesses listed in `XCHG_HARNESSES`, which are all of them.
+The xchg commit comes from `tools/xchg.json`, fetched once into the user cache. `XCHG_HOME`
+selects a local checkout instead.
 
     python3 tools/xchg_project.py --source . --harness claude --out <new-directory>
 
@@ -29,12 +29,12 @@ from pathlib import Path
 from typing import Final
 
 import project_marketplaces as native
-from projection.materialize import TREES
+from projection.materialize import PKL_HARNESSES
 from xchg_ir import HOSTS, JsonObject, emit, items, record, string
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = ROOT / "tools/xchg.json"
-XCHG_HARNESSES = ("codex", "github-copilot", "amp", "claude")
+XCHG_HARNESSES = ("codex", "github-copilot", "amp", "claude", "pi")
 # Each variable makes Git use another repository than the one in its working directory.
 REDIRECTS = frozenset(
     {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"}
@@ -62,8 +62,8 @@ class HarnessOwnerError(Exception):
 
 
 def projector_of(harness: str) -> Projector:
-    """The one projector whose list names `harness`: `XCHG_HARNESSES`, or the native `TREES`."""
-    match (harness in XCHG_HARNESSES, harness in TREES):
+    """The one projector whose list names `harness`: `XCHG_HARNESSES` or `PKL_HARNESSES`."""
+    match (harness in XCHG_HARNESSES, harness in PKL_HARNESSES):
         case (True, False):
             return Projector.XCHG
         case (False, True):

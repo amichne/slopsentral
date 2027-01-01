@@ -17,7 +17,7 @@ import pytest
 import verify_marketplaces
 import xchg_project
 import yaml
-from projection.materialize import TREES
+from projection.materialize import PKL_HARNESSES
 from xchg_ir import HOSTS
 from xchg_project import XCHG_HARNESSES, HarnessOwnerError, Projector, projector_of
 
@@ -43,7 +43,7 @@ SCRIPTS = {Path(projector).name: projector for projector in Projector}
 SCRIPT = re.compile("|".join(map(re.escape, SCRIPTS)))
 FENCED = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n(.*?)^[ \t]*\1", re.MULTILINE | re.DOTALL)
 # An instruction can name every harness of one projector with a placeholder.
-PLACEHOLDERS = {"<pkl-host>": tuple(TREES), "<xchg-host>": XCHG_HARNESSES}
+PLACEHOLDERS = {"<xchg-host>": XCHG_HARNESSES}
 # Records its arguments in place of a projection.
 STUB = """#!/bin/sh
 printf '%s\\n' "$@" > "$CALLED"
@@ -93,11 +93,8 @@ def project(harness: str, tmp_path: Path) -> tuple[int, list[str]]:
 
 
 def test_every_harness_has_exactly_one_projector() -> None:
-    assert sorted([*XCHG_HARNESSES, *TREES]) == sorted(HOSTS)
-    assert {harness: projector_of(harness) for harness in HOSTS} == {
-        **dict.fromkeys(TREES, Projector.NATIVE),
-        **dict.fromkeys(XCHG_HARNESSES, Projector.XCHG),
-    }
+    assert sorted([*XCHG_HARNESSES, *PKL_HARNESSES]) == sorted(HOSTS)
+    assert {projector_of(harness) for harness in HOSTS} == {Projector.XCHG}
 
 
 def test_a_harness_that_no_projector_lists_is_a_named_failure() -> None:
@@ -108,7 +105,7 @@ def test_a_harness_that_no_projector_lists_is_a_named_failure() -> None:
 def test_a_harness_that_both_projectors_list_is_a_named_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(xchg_project, "XCHG_HARNESSES", ("pi",))
+    monkeypatch.setattr(xchg_project, "PKL_HARNESSES", ("pi",))
     with pytest.raises(HarnessOwnerError, match=r"^HARNESS_WITH_TWO_PROJECTORS: pi$"):
         _ = projector_of("pi")
 
@@ -116,7 +113,7 @@ def test_a_harness_that_both_projectors_list_is_a_named_failure(
 @pytest.mark.parametrize(
     ("xchg", "native"),
     [
-        pytest.param(XCHG_HARNESSES, tuple(TREES), id="current"),
+        pytest.param(XCHG_HARNESSES, PKL_HARNESSES, id="current"),
         pytest.param(("claude", "codex"), ("github-copilot", "amp", "pi"), id="exchanged"),
     ],
 )
@@ -127,7 +124,7 @@ def test_the_marketplace_verification_follows_the_projector_lists(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(xchg_project, "XCHG_HARNESSES", xchg)
-    monkeypatch.setattr(xchg_project, "TREES", dict.fromkeys(native, "tree"))
+    monkeypatch.setattr(xchg_project, "PKL_HARNESSES", native)
     called = tmp_path / "called"
     for name, text in {
         "python3": """#!/bin/sh\necho "$5 $1" >> "$CALLED"\n""",
@@ -163,7 +160,7 @@ def test_the_marketplace_verification_names_a_harness_without_a_projector(
 
 def test_the_shadow_baseline_names_the_native_harnesses() -> None:
     baseline = table(json.loads((ROOT / "tools/xchg-shadow.json").read_bytes()))
-    assert baseline.keys() == TREES.keys()
+    assert baseline.keys() == set(PKL_HARNESSES)
 
 
 @pytest.mark.parametrize("harness", published())
@@ -406,7 +403,7 @@ def test_the_projector_command_refuses_a_harness_without_a_projector(
     ("command", "message"),
     [
         ("tools/project_marketplaces.py --harness github-copilot", "WRONG_PROJECTOR"),
-        ("tools/xchg_project.py --harness pi", "WRONG_PROJECTOR"),
+        ("tools/project_marketplaces.py --harness pi", "WRONG_PROJECTOR"),
         ("true && python3 ./tools/project_marketplaces.py --harness amp; true", "WRONG_PROJECTOR"),
         ("python3 tools/xchg_project.py", "NO_SINGLE_HARNESS"),
         ("python3 tools/xchg_project.py --harness", "NO_SINGLE_HARNESS"),
@@ -426,7 +423,7 @@ def test_a_command_can_run_several_projectors() -> None:
         'python3 tools/xchg_project.py --source . --harness claude --out "$(mktemp -d)/claude"'
         " && python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/pi"
     )
-    assert checked(command) == [
+    assert invocations(command) == [
         Invocation(Projector.XCHG, "claude"),
         Invocation(Projector.NATIVE, "pi"),
     ]
