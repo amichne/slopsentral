@@ -19,6 +19,10 @@ denies the call once with the name of the skill. Every later call passes.
 The hook fails open. It denies only after it has created the record of a skill, so it cannot
 repeat a denial, and each other outcome is a `Passed` without output and with exit status 0.
 GitHub Copilot denies a call when a hook exits with another status.
+
+The modules beside this script are imported in the functions that use them. An import at the top
+would run before `run`, the one place that turns an error into an outcome. An interrupt is no
+error of the hook: somebody ends the process, so `run` lets it through and the exit status shows it.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -39,25 +44,18 @@ from typing import TYPE_CHECKING, cast
 # plugin stays as its host wrote it.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
-from tool_call import (  # noqa: E402
-    FileEdit,
-    OtherCall,
-    ShellCommand,
-    denial,
-    repository,
-    tool_call,
-    working_directory,
-)
-from xchg_governs import Action, decode  # noqa: E402
-from xchg_jsonvalue import Rejected, exact, load, obj, text  # noqa: E402
 
 if TYPE_CHECKING:
-    from xchg_governs import GovernedAction
+    from collections.abc import Mapping
+
+    from xchg_governs import Action, GovernedAction
 
 STATE = "slopsentral-skill-route"
+RUNTIME = "XDG_RUNTIME_DIR"
 # The characters that one call can have searched. The time of a search can grow with the square of
 # the length of a line; at this limit the patterns of this repository take about 0.15 seconds.
 MAX_SEARCHED = 16 * 1024
+STANDARD_OUTPUT = 1
 LINE_BREAK = re.compile(r"\r?\n|\r")
 
 
@@ -72,16 +70,22 @@ class Passed(StrEnum):
     FACTS_UNREADABLE = "FACTS_UNREADABLE"
     """A `skill.json` of the plugin cannot be read or is not valid."""
     NO_MATCH = "NO_MATCH"
-    """Every pattern was searched in the whole call, and none was found."""
+    """Every pattern was searched in the whole command, or in each file of a repository."""
     UNPROVEN = "UNPROVEN"
     """No pattern was found, but a part of the call is unknown or over `MAX_SEARCHED`."""
+    NO_REPOSITORY = "NO_REPOSITORY"
+    """No repository holds an edited file, so there is no root to search its path from."""
+    REPOSITORY_UNREADABLE = "REPOSITORY_UNREADABLE"
+    """No pattern was found, but the hook cannot tell which repository holds an edited file."""
     HOST_UNKNOWN = "HOST_UNKNOWN"
     """The plugin does not show how its host names a skill."""
     ALREADY_NAMED = "ALREADY_NAMED"
+    NO_TEMPORARY_DIRECTORY = "NO_TEMPORARY_DIRECTORY"
+    """The system has no temporary directory that the hook can write to."""
     STATE_UNAVAILABLE = "STATE_UNAVAILABLE"
-    """No record could be created."""
+    """No record could be created in a directory that only this user can change."""
     FAILED = "FAILED"
-    """The hook has a defect or met an unexpected error."""
+    """The hook has a defect, its installation is not complete, or its answer was not written."""
 
 
 class Host(Enum):
@@ -134,11 +138,18 @@ class Skill:
 
 @dataclass(frozen=True, slots=True)
 class Subject:
-    """What the patterns of one action are searched in. `whole` is false when something is left out."""
+    """What the patterns of one action are searched in, and what it means when none is found."""
 
     action: Action
     texts: tuple[str, ...]
-    whole: bool
+    without_match: Passed
+
+
+@dataclass(frozen=True, slots=True)
+class RepositoryPath:
+    """The path of a file from the root of the repository that holds it."""
+
+    text: str
 
 
 class Record(Enum):
@@ -184,29 +195,63 @@ def agent_of(event: dict[str, object]) -> Agent | Passed:
 
 
 def subject_of(event: dict[str, object]) -> Subject | Passed:
+    from tool_call import (  # noqa: PLC0415 - See the module text.
+        FileEdit,
+        OtherCall,
+        ShellCommand,
+        tool_call,
+    )
+    from xchg_governs import Action  # noqa: PLC0415 - See the module text.
+
     match tool_call(event):
         case FileEdit(paths):
-            base = working_directory(event)
-            return bounded(Action.EDIT, [relative(path, base) for path in paths])
+            return edit_subject(paths)
         case ShellCommand(command):
-            return bounded(Action.COMMAND, LINE_BREAK.split(command))
+            kept = command[:MAX_SEARCHED]
+            without_match = Passed.NO_MATCH if kept == command else Passed.UNPROVEN
+            return Subject(Action.COMMAND, tuple(LINE_BREAK.split(kept)), without_match)
         case OtherCall():
             return Passed.OTHER_TOOL
 
 
-def relative(path: Path, base: Path | None) -> str:
-    """The path from the repository of the working directory; `..` leads to a file outside it."""
-    if base is None:
-        return path.as_posix()
-    return Path(os.path.relpath(path, repository(base / "file") or base)).as_posix()
+def edit_subject(paths: tuple[Path, ...]) -> Subject:
+    from xchg_governs import Action  # noqa: PLC0415 - See the module text.
+
+    found = [located(path) for path in paths]
+    texts = [item.text for item in found if isinstance(item, RepositoryPath)]
+    kept = bounded(texts)
+    if any(item is Passed.REPOSITORY_UNREADABLE for item in found):
+        without_match = Passed.REPOSITORY_UNREADABLE
+    elif texts and len(kept) == len(texts):
+        without_match = Passed.NO_MATCH
+    elif paths and not texts:
+        without_match = Passed.NO_REPOSITORY
+    else:
+        without_match = Passed.UNPROVEN
+    return Subject(Action.EDIT, kept, without_match)
 
 
-def bounded(action: Action, texts: list[str]) -> Subject:
+def located(path: Path) -> RepositoryPath | Passed:
+    from tool_call import repository  # noqa: PLC0415 - See the module text.
+
+    try:
+        root = repository(path)
+    except OSError:
+        return Passed.REPOSITORY_UNREADABLE
+    if root is None:
+        return Passed.NO_REPOSITORY
+    return RepositoryPath(path.relative_to(root).as_posix())
+
+
+def bounded(texts: list[str]) -> tuple[str, ...]:
+    """The first texts that have at most `MAX_SEARCHED` characters together.
+
+    A part of a path is the path of another file, so each one is kept or left out as a whole.
+    """
     lengths = accumulate(len(text) + 1 for text in texts)
-    kept = tuple(
+    return tuple(
         text for text, length in zip(texts, lengths, strict=True) if length <= MAX_SEARCHED
     )
-    return Subject(action, kept, whole=bool(texts) and len(kept) == len(texts))
 
 
 def matching(root: Path, subject: Subject) -> tuple[str, ...] | Passed:
@@ -217,10 +262,12 @@ def matching(root: Path, subject: Subject) -> tuple[str, ...] | Passed:
     matched = tuple(skill.name for skill in skills if governs(skill, subject))
     if matched:
         return matched
-    return Passed.NO_MATCH if subject.whole else Passed.UNPROVEN
+    return subject.without_match
 
 
 def skills_of(root: Path) -> tuple[Skill, ...] | Passed:
+    from xchg_jsonvalue import Rejected  # noqa: PLC0415 - See the module text.
+
     try:
         return tuple(skill_at(path) for path in sorted(root.glob("skills/*/skill.json")))
     except (OSError, Rejected):
@@ -228,6 +275,9 @@ def skills_of(root: Path) -> tuple[Skill, ...] | Passed:
 
 
 def skill_at(path: Path) -> Skill:
+    from xchg_governs import decode  # noqa: PLC0415 - See the module text.
+    from xchg_jsonvalue import Rejected, exact, load, obj  # noqa: PLC0415 - See the module text.
+
     where = str(path)
     raw = exact(
         obj(load(path.read_bytes(), where), where),
@@ -250,6 +300,8 @@ def governs(skill: Skill, subject: Subject) -> bool:
 
 def plugin_at(root: Path) -> Plugin | Passed:
     """The host and the name of the plugin. An environment variable can come from another host."""
+    from xchg_jsonvalue import Rejected, load, obj, text  # noqa: PLC0415 - See the module text.
+
     hosts = [host for host in Host if (root / host.value).is_file()]
     if len(hosts) != 1:
         return Passed.HOST_UNKNOWN
@@ -261,31 +313,76 @@ def plugin_at(root: Path) -> Plugin | Passed:
         return Passed.HOST_UNKNOWN
 
 
+def current_user() -> int | Passed:
+    try:
+        return os.geteuid()
+    except AttributeError:  # Windows has no such number.
+        return Passed.STATE_UNAVAILABLE
+
+
+def state_directory(user: int, environment: Mapping[str, str]) -> Path | Passed:
+    """Where the records of this user are.
+
+    The name holds the user, so the directory of one user does not stop the hook of another one.
+    In a runtime directory, no other user can even take that name. Without one, Python falls back
+    to the working directory, which is the project, when no temporary directory is usable.
+    """
+    try:
+        base = runtime_directory(user, environment) or Path(tempfile.gettempdir())
+        project = base.samefile(os.curdir)
+    except FileNotFoundError:
+        return Passed.NO_TEMPORARY_DIRECTORY
+    except OSError:
+        return Passed.STATE_UNAVAILABLE
+    return Passed.STATE_UNAVAILABLE if project else base / f"{STATE}-{user}"
+
+
+def runtime_directory(user: int, environment: Mapping[str, str]) -> Path | None:
+    """The directory that the system made for this user alone, or None when there is none."""
+    path = Path(environment.get(RUNTIME, ""))
+    if not path.is_absolute():
+        return None
+    try:
+        found = path.lstat()
+    except OSError:
+        return None
+    return path if stat.S_ISDIR(found.st_mode) and private(found, user) else None
+
+
 def claim(state: Path, agent: Agent, skills: tuple[str, ...]) -> tuple[str, ...] | Passed:
     """Record the skills, and return those without an earlier record.
 
     The lock makes the records of one call one step. Without it, two calls at once that match the
     same two skills could each create one record, and both would deny.
+
+    The records go to the directory that was checked, also when another one gets its name.
     """
     try:
         import fcntl  # noqa: PLC0415 - Windows has no such module.
 
         state.mkdir(mode=0o700, exist_ok=True)
-        lock = os.open(state, os.O_RDONLY)
+        directory = os.open(state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     except (ImportError, OSError):
         return Passed.STATE_UNAVAILABLE
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        records = {skill: record(state / marker(agent, skill)) for skill in skills}
+        if not private(os.fstat(directory), os.geteuid()):
+            return Passed.STATE_UNAVAILABLE
+        fcntl.flock(directory, fcntl.LOCK_EX)
+        records = {skill: record(directory, marker(agent, skill)) for skill in skills}
     except OSError:
         return Passed.STATE_UNAVAILABLE
     finally:
-        os.close(lock)
+        os.close(directory)
     created = tuple(skill for skill, result in records.items() if result is Record.CREATED)
     if created:
         return created
     refused = Record.REFUSED in records.values()
     return Passed.STATE_UNAVAILABLE if refused else Passed.ALREADY_NAMED
+
+
+def private(found: os.stat_result, user: int) -> bool:
+    """Only this user can change the directory, so no other user can remove a record."""
+    return found.st_uid == user and not found.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
 
 
 def marker(agent: Agent, skill: str) -> str:
@@ -298,9 +395,10 @@ def digest(identifier: str) -> str:
     return hashlib.sha256(identifier.encode("utf-8", "surrogatepass")).hexdigest()
 
 
-def record(path: Path) -> Record:
+def record(directory: int, name: str) -> Record:
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
     try:
-        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        os.close(os.open(name, flags, 0o600, dir_fd=directory))
     except FileExistsError:
         return Record.EXISTED
     except OSError:
@@ -317,17 +415,39 @@ def reason(denied: Denied) -> str:
     )
 
 
-def main() -> int:
+def answer(denied: Denied) -> None:
+    """Write the denial. The file is closed here, so a write that fails does so before the exit."""
+    from tool_call import denial  # noqa: PLC0415 - See the module text.
+
+    with open(STANDARD_OUTPUT, "wb", closefd=False) as output:
+        _ = output.write(json.dumps(denial(reason(denied))).encode())
+
+
+def run() -> Outcome:
+    """Handle the event on standard input. Only this function turns an error into an outcome.
+
+    A denial that cannot be written is an error after the record: this call passes, and so does
+    the next one.
+    """
     try:
+        user = current_user()
+        state = user if isinstance(user, Passed) else state_directory(user, os.environ)
+        if isinstance(state, Passed):
+            return state
         root = Path(__file__).absolute().parents[1]
-        outcome = route(sys.stdin.buffer.read(), root, Path(tempfile.gettempdir()) / STATE)
+        outcome = route(sys.stdin.buffer.read(), root, state)
+        match outcome:
+            case Denied():
+                answer(outcome)
+            case Passed():
+                pass
     except Exception:  # noqa: BLE001 - Copilot denies the call when this process fails.
-        outcome = Passed.FAILED
-    match outcome:
-        case Denied():
-            json.dump(denial(reason(outcome)), sys.stdout)
-        case Passed():
-            pass
+        return Passed.FAILED
+    return outcome
+
+
+def main() -> int:
+    _ = run()
     return 0
 
 
