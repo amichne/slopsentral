@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "109d3fbcaea55ea9706777aa40b7a21b1bcfdf08",
-    "generatedAt": "2027-01-01T15:40:57Z"
+    "sourceDigest": "cd4205cd142c1a3a77b549bce147a37b8b7f2fa9",
+    "generatedAt": "2027-01-01T15:49:15Z"
   },
   "plugins": [
     {
@@ -35,7 +35,7 @@
         "hooks/xchg_jsonvalue.py": "sha256:a3be2b05075e3757b668711927de4c1c5bc566fdc0e1ff0226fe29c50452f3f6",
         "instructions/agent-conduct.md": "sha256:a50a490fd3da4f3240764af4aba25640a5e536f810ba03ccdabc19d559aa7847",
         "instructions/type-driven-design.md": "sha256:35ddb2354efd333e50bd0a4baca2e547d917e01e8a0ec80764e0940b4dc12849",
-        "plugin.json": "sha256:0a728e53da99dbeda4e78e67b46f1193f65c72e43674d7dfbfdab48c83bd55f5",
+        "plugin.json": "sha256:30f2a78e0249b6d874f5c64fdc5e0cafb65e0fa2eb36640e86367a7406e3b1f0",
         "skills/directory-design/SKILL.md": "sha256:93b656519cc2a54b25810afd900b3ccd6f2c8a4272e7f91db1d396b1a4b04af2",
         "skills/directory-design/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/git-change-flow/SKILL.md": "sha256:a0ddbf1c6b6eace90d17f3e7e1d09783742ad0a533ea057c839bf64f712478c8",
@@ -418,7 +418,7 @@
       "name": "kotlin-engineering",
       "path": ".github/plugin/kotlin-engineering",
       "files": {
-        "plugin.json": "sha256:7f46ca39ba7a24c98f533586eecddf008e6defd9c3249ec4f61860b3319c2a32",
+        "plugin.json": "sha256:69e30d573dc8e4c373529da069ea6cbcbcaa07c0a9827c50bf1894faaf9f1485",
         "skills/gradle-performance-engineering/SKILL.md": "sha256:9460d9d80c154b9037c5fc92199d72ac0511dc3ccd9a1c489b20d505ed6ddd0a",
         "skills/gradle-performance-engineering/assets/cacheability/build.gradle": "sha256:39ba0a868cf83af72a47e699b6aa3d8796f5928d19ed272ec382bacca4465282",
         "skills/gradle-performance-engineering/assets/cacheability/settings.gradle": "sha256:787b2b032baf5c89dfdfe6d998af1170dd34f86d58726d4dbba98143dab00a6a",
@@ -576,7 +576,7 @@
       "name": "intellij-plugin-development",
       "path": ".github/plugin/intellij-plugin-development",
       "files": {
-        "plugin.json": "sha256:f1c1d5b698edbea219c42738828863b3e2de583d7cec8a18acfba063ac8a4f12",
+        "plugin.json": "sha256:f32d3be8603372862f66ec6543d490221873dd06bdf3c825aa6b9bf27323f04f",
         "skills/intellij-platform-testing/SKILL.md": "sha256:51ac783323f7027eaa8e4402f8ff570653879feba5f27b9ec55f9f8441b49cdc",
         "skills/intellij-platform-testing/references/ide-perf.md": "sha256:130d44cd854da212f5c1c5d2f4c5b3f04d445b421de190d3c31f645ec8253b5f",
         "skills/intellij-platform-testing/references/live-diagnostics.md": "sha256:0726bedf90cfbc2a46e59c2cce6510bfa97d27f0723b6a7693e3b60827e333a6",
@@ -609,7 +609,7 @@
       "name": "repository-knowledge",
       "path": ".github/plugin/repository-knowledge",
       "files": {
-        "plugin.json": "sha256:8595283f867c30e66d50a8f7589192556773e40cfd124fe37edc5b088c26b329",
+        "plugin.json": "sha256:1c7fa3e203f4984e5a12d20ad12ee3f689b59bd7a30cbe6fde01279d92d67e05",
         "skills/code-knowledge-base/SKILL.md": "sha256:eda9dc2e9850d0cabe60cb681dde7e07fcdd769b22d1d9cde23dbf1236f9050a",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
@@ -719,7 +719,7 @@
         "agents/openapi-contract-rater.agent.toml": "sha256:3836b1db67079c6e3d3dce416bc897e03a3f5024b444e519b1fbe03be734cc54",
         "agents/schema-type-enforcer.agent.md": "sha256:d725479f6f809a8812d03caaeac8ffce3498b1464dd44030de6578cd57490151",
         "agents/schema-type-enforcer.agent.toml": "sha256:cfa10699c87ee997a573bed7a235ef2206c273ba8252f04acad38ce4c9d3917a",
-        "plugin.json": "sha256:345256edabefa73ef56d852fdfcca5c19744debd276f947b2493140bbd698461",
+        "plugin.json": "sha256:784fc7fdb0d1d2dea7fb4d773ca3963e3db7e190fba02a98da28adfaff23e303",
         "skills/ast-grep/SKILL.md": "sha256:806406d676574f47b29d518c0e8f865fb63a21a42f3839fc4413d1208225a68b",
         "skills/ast-grep/assets/rule-tests/no-console-log.yml": "sha256:6cf72d2559e84d62e7e12d8baee0b1d87287507510ff6013eb7072a014d1076f",
         "skills/ast-grep/assets/rules/no-console-log.yml": "sha256:693586ed9bc4c43d0b143bce00650440e06e484e4e9c906cf2c0eeb4cb965795",
