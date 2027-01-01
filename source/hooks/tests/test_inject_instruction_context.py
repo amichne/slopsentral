@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import json
 import os
@@ -55,6 +56,15 @@ COPILOT_EVENT: dict[str, object] = {
 # The sources that each page above documents.
 NESTED_SOURCES = ("startup", "resume", "clear", "compact", "fork")
 COPILOT_SOURCES = ("startup", "resume", "new")
+# The same event from a hook file that names the event `sessionStart`.
+COPILOT_CAMEL_CASE_EVENT: dict[str, object] = {
+    "sessionId": "session-123",
+    "timestamp": 1_798_675_200_000,
+    "cwd": "/workspace",
+    "source": "startup",
+    "initialPrompt": "Hello",
+}
+MAX_EVENT_BYTES = 16 * 1024 * 1024
 # The characters that the script removes from both ends of a file's text.
 EDGE_CHARACTERS = (
     "\u0009\u000a\u000b\u000c\u000d\u0020\u0085\u00a0\u1680"
@@ -103,17 +113,16 @@ class InstructionContextTest(unittest.TestCase):
         }
 
     def run_raw(self, event: Mapping[str, object] | str) -> tuple[int, str, str]:
-        """The exit code, stdout, and stderr for one event."""
+        """The exit code and the exact text of stdout and stderr for one event."""
         result = subprocess.run(
             ["python3", str(self.script), "--instruction", "kotlin-engineering"],
-            input=event if isinstance(event, str) else json.dumps(event),
-            text=True,
+            input=(event if isinstance(event, str) else json.dumps(event)).encode(),
             capture_output=True,
             env=self.environment,
             cwd=self.root,
             check=False,
         )
-        return result.returncode, result.stdout, result.stderr
+        return result.returncode, result.stdout.decode(), result.stderr.decode()
 
     def run_hook(
         self,
@@ -192,13 +201,22 @@ class InstructionContextTest(unittest.TestCase):
             json.dumps({**COPILOT_EVENT, "source": "future"}),
             json.dumps({**COPILOT_EVENT, "source": 7}),
             json.dumps(sourceless),
+            json.dumps(COPILOT_CAMEL_CASE_EVENT),
         ):
             with self.subTest(raw=raw):
                 self.assert_failure(self.run_hook(raw=raw), "INVALID_EVENT")
 
     def test_each_host_receives_the_context_in_the_form_that_it_reads(self) -> None:
-        self.write("kotlin-engineering", "Complete authorized work.\n")
-        text = "Complete authorized work."
+        # A character outside ASCII must arrive as UTF-8, without a JSON escape.
+        text = "Complete authorized work \u2014 \u00e9l\u00e9gance."
+        self.write("kotlin-engineering", f"{text}\n")
+        evidence = {
+            "type": "INSTRUCTION_CONTEXT_EMITTED",
+            "instructions": ["kotlin-engineering"],
+            "userInstructions": None,
+            "bytes": len(text.encode()),
+            "sha256": hashlib.sha256(text.encode()).hexdigest(),
+        }
         nested = {
             "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}
         }
@@ -210,8 +228,17 @@ class InstructionContextTest(unittest.TestCase):
         ):
             for source in sources:
                 with self.subTest(host=host, source=source):
-                    code, stdout, _ = self.run_raw({**event, "source": source})
-                    assert (code, stdout) == (0, json.dumps(form) + "\n"), f"{host}: {source}"
+                    expected = json.dumps(form, ensure_ascii=False) + "\n"
+                    code, stdout, stderr = self.run_raw({**event, "source": source})
+                    assert (code, stdout) == (0, expected), f"{host}: {source}"
+                    assert stderr == json.dumps(evidence) + "\n"
+
+    def test_a_large_copilot_prompt_keeps_the_policy(self) -> None:
+        self.write("kotlin-engineering", "Complete authorized work.\n")
+        event = {**COPILOT_EVENT, "initial_prompt": "x" * 100_000}
+        code, stdout, _ = self.run_raw(event)
+        expected = json.dumps({"additionalContext": "Complete authorized work."}) + "\n"
+        assert (code, stdout) == (0, expected), "a large prompt must keep the policy"
 
     def test_a_transcript_path_selects_the_nested_form_beside_a_timestamp(self) -> None:
         self.write("kotlin-engineering", "Complete authorized work.\n")
@@ -241,14 +268,14 @@ class InstructionContextTest(unittest.TestCase):
         bare = {key: value for key, value in COPILOT_EVENT.items() if key != "timestamp"}
         for name, event in (
             ("neither sign", bare),
-            ("a timestamp of the camelCase form", {**bare, "timestamp": 1_798_675_200_000}),
+            ("a numeric timestamp", {**bare, "timestamp": 1_798_675_200_000}),
         ):
             with self.subTest(name):
                 self.assert_failure(self.run_hook(raw=json.dumps(event)), "UNKNOWN_HOST")
 
     def test_a_failure_before_the_host_is_known_is_also_text_on_stderr(self) -> None:
         for raw, failure in (
-            ("x" * (64 * 1024 + 1), "EVENT_TOO_LARGE"),
+            ("x" * (MAX_EVENT_BYTES + 1), "EVENT_TOO_LARGE"),
             ("not-json", "INVALID_EVENT"),
             (json.dumps({**COPILOT_EVENT, "timestamp": None}), "UNKNOWN_HOST"),
         ):
@@ -276,7 +303,10 @@ class InstructionContextTest(unittest.TestCase):
         assert "were not delivered" in result.stderr.splitlines()[0]
 
     def test_oversized_event_is_bounded(self) -> None:
-        self.assert_failure(self.run_hook(raw="x" * (64 * 1024 + 1)), "EVENT_TOO_LARGE")
+        self.write("kotlin-engineering", "Policy.")
+        largest = json.dumps(CLAUDE_EVENT).ljust(MAX_EVENT_BYTES)
+        self.assert_context(self.run_hook(raw=largest), "Policy.")
+        self.assert_failure(self.run_hook(raw=largest + " "), "EVENT_TOO_LARGE")
 
     def test_selection_is_closed_and_unique(self) -> None:
         for names in (

@@ -33,7 +33,10 @@ if TYPE_CHECKING:
     from typing import TypeGuard
 
 
-MAX_EVENT_BYTES = 64 * 1024
+# A read bound. GitHub Copilot puts the whole first prompt in `initial_prompt` and documents no limit
+# (https://docs.github.com/en/copilot/reference/hooks-reference#sessionstart). A prompt of one
+# million tokens has about 4 MB, at 4 bytes per token.
+MAX_EVENT_BYTES = 16 * 1024 * 1024
 # One limit holds on every host that runs this hook. Over a host's cap, the model sees a preview.
 # - Codex keeps about 2,500 tokens by default, at 4 bytes per token
 #   (https://developers.openai.com/codex/hooks, section "Large hook output").
