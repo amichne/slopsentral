@@ -7,13 +7,13 @@ import test from 'node:test';
 import { createAgentSession, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager } from '@earendil-works/pi-coding-agent';
 import { prepareHookRuntime } from '../setup-pi.mts';
 import { composedSkillNames } from './fixtures/composed-skills.mjs';
+import { projectPi } from './fixtures/projection-source.mjs';
 
-const root = path.resolve(import.meta.dirname, '../..');
-for (const managed of [false, true]) test(`native Pi loads adapters with agent conduct and no hook process (${managed ? 'private runtime' : 'external runtime'})`, {
-  skip: !process.env.SLOPSENTRAL_PI_PACKAGE && !process.env.PKL_BIN,
-}, async t => {
+for (const managed of [false, true]) test(`native Pi loads adapters with agent conduct and no hook process (${managed ? 'private runtime' : 'external runtime'})`, async t => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-native-default-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  // The projector finds its pinned xchg in the user's cache, so it runs before HOME changes.
+  let pkg = process.env.SLOPSENTRAL_PI_PACKAGE ?? projectPi(path.join(directory, 'projection'));
   const previousHome = process.env.HOME;
   process.env.HOME = directory;
   t.after(() => { if (previousHome === undefined) delete process.env.HOME; else process.env.HOME = previousHome; });
@@ -25,12 +25,6 @@ for (const managed of [false, true]) test(`native Pi loads adapters with agent c
   }
   fs.mkdirSync(path.join(directory, '.config/slopsentral'), { recursive: true });
   fs.writeFileSync(path.join(directory, '.config/slopsentral/instructions.md'), 'Fixture personal rule.\n');
-  let pkg = process.env.SLOPSENTRAL_PI_PACKAGE;
-  if (!pkg) {
-    const out = path.join(directory, 'projection');
-    execFileSync('python3', ['tools/project_marketplaces.py', '--source', root, '--harness', 'pi', '--out', out], { cwd: root });
-    pkg = path.join(out, '.pi/slopsentral');
-  }
   if (process.env.SLOPSENTRAL_PI_PACKAGE) {
     const privatePackage = path.join(directory, 'package');
     fs.cpSync(pkg, privatePackage, { recursive: true });

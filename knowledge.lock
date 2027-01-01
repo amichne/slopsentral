@@ -179,19 +179,6 @@
       }
     },
     "delegate-tools": {
-      "lines tools/projection/Pi.pkl#L96-L107": {
-        "algorithm": "repo-lines-v1",
-        "start": 96,
-        "end": 107,
-        "contentHash": "890533e5302fd94519b408e9cc5cb53bfaa4dff96d79259211f7644c83840b58",
-        "selectedLineCount": 12,
-        "firstSelectedLineHash": "294f8b4e718720392d3fcf35391d53004a916880723cf2c9faee856271c6529c",
-        "lastSelectedLineHash": "5bbbfe8f6dc877655e54c1228dde68dd4c2dab9d974d81961fd1f0c739a3d54d",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "9186afa985e07447b0273f92be52ce20890b66df19d9a94f7c8a3294a7d2fd03",
-        "followingContextLineCount": 3,
-        "followingContextHash": "73f9e401fc7f7bab41821247e0e16aa7efb8a3e81f1e14e9af60a84413636722"
-      },
       "symbol tools/xchg_ir.py::child_profile": {
         "algorithm": "sha256",
         "sha256": "1bdc59b672224441750e15c49f619c90d136d4d42382c6a38513b2fceaefd06b"
@@ -276,7 +263,7 @@
       },
       "symbol tools/xchg_project.py::XCHG_HARNESSES": {
         "algorithm": "sha256",
-        "sha256": "387e6651a1f016a33ceead11551296752871096e9236dcb8cd5837528a406caa"
+        "sha256": "52518ee99b477f3412609fddb919a051b58a453240a6fd649b9f593ef8c55da8"
       }
     },
     "generated-publication-copilot": {
@@ -295,7 +282,7 @@
       },
       "symbol tools/xchg_project.py::XCHG_HARNESSES": {
         "algorithm": "sha256",
-        "sha256": "387e6651a1f016a33ceead11551296752871096e9236dcb8cd5837528a406caa"
+        "sha256": "52518ee99b477f3412609fddb919a051b58a453240a6fd649b9f593ef8c55da8"
       }
     },
     "generated-recorded": {
@@ -393,7 +380,7 @@
     "handoff-verification": {
       "heading guidance/verification.md#source-graph": {
         "algorithm": "sha256",
-        "sha256": "3c685b92e4a0ec8d8dedc3c19b9d33f73215f2d44a990a455a4ea93e00576690"
+        "sha256": "627446baeffe98a17e23299165daff1da4f8dc93911b0ead2c098ba5c3712251"
       }
     },
     "ledger-in-ci": {
@@ -417,31 +404,13 @@
         "algorithm": "sha256",
         "sha256": "c687dfbf2d2b7ee067dca12aec40d80bee3bcdb3d37ed190afc383543b309e70"
       },
-      "lines tools/projection/Pi.pkl#L109-L123": {
-        "algorithm": "repo-lines-v1",
-        "start": 109,
-        "end": 123,
-        "contentHash": "fb3038f26b70115e5004a257f5c0aa084b7720bb5e7b342fefb0d812ede45573",
-        "selectedLineCount": 15,
-        "firstSelectedLineHash": "51581e88ea7723b11434230a4a8c3cbc1a60977c5ea67b64b98f97c8b06b5471",
-        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "645a332b88bfdaac8e642493bc776b86dba3a1e6dadafb0e600cce1adba7ba29",
-        "followingContextLineCount": 3,
-        "followingContextHash": "bf3aaabe1935cf518ec7b744b5b719dd4de21bef8d6cc8311bc1b8a9f83f31f2"
+      "symbol tools/xchg_ir.py::has_children": {
+        "algorithm": "sha256",
+        "sha256": "263ba6334e885a54804b468858f934f5d620866eb5a9c7ddef16001cb91f395e"
       },
-      "lines tools/projection/Pi.pkl#L86-L94": {
-        "algorithm": "repo-lines-v1",
-        "start": 86,
-        "end": 94,
-        "contentHash": "61191511f8e9c32a3b02df463397833e10ee74d021fb5b8f6878d169f946f334",
-        "selectedLineCount": 9,
-        "firstSelectedLineHash": "b4c17aa1db0c97882c8bec59adf1dcc5d3ce676ed0641b98db57d6bdeea02c52",
-        "lastSelectedLineHash": "9b62f60d8590a579cf46f8d67378c4c572b962ceccdb90c7a5f7b42b960782a4",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "9dcbe391696f6de17cffbe854e4542adbec048afb555744ba8285277adff3994",
-        "followingContextLineCount": 3,
-        "followingContextHash": "d3de84016648ce6270ffbecb00dba5d4f71d6b3402e158582fd351bdde0316cb"
+      "symbol tools/xchg_ir.py::pi_package": {
+        "algorithm": "sha256",
+        "sha256": "49ed93699d4ce8e128cf4ccb7fbcccd8d12e2a0b0b572c79d38d97ab9622c3e3"
       }
     },
     "pi-consumer-prerequisites": {
@@ -593,18 +562,18 @@
       }
     },
     "pi-shared-skills": {
-      "lines tools/projection/Pi.pkl#L44-L62": {
+      "lines tools/tests/pi-plugins.test.mjs#L23-L23": {
         "algorithm": "repo-lines-v1",
-        "start": 44,
-        "end": 62,
-        "contentHash": "545f6c923829a14a25ebe89ac5a6c12f9472026494728c1c0d48eccc8fceed4a",
-        "selectedLineCount": 19,
-        "firstSelectedLineHash": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "lastSelectedLineHash": "fc1c106a54ef75a8ccca6e7fbc34e980b480e7c481f982c6e26260c68b75dd66",
+        "start": 23,
+        "end": 23,
+        "contentHash": "bcad5610433c43b03ed9065221296c72a654ebcee41a18b013edb4a4cf78d564",
+        "selectedLineCount": 1,
+        "firstSelectedLineHash": "bcad5610433c43b03ed9065221296c72a654ebcee41a18b013edb4a4cf78d564",
+        "lastSelectedLineHash": "bcad5610433c43b03ed9065221296c72a654ebcee41a18b013edb4a4cf78d564",
         "precedingContextLineCount": 3,
-        "precedingContextHash": "a72abbc11519b080569ead978b1b7b1fa2696f536f73c2d05bde1219d985c692",
+        "precedingContextHash": "d7ee4064edf65c4b9a522e43ec3230d25cfa7739821e702ab4d6462a0b8a38cb",
         "followingContextLineCount": 3,
-        "followingContextHash": "a2ff5e5402ee756ef427492369d30b9bc29424857f11da9d4a6caa43f0c1fb01"
+        "followingContextHash": "ab2bc8023b23c026660aa8cb603d04a898e59ae9dd75ea529dea60d9d5b2c753"
       }
     },
     "profile-hook-state": {
@@ -681,26 +650,13 @@
       }
     },
     "projection-runtime": {
-      "key tools/toolchain.json#/tools/pkl/environment": {
+      "symbol tools/toolchain.py::execute": {
         "algorithm": "sha256",
-        "sha256": "f3faf630526bc6ef54ca4ee72da8f47415d2f6065501e55971f58d6517aa358f"
+        "sha256": "929dbdf80d2278748835b528721d19a70027d884e2a78feaefdd4399365d3b1c"
       },
-      "lines tools/project_marketplaces.py#L370-L382": {
-        "algorithm": "repo-lines-v1",
-        "start": 370,
-        "end": 382,
-        "contentHash": "79b012947575bc0b16593b7145d1d040980e136f5bbb8518bc5edc51401207bf",
-        "selectedLineCount": 13,
-        "firstSelectedLineHash": "9b69b4b97ad77d2f50ca0193dea7ec2707445058d2fb4f605104159d908d5d32",
-        "lastSelectedLineHash": "55032e964d0932351e5d185269281b171a3a09b08b286e661ea470323c82eb4d",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "198b167c5155b2f2dbf87decf79e2a64842c5e41e4ff47f34b423e0a0a2c1e41",
-        "followingContextLineCount": 3,
-        "followingContextHash": "7cf02634027b2f153ef3dff30b529dcbc309f73b5730b3d88b8566758ac00ad2"
-      },
-      "symbol tools/xchg_project.py::main": {
+      "symbol tools/xchg_project.py::Output": {
         "algorithm": "sha256",
-        "sha256": "5126f084a90eaeb49349b6a2f6642dce3b4129e0f43ff3d0108a111db3deb644"
+        "sha256": "f1f789d38e54b6d48c0fbe4812d1be08fef6b4cb861afcbb7efb4a4e6f246272"
       }
     },
     "projection-source-admission": {

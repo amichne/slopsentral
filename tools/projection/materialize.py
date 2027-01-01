@@ -149,7 +149,9 @@ class Payload:
         self.add(tree + "/native-inventory.json", File(data, 0o644))
 
 
-# xchg projects the other harnesses: tools/xchg_project.py.
+# The harnesses that the Pkl projector publishes. xchg publishes all of them: tools/xchg_project.py.
+PKL_HARNESSES: tuple[str, ...] = ()
+# The Pkl command still writes these trees for its own tests, until it is deleted.
 TREES = {"pi": ".pi/slopsentral"}
 
 

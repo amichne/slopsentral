@@ -278,6 +278,7 @@ def test_xchg_tree_that_changed_after_projection_is_rejected(
         pytest.param({"type": "OTHER"}, id="type"),
         pytest.param({"schemaVersion": 2}, id="version"),
         pytest.param({"schemaVersion": True}, id="boolean-version"),
+        pytest.param({"schemaVersion": 1.0}, id="decimal-version"),
         pytest.param({"host": "codex"}, id="host"),
         pytest.param({"marketplace": None}, id="marketplace"),
         pytest.param({"plugins": {}}, id="plugins-object"),
@@ -318,7 +319,22 @@ def test_xchg_tree_rejects_a_plugin_that_its_lock_records_twice(tmp_path: Path) 
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
 
-@pytest.mark.parametrize("data", [b"", b"[]", b'{"type": "\xff"}', b'{"type": "XCHG_LOCK"}'])
+# JSON that Python refuses without a `JSONDecodeError`.
+LONG_INTEGER = b'{"schemaVersion": 1' + b"0" * 5_000 + b"}"
+DEEP_NESTING = b"[" * 200_000 + b"]" * 200_000
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"",
+        b"[]",
+        b'{"type": "\xff"}',
+        b'{"type": "XCHG_LOCK"}',
+        pytest.param(LONG_INTEGER, id="long-integer"),
+        pytest.param(DEEP_NESTING, id="deep-nesting"),
+    ],
+)
 def test_xchg_tree_rejects_an_unreadable_lock(tmp_path: Path, data: bytes) -> None:
     root = xchg_fixture(tmp_path / "package")
     _ = (root / "xchg-lock.json").write_bytes(data)

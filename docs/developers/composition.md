@@ -35,7 +35,7 @@ Amp does not support workflow profiles.
 
 The [graph validator](../../tools/validate-source-graph.mjs) rejects missing paths, conflicting identities, cycles, and duplicate hook selection.
 [The IR emitter](../../tools/xchg_ir.py) translates admitted source for xchg, which publishes every
-harness except Pi. The [Pkl models](../../tools/projection/Schema.pkl) do this for Pi.
+harness.
 Projection captures bytes and modes, then records digests in a lock.
 Both projectors reject an existing destination.
 
@@ -48,11 +48,12 @@ python3 tools/xchg_project.py --source . --harness codex --out "$out/codex"
 python3 tools/xchg_project.py --source . --harness github-copilot --out "$out/github-copilot"
 python3 tools/xchg_project.py --source . --harness amp --out "$out/amp"
 python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
-python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
+python3 tools/xchg_project.py --source . --harness pi --out "$out/pi"
 git diff --check
 ```
 
-Run them through `python3 tools/toolchain.py run --`, which supplies the pinned Pkl for the Pi projection. Set a new `out` for every run.
+Run them through `python3 tools/toolchain.py run --`, which supplies the pinned tools.
+Set a new `out` for every run.
 The [projection runbook](../pkl-projection.md) includes runtime setup and Pi packaging.
 These gates establish composition and package content.
 Native discovery and model behavior need separate host evidence.

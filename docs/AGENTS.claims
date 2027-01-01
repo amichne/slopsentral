@@ -26,8 +26,8 @@ claim pi-release-admission "Setup admits the release tag, asset digests, source 
 claim pi-child-profiles "The aggregate and the standalone Software Engineering package register the same child profiles."
   in docs/pi-install.md#parallel-work
   pins key source/plugins/software-engineering/plugin.json#/agents
-  pins lines tools/projection/Pi.pkl#L86-L94
-  pins lines tools/projection/Pi.pkl#L109-L123
+  pins symbol tools/xchg_ir.py::pi_package
+  pins symbol tools/xchg_ir.py::has_children
 
 claim pi-hook-choices-invalid "Invalid choices stop hook effects."
   in docs/pi-install.md#turn-hooks-on-or-off
@@ -60,7 +60,7 @@ claim pi-setup-preserves "It preserves unrelated settings and saves private prei
 
 claim pi-shared-skills "A skill that several plugins carry registers once."
   in docs/pi-install.md#maintainer-change-contract
-  pins lines tools/projection/Pi.pkl#L44-L62
+  pins lines tools/tests/pi-plugins.test.mjs#L23-L23
 
 claim pi-inventory "The archive inventory binds every payload file to its digest."
   in docs/pi-install.md#maintainer-change-contract
@@ -75,7 +75,6 @@ claim pi-package-shapes "It accepts a Pi tree from the Pkl projector or from xch
 claim delegate-tools "The projector maps those roles to tool lists in Claude Code and Pi."
   in docs/developers/procedures.md#agents
   pins symbol tools/xchg_ir.py::child_profile
-  pins lines tools/projection/Pi.pkl#L96-L107
 
 claim projection-source-admission "Source symlinks and non-regular files fail admission."
   in docs/pkl-projection.md#determinism-and-provenance
