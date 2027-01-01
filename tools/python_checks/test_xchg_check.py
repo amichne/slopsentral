@@ -160,6 +160,7 @@ def test_every_host_has_expected_preload_findings() -> None:
 
 # The agents whose list xchg drops, and the hosts that it drops it for.
 PRELOADS = {
+    "agents/delivery-steward.agent.md": "pull-request-lifecycle, github-ci-operations",
     "agents/impact-scout.agent.md": "semantic-ratchet",
     "agents/proof-reviewer.agent.md": "tdd, type-driven-design",
     "agents/slice-owner.agent.md": "tdd, type-driven-design",

@@ -16,10 +16,12 @@ from .decoded import table, tables
 
 ROOT = Path(__file__).resolve().parents[2]
 PRELOADS = {
+    "delivery-steward": ["pull-request-lifecycle", "github-ci-operations"],
     "impact-scout": ["semantic-ratchet"],
     "proof-reviewer": ["tdd", "type-driven-design"],
     "slice-owner": ["tdd", "type-driven-design"],
 }
+WRITERS = {"delivery-steward", "slice-owner"}
 RUN = 'uv run --locked --script "$CLAUDE_PLUGIN_ROOT/hooks/'
 
 
@@ -50,6 +52,7 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
     catalog = json.loads((marketplace / ".claude-plugin/marketplace.json").read_bytes())
     source = json.loads((ROOT / "source/adaptable.marketplace.json").read_bytes())
     assert [p["name"] for p in catalog["plugins"]] == [p["name"] for p in source["plugins"]]
+    delegated: set[str] = set()
     for entry in catalog["plugins"]:
         bundle = marketplace / entry["source"]
         name = entry["name"]
@@ -66,10 +69,11 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
             if "delegation" not in fields:
                 assert (bundle / "agents" / authored.name).read_bytes() == authored.read_bytes()
                 continue
+            delegated.add(agent["name"])
             profile = bundle / "agents" / (agent["name"] + ".md")
             _, actual, instructions = profile.read_text().split("---\n", 2)
             tools = "Read, Grep, Glob"
-            if agent["name"] == "slice-owner":
+            if agent["name"] in WRITERS:
                 tools += ", Edit, Write, Bash"
             assert yaml.safe_load(actual) == {
                 "name": agent["name"],
@@ -80,6 +84,7 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
             assert instructions.strip() == body.strip()
         assert list(bundle.glob("skills/*/SKILL.md"))
         assert not list(bundle.glob("agents/*.toml"))
+    assert delegated == PRELOADS.keys()
     bundle = marketplace / "plugins/software-engineering"
     assert sorted(p.name for p in bundle.glob("instructions/*.md")) == [
         "agent-conduct.md",

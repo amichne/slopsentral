@@ -17,6 +17,7 @@ from .decoded import table, tables
 ROOT = Path(__file__).resolve().parents[2]
 # The skills that each agent file states; an agent without a list has no key.
 PRELOADS = {
+    "delivery-steward": ["pull-request-lifecycle", "github-ci-operations"],
     "impact-scout": ["semantic-ratchet"],
     "openapi-contract-rater": None,
     "proof-reviewer": ["tdd", "type-driven-design"],
@@ -52,6 +53,7 @@ def test_catalog_and_payload_delivery(marketplace: Path) -> None:
     catalog = table(json.loads((marketplace / "marketplace.json").read_bytes()))
     source = json.loads((ROOT / "source/adaptable.marketplace.json").read_bytes())
     entries = tables(catalog["plugins"])
+    projected: set[str] = set()
     assert [entry["name"] for entry in entries] == [plugin["name"] for plugin in source["plugins"]]
     for entry in entries:
         name = str(entry["name"])
@@ -72,6 +74,8 @@ def test_catalog_and_payload_delivery(marketplace: Path) -> None:
             assert "\ndelegation:" not in header, agent["name"]
             fields: dict[str, object] = yaml.safe_load(header)
             assert fields.get("skills") == PRELOADS[agent["name"]]
+            projected.add(agent["name"])
+    assert projected == PRELOADS.keys()
 
 
 def test_xchg_writes_the_lock_of_the_tree(marketplace: Path) -> None:

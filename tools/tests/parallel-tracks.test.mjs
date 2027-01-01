@@ -22,10 +22,10 @@ const source = { id: 'reader', base: plan.base, target: 'v1', changed: [], statu
 const checked = { id: 'writer', base: plan.base, target: 'candidate', changed: ['src/import/a.js'],
   status: 'passed', evidence: 'Upgrade from v1 passed' };
 
-test('software engineering owns one orchestration skill and three named roles', () => {
+test('software engineering owns one orchestration skill and four named roles', () => {
   assert.ok(pluginSkillNames('software-engineering').includes('parallel-tracks'));
   assert.deepEqual(pluginPromptNames('software-engineering'), [
-    'slopsentral-impact-scout', 'slopsentral-proof-reviewer', 'slopsentral-slice-owner',
+    'slopsentral-delivery-steward', 'slopsentral-impact-scout', 'slopsentral-proof-reviewer', 'slopsentral-slice-owner',
   ]);
 });
 
@@ -102,6 +102,15 @@ test('readers can overlap but never gain a write grant from a role or a returned
   }
   assert.throws(() => wave(plan, [{ ...source, changed: ['a'] }]), /Outside grant/);
   assert.throws(() => wave({ ...plan, tracks: [{ ...writer, write: [] }] }), /Invalid write/);
+});
+
+test('a delivery track holds its branch and never gains a write grant', () => {
+  const delivery = { ...reader, id: 'delivery', role: 'delivery-steward', resources: ['branch topic'] };
+  const brief = wave({ ...plan, tracks: [writer, delivery] });
+  assert.ok(brief.text.includes('## "delivery" / delivery-steward'));
+  assert.throws(() => wave({ ...plan, tracks: [{ ...delivery, write: ['a'] }] }), /Invalid write/);
+  assert.throws(() => wave({ ...plan, tracks: [delivery, { ...delivery, id: 'second' }] }), /Shared exclusive/);
+  assert.throws(() => wave({ ...plan, tracks: [{ ...delivery, role: 'delivery' }] }), /Incomplete brief/);
 });
 
 test('literal path boundaries hold for both plans and reports', () => {
