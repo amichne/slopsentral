@@ -4,12 +4,15 @@ import hashlib
 import json
 import tarfile
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import pytest
 import xchg_project
 
 from tools.package_pi import Code, Packed, Rejected, package
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ROOT = Path(__file__).resolve().parents[2]
 AUTHORED = ("AGENTS.md", "marketplace-lock.json", "native-inventory.json")
@@ -101,8 +104,42 @@ def xchg_fixture(root: Path) -> Path:
     result = native_fixture(root)
     for name in AUTHORED:
         (result / name).unlink()
-    _ = (result / "xchg-lock.json").write_text('{"type": "XCHG_LOCK"}')
+    (result / "owner/skills/example/SKILL.md").chmod(0o755)
+    _ = (result / "marketplace.json").write_text(
+        json.dumps({"name": "slopsentral", "plugins": [{"name": "owner", "path": "owner"}]})
+    )
+    write_lock(result, plugin_record(result))
     return result
+
+
+def plugin_record(root: Path) -> dict[str, object]:
+    """What xchg locks for the one plugin of the fixture."""
+    plugin = root / "owner"
+    files = {
+        file.relative_to(plugin).as_posix(): file for file in plugin.rglob("*") if file.is_file()
+    }
+    return {
+        "name": "owner",
+        "path": ".pi/slopsentral/owner",
+        "files": {
+            name: "sha256:" + hashlib.sha256(file.read_bytes()).hexdigest()
+            for name, file in sorted(files.items())
+        },
+        "executables": sorted(name for name, file in files.items() if file.stat().st_mode & 0o111),
+        "sources": {"skills/example": "source/skills/example"},
+    }
+
+
+def write_lock(root: Path, *plugins: object, **changes: object) -> None:
+    lock: dict[str, object] = {
+        "type": "XCHG_LOCK",
+        "schemaVersion": 1,
+        "host": "pi",
+        "marketplace": "slopsentral",
+        "provenance": {"sourceDigest": "a" * 40, "generatedAt": "2026-10-10T00:00:00Z"},
+        "plugins": list(plugins),
+    }
+    _ = (root / "xchg-lock.json").write_text(json.dumps(lock | changes))
 
 
 def extracted(packed: Packed, destination: Path) -> Path:
@@ -168,6 +205,141 @@ def test_xchg_tree_rejects_a_root_file_that_disagrees(tmp_path: Path, name: str,
     _ = (root / name).write_text(text)
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
+
+
+def change_file(root: Path) -> None:
+    _ = (root / "owner/native.ts").write_text("export default function (pi) { pi.changed }\n")
+
+
+def delete_file(root: Path) -> None:
+    """Delete a file that the manifest does not select, so that only the lock can notice."""
+    (root / "owner/reference.md").unlink()
+
+
+def add_plugin_file(root: Path) -> None:
+    _ = (root / "owner/extra.md").write_text("Unrecorded.\n")
+
+
+def add_root_file(root: Path) -> None:
+    _ = (root / "extra.md").write_text("Unrecorded.\n")
+
+
+def add_plugin(root: Path) -> None:
+    (root / "other").mkdir()
+    _ = (root / "other/native.ts").write_text("export default function (pi) {}\n")
+
+
+def drop_executable_bit(root: Path) -> None:
+    (root / "owner/skills/example/SKILL.md").chmod(0o644)
+
+
+def add_executable_bit(root: Path) -> None:
+    (root / "owner/native.ts").chmod(0o755)
+
+
+def change_catalog_plugin(root: Path) -> None:
+    _ = (root / "marketplace.json").write_text('{"name": "slopsentral", "plugins": []}')
+
+
+def change_catalog_name(root: Path) -> None:
+    file = root / "marketplace.json"
+    _ = file.write_text(file.read_text().replace('"slopsentral"', '"other"'))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        change_file,
+        delete_file,
+        add_plugin_file,
+        add_root_file,
+        add_plugin,
+        drop_executable_bit,
+        add_executable_bit,
+        change_catalog_plugin,
+        change_catalog_name,
+    ],
+)
+def test_xchg_tree_that_changed_after_projection_is_rejected(
+    tmp_path: Path, change: Callable[[Path], None]
+) -> None:
+    root = xchg_fixture(tmp_path / "package")
+    _ = (root / "owner/reference.md").write_text("Reference.\n")
+    write_lock(root, plugin_record(root))
+    assert isinstance(package(root, tmp_path / "unchanged"), Packed)
+    change(root)
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+    assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param({"type": "OTHER"}, id="type"),
+        pytest.param({"schemaVersion": 2}, id="version"),
+        pytest.param({"schemaVersion": True}, id="boolean-version"),
+        pytest.param({"host": "codex"}, id="host"),
+        pytest.param({"marketplace": None}, id="marketplace"),
+        pytest.param({"plugins": {}}, id="plugins-object"),
+        pytest.param({"plugins": []}, id="no-plugins"),
+        pytest.param({"plugins": ["owner"]}, id="text-plugin"),
+    ],
+)
+def test_xchg_tree_rejects_another_lock(tmp_path: Path, change: dict[str, object]) -> None:
+    root = xchg_fixture(tmp_path / "package")
+    write_lock(root, plugin_record(root), **change)
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param({"name": 1}, id="name"),
+        pytest.param({"path": "owner"}, id="path"),
+        pytest.param({"path": ".pi/slopsentral/other"}, id="path-of-another-plugin"),
+        pytest.param({"files": []}, id="files-list"),
+        pytest.param({"files": {"native.ts": 1}}, id="number-digest"),
+        pytest.param({"executables": None}, id="executables"),
+        pytest.param({"executables": [1]}, id="number-executable"),
+        pytest.param({"executables": ["absent"]}, id="absent-executable"),
+    ],
+)
+def test_xchg_tree_rejects_a_malformed_plugin_record(
+    tmp_path: Path, change: dict[str, object]
+) -> None:
+    root = xchg_fixture(tmp_path / "package")
+    write_lock(root, plugin_record(root) | change)
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+
+
+def test_xchg_tree_rejects_a_plugin_that_its_lock_records_twice(tmp_path: Path) -> None:
+    root = xchg_fixture(tmp_path / "package")
+    write_lock(root, plugin_record(root), plugin_record(root))
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+
+
+@pytest.mark.parametrize("data", [b"", b"[]", b'{"type": "\xff"}', b'{"type": "XCHG_LOCK"}'])
+def test_xchg_tree_rejects_an_unreadable_lock(tmp_path: Path, data: bytes) -> None:
+    root = xchg_fixture(tmp_path / "package")
+    _ = (root / "xchg-lock.json").write_bytes(data)
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
+
+
+@pytest.mark.parametrize(
+    "plugins",
+    [
+        pytest.param({}, id="object"),
+        pytest.param(["owner"], id="text-entry"),
+        pytest.param([{"name": [], "path": []}], id="list-name"),
+        pytest.param([{"name": "owner", "path": "other"}], id="another-path"),
+        pytest.param([{"name": "owner", "path": "owner"}] * 2, id="repeated"),
+    ],
+)
+def test_xchg_tree_rejects_a_malformed_catalog(tmp_path: Path, plugins: object) -> None:
+    root = xchg_fixture(tmp_path / "package")
+    catalog = {"name": "slopsentral", "plugins": plugins}
+    _ = (root / "marketplace.json").write_text(json.dumps(catalog))
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
 
 @pytest.mark.parametrize("name", AUTHORED)
@@ -257,6 +429,9 @@ def test_incomplete_capability_runtime_never_produces_an_archive(tmp_path: Path,
 
 def test_archive_keeps_payload_modes_and_repeats_exactly(tmp_path: Path) -> None:
     root = fixture(tmp_path / "package")
+    # The packager writes these files with a fixed mode, and the umask must not decide the expectation.
+    for name in AUTHORED:
+        (root / name).chmod(0o644)
     first = package(root, tmp_path / "first")
     assert isinstance(first, Packed)
     with tarfile.open(first.archive) as packed:
@@ -271,6 +446,8 @@ def test_archive_keeps_payload_modes_and_repeats_exactly(tmp_path: Path) -> None
             assert payload is not None
             assert payload.read() == expected[member.name].read_bytes()
             assert member.mode == expected[member.name].stat().st_mode & 0o777
+        for name in AUTHORED:
+            assert packed.getmember("package/" + name).mode == 0o644
     assert first.sha256 == hashlib.sha256(first.archive.read_bytes()).hexdigest()
     assert (
         tmp_path / "first/SHA256SUMS"

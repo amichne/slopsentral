@@ -67,29 +67,47 @@ function write(file, value) { fs.mkdirSync(path.dirname(file), { recursive: true
 /**
  * Write a native package and pack it with the release packager. That packager refuses shared
  * instruction text, so an instruction selects the skills-only archive that setup also admits.
+ * `projector` selects the root files: those of the Pkl projector, or the lock of xchg.
  * @param {string} directory
+ * @param {'pkl' | 'xchg'} projector
  */
-function bundle(directory, version = '0.1.123', instruction = '') {
+function bundle(directory, version = '0.1.123', instruction = '', projector = 'pkl') {
   const parent = path.join(directory, 'input-' + version + '-' + crypto.randomUUID()), pkg = path.join(parent, 'package');
   fs.mkdirSync(path.join(pkg, 'owner/skills/example'), { recursive: true });
   fs.writeFileSync(path.join(pkg, 'owner/skills/example/SKILL.md'), '---\nname: example\ndescription: A native fixture skill.\n---\nUse the fixture.\n');
   const skills = ['./owner/skills/example'];
   const pi = instruction ? { skills } : { skills, prompts: [], extensions: [] };
   write(path.join(pkg, 'package.json'), { name: 'slopsentral-pi', version, type: 'module', pi });
-  for (const name of ['marketplace.json', 'marketplace-lock.json']) write(path.join(pkg, name), {});
-  fs.writeFileSync(path.join(pkg, 'AGENTS.md'), instruction);
+  if (projector === 'xchg') writeXchgRoot(pkg);
+  else {
+    for (const name of ['marketplace.json', 'marketplace-lock.json']) write(path.join(pkg, name), {});
+    fs.writeFileSync(path.join(pkg, 'AGENTS.md'), instruction);
+  }
   if (instruction) {
     const packed = spawnSync('tar', ['-czf', '-', 'package'], { cwd: parent });
     assert.equal(packed.status, 0);
     return packed.stdout;
   }
-  const files = Object.fromEntries(['package.json', 'marketplace.json', 'marketplace-lock.json', 'AGENTS.md', 'owner/skills/example/SKILL.md']
-    .map(file => [file, 'sha256:' + hash(fs.readFileSync(path.join(pkg, file)))]));
-  write(path.join(pkg, 'native-inventory.json'), { type: 'PI_PLUGIN_PACKAGE', schemaVersion: 1, files });
+  if (projector === 'pkl') {
+    const files = Object.fromEntries(['package.json', 'marketplace.json', 'marketplace-lock.json', 'AGENTS.md', 'owner/skills/example/SKILL.md']
+      .map(file => [file, 'sha256:' + hash(fs.readFileSync(path.join(pkg, file)))]));
+    write(path.join(pkg, 'native-inventory.json'), { type: 'PI_PLUGIN_PACKAGE', schemaVersion: 1, files });
+  }
   const out = path.join(directory, 'packed-' + crypto.randomUUID());
   const packed = spawnSync(uv, ['run', '--locked', '--script', 'tools/package_pi.py', pkg, out, '--version', version], { cwd: root, encoding: 'utf8' });
   assert.equal(packed.status, 0, packed.stderr + packed.stdout);
   return fs.readFileSync(JSON.parse(packed.stdout).archive);
+}
+/**
+ * The catalog and the lock that xchg writes beside the one plugin of the fixture.
+ * @param {string} pkg
+ */
+function writeXchgRoot(pkg) {
+  write(path.join(pkg, 'marketplace.json'), { name: 'slopsentral', plugins: [{ name: 'owner', path: 'owner' }] });
+  const skill = 'skills/example/SKILL.md';
+  write(path.join(pkg, 'xchg-lock.json'), { type: 'XCHG_LOCK', schemaVersion: 1, host: 'pi', marketplace: 'slopsentral',
+    plugins: [{ name: 'owner', path: '.pi/slopsentral/owner', executables: [],
+      files: { [skill]: 'sha256:' + hash(fs.readFileSync(path.join(pkg, 'owner', skill))) } }] });
 }
 /** @param {Buffer} archive */
 function producer(archive, version = '0.1.123', schema = 1) {
@@ -128,12 +146,13 @@ test('shared release versions qualify independently of run numbers and remain re
   await assert.rejects(qualify(fixture.client, '4.0.1'), /Source release version differs/);
 });
 
-test('clean and repeat setup preserve unrelated configuration and native discovery', async t => {
+for (const projector of /** @type {const} */ (['pkl', 'xchg']))
+test(`clean and repeat setup preserve unrelated configuration and native discovery (${projector} tree)`, async t => {
   const options = workspace(t);
   const unrelated = { model: 'user-model', custom: { keep: true }, packages: [] };
   write(path.join(options.agentDir, 'settings.json'), unrelated);
   fs.writeFileSync(path.join(options.agentDir, 'auth.json'), 'authentication sentinel');
-  const fixture = producer(bundle(options.directory));
+  const fixture = producer(bundle(options.directory, '0.1.123', '', projector));
   const admitted = await qualify(fixture.client);
   const first = await install(admitted, options);
   assert.equal(first.status, 'INSTALLED');

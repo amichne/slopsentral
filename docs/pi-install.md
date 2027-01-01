@@ -197,7 +197,11 @@ Skills and role prompts use native discovery. A skill that several plugins carry
 It accepts a Pi tree from the Pkl projector or from xchg, and it rejects a tree that mixes the two.
 For a Pkl tree, `AGENTS.md` and the inventory must agree with what the packager writes,
 and the archive keeps the recorded `marketplace-lock.json`.
-For an xchg tree, the archive leaves out `xchg-lock.json`, and its `marketplace-lock.json` is `{}`.
+For an xchg tree, every file in a plugin directory must have the digest and the executable bit that
+`xchg-lock.json` records, and a missing or additional file is rejected.
+The lock does not record the root `package.json` and `marketplace.json`.
+The catalog must list the plugins of the lock, and each resource that `package.json` selects must exist.
+The archive leaves out `xchg-lock.json`, and its `marketplace-lock.json` is `{}`.
 The archive inventory binds every payload file to its digest.
 `tools/package_pi.py`, `tools/pi_candidate.py`, and `tools/setup_assets.py` own
 archive validation and source-bound candidate/installer receipts.
