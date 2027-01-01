@@ -94,6 +94,10 @@ def run(tmp_path: Path) -> Run:
     return Run(ROOT, frozen, workspace, xchg_project.checkout(), tmp_path)
 
 
+class StepError(OSError):
+    """The failure that a test puts into one step."""
+
+
 @dataclass
 class Steps:
     """An audit hook: it records what `target` holds before each step, and fails step `fail_at`.
@@ -106,6 +110,7 @@ class Steps:
     thread: int = field(default_factory=threading.get_ident)
     active: bool = False
     seen: list[dict[str, bytes]] = field(default_factory=list)
+    injected: StepError | None = None
 
     def __call__(self, event: str, _: tuple[object, ...]) -> None:
         if not self.active or event not in STEPS or threading.get_ident() != self.thread:
@@ -114,8 +119,8 @@ class Steps:
         self.seen.append(files(self.target))
         self.active = True
         if len(self.seen) == self.fail_at:
-            message = f"step {self.fail_at}: {event}"
-            raise OSError(message)
+            self.injected = StepError(event)
+            raise self.injected
 
 
 def earlier(repository: Path) -> dict[str, bytes]:
@@ -195,25 +200,28 @@ def test_the_directory_is_whole_before_each_step_and_after_a_failed_one(
     after = files(complete)
     steps = Steps(complete)
     sys.addaudithook(steps)
-    message = "the first run"
-    while message:
+    finished = False
+    while not finished:
         steps.fail_at += 1
         scratch = tmp_path / str(steps.fail_at)
         before = earlier(scratch)
-        steps.target, message = scratch / TREE, ""
+        steps.target, steps.injected = scratch / TREE, None
         steps.seen.clear()
         steps.active = True
         try:
             write(document, replace(run, scratch=scratch), steps.target)
+            finished = True
         except OSError as error:
-            message = str(error)
+            # `copytree` puts the failures of a copy into its own `shutil.Error`.
+            if error is not steps.injected and not isinstance(error, shutil.Error):
+                raise
         finally:
             steps.active = False
-        failed = len(steps.seen) >= steps.fail_at
-        assert (f"step {steps.fail_at}: " in message) == failed, message
+        step = f"step {steps.fail_at}: {steps.injected!r}"
+        assert finished == (steps.injected is None), step
         left = files(steps.target)
-        assert all(found in (before, after) for found in (*steps.seen, left)), message
-        assert left == after or not (scratch / STAGED).exists(), message
+        assert all(found in (before, after) for found in (*steps.seen, left)), step
+        assert left == after or not (scratch / STAGED).exists(), step
     assert steps.fail_at > 1
     assert files(steps.target) == after
 
