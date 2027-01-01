@@ -51,7 +51,9 @@ A control stratum shows why it helps: if the gain also appears there, the stated
    On Linux, a Landlock policy hides files without root or mounts, which some hosted containers refuse. On macOS, use a `sandbox-exec` profile.
    Inside it, also try to change the shared inputs, and run a here-document in each shell: an isolation that breaks ordinary commands changes the result.
    Also run one command of each kind that the instructions of the change recommend. A check with a single command does not show that the others work.
-   Then run every planned case in every arm, in a mixed order.
+   Include a shell loop and a variable, because a permission rule for one command can refuse both.
+   Then run every planned case in every arm, in a mixed order, and record the calls that the host refused.
+   When refusals differ between arms, correct the isolation, freeze the design again, and repeat all arms.
 8. Run `report DESIGN RESULTS --frozen DIGEST`.
    `RESULTS` is a Promptfoo `.json` report or a file of tab-separated rows.
    For Promptfoo, label each prompt with its arm, set `metadata.caseId` on each test, and return each metric as a named score.
