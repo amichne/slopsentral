@@ -93,6 +93,7 @@ The manifest in the plugin tells the hook which host it serves.
 
 An edit is matched by the path of the file from the root of the repository that holds it, whatever the working directory is.
 A file that no repository holds matches no skill.
+The hook searches for the root in the path as written, so a file that is reached through a link from outside its repository matches no skill either.
 Each line of a command is matched on its own.
 The hook runs [the search code of xchg](../../source/hooks/xchg_governs.py), which
 [a generator](../../tools/governs_matcher.py) copies from the pinned commit, so the patterns mean the same
@@ -119,13 +120,15 @@ or a state directory that the hook cannot use.
 A module that is missing beside the script and a closed standard output are such cases too.
 When the hook cannot write its denial, the file for the skill already exists, so the next call also passes.
 
-The command of the hook exits with another status when the script cannot start:
+The command of the hook exits with another status when the script cannot start or is stopped:
 
 - `uv` is not on `PATH`.
 - `uv` is older than the `required-version` in the script.
 - `uv` can neither find nor download Python 3.12 or 3.13.
 - `uv` cannot write to its cache directory.
 - The script or its lock file is missing or damaged.
+- A signal, such as an interrupt, ends the process. The hook does not turn this into a passed call.
+- For the generated edit guard only: `tool_call.py` is missing beside the script. The guard then exits with 1.
 
 GitHub Copilot then denies the call, so such a machine loses edits and shell commands in Copilot.
 

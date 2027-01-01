@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import errno
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -369,6 +370,16 @@ def test_an_edit_outside_every_repository_is_not_searched(
     assert routed(patch(str(loose), "src/report.py"), plugin, state) == ("typing",)
 
 
+def test_a_link_to_a_directory_of_a_repository_is_not_followed(
+    plugin: Path, state: Path, tmp_path: Path
+) -> None:
+    """The guard reads the attributes of the path as written too."""
+    (tmp_path / "app/src").mkdir()
+    (tmp_path / "link").symlink_to(tmp_path / "app/src")
+    event = {**CLAUDE_EDIT, "tool_input": {"file_path": str(tmp_path / "link/report.py")}}
+    assert routed(event, plugin, state) is Passed.NO_REPOSITORY
+
+
 def test_a_directory_that_the_hook_cannot_search_has_its_own_outcome(
     plugin: Path, state: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -530,18 +541,38 @@ def test_every_passing_outcome_has_a_case() -> None:
     assert {name for name, _, _ in PASSING} | elsewhere == set(Passed)
 
 
+def _standard_input(monkeypatch: pytest.MonkeyPatch, event: bytes) -> None:
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(event)))
+
+
 def test_an_unexpected_error_lets_the_call_pass(
     monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """Copilot denies a call when the process of the hook fails."""
 
-    def defect(*_arguments: object) -> None:
+    calls: list[object] = []
+
+    def defect(*arguments: object) -> None:
+        calls.append(arguments[0])
         raise RuntimeError
 
     monkeypatch.setattr(hook, "route", defect)
+    _standard_input(monkeypatch, SHELL)
     assert hook.run() is Passed.FAILED
+    _standard_input(monkeypatch, SHELL)
     assert hook.main() == 0
+    assert calls == [SHELL, SHELL]
     assert capfd.readouterr() == ("", "")
+
+
+def test_an_interrupt_is_not_an_outcome(monkeypatch: pytest.MonkeyPatch) -> None:
+    def interrupted(*_arguments: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(hook, "route", interrupted)
+    _standard_input(monkeypatch, SHELL)
+    with pytest.raises(KeyboardInterrupt):
+        _ = hook.run()
 
 
 @pytest.mark.parametrize("name", MODULES[1:])

@@ -21,7 +21,8 @@ repeat a denial, and each other outcome is a `Passed` without output and with ex
 GitHub Copilot denies a call when a hook exits with another status.
 
 The modules beside this script are imported in the functions that use them. An import at the top
-would run before `run`, the one place that turns an error into an outcome.
+would run before `run`, the one place that turns an error into an outcome. An interrupt is no
+error of the hook: somebody ends the process, so `run` lets it through and the exit status shows it.
 """
 
 from __future__ import annotations
