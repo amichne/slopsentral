@@ -4,8 +4,8 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "c58003595ad706a25e6970927495dada5b6375e6",
-    "generatedAt": "2027-01-01T09:09:26Z"
+    "sourceDigest": "0bae9611ba44d87ea460cbc8dfc705af95f90365",
+    "generatedAt": "2027-01-01T09:11:54Z"
   },
   "plugins": [
     {
@@ -13,8 +13,8 @@
       "path": ".agents/plugins/software-engineering",
       "files": {
         ".codex-plugin/plugin.json": "sha256:9961fe4a450bc919007227d7af48d4cc73dd0a15b3197fcb31051970b8224311",
-        "agents/delivery-steward.agent.md": "sha256:569d82ab16b53ce5ef7439457df6a8103907eaac6f579ec91c228eec887107f6",
-        "agents/delivery-steward.agent.toml": "sha256:4c19b8b9d462ff82b22fc44bdb1dec78070da18fbaef402ceb4ef041d42531d0",
+        "agents/delivery-steward.agent.md": "sha256:d0aa8e731fa40faf21543572b933fbbd9f67fc50895006b6da92c0c555cfa165",
+        "agents/delivery-steward.agent.toml": "sha256:5eb2496db51cd0a2a4f62ca5c6d9de47d0a1cfb681388f37ec5277e1900eb943",
         "agents/impact-scout.agent.md": "sha256:7c4d6e461fb2c137c34d14fb18815b3060179fc3b49693ddf5ce3999199abc72",
         "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
         "agents/proof-reviewer.agent.md": "sha256:e82dd9c630df723e856c73597bf76b122fde91825d6eb0a7219ebfa5760b6258",
@@ -127,7 +127,7 @@
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
         "skills/mise-project-tooling/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/parallel-tracks/SKILL.md": "sha256:493ee41e087a0ca841175d8daf3112e0c444b162a4f0b236705de6122f80544b",
-        "skills/parallel-tracks/references/handoff.md": "sha256:d7a26e9e1f51cb19c4022241fd12e32f54308da08a49cd8c199b0180742eb297",
+        "skills/parallel-tracks/references/handoff.md": "sha256:c17be04a77966b955172f904117867b6f3120b1392c9aa73dc6a3d69ed4060fd",
         "skills/parallel-tracks/references/wave.md": "sha256:82d76ca0da4c842b69a1f82b5c448c12fc5f7c6ec0c6f9ea9776cd38f823892f",
         "skills/parallel-tracks/scripts/wave.mjs": "sha256:0bf31a0a485aef42b8b0da768df5719daa1f380e4bd41aac01e36fd81824cc2c",
         "skills/parallel-tracks/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
