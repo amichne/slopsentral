@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -519,32 +520,64 @@ SCOUT_TOML = (
     "\n[features]\napps = false\n"
 )
 AUTHORED_SCOUT = "the authored file"
-# Every file that a host gets for one agent with a role: its path, then its text.
-DELEGATED_AGENT: dict[Harness, dict[str, str]] = {
-    Harness.CODEX: {
-        "agents/scout.agent.md": "Body\n",
-        "agents/scout.agent.toml": SCOUT_TOML,
-    },
-    Harness.GITHUB_COPILOT: {
-        "agents/scout.agent.md": "---\nname: scout\ndescription: Example\n---\nBody\n",
-        "agents/scout.agent.toml": SCOUT_TOML,
-    },
-    Harness.AMP: {"agents/scout.agent.md": AUTHORED_SCOUT},
-    Harness.PI: {
-        "prompts/slopsentral-scout.md": '---\ndescription: "Example"\n---\nBody\n\n$ARGUMENTS\n',
-        "agents/scout.agent.md": AUTHORED_SCOUT,
-        "subagents/scout.md": (
+
+
+@dataclass(frozen=True)
+class Component:
+    """One entry of a plugin's `components`, with the text of its source."""
+
+    kind: str
+    path: str
+    text: str
+
+
+@dataclass(frozen=True)
+class PlainFile:
+    """One entry of a plugin's `files`, with the text of its source."""
+
+    path: str
+    text: str
+
+
+# What a plugin gets for one agent with a role: its components, then its files, each in order.
+DELEGATED_AGENT: dict[Harness, list[Component | PlainFile]] = {
+    Harness.CODEX: [
+        Component("AGENT", "agents/scout.agent.md", "Body\n"),
+        PlainFile("agents/scout.agent.toml", SCOUT_TOML),
+    ],
+    Harness.GITHUB_COPILOT: [
+        Component(
+            "AGENT",
+            "agents/scout.agent.md",
+            "---\nname: scout\ndescription: Example\n---\nBody\n",
+        ),
+        PlainFile("agents/scout.agent.toml", SCOUT_TOML),
+    ],
+    Harness.AMP: [Component("AGENT", "agents/scout.agent.md", AUTHORED_SCOUT)],
+    Harness.PI: [
+        Component(
+            "COMMAND",
+            "prompts/slopsentral-scout.md",
+            '---\ndescription: "Example"\n---\nBody\n\n$ARGUMENTS\n',
+        ),
+        PlainFile("agents/scout.agent.md", AUTHORED_SCOUT),
+        PlainFile(
+            "subagents/scout.md",
             '---\nname: scout\ndescription: "Example"\ntools: read, grep, find, ls\n'
             "acceptanceRole: read-only\nsystemPromptMode: append\nallowNestedSubagents: false\n"
-            "---\nBody\n"
+            "---\nBody\n",
         ),
-    },
-    Harness.CLAUDE: {
-        "agents/scout.md": (
-            '---\nname: scout\ndescription: "Example"\ntools: Read, Grep, Glob\n---\nBody\n'
+    ],
+    Harness.CLAUDE: [
+        Component(
+            "AGENT",
+            "agents/scout.md",
+            '---\nname: scout\ndescription: "Example"\ntools: Read, Grep, Glob\n---\nBody\n',
         ),
-    },
+    ],
 }
+# `_generated` adds these files for the whole plugin; no agent decision writes them.
+PLUGIN_POLICY = {"AGENTS.md", "capabilities.json"}
 
 
 @pytest.mark.parametrize("harness", Harness)
@@ -558,9 +591,13 @@ def test_each_host_gets_this_form_of_an_agent_with_a_role(harness: Harness) -> N
     texts = {"source/agents/scout.agent.md": AUTHORED_SCOUT} | {
         source: data.decode() for source, data in generated.items()
     }
-    placed = [*tables(plugin["components"]), *tables(plugin["files"])]
-    found = {str(entry["path"]): texts[str(entry["source"])] for entry in placed}
-    policy = {"AGENTS.md", "capabilities.json"}
-    assert {path: text for path, text in found.items() if path not in policy} == (
-        DELEGATED_AGENT[harness]
-    )
+    found: list[Component | PlainFile] = [
+        Component(str(entry["kind"]), str(entry["path"]), texts[str(entry["source"])])
+        for entry in tables(plugin["components"])
+    ]
+    found += [
+        PlainFile(str(entry["path"]), texts[str(entry["source"])])
+        for entry in tables(plugin["files"])
+        if entry["path"] not in PLUGIN_POLICY
+    ]
+    assert found == DELEGATED_AGENT[harness]
