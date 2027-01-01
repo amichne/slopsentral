@@ -94,7 +94,8 @@ xchg IR, schema version 2, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It writes Slopsentral's policy files beside the
 graph: hook adapters, hook metadata, `AGENTS.md`, agent TOML, and Amp
-capabilities.
+capabilities. The hook adapters keep the authored Codex form. For Claude Code and
+GitHub Copilot, xchg translates them into the hook file that the host reads.
 
 xchg publishes Codex, GitHub Copilot, Amp, and Claude Code through
 [the project command](https://github.com/amichne/slopsentral/blob/main/tools/xchg_project.py).
@@ -125,6 +126,22 @@ The check reads the tree, projects it to the same host, and requires an identica
 `CHECK_FINDINGS` in the shadow check lists the exact finding codes of each tree.
 Another list or a rejection fails the run, and `--update-baseline` does not change that list.
 All five lists are empty. A new host needs a list, and no host can be left out.
+
+A hook that a host cannot hold leaves a valid tree, so `xchg check` cannot show the loss.
+`HOOK_FINDINGS` in the shadow check lists every finding that names a hook, for each host.
+Another set of findings ends the run with `HOOK_FINDINGS_CHANGED`, and `changedHooks` prints
+the missing and the unexpected findings.
+The table is code because `--update-baseline` could accept a lost hook in a regenerated file.
+Edit it only after you compare the hook files that the host gets before and after the change.
+The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
+
+| Host | Finding | Effect |
+| --- | --- | --- |
+| Copilot | `SOURCES_WIDENED` | The context hook has no matcher, so it runs on every session source. |
+| Copilot | `STATUS_NOT_WRITTEN` | Copilot shows no status message for either hook. |
+| Claude Code, Copilot | `TOOLS_NOT_PROVEN` | The guard gets the host's own matcher for file edits. |
+| Claude Code | `${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}` | A reference copy names Claude's root. |
+| Claude Code, Copilot | Merged or translated files | The host gets one hook document. |
 
 Each plugin in a published tree needs its own directory. xchg rejects a tree with `UNSAFE_PATH`
 when two catalog entries share a directory, or when one plugin is inside another.
@@ -180,9 +197,11 @@ Local projection grants no publication authority.
 
 The marketplace manifest is `.claude-plugin/marketplace.json`. Each entry points to a bundle under `plugins/`.
 Claude discovers each bundle’s skills and Markdown agents through its native directory layout.
-A hook declaration with `claudeActivation: "automatic"` is registered in the bundle's `hooks/hooks.json`.
+xchg writes each hook declaration with `claudeActivation: "automatic"` into the bundle's `hooks/hooks.json`.
 Software Engineering registers two: the agent conduct context hook at `SessionStart` and the generated edit guard at `PreToolUse`.
-Other adapters remain reference files.
+The guard's matcher in Claude Code is `Edit|Write|NotebookEdit`.
+Each command names its script through `$CLAUDE_PLUGIN_ROOT`.
+Every `hooks/<name>.hooks.json` file in the bundle is a reference copy that Claude Code does not load.
 
 To test a local projection, run `claude plugin validate /tmp/claude-new --strict`.
 Validate each bundle under `/tmp/claude-new/plugins` with the same command.

@@ -107,10 +107,11 @@ claim amp-interpreter-guidance "Amp adds interpreter guidance to a successful sk
   pins symbol tools/xchg_ir.py::AMP_GUIDANCE
   pins lines tools/tests/amp-projection.test.mjs#L60-L75
 
-claim claude-automatic-hooks "A hook declaration with `claudeActivation: \"automatic\"` is registered in the bundle's `hooks/hooks.json`."
+claim claude-automatic-hooks "xchg writes each hook declaration with `claudeActivation: \"automatic\"` into the bundle's `hooks/hooks.json`."
   in docs/pkl-projection.md#claude-code-native-plugins
   pins symbol tools/xchg_ir.py::claude_active
-  pins symbol tools/xchg_ir.py::claude_hooks
+  pins lines tools/xchg_ir.py#L631-L642
+  pins symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_both_hooks_for_claude
 
 # Hooks
 
