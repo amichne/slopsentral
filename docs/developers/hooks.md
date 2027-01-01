@@ -52,7 +52,8 @@ file edit to a generated output. Git attributes are its only signal: a file is
 generated when `git check-attr` reports `linguist-generated` as set or `true`.
 The denial names the `generator` attribute when the repository sets one, such as
 `/install.sh linguist-generated generator=installer`. The guard never reads file
-contents. A path outside any Git repository stays editable. Inside a repository,
+contents. In a patch, every path that a header names is an edited file, and a move
+names two: the old path and the new one. A path outside any Git repository stays editable. Inside a repository,
 an attribute that the guard cannot read denies the edit. The guard runs
 automatically in Claude Code and needs an explicit opt-in for Codex.
 
@@ -83,11 +84,16 @@ in this list, then repeat the call. If you have already read them, repeat the ca
 names each skill once, so the repeated call passes.
 ```
 
+A later call that matches another skill is denied once too.
+In one session, each agent can therefore get up to one denial for each skill that has `governs`.
+
 Each host gets the name that it uses for a plugin skill: `/software-engineering:tdd` in Claude Code,
 `$software-engineering:tdd` in Codex, and `/tdd` in GitHub Copilot.
 The manifest in the plugin tells the hook which host it serves.
 
-An edit is matched by its path from the repository of the working directory.
+An edit is matched by the path of the file from the root of the repository that holds it, whatever the working directory is.
+A file that no repository holds matches no skill.
+The hook searches for the root in the path as written, so a file that is reached through a link from outside its repository matches no skill either.
 Each line of a command is matched on its own.
 The hook runs [the search code of xchg](../../source/hooks/xchg_governs.py), which
 [a generator](../../tools/governs_matcher.py) copies from the pinned commit, so the patterns mean the same
@@ -96,8 +102,12 @@ to the hook and to xchg.
 ### What the hook remembers
 
 The hook creates one empty file for each session, agent, and skill before it denies.
-The files are in `slopsentral-skill-route` below the temporary directory of the system.
+The files are in the directory `slopsentral-skill-route-<user id>`, so each user has a separate one.
+It is below `$XDG_RUNTIME_DIR` when that is an absolute path to a directory that only the user can write to.
+Otherwise it is below the temporary directory of the system.
 Their names hold the SHA-256 digest of the session identifier.
+The hook uses this directory only when it is not a link, the user owns it, and its mode gives group and others no write permission.
+It keeps no files in its own working directory, which Python offers when no temporary directory is usable.
 Two equal calls at the same time give one denial.
 Delete the directory to make the hook name each skill again.
 
@@ -106,9 +116,21 @@ Delete the directory to make the hook name each skill again.
 The hook denies only after it has created a file for a skill, so it cannot repeat a denial.
 In each other case, it prints nothing and exits with 0.
 `Passed` in the script lists these cases, such as an event without a session identifier, an invalid `skill.json`,
-or a temporary directory that refuses the file.
-GitHub Copilot denies a call when the command of a hook exits with another status.
-The command starts with `uv`, so a machine without `uv` on `PATH` loses edits and shell commands in Copilot.
+or a state directory that the hook cannot use.
+A module that is missing beside the script and a closed standard output are such cases too.
+When the hook cannot write its denial, the file for the skill already exists, so the next call also passes.
+
+The command of the hook exits with another status when the script cannot start or is stopped:
+
+- `uv` is not on `PATH`.
+- `uv` is older than the `required-version` in the script.
+- `uv` can neither find nor download Python 3.12 or 3.13.
+- `uv` cannot write to its cache directory.
+- The script or its lock file is missing or damaged.
+- A signal, such as an interrupt, ends the process. The hook does not turn this into a passed call.
+- For the generated edit guard only: `tool_call.py` is missing beside the script. The guard then exits with 1.
+
+GitHub Copilot then denies the call, so such a machine loses edits and shell commands in Copilot.
 
 ### Limits
 
@@ -119,8 +141,11 @@ The command starts with `uv`, so a machine without `uv` on `PATH` loses edits an
   Its [hook page](https://learn.chatgpt.com/docs/hooks) documents no agent identifier for this event,
   so a parent and its subagents can share one denial.
 - Claude Code has a separate PowerShell tool, and the hook does not run for it.
-- The hook searches at most 16,384 characters of one call. It leaves out the lines after that limit.
-- On Windows, and for a second user of one temporary directory, the hook cannot create its files and passes every call.
+- The hook searches the first 16,384 characters of a command, and a line that crosses the limit ends there.
+  For a patch, it searches the first paths that have at most that many characters together.
+- On Windows, the hook has no directory that it can use and passes every call.
+- In a shared temporary directory without `XDG_RUNTIME_DIR`, another user can create the directory with your user id first.
+  The hook then passes every call of yours until that directory is gone.
 
 ## Output forms by host
 
@@ -186,6 +211,9 @@ The [projection runbook](../projection.md) defines other provider limits.
 ## Turn optional hooks on or off in Codex
 
 The Codex plugin registers the Software Engineering context and skill route hooks.
+They need no opt-in, but Codex [skips a plugin hook until the user trusts it](https://learn.chatgpt.com/docs/hooks).
+When an update changes the definition of a hook, Codex skips it again and asks for a new review.
+Use `/hooks` to review and trust it.
 The generated edit guard needs an explicit opt-in.
 Its source declaration sets `codexActivation` to `opt-in`. The plugin includes its files for manual setup.
 

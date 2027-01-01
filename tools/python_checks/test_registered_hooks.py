@@ -169,18 +169,19 @@ def test_codex_runs_two_hooks_and_ships_the_guard_as_a_reference(tmp_path: Path)
     event = {
         "session_id": "s",
         "transcript_path": None,
-        "cwd": "/work/app",
+        "cwd": str(tmp_path),
         "hook_event_name": "PreToolUse",
         "turn_id": "t",
         "tool_name": "apply_patch",
         "tool_input": {"command": patch},
     }
     (temporary := tmp_path / "temporary").mkdir()
+    _ = subprocess.run(("git", "init", "-q", str(tmp_path)), check=True)
     answers = [
         subprocess.run(
             [sys.executable, str(hooks / "skill-route.py")],
             input=json.dumps(event),
-            env={**os.environ, "TMPDIR": str(temporary)},
+            env={**os.environ, "TMPDIR": str(temporary), "XDG_RUNTIME_DIR": ""},
             capture_output=True,
             text=True,
             check=True,

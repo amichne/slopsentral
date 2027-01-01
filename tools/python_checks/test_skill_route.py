@@ -2,17 +2,21 @@
 
 Each plugin here is a small tree with the manifest of one host, so the cases do not depend on the
 skills of this repository. The payloads are literal, with the fields that the page of each host
-documents. The last test runs the published skills through the same code.
+documents; only `/work/app`, where they work, becomes a repository beside the plugin. The last test
+runs the published skills through the same code.
 """
 
 from __future__ import annotations
 
+import errno
 import importlib.util
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -34,6 +38,7 @@ hook: ModuleType = importlib.util.module_from_spec(_spec)
 sys.modules[_loader.name] = hook
 _loader.exec_module(hook)
 Passed = hook.Passed
+STATE = f"slopsentral-skill-route-{os.geteuid()}"
 
 MODULES = ("skill-route.py", "tool_call.py", "xchg_governs.py", "xchg_jsonvalue.py")
 MANIFESTS = {
@@ -61,6 +66,22 @@ CLAUDE_EDIT: dict[str, object] = {
         "old_string": "a",
         "new_string": "b",
         "replace_all": False,
+    },
+}
+CLAUDE_WRITE: dict[str, object] = {
+    **CLAUDE_SHELL,
+    "tool_name": "Write",
+    "tool_input": {"file_path": "/work/app/tests/test_slug.py", "content": "x = 1\n"},
+}
+CLAUDE_NOTEBOOK: dict[str, object] = {
+    **CLAUDE_SHELL,
+    "tool_name": "NotebookEdit",
+    "tool_input": {
+        "notebook_path": "/work/app/analysis/report.ipynb",
+        "cell_id": "cell-1",
+        "new_source": "x = 1",
+        "cell_type": "code",
+        "edit_mode": "replace",
     },
 }
 # https://learn.chatgpt.com/docs/hooks, sections "Common input fields" and "PreToolUse"
@@ -103,6 +124,7 @@ SKILLS = {
     "publish": ("COMMAND", r"\bgit\s+push\b", "git push"),
     "tests": ("EDIT", r"(^|/)test_[^/]*\.py$", "test_a.py"),
     "typing": ("EDIT", r"\.py$", "a.py"),
+    "notebooks": ("EDIT", r"\.ipynb$", "a.ipynb"),
 }
 
 
@@ -121,7 +143,11 @@ def write_json(path: Path, value: object) -> None:
 
 
 def make_plugin(root: Path, host: str = "claude") -> Path:
-    """A plugin as a projection writes it: one manifest, the hook files, and the skills."""
+    """A plugin as a projection writes it: one manifest, the hook files, and the skills.
+
+    The repository `app` beside it is where the payloads work.
+    """
+    (root.parent / "app/.git").mkdir(parents=True)
     write_json(root / MANIFESTS[host], {"name": "kit"})
     for name, governed in SKILLS.items():
         write_json(root / "skills" / name / "skill.json", facts(*governed))
@@ -139,13 +165,24 @@ def plugin(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def state(tmp_path: Path) -> Path:
-    return tmp_path / "state"
+    return tmp_path / STATE
+
+
+def sent(event: dict[str, object], plugin: Path) -> bytes:
+    """The event as a host sends it, from the repository beside the plugin."""
+    return json.dumps(event).replace("/work/app", str(plugin.with_name("app"))).encode()
 
 
 def routed(event: dict[str, object], plugin: Path, state: Path) -> object:
     """The skills that the hook names, or why the call passes."""
-    outcome = hook.route(json.dumps(event).encode(), plugin, state)
+    outcome = hook.route(sent(event, plugin), plugin, state)
     return outcome.skills if isinstance(outcome, hook.Denied) else outcome
+
+
+def environment(temporary: Path, runtime: str = "") -> dict[str, str]:
+    """An empty `PYTHONUNBUFFERED` gives the default of Python: a failed write shows at exit."""
+    own = {"TMPDIR": str(temporary), "PYTHONSAFEPATH": "1", "PYTHONUNBUFFERED": ""}
+    return {**os.environ, **own, "XDG_RUNTIME_DIR": runtime}
 
 
 def start(plugin: Path, temporary: Path) -> subprocess.Popen[bytes]:
@@ -154,7 +191,7 @@ def start(plugin: Path, temporary: Path) -> subprocess.Popen[bytes]:
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        env={**os.environ, "TMPDIR": str(temporary), "PYTHONSAFEPATH": "1"},
+        env=environment(temporary),
     )
 
 
@@ -174,6 +211,8 @@ def run(event: bytes, plugin: Path, temporary: Path) -> bytes:
     [
         ("claude", CLAUDE_SHELL, "/kit:publish"),
         ("claude", CLAUDE_EDIT, "/kit:tests, /kit:typing"),
+        ("claude", CLAUDE_WRITE, "/kit:tests, /kit:typing"),
+        ("claude", CLAUDE_NOTEBOOK, "/kit:notebooks"),
         ("codex", CODEX_SHELL, "$kit:publish"),
         ("codex", CODEX_EDIT, "$kit:tests, $kit:typing"),
         ("copilot", COPILOT_SHELL, "/publish"),
@@ -184,7 +223,7 @@ def test_each_host_gets_one_denial_with_its_own_names(
     host: str, event: dict[str, object], named: str, tmp_path: Path
 ) -> None:
     plugin = make_plugin(tmp_path / "plugin", host)
-    payload = json.dumps(event).encode()
+    payload = sent(event, plugin)
     assert json.loads(run(payload, plugin, tmp_path)) == {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -202,10 +241,10 @@ def test_the_hook_writes_only_its_records(plugin: Path, tmp_path: Path) -> None:
     before = {path: path.read_bytes() for path in plugin.rglob("*") if path.is_file()}
     temporary = tmp_path / "temporary"
     temporary.mkdir()
-    _ = run(json.dumps(CLAUDE_EDIT).encode(), plugin, temporary)
+    _ = run(sent(CLAUDE_EDIT, plugin), plugin, temporary)
     assert {path: path.read_bytes() for path in plugin.rglob("*") if path.is_file()} == before
     (directory,) = temporary.iterdir()
-    assert directory.name == "slopsentral-skill-route"
+    assert directory.name == STATE
     records = sorted(directory.iterdir())
     # sha256 of `abc123`; the identifier itself is not on disk.
     session = "6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090"
@@ -261,7 +300,7 @@ def test_of_two_equal_calls_at_once_exactly_one_is_denied(tmp_path: Path) -> Non
 # --- What is searched ----------------------------------------------------------------------------
 
 
-def test_an_edit_is_searched_from_the_repository_of_the_working_directory(
+def test_an_edit_is_searched_from_the_root_of_its_repository(
     plugin: Path, state: Path, tmp_path: Path
 ) -> None:
     write_json(plugin / "skills/top/skill.json", facts("EDIT", r"^top\.txt$", "top.txt"))
@@ -276,9 +315,89 @@ def test_an_edit_is_searched_from_the_repository_of_the_working_directory(
             assert routed(event, plugin, state) == expected, (cwd, name)
 
 
-def test_an_edit_outside_the_working_directory_is_searched_too(plugin: Path, state: Path) -> None:
-    other = {**CLAUDE_EDIT, "tool_input": {"file_path": "/work/other/src/report.py"}}
-    assert routed(other, plugin, state) == ("typing",)
+@pytest.mark.parametrize(
+    ("header", "named"),
+    [
+        ("*** Add File: tests/test_slug.py", ("tests", "typing")),
+        ("*** Update File: tests/test_slug.py", ("tests", "typing")),
+        ("*** Delete File: tests/test_slug.py", ("tests", "typing")),
+        ("*** Update File: a.txt\n*** Move to: tools/a.py", ("typing",)),
+        ("*** Update File: a.txt\n*** Move to: tools/a.py \t ", ("typing",)),
+        ("*** Update File: a.txt\r\n*** Move to: tools/a.py\r", ("typing",)),
+        ("*** Update File: tools/a.py  ", ("typing",)),
+        ("*** Update File: tools/a.py\r", ("typing",)),
+        ("*** Update File: tools/a.py\n*** Move to: a.txt", ("typing",)),
+        ("*** Update File: a.txt\n*** Move to: b.txt", Passed.NO_MATCH),
+    ],
+)
+def test_every_header_of_a_patch_names_an_edited_file(
+    header: str, named: object, plugin: Path, state: Path
+) -> None:
+    patch = f"*** Begin Patch\n{header}\n*** End Patch\n"
+    event = {**CODEX_EDIT, "tool_input": {"command": patch}}
+    assert routed(event, plugin, state) == named
+
+
+def test_an_edit_in_another_repository_is_searched_from_the_root_of_that_one(
+    plugin: Path, state: Path, tmp_path: Path
+) -> None:
+    """The name of its directory, or the way to it from the working directory, says nothing."""
+    write_json(plugin / "skills/top/skill.json", facts("EDIT", r"^top\.txt$", "top.txt"))
+    write_json(plugin / "skills/tool/skill.json", facts("EDIT", "(^|/)tools/", "tools/a"))
+    other = tmp_path / "tools"
+    (other / ".git").mkdir(parents=True)
+
+    def edit(name: str) -> dict[str, object]:
+        return {**CLAUDE_EDIT, "tool_input": {"file_path": str(other / name)}}
+
+    assert routed(edit("setup.txt"), plugin, state) is Passed.NO_MATCH
+    assert routed(edit("top.txt"), plugin, state) == ("top",)
+    assert routed(edit("tools/setup.txt"), plugin, state) == ("tool",)
+
+
+def test_an_edit_outside_every_repository_is_not_searched(
+    plugin: Path, state: Path, tmp_path: Path
+) -> None:
+    loose = tmp_path / "loose/report.py"
+    event = {**CLAUDE_EDIT, "tool_input": {"file_path": str(loose)}}
+    assert routed(event, plugin, state) is Passed.NO_REPOSITORY
+
+    def patch(*names: str) -> dict[str, object]:
+        text = "".join(f"*** Update File: {name}\n" for name in names)
+        return {**CODEX_EDIT, "tool_input": {"command": text}}
+
+    assert routed(patch(str(loose), "notes.txt"), plugin, state) is Passed.NO_MATCH
+    assert routed(patch(str(loose), "src/report.py"), plugin, state) == ("typing",)
+
+
+def test_a_link_to_a_directory_of_a_repository_is_not_followed(
+    plugin: Path, state: Path, tmp_path: Path
+) -> None:
+    """The guard reads the attributes of the path as written too."""
+    (tmp_path / "app/src").mkdir()
+    (tmp_path / "link").symlink_to(tmp_path / "app/src")
+    event = {**CLAUDE_EDIT, "tool_input": {"file_path": str(tmp_path / "link/report.py")}}
+    assert routed(event, plugin, state) is Passed.NO_REPOSITORY
+
+
+def test_a_directory_that_the_hook_cannot_search_has_its_own_outcome(
+    plugin: Path, state: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Root can search every directory, so the refusal of the system is given here."""
+    exists = Path.exists
+
+    def refused(path: Path) -> bool:
+        if "locked" in path.parts:
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
+        return exists(path)
+
+    monkeypatch.setattr(Path, "exists", refused)
+    locked = {**CODEX_EDIT, "cwd": "/work/app/locked/deep"}
+    assert routed(locked, plugin, state) is Passed.REPOSITORY_UNREADABLE
+    # A file that the hook can place still names its skill.
+    patch = "*** Update File: a.py\n*** Update File: /work/app/src/a.py\n"
+    both = {**locked, "tool_input": {"command": patch}}
+    assert routed(both, plugin, state) == ("typing",)
 
 
 def test_each_line_of_a_command_is_searched_on_its_own(plugin: Path, state: Path) -> None:
@@ -326,6 +445,16 @@ def _state_is_a_file(_plugin: Path, state: Path) -> None:
     _ = state.write_text("")
 
 
+def _others_can_write_the_state(_plugin: Path, state: Path) -> None:
+    state.mkdir()
+    state.chmod(0o777)
+
+
+def _state_is_a_link(_plugin: Path, state: Path) -> None:
+    (behind := state.with_name("behind")).mkdir(mode=0o700)
+    state.symlink_to(behind)
+
+
 def _facts_of(value: object) -> Callable[[Path, Path], None]:
     def change(plugin: Path, _state: Path) -> None:
         write_json(plugin / "skills/typing/skill.json", value)
@@ -339,6 +468,10 @@ def _facts_are_a_directory(plugin: Path, _state: Path) -> None:
 
 def _changed(**fields: object) -> bytes:
     return json.dumps({**CLAUDE_SHELL, **fields}).encode()
+
+
+def _edited(path: str) -> bytes:
+    return _changed(tool_name="Edit", tool_input={"file_path": path})
 
 
 def _without(field: str) -> bytes:
@@ -370,11 +503,15 @@ PASSING: list[Case] = [
     ("NO_MATCH", _changed(tool_input={"command": "ls"}), _as_is),
     ("UNPROVEN", _changed(tool_input={"command": "x" * 20_000}), _as_is),
     ("UNPROVEN", _changed(tool_name="Edit", tool_input={}), _as_is),
+    ("NO_REPOSITORY", _edited("/a.py"), _as_is),
+    ("REPOSITORY_UNREADABLE", _edited(f"/{'x' * 300}/a.py"), _as_is),
     ("HOST_UNKNOWN", SHELL, _without_a_manifest),
     ("HOST_UNKNOWN", SHELL, _with_two_manifests),
     ("HOST_UNKNOWN", SHELL, _with_a_nameless_manifest),
     ("ALREADY_NAMED", SHELL, _spend_the_records),
     ("STATE_UNAVAILABLE", SHELL, _state_is_a_file),
+    ("STATE_UNAVAILABLE", SHELL, _others_can_write_the_state),
+    ("STATE_UNAVAILABLE", SHELL, _state_is_a_link),
 ]
 
 
@@ -390,7 +527,7 @@ def test_a_call_passes_without_a_record(
     plugin: Path,
     tmp_path: Path,
 ) -> None:
-    state = tmp_path / "slopsentral-skill-route"
+    state = tmp_path / STATE
     arrange(plugin, state)
     before = sorted(state.iterdir()) if state.is_dir() else []
     assert hook.route(event, plugin, state) is Passed(expected)
@@ -399,27 +536,245 @@ def test_a_call_passes_without_a_record(
 
 
 def test_every_passing_outcome_has_a_case() -> None:
-    # The test below covers `FAILED`, which no input gives.
-    assert {name for name, _, _ in PASSING} | {"FAILED"} == set(Passed)
+    # No event gives these. Each has its own test below.
+    elsewhere = {"FAILED", "NO_TEMPORARY_DIRECTORY"}
+    assert {name for name, _, _ in PASSING} | elsewhere == set(Passed)
+
+
+def _standard_input(monkeypatch: pytest.MonkeyPatch, event: bytes) -> None:
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(event)))
 
 
 def test_an_unexpected_error_lets_the_call_pass(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """Copilot denies a call when the process of the hook fails."""
 
-    def defect(*_arguments: object) -> None:
+    calls: list[object] = []
+
+    def defect(*arguments: object) -> None:
+        calls.append(arguments[0])
         raise RuntimeError
 
     monkeypatch.setattr(hook, "route", defect)
+    _standard_input(monkeypatch, SHELL)
+    assert hook.run() is Passed.FAILED
+    _standard_input(monkeypatch, SHELL)
     assert hook.main() == 0
-    assert capsys.readouterr() == ("", "")
+    assert calls == [SHELL, SHELL]
+    assert capfd.readouterr() == ("", "")
+
+
+def test_an_interrupt_is_not_an_outcome(monkeypatch: pytest.MonkeyPatch) -> None:
+    def interrupted(*_arguments: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(hook, "route", interrupted)
+    _standard_input(monkeypatch, SHELL)
+    with pytest.raises(KeyboardInterrupt):
+        _ = hook.run()
+
+
+@pytest.mark.parametrize("name", MODULES[1:])
+@pytest.mark.parametrize("content", [None, "not Python"], ids=["missing", "broken"])
+def test_a_module_that_cannot_be_imported_lets_the_call_pass(
+    name: str, content: str | None, plugin: Path, tmp_path: Path
+) -> None:
+    module = plugin / "hooks" / name
+    module.unlink()
+    if content is not None:
+        _ = module.write_text(content)
+    assert run(SHELL, plugin, tmp_path) == b""
+    assert run(sent(CLAUDE_EDIT, plugin), plugin, tmp_path) == b""
+
+
+def test_a_closed_standard_output_lets_the_call_pass(plugin: Path, tmp_path: Path) -> None:
+    """The record of the skill exists by then, so the next call passes too."""
+    answer = subprocess.run(
+        ("sh", "-c", '"$@" >&-', "sh", sys.executable, plugin / "hooks/skill-route.py"),
+        input=SHELL,
+        capture_output=True,
+        env=environment(tmp_path),
+        check=False,
+        timeout=30,
+    )
+    assert (answer.returncode, answer.stdout, answer.stderr) == (0, b"", b"")
+    assert len(list((tmp_path / STATE).iterdir())) == 1
+    assert run(SHELL, plugin, tmp_path) == b""
+
+
+def test_a_reader_that_is_gone_lets_the_call_pass(plugin: Path, tmp_path: Path) -> None:
+    process = start(plugin, tmp_path)
+    assert process.stdout is not None
+    process.stdout.close()
+    process.stdout = None
+    _, stderr = process.communicate(SHELL, timeout=30)
+    assert (process.returncode, stderr) == (0, b"")
+    assert run(SHELL, plugin, tmp_path) == b""
 
 
 def test_a_directory_that_cannot_be_created_lets_the_call_pass(
     plugin: Path, tmp_path: Path
 ) -> None:
     assert routed(CLAUDE_SHELL, plugin, tmp_path / "absent/state") is Passed.STATE_UNAVAILABLE
+
+
+@pytest.mark.parametrize("mode", [0o777, 0o720, 0o702])
+def test_a_state_directory_that_others_can_write_is_not_used(
+    mode: int, plugin: Path, state: Path
+) -> None:
+    """Another user could delete a record there, and the same skill would be named again."""
+    state.mkdir()
+    state.chmod(mode)
+    assert routed(CLAUDE_SHELL, plugin, state) is Passed.STATE_UNAVAILABLE
+    assert list(state.iterdir()) == []
+    state.chmod(0o755)
+    assert routed(CLAUDE_SHELL, plugin, state) == ("publish",)
+
+
+def test_a_state_directory_of_another_user_is_not_used(
+    plugin: Path, state: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state.mkdir(mode=0o700)
+    other = os.geteuid() + 1
+    with monkeypatch.context() as patched:
+        patched.setattr(os, "geteuid", lambda: other)
+        assert routed(CLAUDE_SHELL, plugin, state) is Passed.STATE_UNAVAILABLE
+    assert list(state.iterdir()) == []
+    assert routed(CLAUDE_SHELL, plugin, state) == ("publish",)
+
+
+def test_a_link_in_place_of_the_state_directory_is_not_followed(
+    plugin: Path, state: Path, tmp_path: Path
+) -> None:
+    (behind := tmp_path / "behind").mkdir(mode=0o700)
+    state.symlink_to(behind)
+    assert routed(CLAUDE_SHELL, plugin, state) is Passed.STATE_UNAVAILABLE
+    assert list(behind.iterdir()) == []
+
+
+def test_a_state_directory_that_is_replaced_gets_no_record(
+    plugin: Path, state: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The records go to the directory that was checked, whatever has its name later."""
+    (behind := tmp_path / "behind").mkdir()
+    marker = hook.marker
+
+    def replacing(agent: object, skill: str) -> str:
+        _ = state.rename(tmp_path / "checked")
+        state.symlink_to(behind)
+        return str(marker(agent, skill))
+
+    monkeypatch.setattr(hook, "marker", replacing)
+    assert routed(CLAUDE_SHELL, plugin, state) == ("publish",)
+    assert list(behind.iterdir()) == []
+    assert len(list((tmp_path / "checked").iterdir())) == 1
+
+
+def _only_temporary_directories(monkeypatch: pytest.MonkeyPatch, *candidates: Path) -> None:
+    """Python tries these, in place of `TMPDIR`, the directories of the system, and its own."""
+    monkeypatch.setattr(tempfile, "tempdir", None)
+    monkeypatch.setattr(
+        tempfile, "_candidate_tempdir_list", lambda: [str(path) for path in candidates]
+    )
+
+
+def test_no_record_is_kept_in_the_working_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Python takes the working directory when it can use no temporary directory."""
+    (project := tmp_path / "project").mkdir()
+    monkeypatch.chdir(project)
+    _only_temporary_directories(monkeypatch, tmp_path / "absent", project)
+    assert hook.state_directory(os.geteuid(), {}) is Passed.STATE_UNAVAILABLE
+    _only_temporary_directories(monkeypatch, tmp_path / "absent", tmp_path, project)
+    assert hook.state_directory(os.geteuid(), {}) == tmp_path / STATE
+
+
+def test_each_user_of_one_temporary_directory_has_a_separate_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _only_temporary_directories(monkeypatch, tmp_path)
+    assert hook.state_directory(1000, {}) == tmp_path / "slopsentral-skill-route-1000"
+    assert hook.state_directory(1001, {}) == tmp_path / "slopsentral-skill-route-1001"
+
+
+def test_a_directory_with_the_common_name_does_not_turn_the_hook_off(
+    plugin: Path, tmp_path: Path
+) -> None:
+    """Any user can create that one first. Mode 0777 stands for a directory of somebody else."""
+    (common := tmp_path / "slopsentral-skill-route").mkdir()
+    common.chmod(0o777)
+    assert b"/kit:publish" in run(SHELL, plugin, tmp_path)
+    assert list(common.iterdir()) == []
+
+
+def test_a_private_runtime_directory_has_the_records(
+    plugin: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (runtime := tmp_path / "runtime").mkdir(mode=0o700)
+    (temporary := tmp_path / "temporary").mkdir()
+    _only_temporary_directories(monkeypatch, temporary)
+    found = hook.state_directory(os.geteuid(), {"XDG_RUNTIME_DIR": str(runtime)})
+    assert found == runtime / STATE
+    answer = subprocess.run(
+        (sys.executable, plugin / "hooks/skill-route.py"),
+        input=SHELL,
+        capture_output=True,
+        env=environment(temporary, str(runtime)),
+        check=True,
+    )
+    assert b"/kit:publish" in answer.stdout
+    assert len(list((runtime / STATE).iterdir())) == 1
+    assert list(temporary.iterdir()) == []
+
+
+def test_a_runtime_directory_that_is_not_private_is_not_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (temporary := tmp_path / "temporary").mkdir()
+    _only_temporary_directories(monkeypatch, temporary)
+    monkeypatch.chdir(tmp_path)
+    (private := tmp_path / "private").mkdir(mode=0o700)
+    (tmp_path / "link").symlink_to(private)
+    (shared := tmp_path / "shared").mkdir()
+    shared.chmod(0o770)
+    _ = (tmp_path / "file").write_text("")
+    user = os.geteuid()
+
+    def found(runtime: str, user: int = user) -> object:
+        return hook.state_directory(user, {"XDG_RUNTIME_DIR": runtime})
+
+    assert found(str(private)) == private / STATE
+    for runtime in ("", "private", *(f"{tmp_path}/{name}" for name in ("absent", "link", "link/"))):
+        assert found(runtime) == temporary / STATE, runtime
+    for name in ("shared", "file"):
+        assert found(str(tmp_path / name)) == temporary / STATE, name
+    assert found(str(private), user + 1) == temporary / f"slopsentral-skill-route-{user + 1}"
+
+
+def test_a_system_without_user_identifiers_lets_the_call_pass(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Windows has none."""
+    monkeypatch.delattr(os, "geteuid")
+    assert hook.run() is Passed.STATE_UNAVAILABLE
+
+
+def test_the_process_keeps_no_record_in_its_working_directory(
+    plugin: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (project := tmp_path / "project").mkdir()
+    monkeypatch.chdir(project)
+    assert run(SHELL, plugin, project) == b""
+    assert list(project.iterdir()) == []
+
+
+def test_a_system_without_a_temporary_directory_has_its_own_outcome(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _only_temporary_directories(monkeypatch, tmp_path / "absent")
+    assert hook.state_directory(os.geteuid(), {}) is Passed.NO_TEMPORARY_DIRECTORY
 
 
 def test_a_refused_record_never_denies(
@@ -441,11 +796,24 @@ def test_a_host_without_file_locks_lets_the_call_pass(
     assert routed(CLAUDE_SHELL, plugin, state) is Passed.STATE_UNAVAILABLE
 
 
-def test_a_long_command_still_has_its_first_lines_searched(plugin: Path, state: Path) -> None:
-    command = "git push\n" + "x" * 20_000
-    assert routed({**CLAUDE_SHELL, "tool_input": {"command": command}}, plugin, state) == (
-        "publish",
-    )
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("git push\n" + "x" * 20_000, ("publish",)),
+        ("git push " + "x" * 20_000, ("publish",)),
+        ("ls\n" + "git push " + "x" * 20_000, ("publish",)),
+        ("x " * 10_000 + "git push", Passed.UNPROVEN),
+        ("x" * 16_384, Passed.NO_MATCH),
+        ("x" * 16_385, Passed.UNPROVEN),
+    ],
+    ids=["first line", "one line", "second line", "after the limit", "at the limit", "one over"],
+)
+def test_the_first_part_of_a_long_command_is_searched(
+    command: str, expected: object, plugin: Path, state: Path
+) -> None:
+    event = {**CLAUDE_SHELL, "tool_input": {"command": command}}
+    assert routed(event, plugin, state) == expected
+    assert sum(map(len, hook.subject_of(event).texts)) <= hook.MAX_SEARCHED
 
 
 # --- The published skills ------------------------------------------------------------------------
@@ -457,6 +825,7 @@ def test_each_example_in_the_published_skills_names_its_skill(tmp_path: Path) ->
     )
     plugin = tmp_path / "plugin"
     write_json(plugin / MANIFESTS["claude"], {"name": manifest["name"]})
+    (tmp_path / "app/.git").mkdir(parents=True)
     examples: list[tuple[str, str, str]] = []
     for skill in tables(manifest["skills"]):
         name = str(skill["name"])
@@ -480,9 +849,6 @@ def test_each_example_in_the_published_skills_names_its_skill(tmp_path: Path) ->
             if action == "COMMAND"
             else {"tool_name": "Edit", "tool_input": {"file_path": "/work/app/" + example}}
         )
-        outcome = hook.route(
-            json.dumps({"session_id": str(index), "cwd": "/work/app", **call}).encode(),
-            plugin,
-            tmp_path / "state",
-        )
+        event: dict[str, object] = {"session_id": str(index), "cwd": "/work/app", **call}
+        outcome = hook.route(sent(event, plugin), plugin, tmp_path / "state")
         assert name in outcome.skills, example

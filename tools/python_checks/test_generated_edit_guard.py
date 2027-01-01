@@ -150,6 +150,61 @@ def test_every_edit_tool_shape_is_checked(repo: Path) -> None:
     assert guard.decide(event("Read", repo, file_path="install.sh")) is None
 
 
+# One literal patch for each header of a Codex patch. Every one of them changes `install.sh`.
+ADD = "*** Begin Patch\n*** Add File: install.sh\n+b\n*** End Patch\n"
+UPDATE = "*** Begin Patch\n*** Update File: install.sh\n@@\n-a\n+b\n*** End Patch\n"
+DELETE = "*** Begin Patch\n*** Delete File: install.sh\n*** End Patch\n"
+MOVE_INTO = (
+    "*** Begin Patch\n*** Update File: notes.txt\n*** Move to: install.sh\n"
+    "@@\n-a\n+b\n*** End Patch\n"
+)
+MOVE_AWAY = (
+    "*** Begin Patch\n*** Update File: install.sh\n*** Move to: notes.txt\n"
+    "@@\n-a\n+b\n*** End Patch\n"
+)
+
+
+MOVE_INTO_SPACES = (
+    "*** Begin Patch\n*** Update File: notes.txt  \n*** Move to: install.sh \t \n"
+    "@@\n-a\n+b\n*** End Patch\n"
+)
+MOVE_INTO_CRLF = (
+    "*** Begin Patch\r\n*** Update File: notes.txt\r\n*** Move to: install.sh\r\n"
+    "@@\r\n-a\r\n+b\r\n*** End Patch\r\n"
+)
+
+
+@pytest.mark.parametrize(
+    "patch", [ADD, UPDATE, DELETE, MOVE_INTO, MOVE_AWAY, MOVE_INTO_SPACES, MOVE_INTO_CRLF]
+)
+def test_every_patch_header_names_an_edited_file(repo: Path, patch: str) -> None:
+    denied = reason(guard.decide(event("apply_patch", repo, command=patch)))
+    assert denied.startswith(f"{repo / 'install.sh'} is generated")
+    authored = patch.replace("install.sh", "authored.sh")
+    assert guard.decide(event("apply_patch", repo, command=authored)) is None
+
+
+def test_a_patch_header_inside_the_new_text_names_no_file(repo: Path) -> None:
+    patch = "*** Begin Patch\n*** Add File: notes.txt\n+*** Move to: install.sh\n*** End Patch\n"
+    assert guard.decide(event("apply_patch", repo, command=patch)) is None
+
+
+def test_a_long_patch_header_is_read_in_linear_time(repo: Path) -> None:
+    """A search that tries each space as the end of the path needs minutes for this line."""
+    patch = f"*** Begin Patch\n*** Update File: a{' ' * 200_000}b\n*** End Patch\n"
+    denied = subprocess.run(
+        (sys.executable, str(HOOK)),
+        input=json.dumps(event("apply_patch", repo, command=patch)),
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=True,
+    )
+    # No command line can hold this path, so Git cannot answer and the guard fails closed.
+    explanation = reason(table(json.loads(denied.stdout)))
+    assert explanation.startswith(f"Cannot tell whether {repo / 'a'} ")
+
+
 def test_an_unreadable_attribute_fails_closed(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PATH", "")
     denied = reason(guard.decide(event("Edit", repo, file_path="README.md")))
