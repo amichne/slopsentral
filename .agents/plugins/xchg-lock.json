@@ -4,15 +4,15 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "3e4817356f0ef538a6e741a9eb9e956fc4ba1cf8",
-    "generatedAt": "2027-01-01T13:39:04Z"
+    "sourceDigest": "4eef6c198678e7025a60aec779c3a7a4ce7b2a59",
+    "generatedAt": "2027-01-01T13:50:57Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": ".agents/plugins/software-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:db3f0e849a384dfbda8315034a9504737728fe2b1c4459f6632b627b1ba54369",
+        ".codex-plugin/plugin.json": "sha256:a53cf87a3176003f9c4bced149044e05d7815ebe29f46e4478a87d68b082c36b",
         "agents/delivery-steward.agent.md": "sha256:d0aa8e731fa40faf21543572b933fbbd9f67fc50895006b6da92c0c555cfa165",
         "agents/delivery-steward.agent.toml": "sha256:5eb2496db51cd0a2a4f62ca5c6d9de47d0a1cfb681388f37ec5277e1900eb943",
         "agents/impact-scout.agent.md": "sha256:7c4d6e461fb2c137c34d14fb18815b3060179fc3b49693ddf5ce3999199abc72",
@@ -417,7 +417,7 @@
       "name": "kotlin-engineering",
       "path": ".agents/plugins/kotlin-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:ea10482c2dd87c4366acf5d50371f147992fb9883bb881f18cdaa17cc1a13d8a",
+        ".codex-plugin/plugin.json": "sha256:fc414ab5a60251a39fca83528f90924ea0cf22b501e7a3c90fb6bed667197235",
         "skills/gradle-performance-engineering/SKILL.md": "sha256:9460d9d80c154b9037c5fc92199d72ac0511dc3ccd9a1c489b20d505ed6ddd0a",
         "skills/gradle-performance-engineering/assets/cacheability/build.gradle": "sha256:39ba0a868cf83af72a47e699b6aa3d8796f5928d19ed272ec382bacca4465282",
         "skills/gradle-performance-engineering/assets/cacheability/settings.gradle": "sha256:787b2b032baf5c89dfdfe6d998af1170dd34f86d58726d4dbba98143dab00a6a",
@@ -575,7 +575,7 @@
       "name": "intellij-plugin-development",
       "path": ".agents/plugins/intellij-plugin-development",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:5b997593c7a3d8f096f1d155ef45a58f3a9324c3b51a66cff521f9ecaf40a6e1",
+        ".codex-plugin/plugin.json": "sha256:120883653d29c821fee97cce3e7128728c92fd01703a7ea9f06fcbd01df9eb3b",
         "skills/intellij-platform-testing/SKILL.md": "sha256:51ac783323f7027eaa8e4402f8ff570653879feba5f27b9ec55f9f8441b49cdc",
         "skills/intellij-platform-testing/references/ide-perf.md": "sha256:130d44cd854da212f5c1c5d2f4c5b3f04d445b421de190d3c31f645ec8253b5f",
         "skills/intellij-platform-testing/references/live-diagnostics.md": "sha256:0726bedf90cfbc2a46e59c2cce6510bfa97d27f0723b6a7693e3b60827e333a6",
@@ -608,7 +608,7 @@
       "name": "repository-knowledge",
       "path": ".agents/plugins/repository-knowledge",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:dc72438102a9f313057af6a8128319cb4210961a7a91dbb5077c22dba8a8480c",
+        ".codex-plugin/plugin.json": "sha256:8d91c68882a7f6d871f8c03c173ed6a5975969e694289769056188f9e1de970b",
         "skills/code-knowledge-base/SKILL.md": "sha256:eda9dc2e9850d0cabe60cb681dde7e07fcdd769b22d1d9cde23dbf1236f9050a",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
@@ -714,7 +714,7 @@
       "name": "developer-tooling",
       "path": ".agents/plugins/developer-tooling",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:f102ec80dcb2d7425d7160232b334f929fb9984e657bd8388f44ab3e8d4f483e",
+        ".codex-plugin/plugin.json": "sha256:1cd52a0a306bd26fbc3823670632dd4d665b51e7b9731e09958c9dda596c8796",
         "agents/openapi-contract-rater.agent.md": "sha256:9f9b3f9b725d95a33ba54302277e08ec1333ae42f2769ecfb03879ff5d42298a",
         "agents/openapi-contract-rater.agent.toml": "sha256:3836b1db67079c6e3d3dce416bc897e03a3f5024b444e519b1fbe03be734cc54",
         "agents/schema-type-enforcer.agent.md": "sha256:d725479f6f809a8812d03caaeac8ffce3498b1464dd44030de6578cd57490151",
