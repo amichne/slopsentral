@@ -13,6 +13,8 @@ tooling under `tools/` that validates and projects them for each host.
   responsibility no current owner can serve.
 - Preserve the user's authorization and unrelated work. Source inspection does
   not establish installation, publication, native loading, or model behavior.
+- Agent context is in `AGENTS.md` files and the guides that they route to. Never
+  add `CLAUDE.md` or another context file that only one host reads.
 
 ## Route by the change
 
@@ -23,6 +25,7 @@ moves to another row.
 | --- | --- |
 | Skills, agents, hooks, plugins, profiles, resources, or the catalogs | [Source graph](guidance/source-graph.md) |
 | Provider projection, the xchg pin, or generated provider output | [Projection](docs/projection.md) |
+| What a host loads, registers, or runs from a plugin | [Observe an agent host](source/skills/tdd/references/real-interface-proof.md#observe-an-agent-host), then [Hooks and resources](docs/developers/hooks.md) or [Projection](docs/projection.md) |
 | Native command installation, updates, removal, or setup receipts | [Command installation](docs/cli-install.md#maintainer-change-contract) |
 | Pi bootstrap, packages, native hooks, or recovery | [Pi installation](docs/pi-install.md#maintainer-change-contract) |
 | Versions, release admission, or promotion of retained artifacts | [Releases](docs/releases.md) |

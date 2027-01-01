@@ -28,8 +28,7 @@ mandatory companion reading from another concept before it can be used.
 - Language or format directories such as `kotlin/`, `json/`, `typescript/`, or
   `rust/` contain source-code representations of the principle.
 - Source blobs must be named by subconcept, not by vague example numbers.
-- Top-level concept Markdown files are compatibility links only. Do not add new
-  concept prose at the root of this directory.
+- Do not add concept prose at the root of this directory.
 
 ## Agent Reference Contract
 
