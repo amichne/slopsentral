@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "105b9a45f311e9b65e2e453c0f884b8ab489b64b",
-    "generatedAt": "2027-01-01T09:18:51Z"
+    "sourceDigest": "03c56ab58003f7500db071873592e645a99f5db4",
+    "generatedAt": "2027-01-01T09:34:02Z"
   },
   "plugins": [
     {
@@ -28,9 +28,9 @@
         "hooks/inject-instruction-context.py": "sha256:3edff6cac19823689a29dd076e9892bed560705c02faeb3302e893915f6b2c8b",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/skill-route.hooks.json": "sha256:1e63518f44c0f05da016fb7db48f8c5bf40678e151d447670337920420ec34e5",
-        "hooks/skill-route.py": "sha256:dd4a45147f1a76d1738705bb4987a2dfe820e7ba9bc753f3743db85f9ef36922",
+        "hooks/skill-route.py": "sha256:c7c327261c010d3da3d9071a452915e789390138ce4413eaf208e193c48bf3fb",
         "hooks/skill-route.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/tool_call.py": "sha256:4557a57f90309351746161502abec19aeb1366d8691b86eb0e2a0466260d5363",
+        "hooks/tool_call.py": "sha256:e5c28d1df5a37eec1b29dbcfcb4e29925417451e32f04486e85ca458caef7f07",
         "hooks/xchg_governs.py": "sha256:9d7e78f496254a875a5b6a5bcefef15e14419737bd27d7ddabee2213ae98c9d7",
         "hooks/xchg_jsonvalue.py": "sha256:a3be2b05075e3757b668711927de4c1c5bc566fdc0e1ff0226fe29c50452f3f6",
         "instructions/agent-conduct.md": "sha256:a50a490fd3da4f3240764af4aba25640a5e536f810ba03ccdabc19d559aa7847",
