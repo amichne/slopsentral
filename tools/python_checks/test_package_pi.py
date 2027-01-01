@@ -341,6 +341,13 @@ def test_xchg_tree_rejects_an_unreadable_lock(tmp_path: Path, data: bytes) -> No
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
 
+def test_an_output_path_that_python_refuses_is_not_a_package_defect(tmp_path: Path) -> None:
+    """Only a JSON read makes a `ValueError` a rejection. This one comes from the output step."""
+    root = xchg_fixture(tmp_path / "package")
+    with pytest.raises(ValueError, match="null"):
+        _ = package(root, tmp_path / "out\0put")
+
+
 @pytest.mark.parametrize(
     "plugins",
     [

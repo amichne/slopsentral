@@ -150,6 +150,20 @@ def content_paths(value: object, names: set[str]) -> _ContentPaths | Rejected:
     return _ContentPaths(tuple(selected))
 
 
+@dataclass(frozen=True, slots=True)
+class _Json:
+    value: object
+
+
+def read_json(data: bytes) -> _Json | Rejected:
+    """Parse one JSON file of the tree. This is the only reader of JSON in this module."""
+    try:
+        return _Json(json.loads(data))
+    except (ValueError, RecursionError):
+        # Bad syntax or UTF-8, an integer with too many digits, or nesting that is too deep.
+        return Rejected(Code.INVALID_PACKAGE)
+
+
 def content_digest(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
@@ -213,7 +227,8 @@ def projected_by(files: dict[str, _File]) -> _Projected | Rejected:
             files[_Authored.INVENTORY].data,
         )
     if present == {XCHG_LOCK}:
-        return xchg_tree(json.loads(files[XCHG_LOCK].data))
+        lock = read_json(files[XCHG_LOCK].data)
+        return lock if isinstance(lock, Rejected) else xchg_tree(lock.value)
     return Rejected(Code.INVALID_PACKAGE)
 
 
@@ -315,9 +330,11 @@ def agrees(projected: _Projected, content: _Content) -> bool:
     match projected:
         case _PklTree(instructions=instructions, inventory=inventory):
             written = authored(content)
+            recorded = read_json(inventory)
             return (
-                instructions == written[_Authored.INSTRUCTIONS].data
-                and encode(json.loads(inventory)) == written[_Authored.INVENTORY].data
+                not isinstance(recorded, Rejected)
+                and instructions == written[_Authored.INSTRUCTIONS].data
+                and encode(recorded.value) == written[_Authored.INVENTORY].data
             )
         case _XchgTree(digests=digests, executables=executables):
             locked = {name: file for name, file in content.payload.items() if name not in UNLOCKED}
@@ -330,7 +347,10 @@ def agrees(projected: _Projected, content: _Content) -> bool:
 
 def catalog_agrees(tree: _XchgTree, content: _Content) -> bool:
     """Whether the Pi catalog lists exactly the plugins that the lock records, each at its name."""
-    catalog: object = json.loads(content.payload[CATALOG].data)
+    document = read_json(content.payload[CATALOG].data)
+    if isinstance(document, Rejected):
+        return False
+    catalog = document.value
     if not mapping(catalog) or not sequence(listed := catalog.get("plugins")):
         return False
     names = {
@@ -364,22 +384,40 @@ def read_files(root: Path) -> dict[str, _File] | Rejected:
     }
 
 
+@dataclass(frozen=True, slots=True)
+class _Manifest:
+    """The root `package.json`: a package without scripts or dependencies, and its version."""
+
+    version: str
+    fields: dict[str, object]
+
+
+def read_manifest(data: bytes) -> _Manifest | Rejected:
+    document = read_json(data)
+    if isinstance(document, Rejected):
+        return document
+    fields = document.value
+    if (
+        not mapping(fields)
+        or fields.get("name") != "slopsentral-pi"
+        or not isinstance(version := fields.get("version"), str)
+        or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+        or fields.get("scripts")
+        or fields.get("dependencies")
+        or fields.get("optionalDependencies")
+        or fields.get("devDependencies")
+    ):
+        return Rejected(Code.INVALID_PACKAGE)
+    return _Manifest(version, fields)
+
+
 def inspect(root: Path) -> _Content | Rejected:
     """Parse the tree that either projector wrote into the content of one package."""
     if root.is_symlink() or not root.is_dir():
         return Rejected(Code.INVALID_PACKAGE)
-    manifest: object = json.loads((root / "package.json").read_bytes())
-    if (
-        not mapping(manifest)
-        or manifest.get("name") != "slopsentral-pi"
-        or not isinstance(version := manifest.get("version"), str)
-        or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
-        or manifest.get("scripts")
-        or manifest.get("dependencies")
-        or manifest.get("optionalDependencies")
-        or manifest.get("devDependencies")
-    ):
-        return Rejected(Code.INVALID_PACKAGE)
+    manifest = read_manifest((root / "package.json").read_bytes())
+    if isinstance(manifest, Rejected):
+        return manifest
     files = read_files(root)
     if isinstance(files, Rejected):
         return files
@@ -387,8 +425,8 @@ def inspect(root: Path) -> _Content | Rejected:
     if isinstance(projected, Rejected):
         return projected
     payload = {name: file for name, file in files.items() if name not in {*_Authored, XCHG_LOCK}}
-    content = _Content(version, manifest, payload, lock_text(projected))
-    if not native_selection(manifest, set(payload)) or not agrees(projected, content):
+    content = _Content(manifest.version, manifest.fields, payload, lock_text(projected))
+    if not native_selection(manifest.fields, set(payload)) or not agrees(projected, content):
         return Rejected(Code.INVALID_PACKAGE)
     return content
 
@@ -430,9 +468,8 @@ def package(root: Path, output: Path, *, version: str | None = None) -> Packed |
         with archive.open("rb") as payload:
             digest = hashlib.file_digest(payload, "sha256").hexdigest()
         _ = (output / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n")
-    except (ValueError, RecursionError):
-        # JSON that Python cannot read: bad syntax or UTF-8, an integer with too many digits, or
-        # nesting that is too deep.
+    except UnicodeError:
+        # A file name or a recorded value that UTF-8 cannot hold, so the inventory cannot either.
         return Rejected(Code.INVALID_PACKAGE)
     except (OSError, tarfile.TarError):
         return Rejected(Code.IO_FAILED)
