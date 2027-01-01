@@ -52,7 +52,8 @@ file edit to a generated output. Git attributes are its only signal: a file is
 generated when `git check-attr` reports `linguist-generated` as set or `true`.
 The denial names the `generator` attribute when the repository sets one, such as
 `/install.sh linguist-generated generator=installer`. The guard never reads file
-contents. A path outside any Git repository stays editable. Inside a repository,
+contents. In a patch, every path that a header names is an edited file, and a move
+names two: the old path and the new one. A path outside any Git repository stays editable. Inside a repository,
 an attribute that the guard cannot read denies the edit. The guard runs
 automatically in Claude Code and needs an explicit opt-in for Codex.
 

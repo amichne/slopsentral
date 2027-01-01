@@ -276,6 +276,25 @@ def test_an_edit_is_searched_from_the_repository_of_the_working_directory(
             assert routed(event, plugin, state) == expected, (cwd, name)
 
 
+@pytest.mark.parametrize(
+    ("header", "named"),
+    [
+        ("*** Add File: tests/test_slug.py", ("tests", "typing")),
+        ("*** Update File: tests/test_slug.py", ("tests", "typing")),
+        ("*** Delete File: tests/test_slug.py", ("tests", "typing")),
+        ("*** Update File: a.txt\n*** Move to: tools/a.py", ("typing",)),
+        ("*** Update File: tools/a.py\n*** Move to: a.txt", ("typing",)),
+        ("*** Update File: a.txt\n*** Move to: b.txt", Passed.NO_MATCH),
+    ],
+)
+def test_every_header_of_a_patch_names_an_edited_file(
+    header: str, named: object, plugin: Path, state: Path
+) -> None:
+    patch = f"*** Begin Patch\n{header}\n*** End Patch\n"
+    event = {**CODEX_EDIT, "tool_input": {"command": patch}}
+    assert routed(event, plugin, state) == named
+
+
 def test_an_edit_outside_the_working_directory_is_searched_too(plugin: Path, state: Path) -> None:
     other = {**CLAUDE_EDIT, "tool_input": {"file_path": "/work/other/src/report.py"}}
     assert routed(other, plugin, state) == ("typing",)
