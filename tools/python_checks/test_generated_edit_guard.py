@@ -164,7 +164,19 @@ MOVE_AWAY = (
 )
 
 
-@pytest.mark.parametrize("patch", [ADD, UPDATE, DELETE, MOVE_INTO, MOVE_AWAY])
+MOVE_INTO_SPACES = (
+    "*** Begin Patch\n*** Update File: notes.txt  \n*** Move to: install.sh \t \n"
+    "@@\n-a\n+b\n*** End Patch\n"
+)
+MOVE_INTO_CRLF = (
+    "*** Begin Patch\r\n*** Update File: notes.txt\r\n*** Move to: install.sh\r\n"
+    "@@\r\n-a\r\n+b\r\n*** End Patch\r\n"
+)
+
+
+@pytest.mark.parametrize(
+    "patch", [ADD, UPDATE, DELETE, MOVE_INTO, MOVE_AWAY, MOVE_INTO_SPACES, MOVE_INTO_CRLF]
+)
 def test_every_patch_header_names_an_edited_file(repo: Path, patch: str) -> None:
     denied = reason(guard.decide(event("apply_patch", repo, command=patch)))
     assert denied.startswith(f"{repo / 'install.sh'} is generated")
