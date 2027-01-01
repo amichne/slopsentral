@@ -1,9 +1,0 @@
-{
-  "name": "skill-route",
-  "path": "hooks/skill-route.hooks.json",
-  "source": {
-    "path": "./",
-    "type": "LOCAL_SOURCE"
-  },
-  "type": "HOOK"
-}

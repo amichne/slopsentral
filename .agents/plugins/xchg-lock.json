@@ -5,7 +5,7 @@
   "marketplace": "slopsentral",
   "provenance": {
     "sourceDigest": "c58003595ad706a25e6970927495dada5b6375e6",
-    "generatedAt": "2027-01-01T08:54:36Z"
+    "generatedAt": "2027-01-01T09:09:26Z"
   },
   "plugins": [
     {
@@ -13,7 +13,6 @@
       "path": ".agents/plugins/software-engineering",
       "files": {
         ".codex-plugin/plugin.json": "sha256:9961fe4a450bc919007227d7af48d4cc73dd0a15b3197fcb31051970b8224311",
-        "AGENTS.md": "sha256:1e10215da9da05fa478833853ce57632db86d8b90af850d5bb814b2eb0851f27",
         "agents/delivery-steward.agent.md": "sha256:569d82ab16b53ce5ef7439457df6a8103907eaac6f579ec91c228eec887107f6",
         "agents/delivery-steward.agent.toml": "sha256:4c19b8b9d462ff82b22fc44bdb1dec78070da18fbaef402ceb4ef041d42531d0",
         "agents/impact-scout.agent.md": "sha256:7c4d6e461fb2c137c34d14fb18815b3060179fc3b49693ddf5ce3999199abc72",
@@ -28,9 +27,6 @@
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/inject-instruction-context.py": "sha256:3edff6cac19823689a29dd076e9892bed560705c02faeb3302e893915f6b2c8b",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
-        "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
-        "hooks/metadata/skill-route.hook.json": "sha256:515a51db12ef62283ea3c3378e091cade39b1c695d6323d4d9ff1e812f4f9fb1",
         "hooks/skill-route.hooks.json": "sha256:1e63518f44c0f05da016fb7db48f8c5bf40678e151d447670337920420ec34e5",
         "hooks/skill-route.py": "sha256:dd4a45147f1a76d1738705bb4987a2dfe820e7ba9bc753f3743db85f9ef36922",
         "hooks/skill-route.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
@@ -381,7 +377,6 @@
         "skills/tdd/scripts/check_record.py"
       ],
       "sources": {
-        "AGENTS.md": ".xchg/codex/software-engineering/AGENTS.md",
         "agents/delivery-steward.agent.md": ".xchg/codex/software-engineering/agents/delivery-steward.agent.md",
         "agents/delivery-steward.agent.toml": ".xchg/codex/software-engineering/agents/delivery-steward.agent.toml",
         "agents/impact-scout.agent.md": ".xchg/codex/software-engineering/agents/impact-scout.agent.md",
@@ -396,9 +391,6 @@
         "hooks/generated-edit-guard.py.lock": "source/hooks/generated-edit-guard.py.lock",
         "hooks/inject-instruction-context.py": "source/hooks/inject-instruction-context.py",
         "hooks/inject-instruction-context.py.lock": "source/hooks/inject-instruction-context.py.lock",
-        "hooks/metadata/agent-conduct-context.hook.json": ".xchg/codex/software-engineering/hooks/metadata/agent-conduct-context.hook.json",
-        "hooks/metadata/generated-edit-guard.hook.json": ".xchg/codex/software-engineering/hooks/metadata/generated-edit-guard.hook.json",
-        "hooks/metadata/skill-route.hook.json": ".xchg/codex/software-engineering/hooks/metadata/skill-route.hook.json",
         "hooks/skill-route.hooks.json": ".xchg/codex/software-engineering/hooks/skill-route.hooks.json",
         "hooks/skill-route.py": "source/hooks/skill-route.py",
         "hooks/skill-route.py.lock": "source/hooks/skill-route.py.lock",
@@ -723,7 +715,6 @@
       "path": ".agents/plugins/developer-tooling",
       "files": {
         ".codex-plugin/plugin.json": "sha256:12f9b4be8eebddf730a92c882e416447dfb616356854a900d5b705a2d151313c",
-        "AGENTS.md": "sha256:f2feaa3b5cb622ccc3652763e5034820d11589118ac88bce7c004ffd47e520c6",
         "agents/openapi-contract-rater.agent.md": "sha256:84256bf3ea85a55891addf99b9d95463f5281ad6b68449e433953dce5acd2c54",
         "agents/openapi-contract-rater.agent.toml": "sha256:3836b1db67079c6e3d3dce416bc897e03a3f5024b444e519b1fbe03be734cc54",
         "agents/schema-type-enforcer.agent.md": "sha256:893e37370dcc8d84f3bc482ced083b8d8bc0e4900aab98b4136a11c898258769",
@@ -893,7 +884,6 @@
         "skills/python-tooling/scripts/scaffold.py"
       ],
       "sources": {
-        "AGENTS.md": ".xchg/codex/developer-tooling/AGENTS.md",
         "agents/openapi-contract-rater.agent.md": "source/agents/openapi/openapi-contract-rater.agent.md",
         "agents/openapi-contract-rater.agent.toml": ".xchg/codex/developer-tooling/agents/openapi-contract-rater.agent.toml",
         "agents/schema-type-enforcer.agent.md": "source/agents/schema-type-enforcer.agent.md",
