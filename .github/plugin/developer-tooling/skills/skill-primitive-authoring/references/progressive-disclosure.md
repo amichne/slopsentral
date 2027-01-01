@@ -24,6 +24,29 @@ Use this reference to keep skills compact and loadable.
 - Do not create README, changelog, install guide, or status files inside a
   skill unless the skill's output explicitly requires that asset.
 
+## Split one skill into several
+
+A split helps only when agents fail to select the skill or read too much of it.
+Find the cause before you divide the files.
+
+1. Start real sessions with the installed plugin. A prompt that contains the
+   skill text, or a host with skills turned off, cannot show selection.
+2. Compare the text that is in every session, such as a session hook, before
+   the layout. That text can name the skill and the task that needs it.
+3. Count the selected skill, the command that answers the task, and the correct
+   results. Selection alone does not show a better result.
+4. Count the refused commands. A shorter guide that omits the permitted values
+   of a flag makes agents guess them.
+
+### Details — Evidence for these steps
+
+In one study of a compiler query plugin with Claude Sonnet, 20 tasks loaded the
+single skill 5 times. Five skills with the same session text loaded one 10 times.
+When the session text told the agent to load a skill, both layouts loaded one in
+all 20. On 10 other tasks, every arm gave the same number of correct lists.
+The command refused an argument in 4 of 111 sessions with the original skill and
+in 23 of 136 sessions with the shorter guides.
+
 ## Structure a bounded read
 
 Use one H1 for the resource and shared prerequisites. Give each H2 one task.
