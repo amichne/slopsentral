@@ -88,6 +88,13 @@ A handwritten matcher agreed with a reference engine on generated patterns and a
 class member wrongly. The generator could not produce that member. A generator derived from the grammar's own
 productions exposed differences in the same code.
 
+Give the comparison the same input that the product gets, through the product's own entry function. A harness that
+cuts or cleans the input in its own way compares a different question.
+
+A reader of one key in a document header agreed with a reference parser on 600,000 generated headers. The harness cut
+the header with its own rule and compared only the first document. Three forms that the product's own cut passes to
+the reader still read wrongly, and a review by reading found them.
+
 ## Keep Refactoring Cheap
 
 Avoid assertions about private method names, helper decomposition, incidental

@@ -4,22 +4,22 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "17d3f76bbac1f8740e97e8cf3c93ab44d3e87d53",
-    "generatedAt": "2027-01-01T07:33:34Z"
+    "sourceDigest": "8456f05e41c5e6a882371dc0304dc885323085d0",
+    "generatedAt": "2027-01-01T07:50:09Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": ".agents/plugins/software-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:60922f42108b0accfc7e37bf396ab564a11c05973f472342059148e8d561c6fd",
+        ".codex-plugin/plugin.json": "sha256:fcca23892243c95cf3b3036faaaab2022b357a0fc071a6c5267a902f3b47b7f0",
         "AGENTS.md": "sha256:945ccbdbc6e6c0359b9e76a1e49e03829a6b69ff8441db507a5d48c249398746",
-        "agents/impact-scout.agent.md": "sha256:f247f27aa77895204f4ae1c37b7413e71ff6fcd6b8476bfc0ad9b198d7a2d281",
-        "agents/impact-scout.agent.toml": "sha256:a26da51fc66209dff79609e2f07c60cb01d08c78d7c6afc75dc90334f29df065",
-        "agents/proof-reviewer.agent.md": "sha256:7c64403f30c57c4a546ac5e5b2bde080478f99f4741f5e5b990885230d5da604",
-        "agents/proof-reviewer.agent.toml": "sha256:0a2b37d5fcdeaedce0de01ab4a0c30cab1bc35a375ac9b72f0cd2e8b1e3274f2",
-        "agents/slice-owner.agent.md": "sha256:cb444e2d80be58af812a8e63459fada6f079894ec65361a675b83cd949eeda9e",
-        "agents/slice-owner.agent.toml": "sha256:1cdebdcd03bf09b15987318a2e90d1a8584307c5d9dae60c2d35647573d8d86f",
+        "agents/impact-scout.agent.md": "sha256:7c4d6e461fb2c137c34d14fb18815b3060179fc3b49693ddf5ce3999199abc72",
+        "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
+        "agents/proof-reviewer.agent.md": "sha256:e82dd9c630df723e856c73597bf76b122fde91825d6eb0a7219ebfa5760b6258",
+        "agents/proof-reviewer.agent.toml": "sha256:6a9828decc3f4163d9217bfef6b287efed5bdaf3677418c1955742f63b6f8f6b",
+        "agents/slice-owner.agent.md": "sha256:90338ddd34fddaeb2d253f23490fa2a043ad639d1d361f83fb36e10805518071",
+        "agents/slice-owner.agent.toml": "sha256:53ae493a1490f542f60858c7eac72edf61c8e91c497dfe654fc2b398463e8b8d",
         "hooks/agent-conduct-context.hooks.json": "sha256:40e162ae52250575525e24a2e9fa2f303646fe41e34818c9c902fd625046a71c",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
@@ -332,7 +332,7 @@
         "skills/tdd/references/real-interface-proof.md": "sha256:aca890cef893b9973415ee3d18c18ac8a38718f959e92762f992037159717279",
         "skills/tdd/references/refactoring.md": "sha256:c0c9424361a5e6da326893b994826db1188e7e652b900fd0fafd4ac492fe4d2f",
         "skills/tdd/references/runtime-performance.md": "sha256:e79b23138186bf489a2d032bf0a94368503999787ede77ea7ae89dd26fb3f20e",
-        "skills/tdd/references/tests.md": "sha256:932184ff9e6bdc9c03c521043a091d2778d5b609128f8b8bcbaf6a1d2af03420",
+        "skills/tdd/references/tests.md": "sha256:0a1baa5519871659aab8c4f7df8c800b047a1e675667ae4b2f5f2625a329a215",
         "skills/tdd/references/tracer-bullets.md": "sha256:63ead6a549adeb001d69ce674f0141e660e6fe24aeaaf3446ff26dc6fdd1c8c3",
         "skills/tdd/scripts/check_record.py": "sha256:29d3834d2e9f0bf864b8d5f5d8cc3046cb5b72d846893ce5c327ea3f4f393b78",
         "skills/tdd/scripts/check_record.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
@@ -421,7 +421,7 @@
       "name": "kotlin-engineering",
       "path": ".agents/plugins/kotlin-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:96671a2319857ad9a2706ea7e642996c6b4df5b86a97fdb43f0efdb1c7253f0f",
+        ".codex-plugin/plugin.json": "sha256:9123bbe8209eed7688cd20562a9b90a8a2d4b04ad7798e2987dc58bcfee1ed60",
         "skills/gradle-performance-engineering/SKILL.md": "sha256:9460d9d80c154b9037c5fc92199d72ac0511dc3ccd9a1c489b20d505ed6ddd0a",
         "skills/gradle-performance-engineering/assets/cacheability/build.gradle": "sha256:39ba0a868cf83af72a47e699b6aa3d8796f5928d19ed272ec382bacca4465282",
         "skills/gradle-performance-engineering/assets/cacheability/settings.gradle": "sha256:787b2b032baf5c89dfdfe6d998af1170dd34f86d58726d4dbba98143dab00a6a",
@@ -579,7 +579,7 @@
       "name": "intellij-plugin-development",
       "path": ".agents/plugins/intellij-plugin-development",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:24dc923ccb9b3634aa24e9ebbaeb887a2f71564517a0ec7c097e50d186611321",
+        ".codex-plugin/plugin.json": "sha256:c193eed9b1673103fe806cd67f8f7d38d9662855349a9546aab75e957657baa2",
         "skills/intellij-platform-testing/SKILL.md": "sha256:51ac783323f7027eaa8e4402f8ff570653879feba5f27b9ec55f9f8441b49cdc",
         "skills/intellij-platform-testing/references/ide-perf.md": "sha256:130d44cd854da212f5c1c5d2f4c5b3f04d445b421de190d3c31f645ec8253b5f",
         "skills/intellij-platform-testing/references/live-diagnostics.md": "sha256:0726bedf90cfbc2a46e59c2cce6510bfa97d27f0723b6a7693e3b60827e333a6",
@@ -612,7 +612,7 @@
       "name": "repository-knowledge",
       "path": ".agents/plugins/repository-knowledge",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:44c546ab252252b34ddf745969030c364a194dfad2d9392bd231b0ce2eec5563",
+        ".codex-plugin/plugin.json": "sha256:a87b20c7b5e8717726e41dbf783fe9165cd958e0665c7ebdf3e77411d7216d32",
         "skills/code-knowledge-base/SKILL.md": "sha256:eda9dc2e9850d0cabe60cb681dde7e07fcdd769b22d1d9cde23dbf1236f9050a",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
@@ -718,7 +718,7 @@
       "name": "developer-tooling",
       "path": ".agents/plugins/developer-tooling",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:99bf57b7e735e291fe6fc49d52225a4c7197ad170e85eb9234f440236296c137",
+        ".codex-plugin/plugin.json": "sha256:45142a7e7af2d19a59e1c872cf7a153fd16d147d17ed8b610ee1d9ff830d7fc5",
         "AGENTS.md": "sha256:f2feaa3b5cb622ccc3652763e5034820d11589118ac88bce7c004ffd47e520c6",
         "agents/openapi-contract-rater.agent.md": "sha256:84256bf3ea85a55891addf99b9d95463f5281ad6b68449e433953dce5acd2c54",
         "agents/openapi-contract-rater.agent.toml": "sha256:3836b1db67079c6e3d3dce416bc897e03a3f5024b444e519b1fbe03be734cc54",
