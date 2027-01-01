@@ -43,8 +43,12 @@ failure = InjectedFailure("step 12")
 # Inject `failure`, run the subject, and keep the exception that arrives as `caught`.
 
 assert "step 12" in str(caught)  # Bad: the library can change the text.
-assert caught is failure  # Good: the same object arrives with any text.
+assert caught is failure  # Good: the same object, whatever its text.
 ```
+
+Some library code raises a new exception in place of the one that it caught. `shutil.copytree` of Python collects
+each failure into its own `shutil.Error`, so neither the object nor its type arrives. There, assert the type that
+the library documents, and assert separately that the injection point was reached.
 
 A test recognized an injected `OSError` by its message. It passed locally and failed in CI, where a newer patch
 release of Python ran. There, `shutil.rmtree` set `filename` on the exception, and the text became
