@@ -53,8 +53,19 @@ def main_gained(*messages: str) -> dict[str, object]:
     return {
         "status": "diverged" if messages else "behind",
         "total_commits": len(messages),
-        "commits": [{"commit": {"message": message}} for message in messages],
+        "commits": [
+            {"sha": sha(index), "commit": {"message": message}}
+            for index, message in enumerate(messages)
+        ],
     }
+
+
+def sha(index: int) -> str:
+    return f"{index + 1:040x}"
+
+
+def changed(*names: str) -> dict[str, object]:
+    return {"files": [{"filename": name} for name in names]}
 
 
 @pytest.fixture
@@ -217,6 +228,9 @@ def test_a_version_pr_waits_when_main_gained_a_user_facing_commit(
     documents: dict[str, object],
 ) -> None:
     documents[COMPARE] = main_gained(FEATURE, PUBLISH)
+    documents[f"repos/{REPOSITORY}/commits/{sha(0)}"] = changed(
+        ".pi/extension.ts", "source/skills/tdd/SKILL.md"
+    )
     result = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
     assert result == release_version.Superseded(42, REVISION, (FEATURE,))
 
@@ -227,6 +241,28 @@ def test_commits_outside_the_changelog_do_not_hold_a_version_pr(
     documents[COMPARE] = main_gained(PUBLISH, "docs(tdd): observe a host (#1)")
     result = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
     assert isinstance(result, release_version.Admitted)
+
+
+@pytest.mark.parametrize(
+    "names", [(), (".pi/extension.ts",), (".github/plugin/a.json", ".agents/plugins/b.json")]
+)
+def test_a_user_facing_commit_outside_the_component_does_not_hold_a_version_pr(
+    documents: dict[str, object], names: tuple[str, ...]
+) -> None:
+    documents[COMPARE] = main_gained(FEATURE)
+    documents[f"repos/{REPOSITORY}/commits/{sha(0)}"] = changed(*names)
+    result = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
+    assert isinstance(result, release_version.Admitted)
+
+
+def test_a_full_page_of_excluded_files_cannot_authorize_a_merge(
+    documents: dict[str, object],
+) -> None:
+    documents[COMPARE] = main_gained(FEATURE)
+    names = (f".pi/{index}" for index in range(release_version.COMMIT_FILES))
+    documents[f"repos/{REPOSITORY}/commits/{sha(0)}"] = changed(*names)
+    with pytest.raises(CandidateError):
+        _ = release_version.admit_pr(REPOSITORY, REVISION, 123, AUTHOR)
 
 
 def test_a_partial_list_of_new_commits_cannot_authorize_a_merge(

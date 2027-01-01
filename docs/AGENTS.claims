@@ -277,6 +277,7 @@ claim version-pr-superseded "The PR then stays open with the result `SUPERSEDED`
   in docs/releases.md#version-prs-and-publication
   pins symbol tools/release_version.py::admit_pr
   pins symbol tools/release_version.py::user_facing
+  pins symbol tools/release_version.py::_changes_component
   pins lines .github/workflows/release-please.yml#L82-L87
 
 claim generated-not-version-targets "Generated provider trees are not version-update targets."

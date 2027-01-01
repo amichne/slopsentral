@@ -41,6 +41,8 @@ from tools.pi_candidate import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+# GitHub returns at most this number of files on the first page of one commit.
+COMMIT_FILES = 300
 RELEASE_BRANCH = "release-please--branches--main--components--slopsentral"
 
 
@@ -263,6 +265,34 @@ def _validated_pr(repository: str, revision: str, author: str, number: int) -> A
     return Admitted(number, revision, version)
 
 
+def _excluded_paths() -> tuple[str, ...]:
+    config = document(ROOT / "release-please-config.json")
+    if (
+        not mapping(packages := config.get("packages"))
+        or not mapping(unit := packages.get("."))
+        or not sequence(excluded := unit.get("exclude-paths"))
+    ):
+        raise CandidateError(Failure.INVALID_RECORD)
+    paths = tuple(path for path in excluded if isinstance(path, str))
+    if len(paths) != len(excluded):
+        raise CandidateError(Failure.INVALID_RECORD)
+    return paths
+
+
+def _changes_component(repository: str, revision: str) -> bool:
+    """Release Please drops an empty commit and a commit that changes only excluded paths."""
+    commit = observe(f"repos/{repository}/commits/{revision}")
+    if not mapping(commit) or not sequence(files := commit.get("files")):
+        raise CandidateError(Failure.INVALID_RECORD)
+    excluded = tuple(f"{path.rstrip('/')}/" for path in _excluded_paths())
+    names = [text_field(file, "filename") for file in files if mapping(file)]
+    if any(not name.startswith(excluded) for name in names):
+        return True
+    if len(names) != len(files) or len(files) >= COMMIT_FILES:
+        raise CandidateError(Failure.INCOMPLETE_RESPONSE)
+    return False
+
+
 def _missing_from_changelog(repository: str, revision: str) -> tuple[str, ...]:
     """The titles of user-facing commits on main that the version PR at `revision` lacks."""
     comparison = observe(f"repos/{repository}/compare/{revision}...main")
@@ -270,12 +300,14 @@ def _missing_from_changelog(repository: str, revision: str) -> tuple[str, ...]:
         raise CandidateError(Failure.INVALID_RECORD)
     if comparison.get("total_commits") != len(commits):
         raise CandidateError(Failure.INCOMPLETE_RESPONSE)
-    messages: list[str] = []
+    missing: list[str] = []
     for item in commits:
         if not mapping(item) or not mapping(commit := item.get("commit")):
             raise CandidateError(Failure.INVALID_RECORD)
-        messages.append(text_field(commit, "message"))
-    return tuple(message.splitlines()[0] for message in messages if user_facing(message))
+        message = text_field(commit, "message")
+        if user_facing(message) and _changes_component(repository, text_field(item, "sha")):
+            missing.append(message.splitlines()[0])
+    return tuple(missing)
 
 
 # Each job of Validate Source. The run conclusion alone would accept a job that was skipped.
