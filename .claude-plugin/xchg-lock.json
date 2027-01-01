@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "48ab46a1e8a1a844ac2b2f67c8e3278975592bdd",
-    "generatedAt": "2027-01-01T02:53:56Z"
+    "sourceDigest": "fb1a5ebb1aa7b26f9b0e78f6476c6d3dd8cccbc7",
+    "generatedAt": "2027-01-01T03:00:13Z"
   },
   "plugins": [
     {
@@ -833,7 +833,7 @@
         "skills/python-tooling/assets/standalone.py": "sha256:c9fa4c47669398e718af9cd3986ef700d90b7c7aff5f11ff1dc459863db8e581",
         "skills/python-tooling/assets/standalone.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/python-tooling/assets/uv.toml": "sha256:691ffe302ca8baf233ae2f3cc03c428ed0b12f2fc2e643c4fed5eb64b30a2122",
-        "skills/python-tooling/references/boundaries.md": "sha256:621a9c0fa738e94907d350bc95ddaf293053c2146aa0d26fd48d6cdbef51b231",
+        "skills/python-tooling/references/boundaries.md": "sha256:31c4a2a13e5ea3647b46be8d060e00b62102f4b16c4b772f23e192b783948267",
         "skills/python-tooling/references/mutation-testing.md": "sha256:17927a03b5da63d75201f0313ee7c281f0239d67f2efdb93fa71ed3d24cb97b2",
         "skills/python-tooling/references/supply-chain.md": "sha256:bf9bce6e5d8f99332f1a67bf5a7aac8f7c1b41e2fd2fafabeb9e7eae84f9907b",
         "skills/python-tooling/references/toolchain.md": "sha256:86ff366cdf8871d61bcfd785002987c3c1a652f200a12abd1c45b2394de561fb",
