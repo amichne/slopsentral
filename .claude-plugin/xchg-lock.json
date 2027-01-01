@@ -5,7 +5,7 @@
   "marketplace": "slopsentral",
   "provenance": {
     "sourceDigest": "2805bce58857a0a0acac3c61c3ff111cca9176b5",
-    "generatedAt": "2027-01-01T00:12:59Z"
+    "generatedAt": "2027-01-01T00:20:47Z"
   },
   "plugins": [
     {
@@ -16,11 +16,11 @@
         "agents/impact-scout.md": "sha256:c4028fa515fa0b070bc02f8fec52d5a2a42d0899b6ce92e49c5d4aaf0913e002",
         "agents/proof-reviewer.md": "sha256:80c3b5460223f5572eedaa1da29a5c89f3f25c05d5a810a914f73c1e6bfead12",
         "agents/slice-owner.md": "sha256:e5ee450d2a4b0842cea4ad81acc187522648ad080dbc66ceb6736773e3ecd09b",
-        "hooks/agent-conduct-context.hooks.json": "sha256:40e162ae52250575525e24a2e9fa2f303646fe41e34818c9c902fd625046a71c",
-        "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
+        "hooks/agent-conduct-context.hooks.json": "sha256:50bc4f053cd585749eb7cb59b669d7cfb6145b5420df759ce2fe1c6bdf6b5541",
+        "hooks/generated-edit-guard.hooks.json": "sha256:9e4d515bcfb063a6ff897b4c0310e0ab47ea273d487354e7ab13985a6a8b3666",
         "hooks/generated-edit-guard.py": "sha256:a883a1128e9fd9e2f3168c60c55c3b51411608069fb2e82bf07d8b84d173e94a",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/hooks.json": "sha256:6e9db18a6f2c04d481a638b089642e25d37e29ff51e921476d943cc11ea75f19",
+        "hooks/hooks.json": "sha256:4d0fc25375acee214c3cf2629014a15ef0b82336ebe7857ff43d5de4ba8f59cc",
         "hooks/inject-instruction-context.py": "sha256:63621713c3df0e44de49ecb819408b6c4b38defa2d14b6259f87af8d2a039542",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
@@ -375,7 +375,6 @@
         "hooks/generated-edit-guard.hooks.json": ".xchg/claude/software-engineering/hooks/generated-edit-guard.hooks.json",
         "hooks/generated-edit-guard.py": "source/hooks/generated-edit-guard.py",
         "hooks/generated-edit-guard.py.lock": "source/hooks/generated-edit-guard.py.lock",
-        "hooks/hooks.json": ".xchg/claude/software-engineering/hooks/hooks.json",
         "hooks/inject-instruction-context.py": "source/hooks/inject-instruction-context.py",
         "hooks/inject-instruction-context.py.lock": "source/hooks/inject-instruction-context.py.lock",
         "hooks/metadata/agent-conduct-context.hook.json": ".xchg/claude/software-engineering/hooks/metadata/agent-conduct-context.hook.json",

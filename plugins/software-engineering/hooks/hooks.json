@@ -1,29 +1,29 @@
 {
   "hooks": {
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "command": "PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}\" uv run --locked --script \"${CLAUDE_PLUGIN_ROOT}/hooks/generated-edit-guard.py\"",
-            "statusMessage": "Checking for edits to generated files",
-            "timeout": 10,
-            "type": "command"
-          }
-        ],
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch"
-      }
-    ],
     "SessionStart": [
       {
+        "matcher": "startup|resume|clear|compact|fork",
         "hooks": [
           {
-            "command": "PLUGIN_ROOT=\"${CLAUDE_PLUGIN_ROOT}\" uv run --locked --script \"${CLAUDE_PLUGIN_ROOT}/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
-            "statusMessage": "Loading agent-conduct policy",
+            "type": "command",
+            "command": "uv run --locked --script \"$CLAUDE_PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
             "timeout": 10,
-            "type": "command"
+            "statusMessage": "Loading agent-conduct policy"
           }
-        ],
-        "matcher": "startup|resume|clear|compact|fork"
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --locked --script \"$CLAUDE_PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking for edits to generated files"
+          }
+        ]
       }
     ]
   }
