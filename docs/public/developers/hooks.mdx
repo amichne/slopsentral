@@ -106,9 +106,11 @@ to the hook and to xchg.
 ### What the hook remembers
 
 The hook creates one empty file for each session, agent, and skill before it denies.
-The files are in `slopsentral-skill-route` below the temporary directory of the system.
+The files are in the directory `slopsentral-skill-route-<user id>`, so each user has a separate one.
+It is below `$XDG_RUNTIME_DIR` when that is an absolute path to a directory that only the user can write to.
+Otherwise it is below the temporary directory of the system.
 Their names hold the SHA-256 digest of the session identifier.
-The hook uses this directory only when it is not a link, the current user owns it, and no other user can write to it.
+The hook uses this directory only when it is not a link, the user owns it, and its mode gives group and others no write permission.
 It keeps no files in its own working directory, which Python offers when no temporary directory is usable.
 Two equal calls at the same time give one denial.
 Delete the directory to make the hook name each skill again.
@@ -143,7 +145,9 @@ GitHub Copilot then denies the call, so such a machine loses edits and shell com
 - Claude Code has a separate PowerShell tool, and the hook does not run for it.
 - The hook searches the first 16,384 characters of a command, and a line that crosses the limit ends there.
   For a patch, it searches the first paths that have at most that many characters together.
-- On Windows, and for a second user of one temporary directory, the hook has no directory that it can use and passes every call.
+- On Windows, the hook has no directory that it can use and passes every call.
+- In a shared temporary directory without `XDG_RUNTIME_DIR`, another user can create the directory with your user id first.
+  The hook then passes every call of yours until that directory is gone.
 
 ## Output forms by host
 

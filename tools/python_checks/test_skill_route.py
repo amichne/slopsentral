@@ -37,6 +37,7 @@ hook: ModuleType = importlib.util.module_from_spec(_spec)
 sys.modules[_loader.name] = hook
 _loader.exec_module(hook)
 Passed = hook.Passed
+STATE = f"slopsentral-skill-route-{os.geteuid()}"
 
 MODULES = ("skill-route.py", "tool_call.py", "xchg_governs.py", "xchg_jsonvalue.py")
 MANIFESTS = {
@@ -163,7 +164,7 @@ def plugin(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def state(tmp_path: Path) -> Path:
-    return tmp_path / "state"
+    return tmp_path / STATE
 
 
 def sent(event: dict[str, object], plugin: Path) -> bytes:
@@ -177,10 +178,10 @@ def routed(event: dict[str, object], plugin: Path, state: Path) -> object:
     return outcome.skills if isinstance(outcome, hook.Denied) else outcome
 
 
-def environment(temporary: Path) -> dict[str, str]:
+def environment(temporary: Path, runtime: str = "") -> dict[str, str]:
     """An empty `PYTHONUNBUFFERED` gives the default of Python: a failed write shows at exit."""
     own = {"TMPDIR": str(temporary), "PYTHONSAFEPATH": "1", "PYTHONUNBUFFERED": ""}
-    return {**os.environ, **own}
+    return {**os.environ, **own, "XDG_RUNTIME_DIR": runtime}
 
 
 def start(plugin: Path, temporary: Path) -> subprocess.Popen[bytes]:
@@ -242,7 +243,7 @@ def test_the_hook_writes_only_its_records(plugin: Path, tmp_path: Path) -> None:
     _ = run(sent(CLAUDE_EDIT, plugin), plugin, temporary)
     assert {path: path.read_bytes() for path in plugin.rglob("*") if path.is_file()} == before
     (directory,) = temporary.iterdir()
-    assert directory.name == "slopsentral-skill-route"
+    assert directory.name == STATE
     records = sorted(directory.iterdir())
     # sha256 of `abc123`; the identifier itself is not on disk.
     session = "6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090"
@@ -511,7 +512,7 @@ def test_a_call_passes_without_a_record(
     plugin: Path,
     tmp_path: Path,
 ) -> None:
-    state = tmp_path / "slopsentral-skill-route"
+    state = tmp_path / STATE
     arrange(plugin, state)
     before = sorted(state.iterdir()) if state.is_dir() else []
     assert hook.route(event, plugin, state) is Passed(expected)
@@ -563,7 +564,7 @@ def test_a_closed_standard_output_lets_the_call_pass(plugin: Path, tmp_path: Pat
         timeout=30,
     )
     assert (answer.returncode, answer.stdout, answer.stderr) == (0, b"", b"")
-    assert len(list((tmp_path / "slopsentral-skill-route").iterdir())) == 1
+    assert len(list((tmp_path / STATE).iterdir())) == 1
     assert run(SHELL, plugin, tmp_path) == b""
 
 
@@ -650,9 +651,79 @@ def test_no_record_is_kept_in_the_working_directory(
     (project := tmp_path / "project").mkdir()
     monkeypatch.chdir(project)
     _only_temporary_directories(monkeypatch, tmp_path / "absent", project)
-    assert hook.state_directory() is Passed.STATE_UNAVAILABLE
+    assert hook.state_directory(os.geteuid(), {}) is Passed.STATE_UNAVAILABLE
     _only_temporary_directories(monkeypatch, tmp_path / "absent", tmp_path, project)
-    assert hook.state_directory() == tmp_path / "slopsentral-skill-route"
+    assert hook.state_directory(os.geteuid(), {}) == tmp_path / STATE
+
+
+def test_each_user_of_one_temporary_directory_has_a_separate_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _only_temporary_directories(monkeypatch, tmp_path)
+    assert hook.state_directory(1000, {}) == tmp_path / "slopsentral-skill-route-1000"
+    assert hook.state_directory(1001, {}) == tmp_path / "slopsentral-skill-route-1001"
+
+
+def test_a_directory_with_the_common_name_does_not_turn_the_hook_off(
+    plugin: Path, tmp_path: Path
+) -> None:
+    """Any user can create that one first. Mode 0777 stands for a directory of somebody else."""
+    (common := tmp_path / "slopsentral-skill-route").mkdir()
+    common.chmod(0o777)
+    assert b"/kit:publish" in run(SHELL, plugin, tmp_path)
+    assert list(common.iterdir()) == []
+
+
+def test_a_private_runtime_directory_has_the_records(
+    plugin: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (runtime := tmp_path / "runtime").mkdir(mode=0o700)
+    (temporary := tmp_path / "temporary").mkdir()
+    _only_temporary_directories(monkeypatch, temporary)
+    found = hook.state_directory(os.geteuid(), {"XDG_RUNTIME_DIR": str(runtime)})
+    assert found == runtime / STATE
+    answer = subprocess.run(
+        (sys.executable, plugin / "hooks/skill-route.py"),
+        input=SHELL,
+        capture_output=True,
+        env=environment(temporary, str(runtime)),
+        check=True,
+    )
+    assert b"/kit:publish" in answer.stdout
+    assert len(list((runtime / STATE).iterdir())) == 1
+    assert list(temporary.iterdir()) == []
+
+
+def test_a_runtime_directory_that_is_not_private_is_not_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (temporary := tmp_path / "temporary").mkdir()
+    _only_temporary_directories(monkeypatch, temporary)
+    monkeypatch.chdir(tmp_path)
+    (private := tmp_path / "private").mkdir(mode=0o700)
+    (tmp_path / "link").symlink_to(private)
+    (shared := tmp_path / "shared").mkdir()
+    shared.chmod(0o770)
+    _ = (tmp_path / "file").write_text("")
+    user = os.geteuid()
+
+    def found(runtime: str, user: int = user) -> object:
+        return hook.state_directory(user, {"XDG_RUNTIME_DIR": runtime})
+
+    assert found(str(private)) == private / STATE
+    for runtime in ("", "private", *(f"{tmp_path}/{name}" for name in ("absent", "link", "link/"))):
+        assert found(runtime) == temporary / STATE, runtime
+    for name in ("shared", "file"):
+        assert found(str(tmp_path / name)) == temporary / STATE, name
+    assert found(str(private), user + 1) == temporary / f"slopsentral-skill-route-{user + 1}"
+
+
+def test_a_system_without_user_identifiers_lets_the_call_pass(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Windows has none."""
+    monkeypatch.delattr(os, "geteuid")
+    assert hook.run() is Passed.STATE_UNAVAILABLE
 
 
 def test_the_process_keeps_no_record_in_its_working_directory(
@@ -668,7 +739,7 @@ def test_a_system_without_a_temporary_directory_has_its_own_outcome(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _only_temporary_directories(monkeypatch, tmp_path / "absent")
-    assert hook.state_directory() is Passed.NO_TEMPORARY_DIRECTORY
+    assert hook.state_directory(os.geteuid(), {}) is Passed.NO_TEMPORARY_DIRECTORY
 
 
 def test_a_refused_record_never_denies(

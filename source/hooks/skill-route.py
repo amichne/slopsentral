@@ -45,9 +45,12 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from xchg_governs import Action, GovernedAction
 
 STATE = "slopsentral-skill-route"
+RUNTIME = "XDG_RUNTIME_DIR"
 # The characters that one call can have searched. The time of a search can grow with the square of
 # the length of a line; at this limit the patterns of this repository take about 0.15 seconds.
 MAX_SEARCHED = 16 * 1024
@@ -309,16 +312,40 @@ def plugin_at(root: Path) -> Plugin | Passed:
         return Passed.HOST_UNKNOWN
 
 
-def state_directory() -> Path | Passed:
-    """Where the records are. Python falls back to the working directory, which is the project."""
+def current_user() -> int | Passed:
     try:
-        temporary = Path(tempfile.gettempdir())
-        fallback = temporary.samefile(os.curdir)
+        return os.geteuid()
+    except AttributeError:  # Windows has no such number.
+        return Passed.STATE_UNAVAILABLE
+
+
+def state_directory(user: int, environment: Mapping[str, str]) -> Path | Passed:
+    """Where the records of this user are.
+
+    The name holds the user, so the directory of one user does not stop the hook of another one.
+    In a runtime directory, no other user can even take that name. Without one, Python falls back
+    to the working directory, which is the project, when no temporary directory is usable.
+    """
+    try:
+        base = runtime_directory(user, environment) or Path(tempfile.gettempdir())
+        project = base.samefile(os.curdir)
     except FileNotFoundError:
         return Passed.NO_TEMPORARY_DIRECTORY
     except OSError:
         return Passed.STATE_UNAVAILABLE
-    return Passed.STATE_UNAVAILABLE if fallback else temporary / STATE
+    return Passed.STATE_UNAVAILABLE if project else base / f"{STATE}-{user}"
+
+
+def runtime_directory(user: int, environment: Mapping[str, str]) -> Path | None:
+    """The directory that the system made for this user alone, or None when there is none."""
+    path = Path(environment.get(RUNTIME, ""))
+    if not path.is_absolute():
+        return None
+    try:
+        found = path.lstat()
+    except OSError:
+        return None
+    return path if stat.S_ISDIR(found.st_mode) and private(found, user) else None
 
 
 def claim(state: Path, agent: Agent, skills: tuple[str, ...]) -> tuple[str, ...] | Passed:
@@ -337,7 +364,7 @@ def claim(state: Path, agent: Agent, skills: tuple[str, ...]) -> tuple[str, ...]
     except (ImportError, OSError):
         return Passed.STATE_UNAVAILABLE
     try:
-        if not private(os.fstat(directory)):
+        if not private(os.fstat(directory), os.geteuid()):
             return Passed.STATE_UNAVAILABLE
         fcntl.flock(directory, fcntl.LOCK_EX)
         records = {skill: record(directory, marker(agent, skill)) for skill in skills}
@@ -352,9 +379,9 @@ def claim(state: Path, agent: Agent, skills: tuple[str, ...]) -> tuple[str, ...]
     return Passed.STATE_UNAVAILABLE if refused else Passed.ALREADY_NAMED
 
 
-def private(found: os.stat_result) -> bool:
+def private(found: os.stat_result, user: int) -> bool:
     """Only this user can change the directory, so no other user can remove a record."""
-    return found.st_uid == os.geteuid() and not found.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+    return found.st_uid == user and not found.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
 
 
 def marker(agent: Agent, skill: str) -> str:
@@ -402,7 +429,8 @@ def run() -> Outcome:
     the next one.
     """
     try:
-        state = state_directory()
+        user = current_user()
+        state = user if isinstance(user, Passed) else state_directory(user, os.environ)
         if isinstance(state, Passed):
             return state
         root = Path(__file__).absolute().parents[1]

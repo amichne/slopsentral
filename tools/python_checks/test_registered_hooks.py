@@ -181,7 +181,7 @@ def test_codex_runs_two_hooks_and_ships_the_guard_as_a_reference(tmp_path: Path)
         subprocess.run(
             [sys.executable, str(hooks / "skill-route.py")],
             input=json.dumps(event),
-            env={**os.environ, "TMPDIR": str(temporary)},
+            env={**os.environ, "TMPDIR": str(temporary), "XDG_RUNTIME_DIR": ""},
             capture_output=True,
             text=True,
             check=True,
