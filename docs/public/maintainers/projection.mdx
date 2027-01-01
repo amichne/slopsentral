@@ -164,7 +164,7 @@ Pi loses the lists without a finding. An agent with a `delegation` role is a pro
 | `DROPPED` | The header has no `delegation` key. No host reads this key, and the `tools` line holds its meaning. |
 
 Codex has the same `DROPPED` finding for `delegation`, and one for the tool limit of each agent with a role, because its file has no key for tools.
-Codex also has one `REFERENCE_ONLY` finding for each agent. Codex registers no agent from a plugin, so a user [copies the file](/developers/procedures#named-codex-roles).
+Codex also has one `REFERENCE_ONLY` finding for each agent. Codex registers no agent from a plugin, so [the installer puts the file in the Codex home](/developers/procedures#named-codex-roles).
 
 For Claude Code and GitHub Copilot, a finding that an agent loses its tools, its skills, or its description is a defect. Do not state it in the table.
 
