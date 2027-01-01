@@ -99,8 +99,6 @@ Those results do not measure native model quality or token savings.
 
 The [decision cases](evals/promptfoo/cases.mts) supply independently authored expected choices.
 Execution definitions need pinned task fixtures and independent host evidence.
-Golden routing fixtures express expected routes. Historical records keep their original identities and evidence.
-A retired route needs replay before a replacement outcome can pass.
 The [eval guide](../guidance/skill-evals.md) defines these distinct evidence surfaces.
 
 Git history keeps retired audits as evidence of their original runs, not current qualification.

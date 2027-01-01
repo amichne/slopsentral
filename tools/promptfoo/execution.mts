@@ -23,7 +23,6 @@ export interface Scenario {
   id: string;
   title: string;
   purpose: string;
-  routingCaseIds: string[];
   expectedPrimitive: { type: string; name: string };
   userInput: string;
   successChecklist: string[];

@@ -2,7 +2,7 @@
 
 Use the decision suite for choices under supplied instructions.
 Use the execution suite for tool-backed tasks with pinned fixtures and independent host evidence.
-Keep both results separate from offline controls and historical routing records.
+Keep both results separate from offline controls.
 Use the [session audit tool](../docs/session-audit.md) to examine Pi, Claude Code, and Codex history.
 
 | Evidence surface | Source owner | Entry point | Evidence limit |
@@ -14,7 +14,6 @@ Use the [session audit tool](../docs/session-audit.md) to examine Pi, Claude Cod
 | Section navigation | `source/evals/promptfoo/navigation.json` | `npm run eval:navigation` | Claude Code answers from one named Markdown page, with three forms of reading guidance |
 | Offline controls | `tools/promptfoo/smoke.ts` and unit tests | `npm run check:evals` | Synthetic answers exercise the grader and pipeline |
 | Plugin execution | `source/evals/promptfoo/execution/` | `npm run eval:execution` | Ready fixtures, real turns, and independent effects evidence |
-| Routing contracts | `source/evals/routing/` | `node tools/run-routing-evals.mjs --require-all-fixtures` | Golden consistency and separately recorded historical evidence |
 | Guidance routing | `source/evals/routing-bench/` | `tools/routing_bench.py` | Native routing from root guidance to the owner and its checks, without task execution |
 
 Each case runs with supplied skill text and a control that omits it.
@@ -441,7 +440,7 @@ The report uses `.promptfoo/results/execution.json`.
 Read it with those artifacts before a result claim.
 
 A measured comparison needs matching fixture revisions and settings, fresh turns, and independent effects evidence.
-Successful installation, static controls, golden answers, and historical outcomes cannot substitute for that evidence.
+Successful installation, static controls, and historical outcomes cannot substitute for that evidence.
 Use the [documentation practice](documentation.md) when source changes make this guide or its linked explanation stale.
 
 ## Measure guidance routing

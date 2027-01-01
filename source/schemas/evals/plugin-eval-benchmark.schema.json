@@ -48,9 +48,6 @@
           "id": "kotlin-invariant-semantic-evidence",
           "title": "Kotlin invariant semantic evidence",
           "purpose": "Measure whether Kotlin Engineering changes the implementation path for a type-safety task.",
-          "routingCaseIds": [
-            "kotlin-invariant-work-uses-semantic-evidence"
-          ],
           "expectedPrimitive": {
             "type": "SKILL",
             "name": "kotlin-agentic-correctness"
@@ -171,9 +168,6 @@
             "id": "kotlin-invariant-semantic-evidence",
             "title": "Kotlin invariant semantic evidence",
             "purpose": "Measure whether Kotlin Engineering changes the implementation path for a type-safety task.",
-            "routingCaseIds": [
-              "kotlin-invariant-work-uses-semantic-evidence"
-            ],
             "expectedPrimitive": {
               "type": "SKILL",
               "name": "kotlin-agentic-correctness"
@@ -367,7 +361,6 @@
         "id",
         "title",
         "purpose",
-        "routingCaseIds",
         "expectedPrimitive",
         "userInput",
         "successChecklist",
@@ -403,9 +396,6 @@
           "examples": [
             "Measure whether Kotlin Engineering changes the implementation path for a type-safety task."
           ]
-        },
-        "routingCaseIds": {
-          "$ref": "#/$defs/nonEmptyStrings"
         },
         "expectedPrimitive": {
           "$ref": "#/$defs/primitive"

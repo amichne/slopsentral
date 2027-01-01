@@ -5,14 +5,12 @@ import { validateResourceReference } from "./resource-contract.mjs";
 import { auditCatalog, auditSkillReferences, loadCatalog } from "./catalog.mjs";
 import path from "node:path";
 import process from "node:process";
-import { validateFieldObservations, fieldObservationFindings } from "./routing-field-observations.mjs";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
-import { currentSourceEvidenceFindings } from "./routing-source-evidence.mjs";
 import { auditAgentPreloads } from "./agent-preloads.mjs";
 import { delimitFrontmatter, readAgentFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from "./frontmatter.mjs";
 import { descriptionIssues, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
 
-/** @import { HookDefinition, PluginManifest, Reference, RoutingCase } from "./source-types.mts" */
+/** @import { HookDefinition, PluginManifest, Reference } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
 // This script tests raw JSON, field by field. A parameter that is not tested yet has the type
 // `any`, because a named shape would claim the result of the test.
@@ -21,16 +19,6 @@ const args = process.argv.slice(2);
 const repoArgument = args.includes("--repo") ? args[args.indexOf("--repo") + 1] : undefined;
 const repoRoot = repoArgument ? path.resolve(repoArgument) : process.cwd();
 const sourceRoot = path.join(repoRoot, "source");
-
-const routingCaseTypes = new Set([
-  "COVERAGE_GAP",
-  "TRIGGER_MISS",
-  "WRONG_PRIMITIVE",
-  "LOADED_BYPASSED",
-  "ADAPTER_DRIFT",
-  "SCHEMA_FRICTION",
-  "SETUP_FRICTION",
-]);
 
 const codexHookEvents = new Set([
   "SessionStart",
@@ -119,7 +107,6 @@ const pluginEvalScenarioKeys = new Set([
   "id",
   "title",
   "purpose",
-  "routingCaseIds",
   "expectedPrimitive",
   "userInput",
   "successChecklist",
@@ -712,19 +699,11 @@ if (fs.existsSync(path.join(repoRoot, ".codex/hooks.json"))) {
 }
 
 const primitiveIndex = buildPrimitiveIndex();
-for (const casesPath of listFiles("source/evals", (file) => file.endsWith(".json"))) {
-  validateRoutingCaseSet(relativeToRepo(casesPath), primitiveIndex);
-}
-const routingCases = buildRoutingCaseIndex();
-validatePluginRoutingCoverage(routingCases);
-for (const observationsPath of listFiles("source/evals", (file) => file.endsWith(".json"))) {
-  validateRoutingFieldObservationSet(relativeToRepo(observationsPath), routingCases);
-}
 /** @type {Map<string, string[]>} */
 const pluginBenchmarkPaths = new Map();
 for (const benchmarkPath of listFiles("source/evals", (file) => file.endsWith(".json"))) {
   const relativePath = relativeToRepo(benchmarkPath);
-  const targetName = validatePluginEvalBenchmark(relativePath, routingCases);
+  const targetName = validatePluginEvalBenchmark(relativePath, primitiveIndex);
   if (!targetName) continue;
   pluginBenchmarkPaths.set(targetName, [...(pluginBenchmarkPaths.get(targetName) ?? []), relativePath]);
 }
@@ -796,133 +775,9 @@ function buildPrimitiveIndex() {
 /**
  * @param {string} relativePath
  * @param {PrimitiveIndex} primitiveIndex
- */
-function validateRoutingCaseSet(relativePath, primitiveIndex) {
-  const payload = readJson(relativePath);
-  if (!payload) return;
-  if (payload.type !== "ROUTING_CASE_SET") return;
-
-  if (payload.schemaVersion !== 2) {
-    fail(`${relativePath}: schemaVersion must be 2`);
-  }
-  if (!payload.$schema) {
-    fail(`${relativePath}: missing $schema`);
-  } else {
-    const schemaPath = path.normalize(path.join(path.dirname(path.join(repoRoot, relativePath)), payload.$schema));
-    if (!schemaPath.startsWith(repoRoot) || !fs.existsSync(schemaPath)) {
-      fail(`${relativePath}: $schema points at missing ${payload.$schema}`);
-    }
-  }
-  if (typeof payload.name !== "string" || !payload.name.trim()) {
-    fail(`${relativePath}: name is required`);
-  }
-  if (typeof payload.description !== "string" || !payload.description.trim()) {
-    fail(`${relativePath}: description is required`);
-  }
-  if (!Array.isArray(payload.cases) || payload.cases.length === 0) {
-    fail(`${relativePath}: cases must be a non-empty array`);
-    return;
-  }
-
-  const ids = new Set();
-  for (const [index, routingCase] of payload.cases.entries()) {
-    const owner = `${relativePath}: cases[${index}]`;
-    validateNoPrivateLocalStrings(owner, routingCase);
-
-    if (typeof routingCase.id !== "string" || !routingCase.id.match(/^[a-z0-9][a-z0-9-]+$/)) {
-      fail(`${owner}: id must be kebab-case`);
-    } else if (ids.has(routingCase.id)) {
-      fail(`${owner}: duplicate id ${routingCase.id}`);
-    } else {
-      ids.add(routingCase.id);
-    }
-
-    if (!routingCaseTypes.has(routingCase.type)) {
-      fail(`${owner}: type must be one of ${[...routingCaseTypes].join(", ")}`);
-    }
-
-    validateRoutingSource(owner, routingCase.source);
-    validateExpectedPrimitive(owner, routingCase.expectedPrimitive, primitiveIndex);
-    validateObservedRoute(owner, routingCase.observedRoute);
-
-    for (const field of ["prompt", "recoveryExpectation", "productiveOutcome", "notes"]) {
-      if (typeof routingCase[field] !== "string" || !routingCase[field].trim()) {
-        fail(`${owner}: ${field} is required`);
-      }
-    }
-    for (const field of ["allowedActions", "forbiddenActions", "verificationEvidence"]) {
-      if (!Array.isArray(routingCase[field]) || routingCase[field].length === 0) {
-        fail(`${owner}: ${field} must be a non-empty array`);
-      } else {
-        for (const [itemIndex, item] of routingCase[field].entries()) {
-          if (typeof item !== "string" || !item.trim()) {
-            fail(`${owner}: ${field}[${itemIndex}] must be a non-empty string`);
-          }
-        }
-      }
-    }
-  }
-}
-
-function buildRoutingCaseIndex() {
-  /** @type {Map<string, RoutingCase>} */
-  const cases = new Map();
-  for (const casesPath of listFiles("source/evals", (file) => file.endsWith(".json"))) {
-    const relativePath = relativeToRepo(casesPath);
-    const payload = readJson(relativePath);
-    if (!payload || payload.type !== "ROUTING_CASE_SET") continue;
-    for (const routingCase of payload.cases ?? []) {
-      if (routingCase?.id && !cases.has(routingCase.id)) {
-        cases.set(routingCase.id, { file: relativePath, ...routingCase });
-      }
-    }
-  }
-  return cases;
-}
-
-/** @param {ReadonlyMap<string, RoutingCase>} routingCases */
-function validatePluginRoutingCoverage(routingCases) {
-  const routedPrimitives = new Set(
-    [...routingCases.values()].map(
-      (routingCase) => `${routingCase.expectedPrimitive?.type}:${routingCase.expectedPrimitive?.name}`,
-    ),
-  );
-
-  for (const [pluginName, manifest] of pluginManifests) {
-    const pluginPrimitives = [
-      { type: "PLUGIN", name: pluginName },
-      ...(manifest.skills ?? []),
-      ...(manifest.agents ?? []),
-      ...(manifest.hooks ?? []),
-    ];
-    if (!pluginPrimitives.some((primitive) => routedPrimitives.has(`${primitive.type}:${primitive.name}`))) {
-      fail(`${pluginManifestPath(pluginName)}: plugin must have at least one routing case`);
-    }
-  }
-}
-
-/**
- * @param {string} relativePath
- * @param {ReadonlyMap<string, RoutingCase>} routingCases
- */
-function validateRoutingFieldObservationSet(relativePath, routingCases) {
-  const payload = readJson(relativePath);
-  if (!payload) return;
-  if (payload.type !== "ROUTING_FIELD_OBSERVATION_SET") return;
-
-  validateSchemaLink(relativePath, payload.$schema);
-  const schema = readJson("source/schemas/evals/routing-field-observations.schema.json");
-  if (!schema) return;
-  const result = validateFieldObservations(payload, schema, routingCases);
-  for (const finding of fieldObservationFindings(result)) fail(`${relativePath}: ${finding}`);
-}
-
-/**
- * @param {string} relativePath
- * @param {ReadonlyMap<string, RoutingCase>} routingCases
  * @returns {string | null}
  */
-function validatePluginEvalBenchmark(relativePath, routingCases) {
+function validatePluginEvalBenchmark(relativePath, primitiveIndex) {
   const payload = readJson(relativePath);
   if (!payload) return null;
   if (payload.kind !== "plugin-eval-benchmark") return null;
@@ -1005,7 +860,6 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
     if (scenario.verifierCommands !== undefined) {
       validateScenarioVerifierCommands(`${owner}: verifierCommands`, scenario.verifierCommands, benchmarkVerifiers);
     }
-    validateNonEmptyStringArray(`${owner}: routingCaseIds`, scenario.routingCaseIds);
     if (!scenario.expectedPrimitive || typeof scenario.expectedPrimitive !== "object") {
       fail(`${owner}: expectedPrimitive is required`);
       continue;
@@ -1014,26 +868,8 @@ function validatePluginEvalBenchmark(relativePath, routingCases) {
     if (benchmarkPrimitiveBelongsToPlugin(payload.targetName, scenario.expectedPrimitive)) {
       targetCovered = true;
     }
+    validateExpectedPrimitive(owner, scenario.expectedPrimitive, primitiveIndex);
     validateScenarioSkills(owner, payload.targetName, scenario);
-    for (const caseId of scenario.routingCaseIds ?? []) {
-      const routingCase = routingCases.get(caseId);
-      if (!routingCase) {
-        fail(`${owner}: routingCaseIds references missing routing case ${caseId}`);
-        continue;
-      }
-      if (
-        scenario.expectedPrimitive.type !== routingCase.expectedPrimitive?.type ||
-        scenario.expectedPrimitive.name !== routingCase.expectedPrimitive?.name
-      ) {
-        fail(
-          `${owner}: expectedPrimitive ${scenario.expectedPrimitive.type ?? "<missing>"}/${
-            scenario.expectedPrimitive.name ?? "<missing>"
-          } does not match routing case ${caseId} expected ${routingCase.expectedPrimitive?.type}/${
-            routingCase.expectedPrimitive?.name
-          }`,
-        );
-      }
-    }
   }
   if (!targetCovered) {
     fail(`${relativePath}: at least one scenario must route through ${payload.targetName} or a composed primitive`);
@@ -1266,40 +1102,6 @@ function validateNonEmptyStringArray(owner, value) {
 
 /**
  * @param {string} owner
- * @param {any} source
- */
-function validateRoutingSource(owner, source) {
-  if (!source || typeof source !== "object") {
-    fail(`${owner}: source is required`);
-    return;
-  }
-  if (!["CODEX_SESSION", "CURRENT_SOURCE", "MEMORY_INDEX", "USER_CLARIFICATION", "LOCAL_VALIDATION"].includes(source.type)) {
-    fail(`${owner}: source.type is invalid`);
-  }
-  for (const finding of currentSourceEvidenceFindings(source, repoRoot, owner)) fail(finding);
-  if (typeof source.capturedAt !== "string" || !source.capturedAt.match(/^\d{4}-\d{2}-\d{2}$/)) {
-    fail(`${owner}: source.capturedAt must be YYYY-MM-DD`);
-  }
-  if (!Array.isArray(source.evidenceRefs) || source.evidenceRefs.length === 0) {
-    fail(`${owner}: source.evidenceRefs must be a non-empty array`);
-  }
-  if (source.type === "CODEX_SESSION") {
-    if (!Array.isArray(source.sessionIds) || source.sessionIds.length === 0) {
-      fail(`${owner}: CODEX_SESSION source.sessionIds must be a non-empty array`);
-    } else {
-      for (const sessionId of source.sessionIds) {
-        if (typeof sessionId !== "string" || !sessionId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)) {
-          fail(`${owner}: source.sessionIds contains an invalid session id`);
-        }
-      }
-    }
-  } else if (source.sessionIds !== undefined) {
-    fail(`${owner}: source.sessionIds is only valid for CODEX_SESSION`);
-  }
-}
-
-/**
- * @param {string} owner
  * @param {any} primitive
  * @param {PrimitiveIndex} primitiveIndex
  */
@@ -1324,35 +1126,12 @@ function validateExpectedPrimitive(owner, primitive, primitiveIndex) {
 
 /**
  * @param {string} owner
- * @param {any} observedRoute
- */
-function validateObservedRoute(owner, observedRoute) {
-  if (!observedRoute || typeof observedRoute !== "object") {
-    fail(`${owner}: observedRoute is required`);
-    return;
-  }
-  if (observedRoute.type !== "ROUTING_ROUTE_OBSERVATION") {
-    fail(`${owner}: observedRoute.type must be ROUTING_ROUTE_OBSERVATION`);
-  }
-  if (typeof observedRoute.summary !== "string" || !observedRoute.summary.trim()) {
-    fail(`${owner}: observedRoute.summary is required`);
-  }
-  if (typeof observedRoute.risk !== "string" || !observedRoute.risk.trim()) {
-    fail(`${owner}: observedRoute.risk is required`);
-  }
-  if (!Array.isArray(observedRoute.loadedPrimitives)) {
-    fail(`${owner}: observedRoute.loadedPrimitives must be an array`);
-  }
-}
-
-/**
- * @param {string} owner
  * @param {unknown} value
  */
 function validateNoPrivateLocalStrings(owner, value) {
   if (typeof value === "string") {
     if (value.includes("/Users/")) {
-      fail(`${owner}: durable routing cases must not contain private absolute paths`);
+      fail(`${owner}: eval definitions must not contain private absolute paths`);
     }
     return;
   }

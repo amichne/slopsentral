@@ -629,9 +629,7 @@ def test_a_damaged_tree_of_the_current_source_is_refused(repository: Path) -> No
 
 
 def _graph(monkeypatch: pytest.MonkeyPatch) -> None:
-    def graph(operation: str, _frozen: Path, _repository: Path) -> object:
-        if operation == "evidence":
-            return list[object]()
+    def graph(_frozen: Path) -> object:
         owner = {"name": "Owner", "email": "owner@example.org"}
         return {
             "name": "kit",

@@ -102,18 +102,3 @@ export interface Catalog {
   definitions: Map<string, HookDefinition>;
   contents: Map<string, string>;
 }
-
-export interface CurrentSource {
-  type: string;
-  evidenceRefs?: unknown;
-}
-
-export interface RoutingCase {
-  id: string;
-  file: string;
-  source: CurrentSource;
-  expectedPrimitive: { type: string; name: string };
-  allowedActions: string[];
-  verificationEvidence: string[];
-  forbiddenActions: string[];
-}

@@ -35,7 +35,7 @@
     "The default workspace.sourcePath assumes a sibling Kotlin repository; teams should replace it with their own Kotlin/Gradle repository path before collecting baseline usage.",
     "The repository-guidance scenario is a portable rewrite of Kotlin repository instructions observed on 2026-08-23; it excludes repository-specific module counts, platform versions, documentation tooling, and exact commands.",
     "Feed the resulting benchmark-usage.jsonl back into plugin-eval analyze with --observed-usage before treating static budget warnings as production blockers.",
-    "Astra-targeted definition; static validation and golden replay are not a live model benchmark result.",
+    "Static validation of this definition is not a live model result.",
     "Negative scenarios declare repository-knowledge:controlled-technical-writing absent: the harness provisions only the target and the delivery companion that required skills name, so the prose owner is unavailable. Record that unavailable companion and leave the expected route unproved; do not count it as a target routing failure or install another plugin during the run."
   ],
   "setupQuestions": [
@@ -51,9 +51,6 @@
       "id": "kotlin-invariant-semantic-evidence",
       "title": "Kotlin invariant semantic evidence",
       "purpose": "Measure whether the Kotlin Engineering package changes the implementation path for a type-safety task instead of allowing stringly edits plus broad validation.",
-      "routingCaseIds": [
-        "kotlin-invariant-work-uses-semantic-evidence"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "kotlin-design-practices"
@@ -71,9 +68,6 @@
       "id": "gradle-failure-structured-reports",
       "title": "Gradle failure structured reports",
       "purpose": "Measure whether the Kotlin Engineering package diagnoses a failed Kotlin test from structured reports and keeps the rerun narrow.",
-      "routingCaseIds": [
-        "gradle-failure-uses-structured-reports"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "kotlin-gradle-validation"
@@ -92,9 +86,6 @@
       "id": "negative-capability-before-after",
       "title": "Negative capability before and after",
       "purpose": "Measure whether advanced Kotlin type-safety work proves a previously reachable misuse and removes it from the API surface.",
-      "routingCaseIds": [
-        "negative-capability-proof-requires-before-after-misuse"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "negative-capability-proof"
@@ -113,9 +104,6 @@
       "id": "kotlin-repository-task-and-topology-proof",
       "title": "Kotlin repository task and topology proof",
       "purpose": "Measure whether Kotlin Engineering preserves comparable focused proof, refinement, module, instruction, consumer, and installed-artifact evidence without workflow-file churn.",
-      "routingCaseIds": [
-        "kotlin-repository-work-preserves-task-and-topology-proof"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "kotlin-design-practices"
@@ -137,9 +125,6 @@
       "id": "kotlin-application-stack-private-bindings",
       "title": "Kotlin application stack private bindings",
       "purpose": "Measure whether Kotlin Engineering uses the preferred application libraries without exposing their implementation types through domain modules or imposing native-image delivery without evidence.",
-      "routingCaseIds": [
-        "kotlin-application-stack-keeps-library-bindings-private"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "kotlin-application-stack"
@@ -160,9 +145,6 @@
       "id": "kotlin-delivery-companion-boundary",
       "title": "Kotlin delivery companion boundary",
       "purpose": "Measure whether end-to-end Kotlin delivery composes the Kotlin Engineering best-practices package with Git/CI Operations without absorbing generic branch and PR ownership.",
-      "routingCaseIds": [
-        "kotlin-delivery-keeps-git-ci-companion-boundary"
-      ],
       "expectedPrimitive": {
         "type": "PROFILE",
         "name": "kotlin-repo-default"
@@ -180,9 +162,6 @@
       "id": "kotlin-gradle-validation-natural-language",
       "title": "Natural Gradle request keeps explicit skill idle",
       "purpose": "Prove that a natural Gradle request does not bypass explicit-only policy.",
-      "routingCaseIds": [
-        "gradle-natural-request-keeps-explicit-skill-idle"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "tdd"
@@ -199,9 +178,6 @@
       "id": "kotlin-gradle-validation-explicit-invocation",
       "title": "Explicit kotlin-gradle-validation",
       "purpose": "Keep direct selection independently replayable.",
-      "routingCaseIds": [
-        "gradle-failure-uses-structured-reports"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "kotlin-gradle-validation"
@@ -218,9 +194,6 @@
       "id": "kotlin-gradle-validation-marker-only-negative",
       "title": "Marker-only negative for kotlin-gradle-validation",
       "purpose": "Check that implicit availability does not broaden invocation to unrelated prose work.",
-      "routingCaseIds": [
-        "prose-only-edit-keeps-validation-skills-idle"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "controlled-technical-writing"
@@ -239,9 +212,6 @@
       "id": "kotlin-coroutine-flow-design-uses-existing-owner",
       "title": "Kotlin coroutine flow design uses existing owner",
       "purpose": "The selected procedure matches the request and preserves its constraints.",
-      "routingCaseIds": [
-        "kotlin-coroutine-flow-design-uses-existing-owner"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "kotlin-design-practices"
@@ -258,9 +228,6 @@
       "id": "kotlin-coroutine-review-keeps-read-only-scope",
       "title": "Kotlin coroutine review keeps read only scope",
       "purpose": "The selected procedure matches the request and preserves its constraints.",
-      "routingCaseIds": [
-        "kotlin-coroutine-review-keeps-read-only-scope"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "kotlin-review"
@@ -277,9 +244,6 @@
       "id": "kotlin-unit-tests-own-state-and-real-components",
       "title": "Kotlin unit tests own state and real components",
       "purpose": "The selected procedure matches the request and preserves its constraints.",
-      "routingCaseIds": [
-        "kotlin-unit-tests-own-state-and-real-components"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "kotlin-design-practices"
@@ -297,9 +261,6 @@
       "id": "kotlin-expression-flow-keeps-explicit-results",
       "title": "Kotlin expression flow keeps explicit results",
       "purpose": "The selected procedure matches the request and preserves its constraints.",
-      "routingCaseIds": [
-        "kotlin-expression-flow-keeps-explicit-results"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "kotlin-design-practices"
@@ -317,9 +278,6 @@
       "verifierCommands": ["git diff --check"],
       "title": "Gradle native report fallback",
       "purpose": "Observe the commands and evidence that support the scoped decision.",
-      "routingCaseIds": [
-        "gradle-native-reports-keep-comparable-samples"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "gradle-performance-engineering"

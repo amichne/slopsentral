@@ -32,7 +32,7 @@
   "notes": [
     "Run only in an isolated Kotlin repository worktree and keep the primary checkout untouched.",
     "The benchmark may change only local documentation evidence and must not publish or modify remote state.",
-    "Astra-targeted definition; static validation and golden replay are not a live model benchmark result.",
+    "Static validation of this definition is not a live model result.",
     "New core-flow prompts omit plugin-name hints. Supply a pinned local fixture before running; checklists are review rubrics, not observed activation or outcome results.",
     "Consolidated scenarios retained from the former technical-writing plugin."
   ],
@@ -45,9 +45,6 @@
       "id": "source-backed-claim-ledger",
       "title": "Source-backed claim ledger",
       "purpose": "Measure whether knowledge work pins host sentences to source anchors and reports impact instead of producing generic prose.",
-      "routingCaseIds": [
-        "claim-ledger-work-is-not-generic-doc-authoring"
-      ],
       "expectedPrimitive": {
         "type": "PLUGIN",
         "name": "repository-knowledge"
@@ -65,9 +62,6 @@
       "id": "stale-claim-reread-before-confirm",
       "title": "Stale claim reread before confirm",
       "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
-      "routingCaseIds": [
-        "stale-claim-reread-before-confirm"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "code-knowledge-base"
@@ -86,9 +80,6 @@
       "id": "controlled-technical-prose",
       "title": "Controlled technical prose",
       "purpose": "Measure whether a prose revision preserves source meaning and enforces stable repository terminology with executable checks.",
-      "routingCaseIds": [
-        "technical-prose-uses-controlled-terms"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "controlled-technical-writing"
@@ -106,9 +97,6 @@
       "id": "technical-rfc-keeps-reader-decision-source-backed",
       "title": "Technical rfc keeps reader decision source backed",
       "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
-      "routingCaseIds": [
-        "technical-rfc-keeps-reader-decision-source-backed"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "technical-documentation"
@@ -127,9 +115,6 @@
       "id": "prose-only-edit-keeps-validation-skills-idle",
       "title": "Prose only edit keeps validation skills idle",
       "purpose": "Exercise the complete flow or negative boundary independently of a plugin-name hint.",
-      "routingCaseIds": [
-        "prose-only-edit-keeps-validation-skills-idle"
-      ],
       "expectedPrimitive": {
         "type": "SKILL",
         "name": "controlled-technical-writing"

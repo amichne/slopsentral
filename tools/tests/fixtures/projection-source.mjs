@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { currentSourceLocalPaths } from '../../routing-source-evidence.mjs';
 
 export const root = path.resolve(import.meta.dirname, '../../..');
 /** @param {import("node:test").TestContext} t */
@@ -52,28 +51,9 @@ export function sourceFixture(t) {
   fs.mkdirSync(repo);
   fs.cpSync(path.join(root, 'source'), path.join(repo, 'source'), { recursive: true,
     filter: p => !p.split(path.sep).some(part => part === '__pycache__') });
-  for (const relative of externalEvidencePaths(repo)) {
-    const destination = path.join(repo, relative);
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.copyFileSync(path.join(root, relative), destination);
-    fs.chmodSync(destination, fs.statSync(path.join(root, relative)).mode & 0o777);
-  }
   execFileSync('git', ['init', '-q'], { cwd: repo });
   execFileSync('git', ['-c', 'user.name=Projection', '-c', 'user.email=projection@example.invalid', 'commit', '--allow-empty', '-qm', 'projection source'], { cwd: repo });
   return { dir, repo };
-}
-/** @param {string} repo */
-export function externalEvidencePaths(repo) {
-  const directory = path.join(repo, 'source/evals');
-  const references = new Set();
-  for (const relative of fs.readdirSync(directory, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.json'))) {
-    const payload = JSON.parse(fs.readFileSync(path.join(directory, relative), 'utf8'));
-    if (payload.type !== 'ROUTING_CASE_SET') continue;
-    for (const entry of payload.cases)
-      for (const ref of currentSourceLocalPaths(entry.source))
-        if (!ref.startsWith('source/')) references.add(ref);
-  }
-  return [...references].sort();
 }
 /**
  * The check that `project` threw its typed rejection with one of these codes.

@@ -8,7 +8,7 @@ import test from 'node:test';
 import { loadCatalog, pluginClosure, auditCatalog, auditProfileComposition, catalogReport } from '../catalog.mjs';
 import { validateResourceReference } from '../resource-contract.mjs';
 import { projectXchg, rejectedWith } from './fixtures/projection-source.mjs';
-import { named, required } from './fixtures/required.mjs';
+import { named } from './fixtures/required.mjs';
 
 /** @typedef {import('../source-types.mts').Catalog} Catalog */
 
@@ -105,9 +105,6 @@ for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'
     fs.mkdirSync(repo);
     fs.cpSync(path.join(root, 'source'), path.join(repo, 'source'), { recursive: true,
       filter: source => !source.split(path.sep).includes('__pycache__') });
-    for (const entry of ['tools', 'docs', '.github'])
-      fs.cpSync(path.join(root, entry), path.join(repo, entry), { recursive: true,
-        filter: source => !source.split(path.sep).includes('node_modules') });
     const pluginDirectory = path.join(repo, 'source/plugins', fixtureName);
     fs.mkdirSync(pluginDirectory);
     fs.writeFileSync(path.join(pluginDirectory, 'plugin.json'), JSON.stringify(fixturePlugin));
@@ -122,12 +119,6 @@ for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'
     fs.writeFileSync(marketplacePath, JSON.stringify(marketplace));
     fs.writeFileSync(path.join(repo, 'source', hook.path), JSON.stringify(hookDefinition));
     fs.writeFileSync(path.join(repo, 'source', hookDefinition.path), JSON.stringify(hookAdapter));
-    const casesPath = path.join(repo, 'source/evals/routing/workflow-resource-boundaries.json');
-    const routing = JSON.parse(fs.readFileSync(casesPath, 'utf8'));
-    const routingCase = { ...required(routing.cases[0], 'routing case'), id: 'resource-carrier-keeps-runtime-contract',
-      expectedPrimitive: { type: 'HOOK', name: hook.name } };
-    routing.cases.push(routingCase);
-    fs.writeFileSync(casesPath, JSON.stringify(routing));
     const benchmark = JSON.parse(fs.readFileSync(path.join(repo, 'source/evals/promptfoo/execution/developer-tooling.json'), 'utf8'));
     benchmark.targetName = fixtureName;
     benchmark.notes = ['Static projection fixture only. No model run.'];
@@ -136,8 +127,7 @@ for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'
     benchmark.scenarios = [{
       type: 'PLUGIN_EVAL_SCENARIO', id: 'runtime-resource-fixture', title: 'Runtime resource fixture',
       purpose: 'Exercise the runtime-only resource contract.',
-      routingCaseIds: [routingCase.id],
-      expectedPrimitive: routingCase.expectedPrimitive,
+      expectedPrimitive: { type: 'HOOK', name: hook.name },
       requires: [],
       userInput: 'Run the supplied isolated resource fixture. Do not change remote state.',
       successChecklist: ['The resource executes without a workflow skill and preserves typed failure.'],

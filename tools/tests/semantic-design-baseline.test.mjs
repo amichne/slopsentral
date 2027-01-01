@@ -186,8 +186,6 @@ for (const [owner, references] of Object.entries({
 
 test("Kotlin semantic routing stays external-tool neutral", () => {
   const correctness = read("source/skills/kotlin-design-practices/SKILL.md");
-  const routing = read("source/evals/routing/kotlin-engineering-workflows.json");
 
   assert.doesNotMatch(correctness, /\bkast\b/i);
-  assert.doesNotMatch(routing, /\bkast\b/i);
 });

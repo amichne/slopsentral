@@ -127,7 +127,7 @@ def test_a_linked_source_directory_reaches_the_projection(tmp_path: Path) -> Non
 
 
 def test_a_source_graph_without_a_field_is_a_named_failure(tmp_path: Path) -> None:
-    frozen = Frozen({}, {}, {"name": "slopsentral"})
+    frozen = Frozen({}, {"name": "slopsentral"})
     run = Run(ROOT, frozen, tmp_path, OverrideDirectory(tmp_path), tmp_path)
     with pytest.raises(XchgError, match=r"^SOURCE_REJECTED: the source graph has no '"):
         _ = project(Harness.CLAUDE, run, Output(ROOT, tmp_path / "out"))

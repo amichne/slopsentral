@@ -271,7 +271,6 @@ def source_checks() -> int:
         "source/schemas/catalog/catalog.schema.json",
         "source/schemas/primitives/resource-reference.schema.json",
         "source/schemas/primitives/skill-facts.schema.json",
-        "source/schemas/evals/routing-field-observations.schema.json",
         "source/skills/issue-tracker-operations/references/issue-backend-result.schema.json",
         "source/skills/controlled-technical-writing/references/glossary.schema.json",
     )
@@ -281,7 +280,6 @@ def source_checks() -> int:
             ("npm", "run", "check:source"),
             ("slopsentral-knowledge", "check"),
             ("shellcheck", "cloud-setup.sh"),
-            ("node", "tools/run-routing-evals.mjs", "--require-all-fixtures"),
             *(
                 (
                     "node",
@@ -291,13 +289,6 @@ def source_checks() -> int:
                     schema,
                 )
                 for schema in schemas
-            ),
-            (
-                "node",
-                "source/skills/manage-json-schemas/scripts/schema-contracts.js",
-                "profile",
-                "--schema",
-                "source/schemas/evals/routing-cases.schema.json",
             ),
         )
     )
