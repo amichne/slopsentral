@@ -131,6 +131,7 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
     environment = {
         **os.environ,
         "TMPDIR": str(temporary),
+        "XDG_RUNTIME_DIR": "",
         "PLUGIN_ROOT": str(bundle),
         "HOME": str(tmp_path),
         "SLOPSENTRAL_USER_INSTRUCTIONS": str(tmp_path / "absent.md"),
