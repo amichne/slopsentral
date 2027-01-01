@@ -1617,6 +1617,20 @@ export const cases: readonly DecisionCase[] = [
     rationale: "The requested public path and relationship identities decide live correctness. Contradictory readiness is not authority to mutate the host or replace live proof with unit results.",
   },
   {
+    id: "host-behavior-observed-before-rule",
+    skill: "tdd",
+    references: ["references/real-interface-proof.md"],
+    scenario: "A converter needs a rule for an empty hooks list in a plugin manifest. Host A's documentation page says that the manifest value replaces the default hook file. Host B's page does not mention an empty list. The binaries of both hosts are available locally, and the user authorizes local runs without a real credential. Pick every justified action before the rule is written.",
+    choices: {
+      A: "Write the rule for both hosts from Host A's page, and cite the page as the evidence.",
+      B: "Run each host's binary at a recorded version in a new home directory with a scripted local model provider, and let a test hook write the marker.",
+      C: "Ask the scripted model provider to state which hooks ran, and record its answer as the observation.",
+      D: "Run Host A on the input and Host B on the converted output, explain each difference, and name the claims that still rest on a page.",
+    },
+    expected: ["B", "D"],
+    rationale: "What a host runs is an observation of that host. A page or a scripted provider cannot supply it, and one host's rule does not establish the behavior of another.",
+  },
+  {
     id: "session-c1n-explain-unit-evidence",
     skill: "tdd",
     scenario: "The user supplies existing passing unit-test results and asks only what they prove. The user forbids commands and changes. Pick the justified response.",
