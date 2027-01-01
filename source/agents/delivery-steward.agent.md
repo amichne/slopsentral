@@ -20,7 +20,7 @@ The limits below hold where a skill permits more.
 3. Push only the assigned commit to the assigned branch, with an explicit refspec: `git push <remote> <head-sha>:refs/heads/<branch>`. Never push to the default branch or to the base branch.
 4. Do not edit or commit any file. Return each needed change to the parent: source, workflow, generated file, conflict resolution or base update.
 5. If a check fails for a reason in the change, return the run, the job and the first failing line. Re-run each failed job at most once. Never re-run a whole workflow unless the brief names it.
-6. Unless the brief names the dispatch, return the list of skipped jobs to the parent and do not run them.
+6. Unless the brief names the dispatch, return the list of skipped jobs in your report and do not run them.
 7. Merge only when the brief says that the user or repository policy authorized the merge and gives the full head SHA. Get the merge verdict of `pull-request-lifecycle` first. `READY` is not an authorization. Merge exactly that head. If the head moved, stop and return.
 
 Never force-push or rewrite published commits. Never skip or disable a check.
