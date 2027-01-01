@@ -45,6 +45,25 @@ const codexHookEvents = new Set([
   "Stop",
 ]);
 
+// `PluginManifest` owns this set. The type check fails when a key is missing here or is not in the type.
+/** @type {Record<keyof PluginManifest, true>} */
+const pluginManifestFields = {
+  type: true,
+  schemaVersion: true,
+  name: true,
+  version: true,
+  description: true,
+  interface: true,
+  metadata: true,
+  skills: true,
+  agents: true,
+  hooks: true,
+  instructions: true,
+  resources: true,
+  // `source-admission.mjs` refuses a manifest with adapters as `UNSUPPORTED_SOURCE`.
+  adapters: true,
+};
+const pluginManifestKeys = new Set(Object.keys(pluginManifestFields));
 const codexHooksConfigKeys = new Set(["hooks"]);
 const codexHookGroupKeys = new Set(["matcher", "hooks"]);
 const codexCommandHookKeys = new Set([
@@ -595,6 +614,7 @@ const hookOwners = new Map();
 
 for (const [pluginName, manifest] of pluginManifests) {
   const owner = pluginManifestPath(pluginName);
+  validateAllowedKeys(owner, manifest, pluginManifestKeys);
   for (const field of /** @type {const} */ (["role", "scope", "dailyDriver", "notFor"])) {
     if (!manifest.metadata?.[field]) {
       fail(`${owner}: metadata.${field} is required for routing and disambiguation`);

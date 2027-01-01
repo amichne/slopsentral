@@ -54,13 +54,15 @@ export interface PluginMetadata {
   deliveryCompanion?: string;
 }
 
+// The validator rejects every other key of a `plugin.json`.
 export interface PluginManifest extends Composition {
+  type: string;
+  schemaVersion: number;
   name: string;
   description: string;
   version: string;
   metadata: PluginMetadata;
   interface?: Record<string, unknown>;
-  codexMcpServers?: string;
   adapters?: unknown;
 }
 

@@ -388,9 +388,6 @@ def admit_to_pi(plugins: list[dict[str, object]]) -> None:
     """Refuse what one Pi package cannot hold, and what xchg would only report as a finding."""
     owners: set[str] = set()
     for plugin in plugins:
-        if plugin.get("mcp") is not None:
-            message = f"{string(plugin['name'])}: Pi cannot register MCP servers"
-            raise ModelError(message)
         for hook in (string(ref["name"]) for ref in refs(plugin, "HOOK")):
             if hook in owners:
                 message = f"{hook}: Pi needs one owner for each hook"
@@ -421,16 +418,6 @@ def installs_as_one_package(harness: Harness) -> bool:
             return True
         case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.CLAUDE:
             return False
-
-
-def ships_mcp(harness: Harness) -> bool:
-    """Whether the `.mcp.json` of an admitted plugin is a component."""
-    match harness:
-        case Harness.GITHUB_COPILOT:
-            return False
-        # `admit_to_pi` refuses a plugin with MCP servers, so no such plugin of Pi gets here.
-        case Harness.CODEX | Harness.AMP | Harness.PI | Harness.CLAUDE:
-            return True
 
 
 def roots_commands(harness: Harness) -> bool:
@@ -724,9 +711,6 @@ class Emitter:
                     message = f"{name}: unknown reference kind {kind}"
                     raise ModelError(message)
         self._hooks(plugin, components, files)
-        mcp = plugin.get("mcp")
-        if mcp is not None and ships_mcp(self.harness):
-            components.append(component("MCP", "mcp", ".mcp.json", string(mcp)))
         self._generated(plugin, files)
         if not components:
             raise ModelError(name)

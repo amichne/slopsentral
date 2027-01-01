@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.90](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.89...slopsentral-v4.0.90) (2027-01-01)
+
+
+### Bug Fixes
+
+* **hooks:** the skill route holds in six cases that a review found ([#378](https://github.com/amichne/slopsentral/issues/378)) ([c727b3b](https://github.com/amichne/slopsentral/commit/c727b3b940cafceef2d75057a00439fca16d6bd7))
+
 ## [4.0.89](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.88...slopsentral-v4.0.89) (2027-01-01)
 
 

@@ -91,6 +91,7 @@ for (const [place, add] of indirectFields) {
   });
 }
 
+const marketplaceResource = named(loadCatalog(root).marketplace.resources, 'pkl-agent-runtime');
 const schemaSkill = { type: 'SKILL', name: 'manage-json-schemas', path: 'skills/manage-json-schemas', source: { type: 'LOCAL_SOURCE', path: './' } };
 /** @type {(message: string) => RegExp} */
 const exactly = message => new RegExp(`^ERROR ${message.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}$`, 'mu');
@@ -178,6 +179,26 @@ test('rejects payload copies under a composition-only plugin', t => {
     const file = path.join(fixture, 'source/plugins/repository-knowledge/SKILL.md');
     fs.writeFileSync(file, '# Competing payload\n');
   }, /composition-only/i);
+});
+
+for (const [field, value] of Object.entries({ codexMcpServers: './.mcp.json', skillz: [], constructor: {} }))
+  test(`rejects the unsupported plugin manifest key ${field}`, t => {
+    rejects(t, edit => edit('source/plugins/developer-tooling/plugin.json', plugin => {
+      plugin[field] = value;
+    }), exactly(`source/plugins/developer-tooling/plugin.json: unsupported key ${field}`));
+  });
+
+// The emitter ships a resource of a plugin as a file, so the manifest can name one.
+test('accepts a plugin manifest that names a resource', t => {
+  checks(t, edit => edit('source/plugins/kotlin-engineering/plugin.json', plugin => {
+    plugin.resources = [marketplaceResource];
+  }));
+});
+
+test('rejects a Codex MCP file beside a plugin manifest', t => {
+  rejects(t, (_edit, fixture) => {
+    fs.writeFileSync(path.join(fixture, 'source/plugins/developer-tooling/.mcp.json'), '{"mcpServers":{}}');
+  }, exactly('developer-tooling: plugin directories are composition-only'));
 });
 
 test('rejects an unknown chooser role instead of hiding a plugin', t => {

@@ -15,7 +15,7 @@ function fixture(text = '---\nname: example\ndescription: "Use when changing the
   /** @type {import('../source-types.mts').Reference} */
   const skill = { type: 'SKILL', name: 'example', path: 'skills/example', source: { type: 'LOCAL_SOURCE', path: './' } };
   /** @type {Catalog['plugins'][number]} */
-  const plugin = { name: 'software-engineering', directoryName: 'software-engineering', version: '1.0.0',
+  const plugin = { type: 'PLUGIN', schemaVersion: 1, name: 'software-engineering', directoryName: 'software-engineering', version: '1.0.0',
     description: 'Shared engineering procedures.',
     metadata: { role: 'default', workstream: 'software-engineering', scope: 'Fixture.', dailyDriver: 'Choose for software work.', notFor: 'Unrelated setup.' },
     files: ['plugin.json'], skills: [skill], agents: [], hooks: [], instructions: [], resources: [] };
