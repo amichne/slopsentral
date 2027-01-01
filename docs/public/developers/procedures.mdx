@@ -125,20 +125,54 @@ A saved installation receipt's `installedPath` also works if it matches the enab
 Do not reinstall for lookup. That can enable a disabled plugin.
 For an ordinary subagent, read `developer_instructions` in `<plugin>/agents/<role>.agent.toml` and send them with the brief.
 
-Personal registration is optional. Check for conflicting role names in personal and project configuration first.
-If all four names are free, review the TOMLs and run the following from the verified plugin directory.
+Personal registration is optional. Codex registers each role file below `agents` in its home.
+Check for conflicting role names in `config.toml` and in project configuration first, because the installer does not read them.
+Then run [the installer](https://github.com/amichne/slopsentral/blob/main/tools/install_skill.py) from a checkout of this repository.
 
 ```sh
-dest="${CODEX_HOME:-$HOME/.codex}/agents"
-mkdir -p "$dest"
-for role in impact-scout slice-owner proof-reviewer delivery-steward; do
-  cp -n "agents/$role.agent.toml" "$dest/"
-done
+tools/install_skill.py --agents software-engineering
 ```
 
-The command preserves existing files.
-Restart Codex. These copies inherit parent permissions, and they set no limit on apps.
-Compare them against the installed TOMLs after each upgrade. Skip stale copies and remove them separately if you stop using them.
+Without a plugin name, `--agents` installs the roles of every plugin.
+The destination is `agents` below `--codex-home`, `CODEX_HOME`, or `~/.codex`, in that order.
+The installer checks every file before it writes, and it writes all of them or restores the earlier files.
+It gives each file one status:
+
+| Status | Meaning |
+| --- | --- |
+| `installed` | The file is new. |
+| `unchanged` | The file already has these bytes. |
+| `replaced` | `--force` replaced a different file. |
+| `kept` | The file defines a role that the plugins do not have. The installer never changes or removes it. |
+| `no-role` | The file does not parse or has no name. The installer never changes or removes it. |
+
+A `leftover` line names a staging directory that the installer could not remove after a complete install. Remove it.
+
+These states stop the run with exit status 1:
+
+| Code | Cause |
+| --- | --- |
+| `AGENT_DIFFERS` | A file with the same path has other bytes. Compare the two, then use `--force` to replace yours. |
+| `ROLE_NAME_CONFLICT` | Another file below `agents` defines the same role name. `--force` does not change this. |
+| `AGENT_TARGET_NOT_A_FILE` | A directory or a special file is in the place of an agent. |
+| `ROLLBACK_INCOMPLETE` | A write failed, and so did a restore. Each `changed` line names a file to repair, and `recovery` names the directory with the previous files. |
+
+Do not run two installers on one home at the same time.
+The installer overwrites a file that appears after its check, also without `--force`.
+
+Restart Codex. Codex CLI 0.180.0 registered the six roles of the plugins from a home that the installer filled.
+A start of `proof-reviewer` and of `slice-owner` there carried the instructions of its file.
+These copies inherit parent permissions, and they set no limit on apps.
+Run the command again after each upgrade. Remove a `kept` role yourself if you stop using it.
+
+`tools/install_skill.py <skill>` copies one skill below `skills` in the same home.
+Both forms copy only files that the lock of the Codex tree proves.
+The published tree in the checkout serves while it is the projection of that checkout, and this needs no network.
+Two records prove it. Its lock names the current state of `source/`, and no file in `tools` except a test differs from the commit that published the tree.
+In each other state, the installer runs [the projection](/maintainers/projection#runtime-and-commands), which needs its tools.
+Such a state is a change that is not published, or a shallow clone without that commit.
+Without the tools it stops with `PROJECTION_FAILED`, and `--tree .` selects the published tree without this proof.
+The `tree` line of the report names the tree: `published`, `projected`, or `supplied` for a directory that you give with `--tree`.
 
 ## Instructions and concepts
 
