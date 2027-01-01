@@ -1,7 +1,8 @@
 """The Claude marketplace on the default branch comes from the pinned xchg.
 
 `MARKETPLACE` holds the values that Claude reads when a person adds the repository without a
-branch. The bytes come from xchg alone, so the tests compare the committed tree with a new one.
+branch. The bytes come from xchg alone. The artifact proof in `tools/generated.py` compares each
+committed file with a new one, so no test here repeats that comparison.
 """
 
 from __future__ import annotations
@@ -9,13 +10,17 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
+import threading
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+import claude_marketplace
 import pytest
 import xchg_project
 from claude_marketplace import main, write
 from source_admission import Frozen
-from xchg_ir import Harness, remote_marketplace
+from xchg_ir import Harness, JsonObject, remote_marketplace
 from xchg_project import Output, Run, XchgError
 
 from tools.generated import Artifact, GitFailed, generator, read_inventory
@@ -25,6 +30,14 @@ from .decoded import table, tables
 
 ROOT = Path(__file__).resolve().parents[2]
 TREE = ".claude-plugin"
+STAGED = ".claude-plugin.staged"
+# Python announces each of these steps to an audit hook before the step occurs.
+STEPS = frozenset(
+    {
+        *("open", "os.mkdir", "os.rename", "os.remove", "os.rmdir"),
+        *("shutil.copytree", "shutil.rmtree", "ctypes.dlsym"),
+    }
+)
 DESCRIPTIONS = {
     "software-engineering": "Design proof-preserving boundaries and implement, verify, and "
     "deliver software with locked, atomic, self-checking scripts.",
@@ -81,6 +94,39 @@ def run(tmp_path: Path) -> Run:
     return Run(ROOT, frozen, workspace, xchg_project.checkout(), tmp_path)
 
 
+@dataclass
+class Steps:
+    """An audit hook: it records what `target` holds before each step, and fails step `fail_at`.
+
+    Python cannot remove an audit hook, so `active` stops it after the test.
+    """
+
+    target: Path
+    fail_at: int = 0
+    thread: int = field(default_factory=threading.get_ident)
+    active: bool = False
+    seen: list[dict[str, bytes]] = field(default_factory=list)
+
+    def __call__(self, event: str, _: tuple[object, ...]) -> None:
+        if not self.active or event not in STEPS or threading.get_ident() != self.thread:
+            return
+        self.active = False
+        self.seen.append(files(self.target))
+        self.active = True
+        if len(self.seen) == self.fail_at:
+            message = f"step {self.fail_at}: {event}"
+            raise OSError(message)
+
+
+def earlier(repository: Path) -> dict[str, bytes]:
+    """Put an earlier marketplace in `repository`, and return its files."""
+    target = repository / TREE
+    target.mkdir(parents=True)
+    _ = (target / "marketplace.json").write_text("earlier")
+    _ = (target / "earlier.json").write_text("{}")
+    return files(target)
+
+
 def test_the_committed_marketplace_holds_these_values() -> None:
     assert json.loads((ROOT / TREE / "marketplace.json").read_bytes()) == MARKETPLACE
 
@@ -122,7 +168,74 @@ def test_xchg_writes_each_file_of_the_directory(run: Run, tmp_path: Path) -> Non
     assert found["owner"] == {"name": "Owner", "email": "owner@example.org"}
 
 
-def test_xchg_reads_the_directory_back_unchanged(run: Run) -> None:
+def test_a_failed_copy_keeps_the_earlier_directory(
+    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unreadable(harness: Harness, document: JsonObject, run: Run, out: Output) -> list[object]:
+        found = xchg_project.project_document(harness, document, run, out)
+        (out.path / TREE / "unreadable.json").symlink_to("absent")
+        return found
+
+    monkeypatch.setattr(claude_marketplace, "project_document", unreadable)
+    repository = tmp_path / "repository"
+    before = earlier(repository)
+    with pytest.raises(OSError, match=r"unreadable\.json"):
+        write(remote_marketplace(run.frozen.model), run, repository / TREE)
+    assert files(repository / TREE) == before
+    assert [path.name for path in repository.iterdir()] == [TREE]
+
+
+def test_the_directory_is_whole_before_each_step_and_after_a_failed_one(
+    run: Run, tmp_path: Path
+) -> None:
+    document = remote_marketplace(run.frozen.model)
+    complete = tmp_path / "complete" / TREE
+    complete.parent.mkdir()
+    write(document, run, complete)
+    after = files(complete)
+    steps = Steps(complete)
+    sys.addaudithook(steps)
+    message = "the first run"
+    while message:
+        steps.fail_at += 1
+        scratch = tmp_path / str(steps.fail_at)
+        before = earlier(scratch)
+        steps.target, message = scratch / TREE, ""
+        steps.seen.clear()
+        steps.active = True
+        try:
+            write(document, replace(run, scratch=scratch), steps.target)
+        except OSError as error:
+            message = str(error)
+        finally:
+            steps.active = False
+        failed = len(steps.seen) >= steps.fail_at
+        assert (f"step {steps.fail_at}: " in message) == failed, message
+        left = files(steps.target)
+        assert all(found in (before, after) for found in (*steps.seen, left)), message
+        assert left == after or not (scratch / STAGED).exists(), message
+    assert steps.fail_at > 1
+    assert files(steps.target) == after
+
+
+def test_a_write_removes_what_a_killed_run_left(run: Run, tmp_path: Path) -> None:
+    repository = tmp_path / "repository"
+    _ = earlier(repository)
+    (repository / STAGED).mkdir()
+    _ = (repository / STAGED / "left.json").write_text("{}")
+    write(remote_marketplace(run.frozen.model), run, repository / TREE)
+    assert files(repository / TREE).keys() == {"marketplace.json", "xchg-lock.json"}
+    assert [path.name for path in repository.iterdir()] == [TREE]
+
+
+def test_git_neither_tracks_the_stage_nor_marks_it_as_generated() -> None:
+    tracked = xchg_project.git(ROOT, "ls-files", "--", STAGED)
+    path = f"{STAGED}/marketplace.json"
+    marked = xchg_project.git(ROOT, "check-attr", "linguist-generated", "--", path)
+    assert (tracked, marked) == ("", f"{path}: linguist-generated: unspecified")
+
+
+def test_xchg_check_has_no_finding_for_the_committed_directory(run: Run) -> None:
     result = xchg_project.launch(
         run.xchg.home, "check", "--from", Harness.CLAUDE.xchg_host, "--source", str(ROOT)
     )

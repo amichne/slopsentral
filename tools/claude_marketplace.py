@@ -10,7 +10,10 @@ The manifest in the bundle has the version.
 
 from __future__ import annotations
 
+import ctypes
+import errno
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -33,6 +36,10 @@ from xchg_project import (
 
 ROOT = Path(__file__).resolve().parent.parent
 TREE = ".claude-plugin"
+# The flag of each kernel that makes a rename swap its two paths.
+LINUX_RENAME_EXCHANGE = 2
+LINUX_AT_FDCWD = -100
+DARWIN_RENAME_SWAP = 2
 
 
 def pinned() -> Pinned:
@@ -55,9 +62,48 @@ def write(document: JsonObject, run: Run, target: Path) -> None:
     if findings:
         message = f"MARKETPLACE_CHANGED: xchg reports {json.dumps(findings)}"
         raise XchgError(message)
-    if target.exists():
-        shutil.rmtree(target)
-    _ = shutil.copytree(out.path / TREE, target)
+    replace(out.path / TREE, target)
+
+
+def replace(source: Path, target: Path) -> None:
+    """Make `target` a copy of `source`. Each failure leaves the earlier `target` or the whole copy.
+
+    The copy is staged beside `target`, so one rename puts it in place. A killed run can leave the
+    stage behind; the next run removes it. Two runs on one `target` must not overlap.
+    """
+    staged = target.with_name(target.name + ".staged")
+    if staged.exists():
+        shutil.rmtree(staged)
+    try:
+        _ = shutil.copytree(source, staged)
+        if not target.exists():
+            _ = staged.rename(target)
+            return
+        exchange(staged, target)
+    except (OSError, KeyboardInterrupt):
+        # The first failure is the one to report. The next run removes what stays here.
+        shutil.rmtree(staged, ignore_errors=True)
+        raise
+    # `staged` now holds the earlier directory.
+    shutil.rmtree(staged)
+
+
+def exchange(staged: Path, target: Path) -> None:
+    """Swap two directories in one step of the kernel, so `target` is never absent.
+
+    Python has no call for this. Two renames would leave no `target` if the run stops between them.
+    """
+    libc = ctypes.CDLL(None, use_errno=True)
+    one, other = os.fsencode(staged), os.fsencode(target)
+    if sys.platform == "linux":
+        status = libc.renameat2(LINUX_AT_FDCWD, one, LINUX_AT_FDCWD, other, LINUX_RENAME_EXCHANGE)
+    elif sys.platform == "darwin":
+        status = libc.renamex_np(one, other, DARWIN_RENAME_SWAP)
+    else:
+        raise OSError(errno.ENOTSUP, f"{sys.platform} has no swap of two directories", str(target))
+    if status:
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code), str(staged), None, str(target))
 
 
 def main() -> int:
