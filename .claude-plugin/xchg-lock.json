@@ -5,7 +5,7 @@
   "marketplace": "slopsentral",
   "provenance": {
     "sourceDigest": "4eef6c198678e7025a60aec779c3a7a4ce7b2a59",
-    "generatedAt": "2027-01-01T14:45:42Z"
+    "generatedAt": "2027-01-01T15:07:31Z"
   },
   "plugins": [
     {
@@ -374,10 +374,10 @@
         "skills/tdd/scripts/check_record.py"
       ],
       "sources": {
-        "agents/delivery-steward.md": ".xchg/claude/software-engineering/agents/delivery-steward.md",
-        "agents/impact-scout.md": ".xchg/claude/software-engineering/agents/impact-scout.md",
-        "agents/proof-reviewer.md": ".xchg/claude/software-engineering/agents/proof-reviewer.md",
-        "agents/slice-owner.md": ".xchg/claude/software-engineering/agents/slice-owner.md",
+        "agents/delivery-steward.md": "source/agents/delivery-steward.agent.md",
+        "agents/impact-scout.md": "source/agents/impact-scout.agent.md",
+        "agents/proof-reviewer.md": "source/agents/proof-reviewer.agent.md",
+        "agents/slice-owner.md": "source/agents/slice-owner.agent.md",
         "hooks/agent-conduct-context.hooks.json": ".xchg/claude/software-engineering/hooks/agent-conduct-context.hooks.json",
         "hooks/generated-edit-guard.hooks.json": ".xchg/claude/software-engineering/hooks/generated-edit-guard.hooks.json",
         "hooks/generated-edit-guard.py": "source/hooks/generated-edit-guard.py",
