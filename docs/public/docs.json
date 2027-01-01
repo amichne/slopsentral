@@ -70,8 +70,7 @@
         "group": "Focused references",
         "hidden": true,
         "pages": [
-          "maintainers/session-audit",
-          "maintainers/apm-qualification"
+          "maintainers/session-audit"
         ]
       }
     ]
@@ -125,6 +124,10 @@
     {
       "source": "/plugins/repository-knowledge",
       "destination": "/reference/installation#repository-knowledge"
+    },
+    {
+      "source": "/maintainers/apm-qualification",
+      "destination": "/guides/choose-plugins"
     },
     {
       "source": "/guides/troubleshooting",
