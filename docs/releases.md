@@ -37,10 +37,9 @@ The PR must come from the configured App and advance one patch.
 Its exact head must pass a complete `Validate Source` run.
 It can change only declared version files and `CHANGELOG.md`.
 Forks, drafts, stale heads, and mixed source changes fail admission.
-The job does not merge the PR when `main` gained a `feat`, `fix`, `perf`, `revert`, or breaking commit after Release Please built it.
-An empty commit, or one that changes only the excluded generated trees, does not hold the PR.
-The PR then stays open with the result `SUPERSEDED`, because its changelog lacks that commit.
-Release Please adds the commit when the newer `main` passes, and the refreshed PR runs admission again.
+Before admission, the job runs Release Please again on the current `main`.
+If the changelog has a new entry, Release Please updates the PR and the job does not merge the old head.
+The new head must pass its own `Validate Source` run, which starts the job again.
 Ordinary code PRs keep their normal merge process.
 
 The App token makes a merged version PR trigger normal main validation.

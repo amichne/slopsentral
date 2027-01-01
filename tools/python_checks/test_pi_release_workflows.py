@@ -39,15 +39,6 @@ def test_version_pr_admission_requires_every_validation_job() -> None:
     assert sorted(str(field(job, "name")) for job in jobs.values()) == sorted(REQUIRED_JOBS)
 
 
-def test_only_an_admitted_version_pr_is_merged() -> None:
-    steps = field(workflow("release-please.yml"), "jobs", "merge-pr", "steps")
-    assert sequence(steps)
-    merges = [step for step in steps if mapping(step) and "gh pr merge" in str(step.get("run"))]
-    assert [step.get("if") for step in merges] == [
-        "steps.admission.outputs.admission == 'ADMITTED'"
-    ]
-
-
 def test_release_only_promotes_a_successful_main_push_without_rebuilding() -> None:
     release = workflow("release-pi.yml")
     assert field(release, "on", "workflow_run", "workflows") == ["Validate Source"]
@@ -219,6 +210,30 @@ def test_release_prs_merge_only_after_their_exact_validated_head() -> None:
     assert field(merge, "env", "GH_TOKEN") == "${{ steps.app.outputs.token }}"
     assert field(merge, "env", "SOURCE_SHA") == "${{ steps.admission.outputs.revision }}"
     assert field(merge, "env", "PR_NUMBER") == "${{ steps.admission.outputs.pull_request }}"
+
+
+def test_a_version_pr_is_updated_from_main_before_it_can_merge() -> None:
+    jobs = field(workflow("release-please.yml"), "jobs")
+    updates: list[object] = []
+    for name in ("release-pr", "merge-pr"):
+        steps = field(jobs, name, "steps")
+        assert sequence(steps)
+        updates += [
+            (step["uses"], step["with"])
+            for step in steps
+            if mapping(step) and "release-please-action@" in str(step.get("uses"))
+        ]
+    # Another configuration would rewrite the PR that the release-pr job built.
+    assert len(updates) == 2
+    assert updates[0] == updates[1]
+    steps = field(jobs, "merge-pr", "steps")
+    assert sequence(steps)
+    gates = [(step.get("id"), step.get("if")) for step in steps[-3:] if mapping(step)]
+    assert gates == [
+        ("refresh", None),
+        ("admission", "steps.refresh.outputs.prs_created == 'false'"),
+        (None, "steps.admission.outcome == 'success'"),
+    ]
 
 
 def test_existing_tag_is_never_replaced(monkeypatch: pytest.MonkeyPatch) -> None:

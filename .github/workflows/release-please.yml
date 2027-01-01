@@ -66,8 +66,21 @@ jobs:
           private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          permission-issues: write
+      # Main can gain a changelog entry while this PR validates. Release Please then updates the PR,
+      # and the validation of the new head starts this job again. An unchanged PR is left alone.
+      - name: Update the version PR from the current main
+        id: refresh
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
+        with:
+          token: ${{ steps.app.outputs.token }}
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          skip-github-release: true
       - name: Admit the exact validated version PR
         id: admission
+        if: steps.refresh.outputs.prs_created == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -77,9 +90,8 @@ jobs:
           uv run --locked python -m tools.release_version admit-pr
           --repository "$GITHUB_REPOSITORY" --revision "$SOURCE_SHA" --run-id "$SOURCE_RUN_ID"
           --author "$EXPECTED_AUTHOR" --github-output "$GITHUB_OUTPUT"
-      # A superseded PR stays open. The release workflow of the newer main commit refreshes it.
       - name: Merge the admitted version PR
-        if: steps.admission.outputs.admission == 'ADMITTED'
+        if: steps.admission.outcome == 'success'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PR_NUMBER: ${{ steps.admission.outputs.pull_request }}
