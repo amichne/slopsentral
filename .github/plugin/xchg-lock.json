@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "246c0bbe71d2e9f1a4a1cc489203c9901316223d",
-    "generatedAt": "2027-01-01T03:40:19Z"
+    "sourceDigest": "5bc9c717531025075b2f556a85653748a77ac0d6",
+    "generatedAt": "2027-01-01T04:34:04Z"
   },
   "plugins": [
     {
@@ -315,7 +315,7 @@
         "skills/tdd/references/executable-check-contract.md": "sha256:e5332e038bf41fd5c8b7600b8f5deb356a56b1b0c20b505986e21df73360d9d6",
         "skills/tdd/references/handoff.md": "sha256:746032a1627bc6925ddf958a2f8cb785c2132c30be8e906d41639140a5b2ebb0",
         "skills/tdd/references/interface-design.md": "sha256:5d3ef9c6d8069716ba01b3d319571bf0aee3b50827e8d8155d3b32a7950a6472",
-        "skills/tdd/references/isolation.md": "sha256:98c8d99058819156c5d7c403bd179365ad938dd99821324fa0bbdb9dac2ebb4c",
+        "skills/tdd/references/isolation.md": "sha256:0cf8eff2e2e5cbf3653c12d034f2fed07a86d2b16ba8aeee19ffe67294779257",
         "skills/tdd/references/language-javascript.md": "sha256:c8a6d4b98f79a1507931a4befefc4c7bb509f09a39cf4017b83d70c313213039",
         "skills/tdd/references/language-kotlin.md": "sha256:f57f969fe6556c537bc0c807ce1e3d6eaa67794dfb3df37ea605dd04e7a8335c",
         "skills/tdd/references/language-python.md": "sha256:3c2ef5485067b93da01829365be115cb580eb183b9d59766342d042e2e2e23c5",
