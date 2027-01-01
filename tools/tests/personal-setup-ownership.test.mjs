@@ -109,7 +109,7 @@ test('consumer setup contract follows the current installer without manufacturin
   assert.ok(entry.source.evidenceRefs.includes('tools/slopsentral.py'));
   assert.ok(entry.source.evidenceRefs.includes('tools/slopsentral.py.lock'),
     'frozen source validation needs the portable script dependency lock');
-  assert.match(fs.readFileSync(path.join(root, 'README.md'), 'utf8'), /tools\/slopsentral\.py self install/);
+  assert.match(fs.readFileSync(path.join(root, 'guidance/contribute.md'), 'utf8'), /tools\/slopsentral\.py self install/);
   assert.ok(entry.allowedActions.some(value => value.includes('tools/slopsentral.py')));
   assert.ok(entry.allowedActions.some(value => value.includes('--host') && value.includes('--plugin')));
   assert.ok(!entry.allowedActions.some(value => /intelligence/i.test(value)));

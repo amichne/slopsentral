@@ -70,7 +70,7 @@ test('resource contract refines immutable data and rejects unsafe or workflow pa
 });
 
 test('the executable documentation example preserves the canonical runtime dependency', () => {
-  const document = fs.readFileSync(path.join(root, 'docs/workflow-resources.md'), 'utf8');
+  const document = fs.readFileSync(path.join(root, 'guidance/workflow-resources.md'), 'utf8');
   const [example] = [...document.matchAll(/```json\n([\s\S]*?)\n```/g)].map(([, json = '']) => JSON.parse(json));
   assert.equal(validateResourceReference(example).type, 'RESOURCE_REFERENCE_VALID');
   assert.deepEqual(example, resource);

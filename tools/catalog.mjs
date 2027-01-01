@@ -336,7 +336,7 @@ export function renderCatalog(catalog) {
   }
   lines.push('## Evidence', '',
     'This view establishes discoverable source descriptions and links. It does not prove that a host loaded a skill or that a model selected or followed it.',
-    'See [installation measurements](INSTALLATION.md#evidence) for source counts and [skill evaluations](../docs/skill-evals.md) for the evidence appropriate to the claim.', '');
+    'See [installation measurements](INSTALLATION.md#evidence) for source counts and [evaluations](../guidance/skill-evals.md) for the evidence appropriate to the claim.', '');
   return lines.join('\n');
 }
 
@@ -350,7 +350,7 @@ export function renderInstallationCatalog(catalog) {
     'Keep that selection for the repository. Describe the outcome; the agent selects relevant skills within the installed plugins.',
     'Installing a plugin makes its capabilities available; it does not require every skill to run or authorize publication.', '',
     'For documentation alone, choose Repository Knowledge. Knowledge generation remains optional.',
-    'Profiles provide repeatable setup selections. See [migration](MIGRATION.md) before replacing older installations.', ''];
+    'Profiles provide repeatable setup selections for Codex. If you have a retired plugin, install its [replacement](../docs/cli-install.md#replace-a-retired-plugin).', ''];
   for (const [role, heading] of roleHeadings) {
     lines.push(`## ${heading}`, '');
     const members = membersOf(catalog, report, role);
@@ -389,8 +389,7 @@ export function renderInstallationCatalog(catalog) {
     '## Evidence', '',
     'Counts describe source instruction text, not actual prompt loading or token use.',
     'The graph gate checks canonical identity, dependencies, profile hook activation, and projection inputs.',
-    'Report v3 totals count each instruction once; per-plugin counts describe each bundle separately.',
-    'Behavioral scenarios and golden replay are specifications, not observed Astra results.', '');
+    'Report v3 totals count each instruction once; per-plugin counts describe each bundle separately.', '');
   return lines.join('\n');
 }
 

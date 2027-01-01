@@ -3,7 +3,7 @@
 Slopsentral separates authored procedures, plugin composition, provider output, installed consumers, and executable evidence.
 Each representation has one owner. A downstream representation cannot replace its source authority.
 
-Use the [documentation index](../docs/index.md) to choose a guide.
+Use [the repository instructions](../AGENTS.md) to choose a guide for a change.
 Use the [source graph guide](../guidance/source-graph.md) for ownership rules.
 
 ## Owners
@@ -42,13 +42,13 @@ xchg records the digest of each file in a lock, and it never replaces an existin
 Codex and Copilot output appears on their harness branches and in the corresponding trees on `main`.
 Amp publishes to `harness/amp`. Claude Code publishes its native marketplace to `harness/claude`.
 Pi projection produces native packages for the catalog plugins.
-See the [projection guide](../docs/projection.md) for commands and provider limits.
+See the [projection guide](../guidance/projection.md) for commands and provider limits.
 
 A `RESOURCE` identifies one executable or data file.
 It cannot identify a directory, symlink, skill entry point, or destination alias.
 Its dependency closure contains resources only.
 This lets an adapter receive executable bytes without a second discoverable procedure.
-The [resource guide](../docs/workflow-resources.md) links the schemas and rejection cases.
+The [resource guide](../guidance/workflow-resources.md) links the schemas and rejection cases.
 
 ## Guidance and runtime effects
 
@@ -68,7 +68,7 @@ Developer Tooling and IntelliJ Plugin Development add no automatic hooks.
 The host owns discovery, trust, event delivery, and context consumption.
 An adapter result establishes its own output. It does not prove that a host used that output or a model obeyed it.
 Each skill carries its procedure and necessary bundled references so it remains useful without context hooks.
-See [profile lifecycle](../docs/profile-lifecycle.md).
+See [profile lifecycle](../guidance/profile-lifecycle.md).
 
 ## Installation and release state
 
@@ -83,14 +83,14 @@ The [installation guide](../docs/cli-install.md) describes scope and recovery li
 The release publisher promotes those retained bytes after its admission gates pass.
 It does not rebuild a release during publication.
 Moving harness output and immutable release artifacts have separate publication owners.
-The [release guide](../docs/releases.md) explains admission, credentials, and incomplete publication.
+The [release guide](../guidance/releases.md) explains admission, credentials, and incomplete publication.
 
 ## Knowledge and executable evidence
 
 Each guide explains responsibility, flow, failures, and recovery for its owner.
 `AGENTS.claims` ledgers pin each guide's material facts to source evidence.
 Source code, contracts, and executed behavior remain the authorities for system claims.
-The [documentation practice](../docs/documentation.md) defines how to check and confirm those claims.
+The [documentation practice](../guidance/documentation.md) defines how to check and confirm those claims.
 
 The [catalog budget test](../tools/tests/catalog-budget.test.mjs) limits distribution size and protects the Kotlin default selection.
 Graph and projection tests exercise composition and packaged bytes.
@@ -101,7 +101,6 @@ The [decision cases](evals/promptfoo/cases.mts) supply independently authored ex
 Execution definitions need pinned task fixtures and independent host evidence.
 Golden routing fixtures express expected routes. Historical records keep their original identities and evidence.
 A retired route needs replay before a replacement outcome can pass.
-The [eval guide](../docs/skill-evals.md) defines these distinct evidence surfaces.
+The [eval guide](../guidance/skill-evals.md) defines these distinct evidence surfaces.
 
-The [migration map](MIGRATION.md) records previous owners and replacements.
 Git history keeps retired audits as evidence of their original runs, not current qualification.

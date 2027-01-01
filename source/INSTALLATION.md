@@ -8,7 +8,7 @@ Keep that selection for the repository. Describe the outcome; the agent selects 
 Installing a plugin makes its capabilities available; it does not require every skill to run or authorize publication.
 
 For documentation alone, choose Repository Knowledge. Knowledge generation remains optional.
-Profiles provide repeatable setup selections. See [migration](MIGRATION.md) before replacing older installations.
+Profiles provide repeatable setup selections for Codex. If you have a retired plugin, install its [replacement](../docs/cli-install.md#replace-a-retired-plugin).
 
 ## Start here
 
@@ -114,4 +114,3 @@ Every marketplace skill is composed by a plugin.
 Counts describe source instruction text, not actual prompt loading or token use.
 The graph gate checks canonical identity, dependencies, profile hook activation, and projection inputs.
 Report v3 totals count each instruction once; per-plugin counts describe each bundle separately.
-Behavioral scenarios and golden replay are specifications, not observed Astra results.

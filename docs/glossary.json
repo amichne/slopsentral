@@ -10,6 +10,7 @@
     "root": "..",
     "include": [
       "docs/**/*.md",
+      "guidance/**/*.md",
       "source/skills/controlled-technical-writing/references/**/*.md"
     ],
     "exclude": [

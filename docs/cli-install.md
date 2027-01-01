@@ -1,65 +1,77 @@
-# How to install
+# Install
 
-Install the `slopsentral` command, then select your host and plugins.
-Consumers need no Slopsentral checkout, npm, or Pkl.
+One command installs the plugins on each host that you use.
+It supports Claude Code, Codex, GitHub Copilot, Amp, and Pi on macOS and Linux.
 
-## Prerequisites
+## Before you start
 
-Use macOS or Linux for the shell bootstrap.
-The command needs uv and Python 3.12 or 3.13.
-The bootstrap installs pinned uv when it is absent. uv can download Python.
-The bootstrap and shared command prefer a signed-in GitHub CLI for Slopsentral releases.
-If `gh` is absent or requests login, they use curl. The uv bootstrap uses curl.
-If an existing uv is too old, update it before installation.
-For guided setup, install Charm Gum on `PATH`. On macOS, run `brew install gum`.
-On Linux, use [Gum's installation guide](https://github.com/charmbracelet/gum#installation).
-Commands with an explicit host and plugin selection work without Gum.
+- Install your coding host first. Its command must be on `PATH`.
+- You need nothing else for most hosts. The installer gets uv and Python when they are absent.
+- If uv is installed, it must be version 0.12.9 or later. Update an older one yourself.
+- Pi also needs Node.js 22.19 or later, curl, and tar.
 
-Install your coding host first.
-Codex, Copilot, and Claude Code need their CLI commands on `PATH`.
-Pi needs its command, Node.js 22.19 or later, curl, and system tar.
+## Install the plugins
 
-## Install
+1. Install the `slopsentral` command:
 
-Run the bootstrap from a release that includes the command assets:
+   ```sh
+   bash -o pipefail -c 'curl -fsSL https://github.com/amichne/slopsentral/releases/latest/download/install.sh | sh'
+   export PATH="$HOME/.local/bin:$PATH"
+   ```
+
+2. Install plugins for your host. Start with Software Engineering:
+
+   ```sh
+   slopsentral install --host claude --plugin software-engineering
+   slopsentral install --host codex --plugin software-engineering --plugin kotlin-engineering
+   slopsentral install --host copilot --all
+   slopsentral install --host amp --plugin developer-tooling
+   slopsentral install --host pi
+   ```
+
+   Pi always installs the complete set.
+
+3. Start a new session in the host.
+4. In Codex, [trust the hooks](#trust-the-hooks-in-codex).
+
+To choose from a menu, install [Gum](https://github.com/charmbracelet/gum#installation) and run `slopsentral setup`.
+
+### Use Claude on the web or Claude Desktop
+
+1. Open [Customize](https://claude.ai/customize) and select the **Plugins** tab.
+2. Select **Add**, then **Add marketplace**.
+3. Select **Add from a repository** and enter `amichne/slopsentral`.
+4. Add the plugins that you need.
+
+These plugins also sync to Claude Code. Do not install them there a second time, because you then get two copies.
+
+### Use the native Claude Code commands
 
 ```sh
-bash -o pipefail -c 'curl -fsSL https://github.com/amichne/slopsentral/releases/latest/download/install.sh | sh'
+claude plugin marketplace add 'https://github.com/amichne/slopsentral.git#harness/claude'
+claude plugin install software-engineering@slopsentral
 ```
 
-If `~/.local/bin` is absent from `PATH`, add it:
+Keep the `#harness/claude` part. Without it, the `slopsentral` command cannot manage the installation later.
 
-```sh
-export PATH="$HOME/.local/bin:$PATH"
-```
+## Check the installation
 
-Start guided setup:
+Ask the agent in a new session:
 
-```sh
-slopsentral setup
-```
+> List the Slopsentral skills that you can use, and the session rules that you received.
 
-Choose an action. Press `x` to select each host, then press Enter.
-Review the summary and choose Yes to start.
-Use `slopsentral install` or `slopsentral update` to go straight to host selection.
-For selected plugins, use an explicit command instead:
+If the skills are absent, start a new session, then look at the plugin list of the host.
+If the skills are present in Codex but the session rules are absent, trust the hooks.
 
-```sh
-slopsentral install --host codex --plugin software-engineering --plugin kotlin-engineering
-slopsentral install --host copilot --plugin software-engineering
-slopsentral install --host claude --all
-slopsentral install --host amp --plugin developer-tooling
-slopsentral install --host pi
-```
+## Trust the hooks in Codex
 
-[What you get](../README.md) explains the five choices.
-Codex, Copilot, Claude Code, and Amp also accept `--all` instead of `--plugin`.
-Pi installs the aggregate package and rejects `--plugin`.
-Restart Pi after installation.
+Codex does not run a plugin hook until you trust it, **and it asks again after each plugin update**.
+Until then it skips the hooks. `codex exec` gives no warning.
+
+- In the CLI, open `/hooks`.
+- In the desktop app, open **Settings > Hooks**.
 
 ## Update or remove
-
-Use the same host and plugin selection:
 
 ```sh
 slopsentral update --host codex --plugin software-engineering
@@ -68,18 +80,34 @@ slopsentral self update
 slopsentral self remove
 ```
 
-Replace `codex` with `copilot`, `claude`, or `amp` for those hosts.
-Claude Code changes an installed plugin only when a release raises its version.
-For Pi, use `slopsentral update --host pi` or `slopsentral remove --host pi`.
-Self-removal preserves installed host plugins.
+Use `--all` to update every installed plugin.
+`self remove` removes the command and keeps the plugins in your hosts.
+The command does not overwrite files that you edited. It stops and names the conflict.
+
+## Watch for these conditions
+
+| Condition | Result | What to do |
+| --- | --- | --- |
+| uv is missing or too old on a Copilot machine | Copilot refuses edits and shell commands | Install uv 0.12.9 or later, and keep it on `PATH` |
+| uv is too old on a Codex machine | Codex refuses file edits and shell commands | Update uv |
+| A Codex plugin was updated | The hooks do not run | Trust the hooks again |
+| The marketplace is registered two times | Duplicate skills and hooks | Keep one registration |
+| A plugin has a retired name | It gets no more updates | Remove it, then install its [replacement](#replace-a-retired-plugin) |
+| GitHub reports a rate limit | The installation stops | Sign in with `gh auth login`, or set `GH_TOKEN` |
+| A company certificate is necessary | The download fails | Set `CURL_CA_BUNDLE` to the approved bundle |
+
+### Replace a retired plugin
+
+| Retired plugin | Install this |
+| --- | --- |
+| `engineering-excellence` | `software-engineering` |
+| `api-contracts`, `personal-configuration`, `pkl-workflows` | `developer-tooling` |
+| `pkl-repository-checks`, `repository-source-checks`, `skill-read-policy` | None. Run those checks as commands in your repository |
 
 ## Install in a cloud environment
 
 Claude Code on the web and Codex cloud run a setup script before the agent starts.
-Plugins installed by that script are on disk when the host loads plugins.
-[`cloud-setup.sh`](../cloud-setup.sh) installs the `slopsentral` command and runs `slopsentral install` for each selected host.
-A Claude Code setup script holds at most 100 lines, and `cloud-setup.sh` is longer.
-Add these lines to the setup script. They download `cloud-setup.sh` from `main` and run it:
+Add these lines to that script:
 
 ```sh
 f=$(mktemp)
@@ -90,76 +118,18 @@ else
 fi
 ```
 
-A failed download prints a message and does not stop the session from starting.
-
-Choose hosts and plugins with these variables:
-
 | Variable | Default | Values |
 | --- | --- | --- |
 | `SLOPSENTRAL_HOSTS` | `auto` | `auto`, or `claude` and `codex` separated by spaces or commas |
 | `SLOPSENTRAL_PLUGINS` | `all` | `all`, or plugin names separated by spaces or commas |
-| `SLOPSENTRAL_CLOUD_STRICT` | `0` | `1` exits with status 1 when a step fails |
+| `SLOPSENTRAL_CLOUD_STRICT` | `0` | `1` stops the session from starting when a step fails |
 
-`auto` selects each host whose command is on `PATH`.
-Claude Code sets environment variables after the setup script, so put the variables on the command line that runs `cloud-setup.sh`.
-Codex cloud passes environment variables to the setup script, and its image lacks the `codex` command.
-For Codex, set `SLOPSENTRAL_HOSTS=codex`. The script then installs `@openai/codex` with npm.
+- Put the variables on the command line, as shown. Claude Code sets its own environment variables after this script runs.
+- For Codex, set `SLOPSENTRAL_HOSTS=codex`.
+- A failed step prints a line that starts with `✗`, and the session still starts. Read the setup log when a plugin is absent.
+- In Codex cloud, ask the agent to list its skills. OpenAI does not document plugins for cloud tasks.
 
-The script installs uv 0.12.9 from GitHub when `PATH` has no uv or an older one.
-It places that uv in `$XDG_DATA_HOME/slopsentral/cloud/uv` or `~/.local/share/slopsentral/cloud/uv`.
-The default allowed domains of both hosts include the GitHub release hosts and the npm registry.
+## More detail
 
-A failed step prints a line that starts with `✗`. The script still exits with status 0, because a nonzero status stops the session from starting.
-Each run ends with lists of passed and failed steps.
-A repeated run updates the command and the installed plugins.
-
-On Claude Code, a plugin installed during setup loads in the same session.
-On Codex cloud, the setup installs plugins into the container's `~/.codex`.
-OpenAI documents repository skills in cloud tasks, but not plugins in the container home.
-Ask a Codex task to list its skills to confirm that the plugins loaded.
-
-## Special cases
-
-Use the [command reference](cli-reference.md) for automation, versions, selector controls, failures, and the Kotlin layout detector.
-Use [Pi setup and recovery](pi-install.md) for project scope, direct bootstrap, and rollback.
-Use [checkout setup](developers/contribute.md#prepare-a-checkout) to install from source.
-
-The command uses native Codex, Copilot, and Claude Code operations, managed Amp links, and the native Pi installer.
-Installation does not prove that a host discovers or uses the installed instructions.
-
-## Maintainer change contract
-
-Read this section when changing the implementation or packaging of this owner.
-Consumer installation alone does not require a source rewrite.
-
-`install.sh` owns the minimal shell bootstrap for the `slopsentral` command.
-It downloads pinned uv only when `uv` is absent from `PATH`.
-`cloud-setup.sh` owns cloud setup scripts. It calls `install.sh` and the command, and adds no host operations.
-It always exits with status 0 unless `SLOPSENTRAL_CLOUD_STRICT=1`.
-Keep its uv pin equal to the minimum uv version that `tools/slopsentral.py` requires.
-Validate Source runs the pinned `shellcheck cloud-setup.sh`; run it locally with `python3 tools/toolchain.py run --profile ci -- shellcheck cloud-setup.sh`.
-Running the script as root in an Ubuntu 24.04 container installs the latest release, so it is an on-request check: run it after changing the script and report it separately.
-`tools/slopsentral.py` owns the locked Python command and its installation, update, and removal operations.
-The checkout launcher for `slopsentral audit` uses `uv.toml` and `.python-version`.
-The installed launcher runs the audit with `uv run --no-project`.
-Explicit host operations use `--host`.
-Codex, Copilot, Claude Code, and Amp accept `--plugin` selections or `--all` for installation and updates.
-`slopsentral setup` selects a bulk action and harnesses interactively.
-Install and update without a host open the Gum selector. Guided removal asks for a host and its installed plugins.
-Use native Codex, Copilot, and Claude Code commands for their host configuration.
-Claude Code registrations use `harness/claude`.
-Amp uses managed links to release archives. Pi delegates to `tools/setup-pi.mts`.
-`tools/setup_assets.py` keeps the bootstrap, Python script, lock, and setup receipt.
-`source/schemas/pi/setup.schema.json` owns the receipt contract.
-Keep historical two-file, five-file, and seven-file inventories valid.
-The nine-file inventory includes the two audit modules.
-The command bundles the canonical Kotlin detector and its lock from `source/hooks/`.
-Keep layout findings advisory. Inspection failures must return a nonzero status.
-Reject partial inventories and duplicate filenames.
-Keep upload and download lists in `.github/workflows/release-pi.yml` synchronized with that inventory.
-Preserve edited managed files, foreign paths, and disabled plugin choices.
-Keep installed copies and cached archives outside authored source.
-Report each slow step through `step()` on a terminal stderr. Keep stdout as one JSON result.
-Cache release assets only by the digest that fresh release metadata names.
-Run `uv run --locked pytest tools/python_checks/test_slopsentral.py tools/python_checks/test_setup_assets.py` after command changes.
-The [command guide](cli-install.md) describes installation from source and published assets.
+- [Command reference](cli-reference.md): every option, versions, and automation.
+- [Pi](pi-install.md): project scope, hooks, child sessions, and rollback.

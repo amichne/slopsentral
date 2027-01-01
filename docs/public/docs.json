@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Slopsentral",
-  "description": "Install Slopsentral, choose your plugins, and understand the authored assets.",
+  "description": "Install Slopsentral, know what to expect from it, and see the principles and evidence behind it.",
   "colors": {
     "primary": "#059669",
     "light": "#10B981",
@@ -19,58 +19,28 @@
   "navigation": {
     "groups": [
       {
-        "group": "Start here",
+        "group": "Start",
         "pages": [
           "index",
-          "guides/overview",
-          "guides/codebase"
-        ]
-      },
-      {
-        "group": "Install and verify a plugin",
-        "pages": [
           "guides/install",
-          "guides/choose-plugins",
-          "reference/installation",
-          "guides/pi",
+          "guides/capabilities"
+        ]
+      },
+      {
+        "group": "How we build",
+        "pages": [
+          "guides/principles",
+          "guides/evidence"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
           "reference/command",
-          "reference/profiles",
-          "guides/personal-setup",
-          "reference/migration"
-        ]
-      },
-      {
-        "group": "Change a plugin",
-        "pages": [
-          "developers/contribute",
-          "developers/procedures",
-          "developers/composition",
-          "developers/hooks",
-          "developers/contracts-and-evals",
-          "reference/architecture",
+          "reference/installation",
           "reference/catalog",
-          "maintainers/projection",
-          "maintainers/evaluations",
-          "reference/releases",
-          "maintainers/contribute",
-          "guides/workflows",
-          "guides/engineering-baseline"
-        ]
-      },
-      {
-        "group": "Repair stale knowledge",
-        "pages": [
-          "maintainers/documentation",
-          "reference/glossary",
-          "guides/controlled-writing",
-          "maintainers/site"
-        ]
-      },
-      {
-        "group": "Focused references",
-        "hidden": true,
-        "pages": [
-          "maintainers/session-audit"
+          "guides/pi",
+          "reference/session-audit"
         ]
       }
     ]
@@ -127,7 +97,7 @@
     },
     {
       "source": "/maintainers/apm-qualification",
-      "destination": "/guides/choose-plugins"
+      "destination": "/guides/install"
     },
     {
       "source": "/guides/troubleshooting",
@@ -139,11 +109,103 @@
     },
     {
       "source": "/reference/external-references",
-      "destination": "/reference/architecture"
+      "destination": "/guides/principles"
     },
     {
       "source": "/maintainers/portable-documentation",
-      "destination": "/maintainers/documentation"
+      "destination": "/index"
+    },
+    {
+      "source": "/developers/composition",
+      "destination": "/index"
+    },
+    {
+      "source": "/developers/contracts-and-evals",
+      "destination": "/guides/evidence"
+    },
+    {
+      "source": "/developers/contribute",
+      "destination": "/index"
+    },
+    {
+      "source": "/developers/hooks",
+      "destination": "/index"
+    },
+    {
+      "source": "/developers/procedures",
+      "destination": "/index"
+    },
+    {
+      "source": "/guides/choose-plugins",
+      "destination": "/guides/install"
+    },
+    {
+      "source": "/guides/codebase",
+      "destination": "/guides/capabilities"
+    },
+    {
+      "source": "/guides/controlled-writing",
+      "destination": "/reference/catalog"
+    },
+    {
+      "source": "/guides/engineering-baseline",
+      "destination": "/guides/principles"
+    },
+    {
+      "source": "/guides/overview",
+      "destination": "/index"
+    },
+    {
+      "source": "/guides/personal-setup",
+      "destination": "/reference/catalog"
+    },
+    {
+      "source": "/guides/workflows",
+      "destination": "/reference/installation"
+    },
+    {
+      "source": "/maintainers/contribute",
+      "destination": "/index"
+    },
+    {
+      "source": "/maintainers/documentation",
+      "destination": "/index"
+    },
+    {
+      "source": "/maintainers/evaluations",
+      "destination": "/guides/evidence"
+    },
+    {
+      "source": "/maintainers/projection",
+      "destination": "/index"
+    },
+    {
+      "source": "/maintainers/session-audit",
+      "destination": "/reference/session-audit"
+    },
+    {
+      "source": "/maintainers/site",
+      "destination": "/index"
+    },
+    {
+      "source": "/reference/architecture",
+      "destination": "/guides/principles"
+    },
+    {
+      "source": "/reference/glossary",
+      "destination": "/guides/capabilities"
+    },
+    {
+      "source": "/reference/migration",
+      "destination": "/guides/install#replace-a-retired-plugin"
+    },
+    {
+      "source": "/reference/profiles",
+      "destination": "/reference/installation#profiles"
+    },
+    {
+      "source": "/reference/releases",
+      "destination": "/guides/install#update-or-remove"
     }
   ]
 }

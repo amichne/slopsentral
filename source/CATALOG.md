@@ -102,4 +102,4 @@ These links preserve the earlier entry points for installation details.
 ## Evidence
 
 This view establishes discoverable source descriptions and links. It does not prove that a host loaded a skill or that a model selected or followed it.
-See [installation measurements](INSTALLATION.md#evidence) for source counts and [skill evaluations](../docs/skill-evals.md) for the evidence appropriate to the claim.
+See [installation measurements](INSTALLATION.md#evidence) for source counts and [evaluations](../guidance/skill-evals.md) for the evidence appropriate to the claim.

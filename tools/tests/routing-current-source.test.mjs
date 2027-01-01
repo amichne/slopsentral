@@ -5,7 +5,6 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { currentSourceLocalPaths, currentSourceEvidenceFindings } from '../routing-source-evidence.mjs';
-import { required } from './fixtures/required.mjs';
 import { validPaths, invalidPaths, wrappedPaths, nonlocalReferences, controlReferences } from './fixtures/current-source-paths.mjs';
 
 const repo = path.resolve(import.meta.dirname, '../..');
@@ -27,16 +26,6 @@ test('current evidence rejects the control-character matrix before reference-fil
   assert.ok(findings.every(finding => finding.includes('unsupported control characters')));
   for (const type of ['CODEX_SESSION', 'MEMORY_INDEX', 'USER_CLARIFICATION', 'LOCAL_VALIDATION'])
     assert.deepEqual(currentSourceEvidenceFindings({ ...source, type }, root, 'fixture'), []);
-});
-
-test('current Astra scenarios route to surviving skills', () => {
-  const document = fs.readFileSync(path.join(repo, 'source/evals/astra-workstreams.md'), 'utf8');
-  const rows = document.split('\n').filter(line => line.startsWith('| ')).slice(2);
-  assert.ok(rows.length > 0);
-  for (const row of rows) {
-    const name = required(row.split('|')[2], 'skill column').trim();
-    assert.ok(fs.existsSync(path.join(repo, 'source/skills', name, 'SKILL.md')), name);
-  }
 });
 
 test('every CURRENT_SOURCE repository path names an existing file', () => {

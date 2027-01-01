@@ -919,14 +919,14 @@
   },
   "references": {
     "release-patch-only": {
-      "docs/releases.md#release-slopsentral": {
+      "guidance/releases.md#release-slopsentral": {
         "passage": "89747c2dcfdbf3069c2651b07fdff135fd40e926589b249e237ce1dba1845b36",
         "statement": "b51071e82cb925b6f2fc2f8096cafb4f918bbd363536eabf2dbcab47025d4f90"
       }
     },
     "version-owner": {
-      "docs/developers/contribute.md#deliver-changes": {
-        "passage": "c4aa1f59d7c1b1faeae3a9c467662187606e53086858a74f8c47cb6cae1bb9cd",
+      "guidance/contribute.md#deliver-changes": {
+        "passage": "1abf8742ef84f65e1fe8c058a96dfa66399767a49e7c26070af1428823b7544d",
         "statement": "569ed3baf5b50a47b3f172fd10873377762e073c76533d1d17f2578514727d1d"
       }
     }

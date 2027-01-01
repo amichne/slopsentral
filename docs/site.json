@@ -4,7 +4,7 @@
     "$schema": "https://mintlify.com/docs.json",
     "theme": "mint",
     "name": "Slopsentral",
-    "description": "Install Slopsentral, choose your plugins, and understand the authored assets.",
+    "description": "Install Slopsentral, know what to expect from it, and see the principles and evidence behind it.",
     "colors": {
       "primary": "#059669",
       "light": "#10B981",
@@ -21,58 +21,28 @@
     "navigation": {
       "groups": [
         {
-          "group": "Start here",
+          "group": "Start",
           "pages": [
             "index",
-            "guides/overview",
-            "guides/codebase"
-          ]
-        },
-        {
-          "group": "Install and verify a plugin",
-          "pages": [
             "guides/install",
-            "guides/choose-plugins",
-            "reference/installation",
-            "guides/pi",
+            "guides/capabilities"
+          ]
+        },
+        {
+          "group": "How we build",
+          "pages": [
+            "guides/principles",
+            "guides/evidence"
+          ]
+        },
+        {
+          "group": "Reference",
+          "pages": [
             "reference/command",
-            "reference/profiles",
-            "guides/personal-setup",
-            "reference/migration"
-          ]
-        },
-        {
-          "group": "Change a plugin",
-          "pages": [
-            "developers/contribute",
-            "developers/procedures",
-            "developers/composition",
-            "developers/hooks",
-            "developers/contracts-and-evals",
-            "reference/architecture",
+            "reference/installation",
             "reference/catalog",
-            "maintainers/projection",
-            "maintainers/evaluations",
-            "reference/releases",
-            "maintainers/contribute",
-            "guides/workflows",
-            "guides/engineering-baseline"
-          ]
-        },
-        {
-          "group": "Repair stale knowledge",
-          "pages": [
-            "maintainers/documentation",
-            "reference/glossary",
-            "guides/controlled-writing",
-            "maintainers/site"
-          ]
-        },
-        {
-          "group": "Focused references",
-          "hidden": true,
-          "pages": [
-            "maintainers/session-audit"
+            "guides/pi",
+            "reference/session-audit"
           ]
         }
       ]
@@ -129,7 +99,7 @@
       },
       {
         "source": "/maintainers/apm-qualification",
-        "destination": "/guides/choose-plugins"
+        "destination": "/guides/install"
       },
       {
         "source": "/guides/troubleshooting",
@@ -141,11 +111,103 @@
       },
       {
         "source": "/reference/external-references",
-        "destination": "/reference/architecture"
+        "destination": "/guides/principles"
       },
       {
         "source": "/maintainers/portable-documentation",
-        "destination": "/maintainers/documentation"
+        "destination": "/index"
+      },
+      {
+        "source": "/developers/composition",
+        "destination": "/index"
+      },
+      {
+        "source": "/developers/contracts-and-evals",
+        "destination": "/guides/evidence"
+      },
+      {
+        "source": "/developers/contribute",
+        "destination": "/index"
+      },
+      {
+        "source": "/developers/hooks",
+        "destination": "/index"
+      },
+      {
+        "source": "/developers/procedures",
+        "destination": "/index"
+      },
+      {
+        "source": "/guides/choose-plugins",
+        "destination": "/guides/install"
+      },
+      {
+        "source": "/guides/codebase",
+        "destination": "/guides/capabilities"
+      },
+      {
+        "source": "/guides/controlled-writing",
+        "destination": "/reference/catalog"
+      },
+      {
+        "source": "/guides/engineering-baseline",
+        "destination": "/guides/principles"
+      },
+      {
+        "source": "/guides/overview",
+        "destination": "/index"
+      },
+      {
+        "source": "/guides/personal-setup",
+        "destination": "/reference/catalog"
+      },
+      {
+        "source": "/guides/workflows",
+        "destination": "/reference/installation"
+      },
+      {
+        "source": "/maintainers/contribute",
+        "destination": "/index"
+      },
+      {
+        "source": "/maintainers/documentation",
+        "destination": "/index"
+      },
+      {
+        "source": "/maintainers/evaluations",
+        "destination": "/guides/evidence"
+      },
+      {
+        "source": "/maintainers/projection",
+        "destination": "/index"
+      },
+      {
+        "source": "/maintainers/session-audit",
+        "destination": "/reference/session-audit"
+      },
+      {
+        "source": "/maintainers/site",
+        "destination": "/index"
+      },
+      {
+        "source": "/reference/architecture",
+        "destination": "/guides/principles"
+      },
+      {
+        "source": "/reference/glossary",
+        "destination": "/guides/capabilities"
+      },
+      {
+        "source": "/reference/migration",
+        "destination": "/guides/install#replace-a-retired-plugin"
+      },
+      {
+        "source": "/reference/profiles",
+        "destination": "/reference/installation#profiles"
+      },
+      {
+        "source": "/reference/releases",
+        "destination": "/guides/install#update-or-remove"
       }
     ]
   },
@@ -153,147 +215,52 @@
     {
       "source": "README.md",
       "route": "index",
-      "description": "Choose the five plugins and understand their capabilities."
-    },
-    {
-      "source": "docs/index.md",
-      "route": "guides/overview",
-      "description": "Find the three entry pages, developer guides, and focused references."
+      "description": "What Slopsentral does, the first command, and the plugin choice."
     },
     {
       "source": "docs/cli-install.md",
       "route": "guides/install",
-      "description": "Install plugins for your host, then update or remove them."
+      "description": "Install the plugins, check them, and know the conditions to watch for."
+    },
+    {
+      "source": "docs/capabilities.md",
+      "route": "guides/capabilities",
+      "description": "The kinds of asset, the role of each, and when to expect it."
+    },
+    {
+      "source": "docs/principles.md",
+      "route": "guides/principles",
+      "description": "Why the system is built this way, and how to ask for it in your own work."
+    },
+    {
+      "source": "docs/evidence.md",
+      "route": "guides/evidence",
+      "description": "What we measured, the result, and what we do not know yet."
     },
     {
       "source": "docs/pi-install.md",
       "route": "guides/pi",
-      "description": "Install native Pi packages and examine scope, failures, and recovery."
-    },
-    {
-      "source": "docs/agent-marketplaces.md",
-      "route": "guides/choose-plugins",
-      "description": "Select a marketplace and keep authored source separate from provider output."
-    },
-    {
-      "source": "docs/engineering-excellence.md",
-      "route": "guides/engineering-baseline",
-      "description": "Connect invariant design, executable evidence, and source-backed explanations."
-    },
-    {
-      "source": "docs/workflow-resources.md",
-      "route": "guides/workflows",
-      "description": "Compose canonical skill and resource references without a second implementation."
-    },
-    {
-      "source": "docs/personal-setup.md",
-      "route": "guides/personal-setup",
-      "description": "Establish the installed owner before a personal-configuration change."
-    },
-    {
-      "source": "source/skills/controlled-technical-writing/SKILL.md",
-      "route": "guides/controlled-writing",
-      "description": "Use stable terminology, source-backed prose, and the local assessment procedure."
-    },
-    {
-      "source": "source/ARCHITECTURE.md",
-      "route": "reference/architecture",
-      "description": "Understand source ownership, provider projection, runtime effects, and evidence limits."
-    },
-    {
-      "source": "source/CATALOG.md",
-      "route": "reference/catalog",
-      "description": "Select the procedures required by the action you intend to take."
-    },
-    {
-      "source": "source/INSTALLATION.md",
-      "route": "reference/installation",
-      "description": "Choose installed capabilities and inspect plugin composition, profiles, and shared assets."
-    },
-    {
-      "source": "source/MIGRATION.md",
-      "route": "reference/migration",
-      "description": "Find current owners for retired plugins, skills, and procedures."
-    },
-    {
-      "source": "docs/profile-lifecycle.md",
-      "route": "reference/profiles",
-      "description": "Plan, apply, and recover an explicit named Codex configuration."
-    },
-    {
-      "source": "docs/releases.md",
-      "route": "reference/releases",
-      "description": "Understand unified version admission and promotion of tested retained artifacts."
-    },
-    {
-      "source": "docs/GLOSSARY.md",
-      "route": "reference/glossary",
-      "description": "Use the provisional source-backed definitions for Slopsentral terms."
-    },
-    {
-      "source": "docs/worktrunk-automation.md",
-      "route": "maintainers/contribute",
-      "description": "Use repository setup and delivery gates with CLI-owned Worktrunk worktrees."
-    },
-    {
-      "source": "docs/projection.md",
-      "route": "maintainers/projection",
-      "description": "Project provider packages with the pinned xchg and fresh destinations."
-    },
-    {
-      "source": "docs/documentation.md",
-      "route": "maintainers/documentation",
-      "description": "Pin guide facts to source evidence, cite claims, and repair stale claims."
-    },
-    {
-      "source": "docs/skill-evals.md",
-      "route": "maintainers/evaluations",
-      "description": "Run skill decision and execution suites with their distinct evidence limits."
-    },
-    {
-      "source": "docs/session-audit.md",
-      "route": "maintainers/session-audit",
-      "description": "Start focused Pi sessions and examine Pi, Claude Code, and Codex history."
-    },
-    {
-      "source": "docs/mintlify.md",
-      "route": "maintainers/site",
-      "description": "Project the docs into Mintlify, examine the site input, and check the published content."
-    },
-    {
-      "source": "docs/codebase.md",
-      "route": "guides/codebase",
-      "description": "Understand canonical assets, host support, and the path from source to installed plugins."
-    },
-    {
-      "source": "docs/developers/procedures.md",
-      "route": "developers/procedures",
-      "description": "Author skills, agents, shared instructions, concepts, and templates."
-    },
-    {
-      "source": "docs/developers/composition.md",
-      "route": "developers/composition",
-      "description": "Compose canonical assets into plugins and explicit profiles."
-    },
-    {
-      "source": "docs/developers/hooks.md",
-      "route": "developers/hooks",
-      "description": "Connect native events to canonical hooks and executable resources."
-    },
-    {
-      "source": "docs/developers/contracts-and-evals.md",
-      "route": "developers/contracts-and-evals",
-      "description": "Define external schemas and distinguish offline, decision, and execution evidence."
-    },
-    {
-      "source": "docs/developers/contribute.md",
-      "route": "developers/contribute",
-      "description": "Prepare a checkout, choose focused gates, and maintain documentation and delivery."
+      "description": "Install for Pi, run child sessions, and recover earlier settings."
     },
     {
       "source": "docs/cli-reference.md",
       "route": "reference/command",
-      "description": "Find detailed command options, selectors, failure behavior, and the Kotlin layout detector."
+      "description": "Every command option, selector, and failure."
+    },
+    {
+      "source": "source/INSTALLATION.md",
+      "route": "reference/installation",
+      "description": "The exact content of each plugin and profile."
+    },
+    {
+      "source": "source/CATALOG.md",
+      "route": "reference/catalog",
+      "description": "Every skill with the trigger that loads it."
+    },
+    {
+      "source": "docs/session-audit.md",
+      "route": "reference/session-audit",
+      "description": "Examine what an agent did in a Pi, Claude Code, or Codex session."
     }
   ]
 }

@@ -1,6 +1,280 @@
 # Claims hosted by guidance/*.md. `slopsentral-knowledge check` judges them in CI;
 # after re-reading changed evidence, record it with `slopsentral-knowledge confirm ID`.
 
+# guidance/contribute.md
+
+claim toolchain-pins "The Python bootstrap reads [the toolchain manifest](../tools/toolchain.json), which pins uv, Pkl, and Vale to exact versions and SHA-256 digests."
+  in guidance/contribute.md#prepare-a-checkout
+  pins keys tools/toolchain.json#/tools
+
+claim uv-exact-version "`uv.toml` requires the exact uv version, so a different uv fails with a named error."
+  in guidance/contribute.md#prepare-a-checkout
+  pins key uv.toml#/required-version
+
+# guidance/documentation.md
+
+claim ledger-in-ci "CI runs `check` in the Validate Source workflow."
+  in guidance/documentation.md#check-and-confirm
+  pins symbol tools/ci.py::source_checks
+  pins key .github/workflows/validate-source.yml#/jobs/source
+
+# guidance/hooks.md
+
+claim guard-activation "The guard runs automatically in Claude Code, Codex, and GitHub Copilot."
+  in guidance/hooks.md#hook-declarations-and-effects
+  pins key source/hooks/generated-edit-guard.hook.json#/claudeActivation
+  pins symbol tools/xchg_ir.py::registered_hooks
+
+claim software-engineering-hooks "Software Engineering selects the context, generated edit, and skill route hooks."
+  in guidance/hooks.md#hook-declarations-and-effects
+  pins key source/plugins/software-engineering/plugin.json#/hooks
+
+claim conduct-context "It delivers [agent conduct](../source/instructions/agent-conduct.md) and [type-driven design](../source/instructions/type-driven-design.md) on every harness, then appends the user's private instructions under `## User instructions`."
+  in guidance/hooks.md#hook-declarations-and-effects
+  pins key source/hooks/agent-conduct-context.hook.json#/dependsOn
+
+claim context-conformance "[The conformance test](../tools/python_checks/test_instruction_context_conformance.py) requires both paths to produce identical context and warnings."
+  in guidance/hooks.md#hook-declarations-and-effects
+  pins lines tools/python_checks/test_instruction_context_conformance.py#L88-L98
+
+# guidance/pi.md
+
+claim pi-release-admission "Setup admits the release tag, asset digests, source identity, and successful main validation before configuration writes."
+  in guidance/pi.md#change-contract
+  pins symbol tools/setup-pi.mts::qualify
+
+claim pi-shared-runtime "Personal and project packages share that private runtime; project files cannot select its executable."
+  in guidance/pi.md#hook-runtime
+  pins lines source/hooks/pi/adapter.ts#L18-L40
+  pins lines tools/setup-pi.mts#L600-L602
+
+claim pi-isolated-interpreter "Managed hooks invoke the private interpreter directly, with isolated imports and bytecode writes disabled."
+  in guidance/pi.md#hook-runtime
+  pins lines source/hooks/pi/adapter.ts#L62-L80
+
+claim pi-runtime-before-config "Setup writes no host settings when runtime preparation fails."
+  in guidance/pi.md#hook-runtime
+  pins lines tools/setup-pi.mts#L578-L608
+
+claim pi-direct-install-uv "Direct native package installation bypasses the bootstrap and retains the external uv requirement."
+  in guidance/pi.md#hook-runtime
+  pins lines source/hooks/pi/adapter.ts#L62-L80
+
+claim pi-shared-skills "A skill that several plugins carry registers once."
+  in guidance/pi.md#change-contract
+  pins lines tools/tests/pi-plugins.test.mjs#L23-L23
+
+claim pi-archive-content "The archive holds the files of that tree, including `xchg-lock.json`, and no other file."
+  in guidance/pi.md#change-contract
+  pins symbol tools/package_pi.py::inspect
+  pins symbol tools/package_pi.py::package
+
+claim pi-archive-root "The package root must hold `package.json`, `marketplace.json`, `xchg-lock.json`, and one directory for each plugin of the lock, and no other entry."
+  in guidance/pi.md#change-contract
+  pins symbol tools/setup-pi.mts::checkRoot
+
+claim pi-archive-files "Setup rejects a plugin file that is changed, missing, or additional, or whose executable bit differs from the lock."
+  in guidance/pi.md#change-contract
+  pins symbol tools/setup-pi.mts::checkPlugin
+
+claim pi-package-shapes "`tools/package_pi.py` accepts only a Pi tree with the lock that xchg wrote."
+  in guidance/pi.md#change-contract
+  pins symbol tools/package_pi.py::recorded_by
+
+# guidance/procedures.md
+
+claim delegate-tools "The projector maps those roles to tool lists in Claude Code, GitHub Copilot and Pi."
+  in guidance/procedures.md#agents
+  pins symbol tools/xchg_ir.py::role_tools
+  pins symbol tools/xchg_ir.py::AgentTools
+
+claim codex-agent-install "The installer checks every file before it writes, and it writes all of them or restores the earlier files."
+  in guidance/procedures.md#named-codex-roles
+  pins symbol tools/install_skill.py::place_agents
+  pins symbol tools/install_skill.py::plan
+  pins symbol tools/install_skill.py::write
+  pins symbol tools/install_skill.py::restore
+
+claim codex-install-tree "The published tree in the checkout serves while it is the projection of that checkout, and this needs no network."
+  in guidance/procedures.md#named-codex-roles
+  pins symbol tools/codex_tree.py::is_current
+  pins symbol tools/codex_tree.py::resolve
+
+# guidance/profile-lifecycle.md
+
+claim profile-unmanaged "An unmanaged target stops apply before marketplace or plugin changes."
+  in guidance/profile-lifecycle.md#plan-and-apply
+  pins symbol tools/profile-lifecycle.mjs::apply
+
+claim profile-hook-state "It preserves a host-appended `[hooks.state]` section byte-for-byte."
+  in guidance/profile-lifecycle.md#hook-review
+  pins lines tools/profile-lifecycle.mjs#L340-L348
+
+claim profile-preimage "`PREPARED_TRANSACTION` records a saved preimage before the target write."
+  in guidance/profile-lifecycle.md#transaction-states
+  pins symbol tools/profile-lifecycle.mjs::commitMutation
+
+claim profile-rollback-conflict "A later target edit returns `PROFILE_CONFLICT` without writes."
+  in guidance/profile-lifecycle.md#roll-back
+  pins symbol tools/profile-lifecycle.mjs::rollback
+
+# guidance/projection.md
+
+claim delegate-apps "The IR turns app connectors off for each agent with a `delegation` role."
+  in guidance/projection.md#xchg-and-the-slopsentral-policy
+  pins symbol tools/xchg_ir.py::role_apps
+  pins symbol tools/xchg_ir.py::AgentApps
+
+claim projection-source-admission "Source symlinks and non-regular files fail admission."
+  in guidance/projection.md#determinism-and-provenance
+  pins symbol tools/source_admission.py::snapshot
+  pins symbol tools/source_admission.py::read_file
+
+claim projection-existing-destination "Refuse an output path that exists or that is inside the source repository."
+  in guidance/projection.md#admit-translate-write
+  pins symbol tools/xchg_project.py::Output
+
+claim projection-changed-input "Read the repository again, and stop if a file changed during admission."
+  in guidance/projection.md#admit-translate-write
+  pins symbol tools/source_admission.py::Frozen
+
+claim amp-reference-only "Hooks, agents, and MCP configuration remain reference-only; workflow profiles are unsupported."
+  in guidance/projection.md#repository-ownership
+  pins symbol tools/xchg_ir.py::registered_hooks
+  pins lines tools/tests/amp-projection.test.mjs#L39-L54
+
+claim amp-interpreter-guidance "Amp adds interpreter guidance to a successful skill load when the skill bundles scripts."
+  in guidance/projection.md#capability-and-evidence-limits
+  pins symbol tools/xchg_ir.py::AMP_GUIDANCE
+  pins lines tools/tests/amp-projection.test.mjs#L60-L75
+
+claim claude-automatic-hooks "xchg writes each hook declaration with `claudeActivation: \"automatic\"` into the bundle's `hooks/hooks.json`."
+  in guidance/projection.md#claude-code-native-plugins
+  pins symbol tools/xchg_ir.py::claude_active
+  pins symbol tools/xchg_ir.py::registered_hooks
+  pins symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_every_hook_for_claude
+
+# guidance/releases.md
+
+claim version-owner "`package.json` owns that version."
+  in guidance/releases.md#release-slopsentral
+  requires key package.json#/version
+  pins key release-please-config.json#/release-type
+
+claim release-patch-only "Release Please proposes one patch increment for the root component."
+  in guidance/releases.md#release-slopsentral
+  pins key release-please-config.json#/versioning
+  pins key release-please-config.json#/packages/./component
+
+claim release-no-rebuild "Publication never rebuilds the candidates or replaces conflicting existing assets."
+  in guidance/releases.md#release-slopsentral
+  pins lines .github/workflows/release-pi.yml#L122-L157
+
+claim release-downloads-before-current "It examines actual downloads before the release becomes current."
+  in guidance/releases.md#version-prs-and-publication
+  pins lines .github/workflows/release-pi.yml#L158-L171
+
+claim version-pr-admission "Its exact head must pass a complete `Validate Source` run."
+  in guidance/releases.md#version-prs-and-publication
+  pins symbol tools/release_version.py::_validated_pr
+  pins symbol tools/release_version.py::admit_pr
+  pins lines .github/workflows/release-please.yml#L44-L99
+
+claim version-pr-current "If the changelog has a new entry, Release Please updates the PR and the job does not merge the old head."
+  in guidance/releases.md#version-prs-and-publication
+  pins lines .github/workflows/release-please.yml#L72-L99
+
+claim generated-not-version-targets "Generated provider trees are not version-update targets."
+  in guidance/releases.md#version-prs-and-publication
+  pins key release-please-config.json#/packages/./exclude-paths
+
+claim release-app-token "The workflow has no fallback to `GITHUB_TOKEN` for version PR creation."
+  in guidance/releases.md#required-github-app-setup
+  pins lines .github/workflows/release-please.yml#L18-L43
+
+# guidance/skill-evals.md
+
+claim execution-blocked-setup "A missing fixture produces nonpassing `BLOCKED_SETUP` without a model call."
+  in guidance/skill-evals.md#skill-evals
+  pins lines tools/promptfoo/execution-runtime.mts#L279-L288
+
+claim decision-isolation "Shell tools, web search, network access, host discovery, plugins, and apps stay off."
+  in guidance/skill-evals.md#start-a-decision-run
+  pins symbol tools/promptfoo/suite.mts::createConfig
+
+claim decision-paired-supply "In the default `paired` mode, the prompt supplies the skill and case-selected references."
+  in guidance/skill-evals.md#start-a-decision-run
+  pins symbol tools/promptfoo/suite.mts::singleSkill
+  pins symbol tools/promptfoo/suite.mts::decisionTests
+  pins symbol tools/promptfoo/suite.mts::buildTests
+  pins symbol tools/promptfoo/suite.mts::decisionPlans
+  pins symbol promptfooconfig.ts::decisionPlan
+
+claim offline-controls-in-ci "Normal CI uses these controls without credentials or model calls."
+  in guidance/skill-evals.md#add-a-decision-regression
+  pins key .github/workflows/validate-source.yml#/jobs/source
+
+claim amp-fixture-tool "The Amp fixture tool runs only the literal commands in the registry."
+  in guidance/skill-evals.md#compare-the-same-fixtures-in-amp-and-codex
+  pins lines tools/promptfoo/fixtures/amp-tool.mjs#L7-L30
+
+claim codex-runner-isolation "The runtime preserves the definition's settings and disables web search, sandbox network, replay retries, and response caching."
+  in guidance/skill-evals.md#codex-runner-settings
+  pins lines tools/promptfoo/execution-runtime.mts#L170-L174
+
+claim execution-companion-provisioning "Setup installs the target plugin, plus the target's `deliveryCompanion` only when a required skill belongs to that companion."
+  in guidance/skill-evals.md#run-execution-scenarios
+  pins symbol tools/promptfoo/execution.mts::provisioning
+  requires key source/plugins/kotlin-engineering/plugin.json#/metadata/deliveryCompanion
+
+claim execution-bundle-check "Before the model starts, setup checks the projected bundle of each installed plugin; a missing required skill or a present absent skill is `BLOCKED_SETUP`."
+  in guidance/skill-evals.md#run-execution-scenarios
+  pins symbol tools/promptfoo/execution.mts::provisioningErrors
+
+claim routing-resolved-owner "A path that the revision under test lacks earns no credit, even when the answer names it."
+  in guidance/skill-evals.md#measure-guidance-routing
+  pins symbol tools/routing_bench.py::governing
+  pins symbol tools/routing_bench.py::score
+
+claim execution-grading "Missing files, escaping paths, stale traces, incomplete turns, and unassessed findings cannot pass."
+  in guidance/skill-evals.md#assess-execution-evidence
+  pins symbol tools/promptfoo/execution.mts::gradeExecution
+
+# guidance/source-graph.md
+
+claim graph-identities "Keep identities unique; reject conflicting paths and cycles."
+  in guidance/source-graph.md#primitives
+  pins symbol tools/catalog.mjs::pluginClosure
+  pins symbol tools/catalog.mjs::auditCatalog
+
+claim skill-facts-required "Every skill needs one, because an absent file fails validation."
+  in guidance/source-graph.md#skills
+  requires file source/schemas/primitives/skill-facts.schema.json
+  pins symbol tools/skill-facts.mjs::loadSkillFacts
+  pins symbol tools/validate-source-graph.mjs::validateSkillFacts
+
+claim skill-invocation-agreement "The validator rejects a host file that disagrees."
+  in guidance/source-graph.md#skills
+  pins symbol tools/skill-facts.mjs::hostRule
+  pins symbol tools/skill-facts.mjs::hostInvocationIssues
+
+claim resource-shape "Resources exclude skill entry points, directories, symlinks, and destination aliases, and depend only on resources."
+  in guidance/source-graph.md#resources
+  requires file source/schemas/primitives/resource-reference.schema.json
+  pins lines tools/validate-source-graph.mjs#L282-L292
+
+claim generated-publication "xchg publishes Codex output to `.agents/plugins` on `main` and to the `harness/codex` branch."
+  in guidance/source-graph.md#generated-output
+  pins symbol tools/xchg_ir.py::Harness
+  pins lines tools/publish.py#L28-L34
+
+claim generated-publication-copilot "xchg publishes GitHub Copilot output to `.github/plugin` on `main` and to the `harness/github-copilot` branch."
+  in guidance/source-graph.md#generated-output
+  pins symbol tools/xchg_ir.py::Harness
+  pins lines tools/publish.py#L28-L34
+
+# guidance/verification.md
+
 claim python-gate "Run `python3 tools/toolchain.py run -- slopsentral-check` for Ruff, strict Pyrefly with full type coverage, and pytest under the exact uv pin."
   in guidance/verification.md#python
   pins symbol tools/python_checks/gates.py::plan
@@ -39,33 +313,8 @@ claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, 
   pins symbol tools/toolchain.py::execute
   pins symbol tools/xchg_project.py::Output
 
-claim graph-identities "Keep identities unique; reject conflicting paths and cycles."
-  in guidance/source-graph.md#primitives
-  pins symbol tools/catalog.mjs::pluginClosure
-  pins symbol tools/catalog.mjs::auditCatalog
+# guidance/workflow-resources.md
 
-claim skill-facts-required "Every skill needs one, because an absent file fails validation."
-  in guidance/source-graph.md#skills
-  requires file source/schemas/primitives/skill-facts.schema.json
-  pins symbol tools/skill-facts.mjs::loadSkillFacts
-  pins symbol tools/validate-source-graph.mjs::validateSkillFacts
-
-claim skill-invocation-agreement "The validator rejects a host file that disagrees."
-  in guidance/source-graph.md#skills
-  pins symbol tools/skill-facts.mjs::hostRule
-  pins symbol tools/skill-facts.mjs::hostInvocationIssues
-
-claim resource-shape "Resources exclude skill entry points, directories, symlinks, and destination aliases, and depend only on resources."
-  in guidance/source-graph.md#resources
-  requires file source/schemas/primitives/resource-reference.schema.json
-  pins lines tools/validate-source-graph.mjs#L282-L292
-
-claim generated-publication "xchg publishes Codex output to `.agents/plugins` on `main` and to the `harness/codex` branch."
-  in guidance/source-graph.md#generated-output
-  pins symbol tools/xchg_ir.py::Harness
-  pins lines tools/publish.py#L28-L34
-
-claim generated-publication-copilot "xchg publishes GitHub Copilot output to `.github/plugin` on `main` and to the `harness/github-copilot` branch."
-  in guidance/source-graph.md#generated-output
-  pins symbol tools/xchg_ir.py::Harness
-  pins lines tools/publish.py#L28-L34
+claim toolchain-pkl-pin "[The toolchain manifest](../tools/toolchain.json) pins the Pkl 0.32.0 that the repository checks use."
+  in guidance/workflow-resources.md#pkl-composition
+  pins key tools/toolchain.json#/tools/pkl/version

@@ -10,10 +10,26 @@ Give each fact one home: one sentence in the guide or `AGENTS.md` that owns its 
 Other documents cite the claim by reference instead of restating the fact.
 Source code, tests, manifests, schemas, and workflow definitions are the authorities.
 Generated provider trees and installed caches are consumers.
-The [glossary](GLOSSARY.md) supplies provisional definitions from `glossary.json`; reuse it instead of creating a second glossary.
+The [glossary](../docs/GLOSSARY.md) supplies provisional definitions from `glossary.json`; reuse it instead of creating a second glossary.
 Keep current behavior, accepted decisions, and unknowns distinct.
 Git history keeps retired audits and dated benchmark results.
 No documentation command installs a plugin, publishes a release, or merges a change.
+
+## User pages
+
+The directory states the reader. `docs/` and `README.md` are for people who install and use the plugins. `guidance/` is for people and agents that change this repository.
+
+| Page | Holds |
+| --- | --- |
+| [README](../README.md) | The purpose, the first command, and the plugin choice |
+| [Install](../docs/cli-install.md) | Steps, the conditions to watch for, and recovery |
+| [Capabilities](../docs/capabilities.md) | The kinds of asset, their roles, and when each one appears |
+| [Principles](../docs/principles.md) | The reasons for the design, at the level of the whole system |
+| [Evidence](../docs/evidence.md) | Each claim that an experiment tested, its result, and its limits |
+| [Command reference](../docs/cli-reference.md), [Pi](../docs/pi-install.md), [Session audit](../docs/session-audit.md) | Options and exact behavior |
+
+Put a sentence on a user page only when it changes what a user does, expects, or watches for.
+State a guarantee as the result that the user gets. Put its mechanism in `guidance/`.
 
 ## Declare a claim
 
@@ -43,13 +59,13 @@ Every host must be reachable by Markdown links from the root `AGENTS.md`.
 For an Open Knowledge Format 0.2 concept, use the [optional frontmatter extension](../source/skills/code-knowledge-base/references/claim-ledger.md#okf-02-concepts).
 Put the same ledger text in a YAML literal block under `x-slopsentral-claims`.
 The `in` line names a section of the concept itself.
-Cite an embedded claim with `[the gate](knowledge/gates.md?x-slopsentral-claim=gate-command#checks)`.
+Cite an embedded claim with `[the gate](../docs/knowledge/gates.md?x-slopsentral-claim=gate-command#checks)`.
 Both formats share the same IDs, checks, and `knowledge.lock`. Declare each fact once.
 
 ## Cite a claim
 
 A sidecar claim reference is a link to the declaring ledger with the claim ID as its fragment.
-Write it relative to the page, such as `[the version owner](../AGENTS.claims#version-owner)`.
+Write it relative to the page, such as `[the version owner](AGENTS.claims#version-owner)`.
 A reference in the host section binds a paraphrase of the claim.
 A reference in any other section is a mention, and the claim's state applies to it.
 An unknown ledger or ID stops `check` with `UNKNOWN_SIDECAR` or `UNKNOWN_CLAIM`.
