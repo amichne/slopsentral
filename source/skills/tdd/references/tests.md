@@ -55,8 +55,9 @@ adding cases that cannot improve must not change the comparison.
 A check once had to find each manifest string that named one file. Four repairs
 each added spellings to a list, and each review found one more: a path in a
 nested object, a parent segment, a pattern, a trailing `/.`. One run of the
-consumer's validator showed its grammar: it resolved `./dir/.` and `./.`, read a
-pattern as a literal name, and rejected each parent segment.
+consumer's validator showed how it reads these forms: it resolved `./dir/.` and
+`./.`, read a pattern as a literal name, and rejected each path that contains
+`..`.
 
 ## Test At The Declared Limit
 
