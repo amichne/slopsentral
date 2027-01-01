@@ -64,7 +64,11 @@ claim pi-shared-skills "A skill that several plugins carry registers once."
 
 claim pi-inventory "The archive inventory binds every payload file to its digest."
   in docs/pi-install.md#maintainer-change-contract
-  pins lines tools/projection/materialize.py#L146-L149
+  pins symbol tools/package_pi.py::authored
+
+claim pi-package-shapes "It accepts a Pi tree from the Pkl projector or from xchg, and it rejects a tree that mixes the two."
+  in docs/pi-install.md#maintainer-change-contract
+  pins symbol tools/package_pi.py::projected_by
 
 # Provider projection
 
