@@ -22,6 +22,17 @@ PRELOADS = {
     "slice-owner": ["tdd", "type-driven-design"],
 }
 WRITERS = {"delivery-steward", "slice-owner"}
+# The preloaded skills permit each of these actions, so the steward's own text must limit or report it.
+STEWARD_LIMITS = {
+    "target": "compare the repository, the branch and the base of the pull request with the brief",
+    "refspec": "Push only the assigned commit to the assigned branch, with an explicit refspec",
+    "protected branches": "Never push to the default branch or to the base branch",
+    "edits": "Do not edit or commit any file",
+    "job re-run": "Re-run each failed job at most once",
+    "workflow re-run": "Never re-run a whole workflow unless the brief names it",
+    "dispatch": "Unless the brief names the dispatch, return the list of skipped jobs",
+    "worktree state": "`worktree clean: yes/no`",
+}
 RUN = 'uv run --locked --script "$CLAUDE_PLUGIN_ROOT/hooks/'
 
 
@@ -46,6 +57,15 @@ def marketplace(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=True,
     )
     return out
+
+
+@pytest.mark.parametrize("limit", STEWARD_LIMITS)
+def test_delivery_steward_states_each_limit(marketplace: Path, limit: str) -> None:
+    authored = ROOT / "source/agents/delivery-steward.agent.md"
+    projected = marketplace / "plugins/software-engineering/agents/delivery-steward.md"
+    for profile in (authored, projected):
+        _, _, body = profile.read_text().split("---\n", 2)
+        assert STEWARD_LIMITS[limit] in body, f"{profile.name} does not state the {limit} limit"
 
 
 def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
