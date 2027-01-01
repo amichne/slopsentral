@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "76529e336abb1b849887a9e3dbf131f165b61ba2",
-    "generatedAt": "2027-01-01T01:38:45Z"
+    "sourceDigest": "242299f044ff5481fa7e90805c9be2a5a738b931",
+    "generatedAt": "2027-01-01T02:19:59Z"
   },
   "plugins": [
     {
@@ -50,7 +50,7 @@
         "skills/github-ci-operations/references/actions-workflows.md": "sha256:c5c360c7b0abaeeca1ce51e1d14f5711d3bb928650c1b55ed258181c234b0824",
         "skills/github-ci-operations/references/artifact-retry.md": "sha256:ea5df26a00fc89316d3dfe6ff6258f8730b6f34f2f8589da4b44946824c29579",
         "skills/github-ci-operations/references/attempt-signals.md": "sha256:af4c035c42e11d434f9d115d584541eb5ddfd01037bfb254c33c0c541fe6a741",
-        "skills/github-ci-operations/references/ci-failure-triage.md": "sha256:ac32b82b646c690c13cdb62d9891ca6120e9b47c5eef362e48d14150cd9a74eb",
+        "skills/github-ci-operations/references/ci-failure-triage.md": "sha256:eec8cbe176c31b75c5fcf5b1fc62b23ef96d735fcfb0c9a2b5d48ddc01420a50",
         "skills/github-ci-operations/references/ci-performance.md": "sha256:ac6cb4d6783e15cbcf7752fac2fd7ffe56ec36ad5d4a81bcd640ba7ee988365e",
         "skills/github-ci-operations/references/delivery-provenance.md": "sha256:c8bc4dc779e34f7ab0da03209a39c57d15f97f147563b6bc751cd6dd1b0495b6",
         "skills/github-ci-operations/references/event-driven-observation.md": "sha256:e6e2928444342b50a88cbb7bfef70f2f2faa9a5fe62641dcd3553caf46b3a6ab",
