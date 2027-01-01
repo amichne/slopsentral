@@ -77,7 +77,7 @@ function bundle(directory, version = '0.1.123', instruction = '') {
   const pi = instruction ? { skills } : { skills, prompts: [], extensions: [] };
   write(path.join(pkg, 'package.json'), { name: 'slopsentral-pi', version, type: 'module', pi });
   if (instruction) {
-    for (const name of ['marketplace.json', 'marketplace-lock.json']) write(path.join(pkg, name), {});
+    write(path.join(pkg, 'marketplace.json'), {});
     fs.writeFileSync(path.join(pkg, 'AGENTS.md'), instruction);
     const packed = spawnSync('tar', ['-czf', '-', 'package'], { cwd: parent });
     assert.equal(packed.status, 0);
@@ -95,10 +95,35 @@ function bundle(directory, version = '0.1.123', instruction = '') {
  */
 function writeXchgRoot(pkg) {
   write(path.join(pkg, 'marketplace.json'), { name: 'slopsentral', plugins: [{ name: 'owner', path: 'owner' }] });
-  const skill = 'skills/example/SKILL.md';
+  const plugin = path.join(pkg, 'owner');
+  const names = fs.readdirSync(plugin, { recursive: true, encoding: 'utf8' }).filter(name => fs.statSync(path.join(plugin, name)).isFile()).sort();
   write(path.join(pkg, 'xchg-lock.json'), { type: 'XCHG_LOCK', schemaVersion: 1, host: 'pi', marketplace: 'slopsentral',
-    plugins: [{ name: 'owner', path: '.pi/slopsentral/owner', executables: [],
-      files: { [skill]: 'sha256:' + hash(fs.readFileSync(path.join(pkg, 'owner', skill))) } }] });
+    plugins: [{ name: 'owner', path: '.pi/slopsentral/owner',
+      executables: names.filter(name => fs.statSync(path.join(plugin, name)).mode & 0o111),
+      files: Object.fromEntries(names.map(name => [name, 'sha256:' + hash(fs.readFileSync(path.join(plugin, name)))])) }] });
+}
+/**
+ * Write the tree that xchg projects for one plugin, which has one executable script.
+ * @param {string} directory
+ * @param {Record<string, unknown>} [fields] more fields of the root `package.json`
+ */
+function projected(directory, fields = {}) {
+  const pkg = path.join(directory, 'package'), skill = path.join(pkg, 'owner/skills/example');
+  fs.mkdirSync(skill, { recursive: true });
+  fs.writeFileSync(path.join(skill, 'SKILL.md'), '---\nname: example\ndescription: A native fixture skill.\n---\nUse the fixture.\n');
+  fs.writeFileSync(path.join(skill, 'run.sh'), '#!/bin/sh\n', { mode: 0o755 });
+  write(path.join(pkg, 'package.json'), { name: 'slopsentral-pi', version: '0.1.123', pi: { skills: ['./owner/skills/example'], prompts: [], extensions: [] }, ...fields });
+  writeXchgRoot(pkg);
+  return pkg;
+}
+/**
+ * Archive a tree without the release packager, so that only setup can reject it.
+ * @param {string} pkg
+ */
+async function admit(pkg) {
+  const packed = spawnSync('tar', ['-czf', '-', 'package'], { cwd: path.dirname(pkg) });
+  assert.equal(packed.status, 0);
+  return qualify(producer(packed.stdout).client);
 }
 /** @param {Buffer} archive */
 function producer(archive, version = '0.1.123', schema = 1) {
@@ -368,23 +393,55 @@ test('interrupted package staging leaves the version recoverable before activati
   assert.equal(fs.existsSync(path.join(options.agentDir, 'settings.json')), false);
 });
 
-test('setup rejects an out-of-package child directory even with matching inventory hashes', async t => {
+test('setup installs the tree that xchg projected, with only the lock beside the plugins', async t => {
+  const options = workspace(t), pkg = projected(options.directory);
+  const result = await install(await admit(pkg), options);
+  assert.equal(result.status, 'INSTALLED');
+  const installed = path.join(result.state, 'packages/0.1.123');
+  assert.deepEqual(fs.readdirSync(installed).sort(), ['marketplace.json', 'owner', 'package.json', 'xchg-lock.json']);
+  assert.deepEqual(fs.readFileSync(path.join(installed, 'xchg-lock.json')), fs.readFileSync(path.join(pkg, 'xchg-lock.json')));
+});
+
+/** @typedef {{ name: string, files: Record<string, string>, executables: string[] }} LockedPlugin */
+/** @typedef {{ type: string, schemaVersion: number, host: string, plugins: LockedPlugin[] }} Lock */
+/** @param {(lock: Lock, plugin: LockedPlugin) => void} change */
+const relock = change => (/** @type {string} */ pkg) => {
+  const file = path.join(pkg, 'xchg-lock.json');
+  /** @type {Lock} */
+  const lock = JSON.parse(fs.readFileSync(file, 'utf8'));
+  change(lock, required(lock.plugins[0], 'locked plugin'));
+  write(file, lock);
+};
+for (const [name, change, expected] of /** @type {[string, (pkg: string) => void, RegExp][]} */ ([
+  ['an extra root file', pkg => write(path.join(pkg, 'profiles.json'), {}), /ROOT_ENTRY_UNRECORDED: profiles\.json/],
+  ['an empty root AGENTS.md', pkg => fs.writeFileSync(path.join(pkg, 'AGENTS.md'), ''), /ROOT_ENTRY_UNRECORDED: AGENTS\.md/],
+  ['a directory that the lock does not name', pkg => fs.mkdirSync(path.join(pkg, 'other')), /ROOT_ENTRY_UNRECORDED: other\//],
+  ['a tree without the lock', pkg => fs.unlinkSync(path.join(pkg, 'xchg-lock.json')), /Only native content is supported/],
+  ['a missing catalog', pkg => fs.unlinkSync(path.join(pkg, 'marketplace.json')), /ROOT_ENTRY_ABSENT: marketplace\.json/],
+  ['a missing plugin directory', relock(lock => { lock.plugins.push({ name: 'other', files: {}, executables: [] }); }), /ROOT_ENTRY_ABSENT: other\//],
+  ['another lock type', relock(lock => { lock.type = 'OTHER'; }), /LOCK_IDENTITY_DIFFERS: type/],
+  ['another lock version', relock(lock => { lock.schemaVersion = 2; }), /LOCK_IDENTITY_DIFFERS: schemaVersion/],
+  ['the lock of another host', relock(lock => { lock.host = 'codex'; }), /LOCK_IDENTITY_DIFFERS: host/],
+  ['a lock that is not JSON', pkg => fs.writeFileSync(path.join(pkg, 'xchg-lock.json'), '{'), /LOCK_UNREADABLE/],
+  ['a lock without a file record', relock((_, plugin) => { Reflect.deleteProperty(plugin, 'files'); }), /INVALID_RECORD/],
+  ['a plugin that the lock records twice', relock((lock, plugin) => { lock.plugins.push(plugin); }), /LOCK_PLUGIN_REPEATED: owner/],
+  ['an executable that the lock does not record as a file', relock((_, plugin) => { plugin.executables.push('absent.sh'); }), /LOCK_EXECUTABLE_UNRECORDED: owner\/absent\.sh/],
+  ['a changed file', pkg => fs.appendFileSync(path.join(pkg, 'owner/skills/example/run.sh'), 'exit 1\n'), /FILE_CHANGED: owner\/skills\/example\/run\.sh/],
+  ['an extra plugin file', pkg => fs.writeFileSync(path.join(pkg, 'owner/extra.md'), 'Extra.'), /FILE_UNRECORDED: owner\/extra\.md/],
+  ['a missing plugin file', pkg => fs.unlinkSync(path.join(pkg, 'owner/skills/example/run.sh')), /FILE_ABSENT: owner\/skills\/example\/run\.sh/],
+  ['a script without its executable bit', pkg => fs.chmodSync(path.join(pkg, 'owner/skills/example/run.sh'), 0o644), /FILE_MODE_DIFFERS: owner\/skills\/example\/run\.sh/],
+  ['an executable bit that the lock does not record', pkg => fs.chmodSync(path.join(pkg, 'owner/skills/example/SKILL.md'), 0o755), /FILE_MODE_DIFFERS: owner\/skills\/example\/SKILL\.md/],
+])) test('setup rejects ' + name + ' before configuration effects', async t => {
+  const options = workspace(t), pkg = projected(options.directory);
+  change(pkg);
+  await assert.rejects(install(await admit(pkg), options), expected);
+  assert.equal(fs.existsSync(path.join(options.agentDir, 'settings.json')), false);
+  assert.equal(fs.existsSync(path.join(options.agentDir, 'slopsentral-setup/packages')), false);
+});
+
+test('setup rejects an out-of-package child directory even when every file matches the lock', async t => {
   const options = workspace(t);
-  const pkg = path.join(options.directory, 'package');
-  write(path.join(pkg, 'package.json'), {
-    name: 'slopsentral-pi', version: '0.1.123',
-    pi: { skills: ['./owner/skills/example'], prompts: [], extensions: [] },
-    'pi-subagents': { agents: ['../other'] },
-  });
-  fs.mkdirSync(path.join(pkg, 'owner/skills/example'), { recursive: true });
-  fs.writeFileSync(path.join(pkg, 'owner/skills/example/SKILL.md'), 'Example');
-  fs.writeFileSync(path.join(pkg, 'AGENTS.md'), '');
-  const files = Object.fromEntries(['package.json', 'owner/skills/example/SKILL.md', 'AGENTS.md']
-    .map(file => [file, 'sha256:' + hash(fs.readFileSync(path.join(pkg, file)))]));
-  write(path.join(pkg, 'native-inventory.json'), { type: 'PI_PLUGIN_PACKAGE', schemaVersion: 1, files });
-  const archive = spawnSync('tar', ['-czf', '-', 'package'], { cwd: options.directory });
-  assert.equal(archive.status, 0);
-  const admitted = await qualify(producer(archive.stdout).client);
+  const admitted = await admit(projected(options.directory, { 'pi-subagents': { agents: ['../other'] } }));
   await assert.rejects(install(admitted, options), /Child directories differ/);
   assert.equal(fs.existsSync(path.join(options.agentDir, 'settings.json')), false);
 });
