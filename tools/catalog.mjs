@@ -55,7 +55,7 @@ export function loadCatalog(repoRoot) {
       const target = path.resolve(source, ref.path);
       if (!target.startsWith(source + path.sep) || !fs.existsSync(target)) continue;
       if (ref.type === 'HOOK') definitions.set(key(ref), readJson(target));
-      if (ref.type === 'INSTRUCTION') contents.set(key(ref), fs.readFileSync(target, 'utf8'));
+      if (ref.type === 'INSTRUCTION' || ref.type === 'AGENT') contents.set(key(ref), fs.readFileSync(target, 'utf8'));
       if (ref.type === 'SKILL') {
         const file = path.join(target, 'SKILL.md');
         if (fs.existsSync(file)) contents.set(key(ref), fs.readFileSync(file, 'utf8'));

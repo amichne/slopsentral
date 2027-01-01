@@ -15,6 +15,11 @@ import yaml
 from .decoded import table, tables
 
 ROOT = Path(__file__).resolve().parents[2]
+PRELOADS = {
+    "impact-scout": ["semantic-ratchet"],
+    "proof-reviewer": ["tdd", "type-driven-design"],
+    "slice-owner": ["tdd", "type-driven-design"],
+}
 RUN = 'uv run --locked --script "$CLAUDE_PLUGIN_ROOT/hooks/'
 
 
@@ -70,6 +75,7 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
                 "name": agent["name"],
                 "description": fields["description"],
                 "tools": tools,
+                "skills": PRELOADS[agent["name"]],
             }
             assert instructions.strip() == body.strip()
         assert list(bundle.glob("skills/*/SKILL.md"))

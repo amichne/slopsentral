@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from enum import Enum, StrEnum, auto
+from enum import StrEnum
 from typing import TYPE_CHECKING, Literal, TypeGuard
 
 if TYPE_CHECKING:
@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 
 type Json = None | bool | int | float | str | list[Json] | dict[str, Json]
 type JsonObject = dict[str, Json]
+type Role = Literal["read-only", "writer"]
 
 
 class Harness(StrEnum):
@@ -46,6 +47,14 @@ class Harness(StrEnum):
 
 
 LICENSE = "UNLICENSED"
+PRELOAD_ITEM = re.compile(r"  - (?P<skill>[a-z][a-z0-9]*(?:-[a-z0-9]+)*)")
+# A line that can belong to a preload list in another form.
+PRELOAD_LINE = re.compile(r" *(?:-|[\"']?skills\b)")
+PRELOAD_FORM = (
+    "PRELOAD_FORM: write `skills:` once, then each skill on a line of its own, as `  - name`"
+)
+# The names that some YAML parser reads as a boolean or as null.
+PRELOAD_WORDS = frozenset({"true", "false", "null", "yes", "no", "on", "off", "y", "n"})
 COMMAND_PATH = re.compile(r"\bhooks/[A-Za-z0-9_.-]+")
 PI_ENGINES: JsonObject = {"node": ">=22.19.0"}
 PI_EVENTS = {"SessionStart", "UserPromptSubmit", "Stop"}
@@ -232,13 +241,47 @@ def split_agent(text: str) -> tuple[str, str]:
     return header, instructions
 
 
-def frontmatter(text: str) -> dict[str, str]:
-    """Read the plain YAML scalars in an agent's frontmatter."""
+@dataclass(frozen=True, slots=True)
+class Frontmatter:
+    """An agent's frontmatter: the keys with one line of text, and the skills that it preloads."""
+
+    fields: dict[str, str]
+    skills: tuple[str, ...]
+
+
+def preloaded_skill(line: str) -> str | None:
+    """The skill that one line of a preload list names."""
+    item = PRELOAD_ITEM.fullmatch(line)
+    return item["skill"] if item is not None and item["skill"] not in PRELOAD_WORDS else None
+
+
+def frontmatter(text: str) -> Frontmatter:
+    """Read an agent's frontmatter. `readAgentFrontmatter` in `frontmatter.mjs` reads the same form.
+
+    `skills:` has one skill on each line below it, as xchg writes the list for a host.
+    """
     header, _ = split_agent(text)
+    lines = header.removeprefix("---\n").split("\n")
+    key = lines.index("skills:") if "skills:" in lines else len(lines)
+    skills: list[str] = []
+    for line in lines[key + 1 :]:
+        skill = preloaded_skill(line)
+        if skill is None:
+            break
+        skills.append(skill)
+    if skills:
+        del lines[key : key + 1 + len(skills)]
+    return Frontmatter(_scalars(lines), tuple(skills))
+
+
+def _scalars(lines: list[str]) -> dict[str, str]:
     values: dict[str, str] = {}
-    for line in header.removeprefix("---\n").splitlines():
+    for line in lines:
         if not line.strip() or line.lstrip().startswith("#"):
             continue
+        if PRELOAD_LINE.match(line):
+            message = f"Invalid agent frontmatter: `{line}` {PRELOAD_FORM}"
+            raise ModelError(message)
         key, separator, raw = line.partition(":")
         if (
             not separator
@@ -261,8 +304,8 @@ def body(text: str) -> str:
     return instructions.strip() + "\n"
 
 
-def delegation(ref: dict[str, object]) -> Literal["read-only", "writer"] | None:
-    role = frontmatter(string(ref["text"])).get("delegation")
+def delegation(ref: dict[str, object]) -> Role | None:
+    role = frontmatter(string(ref["text"])).fields.get("delegation")
     if role is None or role in ("read-only", "writer"):
         return role
     message = f"Unknown delegation role: {role}"
@@ -285,9 +328,8 @@ def pi_package(plugins: list[dict[str, object]], *, aggregate: bool) -> JsonObje
     return package
 
 
-def child_profile(
-    ref: dict[str, object], role: Literal["read-only", "writer"], *, pi: bool
-) -> bytes:
+def child_profile(ref: dict[str, object], role: Role, *, pi: bool) -> bytes:
+    """The profile of a child. Only Claude's states the preloaded skills; Pi's has no such field."""
     text = string(ref["text"])
     header = frontmatter(text)
     writer = role == "writer"
@@ -298,17 +340,19 @@ def child_profile(
         )
     else:
         tools = "Read, Grep, Glob" + (", Edit, Write, Bash" if writer else "")
-        settings = ""
+        listed = "".join(f"  - {skill}\n" for skill in header.skills)
+        settings = f"skills:\n{listed}" if listed else ""
     return (
-        f"---\nname: {header['name']}\n"
-        f"description: {json.dumps(header['description'], ensure_ascii=False)}\n"
+        f"---\nname: {header.fields['name']}\n"
+        f"description: {json.dumps(header.fields['description'], ensure_ascii=False)}\n"
         f"tools: {tools}\n{settings}---\n" + body(text)
     ).encode()
 
 
 def agent_toml(ref: dict[str, object]) -> bytes:
+    """The profile for Codex. It has no field for the preloaded skills."""
     text = string(ref["text"])
-    header = frontmatter(text)
+    header = frontmatter(text).fields
     return (
         "name = " + json.dumps(header["name"], ensure_ascii=False) + "\n"
         "description = " + json.dumps(header["description"], ensure_ascii=False) + "\n"
@@ -491,34 +535,57 @@ def needs_hook_runtime(harness: Harness) -> bool:
             return False
 
 
-class AgentForm(Enum):
-    """What a host gets for an agent that declares a `delegation` role."""
+@dataclass(frozen=True, slots=True)
+class ChildProfile:
+    """One agent whose tools come from the role. Its header states the preloaded skills."""
 
-    CHILD_PROFILE = auto()
-    """One agent whose tools come from the role."""
-    PROMPT_AND_CHILD_PROFILE = auto()
-    """A prompt for the current session, the authored file, and a child profile."""
-    INSTRUCTIONS = auto()
-    """The instructions without their header."""
-    WITHOUT_ROLE = auto()
-    """The authored file without its `delegation` line."""
-    AUTHORED = auto()
-    """The authored file."""
+    role: Role
 
 
-def agent_form(harness: Harness) -> AgentForm:
-    """The form of an agent with a role. Each host gets an agent without a role as authored."""
+@dataclass(frozen=True, slots=True)
+class PromptAndChildProfile:
+    """A prompt for the current session, the authored file, and a child profile.
+
+    Neither the prompt nor the profile has a field for the preloaded skills. The IR gets a
+    `COMMAND` in place of an `AGENT`, so xchg reports no lost list. The instructions name the skills.
+    """
+
+    role: Role
+
+
+@dataclass(frozen=True, slots=True)
+class Instructions:
+    """The instructions without their header, so without the preloaded skills."""
+
+
+@dataclass(frozen=True, slots=True)
+class WithoutRole:
+    """The authored file without its `delegation` line. It keeps the preloaded skills."""
+
+
+@dataclass(frozen=True, slots=True)
+class Authored:
+    """The authored file, with the preloaded skills as the author states them."""
+
+
+type AgentForm = ChildProfile | PromptAndChildProfile | Instructions | WithoutRole | Authored
+
+
+def agent_form(harness: Harness, role: Role | None) -> AgentForm:
+    """What a host gets for an agent. Each form with an `AGENT` component states the list there."""
+    if role is None:
+        return Authored()
     match harness:
         case Harness.CLAUDE:
-            return AgentForm.CHILD_PROFILE
+            return ChildProfile(role)
         case Harness.PI:
-            return AgentForm.PROMPT_AND_CHILD_PROFILE
+            return PromptAndChildProfile(role)
         case Harness.CODEX:
-            return AgentForm.INSTRUCTIONS
+            return Instructions()
         case Harness.GITHUB_COPILOT:
-            return AgentForm.WITHOUT_ROLE
+            return WithoutRole()
         case Harness.AMP:
-            return AgentForm.AUTHORED
+            return Authored()
 
 
 @dataclass(frozen=True, slots=True)
@@ -598,9 +665,41 @@ def component(kind: str, name: str, path: str, source: str) -> JsonObject:
     return {"kind": kind, "name": name, "path": path, "source": source}
 
 
-def agent_component(name: str, path: str, source: str) -> JsonObject:
-    """An `AGENT` component. The IR requires the skills that the agent preloads; none does."""
-    return component("AGENT", name, path, source) | {"skills": list[Json]()}
+def agent_component(ref: dict[str, object], path: str, source: str) -> JsonObject:
+    """An `AGENT` component, with the skills that the agent preloads."""
+    skills = frontmatter(string(ref["text"])).skills
+    return component("AGENT", string(ref["name"]), path, source) | {"skills": list[Json](skills)}
+
+
+def admit_preloads(
+    plugin: str,
+    agent: str,
+    skills: tuple[str, ...],
+    composed: Mapping[str, Literal["IMPLICIT", "EXPLICIT_ONLY"]],
+) -> None:
+    """Refuse a preloaded skill by the rule of `tools/agent-preloads.mjs`, with its messages."""
+    for index, skill in enumerate(skills):
+        if skill in skills[:index]:
+            message = (
+                f"{plugin}: PRELOAD_REPEATED: agent {agent} of plugin {plugin} "
+                f"preloads {skill} more than once"
+            )
+            raise ModelError(message)
+        match composed.get(skill):
+            case None:
+                message = (
+                    f"{plugin}: PRELOAD_NOT_COMPOSED: agent {agent} preloads {skill}, "
+                    f"which is no skill of plugin {plugin}"
+                )
+                raise ModelError(message)
+            case "EXPLICIT_ONLY":
+                message = (
+                    f"{plugin}: PRELOAD_EXPLICIT_ONLY: agent {agent} of plugin {plugin} "
+                    f"preloads {skill}, whose skill.json declares EXPLICIT_ONLY"
+                )
+                raise ModelError(message)
+            case "IMPLICIT":
+                pass
 
 
 class Emitter:
@@ -726,20 +825,23 @@ class Emitter:
         name = string(plugin["name"])
         agent = string(ref["name"])
         source = string(ref["sourcePath"])
-        role = delegation(ref)
-        if role is None:
-            self._agent_file(plugin, ref, source, components, files)
-            return
-        match agent_form(self.harness):
-            case AgentForm.CHILD_PROFILE:
+        composed = {
+            string(skill["name"]): skill_facts(self.sources, string(skill["sourcePath"])).invocation
+            for skill in refs(plugin, "SKILL")
+        }
+        admit_preloads(name, agent, frontmatter(string(ref["text"])).skills, composed)
+        match agent_form(self.harness, delegation(ref)):
+            case ChildProfile(role):
                 path = f"agents/{agent}.md"
                 entry = self.policy(name, path, child_profile(ref, role, pi=False))
-                components.append(agent_component(agent, path, string(entry["source"])))
-            case AgentForm.PROMPT_AND_CHILD_PROFILE:
+                components.append(agent_component(ref, path, string(entry["source"])))
+            case PromptAndChildProfile(role):
                 # A generic agent conversion drops inline assignments. Only the
                 # current-session prompt needs Pi's argument placeholder.
                 text = string(ref["text"])
-                description = json.dumps(frontmatter(text)["description"], ensure_ascii=False)
+                description = json.dumps(
+                    frontmatter(text).fields["description"], ensure_ascii=False
+                )
                 prompt = f"---\ndescription: {description}\n---\n{body(text)}\n$ARGUMENTS\n"
                 path = f"prompts/slopsentral-{agent}.md"
                 entry = self.policy(name, path, prompt.encode())
@@ -749,15 +851,15 @@ class Emitter:
                 files.append(
                     self.policy(name, f"subagents/{agent}.md", child_profile(ref, role, pi=True))
                 )
-            case AgentForm.INSTRUCTIONS:
+            case Instructions():
                 entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
                 self._agent_file(plugin, ref, string(entry["source"]), components, files)
-            case AgentForm.WITHOUT_ROLE:
+            case WithoutRole():
                 header, rest = split_agent(string(ref["text"]))
                 cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
                 entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
                 self._agent_file(plugin, ref, string(entry["source"]), components, files)
-            case AgentForm.AUTHORED:
+            case Authored():
                 self._agent_file(plugin, ref, source, components, files)
 
     def _agent_file(
@@ -769,7 +871,7 @@ class Emitter:
         files: list[Json],
     ) -> None:
         """The agent at its own path, with the TOML file that Codex and Copilot also get."""
-        components.append(agent_component(string(ref["name"]), target(ref), source))
+        components.append(agent_component(ref, target(ref), source))
         match self.harness:
             case Harness.CODEX | Harness.GITHUB_COPILOT:
                 toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"

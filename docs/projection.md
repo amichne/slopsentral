@@ -126,6 +126,13 @@ The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
 | Claude Code | `${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}` | A reference copy names Claude's root. |
 | Claude Code, Copilot | Merged or translated files | The host gets one hook document. |
 
+A host without a field for the [preloaded skills](developers/procedures.md#preloaded-skills) of an agent also leaves a valid tree.
+`PRELOAD_FINDINGS` lists every finding that names them, for each host.
+Another set of findings ends the run with `PRELOAD_FINDINGS_CHANGED`, and `changedPreloads` prints the difference.
+Codex and Amp have one `DROPPED` finding for each agent with a list.
+Claude Code and GitHub Copilot have none, because the emitter writes the list in the form that xchg writes.
+Pi loses the lists without a finding. An agent with a `delegation` role is a prompt there, and a prompt has no list in the IR.
+
 Each plugin in a published tree needs its own directory. xchg rejects a tree with `UNSAFE_PATH`
 when two catalog entries share a directory, or when one plugin is inside another.
 The emitter names each output directory after its plugin, so an output directory has one plugin.

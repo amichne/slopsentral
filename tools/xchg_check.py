@@ -5,6 +5,7 @@ exact findings of `xchg check` for each tree.
 
 A hook that a host cannot hold is dropped or changed with a finding, and the tree stays valid.
 So `HOOK_FINDINGS` states every finding about a hook that the projection to each host reports.
+`PRELOAD_FINDINGS` does the same for the skills that an agent preloads.
 
 The run fails when a tree has other findings than its table, and the report names the difference.
 xchg comes from the commit pinned in `tools/xchg.json`, fetched once into the user cache.
@@ -148,6 +149,38 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
 }
 
 
+def _lost_preloads(host: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that has no field for the skills that an agent preloads."""
+    agents = {
+        "impact-scout": "semantic-ratchet",
+        "proof-reviewer": "tdd, type-driven-design",
+        "slice-owner": "tdd, type-driven-design",
+    }
+    return tuple(
+        Finding(
+            "software-engineering",
+            "DROPPED",
+            f"agents/{agent}.agent.md",
+            f"Agent '{agent}' preloads {skills}: xchg knows no {host} field for this list",
+        )
+        for agent, skills in agents.items()
+    )
+
+
+# What the projection to each host reports about the skills that an agent preloads. Each agent with
+# a list also names its skills in its instructions, for the hosts that lose the list.
+PRELOAD_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
+    Harness.CODEX: _lost_preloads("codex"),
+    # These two read the list from the agent file, and the emitter writes it as xchg does.
+    Harness.GITHUB_COPILOT: (),
+    Harness.CLAUDE: (),
+    Harness.AMP: _lost_preloads("amp"),
+    # Pi loses each list too, and xchg cannot report it: an agent with a role is a prompt there, and
+    # a prompt has no list in the IR. `test_xchg_ir.py` states the Pi files of such an agent.
+    Harness.PI: (),
+}
+
+
 @dataclass(frozen=True)
 class Checked:
     """xchg projected the tree back unchanged."""
@@ -258,9 +291,14 @@ def hook_findings(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
     return tuple(finding for finding in findings if "hooks" in finding.subject)
 
 
+def preload_findings(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
+    """The findings about preloaded skills. xchg says `preloads` in the detail of each one."""
+    return tuple(finding for finding in findings if "preloads" in finding.detail)
+
+
 @dataclass(frozen=True)
-class HookChange:
-    """How the hook findings of one host differ from `HOOK_FINDINGS`; at least one is not empty."""
+class FindingChange:
+    """How the findings of one host differ from its table; at least one is not empty."""
 
     missing: tuple[Finding, ...]
     unexpected: tuple[Finding, ...]
@@ -272,13 +310,26 @@ class HookChange:
         }
 
 
-def changed_hooks(projected: dict[Harness, tuple[Finding, ...]]) -> dict[Harness, HookChange]:
+def changed_hooks(projected: dict[Harness, tuple[Finding, ...]]) -> dict[Harness, FindingChange]:
     """The hosts whose projection reports other findings about hooks than `HOOK_FINDINGS`."""
-    changes: dict[Harness, HookChange] = {}
-    for harness, findings in projected.items():
-        expected, observed = Counter(HOOK_FINDINGS[harness]), Counter(hook_findings(findings))
+    return _changes(HOOK_FINDINGS, {h: hook_findings(found) for h, found in projected.items()})
+
+
+def changed_preloads(projected: dict[Harness, tuple[Finding, ...]]) -> dict[Harness, FindingChange]:
+    """The hosts whose projection reports other findings than `PRELOAD_FINDINGS`."""
+    return _changes(
+        PRELOAD_FINDINGS, {h: preload_findings(found) for h, found in projected.items()}
+    )
+
+
+def _changes(
+    table: dict[Harness, tuple[Finding, ...]], found: dict[Harness, tuple[Finding, ...]]
+) -> dict[Harness, FindingChange]:
+    changes: dict[Harness, FindingChange] = {}
+    for harness, findings in found.items():
+        expected, observed = Counter(table[harness]), Counter(findings)
         if expected != observed:
-            changes[harness] = HookChange(
+            changes[harness] = FindingChange(
                 tuple((expected - observed).elements()), tuple((observed - expected).elements())
             )
     return changes
@@ -324,10 +375,12 @@ def main(argv: list[str]) -> int:
         return 1
     checks = {harness: result.checked for harness, result in examined.items()}
     changed = changed_checks(checks)
-    hooks = changed_hooks({harness: result.findings for harness, result in examined.items()})
+    projected = {harness: result.findings for harness, result in examined.items()}
+    hooks, preloads = changed_hooks(projected), changed_preloads(projected)
     checked = "CHECK_CHANGED" if changed else "FINDINGS_MATCHED"
+    agents = "PRELOAD_FINDINGS_CHANGED" if preloads else checked
     report: dict[str, object] = {
-        "type": "HOOK_FINDINGS_CHANGED" if hooks else checked,
+        "type": "HOOK_FINDINGS_CHANGED" if hooks else agents,
         **ran,
         "findings": {
             h: [finding.to_json() for finding in result.findings] for h, result in examined.items()
@@ -341,8 +394,10 @@ def main(argv: list[str]) -> int:
         }
     if hooks:
         report["changedHooks"] = {h: change.to_json() for h, change in hooks.items()}
+    if preloads:
+        report["changedPreloads"] = {h: change.to_json() for h, change in preloads.items()}
     print(json.dumps(report, indent=2))
-    return 1 if changed or hooks else 0
+    return 1 if changed or hooks or preloads else 0
 
 
 if __name__ == "__main__":

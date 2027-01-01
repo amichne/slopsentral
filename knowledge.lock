@@ -181,7 +181,7 @@
     "delegate-tools": {
       "symbol tools/xchg_ir.py::child_profile": {
         "algorithm": "sha256",
-        "sha256": "1bdc59b672224441750e15c49f619c90d136d4d42382c6a38513b2fceaefd06b"
+        "sha256": "c547ff6f97f2bc1cb67e4b114734a8a1820e0b9115463219cf12202b29b0680a"
       }
     },
     "execution-blocked-setup": {

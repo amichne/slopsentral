@@ -14,12 +14,13 @@ from pathlib import Path
 from random import Random
 from typing import TYPE_CHECKING
 
+import pytest
 import yaml
 
 # The modules in `tools` import each other by name. The end of the path hides no other module.
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from xchg_ir import frontmatter
+from xchg_ir import ModelError, frontmatter
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -27,14 +28,15 @@ if TYPE_CHECKING:
 ROOT = Path(__file__).resolve().parents[2]
 READER = """
 import { readFileSync } from 'node:fs';
-import { delimitFrontmatter, readFrontmatterFields } from './tools/frontmatter.mjs';
-const keys = new Set(['name', 'description', 'model', 'delegation', 'disable-model-invocation']);
-const texts = JSON.parse(readFileSync(0, 'utf8'));
+import { delimitFrontmatter, readAgentFrontmatter, readFrontmatterFields } from './tools/frontmatter.mjs';
+const keys = new Set(['name', 'description', 'disable-model-invocation']);
+const { agent, texts } = JSON.parse(readFileSync(0, 'utf8'));
 console.log(JSON.stringify(texts.map(text => {
   const frontmatter = delimitFrontmatter(text);
   if (frontmatter.type !== 'FRONTMATTER') return null;
-  const { fields, rejected } = readFrontmatterFields(frontmatter.text, keys, { comments: true });
-  return rejected.length ? null : Object.fromEntries(fields);
+  const { fields, skills, rejected } = agent ? readAgentFrontmatter(frontmatter.text)
+    : { ...readFrontmatterFields(frontmatter.text, keys), skills: [] };
+  return rejected.length ? null : { ...Object.fromEntries(fields), ...(skills.length ? { skills } : {}) };
 })));
 """
 # Parts of a value. YAML gives most of them a meaning somewhere in a line.
@@ -60,17 +62,17 @@ def samples() -> list[str]:
     return [f"---\nname: example\n{line}\nmodel: sonnet\n---\n" for line in lines]
 
 
-def read(texts: Sequence[str]) -> list[dict[str, str] | None]:
+def read(texts: Sequence[str], *, agent: bool) -> list[dict[str, object] | None]:
     """What the validator's reader gives for each text; None when it refuses the text."""
     result = subprocess.run(
         ("node", "--input-type=module", "--eval", READER),
         cwd=ROOT,
-        input=json.dumps(texts),
+        input=json.dumps({"agent": agent, "texts": texts}),
         capture_output=True,
         text=True,
         check=True,
     )
-    fields: list[dict[str, str] | None] = json.loads(result.stdout)
+    fields: list[dict[str, object] | None] = json.loads(result.stdout)
     return fields
 
 
@@ -83,30 +85,80 @@ def parsed(text: str) -> object:
     return value
 
 
+def emitted(text: str) -> dict[str, object]:
+    """What the reader of the emitter gives, in the shape that a YAML parser gives."""
+    header = frontmatter(text)
+    return {**header.fields, **({"skills": list(header.skills)} if header.skills else {})}
+
+
 def test_every_accepted_line_means_the_same_to_each_reader() -> None:
     texts = samples()
     accepted = [
-        (text, given) for text, given in zip(texts, read(texts), strict=True) if given is not None
+        (text, given)
+        for text, given in zip(texts, read(texts, agent=True), strict=True)
+        if given is not None
     ]
     # Fewer values, or none that is refused, would prove little. Comment lines have no value.
     values = [text for text in texts if "\ndescription:" in text]
     assert SAMPLE // 10 < sum("description" in given for _, given in accepted) < len(values)
     differing = [
-        (text, given)
-        for text, given in accepted
-        if parsed(text) != given or frontmatter(text) != given
+        (text, given) for text, given in accepted if parsed(text) != given or emitted(text) != given
     ]
     assert differing[:5] == []
 
 
 def test_the_authored_frontmatter_means_the_same_to_a_yaml_parser() -> None:
-    files = [
-        *(ROOT / "source/skills").glob("*/SKILL.md"),
-        *(ROOT / "source/agents").rglob("*.agent.md"),
-    ]
-    assert files
+    skills = list((ROOT / "source/skills").glob("*/SKILL.md"))
+    agents = list((ROOT / "source/agents").rglob("*.agent.md"))
+    assert skills
+    assert agents
     policy = "disable-model-invocation"
-    for file, given in zip(files, read([file.read_text() for file in files]), strict=True):
-        assert given is not None, file
-        stated = {policy: given[policy] == "true"} if policy in given else {}
-        assert parsed(file.read_text()) == given | stated, file
+    for files, agent in ((skills, False), (agents, True)):
+        texts = [file.read_text() for file in files]
+        for file, text, given in zip(files, texts, read(texts, agent=agent), strict=True):
+            assert given is not None, file
+            stated = {policy: given[policy] == "true"} if policy in given else {}
+            assert parsed(text) == given | stated, file
+            if agent:
+                assert emitted(text) == given, file
+
+
+# The lines of a preload list, and the names that both readers give; None when both refuse them.
+LISTS: dict[str, list[str] | None] = {
+    "skills:\n  - tdd\n": ["tdd"],
+    "skills:\n  - tdd\n  - type-driven-design\n": ["tdd", "type-driven-design"],
+    "skills:\n  - tdd\n# A comment ends the list.\n": ["tdd"],
+    "skills:\n  - tdd\n  - tdd\n": ["tdd", "tdd"],
+    "skills: tdd\n": None,
+    "skills: tdd, type-driven-design\n": None,
+    "skills: [tdd, type-driven-design]\n": None,
+    "skills: []\n": None,
+    "skills:\n": None,
+    "skills: \n  - tdd\n": None,
+    "skills:\n- tdd\n": None,
+    "skills:\n    - tdd\n": None,
+    "skills:\n  - tdd\n\n  - type-driven-design\n": None,
+    'skills:\n  - "tdd"\n': None,
+    "skills:\n  - kit:tdd\n": None,
+    "skills:\n  - tdd # why\n": None,
+    "skills:\n  - yes\n": None,
+    "skills:\n  - null\n": None,
+    "skills:\n  - Tdd\n": None,
+    "skills:\n  - 1e3\n": None,
+    "skills:\n  - tdd\u2028  - b\n": None,
+    "skills:\n  - tdd\nskills:\n  - b\n": None,
+    '"skills":\n  - tdd\n': None,
+    "  - tdd\n": None,
+}
+
+
+def test_both_readers_accept_one_form_of_a_preload_list() -> None:
+    texts = [f"---\nname: example\n{lines}model: sonnet\n---\nBody\n" for lines in LISTS]
+    for text, expected, given in zip(texts, LISTS.values(), read(texts, agent=True), strict=True):
+        if expected is None:
+            assert given is None, text
+            with pytest.raises(ModelError, match="PRELOAD_FORM"):
+                _ = frontmatter(text)
+        else:
+            stated = {"name": "example", "model": "sonnet", "skills": expected}
+            assert (given, emitted(text), parsed(text)) == (stated, stated, stated), text
