@@ -3,9 +3,9 @@
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps its policy: categories, brand colors,
 default prompts, the `AGENTS.md` adapter, agent TOML, hook adapters with rooted
-commands, hook metadata, Amp capabilities, and the Pi hook runtime. Each policy
-file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
-reaches the plugin as a composed file.
+commands, Amp capabilities, and the Pi hook runtime. Each policy file is written
+under `.xchg/<harness>/<plugin>/` in the frozen workspace and reaches the plugin
+as a composed file.
 
 `test_published_manifests.py` holds the manifest values of a small plugin for each host, and the
 category and color of each catalog plugin. `test_xchg_ir.py` holds the whole text of `AGENTS.md`.
@@ -406,35 +406,6 @@ def agents_index(plugin: dict[str, object]) -> bytes:
         + section(plugin, "HOOK", "Hook Primitives")
     )
     return (text.rstrip() + "\n").encode()
-
-
-def metadata(ref: dict[str, object]) -> bytes:
-    def primitive(raw: dict[str, object], path: str) -> JsonObject:
-        result: JsonObject = {
-            "type": json_value(raw["type"]),
-            "source": json_value(raw["source"]),
-            "path": path,
-            "name": json_value(raw["name"]),
-        }
-        depends = records(raw.get("dependsOn", []))
-        if depends:
-            result["dependsOn"] = [primitive(d, _primitive_target(d)) for d in depends]
-        return result
-
-    return encode(primitive(record(ref["hook"]), target(ref)))
-
-
-def _primitive_target(raw: dict[str, object]) -> str:
-    kind, name, path = string(raw["type"]), string(raw["name"]), string(raw["path"])
-    if kind == "SKILL":
-        return "skills/" + name
-    if kind == "RESOURCE":
-        return path
-    if kind == "AGENT":
-        return "agents/" + basename(path)
-    if kind == "INSTRUCTION":
-        return "instructions/" + name + "." + basename(path).split(".")[-1]
-    return "hooks/" + name + ".hooks.json"
 
 
 def user_instructions(plugin: dict[str, object]) -> bool:
@@ -900,11 +871,6 @@ class Emitter:
                 components.append(component("HOOKS", hook, path, string(entry["source"])))
             else:
                 files.append(entry)
-            files.append(
-                self.policy(
-                    name, "hooks/metadata/" + basename(string(ref["sourcePath"])), metadata(ref)
-                )
-            )
         if needs_hook_runtime(self.harness) and (
             refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")
         ):
