@@ -29,6 +29,9 @@ Holm's method corrects each kind of claim over all target strata of all contrast
 
 Results are tab-separated with the columns `case`, `arm`, `repeat` and one column for each metric.
 Other columns are ignored.
+A file that ends in `.json` is a Promptfoo report. There the case is `metadata.caseId` of the test,
+the arm is the label of the prompt, and each metric is a named score. A row with a provider error
+has no result, so the command stops and names it.
 
 This command does not establish that the answer key is correct, that the arms were isolated, that
 the held settings were equal, that the change reached the agent, that the cases are independent, or
@@ -673,6 +676,21 @@ def constant(name: str) -> Never:
     raise invalid(message)
 
 
+class Written(str):
+    """A JSON number as it was written, apart from a JSON string."""
+
+    __slots__: tuple[str, ...] = ()
+
+
+# `ResultFailureReason.ERROR` in Promptfoo: the provider gave no answer to grade.
+PROMPTFOO_ERROR = "2"
+
+
+def inside(value: object, name: str) -> object:
+    """The member of a JSON object, or None when there is no such object or member."""
+    return value.get(name) if is_object(value) else None
+
+
 def read_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
@@ -821,6 +839,42 @@ def read_rows(path: Path, columns: Sequence[str]) -> list[tuple[int, dict[str, s
     return rows
 
 
+def promptfoo_rows(path: Path, metrics: Sequence[str]) -> list[tuple[int, dict[str, str]]]:
+    """The rows of a Promptfoo report, numbered from 1. Numbers keep their written digits."""
+    try:
+        document: object = json.loads(
+            read_text(path), parse_float=Written, parse_int=Written, parse_constant=Written
+        )
+    except (json.JSONDecodeError, RecursionError) as error:
+        message = f"not JSON: {error}"
+        raise bad_row(message) from None
+    found = inside(inside(document, "results"), "results")
+    if not is_list(found):
+        message = "a Promptfoo report holds its rows in results.results"
+        raise bad_row(message)
+    rows: list[tuple[int, dict[str, str]]] = []
+    for line, item in enumerate(found, start=1):
+        case = inside(inside(inside(item, "testCase"), "metadata"), "caseId")
+        arm = inside(inside(item, "prompt"), "label")
+        repeat = inside(item, "repeatIndex")
+        if not isinstance(case, str) or not isinstance(arm, str) or not isinstance(repeat, Written):
+            message = f"row {line} needs testCase.metadata.caseId, prompt.label and repeatIndex"
+            raise bad_row(message)
+        if inside(item, "failureReason") == PROMPTFOO_ERROR:
+            message = f"row {line}: {case}, {arm} ended with a provider error"
+            raise bad_row(message)
+        scores = inside(item, "namedScores")
+        row = {"case": case, "arm": arm, "repeat": str(int(repeat) + 1)}
+        for name in metrics:
+            score = inside(scores, name)
+            if not isinstance(score, Written):
+                message = f"row {line}: {case}, {arm} has no numeric named score {name!r}"
+                raise bad_row(message)
+            row[name] = str(score)
+        rows.append((line, row))
+    return rows
+
+
 def read_results(path: Path, design: Design) -> Results:
     """The mean of the repeats for each case, arm and metric. Every planned run must be present."""
     planned = [
@@ -832,7 +886,12 @@ def read_results(path: Path, design: Design) -> Results:
     ]
     expected = set(planned)
     runs: dict[Run, dict[str, Fraction]] = {}
-    for line, row in read_rows(path, (*KEYS, *design.metrics)):
+    rows = (
+        promptfoo_rows(path, tuple(design.metrics))
+        if path.suffix == ".json"
+        else read_rows(path, (*KEYS, *design.metrics))
+    )
+    for line, row in rows:
         run = row["case"], row["arm"], row["repeat"]
         if run not in expected:
             message = f"line {line}: the design does not plan the run {', '.join(run)}"
@@ -939,7 +998,9 @@ def parse_arguments(argv: Sequence[str] | None) -> Command:
     reporter = commands.add_parser("report", help="report the results of a frozen design")
     for command in (checker, reporter):
         _ = command.add_argument("design", type=Path, help="the design, as JSON")
-    _ = reporter.add_argument("results", type=Path, help="one row for each run, tab-separated")
+    _ = reporter.add_argument(
+        "results", type=Path, help="a Promptfoo .json report, or tab-separated rows"
+    )
     _ = reporter.add_argument("--frozen", required=True, help="the digest that `check` printed")
     for name, meaning in (
         ("--baseline-fails", "share of cases that the baseline fails, from the screen"),
