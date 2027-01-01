@@ -1,5 +1,4 @@
 # Routing Evidence
-#surface/references #topic/authoring/routing
 
 Treat transcripts, exports, and tool traces as immutable evidence.
 Keep only sanitized, durable cases in the corpus.
