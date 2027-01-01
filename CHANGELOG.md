@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.99](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.98...slopsentral-v4.0.99) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pi:** every agent prompt takes what the user types ([#418](https://github.com/amichne/slopsentral/issues/418)) ([5b682b7](https://github.com/amichne/slopsentral/commit/5b682b75c07ad40d6158c77f8b1d16cc9cf3ad29))
+
 ## [4.0.98](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.97...slopsentral-v4.0.98) (2027-01-01)
 
 
