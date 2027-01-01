@@ -120,10 +120,10 @@ claim toolchain-pkl-pin "[The toolchain manifest](../tools/toolchain.json) pins 
 
 # Hooks
 
-claim guard-activation "The guard runs automatically in Claude Code and needs an explicit opt-in for Codex."
+claim guard-activation "The guard runs automatically in Claude Code, Codex, and GitHub Copilot."
   in docs/developers/hooks.md#hook-declarations-and-effects
   pins key source/hooks/generated-edit-guard.hook.json#/claudeActivation
-  pins key source/hooks/generated-edit-guard.hook.json#/codexActivation
+  pins symbol tools/xchg_ir.py::registered_hooks
 
 claim software-engineering-hooks "Software Engineering selects the context, generated edit, and skill route hooks."
   in docs/developers/hooks.md#hook-declarations-and-effects

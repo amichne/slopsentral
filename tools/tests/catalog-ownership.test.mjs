@@ -188,6 +188,13 @@ for (const [field, value] of Object.entries({ codexMcpServers: './.mcp.json', sk
     }), exactly(`source/plugins/developer-tooling/plugin.json: unsupported key ${field}`));
   });
 
+for (const [field, value] of Object.entries({ codexActivation: 'opt-in', copilotActivation: 'automatic', constructor: {} }))
+  test(`rejects the unsupported hook declaration key ${field}`, t => {
+    rejects(t, edit => edit('source/hooks/generated-edit-guard.hook.json', hook => {
+      hook[field] = value;
+    }), exactly(`source/hooks/generated-edit-guard.hook.json: unsupported key ${field}`));
+  });
+
 // The emitter ships a resource of a plugin as a file, so the manifest can name one.
 test('accepts a plugin manifest that names a resource', t => {
   checks(t, edit => edit('source/plugins/kotlin-engineering/plugin.json', plugin => {

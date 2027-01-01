@@ -60,7 +60,7 @@ The denial names the `generator` attribute when the repository sets one, such as
 contents. In a patch, every path that a header names is an edited file, and a move
 names two: the old path and the new one. A path outside any Git repository stays editable. Inside a repository,
 an attribute that the guard cannot read denies the edit. The guard runs
-automatically in Claude Code and needs an explicit opt-in for Codex.
+automatically in Claude Code, Codex, and GitHub Copilot.
 
 Software Engineering selects the context, generated edit, and skill route hooks.
 The other plugins select no hooks.
@@ -68,7 +68,7 @@ The other plugins select no hooks.
 | Hook | Claude Code | Codex | GitHub Copilot | Pi and Amp |
 | --- | --- | --- | --- | --- |
 | Agent conduct context | Runs | Runs | Runs | No hook; the same text loads in process |
-| Generated edit guard | Runs | Opt-in | Runs | Does not run |
+| Generated edit guard | Runs | Runs | Runs | Does not run |
 | Skill route | Runs | Runs | Runs | Does not run |
 
 Pi and Amp get the files of a hook that does not run there as reference files.
@@ -136,6 +136,19 @@ The command of the hook exits with another status when the script cannot start o
 - For the generated edit guard only: `tool_call.py` is missing beside the script. The guard then exits with 1.
 
 GitHub Copilot then denies the call, so such a machine loses edits and shell commands in Copilot.
+
+In Codex, the result depends on the exit status.
+The [hook page](https://learn.chatgpt.com/docs/hooks#pretooluse) documents status 2 as a denial, with stderr as the reason.
+
+| Cause | Exit status | Documented result in Codex |
+| --- | --- | --- |
+| `uv` is too old, finds no Python, cannot write to its cache, or misses the script or a valid lock file | 2 | Codex denies the call. |
+| `uv` is not on `PATH` | 127 | The page does not state it for this event. |
+| `tool_call.py` is missing beside the guard | 1 | The page does not state it for this event. |
+
+With status 2, both hooks deny file edits.
+Only the skill route also denies shell commands, because the guard has no `Bash` matcher.
+The statuses come from `uv` 0.12.9 on Linux. No test runs these failure cases in Codex.
 
 ### Limits
 
@@ -213,22 +226,28 @@ Amp has neither of these two hooks.
 Use [Pi setup and recovery](/guides/pi) for runtime preparation, `/hooks` controls, and event failures.
 The [projection runbook](/maintainers/projection) defines other provider limits.
 
-## Turn optional hooks on or off in Codex
+## Trust or turn off hooks in Codex
 
-The Codex plugin registers the Software Engineering context and skill route hooks.
-They need no opt-in, but Codex [skips a plugin hook until the user trusts it](https://learn.chatgpt.com/docs/hooks).
-When an update changes the definition of a hook, Codex skips it again and asks for a new review.
-Use `/hooks` to review and trust it.
-The generated edit guard needs an explicit opt-in.
-Its source declaration sets `codexActivation` to `opt-in`. The plugin includes its files for manual setup.
+The Codex plugin registers the three Software Engineering hooks: context, generated edit guard, and skill route.
+Codex [skips a plugin hook until the user trusts it](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks).
+After you install the plugin, review and trust each hook once:
 
-To turn on the guard, copy the event group from its [definition](https://github.com/amichne/slopsentral/blob/main/source/hooks/codex/generated-edit-guard.hooks.json) into your user or project `hooks.json`.
-Find the script under `source/hooks/` in a Slopsentral checkout.
-Replace its relative path in the command with a quoted absolute path.
-Keep the existing command options and other entries in `hooks.json`.
-In Codex, open `/hooks` and review the entry you added.
+- In the CLI, open `/hooks`.
+- In the desktop app, select **Review hooks** in the composer or open **Settings > Hooks**.
+
+After each update of the plugin, review the hooks again.
+In a test with Codex 0.180.0, a change to any file of the plugin, followed by a new installation, set each hook to `modified`.
+Codex then skipped the hooks, and `codex exec` printed no warning.
+
+The guard runs before each `apply_patch` call.
+A shell command that writes a file does not reach the guard.
+The hook page calls tool hooks "a useful guardrail, not a complete enforcement boundary".
+When it denies the edit, the patch does not run.
+Codex gets the reason, which names the generated file and its generator when the repository records one.
+In that test, Codex denied a patch to a file with the attribute `linguist-generated` and applied a patch to a file without it.
 
 To turn an entry off, use `/hooks` in the CLI or **Settings > Hooks** in the desktop app.
+Earlier versions needed a manual copy of the guard in your user or project `hooks.json`. Remove that copy, because Codex can run both.
 After an upgrade, examine user, project, and plugin entries from older installs.
 If the same hook appears under several sources, turn off each unwanted entry.
 See the [Codex hook guide](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks).

@@ -36,9 +36,8 @@ GUARD = (
 ROUTE = ("software-engineering", "skill-route", "hooks/skill-route.hooks.json")
 # The plugin, the name, and the path of every `HOOKS` component in the IR of each host.
 REGISTERED: dict[Harness, list[tuple[str, str, str]]] = {
-    # The guard declares `codexActivation: opt-in`, so Codex gets it as a reference file.
-    Harness.CODEX: [CONTEXT, ROUTE],
-    # Copilot has no activation field, so it registers every hook that a plugin selects.
+    # Codex and Copilot have no activation field, so each registers every hook that a plugin selects.
+    Harness.CODEX: [CONTEXT, GUARD, ROUTE],
     Harness.GITHUB_COPILOT: [CONTEXT, GUARD, ROUTE],
     # An Amp bundle cannot register a hook; its entrypoint loads the instructions in process.
     Harness.AMP: [],
@@ -49,7 +48,7 @@ REGISTERED: dict[Harness, list[tuple[str, str, str]]] = {
 }
 # The hooks that a host gets as a reference file only. Nothing on that host starts one of them.
 NOT_RUN: dict[Harness, list[tuple[str, str, str]]] = {
-    Harness.CODEX: [GUARD],
+    Harness.CODEX: [],
     Harness.GITHUB_COPILOT: [],
     # Amp and Pi deliver the context without its hook. They have nothing in place of the guard and
     # of the skill route.
@@ -95,7 +94,7 @@ def test_a_host_gets_exactly_these_hooks_as_reference_files(
     assert sorted(references) == sorted(NOT_RUN[harness])
 
 
-def test_codex_runs_two_hooks_and_ships_the_guard_as_a_reference(tmp_path: Path) -> None:
+def test_codex_registers_the_context_the_guard_and_the_skill_route(tmp_path: Path) -> None:
     out = tmp_path / "marketplace"
     result = subprocess.run(
         [
@@ -124,6 +123,7 @@ def test_codex_runs_two_hooks_and_ships_the_guard_as_a_reference(tmp_path: Path)
     assert {name: fields["hooks"] for name, fields in manifests.items() if "hooks" in fields} == {
         "software-engineering": [
             "./hooks/agent-conduct-context.hooks.json",
+            "./hooks/generated-edit-guard.hooks.json",
             "./hooks/skill-route.hooks.json",
         ]
     }
@@ -139,6 +139,19 @@ def test_codex_runs_two_hooks_and_ships_the_guard_as_a_reference(tmp_path: Path)
         "hooks": {
             "SessionStart": [
                 {"matcher": "startup|resume|clear|compact|fork", "hooks": [context]},
+            ]
+        }
+    }
+    guard = {
+        "type": "command",
+        "command": 'uv run --locked --script "$PLUGIN_ROOT/hooks/generated-edit-guard.py"',
+        "timeout": 10,
+        "statusMessage": "Checking for edits to generated files",
+    }
+    assert json.loads((hooks / "generated-edit-guard.hooks.json").read_bytes()) == {
+        "hooks": {
+            "PreToolUse": [
+                {"matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch", "hooks": [guard]},
             ]
         }
     }
@@ -195,4 +208,3 @@ def test_codex_runs_two_hooks_and_ships_the_guard_as_a_reference(tmp_path: Path)
         in str(denial["permissionDecisionReason"])
     )
     assert answers[1] == ""
-    assert (hooks / "generated-edit-guard.hooks.json").is_file()

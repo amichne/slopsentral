@@ -82,7 +82,10 @@ export interface Marketplace extends Composition {
   externalMarketplaces?: unknown[];
 }
 
-export type HookDefinition = Reference;
+// The content of a `*.hook.json` file. Only Claude Code has an activation choice.
+export interface HookDefinition extends Reference {
+  claudeActivation?: 'automatic' | 'opt-in';
+}
 
 // The composition audit needs only these fields of a profile.
 export interface ProfileSelection {
