@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.100](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.99...slopsentral-v4.0.100) (2027-01-01)
+
+
+### Bug Fixes
+
+* **kotlin-design-practices:** find callers with an error-level deprecation ([#421](https://github.com/amichne/slopsentral/issues/421)) ([195c2a5](https://github.com/amichne/slopsentral/commit/195c2a5fc59f1f445bda318d5e4a83c6457f7ff0))
+
 ## [4.0.99](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.98...slopsentral-v4.0.99) (2027-01-01)
 
 
