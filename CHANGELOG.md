@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.84](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.83...slopsentral-v4.0.84) (2027-01-01)
+
+
+### Features
+
+* **pi:** xchg writes the Pi tree that CI packages and releases ([#354](https://github.com/amichne/slopsentral/issues/354)) ([e0a0557](https://github.com/amichne/slopsentral/commit/e0a05575dd779ac83e487127d1e94b00620e7e78))
+
 ## [4.0.83](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.82...slopsentral-v4.0.83) (2027-01-01)
 
 
