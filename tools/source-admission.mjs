@@ -1,11 +1,11 @@
-// Adapter to the shared AJV source validator, catalog closure, and evidence grammar.
+// Resolves the source graph for `source_admission.py`: the shared validator, catalog closure, and evidence grammar.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadCatalog, pluginClosure } from '../catalog.mjs';
-import { currentSourceEvidenceFindings, currentSourceLocalPaths } from '../routing-source-evidence.mjs';
+import { loadCatalog, pluginClosure } from './catalog.mjs';
+import { currentSourceEvidenceFindings, currentSourceLocalPaths } from './routing-source-evidence.mjs';
 
-/** @import { CurrentSource, HookDefinition, Reference } from '../source-types.mts' */
+/** @import { CurrentSource, HookDefinition, Reference } from './source-types.mts' */
 /**
  * @typedef {{ type: Reference['type'], name: string, sourcePath: string, text?: string,
  *   hook?: HookDefinition & { adapter: unknown } }} ProjectedReference
@@ -40,7 +40,7 @@ export function evidence(frozen, repository) {
 
 /** @param {string} frozen */
 function graph(frozen) {
-  const check = execFileSync(process.execPath, [path.resolve(import.meta.dirname, '../validate-source-graph.mjs'), '--repo', frozen], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const check = execFileSync(process.execPath, [path.resolve(import.meta.dirname, 'validate-source-graph.mjs'), '--repo', frozen], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   if (!check.startsWith('OK')) throw new Error('Invalid source');
   const catalog = loadCatalog(frozen);
   const market = catalog.marketplace;

@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 import pytest
 import xchg_project
+from xchg_ir import Harness
 
 from tools.package_pi import MAX_JSON_DEPTH, Code, Packed, Rejected, package, read_json
 
@@ -18,54 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 AUTHORED = ("AGENTS.md", "marketplace-lock.json", "native-inventory.json")
 
 
-def legacy_fixture(root: Path) -> Path:
-    root.mkdir()
-    manifest = {
-        "name": "slopsentral-pi",
-        "version": "0.1.0",
-        "peerDependencies": {"@earendil-works/pi-coding-agent": "*", "@earendil-works/pi-tui": "*"},
-    }
-    _ = (root / "package.json").write_text(json.dumps(manifest))
-    for name in [
-        "profiles.json",
-        "marketplace-lock.json",
-        "extensions/slopsentral.ts",
-        "extensions/runtime.ts",
-        "capabilities.json",
-        "schemas/settings.schema.json",
-        "schemas/capabilities.schema.json",
-        "schemas/scope-assessment.schema.json",
-        "extensions/settings.ts",
-        "extensions/skills.ts",
-        "extensions/control.ts",
-        "extensions/journal.ts",
-        "extensions/coordinator.ts",
-        "extensions/menu.ts",
-        "hooks/gate.py",
-        "hooks/gate.py.lock",
-        ".mcp.json",
-    ]:
-        file = root / name
-        file.parent.mkdir(parents=True, exist_ok=True)
-        _ = file.write_bytes(("payload " + name).encode())
-    (root / "hooks/gate.py").chmod(0o755)
-    return root
-
-
-def seal(root: Path) -> None:
-    """Record the present payload, so that a rejection names another cause than the inventory."""
-    inventory = root / "native-inventory.json"
-    inventory.unlink(missing_ok=True)
-    files = {
-        file.relative_to(root).as_posix(): "sha256:" + hashlib.sha256(file.read_bytes()).hexdigest()
-        for file in root.rglob("*")
-        if file.is_file()
-    }
-    value = {"type": "PI_PLUGIN_PACKAGE", "schemaVersion": 1, "files": files}
-    _ = inventory.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
-
-
-def native_fixture(root: Path) -> Path:
+def fixture(root: Path) -> Path:
+    """A Pi tree as xchg writes it: its own lock, and no file that the packager writes."""
     root.mkdir()
     _ = (root / "package.json").write_text(
         json.dumps(
@@ -86,41 +42,23 @@ def native_fixture(root: Path) -> Path:
     _ = (root / "owner/native.ts").write_text("export default function (pi) {}\n")
     (root / "owner/prompts").mkdir()
     _ = (root / "owner/prompts/slopsentral-review.md").write_text("Review the change.\n")
-    for name in ["marketplace.json", "marketplace-lock.json"]:
-        _ = (root / name).write_text("{}")
-    _ = (root / "AGENTS.md").write_text("")
-    seal(root)
+    skill.chmod(0o755)
+    _ = (root / "marketplace.json").write_text(
+        json.dumps({"name": "slopsentral", "plugins": [{"name": "owner", "path": "owner"}]})
+    )
+    write_lock(root, plugin_record(root))
     return root
 
 
-def fixture(root: Path) -> Path:
-    result = native_fixture(root)
-    (result / "owner/skills/example/SKILL.md").chmod(0o755)
-    return result
-
-
-def xchg_fixture(root: Path) -> Path:
-    """The native package as xchg writes it: its own lock, and no file that the packager writes."""
-    result = native_fixture(root)
-    for name in AUTHORED:
-        (result / name).unlink()
-    (result / "owner/skills/example/SKILL.md").chmod(0o755)
-    _ = (result / "marketplace.json").write_text(
-        json.dumps({"name": "slopsentral", "plugins": [{"name": "owner", "path": "owner"}]})
-    )
-    write_lock(result, plugin_record(result))
-    return result
-
-
-def plugin_record(root: Path) -> dict[str, object]:
-    """What xchg locks for the one plugin of the fixture."""
-    plugin = root / "owner"
+def plugin_record(root: Path, name: str = "owner") -> dict[str, object]:
+    """What xchg locks for one plugin of the fixture."""
+    plugin = root / name
     files = {
         file.relative_to(plugin).as_posix(): file for file in plugin.rglob("*") if file.is_file()
     }
     return {
-        "name": "owner",
-        "path": ".pi/slopsentral/owner",
+        "name": name,
+        "path": f".pi/slopsentral/{name}",
         "files": {
             name: "sha256:" + hashlib.sha256(file.read_bytes()).hexdigest()
             for name, file in sorted(files.items())
@@ -175,7 +113,7 @@ def assert_archive_binds(tree: Path, packed: Packed, destination: Path) -> None:
 
 
 def test_xchg_tree_gains_the_root_files_that_setup_requires(tmp_path: Path) -> None:
-    root = xchg_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     result = package(root, tmp_path / "output")
     assert isinstance(result, Packed)
     assert_archive_binds(root, result, tmp_path / "extracted")
@@ -185,7 +123,7 @@ def test_projected_xchg_tree_becomes_a_package(tmp_path: Path) -> None:
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     run = xchg_project.prepare(ROOT, scratch, xchg_project.checkout())
-    _ = xchg_project.project("pi", run, tmp_path / "projected")
+    _ = xchg_project.project(Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "projected"))
     root = tmp_path / "projected/.pi/slopsentral"
     result = package(root, tmp_path / "output")
     assert isinstance(result, Packed)
@@ -201,7 +139,7 @@ def test_projected_xchg_tree_becomes_a_package(tmp_path: Path) -> None:
     ],
 )
 def test_xchg_tree_rejects_a_root_file_that_disagrees(tmp_path: Path, name: str, text: str) -> None:
-    root = xchg_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     _ = (root / name).write_text(text)
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
@@ -263,7 +201,7 @@ def change_catalog_name(root: Path) -> None:
 def test_xchg_tree_that_changed_after_projection_is_rejected(
     tmp_path: Path, change: Callable[[Path], None]
 ) -> None:
-    root = xchg_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     _ = (root / "owner/reference.md").write_text("Reference.\n")
     write_lock(root, plugin_record(root))
     assert isinstance(package(root, tmp_path / "unchanged"), Packed)
@@ -287,7 +225,7 @@ def test_xchg_tree_that_changed_after_projection_is_rejected(
     ],
 )
 def test_xchg_tree_rejects_another_lock(tmp_path: Path, change: dict[str, object]) -> None:
-    root = xchg_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     write_lock(root, plugin_record(root), **change)
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
@@ -308,13 +246,13 @@ def test_xchg_tree_rejects_another_lock(tmp_path: Path, change: dict[str, object
 def test_xchg_tree_rejects_a_malformed_plugin_record(
     tmp_path: Path, change: dict[str, object]
 ) -> None:
-    root = xchg_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     write_lock(root, plugin_record(root) | change)
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
 
 def test_xchg_tree_rejects_a_plugin_that_its_lock_records_twice(tmp_path: Path) -> None:
-    root = xchg_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     write_lock(root, plugin_record(root), plugin_record(root))
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
@@ -336,7 +274,7 @@ DEEP_NESTING = b"[" * 200_000 + b"]" * 200_000
     ],
 )
 def test_xchg_tree_rejects_an_unreadable_lock(tmp_path: Path, data: bytes) -> None:
-    root = xchg_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     _ = (root / "xchg-lock.json").write_bytes(data)
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
@@ -345,25 +283,30 @@ def test_xchg_tree_rejects_an_unreadable_lock(tmp_path: Path, data: bytes) -> No
 PARSED_NESTING = "[" * 2_000 + "]" * 2_000
 
 
-def add_nested_field(file: Path) -> None:
+def add_nested_field(file: Path, nesting: str) -> None:
     """Add one field to the JSON object of a file as text, which needs no encoder."""
     text = file.read_text().rstrip().removesuffix("}").rstrip()
-    _ = file.write_text(f'{text}, "extra": {PARSED_NESTING}}}')
+    _ = file.write_text(f'{text}, "extra": {nesting}}}')
     assert "extra" in json.loads(file.read_text())
 
 
-def test_native_tree_rejects_an_inventory_nested_too_deep_to_write(tmp_path: Path) -> None:
-    root = native_fixture(tmp_path / "package")
-    add_nested_field(root / "native-inventory.json")
-    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
-    assert not (tmp_path / "output").exists()
-
-
 def test_xchg_tree_rejects_a_manifest_nested_too_deep_to_write(tmp_path: Path) -> None:
-    root = xchg_fixture(tmp_path / "package")
-    add_nested_field(root / "package.json")
+    root = fixture(tmp_path / "package")
+    add_nested_field(root / "package.json", PARSED_NESTING)
     assert package(root, tmp_path / "output", version="9.9.9") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
+
+
+def test_xchg_tree_keeps_a_shallow_manifest_field_with_another_version(tmp_path: Path) -> None:
+    """The nearest accepted manifest: the packager writes it again with the field and the version."""
+    root = fixture(tmp_path / "package")
+    add_nested_field(root / "package.json", "[[1]]")
+    expected = json.loads((root / "package.json").read_bytes()) | {"version": "9.9.9"}
+    result = package(root, tmp_path / "output", version="9.9.9")
+    assert isinstance(result, Packed)
+    assert expected["extra"] == [[1]]
+    archive = extracted(result, tmp_path / "extracted")
+    assert json.loads((archive / "package.json").read_bytes()) == expected
 
 
 @pytest.mark.parametrize(
@@ -380,7 +323,7 @@ def test_json_is_read_up_to_the_depth_limit(opening: str, closing: str) -> None:
 
 def test_an_output_path_that_python_refuses_is_not_a_package_defect(tmp_path: Path) -> None:
     """Only a JSON read makes a `ValueError` a rejection. This one comes from the output step."""
-    root = xchg_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     with pytest.raises(ValueError, match="null"):
         _ = package(root, tmp_path / "out\0put")
 
@@ -396,44 +339,35 @@ def test_an_output_path_that_python_refuses_is_not_a_package_defect(tmp_path: Pa
     ],
 )
 def test_xchg_tree_rejects_a_malformed_catalog(tmp_path: Path, plugins: object) -> None:
-    root = xchg_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     catalog = {"name": "slopsentral", "plugins": plugins}
     _ = (root / "marketplace.json").write_text(json.dumps(catalog))
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
 
-@pytest.mark.parametrize("name", AUTHORED)
-def test_native_tree_requires_each_root_file(tmp_path: Path, name: str) -> None:
-    root = native_fixture(tmp_path / "package")
-    (root / name).unlink()
-    if name != "native-inventory.json":
-        seal(root)
+def test_a_tree_without_the_lock_of_xchg_is_rejected(tmp_path: Path) -> None:
+    root = fixture(tmp_path / "package")
+    (root / "xchg-lock.json").unlink()
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
 
 
-def test_archive_of_a_native_tree_keeps_its_recorded_lock(tmp_path: Path) -> None:
-    root = native_fixture(tmp_path / "package")
-    _ = (root / "marketplace-lock.json").write_text('{"sourceSha": "recorded"}')
-    seal(root)
-    result = package(root, tmp_path / "output")
-    assert isinstance(result, Packed)
-    archive = extracted(result, tmp_path / "extracted")
-    assert (archive / "marketplace-lock.json").read_text() == '{"sourceSha": "recorded"}'
-
-
-def test_retired_complete_runtime_never_produces_an_archive(tmp_path: Path) -> None:
-    root = legacy_fixture(tmp_path / "package")
+def test_a_file_name_that_utf8_cannot_hold_is_rejected(tmp_path: Path) -> None:
+    root = fixture(tmp_path / "package")
+    try:
+        _ = (root / "owner" / os.fsdecode(b"\xff.md")).write_text("Reference.\n")
+    except OSError:
+        pytest.skip("this file system refuses the name")
+    write_lock(root, plugin_record(root))
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
 
 
 def test_native_package_needs_no_runtime_peer_prompt_or_extension(tmp_path: Path) -> None:
-    root = native_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     manifest = json.loads((root / "package.json").read_text())
     manifest["pi"] |= {"prompts": [], "extensions": []}
     _ = (root / "package.json").write_text(json.dumps(manifest))
-    seal(root)
     assert isinstance(package(root, tmp_path / "output"), Packed)
 
 
@@ -446,68 +380,53 @@ def test_native_package_rejects_runtime_and_incomplete_selection(
         "extension", "peer", "missing-skill", "repeated-skill", "no-skills", "escape"
     ],
 ) -> None:
-    root = native_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     manifest = json.loads((root / "package.json").read_text())
     match mutation:
         case "extension":
-            _ = (root / "extension.ts").write_text("export default function (pi) {}\n")
-            manifest["pi"]["extensions"] = ["./extension.ts"]
+            _ = (root / "owner/extension.ts").write_text("export default function (pi) {}\n")
+            manifest["pi"]["extensions"] = ["./owner/extension.ts"]
         case "peer":
             manifest["peerDependencies"] = {"@earendil-works/pi-coding-agent": "*"}
         case "missing-skill":
             (root / "owner/skills/example/SKILL.md").unlink()
+            _ = (root / "owner/skills/example/README.md").write_text("No skill.\n")
         case "repeated-skill":
-            other = root / "other/skills/example/SKILL.md"
+            other = root / "owner/more/skills/example/SKILL.md"
             other.parent.mkdir(parents=True)
             _ = other.write_text("---\nname: example\ndescription: Other.\n---\nOther.\n")
-            manifest["pi"]["skills"].append("./other/skills/example")
+            manifest["pi"]["skills"].append("./owner/more/skills/example")
         case "no-skills":
             manifest["pi"]["skills"] = []
         case "escape":
             manifest["pi"]["skills"] = ["../example"]
     _ = (root / "package.json").write_text(json.dumps(manifest))
-    seal(root)
-    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
-    assert not (tmp_path / "output").exists()
-
-
-@pytest.mark.parametrize(
-    "name",
-    [
-        "capabilities.json",
-        "extensions/control.ts",
-        "extensions/skills.ts",
-        "schemas/settings.schema.json",
-    ],
-)
-def test_incomplete_capability_runtime_never_produces_an_archive(tmp_path: Path, name: str) -> None:
-    root = legacy_fixture(tmp_path / "package")
-    (root / name).unlink()
+    # The lock holds the changed plugin, so only the selection can be the cause.
+    write_lock(root, plugin_record(root))
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
 
 
 def test_archive_keeps_payload_modes_and_repeats_exactly(tmp_path: Path) -> None:
     root = fixture(tmp_path / "package")
-    # The packager writes these files with a fixed mode, and the umask must not decide the expectation.
-    for name in AUTHORED:
-        (root / name).chmod(0o644)
     first = package(root, tmp_path / "first")
     assert isinstance(first, Packed)
     with tarfile.open(first.archive) as packed:
         expected = {
             "package/" + file.relative_to(root).as_posix(): file
             for file in root.rglob("*")
-            if file.is_file()
+            if file.is_file() and file.name != "xchg-lock.json"
         }
-        assert set(packed.getnames()) == set(expected)
+        authored = {"package/" + name for name in AUTHORED}
+        assert set(packed.getnames()) == set(expected) | authored
         for member in packed.getmembers():
+            if member.name in authored:
+                assert member.mode == 0o644
+                continue
             payload = packed.extractfile(member)
             assert payload is not None
             assert payload.read() == expected[member.name].read_bytes()
             assert member.mode == expected[member.name].stat().st_mode & 0o777
-        for name in AUTHORED:
-            assert packed.getmember("package/" + name).mode == 0o644
     assert first.sha256 == hashlib.sha256(first.archive.read_bytes()).hexdigest()
     assert (
         tmp_path / "first/SHA256SUMS"
@@ -530,7 +449,6 @@ def test_no_archive_exists_for_an_unsafe_manifest(tmp_path: Path, extra: dict[st
     root = fixture(tmp_path / "package")
     manifest = json.loads((root / "package.json").read_text())
     _ = (root / "package.json").write_text(json.dumps({**manifest, **extra}))
-    seal(root)
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
 
@@ -546,10 +464,10 @@ def test_generated_consumers_exclude_local_state(tmp_path: Path, name: str) -> N
 def test_symlinks_and_missing_payloads_are_rejected(tmp_path: Path) -> None:
     root = fixture(tmp_path / "package")
     link = root / "linked"
-    link.symlink_to(root / "native-inventory.json")
+    link.symlink_to(root / "marketplace.json")
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     link.unlink()
-    (root / "native-inventory.json").unlink()
+    (root / "marketplace.json").unlink()
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
 
@@ -574,48 +492,6 @@ def test_ci_version_rejects_paths_and_output_injection(tmp_path: Path, version: 
     assert not (tmp_path / "output").exists()
 
 
-@pytest.mark.parametrize("field", ["type", "schemaVersion", "files"])
-def test_native_inventory_requires_the_complete_contract(tmp_path: Path, field: str) -> None:
-    root = native_fixture(tmp_path / "package")
-    inventory = json.loads((root / "native-inventory.json").read_text())
-    del inventory[field]
-    _ = (root / "native-inventory.json").write_text(json.dumps(inventory))
-    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
-    assert not (tmp_path / "output").exists()
-
-
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
-        ("type", "OTHER_PACKAGE"),
-        ("schemaVersion", True),
-        ("schemaVersion", 2),
-        ("files", []),
-        ("unknown", "field"),
-        ("unknown", "\ud800"),
-    ],
-)
-def test_native_inventory_rejects_invalid_or_unknown_fields(
-    tmp_path: Path,
-    field: str,
-    value: object,
-) -> None:
-    root = native_fixture(tmp_path / "package")
-    inventory = json.loads((root / "native-inventory.json").read_text())
-    inventory[field] = value
-    _ = (root / "native-inventory.json").write_text(json.dumps(inventory))
-    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
-    assert not (tmp_path / "output").exists()
-
-
-def test_native_archive_rejects_shared_instruction_text(tmp_path: Path) -> None:
-    root = native_fixture(tmp_path / "package")
-    _ = (root / "AGENTS.md").write_text("Unrecorded instruction.\n")
-    seal(root)
-    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
-    assert not (tmp_path / "output").exists()
-
-
 @pytest.mark.parametrize(
     "file",
     [
@@ -626,7 +502,7 @@ def test_native_archive_rejects_shared_instruction_text(tmp_path: Path) -> None:
     ],
 )
 def test_native_archive_rejects_files_outside_the_inventory(tmp_path: Path, file: str) -> None:
-    root = native_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     extra = root / file
     extra.parent.mkdir(parents=True, exist_ok=True)
     _ = extra.write_text("Unselected payload.\n")
@@ -634,36 +510,13 @@ def test_native_archive_rejects_files_outside_the_inventory(tmp_path: Path, file
     assert not (tmp_path / "output").exists()
 
 
-def test_native_plugin_archive_keeps_exact_bytes_and_reseals_version(tmp_path: Path) -> None:
-    root = native_fixture(tmp_path / "package")
+def test_the_inventory_binds_the_version_that_a_release_states(tmp_path: Path) -> None:
+    root = fixture(tmp_path / "package")
     result = package(root, tmp_path / "output", version="4.0.3")
     assert isinstance(result, Packed)
-    extracted = tmp_path / "extracted"
-    with tarfile.open(result.archive) as archive:
-        archive.extractall(extracted, filter="data")
-    assert isinstance(package(extracted / "package", tmp_path / "repacked"), Packed)
-    assert (extracted / "package/owner/native.ts").read_bytes() == (
-        root / "owner/native.ts"
-    ).read_bytes()
-
-
-@pytest.mark.parametrize(
-    "mutation", ["changed-adapter", "changed-skill", "missing-prompt", "unlisted-file"]
-)
-def test_native_inventory_rejects_damaged_or_unlisted_payload(
-    tmp_path: Path, mutation: str
-) -> None:
-    root = native_fixture(tmp_path / "package")
-    if mutation == "changed-adapter":
-        _ = (root / "owner/native.ts").write_text("changed")
-    elif mutation == "changed-skill":
-        _ = (root / "owner/skills/example/SKILL.md").write_text("changed")
-    elif mutation == "missing-prompt":
-        (root / "owner/prompts/slopsentral-review.md").unlink()
-    else:
-        _ = (root / "extra.ts").write_text("unlisted")
-    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
-    assert not (tmp_path / "output").exists()
+    manifest = json.loads((root / "package.json").read_text()) | {"version": "4.0.3"}
+    _ = (root / "package.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    assert_archive_binds(root, result, tmp_path / "extracted")
 
 
 @pytest.mark.parametrize(
@@ -673,23 +526,17 @@ def test_native_inventory_rejects_damaged_or_unlisted_payload(
 def test_registration_must_match_inventoried_child_directories(
     tmp_path: Path, roots: list[str]
 ) -> None:
-    root = native_fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package")
     profile = root / "owner/subagents/example.md"
     profile.parent.mkdir()
     _ = profile.write_text("Read only.\n")
     manifest = root / "package.json"
-    inventory = root / "native-inventory.json"
+    write_lock(root, plugin_record(root))
 
     def register(paths: list[str]) -> None:
         value = json.loads(manifest.read_text())
         value["pi-subagents"] = {"agents": paths}
         _ = manifest.write_text(json.dumps(value))
-        records = json.loads(inventory.read_text())
-        for file in (profile, manifest):
-            records["files"][file.relative_to(root).as_posix()] = (
-                "sha256:" + hashlib.sha256(file.read_bytes()).hexdigest()
-            )
-        _ = inventory.write_text(json.dumps(records))
 
     register(["./owner/subagents"])
     assert isinstance(package(root, tmp_path / "valid"), Packed)

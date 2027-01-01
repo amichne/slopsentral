@@ -137,7 +137,7 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
   hook root unless adapter-specific.
 - xchg writes the Claude Code and GitHub Copilot hook files from the Codex adapter.
   Use only events, matchers, and fields that xchg models. The
-  [shadow check](../docs/pkl-projection.md#xchg-migration) fails when xchg's findings about a
+  [xchg check](../docs/projection.md#check-xchgs-findings) fails when xchg's findings about a
   hook change. xchg has no finding for a hook that the emitter ships as a plain file.
   [The registration test](../tools/python_checks/test_registered_hooks.py) fails when the
   registered hooks of a host change.

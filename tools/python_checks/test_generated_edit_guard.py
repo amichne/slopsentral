@@ -96,7 +96,7 @@ def test_every_file_this_repository_attributes_is_denied() -> None:
         tree = path.startswith((".agents/plugins/", ".github/plugin/"))
         _ = sampled.setdefault(path.split("/", 1)[0] if tree else path, (path, owner))
     owners_sampled = {owner for _, owner in sampled.values()}
-    assert {"marketplaces", "catalogs", "glossary", "xchg-shadow", "recorded"} <= owners_sampled
+    assert {"marketplaces", "catalogs", "glossary", "recorded"} <= owners_sampled
     for path, owner in sampled.values():
         denied = reason(guard.decide(event("Edit", ROOT, file_path=path)))
         assert f"generator={owner}" in denied, path

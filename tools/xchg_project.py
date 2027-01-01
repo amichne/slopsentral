@@ -1,6 +1,5 @@
 """Project one harness through xchg from the validated source graph.
 
-xchg publishes the harnesses listed in `XCHG_HARNESSES`, which are all of them.
 The xchg commit comes from `tools/xchg.json`, fetched once into the user cache. `XCHG_HOME`
 selects a local checkout instead.
 
@@ -9,10 +8,6 @@ selects a local checkout instead.
 The output directory must not exist. Its parent must exist, and it must be outside the source
 repository. The command prints a JSON report with xchg's
 findings: values a host cannot hold. Its `xchg` field names the pinned commit or the override.
-
-    python3 tools/xchg_project.py --projector-of codex
-
-This form prints the path of the projector that publishes one harness, from the repository root.
 """
 
 from __future__ import annotations
@@ -24,56 +19,23 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
-from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-import project_marketplaces as native
-from projection.materialize import PKL_HARNESSES
-from xchg_ir import HOSTS, JsonObject, emit, items, record, string
+from source_admission import Frozen, SourceError, freeze
+from xchg_ir import Harness, JsonObject, emit, items, record, string
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = ROOT / "tools/xchg.json"
-XCHG_HARNESSES = ("codex", "github-copilot", "amp", "claude", "pi")
 # Each variable makes Git use another repository than the one in its working directory.
 REDIRECTS = frozenset(
     {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"}
 )
-USAGE = (
-    "Use --source <repo> --harness "
-    + "|".join(XCHG_HARNESSES)
-    + " --out <new-directory>, or --projector-of <harness>"
-)
+USAGE = "Use --source <repo> --harness " + "|".join(Harness) + " --out <new-directory>"
 
 
 class XchgError(Exception):
     """A setup or projection step failed."""
-
-
-class Projector(StrEnum):
-    """The command that publishes a harness, as a path from the repository root."""
-
-    NATIVE = "tools/project_marketplaces.py"
-    XCHG = "tools/xchg_project.py"
-
-
-class HarnessOwnerError(Exception):
-    """The projector lists name a harness twice, or no list names it."""
-
-
-def projector_of(harness: str) -> Projector:
-    """The one projector whose list names `harness`: `XCHG_HARNESSES` or `PKL_HARNESSES`."""
-    match (harness in XCHG_HARNESSES, harness in PKL_HARNESSES):
-        case (True, False):
-            return Projector.XCHG
-        case (False, True):
-            return Projector.NATIVE
-        case (True, True):
-            message = f"HARNESS_WITH_TWO_PROJECTORS: {harness}"
-            raise HarnessOwnerError(message)
-        case (False, False):
-            message = f"HARNESS_WITHOUT_PROJECTOR: {harness}"
-            raise HarnessOwnerError(message)
 
 
 @dataclass(frozen=True)
@@ -234,7 +196,7 @@ class Run:
     """One source repository and its frozen workspace, the xchg checkout, and a scratch directory."""
 
     repository: Path
-    frozen: native.Frozen
+    frozen: Frozen
     workspace: Path
     xchg: Checkout
     scratch: Path
@@ -243,23 +205,21 @@ class Run:
 def prepare(repository: Path, scratch: Path, xchg: Checkout) -> Run:
     workspace = scratch / "workspace"
     workspace.mkdir()
-    return Run(repository, freeze(repository, workspace), workspace, xchg, scratch)
+    return Run(repository, admit(repository, workspace), workspace, xchg, scratch)
 
 
-def freeze(repository: Path, workspace: Path) -> native.Frozen:
-    """Freeze the source graph. The failures are those that the native `project` expects of it."""
+def admit(repository: Path, workspace: Path) -> Frozen:
+    """Freeze the source graph. Each failure that admission expects is a rejected source."""
     try:
-        return native.freeze(repository, workspace)
-    except native.ProjectionError as error:
-        _, code = error.failure.value
-        message = f"{code}: {error.message}"
-        raise XchgError(message) from error
+        return freeze(repository, workspace)
+    except SourceError as error:
+        raise XchgError(str(error)) from error
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
         message = f"SOURCE_REJECTED: {error!r}"
         raise XchgError(message) from error
 
 
-def render(harness: str, frozen: native.Frozen) -> tuple[JsonObject, dict[str, bytes]]:
+def render(harness: Harness, frozen: Frozen) -> tuple[JsonObject, dict[str, bytes]]:
     """Emit the IR of one harness. A graph that the emitter cannot read is a rejected source."""
     sources = {name: file.data for name, file in frozen.files.items()}
     try:
@@ -308,12 +268,7 @@ class Output:
         self.path = target
 
 
-def project(harness: str, run: Run, out: Path) -> list[object]:
-    """Parse `out` as an `Output`, write the harness tree there, and return xchg's findings."""
-    return write(harness, run, Output(run.repository, out))
-
-
-def write(harness: str, run: Run, out: Output) -> list[object]:
+def project(harness: Harness, run: Run, out: Output) -> list[object]:
     """Write the harness tree to `out` and return xchg's findings."""
     document, generated = render(harness, run.frozen)
     for name, data in generated.items():
@@ -324,7 +279,7 @@ def write(harness: str, run: Run, out: Output) -> list[object]:
     _ = ir_path.write_text(json.dumps(document, indent=2) + "\n")
     result = launch(
         run.xchg.home,
-        *("project", "--to", HOSTS[harness], "--ir", str(ir_path)),
+        *("project", "--to", harness.xchg_host, "--ir", str(ir_path)),
         *("--source", str(run.workspace), "--out", str(out.path)),
     )
     if result.returncode:
@@ -347,27 +302,16 @@ def failed(ran: dict[str, object], error: Exception) -> int:
     return 1
 
 
-def answer(harness: str) -> int:
-    """Print the projector of `harness` for a caller that is not written in Python."""
-    try:
-        projector = projector_of(harness)
-    except HarnessOwnerError as error:
-        return failed({}, error)
-    print(projector)
-    return 0
-
-
 def main(argv: list[str]) -> int:
     options = dict(zip(argv[::2], argv[1::2], strict=False))
-    if len(argv) % 2 == 0 and options.keys() == {"--projector-of"}:
-        return answer(options["--projector-of"])
     if (
         len(argv) % 2
         or set(options) != {"--source", "--harness", "--out"}
-        or options["--harness"] not in XCHG_HARNESSES
+        or options["--harness"] not in set(Harness)
     ):
         print(USAGE, file=sys.stderr)
         return 2
+    harness = Harness(options["--harness"])
     ran: dict[str, object] = {}
     try:
         repository = directory("--source", options["--source"])
@@ -376,13 +320,13 @@ def main(argv: list[str]) -> int:
         ran = {"xchg": describe(xchg)}
         with tempfile.TemporaryDirectory(prefix="slopsentral-xchg-") as temporary:
             run = prepare(repository, Path(temporary).resolve(), xchg)
-            findings = write(options["--harness"], run, out)
+            findings = project(harness, run, out)
     except (XchgError, OSError, subprocess.SubprocessError) as error:
         return failed(ran, error)
     report = {
         "type": "XCHG_PROJECTED",
         **ran,
-        "harness": options["--harness"],
+        "harness": harness,
         "findings": findings,
     }
     print(json.dumps(report, indent=2))

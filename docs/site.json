@@ -236,9 +236,9 @@
       "description": "Use repository setup and delivery gates with CLI-owned Worktrunk worktrees."
     },
     {
-      "source": "docs/pkl-projection.md",
+      "source": "docs/projection.md",
       "route": "maintainers/projection",
-      "description": "Project provider packages with the pinned projectors and fresh destinations."
+      "description": "Project provider packages with the pinned xchg and fresh destinations."
     },
     {
       "source": "docs/documentation.md",

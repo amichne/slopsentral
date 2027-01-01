@@ -37,7 +37,7 @@ The [graph validator](../../tools/validate-source-graph.mjs) rejects missing pat
 [The IR emitter](../../tools/xchg_ir.py) translates admitted source for xchg, which publishes every
 harness.
 Projection captures bytes and modes, then records digests in a lock.
-Both projectors reject an existing destination.
+The projector rejects an existing destination.
 
 After a composition edit, run:
 
@@ -54,6 +54,6 @@ git diff --check
 
 Run them through `python3 tools/toolchain.py run --`, which supplies the pinned tools.
 Set a new `out` for every run.
-The [projection runbook](../pkl-projection.md) includes runtime setup and Pi packaging.
+The [projection runbook](../projection.md) includes runtime setup and Pi packaging.
 These gates establish composition and package content.
 Native discovery and model behavior need separate host evidence.

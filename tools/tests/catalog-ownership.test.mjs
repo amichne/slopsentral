@@ -3,10 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { auditCatalog, loadCatalog, pluginClosure } from '../catalog.mjs';
-import { native, pkl, temporary } from './fixtures/projection-source.mjs';
 import { named, required } from './fixtures/required.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -44,7 +42,7 @@ const rejects = checks;
 
 test('accepts reuse of a canonical instruction across plugins', t => {
   checks(t, edit => edit('source/plugins/repository-knowledge/plugin.json', plugin => {
-    plugin.instructions.push({ type: 'INSTRUCTION', name: 'kotlin-engineering', path: 'instructions/kotlin-engineering.md', source: { type: 'LOCAL_SOURCE', path: './' } });
+    plugin.instructions.push({ type: 'INSTRUCTION', name: 'type-driven-design', path: 'instructions/type-driven-design.md', source: { type: 'LOCAL_SOURCE', path: './' } });
   }));
 });
 
@@ -54,20 +52,14 @@ test('rejects duplicate identities in the standalone marketplace', t => {
   }), /duplicate marketplace SKILL/i);
 });
 
-test('accepts cross-plugin reuse through a hook dependency', t => {
-  checks(t, edit => edit('source/hooks/source-graph-valid.hook.json', hook => {
-    hook.dependsOn = [{ type: 'SKILL', name: 'manage-json-schemas', path: 'skills/manage-json-schemas', source: { type: 'LOCAL_SOURCE', path: './' } }];
-  }));
-});
-
 test('rejects a skill that two plugins reference directly', t => {
   rejects(t, edit => edit('source/plugins/kotlin-engineering/plugin.json', plugin => {
     plugin.skills.push({ type: 'SKILL', name: 'directory-design', path: 'skills/directory-design', source: { type: 'LOCAL_SOURCE', path: './' } });
   }), /source\/plugins\/kotlin-engineering\/plugin\.json, source\/plugins\/software-engineering\/plugin\.json: directory-design is referenced by 2 plugins; reference each skill from one plugin/);
 });
 
-// The pinned provider tests run the validator archived with older source against this catalog module.
-test('only the current validator rejects a shared skill; the catalog that older source projects through accepts it', t => {
+// The validator owns this rule. The catalog module resolves the closure of each plugin without it.
+test('only the validator rejects a shared skill; the catalog resolves it for both plugins', t => {
   let shared = '';
   rejects(t, (edit, fixture) => {
     shared = fixture;
@@ -137,20 +129,17 @@ test('accepts canonical agent reuse in a profile', t => {
 
 test('hooks can be reused across alternative bundles', t => {
   checks(t, edit => edit('source/plugins/repository-knowledge/plugin.json', plugin => {
-    plugin.hooks.push({ type: 'HOOK', name: 'source-graph-valid', path: 'hooks/source-graph-valid.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
+    plugin.hooks.push({ type: 'HOOK', name: 'generated-edit-guard', path: 'hooks/generated-edit-guard.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
   }));
 });
 
 test('rejects duplicate hook activation in a profile', t => {
   rejects(t, edit => {
-    edit('source/plugins/developer-tooling/plugin.json', plugin => {
-      plugin.hooks.push({ type: 'HOOK', name: 'source-graph-valid', path: 'hooks/source-graph-valid.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
-    });
     edit('source/plugins/repository-knowledge/plugin.json', plugin => {
-      plugin.hooks.push({ type: 'HOOK', name: 'source-graph-valid', path: 'hooks/source-graph-valid.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
+      plugin.hooks.push({ type: 'HOOK', name: 'generated-edit-guard', path: 'hooks/generated-edit-guard.hook.json', source: { type: 'LOCAL_SOURCE', path: './' } });
     });
     edit('source/profiles/agent-authoring-default.json', profile => profile.plugins.push('repository-knowledge'));
-  }, /agent-authoring-default: selected plugins activate HOOK\/source-graph-valid multiple times/);
+  }, /agent-authoring-default: selected plugins activate HOOK\/generated-edit-guard multiple times/);
 });
 
 test('rejects conflicting source locations across bundles', t => {
@@ -204,68 +193,39 @@ test('rejects competing default choices', t => {
 });
 
 test('rejects context delivery without the policy it requests', t => {
-  rejects(t, edit => edit('source/hooks/kotlin-engineering-context.hook.json', hook => {
+  rejects(t, edit => edit('source/hooks/agent-conduct-context.hook.json', hook => {
     hook.dependsOn.pop();
   }), /instruction arguments must exactly match canonical instruction dependencies/);
 });
 
 test('rejects lifecycle omissions', t => {
-  rejects(t, edit => edit('source/hooks/codex/kotlin-engineering-context.hooks.json', adapter => {
+  rejects(t, edit => edit('source/hooks/codex/agent-conduct-context.hooks.json', adapter => {
     adapter.hooks.SessionStart[0].matcher = '^startup$';
   }), /instruction context must cover the complete SessionStart lifecycle/);
 });
 
 for (const [field, value] of Object.entries({ additionalContextLimit: 8192, commandWindows: 'true', matcher: '*' }))
   test(`rejects the unsupported hook handler field ${field}`, t => {
-    rejects(t, edit => edit('source/hooks/codex/kotlin-engineering-context.hooks.json', adapter => {
+    rejects(t, edit => edit('source/hooks/codex/agent-conduct-context.hooks.json', adapter => {
       adapter.hooks.SessionStart[0].hooks[0][field] = value;
-    }), new RegExp(`kotlin-engineering-context\\.hooks\\.json: hooks\\.SessionStart\\[0\\]\\.hooks\\[0\\]: unsupported key ${field}\\n`));
+    }), new RegExp(`agent-conduct-context\\.hooks\\.json: hooks\\.SessionStart\\[0\\]\\.hooks\\[0\\]: unsupported key ${field}\\n`));
   });
 
 const contextMatcher = 'startup|resume|clear|compact|fork';
 const otherContextMatchers = ['^(startup|resume|clear|compact)$', '^(startup|resume|clear|compact|fork)$'];
-const contextAdapters = ['agent-conduct', 'api-contracts', 'kotlin-engineering']
-  .map(name => `source/hooks/codex/${name}-context.hooks.json`);
+const contextAdapter = 'source/hooks/codex/agent-conduct-context.hooks.json';
 
 test('the validator accepts one spelling of the instruction context matcher', t => {
-  checks(t, edit => {
-    for (const file of contextAdapters) edit(file, adapter => { adapter.hooks.SessionStart[0].matcher = contextMatcher; });
-  });
-  for (const matcher of otherContextMatchers) for (const file of contextAdapters)
-    rejects(t, edit => edit(file, adapter => { adapter.hooks.SessionStart[0].matcher = matcher; }),
-      new RegExp(`${path.basename(file, '.hooks.json')}: instruction context must cover the complete SessionStart lifecycle`));
+  checks(t, edit => edit(contextAdapter, adapter => { adapter.hooks.SessionStart[0].matcher = contextMatcher; }));
+  for (const matcher of otherContextMatchers)
+    rejects(t, edit => edit(contextAdapter, adapter => { adapter.hooks.SessionStart[0].matcher = matcher; }),
+      /agent-conduct-context: instruction context must cover the complete SessionStart lifecycle/);
 });
 
-// The validator and Pi.pkl each hold the matcher, because Pkl evaluates without access to the validator.
-test('the context hooks, the validator, and the Pi projection agree about the matcher', native, t => {
-  for (const file of contextAdapters) {
-    const adapter = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-    assert.equal(adapter.hooks.SessionStart[0].matcher, contextMatcher, file);
-  }
+test('the context hook and the validator agree about the matcher', t => {
+  const authored = JSON.parse(fs.readFileSync(path.join(root, contextAdapter), 'utf8'));
+  assert.equal(authored.hooks.SessionStart[0].matcher, contextMatcher);
   checks(t, () => {});
-  const directory = temporary(t);
-  fs.cpSync(path.join(root, 'tools/projection'), directory, { recursive: true });
-  /** @param {string} matcher */
-  const projectToPi = matcher => {
-    const adapter = { hooks: { SessionStart: [{ matcher, hooks: [{ type: 'command', command: 'true' }] }] } };
-    const source = { type: 'LOCAL_SOURCE', path: './' };
-    const hook = { type: 'HOOK', name: 'fixture', source, path: 'hooks/fixture.hook.json', adapter };
-    const reference = { type: 'HOOK', name: 'fixture', sourcePath: 'source/hooks/fixture.hook.json', sha256: `sha256:${'a'.repeat(64)}`, hook };
-    const plugin = { name: 'fixture', version: '1.0.0', description: 'Fixture', interface: {}, tags: [], references: [reference] };
-    const file = path.join(directory, 'input.json');
-    fs.writeFileSync(file, JSON.stringify({ name: 'fixture', owner: { name: 'Fixture' }, description: 'Fixture',
-      generatedAt: '2026-10-10T00:00:00Z', sourceSha: 'a'.repeat(40), phase: 'PLAN', projectedDigests: {}, plugins: [plugin] }));
-    return spawnSync(required(pkl, 'PKL_BIN'), ['eval', '--no-project', '--no-cache', '--root-dir', directory,
-      '--allowed-modules', '^pkl:,^file:', '--allowed-resources', '^prop:,^file:', '-p', 'harness=pi',
-      '-p', `input=${pathToFileURL(file).href}`, path.join(directory, 'Project.pkl')], { encoding: 'utf8', timeout: 10000 });
-  };
-  const accepted = projectToPi(contextMatcher);
-  assert.equal(accepted.status, 0, `Pi.pkl must accept ${contextMatcher}: ${accepted.stderr}`);
-  for (const matcher of otherContextMatchers) {
-    const rejected = projectToPi(matcher);
-    assert.notEqual(rejected.status, 0, `Pi.pkl must reject ${matcher}`);
-    assert.match(rejected.stderr, /Unsupported Pi hook matcher/);
-  }
 });
 
 test('field observations preserve a missing route without inventing success', t => {

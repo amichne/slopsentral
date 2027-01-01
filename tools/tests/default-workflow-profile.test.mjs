@@ -46,12 +46,6 @@ test("kotlin default keeps shared hooks and excludes Kotlin automation", () => {
 
   assert.deepEqual([...hookNames(selectedPlugins.get("kotlin-engineering"))], []);
   assert.deepEqual(selectedPlugins.get("kotlin-engineering")?.instructions, []);
-  for (const hookName of ["kotlin-horizontalization-check", "gradle-check-green", "gradle-wrapper-integrity"]) {
-    assert.ok(
-      fs.existsSync(path.join(sourceRoot, "hooks", `${hookName}.hook.json`)),
-      `${hookName} remains available only for explicit composition`,
-    );
-  }
 
   assert.equal(fs.existsSync(path.join(sourceRoot, "hooks/software-engineering-context.hook.json")), false);
   assert.equal(profile.hookPolicy.mode, "ADVISORY");

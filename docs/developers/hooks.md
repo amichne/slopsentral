@@ -58,7 +58,6 @@ automatically in Claude Code and needs an explicit opt-in for Codex.
 
 Software Engineering selects the context and generated edit hooks.
 The other plugins select no hooks.
-A standalone hook declaration does not imply automatic installation.
 
 ## Output forms by host
 
@@ -117,7 +116,7 @@ Its adapter preserves earlier extension messages and continuation requests.
 Amp supplies turn-start instructions, while its hooks remain reference-only.
 
 Use [Pi setup and recovery](../pi-install.md) for runtime preparation, `/hooks` controls, and event failures.
-The [projection runbook](../pkl-projection.md) defines other provider limits.
+The [projection runbook](../projection.md) defines other provider limits.
 
 ## Turn optional hooks on or off in Codex
 

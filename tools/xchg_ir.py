@@ -7,8 +7,8 @@ commands, hook metadata, Amp capabilities, and the Pi hook runtime. Each policy
 file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
 reaches the plugin as a composed file.
 
-The text and rules below port `tools/projection/Project.pkl`, `Targets.pkl`,
-`Amp.pkl`, and `Pi.pkl`. The shadow comparison holds them to the native output.
+`test_published_manifests.py` holds the manifest values of a small plugin for each host, and the
+category and color of each catalog plugin. `test_xchg_ir.py` holds the whole text of `AGENTS.md`.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ type JsonObject = dict[str, Json]
 
 
 class Harness(StrEnum):
-    """A host that Slopsentral publishes for. `harness_of` is the one parser of a raw name."""
+    """Every host that Slopsentral publishes for, by the name that its commands use."""
 
     CODEX = "codex"
     GITHUB_COPILOT = "github-copilot"
@@ -35,14 +35,16 @@ class Harness(StrEnum):
     PI = "pi"
     CLAUDE = "claude"
 
+    @property
+    def xchg_host(self) -> str:
+        """The name that xchg gives this host."""
+        match self:
+            case Harness.GITHUB_COPILOT:
+                return "copilot"
+            case Harness.CODEX | Harness.AMP | Harness.PI | Harness.CLAUDE:
+                return self.value
 
-HOSTS = {
-    "codex": "codex",
-    "github-copilot": "copilot",
-    "amp": "amp",
-    "pi": "pi",
-    "claude": "claude",
-}
+
 LICENSE = "UNLICENSED"
 COMMAND_PATH = re.compile(r"\bhooks/[A-Za-z0-9_.-]+")
 PI_ENGINES: JsonObject = {"node": ">=22.19.0"}
@@ -66,6 +68,11 @@ ACRONYMS = {
     "tdd": "TDD",
     "yaml": "YAML",
 }
+# The tags that select a category. An Engineering tag wins over a Coding tag.
+ENGINEERING_TAGS = frozenset({"git", "github", "ci", "schemas", "audit", "governance"})
+CODING_TAGS = frozenset({"kotlin", "testing"})
+# The manifest links that an author states. Every other interface value is policy of this module.
+INTERFACE_LINKS = frozenset({"websiteURL", "privacyPolicyURL", "termsOfServiceURL"})
 AMP_GUIDANCE = (
     "Amp global plugins can lose bundled scripts' executable permissions. When a\n"
     "skill documents a direct script command, read its shebang and invoke that\n"
@@ -143,9 +150,9 @@ def title(value: str) -> str:
 
 
 def category(tags: list[str]) -> str:
-    if any(t in {"git", "github", "ci", "schemas", "audit", "governance"} for t in tags):
+    if any(t in ENGINEERING_TAGS for t in tags):
         return "Engineering"
-    if any(t in {"kotlin", "testing"} for t in tags):
+    if any(t in CODING_TAGS for t in tags):
         return "Coding"
     return "Productivity"
 
@@ -417,6 +424,20 @@ def pi_active(plugin: dict[str, object]) -> list[dict[str, object]]:
     ]
 
 
+def admit_to_pi(plugins: list[dict[str, object]]) -> None:
+    """Refuse what one Pi package cannot hold, and what xchg would only report as a finding."""
+    owners: set[str] = set()
+    for plugin in plugins:
+        if plugin.get("mcp") is not None:
+            message = f"{string(plugin['name'])}: Pi cannot register MCP servers"
+            raise ModelError(message)
+        for hook in (string(ref["name"]) for ref in refs(plugin, "HOOK")):
+            if hook in owners:
+                message = f"{hook}: Pi needs one owner for each hook"
+                raise ModelError(message)
+            owners.add(hook)
+
+
 def registered_hooks(harness: Harness, plugin: dict[str, object]) -> list[dict[str, object]]:
     """The hooks of a plugin that a host runs. Each other hook ships as a reference file."""
     match harness:
@@ -506,13 +527,6 @@ def _exactly(value: object, fields: set[str]) -> dict[str, object]:
     return raw
 
 
-def harness_of(name: str) -> Harness:
-    try:
-        return Harness(name)
-    except ValueError as error:
-        raise ModelError(name) from error
-
-
 class Emitter:
     """Collect one harness's IR plugins and the policy files they compose."""
 
@@ -530,6 +544,8 @@ class Emitter:
         return {"path": path, "source": source}
 
     def ir(self) -> JsonObject:
+        if self.harness is Harness.PI:
+            admit_to_pi(records(self.model["plugins"]))
         owner = json_value(self.model["owner"])
         description = string(self.model["description"])
         market: JsonObject = {
@@ -553,14 +569,14 @@ class Emitter:
     def _market_extensions(self, description: str) -> JsonObject:
         name = string(self.model["name"])
         match self.harness:
-            case "codex":
+            case Harness.CODEX:
                 return {"codex": {"marketplace": {"interface": {"displayName": title(name)}}}}
-            case "claude":
+            case Harness.CLAUDE:
                 return {"claude": {"marketplace": {"description": description}}}
-            case "pi":
+            case Harness.PI:
                 package = pi_package(records(self.model["plugins"]), aggregate=True)
                 return {"pi": {"package": package}}
-            case _:
+            case Harness.GITHUB_COPILOT | Harness.AMP:
                 return {}
 
     def _plugin(self, plugin: dict[str, object]) -> JsonObject:
@@ -574,21 +590,25 @@ class Emitter:
             "version": string(plugin["version"]),
             "description": string(plugin["description"]),
         }
-        if self.harness in {"codex", "claude", "github-copilot"}:
-            owner = json_value(self.model["owner"])
-            result["author"] = (
-                {"name": string(record(self.model["owner"])["name"])}
-                if self.harness == "codex"
-                else owner
-            )
-            result["license"] = LICENSE
-            result["keywords"] = list[Json](keywords(plugin))
+        result |= self._attribution(plugin)
         result["components"] = components
         result["files"] = files
         extensions = self._plugin_extensions(plugin)
         if extensions:
             result["extensions"] = extensions
         return result
+
+    def _attribution(self, plugin: dict[str, object]) -> JsonObject:
+        """The author, license, and keywords, for a host whose manifest holds them."""
+        owner = self.model["owner"]
+        terms: JsonObject = {"license": LICENSE, "keywords": list[Json](keywords(plugin))}
+        match self.harness:
+            case Harness.CODEX:
+                return {"author": {"name": string(record(owner)["name"])}, **terms}
+            case Harness.CLAUDE | Harness.GITHUB_COPILOT:
+                return {"author": json_value(owner), **terms}
+            case Harness.AMP | Harness.PI:
+                return {}
 
     def _references(
         self, plugin: dict[str, object], components: list[Json], files: list[Json]
@@ -611,11 +631,14 @@ class Emitter:
                     files.append({"path": target(ref), "source": source})
                 case "AGENT":
                     self._agent(plugin, ref, add, files)
+                case "HOOK":
+                    pass  # `_hooks` adds these in the order of their paths.
                 case _:
-                    pass
+                    message = f"{name}: unknown reference kind {kind}"
+                    raise ModelError(message)
         self._hooks(plugin, add, files)
         mcp = plugin.get("mcp")
-        if mcp is not None and self.harness != "github-copilot":
+        if mcp is not None and self.harness is not Harness.GITHUB_COPILOT:
             add("MCP", "mcp", ".mcp.json", string(mcp))
         self._generated(plugin, files)
         if not components:
@@ -631,13 +654,13 @@ class Emitter:
         name = string(plugin["name"])
         agent = string(ref["name"])
         role = delegation(ref)
-        if role and self.harness == "claude":
+        if role and self.harness is Harness.CLAUDE:
             path = f"agents/{agent}.md"
             entry = self.policy(name, path, child_profile(ref, role, pi=False))
             add("AGENT", agent, path, string(entry["source"]))
             return
         source = string(ref["sourcePath"])
-        if role and self.harness == "pi":
+        if role and self.harness is Harness.PI:
             # A generic agent conversion drops inline assignments. Only the
             # current-session prompt needs Pi's argument placeholder.
             text = string(ref["text"])
@@ -651,18 +674,21 @@ class Emitter:
                 self.policy(name, f"subagents/{agent}.md", child_profile(ref, role, pi=True))
             )
             return
-        if role and self.harness == "codex":
+        if role and self.harness is Harness.CODEX:
             entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
             source = string(entry["source"])
-        elif role and self.harness == "github-copilot":
+        elif role and self.harness is Harness.GITHUB_COPILOT:
             header, rest = split_agent(string(ref["text"]))
             cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
             entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
             source = string(entry["source"])
         add("AGENT", agent, target(ref), source)
-        if self.harness in {"codex", "github-copilot"}:
-            toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
-            files.append(self.policy(name, toml, agent_toml(ref)))
+        match self.harness:
+            case Harness.CODEX | Harness.GITHUB_COPILOT:
+                toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
+                files.append(self.policy(name, toml, agent_toml(ref)))
+            case Harness.AMP | Harness.PI | Harness.CLAUDE:
+                pass
 
     def _hooks(
         self,
@@ -678,7 +704,7 @@ class Emitter:
                 for support in strings(ref.get("supportFiles", []))
             )
             path = target(ref)
-            data = encode(adapter(ref, root=self.harness != "pi"))
+            data = encode(adapter(ref, root=self.harness is not Harness.PI))
             entry = self.policy(name, path, data)
             if path in registered:
                 add(
@@ -694,31 +720,39 @@ class Emitter:
                     name, "hooks/metadata/" + basename(string(ref["sourcePath"])), metadata(ref)
                 )
             )
-        if self.harness == "pi" and (refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")):
+        if self.harness is Harness.PI and (refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")):
             files.extend({"path": path, "source": source} for source, path in PI_RUNTIME)
 
     def _generated(self, plugin: dict[str, object], files: list[Json]) -> None:
         name = string(plugin["name"])
-        if self.harness in {"codex", "github-copilot"} and (
-            refs(plugin, "INSTRUCTION") or refs(plugin, "AGENT")
-        ):
-            files.append(self.policy(name, "AGENTS.md", agents_index(plugin)))
-        if self.harness == "amp":
-            files.append(self.policy(name, "capabilities.json", encode(AMP_CAPABILITIES)))
-            if refs(plugin, "INSTRUCTION"):
-                source, path = INSTRUCTION_LOADER
-                files.append({"path": path, "source": source})
-        if self.harness in {"pi", "amp"} and user_instructions(plugin):
-            files.append(
-                self.policy(name, "instructions/context.json", encode({"userInstructions": True}))
-            )
+        match self.harness:
+            case Harness.CODEX | Harness.GITHUB_COPILOT:
+                if refs(plugin, "INSTRUCTION") or refs(plugin, "AGENT"):
+                    files.append(self.policy(name, "AGENTS.md", agents_index(plugin)))
+            case Harness.AMP:
+                files.append(self.policy(name, "capabilities.json", encode(AMP_CAPABILITIES)))
+                if refs(plugin, "INSTRUCTION"):
+                    source, path = INSTRUCTION_LOADER
+                    files.append({"path": path, "source": source})
+                self._context(plugin, files)
+            case Harness.PI:
+                self._context(plugin, files)
+            case Harness.CLAUDE:
+                pass
+
+    def _context(self, plugin: dict[str, object], files: list[Json]) -> None:
+        """What a host that loads instructions in process reads in place of the hook command."""
+        if user_instructions(plugin):
+            context = encode({"userInstructions": True})
+            path = "instructions/context.json"
+            files.append(self.policy(string(plugin["name"]), path, context))
 
     def _plugin_extensions(self, plugin: dict[str, object]) -> JsonObject:
         owner = json_value(self.model["owner"])
         tags = list[Json](strings(plugin["tags"]))
         kind = category(strings(plugin["tags"]))
         match self.harness:
-            case "codex":
+            case Harness.CODEX:
                 return {
                     "codex": {
                         "entry": {
@@ -728,9 +762,9 @@ class Emitter:
                         "manifest": {"interface": self._interface(plugin)},
                     }
                 }
-            case "claude":
+            case Harness.CLAUDE:
                 return {"claude": {"entry": {}}}
-            case "github-copilot":
+            case Harness.GITHUB_COPILOT:
                 return {
                     "copilot": {
                         "entry": {
@@ -746,12 +780,12 @@ class Emitter:
                         "manifest": {"category": kind, "tags": tags},
                     }
                 }
-            case "amp":
+            case Harness.AMP:
                 entrypoint: JsonObject = {"skillResultGuidance": AMP_GUIDANCE}
                 if refs(plugin, "INSTRUCTION"):
                     entrypoint["instructionLoader"] = INSTRUCTION_LOADER[1]
                 return {"amp": {"entrypoint": entrypoint}}
-            case _:
+            case Harness.PI:
                 extension: JsonObject = {"package": pi_package([plugin], aggregate=False)}
                 if refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION"):
                     extension["entrypoint"] = {"runtime": "hooks/pi-adapter.ts"}
@@ -771,8 +805,11 @@ class Emitter:
             "capabilities": ["Interactive", "Write"] if writes else ["Interactive"],
         }
         for key, value in record(plugin["interface"]).items():
+            if key not in INTERFACE_LINKS:
+                message = f"{name}: unknown interface field {key}"
+                raise ModelError(message)
             if value is not None:
-                result[key] = json_value(value)
+                result[key] = string(value)
         result["brandColor"] = color(kind)
         result["defaultPrompt"] = [
             f"Use {title(name)} for this task.",
@@ -783,11 +820,11 @@ class Emitter:
 
 
 def emit(
-    harness: str, model: object, sources: Mapping[str, bytes]
+    harness: Harness, model: object, sources: Mapping[str, bytes]
 ) -> tuple[JsonObject, dict[str, bytes]]:
     """Return the IR for one harness and the policy files it names, keyed by workspace path.
 
     `sources` holds the frozen source files by repository path; each skill's facts come from it.
     """
-    emitter = Emitter(harness_of(harness), record(model), sources)
+    emitter = Emitter(harness, record(model), sources)
     return emitter.ir(), emitter.generated

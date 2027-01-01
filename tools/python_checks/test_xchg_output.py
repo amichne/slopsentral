@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
-from xchg_project import XCHG_HARNESSES, Output, XchgError
+from xchg_ir import Harness
+from xchg_project import Output, XchgError
 
 from .decoded import table
 
@@ -69,7 +70,7 @@ def _refused(result: subprocess.CompletedProcess[str], outcome: str) -> None:
     assert str(report["message"]).startswith(f"{outcome}: ")
 
 
-@pytest.mark.parametrize("harness", XCHG_HARNESSES)
+@pytest.mark.parametrize("harness", Harness)
 def test_an_output_inside_the_source_is_refused(harness: str, home: Path, inside: Path) -> None:
     result = _project(home, str(inside), harness=harness)
     assert not inside.exists()

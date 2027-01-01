@@ -25,10 +25,10 @@ The [architecture reference](../source/ARCHITECTURE.md) explains the detailed me
 
 A plugin manifest selects canonical references, such as `skills/semantic-ratchet`.
 The graph resolver admits their identities, paths, and dependencies.
-Each projector freezes source bytes, writes the provider tree, and records the output digests in a lock.
+The projector freezes source bytes, writes the provider tree, and records the output digests
+in a lock.
 xchg writes the trees for Codex, GitHub Copilot, Amp, Claude Code, and Pi.
-The Pkl projector publishes no harness.
-Both reject an existing output directory.
+The projector rejects an existing output directory.
 
 The Slopsentral command then uses the host's installation path.
 Native host discovery, trust, and event delivery remain host responsibilities.
@@ -44,7 +44,7 @@ See [plugins and profiles](developers/composition.md) and [hooks and resources](
 | Amp | Directory plugins with skills and turn-start instructions. Hooks, agents, and MCP configuration remain reference-only. Profiles are unsupported. |
 | Pi | Native packages, skills, role prompts, optional child profiles, and event adapters. The shared command installs the aggregate. |
 
-The [projection guide](pkl-projection.md) owns exact provider details.
+The [projection guide](projection.md) owns exact provider details.
 A projected file establishes packaged content. A real host session establishes discovery and consumption.
 
 ## Delivery and evidence

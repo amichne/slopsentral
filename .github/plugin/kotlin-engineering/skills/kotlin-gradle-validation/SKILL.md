@@ -180,24 +180,3 @@ The parser judges only the newest build. Use `--report FILE` for another build.
 
 The reader still decides whether the tested tasks cover the claim, whether a
 module lacks a report, and whether a non-incremental reason is acceptable.
-
-## Standalone Hook Primitives
-
-Kotlin Engineering selects no hooks. The standalone `gradle-check-green` primitive needs explicit composition and configuration.
-Without an explicit command it skips
-and claims no verification. To require a focused command at Stop, configure
-`INTELLIGENCE_GRADLE_CHECK` or a single argument line in
-`.intelligence/gradle-check-command`, for example
-`:app:test --tests com.example.FocusedTest`. Use explicit tasks;
-`{changedTasks}` inference is unsupported. `off` disables the check.
-
-An opted-in command runs when build-owned files changed, even if a manual
-check already passed. Choose this extra repository gate deliberately; the hook
-does not reuse a previous success without proof of identical inputs. The Codex
-adapter does not rerun on a Stop continuation; report unresolved failures and
-rerun the focused command directly when needed.
-
-Ordinary invocation streams output without evidence files. Set
-`INTELLIGENCE_GRADLE_LOG_DIR` only when durable capture is required. The Codex
-adapter reports bounded outcomes without copying build output into model
-context; use native reports or invoke the check directly for diagnosis.

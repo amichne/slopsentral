@@ -442,7 +442,7 @@ test("Codex-owned hook trust remains stable across status and apply", (t) => {
     "",
     "[hooks.state]",
     "",
-    "[hooks.state.\"kotlin-engineering@slopsentral:hooks/gradle-check-green.hooks.json:stop:0:0\"]",
+    "[hooks.state.\"software-engineering@slopsentral:hooks/agent-conduct-context.hooks.json:session_start:0:0\"]",
     "enabled = true",
     "trusted_hash = \"sha256:fixture\"",
     "",

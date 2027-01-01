@@ -10,7 +10,7 @@ Later releases added skills; the [installation catalog](INSTALLATION.md) lists t
 | Retired plugin | Replacement |
 | --- | --- |
 | `api-contracts`, `personal-configuration`, `pkl-workflows` | `developer-tooling` |
-| `pkl-repository-checks`, `repository-source-checks`, `skill-read-policy` | Explicit standalone hooks for a custom repository composition |
+| `pkl-repository-checks`, `repository-source-checks`, `skill-read-policy` | None. A repository that needs these checks runs its own command |
 
 Software Engineering, Kotlin Engineering, IntelliJ Plugin Development, Developer Tooling, and Repository Knowledge keep their identifiers.
 Each changed bundle receives a major version increase.
@@ -66,7 +66,7 @@ The parent-shell adapter stays only for history that its child process cannot re
 
 Profiles now select the surviving bundles.
 The `pkl-checked-repository` profile keeps its identifier for callers but selects guidance only.
-Custom automatic Pkl checks need an explicit hook composition.
+The catalog has no Pkl hooks. Run `pkl_agent` from `pkl-engineering` for Pkl checks.
 The default Kotlin selection remains `software-engineering` plus `kotlin-engineering`.
 
 After authorized publication, install the replacement bundles through the host.

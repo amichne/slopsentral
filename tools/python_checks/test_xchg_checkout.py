@@ -275,11 +275,10 @@ def test_an_override_without_its_own_repository_names_no_commit(
     assert "not a git repository" in str(report["message"])
 
 
-def test_the_shadow_report_names_the_override(remote: Remote, tmp_path: Path) -> None:
-    result, report = _command(
-        "xchg_shadow.py", remote.root, "--pkl-bin", str(tmp_path / "absent-pkl")
-    )
-    assert (result.returncode, report["type"]) == (1, "SHADOW_FAILED")
+def test_the_check_report_names_the_override(remote: Remote) -> None:
+    """The stand-in cannot project, so the run fails after it knows its xchg."""
+    result, report = _command("xchg_check.py", remote.root)
+    assert (result.returncode, report["type"]) == (1, "CHECK_FAILED")
     assert report["xchg"] == {
         "type": "OVERRIDE",
         "directory": str(remote.root),

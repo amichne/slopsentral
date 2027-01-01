@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "71aff83fdb15eea857ccf406dcb0975a9e4c3f8e",
-    "generatedAt": "2027-01-01T03:00:55Z"
+    "sourceDigest": "95050461be5d0cfca2e97b32fc7471282ac124b2",
+    "generatedAt": "2027-01-01T03:07:09Z"
   },
   "plugins": [
     {
@@ -472,7 +472,7 @@
         "skills/kotlin-design-practices/references/domain-value-surfaces.md": "sha256:af1ad2767fa030dbc5d240a334375b7389648e9b30c0e2d56ea97d6639586e77",
         "skills/kotlin-design-practices/references/expression-flow.md": "sha256:2b6d1794e2f644c10d7cabbf4fea48777bce7de415aaa0ce89868124f88f488d",
         "skills/kotlin-design-practices/references/function-ownership-and-composition.md": "sha256:0175cf664fa25f6765d6429403e6eef304c499de678a850ac6651675a9c8be85",
-        "skills/kotlin-design-practices/references/horizontalization-heuristic.md": "sha256:809d1eebf05856b0ff7051f1f9f5e9badecab9148834e21a51e9ca4182181814",
+        "skills/kotlin-design-practices/references/horizontalization-heuristic.md": "sha256:06cbac98f490e92bf2802aefeecf37be3e4d19e84660eb48af6161d07cefee59",
         "skills/kotlin-design-practices/references/idioms.md": "sha256:e1f10cd6ddf64dd45be2c4583aa351d89a267182824e2765acff2201467cdaa3",
         "skills/kotlin-design-practices/references/kotlin-antipatterns.md": "sha256:404692f3732cc921c3d28357ac3a61a1830f5b8e8d74be3b8ef73bf04d0931ed",
         "skills/kotlin-design-practices/references/layout-package-code-style.md": "sha256:8289cbdf6c65c99f0e1b27f1eb1d611b6312f8f17c9c5c7f5d4c8f9009624ed3",
@@ -485,7 +485,7 @@
         "skills/kotlin-design-practices/scripts/kotlin_syntax_lint.py.lock": "sha256:874d4b8fbf687395be7aa07fa0a6201d71ce6b7ee83fda7e317d3dc93f669e8f",
         "skills/kotlin-design-practices/scripts/tests/test_kotlin_syntax_lint.py": "sha256:4a1d61f642bc6bbc31e5ef4534cb8e734ad7afe47f38799dfc990927e49b2955",
         "skills/kotlin-design-practices/skill.json": "sha256:89bb06404127baafb62e2120450cf8400ff83aab8fac9798985292df9220d726",
-        "skills/kotlin-gradle-validation/SKILL.md": "sha256:957871aef08324212af81cde17a739904d88aa99e21ab60a1ff620d588961494",
+        "skills/kotlin-gradle-validation/SKILL.md": "sha256:95e3fad3fe72d5a81b25276fd5fe1c9983cd4b74105254b0df9e27713efdc9df",
         "skills/kotlin-gradle-validation/agents/openai.yaml": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
         "skills/kotlin-gradle-validation/scripts/__init__.py": "sha256:d69e135e18f5b56d4bc303bf0877f86586ac84d83ccea8414f2489ac272d8a34",
         "skills/kotlin-gradle-validation/scripts/build_tree.py": "sha256:83ec7df76a62a325cd131a24f5fd5f0803c15ea07d9c4cdeb69486c31dc919b8",
@@ -806,7 +806,7 @@
         "skills/pkl-engineering/SKILL.md": "sha256:4d2bcaba91f68a0e2d673a151682bfbb95bc5bc6a49c2184731c1c87cc154082",
         "skills/pkl-engineering/references/advanced-patterns.md": "sha256:3316f9e145b222716241e7d3bbb8b06b7c00f9ec63d8b587223063955487adfc",
         "skills/pkl-engineering/references/best-practices.md": "sha256:7a391afc6846dc0a94e4cf4fb79ebffd6b19915baecb95217381de852cbfbc83",
-        "skills/pkl-engineering/references/installation-and-lsp.md": "sha256:16e5f8e3658d403269e34011f17be363f950df8419312558ac7785c6b64ad5d0",
+        "skills/pkl-engineering/references/installation-and-lsp.md": "sha256:eb3c7073d30c01f2a0222947ef8f89d0e3c03b58b8b2dc123eb5ec0ddcc0e3ec",
         "skills/pkl-engineering/references/language-and-modeling.md": "sha256:d0f69ef737d2c2c8585e8799618d736dd804b8d82d4e10eae490ca03cc61b6fc",
         "skills/pkl-engineering/references/official-source-map.md": "sha256:d38323413b4ba2b38b36a3cb66a7569e8fdb08cabfbc1fa18f44bb291dd37e62",
         "skills/pkl-engineering/references/official-sources.json": "sha256:7efce19a97435c11ffabb9bca422e80cd2629827bc015d953d01acce5c2f90dc",
