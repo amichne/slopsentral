@@ -5,7 +5,7 @@
   "marketplace": "slopsentral",
   "provenance": {
     "sourceDigest": "510985975266ed4a0196ea2516694b8abedbce63",
-    "generatedAt": "2027-01-01T17:57:53Z"
+    "generatedAt": "2027-01-01T18:00:11Z"
   },
   "plugins": [
     {
@@ -13,10 +13,10 @@
       "path": ".agents/plugins/software-engineering",
       "files": {
         ".codex-plugin/plugin.json": "sha256:a0eda4db15f5dd12fbb01d511195205ec2a4de1327d138997e327ee79244624c",
-        "agents/delivery-steward.agent.toml": "sha256:5385edf424b4764a67549eb95fa463fc2b12dec3c6f10781eb5efbe0a97ce819",
-        "agents/impact-scout.agent.toml": "sha256:9ba87578711885f11e0b59dce193ed8f091dba523b788fbaee6b6fdee751a04d",
-        "agents/proof-reviewer.agent.toml": "sha256:ac02275c3fed5d0b82b78637f037c659799188bce4c862fada7d568e19dd3d45",
-        "agents/slice-owner.agent.toml": "sha256:862e901dc4722ce3aaa28205345f52c990597bb446ccbd5590bbef1ff4de4595",
+        "agents/delivery-steward.agent.toml": "sha256:5eb2496db51cd0a2a4f62ca5c6d9de47d0a1cfb681388f37ec5277e1900eb943",
+        "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
+        "agents/proof-reviewer.agent.toml": "sha256:6a9828decc3f4163d9217bfef6b287efed5bdaf3677418c1955742f63b6f8f6b",
+        "agents/slice-owner.agent.toml": "sha256:53ae493a1490f542f60858c7eac72edf61c8e91c497dfe654fc2b398463e8b8d",
         "hooks/agent-conduct-context.hooks.json": "sha256:40e162ae52250575525e24a2e9fa2f303646fe41e34818c9c902fd625046a71c",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
