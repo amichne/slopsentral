@@ -883,12 +883,12 @@
       }
     },
     "version-pr-admission": {
-      "lines .github/workflows/release-please.yml#L44-L85": {
+      "lines .github/workflows/release-please.yml#L44-L99": {
         "algorithm": "repo-lines-v1",
         "start": 44,
-        "end": 85,
-        "contentHash": "7ce5d10c068c73d937c6e0faae76982b11bd11babd3b65afc613717836bc5b7e",
-        "selectedLineCount": 42,
+        "end": 99,
+        "contentHash": "2e65625e1a52cf59de5af6c3800499ad2f6132f21575b9a4f5535af8222cd15c",
+        "selectedLineCount": 56,
         "firstSelectedLineHash": "1aa2b50c7f97b6106c53d3ac3c629f1acf2ad8e6ec58bb866e0a1755dbe750f9",
         "lastSelectedLineHash": "bf4ee3c7efda048ea2c50c72da18094d6c916bb018c9478632c5eb1b7f2f4ed8",
         "precedingContextLineCount": 3,
@@ -903,6 +903,21 @@
       "symbol tools/release_version.py::admit_pr": {
         "algorithm": "sha256",
         "sha256": "ebcb7e4b6571e7f30f3995bc4c3d505a38a56aeb6a049730f8eb6d5df0c48619"
+      }
+    },
+    "version-pr-current": {
+      "lines .github/workflows/release-please.yml#L72-L99": {
+        "algorithm": "repo-lines-v1",
+        "start": 72,
+        "end": 99,
+        "contentHash": "e2a7a5de70d857353d81795b57c67187f209e8e3d2b6e15cdfa2c264915cd88a",
+        "selectedLineCount": 28,
+        "firstSelectedLineHash": "5c838b83d6e8c62c02d03e40f02a559f77e0eecdad7420ff448c8d4e972ebec8",
+        "lastSelectedLineHash": "bf4ee3c7efda048ea2c50c72da18094d6c916bb018c9478632c5eb1b7f2f4ed8",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "7b0d8e5f9e7e28b69821c281577f52a6c11b646ee37034526ddec606d6126a1b",
+        "followingContextLineCount": 0,
+        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     }
   },

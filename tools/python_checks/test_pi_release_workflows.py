@@ -212,6 +212,30 @@ def test_release_prs_merge_only_after_their_exact_validated_head() -> None:
     assert field(merge, "env", "PR_NUMBER") == "${{ steps.admission.outputs.pull_request }}"
 
 
+def test_a_version_pr_is_updated_from_main_before_it_can_merge() -> None:
+    jobs = field(workflow("release-please.yml"), "jobs")
+    updates: list[object] = []
+    for name in ("release-pr", "merge-pr"):
+        steps = field(jobs, name, "steps")
+        assert sequence(steps)
+        updates += [
+            (step["uses"], step["with"])
+            for step in steps
+            if mapping(step) and "release-please-action@" in str(step.get("uses"))
+        ]
+    # Another configuration would rewrite the PR that the release-pr job built.
+    assert len(updates) == 2
+    assert updates[0] == updates[1]
+    steps = field(jobs, "merge-pr", "steps")
+    assert sequence(steps)
+    gates = [(step.get("id"), step.get("if")) for step in steps[-3:] if mapping(step)]
+    assert gates == [
+        ("refresh", None),
+        ("admission", "steps.refresh.outputs.prs_created == 'false'"),
+        (None, "steps.admission.outcome == 'success'"),
+    ]
+
+
 def test_a_newer_main_commit_does_not_cancel_the_run_that_releases_a_version() -> None:
     # The release takes the commit of the first successful run that has the new version.
     group = field(workflow("validate-source.yml"), "concurrency", "group")

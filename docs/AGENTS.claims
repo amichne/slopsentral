@@ -288,7 +288,11 @@ claim version-pr-admission "Its exact head must pass a complete `Validate Source
   in docs/releases.md#version-prs-and-publication
   pins symbol tools/release_version.py::_validated_pr
   pins symbol tools/release_version.py::admit_pr
-  pins lines .github/workflows/release-please.yml#L44-L85
+  pins lines .github/workflows/release-please.yml#L44-L99
+
+claim version-pr-current "If the changelog has a new entry, Release Please updates the PR and the job does not merge the old head."
+  in docs/releases.md#version-prs-and-publication
+  pins lines .github/workflows/release-please.yml#L72-L99
 
 claim generated-not-version-targets "Generated provider trees are not version-update targets."
   in docs/releases.md#version-prs-and-publication

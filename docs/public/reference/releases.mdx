@@ -42,6 +42,9 @@ The PR must come from the configured App and advance one patch.
 Its exact head must pass a complete `Validate Source` run.
 It can change only declared version files and `CHANGELOG.md`.
 Forks, drafts, stale heads, and mixed source changes fail admission.
+Before admission, the job runs Release Please again on the current `main`.
+If the changelog has a new entry, Release Please updates the PR and the job does not merge the old head.
+The new head must pass its own `Validate Source` run, which starts the job again.
 Ordinary code PRs keep their normal merge process.
 
 The App token makes a merged version PR trigger normal main validation.
