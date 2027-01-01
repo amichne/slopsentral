@@ -113,6 +113,20 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
     assert not list(marketplace.glob("plugins/*/instructions/context.json"))
 
 
+@pytest.mark.parametrize("agent", PRELOADS)
+def test_xchg_writes_the_header_of_each_agent_with_a_role(marketplace: Path, agent: str) -> None:
+    """The file has the tools of the role, the preloaded skills, and the authored body."""
+    _, header, body = (ROOT / f"source/agents/{agent}.agent.md").read_text().split("---\n", 2)
+    description = json.dumps(table(yaml.safe_load(header))["description"], ensure_ascii=False)
+    tools = "Read, Grep, Glob" + (", Edit, Write, Bash" if agent in WRITERS else "")
+    skills = "".join(f"  - {skill}\n" for skill in PRELOADS[agent])
+    profile = marketplace / f"plugins/software-engineering/agents/{agent}.md"
+    assert profile.read_text() == (
+        f"---\nname: {agent}\ndescription: {description}\ntools: {tools}\nskills:\n{skills}---\n"
+        + body.lstrip("\n")
+    )
+
+
 def test_xchg_writes_every_hook_for_claude(marketplace: Path) -> None:
     files = sorted(marketplace.glob("plugins/*/hooks/hooks.json"))
     bundle = marketplace / "plugins/software-engineering"

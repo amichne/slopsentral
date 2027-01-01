@@ -519,13 +519,7 @@ DELEGATED_AGENT: dict[Harness, list[Component | PlainFile]] = {
             "---\nBody\n",
         ),
     ],
-    Harness.CLAUDE: [
-        Component(
-            "AGENT",
-            "agents/scout.md",
-            '---\nname: scout\ndescription: "Example"\ntools: Read, Grep, Glob\n---\nBody\n',
-        ),
-    ],
+    Harness.CLAUDE: [Component("AGENT", "agents/scout.md", AUTHORED_SCOUT)],
 }
 
 
@@ -551,11 +545,22 @@ def test_each_host_gets_this_form_of_an_agent_with_a_role(harness: Harness) -> N
     assert found == DELEGATED_AGENT[harness]
 
 
+@pytest.mark.parametrize("role", ["", "delegation: read-only\n", "delegation: writer\n"])
+def test_claude_gets_the_authored_file_of_every_agent(role: str) -> None:
+    """xchg writes the header from the facts in the IR, so no policy file holds an agent."""
+    model = _model()
+    _first_plugin(model)["references"] = [_index_agent("scout", role)]
+    document, generated = emit(Harness.CLAUDE, model, SOURCES)
+    agent = tables(_first_plugin(document)["components"])[0]
+    assert (agent["kind"], agent["source"]) == ("AGENT", "source/agents/scout.agent.md")
+    assert generated == {}
+
+
 LISTED_SCOUT = (
     "---\nname: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s\n---\nBody\n"
 )
 LISTED_REVIEWER = "---\nname: scout\ndescription: Example\nskills:\n  - s\n---\nBody\n"
-# The header of the agent file that each host gets for these two; None when the file has no header.
+# The header of the agent file that xchg gets for these two; None when the file has no header.
 # Codex and Amp get a file that they do not register, so xchg reports the list as `DROPPED`.
 LISTED: dict[Harness, tuple[str | None, str | None]] = {
     Harness.CODEX: (None, "name: scout\ndescription: Example\nskills:\n  - s"),
@@ -572,7 +577,7 @@ LISTED: dict[Harness, tuple[str | None, str | None]] = {
         "name: scout\ndescription: Example\nskills:\n  - s",
     ),
     Harness.CLAUDE: (
-        'name: scout\ndescription: "Example"\ntools: Read, Grep, Glob\nskills:\n  - s',
+        "name: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s",
         "name: scout\ndescription: Example\nskills:\n  - s",
     ),
 }

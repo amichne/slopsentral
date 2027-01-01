@@ -307,24 +307,16 @@ def pi_package(plugins: list[dict[str, object]], *, aggregate: bool) -> JsonObje
     return package
 
 
-def child_profile(ref: dict[str, object], role: Role, *, pi: bool) -> bytes:
-    """The profile of a child. Only Claude's states the preloaded skills; Pi's has no such field."""
+def pi_child_profile(ref: dict[str, object], role: Role) -> bytes:
+    """The profile of a child in Pi. It has no field for the preloaded skills."""
     text = string(ref["text"])
-    header = frontmatter(text)
-    writer = role == "writer"
-    if pi:
-        tools = "read, grep, find, ls" + (", edit, write, bash" if writer else "")
-        settings = (
-            f"acceptanceRole: {role}\nsystemPromptMode: append\nallowNestedSubagents: false\n"
-        )
-    else:
-        tools = "Read, Grep, Glob" + (", Edit, Write, Bash" if writer else "")
-        listed = "".join(f"  - {skill}\n" for skill in header.skills)
-        settings = f"skills:\n{listed}" if listed else ""
+    header = frontmatter(text).fields
+    tools = "read, grep, find, ls" + (", edit, write, bash" if role == "writer" else "")
     return (
-        f"---\nname: {header.fields['name']}\n"
-        f"description: {json.dumps(header.fields['description'], ensure_ascii=False)}\n"
-        f"tools: {tools}\n{settings}---\n" + body(text)
+        f"---\nname: {header['name']}\n"
+        f"description: {json.dumps(header['description'], ensure_ascii=False)}\n"
+        f"tools: {tools}\nacceptanceRole: {role}\n"
+        "systemPromptMode: append\nallowNestedSubagents: false\n---\n" + body(text)
     ).encode()
 
 
@@ -426,10 +418,8 @@ def needs_hook_runtime(harness: Harness) -> bool:
 
 
 @dataclass(frozen=True, slots=True)
-class ChildProfile:
-    """One agent whose tools come from the role. Its header states the preloaded skills."""
-
-    role: Role
+class HeaderFromFacts:
+    """The authored file at the name of the agent. xchg writes its header from the IR facts."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -458,7 +448,7 @@ class Authored:
     """The authored file, with the preloaded skills as the author states them."""
 
 
-type AgentForm = ChildProfile | PromptAndChildProfile | Instructions | WithoutRole | Authored
+type AgentForm = HeaderFromFacts | PromptAndChildProfile | Instructions | WithoutRole | Authored
 
 
 def agent_form(harness: Harness, role: Role | None) -> AgentForm:
@@ -467,7 +457,7 @@ def agent_form(harness: Harness, role: Role | None) -> AgentForm:
         return Authored()
     match harness:
         case Harness.CLAUDE:
-            return ChildProfile(role)
+            return HeaderFromFacts()
         case Harness.PI:
             return PromptAndChildProfile(role)
         case Harness.CODEX:
@@ -764,10 +754,8 @@ class Emitter:
         }
         admit_preloads(name, agent, frontmatter(string(ref["text"])).skills, composed)
         match agent_form(self.harness, delegation(ref)):
-            case ChildProfile(role):
+            case HeaderFromFacts():
                 path = f"agents/{agent}.md"
-                entry = self.policy(name, path, child_profile(ref, role, pi=False))
-                source = string(entry["source"])
                 components.append(agent_component(self.harness, ref, path, source))
             case PromptAndChildProfile(role):
                 # A generic agent conversion drops inline assignments. Only the
@@ -783,7 +771,7 @@ class Emitter:
                 components.append(component("COMMAND", command, path, string(entry["source"])))
                 files.append({"path": target(ref), "source": source})
                 files.append(
-                    self.policy(name, f"subagents/{agent}.md", child_profile(ref, role, pi=True))
+                    self.policy(name, f"subagents/{agent}.md", pi_child_profile(ref, role))
                 )
             case Instructions():
                 entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
