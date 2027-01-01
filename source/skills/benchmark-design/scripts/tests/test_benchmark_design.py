@@ -364,7 +364,6 @@ def promptfoo(pairs: Mapping[str, Pair]) -> list[Document]:
         {
             "testCase": {"metadata": {"caseId": case}},
             "prompt": {"label": arm},
-            "repeatIndex": 0,
             "failureReason": 1,
             "namedScores": {"exact": float(value), "usd": 0.00001, "answer": 0.5},
         }
@@ -395,6 +394,7 @@ def test_a_promptfoo_report_gives_the_result_of_its_rows(capsys: Capture, tmp_pa
         ("testCase", {}, "testCase.metadata.caseId"),
         ("prompt", {"label": "other"}, "does not plan the run"),
         ("repeatIndex", 1, "does not plan the run"),
+        ("repeatIndex", "0", "repeatIndex"),
     ],
 )
 def test_a_promptfoo_row_without_a_result_stops_the_report(

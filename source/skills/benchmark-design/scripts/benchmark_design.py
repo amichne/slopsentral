@@ -856,7 +856,8 @@ def promptfoo_rows(path: Path, metrics: Sequence[str]) -> list[tuple[int, dict[s
     for line, item in enumerate(found, start=1):
         case = inside(inside(inside(item, "testCase"), "metadata"), "caseId")
         arm = inside(inside(item, "prompt"), "label")
-        repeat = inside(item, "repeatIndex")
+        # Promptfoo writes the index only for a run with more than one repeat.
+        repeat = item.get("repeatIndex", Written("0")) if is_object(item) else None
         if not isinstance(case, str) or not isinstance(arm, str) or not isinstance(repeat, Written):
             message = f"row {line} needs testCase.metadata.caseId, prompt.label and repeatIndex"
             raise bad_row(message)
