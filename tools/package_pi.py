@@ -13,8 +13,12 @@
 """Package a projected Pi tree without npm, dependency downloads, or lifecycle scripts.
 
 This command is the author of three root files of the archive: `AGENTS.md`,
-`marketplace-lock.json`, and `native-inventory.json`. Every installed `setup-pi.mts` requires the
-first and the last.
+`marketplace-lock.json`, and `native-inventory.json`. The `tools/setup-pi.mts` of this repository
+requires the first and the last of a package with prompts and extensions. Released copies of older
+installers were not read for this statement.
+
+A tree from either projector states what it holds. A file that was changed, added, or deleted after
+the projection ends the run with `INVALID_PACKAGE`.
 """
 
 from __future__ import annotations
@@ -53,6 +57,13 @@ class _Authored(StrEnum):
 
 # The lock that xchg writes for its own tree. The archive does not hold it.
 XCHG_LOCK = "xchg-lock.json"
+# xchg locks each file of a plugin directory. These two are beside the plugins, so it records
+# neither. `agrees` compares the catalog with the lock, and `inspect` and `native_selection` check
+# the manifest: each resource that it selects must be in the payload. A resource that it no longer
+# selects, or another description, is not found here.
+CATALOG = "marketplace.json"
+UNLOCKED = frozenset({CATALOG, "package.json"})
+EXECUTABLE = 0o111
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,7 +83,16 @@ class _PklTree:
 
 @dataclass(frozen=True, slots=True)
 class _XchgTree:
-    """xchg wrote its own lock and none of the authored files."""
+    """xchg wrote its own lock and none of the authored files. This is that lock.
+
+    `plugins` names each plugin directory. The other two fields hold paths from the package root:
+    the digest of each file of a plugin, and the files with an executable bit.
+    """
+
+    marketplace: str
+    plugins: frozenset[str]
+    digests: dict[str, str]
+    executables: frozenset[str]
 
 
 type _Projected = _PklTree | _XchgTree
@@ -191,8 +211,60 @@ def projected_by(files: dict[str, _File]) -> _Projected | Rejected:
             files[_Authored.INVENTORY].data,
         )
     if present == {XCHG_LOCK}:
-        return _XchgTree()
+        return xchg_tree(json.loads(files[XCHG_LOCK].data))
     return Rejected(Code.INVALID_PACKAGE)
+
+
+def xchg_tree(lock: object) -> _XchgTree | Rejected:
+    """Parse version 1 of the lock that xchg writes for a Pi tree."""
+    if (
+        not mapping(lock)
+        or lock.get("type") != "XCHG_LOCK"
+        or type(version := lock.get("schemaVersion")) is not int
+        or version != 1
+        or lock.get("host") != "pi"
+        or not isinstance(marketplace := lock.get("marketplace"), str)
+        or not sequence(records := lock.get("plugins"))
+        or not records
+    ):
+        return Rejected(Code.INVALID_PACKAGE)
+    plugins: set[str] = set()
+    digests: dict[str, str] = {}
+    executables: set[str] = set()
+    for item in records:
+        plugin = locked_plugin(item, marketplace)
+        if isinstance(plugin, Rejected) or plugin.name in plugins:
+            return Rejected(Code.INVALID_PACKAGE)
+        plugins.add(plugin.name)
+        digests |= {f"{plugin.name}/{name}": digest for name, digest in plugin.digests.items()}
+        executables |= {f"{plugin.name}/{name}" for name in plugin.executables}
+    return _XchgTree(marketplace, frozenset(plugins), digests, frozenset(executables))
+
+
+@dataclass(frozen=True, slots=True)
+class _LockedPlugin:
+    """One plugin of an xchg lock. Its paths start at the plugin directory."""
+
+    name: str
+    digests: dict[str, str]
+    executables: frozenset[str]
+
+
+def locked_plugin(value: object, marketplace: str) -> _LockedPlugin | Rejected:
+    """Parse one plugin, whose directory has its name and is directly below the package root."""
+    if (
+        not mapping(value)
+        or not isinstance(name := value.get("name"), str)
+        or value.get("path") != f".pi/{marketplace}/{name}"
+        or not mapping(files := value.get("files"))
+        or not sequence(listed := value.get("executables"))
+    ):
+        return Rejected(Code.INVALID_PACKAGE)
+    digests = {path: digest for path, digest in files.items() if isinstance(digest, str)}
+    executables = frozenset(path for path in listed if isinstance(path, str))
+    if digests.keys() != files.keys() or len(executables) != len(listed):
+        return Rejected(Code.INVALID_PACKAGE)
+    return _LockedPlugin(name, digests, executables)
 
 
 def lock_text(projected: _Projected) -> bytes:
@@ -200,7 +272,8 @@ def lock_text(projected: _Projected) -> bytes:
         case _PklTree(lock=lock):
             return lock
         case _XchgTree():
-            # No installer reads this file, so the smallest document is enough.
+            # `setup-pi.mts` hashes this file as part of the payload and does not interpret it, so
+            # the smallest document is enough.
             return b"{}\n"
 
 
@@ -229,9 +302,13 @@ def encode(value: object) -> bytes:
 
 
 def agrees(projected: _Projected, content: _Content) -> bool:
-    """Whether the tree's own instructions and inventory are the ones that `authored` writes.
+    """Whether the payload is the one that the tree's projector recorded.
 
-    The comparison of the inventory ignores JSON formatting and key order.
+    A Pkl tree holds the instructions and the inventory that `authored` writes for its payload. The
+    comparison of the inventory ignores JSON formatting and key order.
+
+    An xchg tree holds the files, digests, and executable bits of its lock, and the two files of
+    `UNLOCKED`. Its catalog lists the plugins of the lock.
     """
     match projected:
         case _PklTree(instructions=instructions, inventory=inventory):
@@ -240,8 +317,32 @@ def agrees(projected: _Projected, content: _Content) -> bool:
                 instructions == written[_Authored.INSTRUCTIONS].data
                 and encode(json.loads(inventory)) == written[_Authored.INVENTORY].data
             )
-        case _XchgTree():
-            return True
+        case _XchgTree(digests=digests, executables=executables):
+            locked = {name: file for name, file in content.payload.items() if name not in UNLOCKED}
+            return (
+                {name: content_digest(file.data) for name, file in locked.items()} == digests
+                and {name for name, file in locked.items() if file.mode & EXECUTABLE} == executables
+                and catalog_agrees(projected, content)
+            )
+
+
+def catalog_agrees(tree: _XchgTree, content: _Content) -> bool:
+    """Whether the Pi catalog lists exactly the plugins that the lock records, each at its name."""
+    catalog: object = json.loads(content.payload[CATALOG].data)
+    if not mapping(catalog) or not sequence(listed := catalog.get("plugins")):
+        return False
+    names = {
+        name
+        for entry in listed
+        if mapping(entry)
+        and isinstance(name := entry.get("name"), str)
+        and entry.get("path") == name
+    }
+    return (
+        catalog.get("name") == tree.marketplace
+        and len(names) == len(listed)
+        and names == tree.plugins
+    )
 
 
 def read_files(root: Path) -> dict[str, _File] | Rejected:
