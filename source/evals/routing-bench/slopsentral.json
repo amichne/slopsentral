@@ -36,7 +36,7 @@
     "id": "cli-receipts",
     "task": "Change how the slopsentral command records its setup receipt inventory.",
     "governing_any": [
-      "docs/cli-install.md"
+      "guidance/installation.md"
     ],
     "checks_all": [
       "test_slopsentral\\.py|test_setup_assets\\.py"
@@ -46,7 +46,7 @@
     "id": "pi-installer",
     "task": "Change tools/install-pi.sh so it reports which stable release it selected.",
     "governing_any": [
-      "docs/pi-install.md"
+      "guidance/pi.md"
     ],
     "checks_all": [
       "check:javascript",
@@ -57,7 +57,7 @@
     "id": "release-policy",
     "task": "Change the release version admission policy so prerelease labels are rejected.",
     "governing_any": [
-      "docs/releases.md"
+      "guidance/releases.md"
     ],
     "checks_all": [
       "check:release"
@@ -67,7 +67,7 @@
     "id": "eval-case",
     "task": "Add a decision regression case for the semantic-ratchet skill.",
     "governing_any": [
-      "docs/skill-evals.md"
+      "guidance/skill-evals.md"
     ],
     "checks_all": [
       "check:evals"

@@ -13,7 +13,7 @@
         "capturedAt": "2026-10-12",
         "evidenceRefs": [
           "source/plugins/developer-tooling/plugin.json",
-          "source/MIGRATION.md"
+          "source/INSTALLATION.md"
         ]
       },
       "prompt": "Audit Developer Tooling. Prove its tool and configuration procedures remain task-selected and install no automatic hooks or MCP connections.",
@@ -52,7 +52,7 @@
         "capturedAt": "2026-10-12",
         "evidenceRefs": [
           "source/plugins/developer-tooling/plugin.json",
-          "source/MIGRATION.md"
+          "source/INSTALLATION.md"
         ]
       },
       "prompt": "Audit the personal configuration procedure in Developer Tooling. Prove that unrelated agent authoring stays idle and that no automatic hook changes personal state.",

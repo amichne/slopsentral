@@ -12,9 +12,9 @@ Python helpers own most shared effects.
 `source/hooks/pi/adapter.ts` maps them to Pi events.
 
 Software Engineering composes the
-[agent conduct context hook](../../source/hooks/agent-conduct-context.hook.json).
-It delivers [agent conduct](../../source/instructions/agent-conduct.md) and
-[type-driven design](../../source/instructions/type-driven-design.md) on every harness,
+[agent conduct context hook](../source/hooks/agent-conduct-context.hook.json).
+It delivers [agent conduct](../source/instructions/agent-conduct.md) and
+[type-driven design](../source/instructions/type-driven-design.md) on every harness,
 then appends the user's private instructions under `## User instructions`.
 That file is `$SLOPSENTRAL_USER_INSTRUCTIONS`, otherwise
 `$XDG_CONFIG_HOME/slopsentral/instructions.md`, otherwise
@@ -33,21 +33,21 @@ This limit satisfies the cap of each host that runs the hook:
 Over its cap, a host gives the model a preview of the text.
 A user file that would cross the limit is skipped whole, and the warning
 names `CONTEXT_OVER_LIMIT`. The text is never truncated.
-[The delivery test](../../tools/tests/instruction-delivery.test.mjs) runs the hook
+[The delivery test](../tools/tests/instruction-delivery.test.mjs) runs the hook
 with a 2,500-character personal file and checks each host's documented cap.
 Token cost is a review choice: the test sets no other size budget.
 
 Claude Code, Codex, and GitHub Copilot run the
-[context helper](../../source/hooks/inject-instruction-context.py) at `SessionStart`.
+[context helper](../source/hooks/inject-instruction-context.py) at `SessionStart`.
 Pi and Amp load the same text in process through
-[the shared loader](../../source/hooks/pi/instruction-context.mjs). A projected
+[the shared loader](../source/hooks/pi/instruction-context.mjs). A projected
 `instructions/context.json` tells the loader that the plugin includes the user file.
-[The conformance test](../../tools/python_checks/test_instruction_context_conformance.py)
+[The conformance test](../tools/python_checks/test_instruction_context_conformance.py)
 requires both paths to produce identical context and warnings.
 The host owns event delivery and context consumption.
 Helper output alone cannot prove that a model used those instructions.
 
-The [generated edit guard](../../source/hooks/generated-edit-guard.py) denies a
+The [generated edit guard](../source/hooks/generated-edit-guard.py) denies a
 file edit to a generated output. Git attributes are its only signal: a file is
 generated when `git check-attr` reports `linguist-generated` as set or `true`.
 The denial names the `generator` attribute when the repository sets one, such as
@@ -68,13 +68,13 @@ The other plugins select no hooks.
 
 Pi and Amp get the files of a hook that does not run there as reference files.
 xchg reports no finding for such a file.
-[The registration test](../../tools/python_checks/test_registered_hooks.py) therefore states, for each host,
+[The registration test](../tools/python_checks/test_registered_hooks.py) therefore states, for each host,
 which hooks it runs and which it gets only as files.
 
 ## Skill route
 
 A skill can state in `governs` which edits and commands it has the procedure for.
-The [skill route hook](../../source/hooks/skill-route.py) runs before each file edit and each shell command.
+The [skill route hook](../source/hooks/skill-route.py) runs before each file edit and each shell command.
 It reads `governs` from every `skills/<name>/skill.json` in its own plugin.
 The first call that matches a skill is denied once, with the name of the skill:
 
@@ -95,8 +95,8 @@ An edit is matched by the path of the file from the root of the repository that 
 A file that no repository holds matches no skill.
 The hook searches for the root in the path as written, so a file that is reached through a link from outside its repository matches no skill either.
 Each line of a command is matched on its own.
-The hook runs [the search code of xchg](../../source/hooks/xchg_governs.py), which
-[a generator](../../tools/governs_matcher.py) copies from the pinned commit, so the patterns mean the same
+The hook runs [the search code of xchg](../source/hooks/xchg_governs.py), which
+[a generator](../tools/governs_matcher.py) copies from the pinned commit, so the patterns mean the same
 to the hook and to xchg.
 
 ### What the hook remembers
@@ -218,8 +218,8 @@ Its adapter preserves earlier extension messages and continuation requests.
 Amp supplies turn-start instructions, while its hooks remain reference-only.
 Amp has neither of these two hooks.
 
-Use [Pi setup and recovery](../pi-install.md) for runtime preparation, `/hooks` controls, and event failures.
-The [projection runbook](../projection.md) defines other provider limits.
+Use [Pi packages and setup](pi.md) for runtime preparation and event failures.
+The [projection runbook](projection.md) defines other provider limits.
 
 ## Trust or turn off hooks in Codex
 
@@ -253,13 +253,13 @@ A `RESOURCE` reference names one regular file and its resource dependencies.
 Supported locations include a skill's `scripts/` or `assets/`, and `source/schemas/`.
 A plugin selects resources directly, or a primitive selects them through `dependsOn`.
 
-The [resource contract](../../source/schemas/primitives/resource-reference.schema.json) rejects unsupported external shapes.
+The [resource contract](../source/schemas/primitives/resource-reference.schema.json) rejects unsupported external shapes.
 Graph admission also rejects directories, symlinks, skill entry points, conflicting definitions, and dependency cycles.
 Resource dependencies contain resources only.
 
 For example, the Pkl helper resource depends on its adjacent lock.
 The consumer gets both files without a second skill entry point.
-[Workflow resources](../workflow-resources.md) supplies the full declaration and focused proof.
+[Workflow resources](workflow-resources.md) supplies the full declaration and focused proof.
 
 ## Change evidence
 
@@ -268,5 +268,5 @@ After an adapter change, exercise that adapter's actual event path.
 Use a rejection case for missing dependencies or invalid input.
 Keep adapter results separate from native host evidence.
 Before you write or review a rule about what a host loads, registers, or runs from a plugin,
-[observe the host's own binary](../../source/skills/tdd/references/real-interface-proof.md#observe-an-agent-host).
+[observe the host's own binary](../source/skills/tdd/references/real-interface-proof.md#observe-an-agent-host).
 The [contribution guide](contribute.md#choose-the-smallest-gate) lists repository commands.

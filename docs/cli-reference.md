@@ -12,20 +12,13 @@ Use a qualified release that includes `install.sh`, `slopsentral.py`, and its lo
 bash -o pipefail -c 'curl -fsSL https://github.com/amichne/slopsentral/releases/latest/download/install.sh | sh'
 ```
 
-For installation from a prepared source checkout, use:
-
-```sh
-python3 tools/toolchain.py run -- uv run --locked --script tools/slopsentral.py self install
-```
-
 The bootstrap installs uv 0.12.9 only when `uv` is absent from `PATH`.
 An older installed uv fails the minimum-version rule without an implicit replacement.
 The bootstrap preserves shell startup files.
 The command needs Python 3.12 or 3.13. uv can download that runtime.
 Consumers need no checkout, npm, or Pkl.
 
-The launcher resides at `~/.local/bin/slopsentral`.
-It records absolute paths to uv and an immutable script copy.
+The launcher is `~/.local/bin/slopsentral`.
 If that directory is absent from `PATH`, add it for the shell:
 
 ```sh
@@ -90,8 +83,7 @@ Earlier successful operations remain in effect.
 ### If a download or catalog fails
 
 The bootstrap downloads the command assets with `gh release download`.
-The shared command uses `gh api` for release metadata and for assets, through the REST asset route.
-That route does not use GraphQL, which some proxies refuse.
+The shared command uses `gh api`.
 Both use curl when `gh` is absent or reports that login is required. Other `gh` failures report the error and stop.
 Each download tool has a 65-second limit per request.
 Release assets are cached under `$XDG_CACHE_HOME/slopsentral/downloads` or `~/.cache/slopsentral/downloads`, named by their SHA-256 digest.
@@ -125,9 +117,6 @@ slopsentral install --host pi
 | Pi | Native setup and transaction code | Qualified stable release |
 
 Codex, Copilot, and Claude Code need their host commands on `PATH`.
-Each Codex command runs with `--disable remote_plugin`, and its progress label omits that option.
-Without it, `codex plugin list` first downloads Codex's remote plugin catalog when that cache expires, and can exceed the 120-second command limit.
-The Slopsentral marketplace is a Git source, so the option leaves it in place.
 A Claude Code registration of `slopsentral` on a ref other than `harness/claude` stops the operation.
 Amp uses `$XDG_CONFIG_HOME/amp/plugins` or `~/.config/amp/plugins`.
 Pi needs the dependencies in the [Pi guide](pi-install.md).
@@ -182,7 +171,6 @@ slopsentral self remove
 A named version needs published command assets.
 Downloaded assets must match their GitHub origin, size, and SHA-256 metadata.
 Amp also rejects archive traversal, links, and special files.
-GitHub metadata supplies the trust source. The digest is not a separate signature.
 
 Command copies reside under `$XDG_DATA_HOME/slopsentral/command` or `~/.local/share/slopsentral/command`.
 Self-update keeps previous copies.

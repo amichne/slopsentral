@@ -1,7 +1,7 @@
 # Audit Pi, Claude Code, and Codex sessions
 
 Use `slopsentral audit` to start a focused Pi session or examine local Pi, Claude Code, and Codex history.
-Use the [Promptfoo suites](skill-evals.md) for scored decisions and execution cases.
+Use the [Promptfoo suites](../guidance/skill-evals.md) for scored decisions and execution cases.
 
 ## Start a Pi session
 
@@ -105,7 +105,7 @@ Use `history` to inspect a selected session locally.
 Check message timestamps before assigning a session to a date range.
 Copies and resumed sessions can repeat earlier turns. Count shared examples once.
 Inspect the request, the tool result, and the next action locally before calling a retry unnecessary.
-Keep raw messages and paths private. Write a synthetic [decision case](skill-evals.md#add-a-decision-regression) that changes the decisive fact.
+Keep raw messages and paths private. Write a synthetic [decision case](../guidance/skill-evals.md#add-a-decision-regression) that changes the decisive fact.
 
 ## Examine history from Pi
 

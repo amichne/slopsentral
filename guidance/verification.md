@@ -88,14 +88,14 @@ Exclude a file only when `tools/prove_build_rules.py` checks it. Put shared type
 Run `python3 tools/toolchain.py run -- slopsentral-prose changed`. Fix each BLOCKING finding with
 the edit it names, and apply an ADVISORY finding only when it improves the passage. Run `python3 tools/toolchain.py run -- slopsentral-knowledge check`
 after changing a guide, an `AGENTS.claims` ledger, or evidence that a claim pins;
-the [documentation procedure](../docs/documentation.md) says how to confirm a
+the [documentation procedure](documentation.md) says how to confirm a
 `STALE` claim. For changed bundled assets, refresh and verify the portable
 snapshot through its producer.
 
 ## Evaluations
 
 When an example changes a model decision or skill scope, map it to its case owner
-in the [evaluation guide](../docs/skill-evals.md) and run `npm run check:evals`.
+in the [evaluation guide](skill-evals.md) and run `npm run check:evals`.
 Keep offline controls, supplied-text decisions, and native execution evidence
 distinct.
 

@@ -57,7 +57,7 @@ def host_label(host: cli.Host) -> str:
 
 
 def test_readme_names_every_supported_host() -> None:
-    lead = "Five plugins group those capabilities for "
+    lead = "It works with "
     sentence = next(
         line.removeprefix(lead).removesuffix(".")
         for line in (ROOT / "README.md").read_text().splitlines()

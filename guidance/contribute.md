@@ -1,11 +1,11 @@
 # Contribute and maintain
 
 Change canonical source, run the gates for that surface, and regenerate affected consumers.
-[Key aspects of the codebase](../codebase.md) maps the owners.
+[Key aspects of the codebase](../source/ARCHITECTURE.md) maps the owners.
 
 ## Prepare a checkout
 
-Install Python 3, Node.js, and npm. The Python bootstrap reads [the toolchain manifest](../../tools/toolchain.json),
+Install Python 3, Node.js, and npm. The Python bootstrap reads [the toolchain manifest](../tools/toolchain.json),
 which pins uv, Pkl, and Vale to exact versions and SHA-256 digests.
 Prepare the checkout:
 
@@ -24,7 +24,7 @@ For the command from source, run:
 python3 tools/toolchain.py run -- uv run --locked --script tools/slopsentral.py self install
 ```
 
-The [Worktrunk runbook](../worktrunk-automation.md) describes hooks for CLI-owned worktrees.
+The [Worktrunk runbook](worktrunk-automation.md) describes hooks for CLI-owned worktrees.
 Host-managed worktrees keep their host lifecycle.
 
 ## Choose the smallest gate
@@ -41,17 +41,18 @@ Host-managed worktrees keep their host lifecycle.
 | Documentation | `python3 tools/toolchain.py run -- slopsentral-knowledge check` |
 | Mintlify site | `npm run check:generated` and `npm run check:site` |
 
-[Verification](../../guidance/verification.md) defines the exact surface-specific commands; [repository instructions](../../AGENTS.md) route to it and to each owner's focused checks.
+[Verification](verification.md) defines the exact surface-specific commands; [repository instructions](../AGENTS.md) route to it and to each owner's focused checks.
 `npm run verify` combines repository gates for integration.
 A skipped gate supplies no passing evidence.
 
 ## Maintain documentation
 
 Operational guides live in `docs/` and `guidance/`.
-The [documentation procedure](../documentation.md) owns claims, links, and source review.
-The [glossary](../GLOSSARY.md) owns canonical terms.
-The [engineering practice](../engineering-excellence.md) connects source changes to executable evidence.
-The [site runbook](../mintlify.md) publishes mapped guides through Mintlify.
+The [documentation procedure](documentation.md) owns claims, links, and source review.
+The [glossary](../docs/GLOSSARY.md) owns canonical terms.
+The [principles](../docs/principles.md) give the reasons behind these gates.
+For a user page, read [which page holds what](documentation.md#user-pages).
+The [site runbook](mintlify.md) publishes mapped guides through Mintlify.
 Keep the JSON report from the prose assessment.
 `ASSESSED` reports measurement, without proof of comprehension or factual accuracy.
 
@@ -61,8 +62,8 @@ Keep the JSON report from the prose assessment.
 Inspect the owning command and focused tests before a tooling change.
 Keep installed copies and temporary output outside authored source.
 
-[`package.json` owns the shared product version](../AGENTS.claims#version-owner).
+[`package.json` owns the shared product version](AGENTS.claims#version-owner).
 Release Please proposes synchronized version changes.
 Harness publication and immutable release publication remain separate operations.
-The [release runbook](../releases.md) defines their receipts and authorization.
-Use [personal setup](../personal-setup.md) to find the installed owner before a configuration change.
+The [release runbook](releases.md) defines their receipts and authorization.
+Use [personal setup](../source/skills/personal-setup-management/SKILL.md) to find the installed owner before a configuration change.

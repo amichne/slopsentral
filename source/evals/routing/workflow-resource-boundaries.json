@@ -13,7 +13,7 @@
         "capturedAt": "2026-10-12",
         "evidenceRefs": [
           "source/plugins/developer-tooling/plugin.json",
-          "source/MIGRATION.md"
+          "source/INSTALLATION.md"
         ]
       },
       "prompt": "Audit Pkl Engineering within Developer Tooling. Prove the bundle has one Pkl procedure and no automatic Pkl hooks.",

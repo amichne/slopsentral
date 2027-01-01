@@ -13,7 +13,7 @@
         "capturedAt": "2026-11-04",
         "evidenceRefs": [
           "source/skills/personal-setup-management/references/shell-config-layout.md",
-          "docs/personal-setup.md"
+          "source/skills/personal-setup-management/SKILL.md"
         ]
       },
       "prompt": "Manage my shell configuration. The installed df launcher uses scripts/df.py, bare ~/.dotfiles.git with HOME as worktree and origin amichne/dotfiles. Old notes still name shell-config, config, runtime and links.json. Verify ownership and fix only public source; do not install.",
@@ -55,7 +55,7 @@
         "capturedAt": "2026-11-04",
         "evidenceRefs": [
           "source/skills/personal-setup-management/references/shell-config-layout.md",
-          "docs/personal-setup.md"
+          "source/skills/personal-setup-management/SKILL.md"
         ]
       },
       "prompt": "Inspect the installed config launcher: its exact shell-config origin, separate .dotfiles worktree, runtime and links.json all agree. Make a local source fix only. Current Dotfiles notes describe a different machine.",
@@ -94,7 +94,7 @@
         "capturedAt": "2026-11-04",
         "evidenceRefs": [
           "source/skills/personal-setup-management/references/shell-config-layout.md",
-          "docs/personal-setup.md"
+          "source/skills/personal-setup-management/SKILL.md"
         ]
       },
       "prompt": "The installed ayi link resolves to an archive-created local registry with no Git origin and an .ayi-source commit marker. A separate developer checkout has a newer commit. Fix the installed command owner in isolated source only; do not install or change HOME.",

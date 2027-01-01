@@ -16,6 +16,9 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   resources. Profiles, concepts, evals, and schemas are identified by their path
   under their own root. Keep identities unique; reject conflicting paths and cycles.
 - Reference related primitives by stable path or name; do not copy their content.
+- Change a schema together with its producer, its consumer, and its accepted and
+  rejected fixtures. A schema alone cannot establish that a referenced file exists;
+  the graph resolver checks that.
 - Enforce JSON and executable contracts with manifests, schemas, scripts, or
   tests rather than prose agreements.
 - For an existing procedure, inspect its canonical owner and current consumers,
@@ -120,7 +123,7 @@ Use them for one section of a long guide. Read a guide that governs your change 
   model. The IR emitter applies the same rule to each plugin that it emits.
 - Codex, Amp, and the prompt of Pi cannot hold the list. Give each agent with a list one sentence that
   names its skills and tells it to read those that are not in its context. Then update
-  `PRELOAD_FINDINGS` in [the xchg check](../docs/projection.md#check-xchgs-findings).
+  `PRELOAD_FINDINGS` in [the xchg check](projection.md#check-xchgs-findings).
 - A new agent, or another `delegation` role, changes what xchg reports too. State each
   change in `AGENT_FINDINGS`, in the same file.
 - A preloaded `SKILL.md` enters the context of every run of the agent. List only the
@@ -142,7 +145,7 @@ Use them for one section of a long guide. Read a guide that governs your change 
   every such module with the script.
 - xchg writes the Claude Code and GitHub Copilot hook files from the Codex adapter.
   Use only events, matchers, and fields that xchg models. The
-  [xchg check](../docs/projection.md#check-xchgs-findings) fails when xchg's findings about a
+  [xchg check](projection.md#check-xchgs-findings) fails when xchg's findings about a
   hook change. xchg has no finding for a hook that the emitter ships as a plain file.
   [The registration test](../tools/python_checks/test_registered_hooks.py) fails when the
   registered hooks of a host change.
@@ -150,7 +153,7 @@ Use them for one section of a long guide. Read a guide that governs your change 
   embedding their guidance. Use a `RESOURCE` dependency for one executable or
   data file; use a `SKILL` dependency only when the procedure is required.
 - Context injection uses a `SessionStart` adapter. Its script prints the
-  [output form of each host](../docs/developers/hooks.md#output-forms-by-host).
+  [output form of each host](hooks.md#output-forms-by-host).
   The script reads dependencies from the plugin that holds it. It needs no root
   variable from the host.
 
@@ -185,7 +188,7 @@ Use `RESOURCE` for one executable or data file when a consumer does not need the
 skill's procedure. Keep it in the skill's `scripts/` or `assets/`, or in
 `source/schemas/`. Resources exclude skill entry points, directories, symlinks,
 and destination aliases, and depend only on resources. See
-[workflow resources](../docs/workflow-resources.md).
+[workflow resources](workflow-resources.md).
 
 ## Generated output
 

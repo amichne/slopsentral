@@ -1484,7 +1484,7 @@ def test_impact_lists_pages_that_reference_a_claim(
 
 
 # The same rules on this repository's own claims: `release-patch-only` binds a paraphrase in
-# docs/releases.md, and docs/developers/contribute.md mentions `version-owner`.
+# guidance/releases.md, and guidance/contribute.md mentions `version-owner`.
 
 type Edit = tuple[str, str, str]
 
@@ -1492,56 +1492,56 @@ REAL_SCENARIOS: dict[str, tuple[tuple[Edit, ...], tuple[str, ...]]] = {
     "reworded passage": (
         (
             (
-                "docs/releases.md",
+                "guidance/releases.md",
                 "Each Release Please version PR [",
                 "Every Release Please version PR [",
             ),
         ),
         (
-            "STALE    release-patch-only  docs/releases.md#release-slopsentral",
-            "  reference docs/releases.md#release-slopsentral: passage changed",
+            "STALE    release-patch-only  guidance/releases.md#release-slopsentral",
+            "  reference guidance/releases.md#release-slopsentral: passage changed",
         ),
     ),
     "changed evidence": (
         (("release-please-config.json", '"release-type": "node"', '"release-type": "simple"'),),
         (
-            "STALE    version-owner  docs/releases.md#release-slopsentral",
+            "STALE    version-owner  guidance/releases.md#release-slopsentral",
             "  pins key release-please-config.json#/release-type: CHANGED",
-            "SUSPECT  version-owner  mentioned in docs/developers/contribute.md#deliver-changes",
+            "SUSPECT  version-owner  mentioned in guidance/contribute.md#deliver-changes",
             "  depends-on claim version-owner (STALE)",
         ),
     ),
     "changed statement": (
         (
             (
-                "docs/releases.md",
+                "guidance/releases.md",
                 "`package.json` owns that version.",
                 "`package.json` owns the product version.",
             ),
             (
-                "docs/AGENTS.claims",
+                "guidance/AGENTS.claims",
                 "`package.json` owns that version.",
                 "`package.json` owns the product version.",
             ),
         ),
         (
-            "VALID    version-owner  docs/releases.md#release-slopsentral",
-            "STALE    version-owner  mentioned in docs/developers/contribute.md#deliver-changes",
-            "  reference docs/developers/contribute.md#deliver-changes: statement changed",
+            "VALID    version-owner  guidance/releases.md#release-slopsentral",
+            "STALE    version-owner  mentioned in guidance/contribute.md#deliver-changes",
+            "  reference guidance/contribute.md#deliver-changes: statement changed",
         ),
     ),
     "duplicate evidence link": (
         (
             (
-                "docs/developers/contribute.md",
+                "guidance/contribute.md",
                 "Release Please proposes synchronized version changes.",
                 "Release Please proposes synchronized version changes from "
-                "[its configuration](../../release-please-config.json).",
+                "[its configuration](../release-please-config.json).",
             ),
         ),
         (
-            "DUPLICATE_REFERENCE version-owner  docs/developers/contribute.md:",
-            "../../release-please-config.json repeats the claim's evidence",
+            "DUPLICATE_REFERENCE version-owner  guidance/contribute.md:",
+            "../release-please-config.json repeats the claim's evidence",
         ),
     ),
 }
