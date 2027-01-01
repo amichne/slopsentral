@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING, Literal, TypeGuard
 
 if TYPE_CHECKING:
@@ -23,6 +24,17 @@ if TYPE_CHECKING:
 
 type Json = None | bool | int | float | str | list[Json] | dict[str, Json]
 type JsonObject = dict[str, Json]
+
+
+class Harness(StrEnum):
+    """A host that Slopsentral publishes for. `harness_of` is the one parser of a raw name."""
+
+    CODEX = "codex"
+    GITHUB_COPILOT = "github-copilot"
+    AMP = "amp"
+    PI = "pi"
+    CLAUDE = "claude"
+
 
 HOSTS = {
     "codex": "codex",
@@ -395,6 +407,32 @@ def claude_active(plugin: dict[str, object]) -> list[dict[str, object]]:
     return sorted(hooks, key=target)
 
 
+def pi_active(plugin: dict[str, object]) -> list[dict[str, object]]:
+    """Hooks that Pi runs. It loads context in process and receives only `PI_EVENTS`."""
+    return [
+        r
+        for r in refs(plugin, "HOOK")
+        if not string(r["name"]).endswith("-context")
+        and set(record(record(record(r["hook"])["adapter"])["hooks"])) <= PI_EVENTS
+    ]
+
+
+def registered_hooks(harness: Harness, plugin: dict[str, object]) -> list[dict[str, object]]:
+    """The hooks of a plugin that a host runs. Each other hook ships as a reference file."""
+    match harness:
+        case Harness.CODEX:
+            return automatic(plugin)
+        case Harness.GITHUB_COPILOT:
+            return refs(plugin, "HOOK")
+        case Harness.CLAUDE:
+            return claude_active(plugin)
+        case Harness.PI:
+            return pi_active(plugin)
+        case Harness.AMP:
+            # An Amp bundle cannot register a hook; its entrypoint loads the instructions.
+            return []
+
+
 @dataclass(frozen=True, slots=True)
 class GovernedAction:
     """One edit or command that a skill has the procedure for."""
@@ -468,15 +506,20 @@ def _exactly(value: object, fields: set[str]) -> dict[str, object]:
     return raw
 
 
+def harness_of(name: str) -> Harness:
+    try:
+        return Harness(name)
+    except ValueError as error:
+        raise ModelError(name) from error
+
+
 class Emitter:
     """Collect one harness's IR plugins and the policy files they compose."""
 
     def __init__(
-        self, harness: str, model: dict[str, object], sources: Mapping[str, bytes]
+        self, harness: Harness, model: dict[str, object], sources: Mapping[str, bytes]
     ) -> None:
-        if harness not in HOSTS:
-            raise ModelError(harness)
-        self.harness: str = harness
+        self.harness: Harness = harness
         self.model: dict[str, object] = model
         self.sources: Mapping[str, bytes] = sources
         self.generated: dict[str, bytes] = {}
@@ -628,18 +671,7 @@ class Emitter:
         files: list[Json],
     ) -> None:
         name = string(plugin["name"])
-        registered = {
-            "codex": {target(r) for r in automatic(plugin)},
-            "github-copilot": {target(r) for r in refs(plugin, "HOOK")},
-            "claude": {target(r) for r in claude_active(plugin)},
-            "pi": {
-                target(r)
-                for r in refs(plugin, "HOOK")
-                if not string(r["name"]).endswith("-context")
-                # Pi receives no tool-call events; such a hook stays a reference file.
-                and set(record(record(record(r["hook"])["adapter"])["hooks"])) <= PI_EVENTS
-            },
-        }.get(self.harness, set[str]())
+        registered = {target(ref) for ref in registered_hooks(self.harness, plugin)}
         for ref in sorted(refs(plugin, "HOOK"), key=target):
             files.extend(
                 {"path": support, "source": "source/" + support}
@@ -757,5 +789,5 @@ def emit(
 
     `sources` holds the frozen source files by repository path; each skill's facts come from it.
     """
-    emitter = Emitter(harness, record(model), sources)
+    emitter = Emitter(harness_of(harness), record(model), sources)
     return emitter.ir(), emitter.generated
