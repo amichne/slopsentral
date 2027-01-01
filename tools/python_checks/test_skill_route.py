@@ -2,11 +2,13 @@
 
 Each plugin here is a small tree with the manifest of one host, so the cases do not depend on the
 skills of this repository. The payloads are literal, with the fields that the page of each host
-documents. The last test runs the published skills through the same code.
+documents; only `/work/app`, where they work, becomes a repository beside the plugin. The last test
+runs the published skills through the same code.
 """
 
 from __future__ import annotations
 
+import errno
 import importlib.util
 import json
 import os
@@ -122,7 +124,11 @@ def write_json(path: Path, value: object) -> None:
 
 
 def make_plugin(root: Path, host: str = "claude") -> Path:
-    """A plugin as a projection writes it: one manifest, the hook files, and the skills."""
+    """A plugin as a projection writes it: one manifest, the hook files, and the skills.
+
+    The repository `app` beside it is where the payloads work.
+    """
+    (root.parent / "app/.git").mkdir(parents=True)
     write_json(root / MANIFESTS[host], {"name": "kit"})
     for name, governed in SKILLS.items():
         write_json(root / "skills" / name / "skill.json", facts(*governed))
@@ -143,9 +149,14 @@ def state(tmp_path: Path) -> Path:
     return tmp_path / "state"
 
 
+def sent(event: dict[str, object], plugin: Path) -> bytes:
+    """The event as a host sends it, from the repository beside the plugin."""
+    return json.dumps(event).replace("/work/app", str(plugin.with_name("app"))).encode()
+
+
 def routed(event: dict[str, object], plugin: Path, state: Path) -> object:
     """The skills that the hook names, or why the call passes."""
-    outcome = hook.route(json.dumps(event).encode(), plugin, state)
+    outcome = hook.route(sent(event, plugin), plugin, state)
     return outcome.skills if isinstance(outcome, hook.Denied) else outcome
 
 
@@ -185,7 +196,7 @@ def test_each_host_gets_one_denial_with_its_own_names(
     host: str, event: dict[str, object], named: str, tmp_path: Path
 ) -> None:
     plugin = make_plugin(tmp_path / "plugin", host)
-    payload = json.dumps(event).encode()
+    payload = sent(event, plugin)
     assert json.loads(run(payload, plugin, tmp_path)) == {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -203,7 +214,7 @@ def test_the_hook_writes_only_its_records(plugin: Path, tmp_path: Path) -> None:
     before = {path: path.read_bytes() for path in plugin.rglob("*") if path.is_file()}
     temporary = tmp_path / "temporary"
     temporary.mkdir()
-    _ = run(json.dumps(CLAUDE_EDIT).encode(), plugin, temporary)
+    _ = run(sent(CLAUDE_EDIT, plugin), plugin, temporary)
     assert {path: path.read_bytes() for path in plugin.rglob("*") if path.is_file()} == before
     (directory,) = temporary.iterdir()
     assert directory.name == "slopsentral-skill-route"
@@ -262,7 +273,7 @@ def test_of_two_equal_calls_at_once_exactly_one_is_denied(tmp_path: Path) -> Non
 # --- What is searched ----------------------------------------------------------------------------
 
 
-def test_an_edit_is_searched_from_the_repository_of_the_working_directory(
+def test_an_edit_is_searched_from_the_root_of_its_repository(
     plugin: Path, state: Path, tmp_path: Path
 ) -> None:
     write_json(plugin / "skills/top/skill.json", facts("EDIT", r"^top\.txt$", "top.txt"))
@@ -296,9 +307,56 @@ def test_every_header_of_a_patch_names_an_edited_file(
     assert routed(event, plugin, state) == named
 
 
-def test_an_edit_outside_the_working_directory_is_searched_too(plugin: Path, state: Path) -> None:
-    other = {**CLAUDE_EDIT, "tool_input": {"file_path": "/work/other/src/report.py"}}
-    assert routed(other, plugin, state) == ("typing",)
+def test_an_edit_in_another_repository_is_searched_from_the_root_of_that_one(
+    plugin: Path, state: Path, tmp_path: Path
+) -> None:
+    """The name of its directory, or the way to it from the working directory, says nothing."""
+    write_json(plugin / "skills/top/skill.json", facts("EDIT", r"^top\.txt$", "top.txt"))
+    write_json(plugin / "skills/tool/skill.json", facts("EDIT", "(^|/)tools/", "tools/a"))
+    other = tmp_path / "tools"
+    (other / ".git").mkdir(parents=True)
+
+    def edit(name: str) -> dict[str, object]:
+        return {**CLAUDE_EDIT, "tool_input": {"file_path": str(other / name)}}
+
+    assert routed(edit("setup.txt"), plugin, state) is Passed.NO_MATCH
+    assert routed(edit("top.txt"), plugin, state) == ("top",)
+    assert routed(edit("tools/setup.txt"), plugin, state) == ("tool",)
+
+
+def test_an_edit_outside_every_repository_is_not_searched(
+    plugin: Path, state: Path, tmp_path: Path
+) -> None:
+    loose = tmp_path / "loose/report.py"
+    event = {**CLAUDE_EDIT, "tool_input": {"file_path": str(loose)}}
+    assert routed(event, plugin, state) is Passed.NO_REPOSITORY
+
+    def patch(*names: str) -> dict[str, object]:
+        text = "".join(f"*** Update File: {name}\n" for name in names)
+        return {**CODEX_EDIT, "tool_input": {"command": text}}
+
+    assert routed(patch(str(loose), "notes.txt"), plugin, state) is Passed.NO_MATCH
+    assert routed(patch(str(loose), "src/report.py"), plugin, state) == ("typing",)
+
+
+def test_a_directory_that_the_hook_cannot_search_has_its_own_outcome(
+    plugin: Path, state: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Root can search every directory, so the refusal of the system is given here."""
+    exists = Path.exists
+
+    def refused(path: Path) -> bool:
+        if "locked" in path.parts:
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
+        return exists(path)
+
+    monkeypatch.setattr(Path, "exists", refused)
+    locked = {**CODEX_EDIT, "cwd": "/work/app/locked/deep"}
+    assert routed(locked, plugin, state) is Passed.REPOSITORY_UNREADABLE
+    # A file that the hook can place still names its skill.
+    patch = "*** Update File: a.py\n*** Update File: /work/app/src/a.py\n"
+    both = {**locked, "tool_input": {"command": patch}}
+    assert routed(both, plugin, state) == ("typing",)
 
 
 def test_each_line_of_a_command_is_searched_on_its_own(plugin: Path, state: Path) -> None:
@@ -371,6 +429,10 @@ def _changed(**fields: object) -> bytes:
     return json.dumps({**CLAUDE_SHELL, **fields}).encode()
 
 
+def _edited(path: str) -> bytes:
+    return _changed(tool_name="Edit", tool_input={"file_path": path})
+
+
 def _without(field: str) -> bytes:
     return json.dumps({key: value for key, value in CLAUDE_SHELL.items() if key != field}).encode()
 
@@ -400,6 +462,8 @@ PASSING: list[Case] = [
     ("NO_MATCH", _changed(tool_input={"command": "ls"}), _as_is),
     ("UNPROVEN", _changed(tool_input={"command": "x" * 20_000}), _as_is),
     ("UNPROVEN", _changed(tool_name="Edit", tool_input={}), _as_is),
+    ("NO_REPOSITORY", _edited("/a.py"), _as_is),
+    ("REPOSITORY_UNREADABLE", _edited(f"/{'x' * 300}/a.py"), _as_is),
     ("HOST_UNKNOWN", SHELL, _without_a_manifest),
     ("HOST_UNKNOWN", SHELL, _with_two_manifests),
     ("HOST_UNKNOWN", SHELL, _with_a_nameless_manifest),
@@ -578,6 +642,7 @@ def test_each_example_in_the_published_skills_names_its_skill(tmp_path: Path) ->
     )
     plugin = tmp_path / "plugin"
     write_json(plugin / MANIFESTS["claude"], {"name": manifest["name"]})
+    (tmp_path / "app/.git").mkdir(parents=True)
     examples: list[tuple[str, str, str]] = []
     for skill in tables(manifest["skills"]):
         name = str(skill["name"])
@@ -601,9 +666,6 @@ def test_each_example_in_the_published_skills_names_its_skill(tmp_path: Path) ->
             if action == "COMMAND"
             else {"tool_name": "Edit", "tool_input": {"file_path": "/work/app/" + example}}
         )
-        outcome = hook.route(
-            json.dumps({"session_id": str(index), "cwd": "/work/app", **call}).encode(),
-            plugin,
-            tmp_path / "state",
-        )
+        event: dict[str, object] = {"session_id": str(index), "cwd": "/work/app", **call}
+        outcome = hook.route(sent(event, plugin), plugin, tmp_path / "state")
         assert name in outcome.skills, example

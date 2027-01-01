@@ -88,7 +88,8 @@ Each host gets the name that it uses for a plugin skill: `/software-engineering:
 `$software-engineering:tdd` in Codex, and `/tdd` in GitHub Copilot.
 The manifest in the plugin tells the hook which host it serves.
 
-An edit is matched by its path from the repository of the working directory.
+An edit is matched by the path of the file from the root of the repository that holds it, whatever the working directory is.
+A file that no repository holds matches no skill.
 Each line of a command is matched on its own.
 The hook runs [the search code of xchg](../../source/hooks/xchg_governs.py), which
 [a generator](../../tools/governs_matcher.py) copies from the pinned commit, so the patterns mean the same

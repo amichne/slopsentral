@@ -47,7 +47,6 @@ from tool_call import (  # noqa: E402
     denial,
     repository,
     tool_call,
-    working_directory,
 )
 from xchg_governs import Action, decode  # noqa: E402
 from xchg_jsonvalue import Rejected, exact, load, obj, text  # noqa: E402
@@ -73,9 +72,13 @@ class Passed(StrEnum):
     FACTS_UNREADABLE = "FACTS_UNREADABLE"
     """A `skill.json` of the plugin cannot be read or is not valid."""
     NO_MATCH = "NO_MATCH"
-    """Every pattern was searched in the whole call, and none was found."""
+    """Every pattern was searched in the whole command, or in each file of a repository."""
     UNPROVEN = "UNPROVEN"
     """No pattern was found, but a part of the call is unknown or over `MAX_SEARCHED`."""
+    NO_REPOSITORY = "NO_REPOSITORY"
+    """No repository holds an edited file, so there is no root to search its path from."""
+    REPOSITORY_UNREADABLE = "REPOSITORY_UNREADABLE"
+    """No pattern was found, but the hook cannot tell which repository holds an edited file."""
     HOST_UNKNOWN = "HOST_UNKNOWN"
     """The plugin does not show how its host names a skill."""
     ALREADY_NAMED = "ALREADY_NAMED"
@@ -137,11 +140,18 @@ class Skill:
 
 @dataclass(frozen=True, slots=True)
 class Subject:
-    """What the patterns of one action are searched in. `whole` is false when something is left out."""
+    """What the patterns of one action are searched in, and what it means when none is found."""
 
     action: Action
     texts: tuple[str, ...]
-    whole: bool
+    without_match: Passed
+
+
+@dataclass(frozen=True, slots=True)
+class RepositoryPath:
+    """The path of a file from the root of the repository that holds it."""
+
+    text: str
 
 
 class Record(Enum):
@@ -189,27 +199,47 @@ def agent_of(event: dict[str, object]) -> Agent | Passed:
 def subject_of(event: dict[str, object]) -> Subject | Passed:
     match tool_call(event):
         case FileEdit(paths):
-            base = working_directory(event)
-            return bounded(Action.EDIT, [relative(path, base) for path in paths])
+            return edit_subject(paths)
         case ShellCommand(command):
-            return bounded(Action.COMMAND, LINE_BREAK.split(command))
+            lines = LINE_BREAK.split(command)
+            kept = bounded(lines)
+            whole = len(kept) == len(lines)
+            return Subject(Action.COMMAND, kept, Passed.NO_MATCH if whole else Passed.UNPROVEN)
         case OtherCall():
             return Passed.OTHER_TOOL
 
 
-def relative(path: Path, base: Path | None) -> str:
-    """The path from the repository of the working directory; `..` leads to a file outside it."""
-    if base is None:
-        return path.as_posix()
-    return Path(os.path.relpath(path, repository(base / "file") or base)).as_posix()
+def edit_subject(paths: tuple[Path, ...]) -> Subject:
+    found = [located(path) for path in paths]
+    texts = [item.text for item in found if isinstance(item, RepositoryPath)]
+    kept = bounded(texts)
+    if any(item is Passed.REPOSITORY_UNREADABLE for item in found):
+        without_match = Passed.REPOSITORY_UNREADABLE
+    elif texts and len(kept) == len(texts):
+        without_match = Passed.NO_MATCH
+    elif paths and not texts:
+        without_match = Passed.NO_REPOSITORY
+    else:
+        without_match = Passed.UNPROVEN
+    return Subject(Action.EDIT, kept, without_match)
 
 
-def bounded(action: Action, texts: list[str]) -> Subject:
+def located(path: Path) -> RepositoryPath | Passed:
+    try:
+        root = repository(path)
+    except OSError:
+        return Passed.REPOSITORY_UNREADABLE
+    if root is None:
+        return Passed.NO_REPOSITORY
+    return RepositoryPath(path.relative_to(root).as_posix())
+
+
+def bounded(texts: list[str]) -> tuple[str, ...]:
+    """The first texts that have at most `MAX_SEARCHED` characters together."""
     lengths = accumulate(len(text) + 1 for text in texts)
-    kept = tuple(
+    return tuple(
         text for text, length in zip(texts, lengths, strict=True) if length <= MAX_SEARCHED
     )
-    return Subject(action, kept, whole=bool(texts) and len(kept) == len(texts))
 
 
 def matching(root: Path, subject: Subject) -> tuple[str, ...] | Passed:
@@ -220,7 +250,7 @@ def matching(root: Path, subject: Subject) -> tuple[str, ...] | Passed:
     matched = tuple(skill.name for skill in skills if governs(skill, subject))
     if matched:
         return matched
-    return Passed.NO_MATCH if subject.whole else Passed.UNPROVEN
+    return subject.without_match
 
 
 def skills_of(root: Path) -> tuple[Skill, ...] | Passed:
