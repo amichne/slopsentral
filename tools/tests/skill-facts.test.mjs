@@ -87,6 +87,8 @@ test('rejects an implicit skill that either host encoding blocks', t => {
 
 test('an implicit skill that becomes explicit-only needs its description and both host encodings', t => {
   validates(t, edit => edit('tdd/skill.json', explicitOnly), [
+    ...['slice-owner', 'proof-reviewer'].map(agent => `source/plugins/software-engineering/plugin.json: PRELOAD_EXPLICIT_ONLY: `
+      + `agent ${agent} of plugin software-engineering preloads tdd, whose skill.json declares EXPLICIT_ONLY`),
     'source/skills/tdd/SKILL.md: description: skill.json declares EXPLICIT_ONLY, which requires the opening `Explicit-only:`',
     'source/skills/tdd/SKILL.md: disable-model-invocation: skill.json declares EXPLICIT_ONLY, which requires `disable-model-invocation: true`',
     'source/skills/tdd/agents/openai.yaml: policy.allow_implicit_invocation: skill.json declares EXPLICIT_ONLY, which requires `allow_implicit_invocation: false`',

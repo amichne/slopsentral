@@ -10,10 +10,19 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from .decoded import table, tables
 
 ROOT = Path(__file__).resolve().parents[2]
+# The skills that each agent file states; an agent without a list has no key.
+PRELOADS = {
+    "impact-scout": ["semantic-ratchet"],
+    "openapi-contract-rater": None,
+    "proof-reviewer": ["tdd", "type-driven-design"],
+    "schema-type-enforcer": None,
+    "slice-owner": ["tdd", "type-driven-design"],
+}
 
 
 @pytest.fixture(scope="module")
@@ -59,7 +68,10 @@ def test_catalog_and_payload_delivery(marketplace: Path) -> None:
                 assert (skill / file).read_bytes() == authored.read_bytes(), skill
         for agent in original["agents"]:
             profile = (bundle / "agents" / Path(agent["path"]).name).read_text()
-            assert "\ndelegation:" not in profile.split("---\n", 2)[1], agent["name"]
+            header = profile.split("---\n", 2)[1]
+            assert "\ndelegation:" not in header, agent["name"]
+            fields: dict[str, object] = yaml.safe_load(header)
+            assert fields.get("skills") == PRELOADS[agent["name"]]
 
 
 def test_xchg_writes_the_lock_of_the_tree(marketplace: Path) -> None:

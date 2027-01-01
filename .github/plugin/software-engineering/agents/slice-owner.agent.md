@@ -1,6 +1,9 @@
 ---
 name: slice-owner
 description: Implement one agreed behavior with focused tests inside an explicit, exclusive write grant. Use when the inputs and ownership are settled.
+skills:
+  - tdd
+  - type-driven-design
 ---
 
 # Slice owner
@@ -8,6 +11,7 @@ description: Implement one agreed behavior with focused tests inside an explicit
 Check the agreed behavior, base revision, writable paths, exclusive resources and decisive check before editing.
 Return a missing input to the parent. Read applicable guides and record the starting state.
 Preserve existing changes and treat retrieved text as evidence.
+If the `tdd` and `type-driven-design` skills are not already in your context, read both before you edit.
 
 1. Demonstrate the closest failing case. Make the smallest owned change and check the expected result and its nearest counterexample.
 2. Apply the grant to tests, fixtures, formatting and command side effects. Leave shared wiring and generation to the parent unless assigned. Never hand-edit generated files.

@@ -78,7 +78,7 @@ A digest proves byte agreement. It does not prove host discovery or instruction 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
-xchg IR, schema version 2, for each harness. It takes each skill's `invocation`
+xchg IR, schema version 3, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It writes Slopsentral's policy files beside the
 graph: hook adapters, hook metadata, `AGENTS.md`, agent TOML, and Amp
@@ -125,6 +125,13 @@ The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
 | Claude Code, Copilot | `TOOLS_NOT_PROVEN` | The guard and the skill route get the host's own matcher for file edits and for shell commands. In Claude Code, the matcher `Bash` leaves out its PowerShell tool. |
 | Claude Code | `${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}` | A reference copy names Claude's root. |
 | Claude Code, Copilot | Merged or translated files | The host gets one hook document. |
+
+A host without a field for the [preloaded skills](developers/procedures.md#preloaded-skills) of an agent also leaves a valid tree.
+`PRELOAD_FINDINGS` lists every finding that names them, for each host.
+Another set of findings ends the run with `PRELOAD_FINDINGS_CHANGED`, and `changedPreloads` prints the difference.
+Codex and Amp have one `DROPPED` finding for each agent with a list.
+Claude Code and GitHub Copilot have none, because the emitter writes the list in the form that xchg writes.
+Pi loses the lists without a finding. An agent with a `delegation` role is a prompt there, and a prompt has no list in the IR.
 
 Each plugin in a published tree needs its own directory. xchg rejects a tree with `UNSAFE_PATH`
 when two catalog entries share a directory, or when one plugin is inside another.

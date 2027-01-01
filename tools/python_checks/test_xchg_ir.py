@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,7 @@ from typing import Any
 import pytest
 
 from tools.xchg_ir import (
+    Frontmatter,
     GovernedAction,
     Harness,
     ModelError,
@@ -64,7 +66,14 @@ def test_command_paths_are_rooted_once_per_reference() -> None:
 
 def test_frontmatter_reads_plain_and_quoted_scalars() -> None:
     text = "---\nname: a\ndescription: \"x: y\"\nmodel: 'it''s'\n---\nbody\n"
-    assert frontmatter(text) == {"name": "a", "description": "x: y", "model": "it's"}
+    assert frontmatter(text) == Frontmatter(
+        {"name": "a", "description": "x: y", "model": "it's"}, ()
+    )
+
+
+def test_frontmatter_reads_the_preloaded_skills_in_their_order() -> None:
+    text = "---\nname: a\nskills:\n  - tdd\n  - review\nmodel: sonnet\n---\nbody\n"
+    assert frontmatter(text) == Frontmatter({"name": "a", "model": "sonnet"}, ("tdd", "review"))
 
 
 @pytest.mark.parametrize("text", ["name: a\n---\nbody\n", "---\nname: a\n---note: value\n"])
@@ -208,7 +217,7 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: Harness) -> No
 @pytest.mark.parametrize("harness", Harness)
 def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> None:
     document, _ = emit(harness, _model(), SOURCES)
-    assert document["schemaVersion"] == 2
+    assert document["schemaVersion"] == 3
     assert _first_plugin(document)["components"][0] == {
         "kind": "SKILL",
         "name": "s",
@@ -217,6 +226,22 @@ def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> 
         "invocation": FACTS["invocation"],
         "governs": FACTS["governs"],
     }
+
+
+@pytest.mark.parametrize("harness", Harness)
+def test_an_agent_component_states_the_skills_that_it_preloads(harness: Harness) -> None:
+    model = _model()
+    _first_plugin(model)["references"] = [_agent()]
+    document, _ = emit(harness, model, SOURCES)
+    assert _first_plugin(document)["components"] == [
+        {
+            "kind": "AGENT",
+            "name": "schema-type-enforcer",
+            "path": "agents/schema-type-enforcer.agent.md",
+            "source": AGENT,
+            "skills": [],
+        }
+    ]
 
 
 def test_the_sidecar_reader_returns_an_owned_type() -> None:
@@ -435,9 +460,11 @@ def test_ambiguous_agent_header_cannot_fall_back_to_inherited_tools(key: str) ->
         _ = emit(Harness.CLAUDE, model, SOURCES)
 
 
-def _refusal(harness: Harness, model: dict[str, object]) -> str | None:
+def _refusal(
+    harness: Harness, model: dict[str, object], sources: dict[str, bytes] = SOURCES
+) -> str | None:
     try:
-        _ = emit(harness, model, SOURCES)
+        _ = emit(harness, model, sources)
     except ModelError as error:
         return str(error)
     return None
@@ -601,3 +628,130 @@ def test_each_host_gets_this_form_of_an_agent_with_a_role(harness: Harness) -> N
         if entry["path"] not in PLUGIN_POLICY
     ]
     assert found == DELEGATED_AGENT[harness]
+
+
+LISTED_SCOUT = (
+    "---\nname: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s\n---\nBody\n"
+)
+LISTED_REVIEWER = "---\nname: scout\ndescription: Example\nskills:\n  - s\n---\nBody\n"
+# The header of the agent file that each host gets for these two; None when the file has no header.
+# Codex and Amp get a file that they do not register, so xchg reports the list as `DROPPED`.
+LISTED: dict[Harness, tuple[str | None, str | None]] = {
+    Harness.CODEX: (None, "name: scout\ndescription: Example\nskills:\n  - s"),
+    Harness.GITHUB_COPILOT: (
+        "name: scout\ndescription: Example\nskills:\n  - s",
+        "name: scout\ndescription: Example\nskills:\n  - s",
+    ),
+    Harness.AMP: (
+        "name: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s",
+        "name: scout\ndescription: Example\nskills:\n  - s",
+    ),
+    Harness.PI: (
+        'description: "Example"',
+        "name: scout\ndescription: Example\nskills:\n  - s",
+    ),
+    Harness.CLAUDE: (
+        'name: scout\ndescription: "Example"\ntools: Read, Grep, Glob\nskills:\n  - s',
+        "name: scout\ndescription: Example\nskills:\n  - s",
+    ),
+}
+# The `skills` of the component of each agent. A role gives Pi a `COMMAND`, which has no such field.
+STATED: dict[Harness, tuple[list[str] | None, list[str] | None]] = {
+    Harness.CODEX: (["s"], ["s"]),
+    Harness.GITHUB_COPILOT: (["s"], ["s"]),
+    Harness.AMP: (["s"], ["s"]),
+    Harness.PI: (None, ["s"]),
+    Harness.CLAUDE: (["s"], ["s"]),
+}
+
+
+def _preloading(text: str, *skills: str) -> dict[str, object]:
+    """A plugin with one agent and these skills."""
+    agent = _index_agent("scout", "") | {"text": text}
+    named = [{"type": "SKILL", "name": s, "sourcePath": f"source/skills/{s}"} for s in skills]
+    model = _model()
+    _first_plugin(model)["references"] = [agent, *named]
+    return model
+
+
+def _implicit(*skills: str) -> dict[str, bytes]:
+    facts = json.dumps(FACTS | {"invocation": "IMPLICIT"}).encode()
+    return {f"source/skills/{skill}/skill.json": facts for skill in skills}
+
+
+@pytest.mark.parametrize("harness", Harness)
+def test_each_host_gets_this_form_of_a_preload_list(harness: Harness) -> None:
+    headers: list[str | None] = []
+    stated: list[object] = []
+    for text in (LISTED_SCOUT, LISTED_REVIEWER):
+        document, generated = emit(harness, _preloading(text, "s"), _implicit("s"))
+        agent = tables(_first_plugin(document)["components"])[0]
+        written = generated.get(str(agent["source"]), text.encode()).decode()
+        header, fence, _ = written.removeprefix("---\n").partition("\n---\n")
+        headers.append(header if fence else None)
+        stated.append(agent.get("skills"))
+        policies = [data.decode() for name, data in generated.items() if name != agent["source"]]
+        assert [policy for policy in policies if "skills:" in policy or "skills =" in policy] == []
+    assert (tuple(headers), tuple(stated)) == (LISTED[harness], STATED[harness])
+
+
+@pytest.mark.parametrize("text", [LISTED_SCOUT, LISTED_REVIEWER], ids=["role", "no-role"])
+@pytest.mark.parametrize("harness", Harness)
+def test_no_host_gets_an_agent_whose_preload_its_plugin_cannot_hold(
+    harness: Harness, text: str
+) -> None:
+    """Pi too: it has no `AGENT` component here, so xchg would not see the list."""
+    absent = r"^kit: PRELOAD_NOT_COMPOSED: agent scout preloads s, which is no skill of plugin kit$"
+    with pytest.raises(ModelError, match=absent):
+        _ = emit(harness, _preloading(text, "other"), _implicit("other"))
+    explicit = (
+        r"^kit: PRELOAD_EXPLICIT_ONLY: agent scout of plugin kit preloads s, whose skill\.json"
+    )
+    with pytest.raises(ModelError, match=explicit):
+        _ = emit(harness, _preloading(text, "s"), SOURCES)
+
+
+# A list, the invocation of each skill of the plugin, and the name of the first problem.
+RULE: list[tuple[list[str], dict[str, str], str | None]] = [
+    ([], {}, None),
+    (["a"], {"a": "IMPLICIT"}, None),
+    (["b", "a"], {"a": "IMPLICIT", "b": "IMPLICIT", "c": "EXPLICIT_ONLY"}, None),
+    (["a"], {}, "PRELOAD_NOT_COMPOSED"),
+    (["a", "b"], {"a": "IMPLICIT"}, "PRELOAD_NOT_COMPOSED"),
+    (["a", "a"], {"a": "IMPLICIT"}, "PRELOAD_REPEATED"),
+    (["a"], {"a": "EXPLICIT_ONLY"}, "PRELOAD_EXPLICIT_ONLY"),
+    (["a", "b"], {"a": "IMPLICIT", "b": "EXPLICIT_ONLY"}, "PRELOAD_EXPLICIT_ONLY"),
+]
+VALIDATOR = """
+import { readFileSync } from 'node:fs';
+import { preloadIssues } from './tools/agent-preloads.mjs';
+const cases = JSON.parse(readFileSync(0, 'utf8'));
+console.log(JSON.stringify(cases.map(([skills, composed]) =>
+  preloadIssues('scout', skills, 'kit', new Map(Object.entries(composed)))[0] ?? null)));
+"""
+
+
+def test_the_validator_and_the_emitter_apply_one_preload_rule() -> None:
+    """`tools/agent-preloads.mjs` states the rule; the emitter gives the same message."""
+    result = subprocess.run(
+        ("node", "--input-type=module", "--eval", VALIDATOR),
+        cwd=ROOT,
+        input=json.dumps([(skills, composed) for skills, composed, _ in RULE]),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    messages: list[str | None] = json.loads(result.stdout)
+    for (skills, composed, code), message in zip(RULE, messages, strict=True):
+        assert (None if message is None else message.partition(":")[0]) == code
+        listed = "".join(f"  - {skill}\n" for skill in skills)
+        text = "---\nname: scout\ndescription: Example\n" + (f"skills:\n{listed}" if listed else "")
+        sources = {
+            f"source/skills/{skill}/skill.json": json.dumps(
+                FACTS | {"invocation": invocation}
+            ).encode()
+            for skill, invocation in composed.items()
+        }
+        model = _preloading(text + "---\nBody\n", *composed)
+        refusal = _refusal(Harness.CLAUDE, model, sources)
+        assert refusal == (None if message is None else f"kit: {message}")
