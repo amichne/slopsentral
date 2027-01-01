@@ -59,6 +59,11 @@ class Failure(StrEnum):
     EFFECT_FAILED = "EFFECT_FAILED"
 
 
+class Action(StrEnum):
+    SEAL = "seal"
+    PROMOTE = "promote"
+
+
 class CandidateError(Exception):
     def __init__(self, failure: Failure) -> None:
         self.failure: Failure = failure
@@ -400,59 +405,6 @@ def download(
         return unpack(archive, bundle)
 
 
-def reuse(repository: str, revision: str, bundle: Path) -> str:
-    require_identity(repository, revision)
-    pulls = observe(f"repos/{repository}/commits/{revision}/pulls?per_page=100")
-    if not sequence(pulls) or len(pulls) >= PAGE_SIZE:
-        raise CandidateError(Failure.INCOMPLETE_RESPONSE)
-    expected_tree = tree(repository, revision)
-    for pull in pulls:
-        if (
-            not mapping(pull)
-            or not pull.get("merged_at")
-            or pull.get("merge_commit_sha") != revision
-            or not mapping(head := pull.get("head"))
-            or not mapping(owner := head.get("repo"))
-            or owner.get("full_name") != repository
-        ):
-            continue
-        source = text_field(head, "sha")
-        if tree(repository, source) != expected_tree:
-            continue
-        runs = listing(
-            observe(
-                f"repos/{repository}/actions/workflows/validate-source.yml/runs?head_sha={source}&event=pull_request&per_page=100"
-            ),
-            "workflow_runs",
-        )
-        for candidate_run in sorted(runs, key=lambda item: number_field(item, "id"), reverse=True):
-            if (
-                candidate_run.get("status") != "completed"
-                or candidate_run.get("conclusion") != "success"
-            ):
-                continue
-            producer = successful_run(candidate_run, repository, source)
-            if producer.get("event") != "pull_request":
-                raise CandidateError(Failure.WRONG_PRODUCER)
-            artifacts = listing(
-                observe(
-                    f"repos/{repository}/actions/runs/{number_field(producer, 'id')}/artifacts?per_page=100"
-                ),
-                "artifacts",
-            )
-            name = f"pi-candidate-{source}-{number_field(producer, 'run_attempt')}"
-            if not any(
-                item.get("name") == name and item.get("expired") is False for item in artifacts
-            ):
-                continue
-            candidate = download(repository, producer, source, bundle)
-            admitted = admit(candidate, producer, repository, expected_tree)
-            if isinstance(admitted, Failure):
-                raise CandidateError(admitted)
-            return "REUSED"
-    return "MISSING"
-
-
 @dataclass(frozen=True, slots=True)
 class Producer:
     run_id: int
@@ -577,7 +529,7 @@ def candidate_outputs(candidate: Candidate, bundle: Path) -> dict[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("action", choices=("seal", "reuse", "promote"))
+    _ = parser.add_argument("action", choices=[action.value for action in Action])
     _ = parser.add_argument("--repository", required=True)
     _ = parser.add_argument("--revision", required=True)
     _ = parser.add_argument("--bundle", required=True, type=Path)
@@ -588,7 +540,7 @@ def main() -> int:
     _ = parser.add_argument("--promotion-record", type=Path)
     _ = parser.add_argument("--github-output", type=Path)
     args = parser.parse_args()
-    action: str = args.action
+    action = Action(args.action)
     repository: str = args.repository
     revision: str = args.revision
     bundle: Path = args.bundle
@@ -599,19 +551,19 @@ def main() -> int:
     record: Path | None = args.promotion_record
     output: Path | None = args.github_output
     try:
-        if action == "reuse":
-            values = {"candidate": reuse(repository, revision, bundle)}
-        elif action == "seal":
-            candidate = seal(repository, revision, Producer(run_id, number, attempt, event), bundle)
-            values = candidate_outputs(candidate, bundle)
-        elif record is not None:
-            promoted = promote(repository, revision, run_id, bundle, record)
-            values = candidate_outputs(promoted.candidate, bundle) | {
-                "merged_revision": promoted.merged_revision
-            }
-        else:
-            print(json.dumps({"type": "REJECTED", "code": Failure.INVALID_IDENTITY.value}))
-            return 1
+        match action:
+            case Action.SEAL:
+                producer = Producer(run_id, number, attempt, event)
+                candidate = seal(repository, revision, producer, bundle)
+                values = candidate_outputs(candidate, bundle)
+            case Action.PROMOTE:
+                if record is None:
+                    print(json.dumps({"type": "REJECTED", "code": Failure.INVALID_IDENTITY.value}))
+                    return 1
+                promoted = promote(repository, revision, run_id, bundle, record)
+                values = candidate_outputs(promoted.candidate, bundle) | {
+                    "merged_revision": promoted.merged_revision
+                }
         if output is not None:
             if any("\n" in value or "\r" in value for value in values.values()):
                 print(json.dumps({"type": "REJECTED", "code": Failure.INVALID_IDENTITY.value}))

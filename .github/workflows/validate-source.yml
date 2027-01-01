@@ -154,7 +154,7 @@ jobs:
         env:
           SLOPSENTRAL_PI_PACKAGE: ${{ runner.temp }}/projected-pi/.pi/slopsentral
         run: |
-          npm run check:pi
+          npm run check:javascript
           node --test tools/tests/pi-*.test.mjs
       - name: Package one unique candidate
         id: package

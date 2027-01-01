@@ -64,18 +64,28 @@ test('library imports from stdin and eval do not invoke setup', () => {
  * @param {unknown} value
  */
 function write(file, value) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, json(value)); }
-/** @param {string} directory */
+/**
+ * Write a native package and pack it with the release packager. That packager refuses shared
+ * instruction text, so an instruction selects the skills-only archive that setup also admits.
+ * @param {string} directory
+ */
 function bundle(directory, version = '0.1.123', instruction = '') {
-  const pkg = path.join(directory, 'input-' + version + '-' + crypto.randomUUID());
+  const parent = path.join(directory, 'input-' + version + '-' + crypto.randomUUID()), pkg = path.join(parent, 'package');
   fs.mkdirSync(path.join(pkg, 'owner/skills/example'), { recursive: true });
-  const skill = Buffer.from('---\nname: example\ndescription: A native fixture skill.\n---\nUse the fixture.\n');
-  fs.writeFileSync(path.join(pkg, 'owner/skills/example/SKILL.md'), skill);
-  write(path.join(pkg, 'package.json'), { name: 'slopsentral-pi', version: '0.1.0', type: 'module', pi: { skills: ['./owner/skills/example'] } });
+  fs.writeFileSync(path.join(pkg, 'owner/skills/example/SKILL.md'), '---\nname: example\ndescription: A native fixture skill.\n---\nUse the fixture.\n');
+  const skills = ['./owner/skills/example'];
+  const pi = instruction ? { skills } : { skills, prompts: [], extensions: [] };
+  write(path.join(pkg, 'package.json'), { name: 'slopsentral-pi', version, type: 'module', pi });
   for (const name of ['marketplace.json', 'marketplace-lock.json']) write(path.join(pkg, name), {});
   fs.writeFileSync(path.join(pkg, 'AGENTS.md'), instruction);
-  const instructions = [];
-  if (instruction) { fs.mkdirSync(path.join(pkg, 'owner/instructions')); fs.writeFileSync(path.join(pkg, 'owner/instructions/example.md'), instruction); instructions.push({ name: 'example', path: 'owner/instructions/example.md', sha256: 'sha256:' + hash(instruction) }); }
-  write(path.join(pkg, 'profile-inventory.json'), { type: 'PI_CONTENT_PROFILE', schemaVersion: 1, profile: 'fixture', invocation: 'either', instructionFile: 'AGENTS.md', skills: [{ name: 'example', path: 'owner/skills/example', sha256: 'sha256:' + hash(Buffer.concat([Buffer.from('SKILL.md\0'), skill, Buffer.from('\0')])) }], instructions });
+  if (instruction) {
+    const packed = spawnSync('tar', ['-czf', '-', 'package'], { cwd: parent });
+    assert.equal(packed.status, 0);
+    return packed.stdout;
+  }
+  const files = Object.fromEntries(['package.json', 'marketplace.json', 'marketplace-lock.json', 'AGENTS.md', 'owner/skills/example/SKILL.md']
+    .map(file => [file, 'sha256:' + hash(fs.readFileSync(path.join(pkg, file)))]));
+  write(path.join(pkg, 'native-inventory.json'), { type: 'PI_PLUGIN_PACKAGE', schemaVersion: 1, files });
   const out = path.join(directory, 'packed-' + crypto.randomUUID());
   const packed = spawnSync(uv, ['run', '--locked', '--script', 'tools/package_pi.py', pkg, out, '--version', version], { cwd: root, encoding: 'utf8' });
   assert.equal(packed.status, 0, packed.stderr + packed.stdout);

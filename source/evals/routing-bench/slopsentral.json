@@ -49,7 +49,7 @@
       "docs/pi-install.md"
     ],
     "checks_all": [
-      "check:pi",
+      "check:javascript",
       "pi-.*test|pi-bootstrap"
     ]
   },

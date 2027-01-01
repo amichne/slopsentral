@@ -23,7 +23,6 @@
     "validate:profile-contracts": "node tools/validate-profile-contracts.mjs",
     "check:python": "python3 tools/toolchain.py run -- uv run --locked tools/check.py",
     "check:release": "python3 tools/toolchain.py run -- uv run --locked python -m tools.release_version check",
-    "check:pi": "npm run check:javascript",
     "check:docs": "python3 tools/toolchain.py run -- slopsentral-knowledge check",
     "check:generated": "python3 tools/toolchain.py run -- uv run --locked tools/generated.py",
     "check:site": "python3 tools/toolchain.py run -- uv run --locked tools/ci.py docs",

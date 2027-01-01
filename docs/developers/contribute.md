@@ -34,7 +34,7 @@ Host-managed worktrees keep their host lifecycle.
 | Python automation | `python3 tools/toolchain.py run -- slopsentral-check` |
 | JavaScript or TypeScript | `npm run check:javascript` and the focused Node tests |
 | Marketplace or plugin composition | Graph and fresh provider projections in [plugins and profiles](composition.md#admission-and-projection) |
-| Pi installer or release | `npm run check:pi`, Pi Node tests, and focused Python Pi tests |
+| Pi installer or release | `npm run check:javascript`, Pi Node tests, and focused Python Pi tests |
 | Unified releases | `npm run check:release` and `node --test tools/tests/release-please.test.mjs` |
 | Evaluations | `npm run check:evals` |
 | Prose | `python3 tools/toolchain.py run -- slopsentral-prose changed` |

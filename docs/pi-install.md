@@ -168,7 +168,7 @@ Use a fresh external output with pinned Pkl 0.32.0:
 
 ```sh
 python3 tools/project_marketplaces.py --source . --harness pi --out /tmp/slopsentral-pi-fresh
-npm run check:pi
+npm run check:javascript
 node --test tools/tests/pi-*.test.mjs
 ```
 
@@ -199,7 +199,7 @@ archive validation and source-bound candidate/installer receipts.
 version increment. It is independent of `Publish Harnesses`; do not restore retired Pi extensions,
 workflow emulation, or the old documentation/projector stack.
 `tools/install-pi.sh` must not add Python, uv, Pkl, or npm prerequisites.
-Run `npm run check:pi`, `node --test tools/tests/pi-*.test.mjs`, and the focused
+Run `npm run check:javascript`, `node --test tools/tests/pi-*.test.mjs`, and the focused
 Python Pi checks after installer/release changes. Use `PKL_BIN` to exercise native
 projection and `SLOPSENTRAL_PI_ARCHIVE` to exercise archive installation.
 Run `node --test tools/tests/pi-bootstrap.test.mjs` after launcher changes.

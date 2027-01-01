@@ -260,42 +260,21 @@ def test_promotion_stops_without_a_receipt(
     assert not receipt.exists()
 
 
-@pytest.mark.parametrize("same_tree", [True, False])
-def test_reuse_needs_a_successful_merged_pr_and_exact_tree(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, same_tree: bool
+def test_an_unknown_action_stops_before_any_effect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    bundle, record = bundle_at(tmp_path)
-    responses = main_responses() | {
-        f"repos/{REPOSITORY}/commits/{MERGED}/pulls?per_page=100": [
-            {
-                "merged_at": "2026-10-16",
-                "merge_commit_sha": MERGED,
-                "head": {"sha": SOURCE, "repo": {"full_name": REPOSITORY}},
-            }
-        ],
-        f"repos/{REPOSITORY}/actions/workflows/validate-source.yml/runs?head_sha={SOURCE}&event=pull_request&per_page=100": {
-            "total_count": 1,
-            "workflow_runs": [producer()],
-        },
-        f"repos/{REPOSITORY}/actions/runs/101/artifacts?per_page=100": {
-            "total_count": 1,
-            "artifacts": [{"id": 404, "name": f"pi-candidate-{SOURCE}-1", "expired": False}],
-        },
-    }
-    if not same_tree:
-        responses[f"repos/{REPOSITORY}/git/commits/{SOURCE}"] = {
-            "sha": SOURCE,
-            "tree": {"sha": OTHER_TREE},
-        }
-    monkeypatch.setattr(candidate, "observe", responses.__getitem__)
-    monkeypatch.setattr(candidate, "download", transport(bundle))
-    destination = tmp_path / "reused"
-    result = candidate.reuse(REPOSITORY, MERGED, destination)
-    assert result == ("REUSED" if same_tree else "MISSING")
-    if same_tree:
-        assert (destination / record.archive).read_bytes() == (bundle / record.archive).read_bytes()
-    else:
-        assert not destination.exists()
+    def forbidden(_: list[str]) -> str:
+        pytest.fail("an unknown action must not invoke git or GitHub")
+
+    bundle = tmp_path / "bundle"
+    options = ["--repository", REPOSITORY, "--revision", MERGED, "--bundle", str(bundle)]
+    monkeypatch.setattr(candidate, "run_command", forbidden)
+    monkeypatch.setattr("sys.argv", ["pi_candidate.py", "reuse", *options])
+    with pytest.raises(SystemExit) as stopped:
+        _ = candidate.main()
+    assert stopped.value.code == 2
+    assert "invalid choice: 'reuse'" in capsys.readouterr().err
+    assert not bundle.exists()
 
 
 def test_incomplete_lists_and_duplicate_record_fields_are_rejected() -> None:
@@ -364,58 +343,6 @@ def test_manual_promotion_uses_the_selected_runs_exact_revision(
 def test_record_parser_returns_a_finite_failure(tmp_path: Path, extra: dict[str, object]) -> None:
     _, record = bundle_at(tmp_path)
     assert candidate.decode(asdict(record) | extra) == candidate.Failure.INVALID_RECORD
-
-
-@pytest.mark.parametrize("control", ["missing", "expired", "fork", "failed"])
-def test_unqualified_pr_candidates_start_a_fresh_main_build(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    control: str,
-) -> None:
-    responses: dict[str, object] = main_responses() | {
-        f"repos/{REPOSITORY}/commits/{MERGED}/pulls?per_page=100": [
-            {
-                "merged_at": "2026-10-16",
-                "merge_commit_sha": MERGED,
-                "head": {
-                    "sha": SOURCE,
-                    "repo": {"full_name": "attacker/fork" if control == "fork" else REPOSITORY},
-                },
-            }
-        ],
-        f"repos/{REPOSITORY}/actions/workflows/validate-source.yml/runs?head_sha={SOURCE}&event=pull_request&per_page=100": {
-            "total_count": 1,
-            "workflow_runs": [
-                producer() | {"conclusion": "failure" if control == "failed" else "success"}
-            ],
-        },
-        f"repos/{REPOSITORY}/actions/runs/101/artifacts?per_page=100": {
-            "total_count": 0 if control == "missing" else 1,
-            "artifacts": []
-            if control == "missing"
-            else [
-                {
-                    "id": 404,
-                    "name": f"pi-candidate-{SOURCE}-1",
-                    "expired": True,
-                }
-            ],
-        },
-    }
-    monkeypatch.setattr(candidate, "observe", responses.__getitem__)
-    calls: list[str] = []
-
-    def no_download(
-        _repository: str, _run: dict[str, object], _revision: str, _bundle: Path
-    ) -> candidate.Candidate:
-        calls.append("download")
-        pytest.fail("Unqualified PR candidates must never download")
-
-    monkeypatch.setattr(candidate, "download", no_download)
-    destination = tmp_path / "reused"
-    assert candidate.reuse(REPOSITORY, MERGED, destination) == "MISSING"
-    assert calls == []
-    assert not destination.exists()
 
 
 @pytest.mark.parametrize("name", ["candidate", "promotion"])
