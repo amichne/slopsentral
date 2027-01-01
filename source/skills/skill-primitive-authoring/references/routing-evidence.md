@@ -1,7 +1,6 @@
 # Routing Evidence
 
 Treat transcripts, exports, and tool traces as immutable evidence.
-Keep only sanitized, durable cases in the corpus.
 Remove secrets, private source, local absolute paths, and full command output.
 
 ## Classify the Route
@@ -20,23 +19,11 @@ Keep the user intent, expected primitive, actual route, allowed actions, forbidd
 Select the smallest fix surface that explains the failure.
 A single case does not justify edits to every router and adapter.
 
-## Repository Corpus
-
-Durable cases live in `source/evals/routing/`.
-Their schema is `source/schemas/evals/routing-cases.schema.json`.
-Check the graph and fixtures before recording a run.
-
-### Example — Check routing fixtures
-
-```sh
-node tools/validate-source-graph.mjs
-node tools/run-routing-evals.mjs --require-all-fixtures
-```
-
 ## Record field evidence
 
-Record actual runs in `field-observations.json` under the v3 field observation schema.
-Keep these independent facts:
+Record actual runs only. An expected route that someone wrote by hand proves nothing when it is
+compared with another hand-written file.
+Keep these independent facts for each run:
 
 - `route`: `PRIMITIVE_ROUTE` with the actual primitive, or `NO_PRIMITIVE_ROUTE`.
 - `activationEvidence`: `TOOL_TRACE` with session and trace references, or `REPORTED_ROUTE` for a kept summary.
@@ -45,7 +32,7 @@ Keep these independent facts:
 
 A route `PASS` needs the expected primitive.
 Use `DRIFT` for a missing or incorrect route.
-Never replace an actual route with the expected route to pass the schema.
+Never replace an actual route with the expected route.
 A correct route does not prove task completion.
 Keep runtime delivery, skill reads, useful output, mutations, and token usage separate.
 Keep earlier failures alongside fresh replays.
@@ -54,5 +41,5 @@ Name missing context as a limit.
 
 A skill-list cap claim needs the advertised list or a host trace that proves omission.
 Explicit-only policy, shortened metadata, absent reads, and source inspection prove different facts.
-Delete obsolete fixtures only when their current obligation moves or ends.
+Delete obsolete cases only when their current obligation moves or ends.
 Do not delete difficult cases to claim improvement.
