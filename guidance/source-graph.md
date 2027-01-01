@@ -141,6 +141,8 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 - Codex, Amp, and Pi cannot hold the list. Give each agent with a list one sentence that
   names its skills and tells it to read those that are not in its context. Then update
   `PRELOAD_FINDINGS` in [the xchg check](../docs/projection.md#check-xchgs-findings).
+- A new agent, or another `delegation` role, changes what xchg reports too. State each
+  change in `AGENT_FINDINGS`, in the same file.
 - A preloaded `SKILL.md` enters the context of every run of the agent. List only the
   skills that each run needs.
 - Reference concepts by repository-relative path, such as

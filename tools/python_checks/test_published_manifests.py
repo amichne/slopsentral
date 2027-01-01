@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 import xchg_project
 from source_admission import File, Frozen
-from xchg_check import changed_hooks, report_projection
+from xchg_check import FindingKind, changed_findings, report_projection
 from xchg_ir import CODING_TAGS, ENGINEERING_TAGS, Harness, emit
 
 from .decoded import table, tables
@@ -260,24 +260,11 @@ def test_a_matcher_that_pi_cannot_hold_changes_the_hook_findings(
     hook |= {"adapter": {"hooks": {"SessionStart": [group]}}}
     reference = {"type": "HOOK", "name": "scope", "sourcePath": "source/hooks/scope.hook.json"}
     plugin["references"] = [*tables(plugin["references"]), reference | {"hook": hook}]
-    assert (
-        changed_hooks(
-            {
-                Harness.PI: report_projection(
-                    Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "every")
-                )
-            }
-        )
-        == {}
-    )
+    every = report_projection(Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "every"))
+    assert changed_findings({Harness.PI: every})[FindingKind.HOOK] == {}
     group["matcher"] = "startup"
-    (change,) = changed_hooks(
-        {
-            Harness.PI: report_projection(
-                Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "startup")
-            )
-        }
-    ).values()
+    startup = report_projection(Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "startup"))
+    (change,) = changed_findings({Harness.PI: startup})[FindingKind.HOOK].values()
     assert [(found.code, found.subject) for found in change.unexpected] == [
         ("DROPPED", "hooks/scope.hooks.json:SessionStart.matcher")
     ]

@@ -118,11 +118,22 @@ The check reads the tree, projects it to the same host, and requires an identica
 Another list ends the run with `CHECK_CHANGED`, and a rejection ends it with `CHECK_FAILED`.
 All five lists are empty. A new host needs a list, and no host can be left out.
 
-A hook that a host cannot hold leaves a valid tree, so `xchg check` cannot show the loss.
+A value that a host cannot hold leaves a valid tree, so `xchg check` cannot show the loss.
+Four tables list every finding of the projection, for each host. Each finding has one kind, and its kind selects the table.
+A finding that is new, missing, or changed ends the run, and the report prints the missing and the unexpected findings of each host.
+When more than one table differs, the report type names the first one in this order, and each has its own field:
+
+| Table | Findings | Report type | Field |
+| --- | --- | --- | --- |
+| `HOOK_FINDINGS` | Hooks | `HOOK_FINDINGS_CHANGED` | `changedHooks` |
+| `PRELOAD_FINDINGS` | The skills that an agent preloads | `PRELOAD_FINDINGS_CHANGED` | `changedPreloads` |
+| `AGENT_FINDINGS` | Every other finding about an agent | `AGENT_FINDINGS_CHANGED` | `changedAgents` |
+| `OTHER_FINDINGS` | All the rest | `OTHER_FINDINGS_CHANGED` | `changedOthers` |
+
+The tables are code, so no generator can accept a lost value.
+A change to an agent, an instruction, or the catalog can change a finding. State the new finding in its table in the same change.
+
 `HOOK_FINDINGS` lists every finding that names a hook, for each host.
-Another set of findings ends the run with `HOOK_FINDINGS_CHANGED`, and `changedHooks` prints
-the missing and the unexpected findings.
-The table is code, so no generator can accept a lost hook.
 Edit it only after you compare the hook files that the host gets before and after the change.
 The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
 
@@ -134,9 +145,7 @@ The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
 | Claude Code | `${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}` | A reference copy names Claude's root. |
 | Claude Code, Copilot | Merged or translated files | The host gets one hook document. |
 
-A host without a field for the [preloaded skills](developers/procedures.md#preloaded-skills) of an agent also leaves a valid tree.
-`PRELOAD_FINDINGS` lists every finding that names them, for each host.
-Another set of findings ends the run with `PRELOAD_FINDINGS_CHANGED`, and `changedPreloads` prints the difference.
+`PRELOAD_FINDINGS` lists every finding that names the [preloaded skills](developers/procedures.md#preloaded-skills) of an agent, for each host.
 Codex and Amp have one `DROPPED` finding for each agent with a list.
 Claude Code and GitHub Copilot have none, because the emitter writes the list in the form that xchg writes.
 Pi loses the lists without a finding. An agent with a `delegation` role is a prompt there, and a prompt has no list in the IR.
