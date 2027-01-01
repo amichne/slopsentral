@@ -179,8 +179,8 @@ and destination aliases, and depend only on resources. See
 
 ## Generated output
 
-Never edit generated provider output by hand. The Pkl projector publishes Codex
-output to `.agents/plugins` on `main` and to the `harness/codex` branch.
+Never edit generated provider output by hand. xchg publishes Codex output to
+`.agents/plugins` on `main` and to the `harness/codex` branch.
 xchg publishes GitHub Copilot output to `.github/plugin` on `main` and to the
 `harness/github-copilot` branch.
 

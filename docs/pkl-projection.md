@@ -1,10 +1,15 @@
 # Project a provider package
 
-The projector turns canonical source references into complete provider packages.
-Pkl defines provider manifests and copy plans. Python runs Pkl, copies frozen assets, hashes projected files, and stages the output. The source graph validator checks plugin composition.
+A projector turns canonical source references into complete provider packages.
+The source graph validator checks plugin composition first.
+xchg projects Codex, GitHub Copilot, Amp, and Claude Code. The Pkl projector projects Pi.
+In the Pkl projector, Pkl defines provider manifests and copy plans.
+Python runs Pkl, copies frozen assets, hashes projected files, and stages the output.
 Authored source stays under `source/`. Generated trees and installed caches remain consumers.
 
 ## Evaluate, seal, publish
+
+The Pkl projector does these steps:
 
 1. Freeze regular source bytes and modes.
 2. Examine the graph and resolve each plugin's dependency closure against those bytes.
@@ -32,23 +37,21 @@ Unsupported systems or filesystems reject publication. No replacement fallback e
 ## Runtime and commands
 
 Use a Git checkout with a resolvable HEAD.
-The Python projector requires Pkl 0.32.0. Source graph validation requires Node.js 22.22.0 or later and the locked npm dependencies.
+The Python projector requires Pkl 0.32.0. xchg does not use Pkl. Source graph validation requires Node.js 22.22.0 or later and the locked npm dependencies.
 [The toolchain manifest](../tools/toolchain.json) pins each platform's Pkl asset and digest.
-Fetch the pinned evaluator and pass its path to the projector.
+Fetch the pinned evaluator and pass its path to the Pkl projector.
 
 ```sh
 npm ci --ignore-scripts
 python3 tools/toolchain.py fetch pkl
 export PKL_BIN="$(python3 tools/toolchain.py path pkl)"
 out="$(mktemp -d)"
-python3 tools/project_marketplaces.py --source . --harness codex --out "$out/codex"
+python3 tools/xchg_project.py --source . --harness codex --out "$out/codex"
 python3 tools/xchg_project.py --source . --harness github-copilot --out "$out/github-copilot"
-python3 tools/project_marketplaces.py --source . --harness amp --out "$out/amp"
+python3 tools/xchg_project.py --source . --harness amp --out "$out/amp"
 python3 tools/project_marketplaces.py --source . --harness pi --out "$out/pi"
 python3 tools/xchg_project.py --source . --harness claude --out "$out/claude"
 ```
-
-xchg projects Claude Code and GitHub Copilot; the other harnesses still use the Pkl projector.
 
 Use fresh output paths outside the checkout with existing parent directories.
 The output contains the provider tree beneath that path.
@@ -63,19 +66,22 @@ Pkl diagnostics name a known model location or `EVALUATION_FAILED`, without sour
 ## Determinism and provenance
 
 Inputs include frozen bytes and modes, HEAD commit time, versioned models, and the pinned evaluator.
+For xchg, the commit in [the pin](../tools/xchg.json) takes the place of the models and evaluator.
 Identical inputs produce identical payload bytes and modes.
 Current time and temporary directory names do not enter output.
 
-`marketplace-lock.json` records projected hashes and `generatedAt`.
+The Pkl projector writes `marketplace-lock.json`, which records projected hashes and `generatedAt`.
 Its `sourceSha` is a canonical source-tree hash, not a Git commit ID.
 It includes sorted relative paths and source bytes separated by NUL bytes.
+xchg writes `xchg-lock.json`, which records the digest of each file in each plugin.
+Its `provenance` holds the same source hash as `sourceDigest`, and `generatedAt`.
 The projector excludes named output and cache directories plus `.pyc` files.
 Source symlinks and non-regular files fail admission.
 A digest proves byte agreement. It does not prove host discovery or instruction use.
 
 ## xchg migration
 
-[xchg](https://github.com/amichne/xchg) is replacing this projector.
+[xchg](https://github.com/amichne/xchg) is replacing the Pkl projector.
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
@@ -86,30 +92,30 @@ graph: hook adapters, hook metadata, `AGENTS.md`, agent TOML, and Amp
 capabilities. The hook adapters keep the authored Codex form. For Claude Code and
 GitHub Copilot, xchg translates them into the hook file that the host reads.
 
-xchg publishes Claude Code and GitHub Copilot through
+xchg publishes Codex, GitHub Copilot, Amp, and Claude Code through
 [the project command](../tools/xchg_project.py).
-The native projector still publishes Codex, Amp, and Pi.
-[The shadow check](../tools/xchg_shadow.py) projects each of those harnesses both ways
+The Pkl projector still publishes Pi.
+[The shadow check](../tools/xchg_shadow.py) projects Pi both ways
 and compares the trees. JSON files are compared as values.
 [The baseline](../tools/xchg-shadow.json) lists the accepted differences, and
 CI fails when the observed set changes in either direction:
 
-- Every harness writes `xchg-lock.json` instead of `marketplace-lock.json`.
-- Pi omits the empty root `AGENTS.md` and `native-inventory.json`.
+- xchg writes `xchg-lock.json` instead of `marketplace-lock.json`.
+- xchg omits the empty root `AGENTS.md` and `native-inventory.json`.
   The lock records per-file digests in place of the inventory.
 - Pi hook files hold the commands its runtime receives, without `$PLUGIN_ROOT`.
 
 The run also prints xchg's findings: every value a host cannot hold.
-xchg reports the Codex `statusMessage` field that Copilot drops.
-The native projector drops it without a report.
+xchg reports the Codex `statusMessage` field that Copilot and Pi drop.
+The Pkl projector drops it for Pi without a report.
 An authored hook sets no context limit, so Codex applies its default threshold of 2,500 tokens
 to delivered context.
 A `DERIVED` finding whose subject is a kind and a path, such as `HOOKS hooks/hooks.json`, names a
 stored file that the host activates because of its location. The source graph does not register that file.
 If you did not intend the activation, correct the source. No harness has such a finding now.
 
-The run also passes the published tree of every host to `xchg check`: the native trees of Codex,
-Amp, and Pi, and the trees that xchg projects for Claude Code and GitHub Copilot.
+The run also passes the published tree of every host to `xchg check`: the Pkl tree of Pi, and the
+trees that xchg projects for Codex, GitHub Copilot, Amp, and Claude Code.
 The check reads the tree, projects it to the same host, and requires an identical IR.
 `CHECK_FINDINGS` in the shadow check lists the exact finding codes of each tree.
 Another list or a rejection fails the run, and `--update-baseline` does not change that list.
@@ -164,7 +170,7 @@ A failure report has no `xchg` field when the run stopped before it had a checko
 
 ## Compatibility and supported scope
 
-The Pkl projector supports `codex`, `amp`, and `pi`; xchg supports `claude` and `github-copilot`.
+The Pkl projector supports `pi`; xchg supports `codex`, `github-copilot`, `amp`, and `claude`.
 Only local marketplace assets are supported.
 Remote resolution and provider overrides stop projection until their typed implementation exists.
 A new shape needs accepted and rejected cases before distribution.
@@ -231,7 +237,8 @@ Commands still need their declared tools and dependencies.
 
 ### Capability and evidence limits
 
-[Amp mapping](../tools/projection/Amp.pkl) owns the declared `capabilities.json`:
+[The IR emitter](../tools/xchg_ir.py) owns the declared `capabilities.json`.
+xchg writes `index.js`, which registers the skills and supplies the instructions.
 
 | Capability | Amp behavior |
 | --- | --- |
@@ -252,7 +259,7 @@ The turn-start event supplies the canonical instructions for the plugin.
 For optional native Amp discovery, select `AMP_BIN`:
 
 ```sh
-AMP_BIN="$(command -v amp)" PKL_BIN=/path/to/pkl-0.32.0 node --test tools/tests/amp-projection.test.mjs
+AMP_BIN="$(command -v amp)" node --test tools/tests/amp-projection.test.mjs
 ```
 
 CI runs adapter tests. The selected Amp executable also exercises native skill
@@ -279,8 +286,8 @@ When changing provider output or its publication path, preserve these source bou
   never hand-edit them. Publication updates both trees on `main` in one commit and
   preserves all authored files.
 - Installed caches under `~/.codex/plugins/cache` are consumers, never source.
-- Amp directory plugins project into `.amp/plugins`. `tools/projection/Amp.pkl`
-  owns skill registration and turn-start instructions. Hooks, agents, and MCP
+- Amp directory plugins project into `.amp/plugins`. xchg owns skill registration
+  and turn-start instructions. Hooks, agents, and MCP
   configuration remain reference-only; workflow profiles are unsupported.
   `Publish Harnesses` publishes Amp only to `harness/amp`, not `main`, so an
   authored checkout does not start every bundle.

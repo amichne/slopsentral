@@ -44,6 +44,8 @@ from tools.generated import (
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = frozenset({*(artifact.value for artifact in Artifact), RECORDED})
 PUBLISHED = (".agents/plugins/", ".github/plugin/")
+PKL_PROJECTOR = "tools/project_marketplaces.py"
+XCHG_PROJECTOR = "tools/xchg_project.py"
 FIXTURE = "tools/tests/fixtures/projection-v1/"
 
 
@@ -264,14 +266,22 @@ def test_a_tree_without_a_publication_is_named(repository: Repository) -> None:
 
 
 @pytest.mark.parametrize(
-    ("declared", "copilot"),
+    ("declared", "codex", "copilot"),
     [
-        pytest.param('("claude",)', "tools/project_marketplaces.py", id="before-the-move"),
-        pytest.param('("claude", "github-copilot")', "tools/xchg_project.py", id="after-the-move"),
+        pytest.param('("claude",)', PKL_PROJECTOR, PKL_PROJECTOR, id="before-both-moves"),
+        pytest.param(
+            '("claude", "github-copilot")', PKL_PROJECTOR, XCHG_PROJECTOR, id="copilot-moved"
+        ),
+        pytest.param(
+            '("codex", "github-copilot", "amp", "claude")',
+            XCHG_PROJECTOR,
+            XCHG_PROJECTOR,
+            id="codex-moved",
+        ),
     ],
 )
 def test_the_replay_uses_the_projectors_of_the_source_commit(
-    repository: Repository, declared: str, copilot: str
+    repository: Repository, declared: str, codex: str, copilot: str
 ) -> None:
     source = repository.commit(
         "feat: author", {"tools/xchg_project.py": f"XCHG_HARNESSES = {declared}\n"}
@@ -291,7 +301,7 @@ def test_the_replay_uses_the_projectors_of_the_source_commit(
         return 0
 
     assert replay(repository.root, record) == Written(f"marketplaces from Source-Commit {source}")
-    assert ran == {"codex": "tools/project_marketplaces.py", "github-copilot": copilot}
+    assert ran == {"codex": codex, "github-copilot": copilot}
 
 
 def test_the_replay_ignores_a_variable_that_replaces_a_pin(

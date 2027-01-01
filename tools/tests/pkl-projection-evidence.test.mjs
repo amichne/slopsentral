@@ -5,14 +5,14 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { project } from '../project-marketplaces.mjs';
 import { evidence } from '../projection/source-graph.mjs';
-import { fake, native, pkl, projectCopilot, rejectedWith, root, sourceFixture, tree } from './fixtures/projection-source.mjs';
+import { fake, native, pkl, projectPublished, projectXchg, rejectedWith, root, sourceFixture, tree } from './fixtures/projection-source.mjs';
 import { required } from './fixtures/required.mjs';
 import { validPaths, invalidPaths, wrappedPaths, nonlocalReferences, effectControlReferences } from './fixtures/current-source-paths.mjs';
 
-// Each harness that `main` publishes, with the projector that publishes it.
-const publishers = /** @type {const} */ ([['codex', project], ['github-copilot', projectCopilot]]);
+// The harnesses that `main` publishes, and Pi for the Pkl projector.
+const harnesses = /** @type {const} */ (['codex', 'github-copilot', 'pi']);
 
-for (const [harness, published] of publishers) {
+for (const harness of harnesses) {
   test(`${harness}: local caches cannot enter published bytes or source identity`, native, t => {
     const { dir, repo } = sourceFixture(t);
     const caches = ['.ruff_cache', '.pytest_cache'].map(name =>
@@ -21,9 +21,9 @@ for (const [harness, published] of publishers) {
       fs.mkdirSync(path.dirname(cache), { recursive: true });
       fs.writeFileSync(cache, 'PRIVATE LOCAL CACHE');
     }
-    const first = published({ source: repo, harness, out: path.join(dir, 'first'), pkl });
+    const first = projectPublished({ source: repo, harness, out: path.join(dir, 'first') });
     for (const cache of caches) fs.writeFileSync(cache, 'CHANGED PRIVATE LOCAL CACHE');
-    const second = published({ source: repo, harness, out: path.join(dir, 'second'), pkl });
+    const second = projectPublished({ source: repo, harness, out: path.join(dir, 'second') });
     assert.equal(first.sourceSha, second.sourceSha);
     assert.deepEqual(tree(first.out), tree(second.out));
     assert.ok([...tree(first.out).keys()].every(file =>
@@ -90,7 +90,7 @@ process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); proc
   for (const ref of [...classes, ...wrappedPaths.slice(0, 1), ...effectControlReferences.slice(0, 1), 'docs/\nREADME.md']) {
     cite(ref);
     const out = path.join(dir, 'output');
-    assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: executable }),
+    assert.throws(() => project({ source: repo, harness: 'pi', out, pkl: executable }),
       rejectedWith('SOURCE_REJECTED'), JSON.stringify(ref));
     assert.equal(fs.existsSync(out), false);
     assert.equal(fs.existsSync(marker), false, `${JSON.stringify(ref)} must not reach the evaluator`);
@@ -101,10 +101,10 @@ for (const [location, evidencePaths] of /** @type {[string, string[]][]} */ ([
   ['nested', ['docs/projection-evidence.txt', 'tools/projection-evidence.txt', '.github/projection-evidence.txt']],
   ['root', validPaths],
 ])) {
-for (const [harness, published] of publishers) {
+for (const harness of harnesses) {
   test(`${harness}: ${location} current evidence validates frozen source without entering payloads`, native, t => {
     const { dir, repo, references } = externalEvidenceFixture(t, evidencePaths);
-    const result = published({ source: repo, harness, out: path.join(dir, 'output'), pkl });
+    const result = projectPublished({ source: repo, harness, out: path.join(dir, 'output') });
     assert.equal(result.type, 'PROJECTED');
     const projected = tree(result.out);
     for (const ref of references) assert.equal(projected.has(ref), false, `evidence entered payload: ${ref}`);
@@ -118,8 +118,9 @@ test(`missing ${location} current evidence rejects before evaluation or publicat
   const { dir, repo, references } = externalEvidenceFixture(t, evidencePaths);
   fs.unlinkSync(path.join(repo, required(references[0], 'evidence path')));
   const out = path.join(dir, 'output');
-  assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: '/absent/evaluator' }),
+  assert.throws(() => project({ source: repo, harness: 'pi', out, pkl: '/absent/evaluator' }),
     rejectedWith('SOURCE_REJECTED'));
+  assert.throws(() => projectXchg({ source: repo, harness: 'codex', out }), rejectedWith('SOURCE_REJECTED'));
   assert.equal(fs.existsSync(out), false);
 });
 
@@ -139,7 +140,7 @@ const r=cp.spawnSync(${JSON.stringify(pkl)},process.argv.slice(2),{encoding:'utf
 process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); process.exitCode=r.status ?? 9;
 `);
     const out = path.join(dir, 'output');
-    assert.throws(() => project({ source: repo, harness: 'codex', out, pkl: executable }),
+    assert.throws(() => project({ source: repo, harness: 'pi', out, pkl: executable }),
       rejectedWith('INPUT_CHANGED'));
     assert.equal(fs.existsSync(out), false);
   });
@@ -149,7 +150,9 @@ process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); proc
 test('symbolic source fails closed before publication', t => {
   const { dir, repo } = sourceFixture(t);
   fs.symlinkSync('/etc/passwd', path.join(repo, 'source', 'escape'));
-  assert.throws(() => project({ source: repo, harness: 'codex', out: path.join(dir, 'output') }), rejectedWith('UNSAFE_PATH'));
+  const out = path.join(dir, 'output');
+  assert.throws(() => project({ source: repo, harness: 'pi', out }), rejectedWith('UNSAFE_PATH'));
+  assert.throws(() => projectXchg({ source: repo, harness: 'codex', out }), rejectedWith('UNSAFE_PATH'));
   assert.equal(fs.existsSync(path.join(dir, 'output')), false);
 });
 
@@ -162,7 +165,7 @@ fs.appendFileSync(${JSON.stringify(path.join(repo, 'source/skills/python-tooling
 const r=cp.spawnSync(${JSON.stringify(pkl)},process.argv.slice(2),{encoding:'utf8',maxBuffer:32*1024*1024});
 process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? ''); process.exitCode=r.status ?? 9;
 `);
-  assert.throws(() => project({ source: repo, harness: 'codex', out: path.join(dir, 'output'), pkl: executable }),
+  assert.throws(() => project({ source: repo, harness: 'pi', out: path.join(dir, 'output'), pkl: executable }),
     rejectedWith('INPUT_CHANGED'));
   assert.equal(fs.existsSync(path.join(dir, 'output')), false);
 });

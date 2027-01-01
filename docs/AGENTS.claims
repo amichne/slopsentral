@@ -96,11 +96,12 @@ claim projection-no-replace "Unsupported systems or filesystems reject publicati
 
 claim amp-reference-only "Hooks, agents, and MCP configuration remain reference-only; workflow profiles are unsupported."
   in docs/pkl-projection.md#repository-ownership
-  pins lines tools/projection/Amp.pkl#L28-L97
+  pins symbol tools/xchg_ir.py::AMP_CAPABILITIES
 
 claim amp-interpreter-guidance "Amp adds interpreter guidance to a successful skill load when the skill bundles scripts."
   in docs/pkl-projection.md#capability-and-evidence-limits
-  pins lines tools/projection/Amp.pkl#L28-L97
+  pins symbol tools/xchg_ir.py::AMP_GUIDANCE
+  pins lines tools/tests/amp-projection.test.mjs#L60-L75
 
 claim claude-automatic-hooks "xchg writes each hook declaration with `claudeActivation: \"automatic\"` into the bundle's `hooks/hooks.json`."
   in docs/pkl-projection.md#claude-code-native-plugins

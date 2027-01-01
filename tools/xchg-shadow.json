@@ -1,24 +1,4 @@
 {
-  "codex": [
-    {
-      "path": ".agents/plugins/marketplace-lock.json",
-      "kind": "ONLY_NATIVE"
-    },
-    {
-      "path": ".agents/plugins/xchg-lock.json",
-      "kind": "ONLY_XCHG"
-    }
-  ],
-  "amp": [
-    {
-      "path": ".amp/plugins/marketplace-lock.json",
-      "kind": "ONLY_NATIVE"
-    },
-    {
-      "path": ".amp/plugins/xchg-lock.json",
-      "kind": "ONLY_XCHG"
-    }
-  ],
   "pi": [
     {
       "path": ".pi/slopsentral/AGENTS.md",

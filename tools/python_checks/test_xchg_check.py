@@ -220,7 +220,7 @@ def test_a_malformed_check_report_ends_the_run_by_name(tmp_path: Path, output: b
     report: dict[str, object] = json.loads(result.stderr)
     assert report["type"] == "SHADOW_FAILED"
     assert report["xchg"] == {"type": "OVERRIDE_WITHOUT_COMMIT", "directory": str(home)}
-    assert "xchg check of codex is malformed" in str(report["message"])
+    assert "xchg check of pi is malformed" in str(report["message"])
 
 
 def test_a_dropped_hook_ends_the_run_by_name(tmp_path: Path) -> None:
@@ -240,4 +240,4 @@ def test_a_malformed_projection_finding_ends_the_run_by_name(tmp_path: Path) -> 
     assert (result.returncode, result.stdout) == (1, "")
     report: dict[str, object] = json.loads(result.stderr)
     assert report["type"] == "SHADOW_FAILED"
-    assert report["message"] == "xchg project of codex is malformed: findings[1] is not a finding"
+    assert report["message"] == "xchg project of pi is malformed: findings[1] is not a finding"

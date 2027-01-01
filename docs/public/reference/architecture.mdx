@@ -37,13 +37,16 @@ The [graph validator](https://github.com/amichne/slopsentral/blob/main/tools/val
 The [catalog generator](https://github.com/amichne/slopsentral/blob/main/tools/catalog.mjs) reads plugin manifests for the installation catalog.
 It reads canonical skill descriptions for the [task catalog](/reference/catalog).
 
-The [projector](https://github.com/amichne/slopsentral/blob/main/tools/project_marketplaces.py) captures source bytes and file modes before Pkl evaluation.
+A projector captures source bytes and file modes before it writes provider output.
+[The xchg projector](https://github.com/amichne/slopsentral/blob/main/tools/xchg_project.py) publishes Codex, GitHub Copilot, Amp, and Claude Code.
+It translates the captured graph into an intermediate document, and xchg writes the provider tree.
+[The Pkl projector](https://github.com/amichne/slopsentral/blob/main/tools/project_marketplaces.py) publishes Pi.
 Pkl 0.32.0 evaluates the isolated provider models with explicit access limits.
-The [Python materializer](https://github.com/amichne/slopsentral/blob/main/tools/projection/materialize.py) copies resources and hashes projected files. The projector checks those hashes and the frozen input before publication.
+The [Python materializer](https://github.com/amichne/slopsentral/blob/main/tools/projection/materialize.py) copies resources and hashes projected files. The Pkl projector checks those hashes and the frozen input before publication.
 The [directory publisher](https://github.com/amichne/slopsentral/blob/main/tools/projection/publish_directory.py) rejects an existing destination. It never replaces that destination.
 
 Codex and Copilot output appears on their harness branches and in the corresponding trees on `main`.
-Amp publishes to `harness/amp`. Claude Code publishes its native marketplace to `harness/claude`; xchg projects it.
+Amp publishes to `harness/amp`. Claude Code publishes its native marketplace to `harness/claude`.
 Pi projection produces native packages for the catalog plugins.
 See the [projection guide](/maintainers/projection) for commands and provider limits.
 
