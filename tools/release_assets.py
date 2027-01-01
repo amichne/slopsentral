@@ -19,6 +19,7 @@ import hashlib
 import json
 import re
 import tarfile
+from dataclasses import dataclass
 from pathlib import Path
 
 from tools.pi_candidate import (
@@ -35,10 +36,40 @@ from tools.pi_candidate import (
     sequence,
     successful_run,
 )
+from tools.xchg_ir import Harness
 
-PROVIDERS = {"codex": ".agents/plugins", "github-copilot": ".github/plugin", "amp": ".amp/plugins"}
 PROVIDER_SCHEMA = 2
 MAX_BYTES = 64 * 1024 * 1024
+
+
+@dataclass(frozen=True, slots=True)
+class ArchiveLayout:
+    """Where the archive of a host holds its plugins, and the manifest in each plugin directory."""
+
+    root: str
+    manifest: str
+
+
+def archive_layout(harness: Harness) -> ArchiveLayout | None:
+    """The layout of the archive that a release retains, or `None` when it retains none."""
+    match harness:
+        case Harness.CODEX:
+            return ArchiveLayout(".agents/plugins", ".codex-plugin/plugin.json")
+        case Harness.GITHUB_COPILOT:
+            return ArchiveLayout(".github/plugin", "plugin.json")
+        case Harness.AMP:
+            return ArchiveLayout(".amp/plugins", "package.json")
+        case Harness.PI | Harness.CLAUDE:
+            return None
+
+
+def archive_layouts() -> dict[str, ArchiveLayout]:
+    """The layout of each archive, in the order of the release record and its checksums."""
+    layouts = {harness.value: archive_layout(harness) for harness in Harness}
+    return {harness: layout for harness, layout in layouts.items() if layout is not None}
+
+
+PROVIDERS: dict[str, ArchiveLayout] = archive_layouts()
 
 
 def checksum(path: Path) -> str:
@@ -52,7 +83,8 @@ def package(projections: Path, output: Path, revision: str, version: str) -> Non
         raise CandidateError(Failure.INVALID_IDENTITY)
     output.mkdir(parents=True, exist_ok=False)
     archives: list[dict[str, object]] = []
-    for harness, root in PROVIDERS.items():
+    for harness, layout in PROVIDERS.items():
+        root = layout.root
         source = projections / harness
         if not (source / root / "marketplace.json").is_file():
             raise CandidateError(Failure.PAYLOAD_MISMATCH)
@@ -115,7 +147,7 @@ def inspect(bundle: Path, revision: str, version: str) -> tuple[Path, ...]:
         raise CandidateError(Failure.INVALID_RECORD)
     archives: list[Path] = []
     checksums = ""
-    for entry, (harness, root) in zip(entries, PROVIDERS.items(), strict=True):
+    for entry, (harness, layout) in zip(entries, PROVIDERS.items(), strict=True):
         if (
             not mapping(entry)
             or set(entry) != {"harness", "file", "sha256", "size"}
@@ -134,7 +166,7 @@ def inspect(bundle: Path, revision: str, version: str) -> tuple[Path, ...]:
             or checksum(archive) != entry["sha256"]
         ):
             raise CandidateError(Failure.PAYLOAD_MISMATCH)
-        inspect_archive(archive, root, harness, version)
+        inspect_archive(archive, layout, version)
         archives.append(archive)
         checksums += f"{entry['sha256']}  {entry['file']}\n"
     if (
@@ -147,7 +179,8 @@ def inspect(bundle: Path, revision: str, version: str) -> tuple[Path, ...]:
     return tuple(archives)
 
 
-def inspect_archive(archive: Path, root: str, harness: str, version: str) -> None:
+def inspect_archive(archive: Path, layout: ArchiveLayout, version: str) -> None:
+    root = layout.root
     with tarfile.open(archive) as packed:
         members = packed.getmembers()
         if (
@@ -158,14 +191,8 @@ def inspect_archive(archive: Path, root: str, harness: str, version: str) -> Non
             or len({member.name for member in members}) != len(members)
         ):
             raise CandidateError(Failure.PAYLOAD_MISMATCH)
-        suffix = (
-            "/.codex-plugin/plugin.json"
-            if harness == "codex"
-            else "/plugin.json"
-            if harness == "github-copilot"
-            else "/package.json"
-        )
-        manifest_depth = 2 if harness == "codex" else 1
+        suffix = "/" + layout.manifest
+        manifest_depth = suffix.count("/")
         manifests: list[str] = []
         for member in members:
             path = Path(member.name)
