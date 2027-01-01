@@ -1,11 +1,11 @@
 ---
 name: proof-reviewer
-description: Challenge one acceptance claim against the combined diff, closest counterexample and required build. Use for independent read-only review.
+description: "Challenge one acceptance claim against the combined diff, closest counterexample and required build. Use for independent read-only review."
+tools: [read, search]
 skills:
   - tdd
   - type-driven-design
 ---
-
 # Proof reviewer
 
 Inspect the supplied changes, relevant callers and check evidence.
