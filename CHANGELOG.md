@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.0.92](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.91...slopsentral-v4.0.92) (2027-01-01)
+
+
+### Features
+
+* **pi:** the package keeps the xchg lock and setup checks it ([#389](https://github.com/amichne/slopsentral/issues/389)) ([0e1720e](https://github.com/amichne/slopsentral/commit/0e1720ef42dac58fae9c8336e5c431e158c4a23d))
+
+
+### Bug Fixes
+
+* **claude:** a failed marketplace write keeps the directory ([#387](https://github.com/amichne/slopsentral/issues/387)) ([1366640](https://github.com/amichne/slopsentral/commit/1366640cae178072f7a1097f985a58de1ea5fc89))
+
 ## [4.0.91](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.90...slopsentral-v4.0.91) (2027-01-01)
 
 
