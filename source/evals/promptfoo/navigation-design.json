@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "alpha": 0.05,
+  "repeats": 1,
+  "held": {
+    "model": "claude-sonnet-5-6 at medium effort",
+    "subject": "amichne/slopsentral at dc2974ce61639eebdade92965011a3683a6a4b11 and amichne/kast at 20d4ef35bdeba1d9b8bd9f30ffffb8d302ca70e6",
+    "prompt": "The task text, tools, and permissions are equal; only the guidance line differs"
+  },
+  "factors": {
+    "guidance": [
+      "none",
+      "line-ranges",
+      "section-commands"
+    ]
+  },
+  "arms": {
+    "source": {
+      "guidance": "none"
+    },
+    "ranged": {
+      "guidance": "line-ranges"
+    },
+    "section": {
+      "guidance": "section-commands"
+    }
+  },
+  "metrics": {
+    "exact": {
+      "type": "bounded",
+      "better": "higher",
+      "best": 1
+    },
+    "context": {
+      "type": "open",
+      "better": "lower"
+    },
+    "usd": {
+      "type": "open",
+      "better": "lower"
+    }
+  },
+  "strata": {
+    "long-page": {
+      "mechanism": "The page has 8,500 characters or more and one section holds the answer, so a whole-page read adds text that the task does not need.",
+      "cases": [
+        "long-04",
+        "long-05",
+        "long-06",
+        "long-07",
+        "long-08",
+        "long-09",
+        "long-10",
+        "long-11",
+        "long-12",
+        "long-13",
+        "long-14",
+        "long-15",
+        "long-16",
+        "long-17",
+        "long-18",
+        "long-19",
+        "long-20",
+        "long-21",
+        "long-22",
+        "long-23",
+        "long-24",
+        "long-25",
+        "long-26",
+        "long-27",
+        "long-28",
+        "long-29"
+      ]
+    },
+    "short-page": {
+      "mechanism": "The page has 1,500 to 3,500 characters, so a whole-page read adds almost no unneeded text.",
+      "cases": [
+        "short-04",
+        "short-05",
+        "short-06",
+        "short-07",
+        "short-08",
+        "short-09",
+        "short-10",
+        "short-11",
+        "short-12",
+        "short-13",
+        "short-15",
+        "short-16",
+        "short-17",
+        "short-18",
+        "short-19",
+        "short-20",
+        "short-21",
+        "short-22",
+        "short-23",
+        "short-24",
+        "short-25",
+        "short-26",
+        "short-27",
+        "short-28",
+        "short-29"
+      ]
+    },
+    "two-sections": {
+      "mechanism": "The page is long and the answer needs two separate sections, so a section read can miss a part.",
+      "cases": [
+        "two-03",
+        "two-04",
+        "two-05",
+        "two-06",
+        "two-07",
+        "two-08",
+        "two-09",
+        "two-10",
+        "two-11",
+        "two-12",
+        "two-13",
+        "two-14",
+        "two-15",
+        "two-16"
+      ]
+    }
+  },
+  "contrasts": {
+    "less-context": {
+      "hypothesis": "The section commands reduce the final context on long pages because the agent does not load the other sections.",
+      "from": "source",
+      "to": "section",
+      "metric": "context",
+      "predictions": {
+        "long-page": "GAIN",
+        "short-page": "NONE",
+        "two-sections": "UNKNOWN"
+      }
+    },
+    "beyond-advice": {
+      "hypothesis": "The section commands reduce the final context more than advice to grep headings and read a line range, because one command returns exact section limits.",
+      "from": "ranged",
+      "to": "section",
+      "metric": "context",
+      "predictions": {
+        "long-page": "GAIN",
+        "short-page": "NONE",
+        "two-sections": "UNKNOWN"
+      }
+    },
+    "lower-cost": {
+      "hypothesis": "The section commands reduce the session cost on long pages because the saved text costs more than the extra request.",
+      "from": "source",
+      "to": "section",
+      "metric": "usd",
+      "predictions": {
+        "long-page": "GAIN",
+        "short-page": "NONE",
+        "two-sections": "UNKNOWN"
+      }
+    }
+  },
+  "screened": [
+    "long-01",
+    "long-02",
+    "long-03",
+    "short-01",
+    "short-02",
+    "short-03",
+    "two-01",
+    "two-02"
+  ]
+}

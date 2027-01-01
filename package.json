@@ -14,6 +14,7 @@
     "eval:discovery": "npm run promptfoo -- eval --config tools/promptfoo/discovery-config.mts --no-cache --no-share --output .promptfoo/results/discovery.json",
     "eval:discovery:field": "python3 tools/toolchain.py run -- node tools/promptfoo/discovery-field.mts",
     "eval:execution": "npm run promptfoo -- eval --config tools/promptfoo/execution-config.mts --no-cache --no-share --output .promptfoo/results/execution.json",
+    "eval:navigation": "npm run promptfoo -- eval --config tools/promptfoo/navigation-config.mts --no-cache --no-share --output .promptfoo/results/navigation.json",
     "eval:skills:smoke": "npm run promptfoo -- eval --config tools/promptfoo/smoke.ts --no-cache --no-write --no-share --no-progress-bar --no-table",
     "check:evals": "python3 tools/toolchain.py run -- sh -c \"node tools/check-javascript.mjs && node --test tools/tests/promptfoo-*.test.mjs && npm run eval:skills:smoke\"",
     "check:javascript": "node tools/check-javascript.mjs",
