@@ -144,9 +144,10 @@ and 12 results per page (`--limit`, up to 100). Follow `--offset` for more.
 - Declare related skills, agents, and concepts in `dependsOn` instead of
   embedding their guidance. Use a `RESOURCE` dependency for one executable or
   data file; use a `SKILL` dependency only when the procedure is required.
-- Codex context injection uses a `SessionStart` adapter that emits
-  `hookSpecificOutput.additionalContext`. Its script reads dependencies from
-  the plugin that holds the script. It needs no root variable from the host.
+- Context injection uses a `SessionStart` adapter. Its script prints the
+  [output form of each host](../docs/developers/hooks.md#output-forms-by-host).
+  The script reads dependencies from the plugin that holds it. It needs no root
+  variable from the host.
 
 ## Plugins and profiles
 

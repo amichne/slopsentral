@@ -105,25 +105,43 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
         "SLOPSENTRAL_USER_INSTRUCTIONS": str(tmp_path / "absent.md"),
     }
 
-    def run(event: str, payload: dict[str, object]) -> str:
+    def run(event: str, payload: dict[str, object]) -> dict[str, object]:
         hooks = tables(events[event])
         assert len(hooks) == 1, hooks
-        return subprocess.run(
+        common = {
+            "hook_event_name": event,
+            "session_id": "s",
+            "timestamp": "2026-12-31T00:00:00.000Z",
+            "cwd": str(tmp_path),
+        }
+        stdout = subprocess.run(
             ["bash", "-c", str(hooks[0]["bash"])],
-            input=json.dumps({"hook_event_name": event, **payload}),
+            input=json.dumps({**common, **payload}),
             capture_output=True,
             text=True,
             env=environment,
             check=True,
         ).stdout
+        return table(json.loads(stdout)) if stdout.strip() else {}
 
-    assert "# Agent Conduct" in run("SessionStart", {"source": "startup", "session_id": "s"})
+    policy = "\n\n".join(
+        (bundle / "instructions" / f"{name}.md").read_text().strip()
+        for name in ("agent-conduct", "type-driven-design")
+    )
+    # Copilot reads only a top-level `additionalContext` for this event.
+    for source in ("startup", "resume", "new"):
+        assert run("SessionStart", {"source": source}) == {"additionalContext": policy}, source
     _ = subprocess.run(("git", "init", "-q", str(tmp_path)), check=True)
     _ = (tmp_path / ".gitattributes").write_text(
         "/install.sh linguist-generated generator=installer\n"
     )
-    edit = {"tool_name": "Edit", "cwd": str(tmp_path)}
-    generated: dict[str, object] = {**edit, "tool_input": {"file_path": f"{tmp_path}/install.sh"}}
-    authored: dict[str, object] = {**edit, "tool_input": {"file_path": f"{tmp_path}/authored.sh"}}
-    assert "deny" in run("PreToolUse", generated)
-    assert "deny" not in run("PreToolUse", authored)
+
+    def edit(name: str) -> dict[str, object]:
+        return {"tool_name": "Edit", "tool_input": {"file_path": str(tmp_path / name)}}
+
+    # Copilot reads the nested denial only when the event name has the spelling `PreToolUse`.
+    assert sorted(events) == ["PreToolUse", "SessionStart"]
+    denial = table(run("PreToolUse", edit("install.sh"))["hookSpecificOutput"])
+    assert denial["permissionDecision"] == "deny"
+    assert str(denial["permissionDecisionReason"]).strip()
+    assert run("PreToolUse", edit("authored.sh")) == {}

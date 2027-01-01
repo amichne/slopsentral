@@ -1,7 +1,7 @@
 """Every harness receives identical instruction context.
 
-Claude Code and Codex run hooks/inject-instruction-context.py at SessionStart; Pi and
-Amp load hooks/instruction-context.mjs in process. For the same plugin, environment,
+Claude Code, Codex, and GitHub Copilot run hooks/inject-instruction-context.py at SessionStart;
+Pi and Amp load hooks/instruction-context.mjs in process. For the same plugin, environment,
 and user file, both must produce the same context text and the same warning.
 """
 
@@ -36,7 +36,7 @@ def python_output(plugin: Path, env: dict[str, str]) -> dict[str, Any]:
             str(plugin / "hooks" / INJECTOR.name),
             *("--instruction", "agent-conduct", "--user-instructions"),
         ],
-        input=json.dumps(event),
+        input=json.dumps({**event, "transcript_path": None}),
         capture_output=True,
         text=True,
         env=env,
