@@ -148,7 +148,7 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: Harness) -> No
 @pytest.mark.parametrize("harness", Harness)
 def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> None:
     document, _ = emit(harness, _model(), SOURCES)
-    assert document["schemaVersion"] == 3
+    assert document["schemaVersion"] == 4
     assert _first_plugin(document)["components"][0] == {
         "kind": "SKILL",
         "name": "s",
@@ -170,9 +170,37 @@ def test_an_agent_component_states_the_skills_that_it_preloads(harness: Harness)
             "name": "schema-type-enforcer",
             "path": "agents/schema-type-enforcer.agent.md",
             "source": AGENT,
+            "description": frontmatter((ROOT / AGENT).read_text()).fields["description"],
+            "tools": EVERY,
+            "model": {"type": "INHERIT"},
             "skills": [],
         }
     ]
+
+
+EVERY: dict[str, object] = {"type": "EVERY"}
+INSPECT: dict[str, object] = {"type": "ONLY", "names": ["READ", "SEARCH"]}
+CHANGE: dict[str, object] = {"type": "ONLY", "names": ["READ", "SEARCH", "FILE_EDIT", "SHELL"]}
+# The `tools` of an agent without a role, with `read-only`, and with `writer`. Copilot gives each of
+# them every tool, because its agent file has no `tools` line. Pi gets a role as a `COMMAND`.
+TOOLS: dict[Harness, tuple[object, object, object]] = {
+    Harness.CODEX: (EVERY, INSPECT, CHANGE),
+    Harness.GITHUB_COPILOT: (EVERY, EVERY, EVERY),
+    Harness.AMP: (EVERY, INSPECT, CHANGE),
+    Harness.PI: (EVERY, None, None),
+    Harness.CLAUDE: (EVERY, INSPECT, CHANGE),
+}
+
+
+@pytest.mark.parametrize("harness", Harness)
+def test_an_agent_component_states_the_tools_of_the_role(harness: Harness) -> None:
+    stated: list[object] = []
+    for delegation in ("", "delegation: read-only\n", "delegation: writer\n"):
+        model = _model()
+        _first_plugin(model)["references"] = [_index_agent("scout", delegation)]
+        document, _ = emit(harness, model, SOURCES)
+        stated.append(tables(_first_plugin(document)["components"])[0].get("tools"))
+    assert tuple(stated) == TOOLS[harness]
 
 
 def test_the_sidecar_reader_returns_an_owned_type() -> None:

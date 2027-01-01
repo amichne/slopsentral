@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum, StrEnum
 from typing import TYPE_CHECKING, Literal, TypeGuard
 
 if TYPE_CHECKING:
@@ -45,6 +45,8 @@ class Harness(StrEnum):
                 return self.value
 
 
+# The schema version of the IR that the xchg commit in `tools/xchg.json` reads.
+IR_VERSION = 4
 LICENSE = "UNLICENSED"
 PRELOAD_ITEM = re.compile(r"  - (?P<skill>[a-z][a-z0-9]*(?:-[a-z0-9]+)*)")
 # A line that can belong to a preload list in another form.
@@ -553,10 +555,56 @@ def component(kind: str, name: str, path: str, source: str) -> JsonObject:
     return {"kind": kind, "name": name, "path": path, "source": source}
 
 
-def agent_component(ref: dict[str, object], path: str, source: str) -> JsonObject:
-    """An `AGENT` component, with the skills that the agent preloads."""
-    skills = frontmatter(string(ref["text"])).skills
-    return component("AGENT", string(ref["name"]), path, source) | {"skills": list[Json](skills)}
+class AgentTools(Enum):
+    """The tools that an agent may use, as the `tools` of an xchg `AGENT` component."""
+
+    EVERY = "EVERY"
+    INSPECT = "INSPECT"
+    """Only tools that read and search files."""
+    CHANGE = "CHANGE"
+    """Only tools that read, search and edit files and run shell commands."""
+
+    def field(self) -> JsonObject:
+        match self:
+            case AgentTools.EVERY:
+                return {"type": "EVERY"}
+            case AgentTools.INSPECT:
+                return {"type": "ONLY", "names": ["READ", "SEARCH"]}
+            case AgentTools.CHANGE:
+                return {"type": "ONLY", "names": ["READ", "SEARCH", "FILE_EDIT", "SHELL"]}
+
+
+def role_tools(role: Role | None) -> AgentTools:
+    """The tools that the authored role of an agent gives it."""
+    match role:
+        case None:
+            return AgentTools.EVERY
+        case "read-only":
+            return AgentTools.INSPECT
+        case "writer":
+            return AgentTools.CHANGE
+
+
+def stated_tools(harness: Harness, role: Role | None) -> AgentTools:
+    """The tools that the IR of one host states for an agent."""
+    match harness:
+        case Harness.GITHUB_COPILOT:
+            # Not the limit of the role. The Copilot file of an agent with a role has no `tools`
+            # line yet, so Copilot gives the agent every tool. `role_tools` would add the line.
+            return AgentTools.EVERY
+        case Harness.CODEX | Harness.AMP | Harness.PI | Harness.CLAUDE:
+            return role_tools(role)
+
+
+def agent_component(harness: Harness, ref: dict[str, object], path: str, source: str) -> JsonObject:
+    """An `AGENT` component with the facts of the agent. No authored agent can name a model."""
+    header = frontmatter(string(ref["text"]))
+    return component("AGENT", string(ref["name"]), path, source) | {
+        "description": header.fields["description"],
+        "tools": stated_tools(harness, delegation(ref)).field(),
+        "model": {"type": "INHERIT"},
+        "skills": list[Json](header.skills),
+    }
 
 
 def admit_preloads(
@@ -613,7 +661,7 @@ class Emitter:
         description = string(self.model["description"])
         market: JsonObject = {
             "type": "XCHG_MARKETPLACE",
-            "schemaVersion": 3,
+            "schemaVersion": IR_VERSION,
             "origin": "codex",
             "name": string(self.model["name"]),
             "owner": owner,
@@ -719,7 +767,8 @@ class Emitter:
             case ChildProfile(role):
                 path = f"agents/{agent}.md"
                 entry = self.policy(name, path, child_profile(ref, role, pi=False))
-                components.append(agent_component(ref, path, string(entry["source"])))
+                source = string(entry["source"])
+                components.append(agent_component(self.harness, ref, path, source))
             case PromptAndChildProfile(role):
                 # A generic agent conversion drops inline assignments. Only the
                 # current-session prompt needs Pi's argument placeholder.
@@ -756,7 +805,7 @@ class Emitter:
         files: list[Json],
     ) -> None:
         """The agent at its own path, with the TOML file that Codex and Copilot also get."""
-        components.append(agent_component(ref, target(ref), source))
+        components.append(agent_component(self.harness, ref, target(ref), source))
         match self.harness:
             case Harness.CODEX | Harness.GITHUB_COPILOT:
                 toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
@@ -907,7 +956,7 @@ def remote_marketplace(model: object) -> JsonObject:
     description = string(market["description"])
     return {
         "type": "XCHG_MARKETPLACE",
-        "schemaVersion": 3,
+        "schemaVersion": IR_VERSION,
         "origin": "claude",
         "name": string(market["name"]),
         "owner": json_value(market["owner"]),
