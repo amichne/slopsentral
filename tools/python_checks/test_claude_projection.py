@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -11,9 +12,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from .decoded import table
+from .decoded import table, tables
 
 ROOT = Path(__file__).resolve().parents[2]
+RUN = 'uv run --locked --script "$CLAUDE_PLUGIN_ROOT/hooks/'
 
 
 @pytest.fixture(scope="module")
@@ -72,27 +74,70 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
             assert instructions.strip() == body.strip()
         assert list(bundle.glob("skills/*/SKILL.md"))
         assert not list(bundle.glob("agents/*.toml"))
-    registered = {
-        p.parent.parent.name: json.loads(p.read_bytes())["hooks"]
-        for p in marketplace.glob("plugins/*/hooks/hooks.json")
-    }
-    assert sorted(registered) == ["software-engineering"]
-    events = registered["software-engineering"]
-    assert sorted(events) == ["PreToolUse", "SessionStart"]
     bundle = marketplace / "plugins/software-engineering"
-    for groups in events.values():
-        for command in (c["command"] for g in groups for c in g["hooks"]):
-            assert command.startswith(
-                'PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" uv run --locked --script'
-            )
-            script = command.split('"${CLAUDE_PLUGIN_ROOT}/', 1)[1].split('"', 1)[0]
-            assert (bundle / script).is_file(), script
-            assert (bundle / (script + ".lock")).is_file(), script
     assert sorted(p.name for p in bundle.glob("instructions/*.md")) == [
         "agent-conduct.md",
         "type-driven-design.md",
     ]
     assert not list(marketplace.glob("plugins/*/instructions/context.json"))
+
+
+def test_xchg_writes_both_hooks_for_claude(marketplace: Path) -> None:
+    files = sorted(marketplace.glob("plugins/*/hooks/hooks.json"))
+    bundle = marketplace / "plugins/software-engineering"
+    assert files == [bundle / "hooks/hooks.json"]
+    context: dict[str, object] = {
+        "type": "command",
+        "command": RUN + 'inject-instruction-context.py" --instruction agent-conduct '
+        "--instruction type-driven-design --user-instructions",
+        "timeout": 10,
+        "statusMessage": "Loading agent-conduct policy",
+    }
+    guard: dict[str, object] = {
+        "type": "command",
+        "command": RUN + 'generated-edit-guard.py"',
+        "timeout": 10,
+        "statusMessage": "Checking for edits to generated files",
+    }
+    text = files[0].read_text()
+    assert json.loads(text) == {
+        "hooks": {
+            "SessionStart": [
+                {"matcher": "startup|resume|clear|compact|fork", "hooks": [context]},
+            ],
+            "PreToolUse": [{"matcher": "Edit|Write|NotebookEdit", "hooks": [guard]}],
+        }
+    }
+    scripts = re.findall(r"\$CLAUDE_PLUGIN_ROOT/([\w./-]+)", text)
+    assert len(scripts) == 2
+    for script in scripts:
+        assert (bundle / script).is_file(), script
+        assert (bundle / (script + ".lock")).is_file(), script
+
+
+def test_claude_never_loads_the_reference_copies_of_hooks(marketplace: Path) -> None:
+    """A copy that something names would run its hook twice, or with the matcher of Codex."""
+    copies = sorted(marketplace.glob("plugins/*/hooks/*.hooks.json"))
+    assert [copy.name for copy in copies] == [
+        "agent-conduct-context.hooks.json",
+        "generated-edit-guard.hooks.json",
+    ]
+    catalog = marketplace / ".claude-plugin/marketplace.json"
+    manifests = sorted(marketplace.glob("plugins/*/.claude-plugin/plugin.json"))
+    registrations = sorted(marketplace.glob("plugins/*/hooks/hooks.json"))
+    assert manifests
+    assert registrations
+    # Without a `hooks` field, Claude reads only `hooks/hooks.json`.
+    entries = tables(table(json.loads(catalog.read_bytes()))["plugins"])
+    declared = [*entries, *(table(json.loads(path.read_bytes())) for path in manifests)]
+    assert [fields["name"] for fields in declared if "hooks" in fields] == []
+    named = [
+        (path.name, copy.name)
+        for path in (catalog, *manifests, *registrations)
+        for copy in copies
+        if copy.name in path.read_text()
+    ]
+    assert named == []
 
 
 def test_every_projected_skill_keeps_its_facts(marketplace: Path) -> None:

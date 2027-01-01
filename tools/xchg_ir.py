@@ -395,37 +395,6 @@ def claude_active(plugin: dict[str, object]) -> list[dict[str, object]]:
     return sorted(hooks, key=target)
 
 
-def claude_hooks(plugin: dict[str, object]) -> JsonObject:
-    """Claude's `hooks/hooks.json` events for the active hooks, commands rooted in the plugin.
-
-    Claude accepts each command's `timeout` and `statusMessage`.
-    """
-    events: dict[str, list[Json]] = {}
-    for ref in claude_active(plugin):
-        hooks = record(record(record(ref["hook"])["adapter"])["hooks"])
-        for event, groups in hooks.items():
-            for group in records(groups):
-                commands: list[Json] = []
-                for command in records(group["hooks"]):
-                    hook: JsonObject = {
-                        "type": "command",
-                        "command": 'PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" '
-                        + rewritten(string(command["command"])).replace(
-                            "$PLUGIN_ROOT", "${CLAUDE_PLUGIN_ROOT}"
-                        ),
-                    }
-                    for key in ("timeout", "statusMessage"):
-                        if command.get(key) is not None:
-                            hook[key] = json_value(command[key])
-                    commands.append(hook)
-                out: JsonObject = (
-                    {} if group.get("matcher") is None else {"matcher": string(group["matcher"])}
-                )
-                out["hooks"] = commands
-                events.setdefault(event, []).append(out)
-    return {event: list[Json](events[event]) for event in sorted(events)}
-
-
 @dataclass(frozen=True, slots=True)
 class GovernedAction:
     """One edit or command that a skill has the procedure for."""
@@ -605,7 +574,7 @@ class Emitter:
         mcp = plugin.get("mcp")
         if mcp is not None and self.harness != "github-copilot":
             add("MCP", "mcp", ".mcp.json", string(mcp))
-        self._generated(plugin, add, files)
+        self._generated(plugin, files)
         if not components:
             raise ModelError(name)
 
@@ -662,6 +631,7 @@ class Emitter:
         registered = {
             "codex": {target(r) for r in automatic(plugin)},
             "github-copilot": {target(r) for r in refs(plugin, "HOOK")},
+            "claude": {target(r) for r in claude_active(plugin)},
             "pi": {
                 target(r)
                 for r in refs(plugin, "HOOK")
@@ -695,22 +665,12 @@ class Emitter:
         if self.harness == "pi" and (refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")):
             files.extend({"path": path, "source": source} for source, path in PI_RUNTIME)
 
-    def _generated(
-        self,
-        plugin: dict[str, object],
-        add: Callable[[str, str, str, str], None],
-        files: list[Json],
-    ) -> None:
+    def _generated(self, plugin: dict[str, object], files: list[Json]) -> None:
         name = string(plugin["name"])
         if self.harness in {"codex", "github-copilot"} and (
             refs(plugin, "INSTRUCTION") or refs(plugin, "AGENT")
         ):
             files.append(self.policy(name, "AGENTS.md", agents_index(plugin)))
-        if self.harness == "claude":
-            events = claude_hooks(plugin)
-            if events:
-                entry = self.policy(name, "hooks/hooks.json", encode({"hooks": events}))
-                add("HOOKS", "hooks", "hooks/hooks.json", string(entry["source"]))
         if self.harness == "amp":
             files.append(self.policy(name, "capabilities.json", encode(AMP_CAPABILITIES)))
             if refs(plugin, "INSTRUCTION"):

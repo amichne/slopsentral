@@ -11,6 +11,10 @@ The run also holds the published tree of every host, xchg's own included, to `xc
 xchg must ingest the tree and project it back unchanged. `CHECK_FINDINGS` states the exact
 findings of each tree, and `--update-baseline` does not change them.
 
+A hook that a host cannot hold is dropped or changed with a finding, and the tree stays valid.
+So `HOOK_FINDINGS` states every finding about a hook that the projection to each host reports.
+The run fails when the two differ, and `--update-baseline` does not change that table either.
+
 xchg comes from the commit pinned in `tools/xchg.json`, fetched once into
 the user cache. `XCHG_HOME` selects a local checkout instead, for development.
 The `xchg` field of the report names the pinned commit or the override.
@@ -23,6 +27,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TypeGuard
@@ -93,6 +98,67 @@ class Finding:
         return asdict(self)
 
 
+# What the projection to each host reports about hooks: a change here is a change in delivery.
+# This is code because `--update-baseline`, and so `generated.py --write`, rewrites the baseline
+# file: a routine regeneration could accept a lost hook there.
+HOOK_FINDINGS: dict[str, tuple[Finding, ...]] = {
+    "codex": (),
+    "github-copilot": (
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks.json",
+            "Translated 2 hook file(s) to Copilot's single hooks document",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/agent-conduct-context.hooks.json:SessionStart[0]",
+            "SOURCES_WIDENED STARTUP RESUME CLEAR COMPACT FORK to EVERY: "
+            "the hook runs on every session source; "
+            'STATUS_NOT_WRITTEN "Loading agent-conduct policy": '
+            "the target shows no status message for the hook",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/generated-edit-guard.hooks.json:PreToolUse[0]",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
+            'STATUS_NOT_WRITTEN "Checking for edits to generated files": '
+            "the target shows no status message for the hook",
+        ),
+    ),
+    "amp": (),
+    "pi": (),
+    "claude": (
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/agent-conduct-context.hooks.json",
+            "${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}; target expansion is unverified",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/generated-edit-guard.hooks.json",
+            "${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}; target expansion is unverified",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/generated-edit-guard.hooks.json:PreToolUse[0]",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools",
+        ),
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/hooks.json",
+            "Merged 2 hook files into Claude's single hooks document",
+        ),
+    ),
+}
+
+
 @dataclass(frozen=True)
 class Checked:
     """xchg projected the tree back unchanged."""
@@ -144,13 +210,18 @@ def parse_report(output: str) -> Checked | Malformed:
     items = report.get("findings")
     if not sequence(items):
         return Malformed("findings is not a list")
+    findings = parse_findings(items)
+    return findings if isinstance(findings, Malformed) else Checked(findings)
+
+
+def parse_findings(items: list[object]) -> tuple[Finding, ...] | Malformed:
     findings: list[Finding] = []
     for index, item in enumerate(items):
         finding = parse_finding(item)
         if finding is None:
             return Malformed(f"findings[{index}] is not a finding")
         findings.append(finding)
-    return Checked(tuple(findings))
+    return tuple(findings)
 
 
 def parse_finding(value: object) -> Finding | None:
@@ -187,11 +258,55 @@ def changed_checks(checks: dict[str, tuple[Finding, ...]]) -> dict[str, list[str
     return {h: found for h, found in codes.items() if found != list(CHECK_FINDINGS[h])}
 
 
+def hook_findings(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
+    """The findings about hooks. xchg names a hook by its file, or by a `hooks` field.
+
+    Each hook file of a published tree is `hooks.json` or is below `hooks/`. Another subject that
+    contains `hooks` is included too, so the rule can only make the comparison stricter.
+    """
+    return tuple(finding for finding in findings if "hooks" in finding.subject)
+
+
+@dataclass(frozen=True)
+class HookChange:
+    """How the hook findings of one host differ from `HOOK_FINDINGS`; at least one is not empty."""
+
+    missing: tuple[Finding, ...]
+    unexpected: tuple[Finding, ...]
+
+    def to_json(self) -> dict[str, list[dict[str, str]]]:
+        return {
+            "missing": [finding.to_json() for finding in self.missing],
+            "unexpected": [finding.to_json() for finding in self.unexpected],
+        }
+
+
+def changed_hooks(projected: dict[str, tuple[Finding, ...]]) -> dict[str, HookChange]:
+    """The hosts whose projection reports other findings about hooks than `HOOK_FINDINGS`."""
+    changes: dict[str, HookChange] = {}
+    for harness, findings in projected.items():
+        expected, observed = Counter(HOOK_FINDINGS[harness]), Counter(hook_findings(findings))
+        if expected != observed:
+            changes[harness] = HookChange(
+                tuple((expected - observed).elements()), tuple((observed - expected).elements())
+            )
+    return changes
+
+
+def report_projection(harness: str, run: Run, out: Path) -> tuple[Finding, ...]:
+    """Write the tree of one harness to `out`, and return what xchg reports about it."""
+    findings = parse_findings(project(harness, run, out))
+    if isinstance(findings, Malformed):
+        message = f"xchg project of {harness} is malformed: {findings.fault}"
+        raise XchgError(message)
+    return findings
+
+
 @dataclass(frozen=True)
 class Examined:
     """One harness: xchg's projection findings, and the check findings of its published tree."""
 
-    findings: list[object]
+    findings: tuple[Finding, ...]
     checked: tuple[Finding, ...]
 
 
@@ -207,7 +322,7 @@ def shadow(harness: str, run: Run, pkl: str) -> Shadowed:
     """Compare one harness, and check the tree that the native projector publishes."""
     expected = native.seal(pkl, Layout(harness, TREES[harness]), run.frozen).files
     out, published = run.scratch / harness, run.scratch / (harness + ".native")
-    findings = project(harness, run, out)
+    findings = report_projection(harness, run, out)
     for name, file in expected.items():
         file.write(published / name)
     examined = Examined(findings, check(harness, run.xchg.home, published))
@@ -217,7 +332,7 @@ def shadow(harness: str, run: Run, pkl: str) -> Shadowed:
 def examine(harness: str, run: Run) -> Examined:
     """Check the tree of a harness that xchg publishes; there is no native tree to compare."""
     out = run.scratch / harness
-    findings = project(harness, run, out)
+    findings = report_projection(harness, run, out)
     return Examined(findings, check(harness, run.xchg.home, out))
 
 
@@ -255,12 +370,16 @@ def main(argv: list[str]) -> int:
     )
     matched = baseline == observed
     changed = changed_checks(checks)
+    hooks = changed_hooks({harness: result.findings for harness, result in examined.items()})
     compared = "SHADOW_MATCHED" if matched else "SHADOW_CHANGED"
+    checked = "CHECK_CHANGED" if changed else compared
     report: dict[str, object] = {
-        "type": "CHECK_CHANGED" if changed else compared,
+        "type": "HOOK_FINDINGS_CHANGED" if hooks else checked,
         **ran,
         "differences": {h: len(d) for h, d in observed.items()},
-        "findings": {harness: result.findings for harness, result in examined.items()},
+        "findings": {
+            h: [finding.to_json() for finding in result.findings] for h, result in examined.items()
+        },
         "checks": {h: [finding.to_json() for finding in found] for h, found in checks.items()},
     }
     if not matched:
@@ -275,8 +394,10 @@ def main(argv: list[str]) -> int:
             h: {"expected": list(CHECK_FINDINGS[h]), "observed": codes}
             for h, codes in changed.items()
         }
+    if hooks:
+        report["changedHooks"] = {h: change.to_json() for h, change in hooks.items()}
     print(json.dumps(report, indent=2))
-    return 0 if matched and not changed else 1
+    return 0 if matched and not changed and not hooks else 1
 
 
 if __name__ == "__main__":

@@ -233,16 +233,35 @@ def _context_model() -> dict[str, object]:
 
 
 def test_claude_registers_only_hooks_that_declare_claude_activation() -> None:
-    _, generated = emit("claude", _context_model(), SOURCES)
-    hooks = json.loads(generated[".xchg/claude/kit/hooks/hooks.json"])["hooks"]
-    assert sorted(hooks) == ["PreToolUse", "SessionStart"]
-    guard = hooks["PreToolUse"][0]
-    assert guard["matcher"] == "Bash"
-    assert guard["hooks"][0]["command"] == (
-        'PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}" uv run --locked --script '
-        '"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py"'
-    )
-    assert "--user-instructions" in hooks["SessionStart"][0]["hooks"][0]["command"]
+    document, _ = emit("claude", _context_model(), SOURCES)
+    plugin = _first_plugin(document)
+    registered = {c["path"] for c in plugin["components"] if c["kind"] == "HOOKS"}
+    assert registered == {"hooks/conduct-context.hooks.json", "hooks/guard.hooks.json"}
+    assert "hooks/scope.hooks.json" in {file["path"] for file in plugin["files"]}
+
+
+@pytest.mark.parametrize("harness", ["claude", "github-copilot"])
+def test_a_host_whose_hooks_xchg_writes_gets_the_authored_form(harness: str) -> None:
+    """The document origin is `codex`, so xchg reads this form and writes the one of the host."""
+    _, generated = emit(harness, _context_model(), SOURCES)
+    kit = f".xchg/{harness}/kit/"
+    documents = {name.removeprefix(kit) for name in generated if name.endswith("hooks.json")}
+    assert documents == {
+        "hooks/conduct-context.hooks.json",
+        "hooks/guard.hooks.json",
+        "hooks/scope.hooks.json",
+    }
+    command = 'uv run --locked --script "$PLUGIN_ROOT/hooks/guard.py"'
+    assert json.loads(generated[kit + "hooks/guard.hooks.json"]) == {
+        "hooks": {
+            "PreToolUse": [
+                {
+                    "matcher": "Bash",
+                    "hooks": [{"type": "command", "command": command, "timeout": 10}],
+                }
+            ]
+        }
+    }
 
 
 def _first_plugin(document: object) -> dict[str, Any]:

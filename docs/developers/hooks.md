@@ -6,7 +6,8 @@ Use resources when a consumer needs one executable or data file without a discov
 ## Hook declarations and effects
 
 `source/hooks/*.hook.json` declares canonical hooks and dependencies.
-Host-specific files under `source/hooks/codex/` describe native commands.
+Files under `source/hooks/codex/` hold each hook in the Codex form.
+xchg translates that form into the hook files of Claude Code and GitHub Copilot.
 Python helpers own most shared effects.
 `source/hooks/pi/adapter.ts` maps them to Pi events.
 
