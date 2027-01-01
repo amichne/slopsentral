@@ -36,6 +36,25 @@ the assertion runs, it is part of the test and must be controlled. Dependency
 download, image build, authentication, and fixture provisioning failures are
 infrastructure failures, not RED.
 
+## Git Repositories As Fixtures
+
+A Git command can start a background process that changes the repository after the
+command returns. On Git 2.43.0, `commit`, `fetch`, `merge`, and `rebase --apply`
+start `git maintenance run --auto`. On Git 2.56.1, that process outlived `git commit`:
+`.git/objects/maintenance.lock` was present in one listing and absent from the next.
+
+When a test compares a repository directory (listing, modification times, tree hash), turn
+auto maintenance off in the environment of every process that the test starts:
+
+```bash
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
+```
+
+If the environment already sets `GIT_CONFIG_COUNT`, add this entry at the next index.
+Child processes inherit the variables, so the subject's own Git calls are covered too.
+`git -c` reaches only the command that carries it and that command's children. Do not filter
+out the lock file, sleep, or retry: maintenance can also replace loose objects with a pack.
+
 ## Containerized Agent Evaluation
 
 Keep agent execution and scoring separate:
