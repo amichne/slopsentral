@@ -81,22 +81,19 @@ entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 xchg IR, schema version 4, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It writes Slopsentral's policy files beside the
-graph: hook adapters and some agent files. The hook adapters keep the authored Codex
+graph: hook adapters and the agent files of Pi. The hook adapters keep the authored Codex
 form. For Claude Code and GitHub Copilot, xchg translates them into the hook file
 that the host reads.
 The emitter refuses a hook that two plugins select for Pi.
 
 The IR states the description, tools, model and preloaded skills of each agent.
 An agent without a `delegation` role keeps its authored file.
-For Claude Code, xchg gets the authored file of every agent and writes the header of an agent with a role from these facts.
+For Claude Code and GitHub Copilot, xchg gets the authored file of every agent and writes the header of an agent with a role from these facts.
 The `tools` line there holds the limit of the role.
 For Codex, xchg also gets every authored file. It writes one `<agent>.agent.toml` for each agent in place of the Markdown file.
 That file has only the keys `name`, `description` and `developer_instructions`. It has no `[features]` table, so it does not turn off apps.
-For GitHub Copilot and Pi, Slopsentral still renders the file of an agent with a role. Amp gets the authored file.
-For GitHub Copilot, xchg compares the facts with the file and keeps a file that states them.
+For Pi, Slopsentral still renders the files of an agent with a role. Amp gets the authored file.
 For Codex and Amp, xchg reports the tool limit of each role as `DROPPED`.
-For GitHub Copilot, the IR states `EVERY` for each agent.
-Its agent files have no `tools` line, so a role does not limit the tools there.
 
 The Pi tree holds `xchg-lock.json`, which records per-file digests.
 [The Pi packager](../tools/package_pi.py) archives that tree with its lock, and
@@ -154,7 +151,7 @@ Codex and Amp have one `DROPPED` finding for each agent with a list.
 Claude Code and GitHub Copilot have none, because the agent file states the list there.
 Pi loses the lists without a finding. An agent with a `delegation` role is a prompt there, and a prompt has no list in the IR.
 
-`AGENT_FINDINGS` has two findings for Claude Code for each agent with a role:
+`AGENT_FINDINGS` has two findings for Claude Code and for GitHub Copilot for each agent with a role:
 
 | Finding | Effect |
 | --- | --- |
@@ -164,7 +161,7 @@ Pi loses the lists without a finding. An agent with a `delegation` role is a pro
 Codex has the same `DROPPED` finding for `delegation`, and one for the tool limit of each agent with a role, because its file has no key for tools.
 Codex also has one `REFERENCE_ONLY` finding for each agent. Codex registers no agent from a plugin, so a user [copies the file](developers/procedures.md#named-codex-roles).
 
-For Claude Code, a finding that an agent loses its tools, its skills, or its description is a defect. Do not state it in the table.
+For Claude Code and GitHub Copilot, a finding that an agent loses its tools, its skills, or its description is a defect. Do not state it in the table.
 
 Each plugin in a published tree needs its own directory. xchg rejects a tree with `UNSAFE_PATH`
 when two catalog entries share a directory, or when one plugin is inside another.

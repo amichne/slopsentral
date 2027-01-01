@@ -280,8 +280,8 @@ def _unlimited_tools(host: str) -> tuple[Finding, ...]:
     )
 
 
-def _written_headers() -> tuple[Finding, ...]:
-    """What xchg reports for each agent with a role, whose header it writes for Claude Code.
+def _written_headers(host: str, suffix: str) -> tuple[Finding, ...]:
+    """What xchg reports for each agent with a role, whose header it writes for this host.
 
     The file leaves the authored `delegation` out. Its meaning is in the `tools` line, which xchg
     writes from the IR.
@@ -293,11 +293,11 @@ def _written_headers() -> tuple[Finding, ...]:
             Finding(
                 "software-engineering",
                 "REWRITTEN",
-                f"agents/{agent}.md",
+                f"agents/{agent}{suffix}",
                 "Wrote the header of the agent from the IR, "
                 "because the file did not state the same tools",
             ),
-            _unwritten_role(agent, f"agents/{agent}.md", "claude"),
+            _unwritten_role(agent, f"agents/{agent}{suffix}", host),
         )
     )
 
@@ -309,7 +309,7 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
         *_unlimited_tools("codex"),
         *(_unwritten_role(agent, f"agents/{agent}.agent.md", "codex") for agent in ROLE_AGENTS),
     ),
-    Harness.GITHUB_COPILOT: (),
+    Harness.GITHUB_COPILOT: _written_headers("copilot", ".agent.md"),
     Harness.AMP: (*_unregistered_in_amp(), *_unlimited_tools("amp")),
     # An agent with a role is a prompt in the IR for Pi, so xchg converts only these two.
     Harness.PI: (
@@ -328,7 +328,7 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "that keeps only its description",
         ),
     ),
-    Harness.CLAUDE: _written_headers(),
+    Harness.CLAUDE: _written_headers("claude", ".md"),
 }
 
 
