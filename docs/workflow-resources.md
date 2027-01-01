@@ -6,7 +6,7 @@ Both references point to canonical authored assets.
 A resource does not introduce another implementation or a skill discovery entry.
 
 The [source graph guide](../guidance/source-graph.md#resources) defines primitive ownership.
-The [projection guide](pkl-projection.md) explains copied bytes and sealed reference digests.
+The [projection guide](projection.md) explains copied bytes and recorded digests.
 
 ## Decision
 
@@ -46,8 +46,6 @@ The projector preserves the authored path. No destination alias exists.
 
 [Reference schema](../source/schemas/primitives/resource-reference.schema.json) owns the JSON shape.
 [Graph validation](../tools/validate-source-graph.mjs) owns filesystem and dependency rules.
-[Pkl schema](../tools/projection/Schema.pkl) owns the finite asset variants for the Pkl projector.
-That projector publishes no harness.
 Repeated identical references share one identity.
 Conflicting definitions and dependency cycles fail.
 
@@ -65,7 +63,8 @@ It does not add another shipped plugin.
 Both reach the same scripts directory.
 uv locked execution rejects a missing or stale script lock.
 The helper accepts a Pkl executable in `>=0.31.1,<0.34.0` through `PKL_BIN` or `PATH`.
-The tests of the Pkl projector separately need exactly Pkl 0.32.0.
+[The toolchain manifest](../tools/toolchain.json) pins the Pkl 0.32.0 that the repository
+checks use.
 
 ## Historical compatibility bundles
 

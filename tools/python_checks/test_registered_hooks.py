@@ -1,6 +1,6 @@
 """Each host registers exactly the hooks that this file names, from the real source graph.
 
-xchg reports no finding for a hook that the emitter ships as a plain file. For Codex the shadow
+xchg reports no finding for a hook that the emitter ships as a plain file. For Codex the xchg
 check expects no hook finding, so it cannot see that loss there.
 """
 
@@ -14,12 +14,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 import xchg_project
-from xchg_ir import HOSTS, Harness
+from xchg_ir import Harness
 
 from .decoded import table, tables
 
 if TYPE_CHECKING:
-    from project_marketplaces import Frozen
+    from source_admission import Frozen
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTEXT = (
@@ -33,31 +33,31 @@ GUARD = (
     "hooks/generated-edit-guard.hooks.json",
 )
 # The plugin, the name, and the path of every `HOOKS` component in the IR of each host.
-REGISTERED: dict[str, list[tuple[str, str, str]]] = {
+REGISTERED: dict[Harness, list[tuple[str, str, str]]] = {
     # The guard declares `codexActivation: opt-in`, so Codex gets it as a reference file.
-    "codex": [CONTEXT],
+    Harness.CODEX: [CONTEXT],
     # Copilot has no activation field, so it registers every hook that a plugin selects.
-    "github-copilot": [CONTEXT, GUARD],
+    Harness.GITHUB_COPILOT: [CONTEXT, GUARD],
     # An Amp bundle cannot register a hook; its entrypoint loads the instructions in process.
-    "amp": [],
+    Harness.AMP: [],
     # Pi loads the instructions in process, and the Pi adapter runs no hook on tool calls.
-    "pi": [],
+    Harness.PI: [],
     # Both hooks declare `claudeActivation: automatic`.
-    "claude": [CONTEXT, GUARD],
+    Harness.CLAUDE: [CONTEXT, GUARD],
 }
 
 
 @pytest.fixture(scope="module")
 def frozen(tmp_path_factory: pytest.TempPathFactory) -> Frozen:
-    return xchg_project.freeze(ROOT, tmp_path_factory.mktemp("source").resolve())
+    return xchg_project.admit(ROOT, tmp_path_factory.mktemp("source").resolve())
 
 
 def test_every_host_has_expected_registered_hooks() -> None:
-    assert REGISTERED.keys() == HOSTS.keys() == set(Harness)
+    assert REGISTERED.keys() == set(Harness)
 
 
 @pytest.mark.parametrize("harness", REGISTERED)
-def test_a_host_registers_exactly_its_hooks(harness: str, frozen: Frozen) -> None:
+def test_a_host_registers_exactly_its_hooks(harness: Harness, frozen: Frozen) -> None:
     document, _ = xchg_project.render(harness, frozen)
     registered = [
         (plugin["name"], component["name"], component["path"])

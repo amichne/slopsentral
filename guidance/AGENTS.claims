@@ -28,7 +28,7 @@ claim generated-recorded "`generator=recorded` marks a lock or other capture tha
   requires file .gitattributes
   pins symbol tools/generated.py::run_checks
 
-claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, which supplies the pinned tools; no projector replaces an existing tree."
+claim projection-runtime "Run them through `python3 tools/toolchain.py run --`, which supplies the pinned tools; the projector never replaces an existing tree."
   in guidance/verification.md#source-graph
   pins symbol tools/toolchain.py::execute
   pins symbol tools/xchg_project.py::Output
@@ -56,10 +56,10 @@ claim resource-shape "Resources exclude skill entry points, directories, symlink
 
 claim generated-publication "xchg publishes Codex output to `.agents/plugins` on `main` and to the `harness/codex` branch."
   in guidance/source-graph.md#generated-output
-  pins symbol tools/xchg_project.py::XCHG_HARNESSES
+  pins symbol tools/xchg_ir.py::Harness
   pins lines tools/publish.py#L28-L34
 
 claim generated-publication-copilot "xchg publishes GitHub Copilot output to `.github/plugin` on `main` and to the `harness/github-copilot` branch."
   in guidance/source-graph.md#generated-output
-  pins symbol tools/xchg_project.py::XCHG_HARNESSES
+  pins symbol tools/xchg_ir.py::Harness
   pins lines tools/publish.py#L28-L34

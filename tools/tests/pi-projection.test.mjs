@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { composedPromptNames, composedSkillNames } from './fixtures/composed-skills.mjs';
-import { projectorOf, projectPi, root, tree } from './fixtures/projection-source.mjs';
+import { projectPi, root, tree } from './fixtures/projection-source.mjs';
 
 test('current projector emits every native Pi plugin deterministically', t => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-current-projection-')));
@@ -48,7 +48,7 @@ test('Pi workflow-profile emulation remains unsupported', t => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-profile-rejected-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const out = path.join(directory, 'output');
-  const result = spawnSync('python3', [projectorOf('pi'), '--source', root,
+  const result = spawnSync('python3', ['tools/xchg_project.py', '--source', root,
     '--harness', 'pi', '--profile', 'local-development-default', '--out', out], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 2);
   assert.match(result.stderr, /^Use --source <repo> --harness /);

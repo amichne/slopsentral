@@ -45,7 +45,7 @@ git diff --check
 ```
 
 Run them through `python3 tools/toolchain.py run --`, which supplies the pinned
-tools; no projector replaces an existing tree. The xchg projector fetches its pinned commit into the
+tools; the projector never replaces an existing tree. It fetches its pinned commit into the
 user cache when the cache does not hold it. Each output path must not exist yet, so
 set a new `out` for every run.
 

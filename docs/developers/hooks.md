@@ -116,7 +116,7 @@ Its adapter preserves earlier extension messages and continuation requests.
 Amp supplies turn-start instructions, while its hooks remain reference-only.
 
 Use [Pi setup and recovery](../pi-install.md) for runtime preparation, `/hooks` controls, and event failures.
-The [projection runbook](../pkl-projection.md) defines other provider limits.
+The [projection runbook](../projection.md) defines other provider limits.
 
 ## Turn optional hooks on or off in Codex
 

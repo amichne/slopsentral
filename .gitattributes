@@ -8,13 +8,12 @@
 # hand edits to every marked file, and `slopsentral-knowledge check` skips their links.
 # Within one attribute, the last matching line wins: keep the published trees last.
 
-# recorded: dependency locks resolve against a package index at lock time, `confirm` attests
-# `knowledge.lock`, and the projection fixture is a historical projector run.
+# recorded: dependency locks resolve against a package index at lock time, and `confirm` attests
+# `knowledge.lock`.
 *.lock linguist-generated generator=recorded
 /package-lock.json linguist-generated generator=recorded
 /docs/tooling/package-lock.json linguist-generated generator=recorded
 /source/skills/structural-prevention/assets/build-rules/typescript/config/package-lock.json linguist-generated generator=recorded
-/tools/tests/fixtures/projection-v1/** linguist-generated generator=recorded
 
 # catalogs
 /source/CATALOG.md linguist-generated generator=catalogs
@@ -29,9 +28,6 @@
 
 # governs-grammar: the portable subset of xchg at the pin, for the source validator.
 /tools/governs-grammar.json linguist-generated generator=governs-grammar
-
-# xchg-shadow
-/tools/xchg-shadow.json linguist-generated generator=xchg-shadow
 
 # marketplaces: Publish Harnesses writes both trees after each merge to main.
 /.agents/plugins/** linguist-generated generator=marketplaces
