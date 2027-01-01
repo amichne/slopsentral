@@ -432,3 +432,135 @@ def test_ambiguous_agent_header_cannot_fall_back_to_inherited_tools(key: str) ->
     _first_plugin(model)["references"] = [agent]
     with pytest.raises(ModelError, match="Invalid agent frontmatter"):
         _ = emit(Harness.CLAUDE, model, SOURCES)
+
+
+def _refusal(harness: Harness, model: dict[str, object]) -> str | None:
+    try:
+        _ = emit(harness, model, SOURCES)
+    except ModelError as error:
+        return str(error)
+    return None
+
+
+def test_only_pi_refuses_a_hook_with_two_owners() -> None:
+    model = _context_model()
+    skill = tables(_first_plugin(model)["references"])[0]
+    hook = _hook("scope", "Stop", "uv run --locked --script hooks/scope.py")
+    other = _first_plugin(model) | {"name": "other", "references": [skill, hook]}
+    model["plugins"] = [_first_plugin(model), other]
+    assert {harness: _refusal(harness, model) for harness in Harness} == {
+        Harness.CODEX: None,
+        Harness.GITHUB_COPILOT: None,
+        Harness.AMP: None,
+        Harness.PI: "scope: Pi needs one owner for each hook",
+        Harness.CLAUDE: None,
+    }
+
+
+# The paths of the MCP components of a plugin with MCP servers. Pi refuses the plugin.
+MCP_COMPONENTS: dict[Harness, list[str]] = {
+    Harness.CODEX: [".mcp.json"],
+    Harness.GITHUB_COPILOT: [],
+    Harness.AMP: [".mcp.json"],
+    Harness.CLAUDE: [".mcp.json"],
+}
+
+
+def test_each_host_ships_or_omits_or_refuses_mcp_servers() -> None:
+    model = _model()
+    _first_plugin(model)["mcp"] = "source/plugins/kit/.mcp.json"
+    refused = {harness for harness in Harness if _refusal(harness, model) is not None}
+    assert refused == {Harness.PI}
+    shipped: dict[Harness, list[str]] = {}
+    for harness in set(Harness) - refused:
+        document, _ = emit(harness, model, SOURCES)
+        components = tables(_first_plugin(document)["components"])
+        shipped[harness] = [str(c["path"]) for c in components if c["kind"] == "MCP"]
+    assert shipped == MCP_COMPONENTS
+
+
+ROOTED = 'uv run --locked --script "$PLUGIN_ROOT/hooks/guard.py"'
+GUARD_COMMANDS: dict[Harness, str] = {
+    Harness.CODEX: ROOTED,
+    Harness.GITHUB_COPILOT: ROOTED,
+    Harness.AMP: ROOTED,
+    Harness.PI: "uv run --locked --script hooks/guard.py",
+    Harness.CLAUDE: ROOTED,
+}
+
+
+@pytest.mark.parametrize("harness", Harness)
+def test_each_host_gets_this_hook_command(harness: Harness) -> None:
+    _, generated = emit(harness, _context_model(), SOURCES)
+    document = json.loads(generated[f".xchg/{harness}/kit/hooks/guard.hooks.json"])
+    assert document["hooks"]["PreToolUse"][0]["hooks"][0]["command"] == GUARD_COMMANDS[harness]
+
+
+# The in-process modules that a plugin with hooks and instructions ships, in order.
+RUNTIME_FILES: dict[Harness, list[str]] = {
+    Harness.CODEX: [],
+    Harness.GITHUB_COPILOT: [],
+    Harness.AMP: ["hooks/instruction-context.mjs"],
+    Harness.PI: ["hooks/pi-adapter.ts", "hooks/controls.ts", "hooks/instruction-context.mjs"],
+    Harness.CLAUDE: [],
+}
+
+
+@pytest.mark.parametrize("harness", Harness)
+def test_each_host_ships_this_hook_runtime(harness: Harness) -> None:
+    document, _ = emit(harness, _context_model(), SOURCES)
+    paths = [str(file["path"]) for file in tables(_first_plugin(document)["files"])]
+    assert [path for path in paths if path.endswith((".ts", ".mjs"))] == RUNTIME_FILES[harness]
+
+
+SCOUT = "---\nname: scout\ndescription: Example\ndelegation: read-only\n---\nBody\n"
+SCOUT_TOML = (
+    'name = "scout"\ndescription = "Example"\ndeveloper_instructions = "Body\\n"\n'
+    "\n[features]\napps = false\n"
+)
+AUTHORED_SCOUT = "the authored file"
+# Every file that a host gets for one agent with a role: its path, then its text.
+DELEGATED_AGENT: dict[Harness, dict[str, str]] = {
+    Harness.CODEX: {
+        "agents/scout.agent.md": "Body\n",
+        "agents/scout.agent.toml": SCOUT_TOML,
+    },
+    Harness.GITHUB_COPILOT: {
+        "agents/scout.agent.md": "---\nname: scout\ndescription: Example\n---\nBody\n",
+        "agents/scout.agent.toml": SCOUT_TOML,
+    },
+    Harness.AMP: {"agents/scout.agent.md": AUTHORED_SCOUT},
+    Harness.PI: {
+        "prompts/slopsentral-scout.md": '---\ndescription: "Example"\n---\nBody\n\n$ARGUMENTS\n',
+        "agents/scout.agent.md": AUTHORED_SCOUT,
+        "subagents/scout.md": (
+            '---\nname: scout\ndescription: "Example"\ntools: read, grep, find, ls\n'
+            "acceptanceRole: read-only\nsystemPromptMode: append\nallowNestedSubagents: false\n"
+            "---\nBody\n"
+        ),
+    },
+    Harness.CLAUDE: {
+        "agents/scout.md": (
+            '---\nname: scout\ndescription: "Example"\ntools: Read, Grep, Glob\n---\nBody\n'
+        ),
+    },
+}
+
+
+@pytest.mark.parametrize("harness", Harness)
+def test_each_host_gets_this_form_of_an_agent_with_a_role(harness: Harness) -> None:
+    agent = _index_agent("scout", "delegation: read-only\n")
+    assert agent["text"] == SCOUT
+    model = _model()
+    _first_plugin(model)["references"] = [agent]
+    document, generated = emit(harness, model, SOURCES)
+    plugin = _first_plugin(document)
+    texts = {"source/agents/scout.agent.md": AUTHORED_SCOUT} | {
+        source: data.decode() for source, data in generated.items()
+    }
+    placed = [*tables(plugin["components"]), *tables(plugin["files"])]
+    found = {str(entry["path"]): texts[str(entry["source"])] for entry in placed}
+    policy = {"AGENTS.md", "capabilities.json"}
+    assert {path: text for path, text in found.items() if path not in policy} == (
+        DELEGATED_AGENT[harness]
+    )

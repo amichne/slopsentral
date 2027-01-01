@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum, StrEnum, auto
 from typing import TYPE_CHECKING, Literal, TypeGuard
 
 if TYPE_CHECKING:
@@ -200,7 +200,7 @@ def automatic(plugin: dict[str, object]) -> list[dict[str, object]]:
     return sorted(hooks, key=target)
 
 
-def adapter(ref: dict[str, object], *, root: bool = True) -> JsonObject:
+def adapter(ref: dict[str, object], *, root: bool) -> JsonObject:
     """The hook adapter document; `root` roots each `hooks/...` command path."""
     events: JsonObject = {}
     hooks = record(record(record(ref["hook"])["adapter"])["hooks"])
@@ -454,6 +454,73 @@ def registered_hooks(harness: Harness, plugin: dict[str, object]) -> list[dict[s
             return []
 
 
+def installs_as_one_package(harness: Harness) -> bool:
+    """Whether one package holds every plugin, so `admit_to_pi` must accept them together."""
+    match harness:
+        case Harness.PI:
+            return True
+        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.CLAUDE:
+            return False
+
+
+def ships_mcp(harness: Harness) -> bool:
+    """Whether the `.mcp.json` of an admitted plugin is a component."""
+    match harness:
+        case Harness.GITHUB_COPILOT:
+            return False
+        # `admit_to_pi` refuses a plugin with MCP servers, so no such plugin of Pi gets here.
+        case Harness.CODEX | Harness.AMP | Harness.PI | Harness.CLAUDE:
+            return True
+
+
+def roots_commands(harness: Harness) -> bool:
+    """Whether a hook command names its script below `$PLUGIN_ROOT`."""
+    match harness:
+        case Harness.PI:
+            return False
+        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.CLAUDE:
+            return True
+
+
+def needs_hook_runtime(harness: Harness) -> bool:
+    """Whether a plugin with hooks or instructions ships `PI_RUNTIME` to run them."""
+    match harness:
+        case Harness.PI:
+            return True
+        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.CLAUDE:
+            return False
+
+
+class AgentForm(Enum):
+    """What a host gets for an agent that declares a `delegation` role."""
+
+    CHILD_PROFILE = auto()
+    """One agent whose tools come from the role."""
+    PROMPT_AND_CHILD_PROFILE = auto()
+    """A prompt for the current session, the authored file, and a child profile."""
+    INSTRUCTIONS = auto()
+    """The instructions without their header."""
+    WITHOUT_ROLE = auto()
+    """The authored file without its `delegation` line."""
+    AUTHORED = auto()
+    """The authored file."""
+
+
+def agent_form(harness: Harness) -> AgentForm:
+    """The form of an agent with a role. Each host gets an agent without a role as authored."""
+    match harness:
+        case Harness.CLAUDE:
+            return AgentForm.CHILD_PROFILE
+        case Harness.PI:
+            return AgentForm.PROMPT_AND_CHILD_PROFILE
+        case Harness.CODEX:
+            return AgentForm.INSTRUCTIONS
+        case Harness.GITHUB_COPILOT:
+            return AgentForm.WITHOUT_ROLE
+        case Harness.AMP:
+            return AgentForm.AUTHORED
+
+
 @dataclass(frozen=True, slots=True)
 class GovernedAction:
     """One edit or command that a skill has the procedure for."""
@@ -544,7 +611,7 @@ class Emitter:
         return {"path": path, "source": source}
 
     def ir(self) -> JsonObject:
-        if self.harness is Harness.PI:
+        if installs_as_one_package(self.harness):
             admit_to_pi(records(self.model["plugins"]))
         owner = json_value(self.model["owner"])
         description = string(self.model["description"])
@@ -638,7 +705,7 @@ class Emitter:
                     raise ModelError(message)
         self._hooks(plugin, add, files)
         mcp = plugin.get("mcp")
-        if mcp is not None and self.harness is not Harness.GITHUB_COPILOT:
+        if mcp is not None and ships_mcp(self.harness):
             add("MCP", "mcp", ".mcp.json", string(mcp))
         self._generated(plugin, files)
         if not components:
@@ -653,40 +720,54 @@ class Emitter:
     ) -> None:
         name = string(plugin["name"])
         agent = string(ref["name"])
-        role = delegation(ref)
-        if role and self.harness is Harness.CLAUDE:
-            path = f"agents/{agent}.md"
-            entry = self.policy(name, path, child_profile(ref, role, pi=False))
-            add("AGENT", agent, path, string(entry["source"]))
-            return
         source = string(ref["sourcePath"])
-        if role and self.harness is Harness.PI:
-            # A generic agent conversion drops inline assignments. Only the
-            # current-session prompt needs Pi's argument placeholder.
-            text = string(ref["text"])
-            description = json.dumps(frontmatter(text)["description"], ensure_ascii=False)
-            prompt = f"---\ndescription: {description}\n---\n{body(text)}\n$ARGUMENTS\n"
-            path = f"prompts/slopsentral-{agent}.md"
-            entry = self.policy(name, path, prompt.encode())
-            add("COMMAND", f"slopsentral-{agent}", path, string(entry["source"]))
-            files.append({"path": target(ref), "source": source})
-            files.append(
-                self.policy(name, f"subagents/{agent}.md", child_profile(ref, role, pi=True))
-            )
+        role = delegation(ref)
+        if role is None:
+            self._agent_file(plugin, ref, source, add, files)
             return
-        if role and self.harness is Harness.CODEX:
-            entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
-            source = string(entry["source"])
-        elif role and self.harness is Harness.GITHUB_COPILOT:
-            header, rest = split_agent(string(ref["text"]))
-            cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
-            entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
-            source = string(entry["source"])
-        add("AGENT", agent, target(ref), source)
+        match agent_form(self.harness):
+            case AgentForm.CHILD_PROFILE:
+                path = f"agents/{agent}.md"
+                entry = self.policy(name, path, child_profile(ref, role, pi=False))
+                add("AGENT", agent, path, string(entry["source"]))
+            case AgentForm.PROMPT_AND_CHILD_PROFILE:
+                # A generic agent conversion drops inline assignments. Only the
+                # current-session prompt needs Pi's argument placeholder.
+                text = string(ref["text"])
+                description = json.dumps(frontmatter(text)["description"], ensure_ascii=False)
+                prompt = f"---\ndescription: {description}\n---\n{body(text)}\n$ARGUMENTS\n"
+                path = f"prompts/slopsentral-{agent}.md"
+                entry = self.policy(name, path, prompt.encode())
+                add("COMMAND", f"slopsentral-{agent}", path, string(entry["source"]))
+                files.append({"path": target(ref), "source": source})
+                files.append(
+                    self.policy(name, f"subagents/{agent}.md", child_profile(ref, role, pi=True))
+                )
+            case AgentForm.INSTRUCTIONS:
+                entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
+                self._agent_file(plugin, ref, string(entry["source"]), add, files)
+            case AgentForm.WITHOUT_ROLE:
+                header, rest = split_agent(string(ref["text"]))
+                cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
+                entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
+                self._agent_file(plugin, ref, string(entry["source"]), add, files)
+            case AgentForm.AUTHORED:
+                self._agent_file(plugin, ref, source, add, files)
+
+    def _agent_file(
+        self,
+        plugin: dict[str, object],
+        ref: dict[str, object],
+        source: str,
+        add: Callable[[str, str, str, str], None],
+        files: list[Json],
+    ) -> None:
+        """The agent at its own path, with the TOML file that Codex and Copilot also get."""
+        add("AGENT", string(ref["name"]), target(ref), source)
         match self.harness:
             case Harness.CODEX | Harness.GITHUB_COPILOT:
                 toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
-                files.append(self.policy(name, toml, agent_toml(ref)))
+                files.append(self.policy(string(plugin["name"]), toml, agent_toml(ref)))
             case Harness.AMP | Harness.PI | Harness.CLAUDE:
                 pass
 
@@ -704,7 +785,7 @@ class Emitter:
                 for support in strings(ref.get("supportFiles", []))
             )
             path = target(ref)
-            data = encode(adapter(ref, root=self.harness is not Harness.PI))
+            data = encode(adapter(ref, root=roots_commands(self.harness)))
             entry = self.policy(name, path, data)
             if path in registered:
                 add(
@@ -720,7 +801,9 @@ class Emitter:
                     name, "hooks/metadata/" + basename(string(ref["sourcePath"])), metadata(ref)
                 )
             )
-        if self.harness is Harness.PI and (refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")):
+        if needs_hook_runtime(self.harness) and (
+            refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")
+        ):
             files.extend({"path": path, "source": source} for source, path in PI_RUNTIME)
 
     def _generated(self, plugin: dict[str, object], files: list[Json]) -> None:
