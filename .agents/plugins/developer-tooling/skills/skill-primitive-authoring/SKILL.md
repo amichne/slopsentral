@@ -52,7 +52,7 @@ writes, and self-checks. Keep decisions pure and effect adapters explicit.
 
 ## References
 
-- Read [layout](references/progressive-disclosure.md) to split tasks into bounded sections or choose between the router, references, scripts, and assets.
+- Read [layout](references/progressive-disclosure.md) to split a skill, split tasks into bounded sections, or choose between the router, references, scripts, and assets.
 - When authoring or changing an agent profile, read
   [agent profiles](references/agent-profiles.md) for delegation prompts, tool scope, and trigger examples.
 - Read [routing evidence](references/routing-evidence.md) for missed, incorrect, or bypassed routes and durable eval cases.

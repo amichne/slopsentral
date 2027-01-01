@@ -4,8 +4,8 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "510985975266ed4a0196ea2516694b8abedbce63",
-    "generatedAt": "2027-01-01T18:00:11Z"
+    "sourceDigest": "0460815f497fcb4cb2f2aea70de30a415c5ea3a9",
+    "generatedAt": "2027-01-01T18:16:16Z"
   },
   "plugins": [
     {
@@ -851,11 +851,11 @@
         "skills/python-tooling/scripts/scaffold.py": "sha256:11440f75e150ddbf152e273f90e444214eca3b2a3914d5715883ae88da2ab766",
         "skills/python-tooling/scripts/scaffold.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/python-tooling/skill.json": "sha256:ead0ffbfae7a858eaa8292b9114e76c49d296b5d43137184f296fd0c592a25db",
-        "skills/skill-primitive-authoring/SKILL.md": "sha256:0340d8ce0d82275850ab028780bd7db21b7ba151a13d1d0a7c0ad64c16e7bdeb",
+        "skills/skill-primitive-authoring/SKILL.md": "sha256:30804a3f18a3c95e3f354f1af8c0ec47d1e5c18fd8b6edc7e00a7caea260e337",
         "skills/skill-primitive-authoring/references/agent-profiles.md": "sha256:0cdaddaf40af7f3827d26d668fc83d97e8c6494bf22f4d89fe77bd3c34af44d9",
         "skills/skill-primitive-authoring/references/evaluation-scaffold.md": "sha256:4e006d81b89f05ce1e60a15153d308c984cb91e1cdd5ebbecacf532a8744d1a0",
         "skills/skill-primitive-authoring/references/interface-adapters.md": "sha256:0b57f934726792bd78d358a3bfce2a079dd5715029ad9c98687a3906b9ae3503",
-        "skills/skill-primitive-authoring/references/progressive-disclosure.md": "sha256:913b9e35bd12baf20d8466c1f7e9197fbc681ec872f349097d3b091be2651782",
+        "skills/skill-primitive-authoring/references/progressive-disclosure.md": "sha256:84762778c92110fb473d6e5f817ac526222f7ea844afc9e1272e674027332a17",
         "skills/skill-primitive-authoring/references/routing-evidence.md": "sha256:2a6e97f9e908a40e2826e7dc992394fc3a0e2c1125bc82669e51a685c31aa80f",
         "skills/skill-primitive-authoring/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0"
       },
