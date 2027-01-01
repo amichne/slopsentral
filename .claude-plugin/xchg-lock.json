@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "38fbd80dca2f91367282b3c04eea6467ea352dd0",
-    "generatedAt": "2027-01-01T07:49:13Z"
+    "sourceDigest": "8456f05e41c5e6a882371dc0304dc885323085d0",
+    "generatedAt": "2027-01-01T07:50:09Z"
   },
   "plugins": [
     {
@@ -329,7 +329,7 @@
         "skills/tdd/references/real-interface-proof.md": "sha256:aca890cef893b9973415ee3d18c18ac8a38718f959e92762f992037159717279",
         "skills/tdd/references/refactoring.md": "sha256:c0c9424361a5e6da326893b994826db1188e7e652b900fd0fafd4ac492fe4d2f",
         "skills/tdd/references/runtime-performance.md": "sha256:e79b23138186bf489a2d032bf0a94368503999787ede77ea7ae89dd26fb3f20e",
-        "skills/tdd/references/tests.md": "sha256:932184ff9e6bdc9c03c521043a091d2778d5b609128f8b8bcbaf6a1d2af03420",
+        "skills/tdd/references/tests.md": "sha256:0a1baa5519871659aab8c4f7df8c800b047a1e675667ae4b2f5f2625a329a215",
         "skills/tdd/references/tracer-bullets.md": "sha256:63ead6a549adeb001d69ce674f0141e660e6fe24aeaaf3446ff26dc6fdd1c8c3",
         "skills/tdd/scripts/check_record.py": "sha256:29d3834d2e9f0bf864b8d5f5d8cc3046cb5b72d846893ce5c327ea3f4f393b78",
         "skills/tdd/scripts/check_record.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
