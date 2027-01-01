@@ -49,8 +49,17 @@ function readCatalog(): { readonly cases: readonly NavigationCase[]; readonly re
   return { cases: value.cases.map(parseCase), revisions: { slopsentral: revision("slopsentral"), kast: revision("kast") } };
 }
 
+function readScreened(): ReadonlySet<string> {
+  const value: unknown = JSON.parse(readFileSync(new URL("source/evals/promptfoo/navigation-design.json", root), "utf8"));
+  if (!isRecord(value) || !Array.isArray(value.screened)) throw new Error("INVALID_DESIGN: navigation-design.json needs `screened`");
+  return new Set(value.screened.map(String));
+}
+
 const catalog = readCatalog();
+const screened = readScreened();
 export const navigationCases = catalog.cases;
+/** The report refuses a run that the design does not plan, so a screened case never runs again. */
+export const plannedCases = navigationCases.filter(({ id }) => !screened.has(id));
 
 export const GUIDANCE: Readonly<Record<Arm, string>> = {
   source: "",
@@ -197,7 +206,7 @@ export function navigationProvider(runtime: NavigationRuntime): ApiProvider {
 }
 
 export function buildNavigationTests() {
-  return navigationCases.map((item) => ({
+  return plannedCases.map((item) => ({
     description: `navigation: ${item.id}`,
     vars: { task: taskText(item), subject: item.subject },
     metadata: { caseId: item.id, stratum: item.stratum, path: item.path },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ARMS, GUIDANCE, gradeNavigation, keyAccess, navigationCases, parseSession, taskText } from '../promptfoo/navigation-suite.mts';
+import { ARMS, GUIDANCE, buildNavigationTests, gradeNavigation, keyAccess, navigationCases, parseSession, taskText } from '../promptfoo/navigation-suite.mts';
 
 const measured = { context: 9000, usd: 0.02 };
 /** @param {(typeof navigationCases)[number]} item @param {readonly string[]} answer */
@@ -30,7 +30,7 @@ test('no prompt shows its key, and the design plans every case once', () => {
   const design = JSON.parse(readFileSync(new URL('../../source/evals/promptfoo/navigation-design.json', import.meta.url), 'utf8'));
   assert.deepEqual(Object.keys(design.arms), [...ARMS]);
   const planned = Object.entries(design.strata).flatMap(([name, { cases }]) => cases.map((/** @type {string} */ id) => `${name} ${id}`));
-  const held = navigationCases.filter(({ id }) => !design.screened.includes(id)).map(({ id, stratum }) => `${stratum} ${id}`);
+  const held = buildNavigationTests().map(({ metadata }) => `${metadata.stratum} ${metadata.caseId}`);
   assert.deepEqual(planned.toSorted(), held.toSorted());
   assert.equal(GUIDANCE.source, '');
 });
