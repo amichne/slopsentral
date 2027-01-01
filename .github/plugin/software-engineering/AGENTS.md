@@ -51,3 +51,4 @@ Design proof-preserving boundaries and implement, verify, and deliver software w
 
 - `agent-conduct-context`: `hooks/agent-conduct-context.hooks.json` (source: `source/hooks/agent-conduct-context.hook.json`)
 - `generated-edit-guard`: `hooks/generated-edit-guard.hooks.json` (source: `source/hooks/generated-edit-guard.hook.json`)
+- `skill-route`: `hooks/skill-route.hooks.json` (source: `source/hooks/skill-route.hook.json`)
