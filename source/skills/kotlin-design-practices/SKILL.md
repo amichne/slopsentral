@@ -17,6 +17,10 @@ visibility, nullability, and exhaustiveness rules to the resulting contracts.
    construction, raw extraction, nullability, or module edges.
 2. Resolve uncertain symbol identity or caller coverage with available semantic tools.
    Do not claim complete caller coverage from an ambiguous text search.
+   To list callers with the compiler, mark the declaration `@Deprecated("find callers", level = DeprecationLevel.ERROR)`,
+   compile without caches, then remove the mark. Main-source errors stop the test compile, so correct
+   those calls first and compile the tests. The default level gives no warning below
+   `@Suppress("DEPRECATION")`, so an empty result can hide calls.
 3. Use Kotlin types to eliminate repeated predicates and impossible branches.
    For a remaining finite choice, use an exhaustive subject `when` expression
    with no `else`. Preserve smart casts, predicate order, effects, and cleanup.
