@@ -67,16 +67,34 @@ class InstructionName(str, Enum):
 
 
 class SessionSource(str, Enum):
+    """Every source that a host documents. Each one delivers the same context.
+
+    Claude Code and Codex send all of them except `new`. GitHub Copilot sends `startup`,
+    `resume`, and `new`
+    (https://docs.github.com/en/copilot/reference/hooks-reference#sessionstart).
+    """
+
     STARTUP = "startup"
     RESUME = "resume"
     CLEAR = "clear"
     COMPACT = "compact"
     FORK = "fork"
+    NEW = "new"
+
+
+class HostFamily(Enum):
+    """The hosts that read one output form. Only `host_family` decides it."""
+
+    # Claude Code and Codex read `hookSpecificOutput.additionalContext`.
+    NESTED_CONTEXT = "nested-context"
+    # GitHub Copilot reads only a top-level `additionalContext`. Codex rejects that key.
+    COPILOT = "copilot"
 
 
 class FailureCode(str, Enum):
     INVALID_SELECTION = "INVALID_SELECTION"
     INVALID_EVENT = "INVALID_EVENT"
+    UNKNOWN_HOST = "UNKNOWN_HOST"
     EVENT_TOO_LARGE = "EVENT_TOO_LARGE"
     POLICY_UNAVAILABLE = "POLICY_UNAVAILABLE"
     POLICY_ESCAPES_ROOT = "POLICY_ESCAPES_ROOT"
@@ -104,6 +122,7 @@ class Selection:
 
 @dataclass(frozen=True)
 class SessionStart:
+    host: HostFamily
     source: SessionSource
 
 
@@ -119,6 +138,15 @@ class Context:
     policies: tuple[Policy, ...]
     user: Path | None = None
     warning: str | None = None
+
+
+@dataclass(frozen=True)
+class Answer:
+    """What the host observes: both output streams and the exit code."""
+
+    stdout: tuple[str, ...]
+    stderr: tuple[str, ...]
+    exit_code: int
 
 
 def select(arguments: list[str]) -> Selection | Failure:
@@ -152,6 +180,23 @@ def is_object(value: object) -> TypeGuard[dict[str, object]]:
     return isinstance(value, dict)
 
 
+def host_family(event: dict[str, object]) -> HostFamily | Failure:
+    """The family that sent a SessionStart payload, from two documented signs.
+
+    Claude Code and Codex send `transcript_path`, which Codex can set to null, and no
+    `timestamp`. GitHub Copilot sends a `timestamp` string and no `transcript_path`.
+    One changed field gives UNKNOWN_HOST, so a wrong family needs two changes. An environment
+    variable is no sign: a session inherits the variables of the host that started it.
+    """
+    match ("transcript_path" in event, "timestamp" in event):
+        case (True, False):
+            return HostFamily.NESTED_CONTEXT
+        case (False, True) if isinstance(event["timestamp"], str):
+            return HostFamily.COPILOT
+        case (True, True) | (False, True) | (False, False):
+            return Failure(FailureCode.UNKNOWN_HOST)
+
+
 def parse_event(raw: bytes) -> SessionStart | Failure:
     if len(raw) > MAX_EVENT_BYTES:
         return Failure(FailureCode.EVENT_TOO_LARGE)
@@ -168,7 +213,8 @@ def parse_event(raw: bytes) -> SessionStart | Failure:
         source = SessionSource(event.get("source"))
     except (ValueError, TypeError):
         return Failure(FailureCode.INVALID_EVENT)
-    return SessionStart(source)
+    host = host_family(event)
+    return host if isinstance(host, Failure) else SessionStart(host, source)
 
 
 def plugin_root(script: Path) -> PluginRoot:
@@ -281,41 +327,91 @@ def with_user_instructions(context: Context, path: Path | None) -> Context:
     return Context(combined, context.policies, path)
 
 
-def emit(result: Context | Failure) -> None:
-    output: dict[str, object]
-    evidence: dict[str, object]
-    if isinstance(result, Failure):
-        reason = f"Instruction context unavailable: {result.code.value}. Required policy was not delivered."
-        output = {"continue": False, "stopReason": reason, "systemMessage": reason}
-        evidence = {"type": "INSTRUCTION_CONTEXT_FAILED", "code": result.code.value}
-    else:
-        output = {
-            "hookSpecificOutput": {
-                "hookEventName": "SessionStart",
-                "additionalContext": result.text,
-            }
-        }
-        if result.warning:
-            output["systemMessage"] = result.warning
-        evidence = {
+def failure_text(failure: Failure) -> str:
+    return (
+        f"Instruction context unavailable: {failure.code.value}. Required policy was not delivered."
+    )
+
+
+def failure_evidence(failure: Failure) -> str:
+    return json.dumps({"type": "INSTRUCTION_CONTEXT_FAILED", "code": failure.code.value})
+
+
+def context_evidence(context: Context) -> str:
+    return json.dumps(
+        {
             "type": "INSTRUCTION_CONTEXT_EMITTED",
-            "instructions": [policy.name.value for policy in result.policies],
-            "userInstructions": None if result.user is None else str(result.user),
-            "bytes": context_bytes(result.text),
-            "sha256": hashlib.sha256(result.text.encode("utf-8")).hexdigest(),
+            "instructions": [policy.name.value for policy in context.policies],
+            "userInstructions": None if context.user is None else str(context.user),
+            "bytes": context_bytes(context.text),
+            "sha256": hashlib.sha256(context.text.encode("utf-8")).hexdigest(),
         }
-    print(json.dumps(output, ensure_ascii=False))
-    print(json.dumps(evidence), file=sys.stderr)
+    )
+
+
+def stop_object(failure: Failure) -> str:
+    reason = failure_text(failure)
+    output = {"continue": False, "stopReason": reason, "systemMessage": reason}
+    return json.dumps(output, ensure_ascii=False)
+
+
+def answer_unknown_host(failure: Failure) -> Answer:
+    """A failure before the host is known: the stop object, and its text for other hosts."""
+    return Answer((stop_object(failure),), (failure_text(failure), failure_evidence(failure)), 0)
+
+
+def answer_nested(result: Context | Failure) -> Answer:
+    match result:
+        case Failure():
+            return Answer((stop_object(result),), (failure_evidence(result),), 0)
+        case Context():
+            output: dict[str, object] = {
+                "hookSpecificOutput": {
+                    "hookEventName": "SessionStart",
+                    "additionalContext": result.text,
+                }
+            }
+            if result.warning:
+                output["systemMessage"] = result.warning
+            return Answer((json.dumps(output, ensure_ascii=False),), (context_evidence(result),), 0)
+
+
+def answer_copilot(result: Context | Failure) -> Answer:
+    """Copilot ignores the stop object. It shows stderr to the user when a hook exits with 2."""
+    match result:
+        case Failure():
+            return Answer((), (failure_text(result),), 2)
+        case Context():
+            output = json.dumps({"additionalContext": result.text}, ensure_ascii=False)
+            warning = (result.warning,) if result.warning else ()
+            return Answer((output,), (*warning, context_evidence(result)), 0)
+
+
+def answer(host: HostFamily, result: Context | Failure) -> Answer:
+    match host:
+        case HostFamily.NESTED_CONTEXT:
+            return answer_nested(result)
+        case HostFamily.COPILOT:
+            return answer_copilot(result)
+
+
+def respond(arguments: list[str]) -> Answer:
+    selection = select(arguments)
+    if isinstance(selection, Failure):
+        return answer_unknown_host(selection)
+    event = parse_event(sys.stdin.buffer.read(MAX_EVENT_BYTES + 1))
+    if isinstance(event, Failure):
+        return answer_unknown_host(event)
+    return answer(event.host, deliver(plugin_root(Path(__file__)), selection))
 
 
 def main() -> int:
-    selection = select(sys.argv[1:])
-    if isinstance(selection, Failure):
-        emit(selection)
-        return 0
-    event = parse_event(sys.stdin.buffer.read(MAX_EVENT_BYTES + 1))
-    emit(event if isinstance(event, Failure) else deliver(plugin_root(Path(__file__)), selection))
-    return 0
+    response = respond(sys.argv[1:])
+    for line in response.stdout:
+        print(line)
+    for line in response.stderr:
+        print(line, file=sys.stderr)
+    return response.exit_code
 
 
 if __name__ == "__main__":

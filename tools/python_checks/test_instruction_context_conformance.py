@@ -36,7 +36,7 @@ def python_output(plugin: Path, env: dict[str, str]) -> dict[str, Any]:
             str(plugin / "hooks" / INJECTOR.name),
             *("--instruction", "agent-conduct", "--user-instructions"),
         ],
-        input=json.dumps(event),
+        input=json.dumps({**event, "transcript_path": None}),
         capture_output=True,
         text=True,
         env=env,

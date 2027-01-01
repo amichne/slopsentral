@@ -188,7 +188,14 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
         return json.loads(result.stdout) if result.stdout.strip() else {}
 
     start = run(
-        "SessionStart", {"hook_event_name": "SessionStart", "source": "startup", "session_id": "s"}
+        "SessionStart",
+        {
+            "session_id": "s",
+            "transcript_path": str(tmp_path / "s.jsonl"),
+            "cwd": str(tmp_path),
+            "hook_event_name": "SessionStart",
+            "source": "startup",
+        },
     )
     context = table(start["hookSpecificOutput"])
     assert str(context["additionalContext"]).startswith("# Agent Conduct")
@@ -204,7 +211,11 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
         "tool_input": {"file_path": str(output)},
         "cwd": str(tmp_path),
     }
-    assert "deny" in json.dumps(run("PreToolUse", edit))
+    denial = table(run("PreToolUse", edit)["hookSpecificOutput"])
+    assert denial["permissionDecision"] == "deny"
+    assert str(denial["permissionDecisionReason"]).strip()
+    authored = {**edit, "tool_input": {"file_path": str(tmp_path / "authored.sh")}}
+    assert run("PreToolUse", authored) == {}
 
 
 @pytest.mark.parametrize("ref", ["", "#harness/claude"], ids=["default-branch", "harness-branch"])
