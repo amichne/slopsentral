@@ -72,19 +72,3 @@ command. A custom client should:
 
 The authoritative protocol and client settings are in the
 [Pkl LSP integration reference](https://pkl-lang.org/lsp/current/integration.html).
-
-## Repository hook setup
-
-The dedicated plugin provides format, evaluation, and test hook primitives.
-Evaluation roots are intentionally explicit. Add one repository-relative module
-per line:
-
-```text
-# .intelligence/pkl-entrypoints
-config/dev.pkl
-config/prod.pkl
-```
-
-Only modules that can be evaluated directly belong here. Templates, abstract
-modules, and library-only modules should be exercised through their consumers
-or tests instead of being guessed by a hook.

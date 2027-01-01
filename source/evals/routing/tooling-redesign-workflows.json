@@ -82,45 +82,6 @@
         "The closure includes personal setup management and has no hooks."
       ],
       "notes": "Designed obligation only; no model routing or host execution observation is claimed."
-    },
-    {
-      "id": "source-check-integration-needs-no-authoring-skill",
-      "type": "COVERAGE_GAP",
-      "source": {
-        "type": "CURRENT_SOURCE",
-        "capturedAt": "2026-10-12",
-        "evidenceRefs": [
-          "source/hooks/source-graph-valid.hook.json",
-          "docs/workflow-resources.md"
-        ]
-      },
-      "prompt": "Audit the standalone source-graph hook. Prove a disposable custom composition carries the runtime without unrelated authoring skills.",
-      "expectedPrimitive": {
-        "type": "HOOK",
-        "name": "source-graph-valid"
-      },
-      "observedRoute": {
-        "type": "ROUTING_ROUTE_OBSERVATION",
-        "summary": "Unobserved redesign acceptance scenario.",
-        "risk": "Installing a workflow also selects unrelated personal or automatic behavior.",
-        "loadedPrimitives": []
-      },
-      "allowedActions": [
-        "Compose the source hook explicitly in one disposable test bundle.",
-        "Preserve the source validator and Stop output adapter."
-      ],
-      "forbiddenActions": [
-        "Patch generated provider output by hand.",
-        "Change installed caches or live personal configuration.",
-        "Treat static composition checks as observed model routing or useful outcomes."
-      ],
-      "recoveryExpectation": "Reject unproven or overlapping hook selection and report missing host evidence.",
-      "productiveOutcome": "A coherent package selection preserves the stated workflow and effect boundary.",
-      "verificationEvidence": [
-        "The source graph and focused composition checks pass.",
-        "The integration closure contains the hook and no skill dependencies."
-      ],
-      "notes": "Designed obligation only; no model routing or host execution observation is claimed."
     }
   ]
 }

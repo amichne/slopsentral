@@ -35,17 +35,10 @@ test("every authored hook has a canonical marketplace identity", () => {
     .filter((name) => name.endsWith(".hook.json"))
     .map((name) => name.slice(0, -".hook.json".length));
 
+  assert.ok(hookNames.length > 0);
   for (const hookName of hookNames) {
     const refs = (marketplace.hooks ?? []).filter(ref => ref.name === hookName);
     assert.equal(refs.length, 1, `${hookName} must have one canonical reference`);
     assert.equal(refs[0]?.path, `hooks/${hookName}.hook.json`);
-  }
-});
-
-test("policy hooks remain canonical without automatic selection by shipped plugins", () => {
-  assert.equal(owners.has("source-graph-valid"), false);
-  assert.deepEqual(readJson("source/hooks/source-graph-valid.hook.json").dependsOn ?? [], []);
-  for (const name of ["pkl-evaluate-check", "pkl-format-check", "pkl-test-check"]) {
-    assert.equal(owners.has(name), false, `${name} must stay explicitly unselected`);
   }
 });

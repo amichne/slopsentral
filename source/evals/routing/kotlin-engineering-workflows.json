@@ -470,7 +470,6 @@
         "type": "CURRENT_SOURCE",
         "capturedAt": "2026-10-22",
         "evidenceRefs": [
-          "source/instructions/kotlin-engineering.md",
           "source/skills/kotlin-design-practices/SKILL.md",
           "source/skills/kotlin-design-practices/references/build-logic-contract.md"
         ]
@@ -549,7 +548,6 @@
         "type": "CURRENT_SOURCE",
         "capturedAt": "2026-10-22",
         "evidenceRefs": [
-          "source/instructions/kotlin-engineering.md",
           "source/skills/kotlin-design-practices/references/boundary-enforcement.md",
           "source/skills/kotlin-design-practices/references/types-errors-and-testing.md"
         ]

@@ -18,7 +18,13 @@ const catalog = loadCatalog(root);
 // The runtime resource must keep its canonical identity.
 const resource = named(catalog.marketplace.resources, 'pkl-agent-runtime');
 const fixtureName = 'resource-contract-fixture';
-const hook = named(catalog.marketplace.hooks, 'pkl-evaluate-check');
+// No authored hook needs a resource, so this fixture hook carries the runtime without its skill.
+/** @type {import('../source-types.mts').Reference} */
+const hook = { type: 'HOOK', name: 'resource-carrier', path: 'hooks/resource-carrier.hook.json',
+  source: { type: 'LOCAL_SOURCE', path: './' } };
+const hookDefinition = { ...hook, path: 'hooks/codex/resource-carrier.hooks.json', dependsOn: [resource] };
+const hookAdapter = { hooks: { PreToolUse: [{ matcher: 'Edit', hooks: [{ type: 'command',
+  command: 'uv run --locked --script hooks/generated-edit-guard.py', timeout: 10 }] }] } };
 /** @type {import('../source-types.mts').PluginManifest & { type: string, schemaVersion: number, metadata: { composition: string, owner: string } }} */
 const fixturePlugin = {
   type: 'PLUGIN', schemaVersion: 1, name: fixtureName, version: '1.0.0',
@@ -29,8 +35,10 @@ const fixturePlugin = {
     dailyDriver: 'Use only inside the isolated projection fixture.', notFor: 'Shipped installation.' },
 };
 /** @type {Catalog} */
-const fixtureCatalog = { ...catalog, plugins: [...catalog.plugins,
-  { ...fixturePlugin, directoryName: fixtureName, files: ['plugin.json'] }] };
+const fixtureCatalog = { ...catalog,
+  marketplace: { ...catalog.marketplace, hooks: [...catalog.marketplace.hooks ?? [], hook] },
+  definitions: new Map([...catalog.definitions, ['HOOK/resource-carrier', hookDefinition]]),
+  plugins: [...catalog.plugins, { ...fixturePlugin, directoryName: fixtureName, files: ['plugin.json'] }] };
 /** @param {string} name */
 const closure = name => pluginClosure(fixtureCatalog, named(fixtureCatalog.plugins, name));
 const pkl = process.env.PKL_BIN;
@@ -87,12 +95,12 @@ test('resource identity conflicts and cycles stay rejected across shared consume
     ...p, resources: [{ ...resource, path: 'skills/pkl-engineering/scripts/other' }],
   }) };
   assert.match(auditCatalog(modified).join('\n'), /canonical marketplace reference|conflicting dependency locations/);
-  const cyclic = { ...fixtureCatalog, marketplace: { ...catalog.marketplace, resources: [{ ...resource, dependsOn: [resource] }] } };
+  const cyclic = { ...fixtureCatalog, marketplace: { ...fixtureCatalog.marketplace, resources: [{ ...resource, dependsOn: [resource] }] } };
   assert.match(auditCatalog(cyclic).join('\n'), /dependency cycle at RESOURCE\/pkl-agent-runtime/);
 });
 
 for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'], ['github-copilot', '.github/plugin']])) {
-  test(`${harness}: runtime-only resource is delivered without discovery and configured hooks execute actual Pkl`, { skip: !pkl }, t => {
+  test(`${harness}: runtime-only resource is delivered without discovery and executes actual Pkl`, { skip: !pkl }, t => {
     const dir = temporary(t);
     const repo = path.join(dir, 'source-repo');
     fs.mkdirSync(repo);
@@ -111,7 +119,16 @@ for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'
       plugin: { type: 'PLUGIN_REFERENCE', name: fixtureName, version: fixturePlugin.version,
         source: { type: 'LOCAL_SOURCE', path: `./plugins/${fixtureName}` } },
     });
+    marketplace.hooks.push(hook);
     fs.writeFileSync(marketplacePath, JSON.stringify(marketplace));
+    fs.writeFileSync(path.join(repo, 'source', hook.path), JSON.stringify(hookDefinition));
+    fs.writeFileSync(path.join(repo, 'source', hookDefinition.path), JSON.stringify(hookAdapter));
+    const casesPath = path.join(repo, 'source/evals/routing/workflow-resource-boundaries.json');
+    const routing = JSON.parse(fs.readFileSync(casesPath, 'utf8'));
+    const routingCase = { ...required(routing.cases[0], 'routing case'), id: 'resource-carrier-keeps-runtime-contract',
+      expectedPrimitive: { type: 'HOOK', name: hook.name } };
+    routing.cases.push(routingCase);
+    fs.writeFileSync(casesPath, JSON.stringify(routing));
     const benchmark = JSON.parse(fs.readFileSync(path.join(repo, 'source/evals/promptfoo/execution/developer-tooling.json'), 'utf8'));
     benchmark.targetName = fixtureName;
     benchmark.notes = ['Static projection fixture only. No model run.'];
@@ -120,8 +137,8 @@ for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'
     benchmark.scenarios = [{
       type: 'PLUGIN_EVAL_SCENARIO', id: 'runtime-resource-fixture', title: 'Runtime resource fixture',
       purpose: 'Exercise the runtime-only resource contract.',
-      routingCaseIds: ['pkl-checks-preserve-runtime-contract'],
-      expectedPrimitive: { type: 'HOOK', name: 'pkl-evaluate-check' },
+      routingCaseIds: [routingCase.id],
+      expectedPrimitive: routingCase.expectedPrimitive,
       requires: [],
       userInput: 'Run the supplied isolated resource fixture. Do not change remote state.',
       successChecklist: ['The resource executes without a workflow skill and preserves typed failure.'],
@@ -154,37 +171,34 @@ for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'
     const { files } = named(plugins, fixtureName);
     assert.equal(files[resource.path], 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex'));
     assert.equal(files[`${resource.path}.lock`], 'sha256:' + crypto.createHash('sha256').update(sourceLock).digest('hex'));
-    const config = JSON.parse(fs.readFileSync(path.join(bundle, 'hooks/pkl-evaluate-check.hooks.json'), 'utf8'));
-    const command = config.hooks.Stop[0].hooks[0].command;
     const fixture = path.join(dir, 'fixture');
-    fs.mkdirSync(path.join(fixture, '.intelligence'), { recursive: true });
-    fs.writeFileSync(path.join(fixture, '.intelligence/pkl-entrypoints'), 'config.pkl\n');
+    fs.mkdirSync(fixture);
     /** @param {string} source */
     function run(source) {
       fs.writeFileSync(path.join(fixture, 'config.pkl'), source);
-      /** @type {NodeJS.ProcessEnv} */
-      const env = { ...process.env, PKL_BIN: pkl, PLUGIN_ROOT: bundle, INTELLIGENCE_CHANGED_FILES: 'config.pkl' };
-      delete env.BASH_ENV; delete env.ENV;
-      const output = spawnSync('bash', ['--noprofile', '--norc', '-c', command], { cwd: fixture, env, encoding: 'utf8',
-        input: JSON.stringify({ hook_event_name: 'Stop', stop_hook_active: false }), timeout: 15000 });
-      assert.equal(output.status, 0, output.stderr);
-      assert.ok(output.stdout.length < 1024);
-      assert.doesNotMatch(output.stdout + output.stderr, /PRIVATE PAYLOAD/);
-      return JSON.parse(output.stdout);
+      return spawnSync('uv', ['run', '--locked', '--script', target, '--workspace', fixture, 'module', 'validate', 'config.pkl'],
+        { cwd: fixture, env: { ...process.env, PKL_BIN: pkl }, encoding: 'utf8', timeout: 15000 });
     }
-    assert.match(run('value: Int = 42\n').systemMessage, /outcome=completed/);
-    assert.match(run('value: Int = "PRIVATE PAYLOAD"\n').reason, /outcome=check-failed/);
+    const accepted = run('value: Int = 42\n');
+    assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
+    const mistyped = run('value: Int = "text"\n');
+    assert.notEqual(mistyped.status, 0);
+    assert.match(mistyped.stdout + mistyped.stderr, /Expected value of type/);
     const staleLock = sourceLock.replace('>=3.12, <3.14', '>=3.12, <3.13');
     assert.notEqual(staleLock, sourceLock);
     fs.writeFileSync(runtimeLock, staleLock);
-    assert.match(run('value: Int = 42\n').reason, /outcome=check-failed/);
+    /** The delivered resource must stop before it reads the valid module. */
+    const refused = () => {
+      const result = run('value: Int = 42\n');
+      assert.notEqual(result.status, 0);
+      assert.equal(result.stdout, '');
+      return result.stderr;
+    };
+    assert.match(refused(), /lockfile/i);
     assert.equal(fs.readFileSync(runtimeLock, 'utf8'), staleLock);
     fs.unlinkSync(runtimeLock);
-    assert.match(run('value: Int = 42\n').reason, /outcome=check-failed/);
+    assert.match(refused(), /lockfile/i);
     assert.equal(fs.existsSync(runtimeLock), false);
-    fs.writeFileSync(runtimeLock, sourceLock);
-    fs.unlinkSync(target);
-    assert.match(run('value: Int = 42\n').reason, /outcome=check-failed/);
   });
 }
 

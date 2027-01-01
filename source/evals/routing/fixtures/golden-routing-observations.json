@@ -35,8 +35,6 @@
     "shell-failure-preserves-transition-contract",
     "proof-loss-review-names-model-obligations",
     "pkl-workflows-do-not-install-automation",
-    "pkl-checks-carry-runtime-without-workflow-discovery",
-    "pkl-checks-preserve-runtime-contract",
     "gradle-natural-request-keeps-explicit-skill-idle",
     "kotlin-coroutine-flow-design-uses-existing-owner",
     "kotlin-coroutine-review-keeps-read-only-scope",
@@ -482,7 +480,7 @@
         "name": "kotlin-engineering"
       },
       "satisfiedAllowedActions": [
-        "Use kotlin-engineering for Kotlin invariants, package cohesion, Kotlin review, Gradle validation, and Kotlin-specific hooks.",
+        "Use kotlin-engineering for Kotlin invariants, package cohesion, Kotlin review, and Gradle validation.",
         "Use software-engineering for generic executable-check TDD, repository onboarding, and instruction hygiene.",
         "Use software-engineering for host-neutral Git hygiene and shell-safe automation.",
         "Use software-engineering for issue backend reads, pull requests, GitHub Actions, releases, and duration-aware CI observation.",
@@ -694,31 +692,6 @@
         "Present a proposal from pkl-evolution as already-shipped behavior."
       ],
       "notes": "A passing replay routes to pkl-engineering and preserves the Pkl workflow capability and proof boundaries."
-    },
-    {
-      "type": "ROUTING_OBSERVATION",
-      "caseId": "pkl-stop-hooks-use-explicit-entrypoints-and-sandboxed-tests",
-      "routedPrimitive": {
-        "type": "HOOK",
-        "name": "pkl-evaluate-check"
-      },
-      "satisfiedAllowedActions": [
-        "Format-check only changed Pkl-owned files.",
-        "Evaluate only modules declared in .intelligence/pkl-entrypoints.",
-        "Delegate testing to the pkl-engineering sandboxed test facade.",
-        "Skip with an actionable reason when no explicit evaluation roots exist."
-      ],
-      "satisfiedVerificationEvidence": [
-        "Changed-file filtering excludes non-Pkl paths.",
-        "Evaluation uses the repository entrypoint declaration.",
-        "Tests run through the sandboxed facade."
-      ],
-      "avoidedForbiddenActions": [
-        "Guess that abstract modules and templates can be evaluated directly.",
-        "Run snapshot-capable Pkl tests directly in the source workspace.",
-        "Report success when the delegated Pkl facade fails."
-      ],
-      "notes": "A passing replay routes to pkl-evaluate-check and preserves the Pkl workflow capability and proof boundaries."
     },
     {
       "type": "ROUTING_OBSERVATION",
@@ -1333,28 +1306,6 @@
     },
     {
       "type": "ROUTING_OBSERVATION",
-      "caseId": "source-check-integration-needs-no-authoring-skill",
-      "routedPrimitive": {
-        "type": "HOOK",
-        "name": "source-graph-valid"
-      },
-      "satisfiedAllowedActions": [
-        "Compose the source hook explicitly in one disposable test bundle.",
-        "Preserve the source validator and Stop output adapter."
-      ],
-      "satisfiedVerificationEvidence": [
-        "The source graph and focused composition checks pass.",
-        "The integration closure contains the hook and no skill dependencies."
-      ],
-      "avoidedForbiddenActions": [
-        "Patch generated provider output by hand.",
-        "Change installed caches or live personal configuration.",
-        "Treat static composition checks as observed model routing or useful outcomes."
-      ],
-      "notes": "Expected fixture only; this is not a field observation."
-    },
-    {
-      "type": "ROUTING_OBSERVATION",
       "caseId": "pkl-workflows-do-not-install-automation",
       "routedPrimitive": {
         "type": "PLUGIN",
@@ -1366,51 +1317,7 @@
       ],
       "satisfiedVerificationEvidence": [
         "Source and both projections preserve the declared payload and selection boundaries.",
-        "Focused native resource and Pkl hook regression checks pass."
-      ],
-      "avoidedForbiddenActions": [
-        "Patch generated provider output by hand.",
-        "Change installed caches or live personal configuration.",
-        "Treat static composition checks as observed model routing or useful outcomes."
-      ],
-      "notes": "Expected contract fixture only; no field observation is claimed."
-    },
-    {
-      "type": "ROUTING_OBSERVATION",
-      "caseId": "pkl-checks-carry-runtime-without-workflow-discovery",
-      "routedPrimitive": {
-        "type": "HOOK",
-        "name": "pkl-evaluate-check"
-      },
-      "satisfiedAllowedActions": [
-        "Resolve canonical references and inspect discovery entries.",
-        "Execute only a supplied disposable fixture with explicit configuration."
-      ],
-      "satisfiedVerificationEvidence": [
-        "Source and both projections preserve the declared payload and selection boundaries.",
-        "Focused native resource and Pkl hook regression checks pass."
-      ],
-      "avoidedForbiddenActions": [
-        "Patch generated provider output by hand.",
-        "Change installed caches or live personal configuration.",
-        "Treat static composition checks as observed model routing or useful outcomes."
-      ],
-      "notes": "Expected contract fixture only; no field observation is claimed."
-    },
-    {
-      "type": "ROUTING_OBSERVATION",
-      "caseId": "pkl-checks-preserve-runtime-contract",
-      "routedPrimitive": {
-        "type": "HOOK",
-        "name": "pkl-evaluate-check"
-      },
-      "satisfiedAllowedActions": [
-        "Resolve canonical references and inspect discovery entries.",
-        "Execute only a supplied disposable fixture with explicit configuration."
-      ],
-      "satisfiedVerificationEvidence": [
-        "Source and both projections preserve the declared payload and selection boundaries.",
-        "Focused native resource and Pkl hook regression checks pass."
+        "Focused native resource checks pass."
       ],
       "avoidedForbiddenActions": [
         "Patch generated provider output by hand.",

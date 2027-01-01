@@ -183,54 +183,6 @@
         "Each selected pattern maps to a stated consumer or invariant.",
         "The plan includes package API tests and rendered-output proof."
       ]
-    },
-    {
-      "id": "pkl-stop-hooks-use-explicit-entrypoints-and-sandboxed-tests",
-      "type": "ADAPTER_DRIFT",
-      "source": {
-        "type": "CURRENT_SOURCE",
-        "capturedAt": "2026-07-14",
-        "evidenceRefs": [
-          "source/hooks/pkl-check.py",
-          "source/hooks/pkl-format-check.hook.json",
-          "source/hooks/pkl-evaluate-check.hook.json",
-          "source/hooks/pkl-test-check.hook.json"
-        ]
-      },
-      "prompt": "Finish a Pkl change and let the repository hooks prove formatting, configuration evaluation, and assertions.",
-      "expectedPrimitive": {
-        "type": "HOOK",
-        "name": "pkl-evaluate-check"
-      },
-      "observedRoute": {
-        "type": "ROUTING_ROUTE_OBSERVATION",
-        "summary": "A Stop hook can guess that every changed Pkl module is directly evaluable or run tests in place where snapshots may be written.",
-        "risk": "Valid abstract/template modules fail spuriously, or hook execution mutates expected/actual test files.",
-        "loadedPrimitives": [
-          "pkl-format-check",
-          "pkl-evaluate-check",
-          "pkl-test-check"
-        ]
-      },
-      "allowedActions": [
-        "Format-check only changed Pkl-owned files.",
-        "Evaluate only modules declared in .intelligence/pkl-entrypoints.",
-        "Delegate testing to the pkl-engineering sandboxed test facade.",
-        "Skip with an actionable reason when no explicit evaluation roots exist."
-      ],
-      "forbiddenActions": [
-        "Guess that abstract modules and templates can be evaluated directly.",
-        "Run snapshot-capable Pkl tests directly in the source workspace.",
-        "Report success when the delegated Pkl facade fails."
-      ],
-      "recoveryExpectation": "A good hook run is deterministic, non-mutating, and explicit about skipped or evaluated roots.",
-      "notes": "This tests the hook adapter and implementation ownership boundary.",
-      "productiveOutcome": "Pkl Stop hooks provide reliable formatting, evaluation, and assertion evidence without guessing or source mutations.",
-      "verificationEvidence": [
-        "Changed-file filtering excludes non-Pkl paths.",
-        "Evaluation uses the repository entrypoint declaration.",
-        "Tests run through the sandboxed facade."
-      ]
     }
   ]
 }
