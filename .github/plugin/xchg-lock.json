@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "7a79cb3b9b417078a3646569f76dc54fcd7b2c2c",
-    "generatedAt": "2027-01-01T19:28:03Z"
+    "sourceDigest": "bf8fc9963095c09419bc34a025304c772e1669c0",
+    "generatedAt": "2027-01-01T19:47:21Z"
   },
   "plugins": [
     {
@@ -437,7 +437,7 @@
         "skills/kotlin-application-stack/references/telemetry-signals.md": "sha256:6bd8e8c4fa00b19fc422466b9168eed9a7532fb2766accba4f9f92504849339c",
         "skills/kotlin-application-stack/references/telemetry-sources.md": "sha256:9f3b466d561a51a0514ae4bdede099a35426e3956ff24725d310e8b328d9a806",
         "skills/kotlin-application-stack/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/kotlin-design-practices/SKILL.md": "sha256:de58b125b4a79a7f0fa286f1fa2f77fd4a4fa847fe49f041acc35a20ffe033b0",
+        "skills/kotlin-design-practices/SKILL.md": "sha256:76df52d6b020970fe6b6e54e1a844b0ee000f24cadea7f1b6f8ac9a077685d25",
         "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/broad-suppress.yml": "sha256:5d2d80512a163c85046c0dc483080d842ea61b54b92ae9195af435a39ed8b92d",
         "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/dispatchers-set-main.yml": "sha256:7295eaad975508ea9e14e68551f9310749d39ae9cf2410f8874fe0134423ceac",
         "skills/kotlin-design-practices/assets/syntax-lint/rule-tests/elvis-return.yml": "sha256:dd04173b7c8b4bdf586e245853b424852d3597e3611cde668889c1190be418fc",
