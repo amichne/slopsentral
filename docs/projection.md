@@ -121,8 +121,8 @@ The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
 | Host | Finding | Effect |
 | --- | --- | --- |
 | Copilot | `SOURCES_WIDENED` | The context hook has no matcher, so it runs on every session source. |
-| Copilot | `STATUS_NOT_WRITTEN` | Copilot shows no status message for either hook. |
-| Claude Code, Copilot | `TOOLS_NOT_PROVEN` | The guard gets the host's own matcher for file edits. |
+| Copilot | `STATUS_NOT_WRITTEN` | Copilot shows no status message for any hook. |
+| Claude Code, Copilot | `TOOLS_NOT_PROVEN` | The guard and the skill route get the host's own matcher for file edits and for shell commands. In Claude Code, the matcher `Bash` leaves out its PowerShell tool. |
 | Claude Code | `${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}` | A reference copy names Claude's root. |
 | Claude Code, Copilot | Merged or translated files | The host gets one hook document. |
 
@@ -181,8 +181,8 @@ Local projection grants no publication authority.
 The marketplace manifest is `.claude-plugin/marketplace.json`. Each entry points to a bundle under `plugins/`.
 Claude discovers each bundle’s skills and Markdown agents through its native directory layout.
 xchg writes each hook declaration with `claudeActivation: "automatic"` into the bundle's `hooks/hooks.json`.
-Software Engineering registers two: the agent conduct context hook at `SessionStart` and the generated edit guard at `PreToolUse`.
-The guard's matcher in Claude Code is `Edit|Write|NotebookEdit`.
+Software Engineering registers three: the agent conduct context hook at `SessionStart`, and the generated edit guard and the [skill route](developers/hooks.md#skill-route) at `PreToolUse`.
+The matcher of both for a file edit in Claude Code is `Edit|Write|NotebookEdit`. The skill route also has the matcher `Bash`.
 Each command names its script through `$CLAUDE_PLUGIN_ROOT`.
 Every `hooks/<name>.hooks.json` file in the bundle is a reference copy that Claude Code does not load.
 

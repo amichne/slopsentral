@@ -66,9 +66,9 @@
       }
     },
     "claude-automatic-hooks": {
-      "symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_both_hooks_for_claude": {
+      "symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_every_hook_for_claude": {
         "algorithm": "sha256",
-        "sha256": "440246ffdb4764232c36568069c384851f85d2616bd1a8f88cd137efd555879a"
+        "sha256": "969349ec3829c9e2d0d02061386d10a2533c1e6762f5ed1a2607c39348a8ea96"
       },
       "symbol tools/xchg_ir.py::claude_active": {
         "algorithm": "sha256",
@@ -766,7 +766,7 @@
     "software-engineering-hooks": {
       "key source/plugins/software-engineering/plugin.json#/hooks": {
         "algorithm": "sha256",
-        "sha256": "03927359875c0ce24c8645101b803ee6ab60b1ff57ef00dd771bc77fa2a5b538"
+        "sha256": "90d6d278c5136b95c2818e5664d83d5758082d73f1e77999caef9c4d5c7fe3ac"
       }
     },
     "toolchain-pins": {

@@ -50,6 +50,6 @@ test("IntelliJ profile selects each skill and hook through one plugin", () => {
 
   assert.deepEqual([...skillOwners].filter(([, owners]) => owners.length > 1), []);
   assert.deepEqual([...hookOwners.keys()].sort(),
-    ["agent-conduct-context", "generated-edit-guard"]);
+    ["agent-conduct-context", "generated-edit-guard", "skill-route"]);
   assert.ok([...hookOwners.values()].every(owners => owners.length === 1));
 });

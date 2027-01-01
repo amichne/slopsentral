@@ -1,0 +1,7 @@
+{
+  "type": "HOOK",
+  "source": {"type": "LOCAL_SOURCE", "path": "./"},
+  "path": "hooks/codex/skill-route.hooks.json",
+  "name": "skill-route",
+  "claudeActivation": "automatic"
+}

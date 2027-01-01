@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -66,7 +67,7 @@ def test_xchg_writes_the_lock_of_the_tree(marketplace: Path) -> None:
     assert (lock["type"], lock["host"]) == ("XCHG_LOCK", "copilot")
 
 
-def test_xchg_writes_both_hooks_for_copilot(marketplace: Path) -> None:
+def test_xchg_writes_every_hook_for_copilot(marketplace: Path) -> None:
     """Copilot has no session source filter, so the context hook has no matcher."""
     files = sorted(marketplace.glob("*/hooks.json"))
     bundle = marketplace / "software-engineering"
@@ -86,7 +87,19 @@ def test_xchg_writes_both_hooks_for_copilot(marketplace: Path) -> None:
                     "bash": run + 'generated-edit-guard.py"',
                     "timeoutSec": 10,
                     "matcher": "Edit|Write",
-                }
+                },
+                {
+                    "type": "command",
+                    "bash": run + 'skill-route.py"',
+                    "timeoutSec": 10,
+                    "matcher": "Edit|Write",
+                },
+                {
+                    "type": "command",
+                    "bash": run + 'skill-route.py"',
+                    "timeoutSec": 10,
+                    "matcher": "Bash",
+                },
             ],
         },
     }
@@ -98,31 +111,49 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
     bundle = marketplace / "software-engineering"
     assert json.loads((bundle / "plugin.json").read_bytes())["hooks"] == "./hooks.json"
     events = table(table(json.loads((bundle / "hooks.json").read_bytes()))["hooks"])
+    (temporary := tmp_path / "temporary").mkdir()
     environment = {
         **os.environ,
+        "TMPDIR": str(temporary),
         "PLUGIN_ROOT": str(bundle),
         "HOME": str(tmp_path),
         "SLOPSENTRAL_USER_INSTRUCTIONS": str(tmp_path / "absent.md"),
     }
 
-    def run(event: str, payload: dict[str, object]) -> dict[str, object]:
-        hooks = tables(events[event])
-        assert len(hooks) == 1, hooks
+    def run(event: str, payload: dict[str, object]) -> dict[str, dict[str, object]]:
+        """The answer of each script whose matcher names the tool, by the name of the script."""
+        tool = payload.get("tool_name")
+        hooks = [
+            hook
+            for hook in tables(events[event])
+            if tool is None or str(tool) in str(hook["matcher"]).split("|")
+        ]
         common = {
             "hook_event_name": event,
             "session_id": "s",
             "timestamp": "2026-12-31T00:00:00.000Z",
             "cwd": str(tmp_path),
         }
-        stdout = subprocess.run(
-            ["bash", "-c", str(hooks[0]["bash"])],
-            input=json.dumps({**common, **payload}),
-            capture_output=True,
-            text=True,
-            env=environment,
-            check=True,
-        ).stdout
-        return table(json.loads(stdout)) if stdout.strip() else {}
+        answers: dict[str, dict[str, object]] = {}
+        for command in [str(hook["bash"]) for hook in hooks]:
+            script = re.search(r"/hooks/([\w.-]+)", command)
+            assert script is not None
+            assert script[1] not in answers
+            stdout = subprocess.run(
+                ["bash", "-c", command],
+                input=json.dumps({**common, **payload}),
+                capture_output=True,
+                text=True,
+                env=environment,
+                check=True,
+            ).stdout
+            answers[script[1]] = table(json.loads(stdout)) if stdout.strip() else {}
+        return answers
+
+    def reason(answer: dict[str, object]) -> str:
+        output = table(answer["hookSpecificOutput"])
+        assert output["permissionDecision"] == "deny"
+        return str(output["permissionDecisionReason"])
 
     policy = "\n\n".join(
         (bundle / "instructions" / f"{name}.md").read_text().strip()
@@ -130,7 +161,9 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
     )
     # Copilot reads only a top-level `additionalContext` for this event.
     for source in ("startup", "resume", "new"):
-        assert run("SessionStart", {"source": source}) == {"additionalContext": policy}, source
+        assert run("SessionStart", {"source": source}) == {
+            "inject-instruction-context.py": {"additionalContext": policy}
+        }, source
     _ = subprocess.run(("git", "init", "-q", str(tmp_path)), check=True)
     _ = (tmp_path / ".gitattributes").write_text(
         "/install.sh linguist-generated generator=installer\n"
@@ -141,7 +174,19 @@ def test_projected_hooks_run_from_the_bundle(marketplace: Path, tmp_path: Path) 
 
     # Copilot reads the nested denial only when the event name has the spelling `PreToolUse`.
     assert sorted(events) == ["PreToolUse", "SessionStart"]
-    denial = table(run("PreToolUse", edit("install.sh"))["hookSpecificOutput"])
-    assert denial["permissionDecision"] == "deny"
-    assert str(denial["permissionDecisionReason"]).strip()
-    assert run("PreToolUse", edit("authored.sh")) == {}
+    silent: dict[str, object] = {}
+    answers = run("PreToolUse", edit("install.sh"))
+    assert answers.keys() == {"generated-edit-guard.py", "skill-route.py"}
+    assert "generator=installer" in reason(answers["generated-edit-guard.py"])
+    assert answers["skill-route.py"] == silent
+    both_silent = {"generated-edit-guard.py": silent, "skill-route.py": silent}
+    assert run("PreToolUse", edit("authored.sh")) == both_silent
+    answers = run("PreToolUse", edit("tools/report.py"))
+    assert answers["generated-edit-guard.py"] == silent
+    assert "/portable-scripts, /type-driven-design." in reason(answers["skill-route.py"])
+    assert run("PreToolUse", edit("tools/report.py")) == both_silent
+    push: dict[str, object] = {"tool_name": "Bash", "tool_input": {"command": "git push"}}
+    answers = run("PreToolUse", push)
+    assert answers.keys() == {"skill-route.py"}
+    assert "/pull-request-lifecycle." in reason(answers["skill-route.py"])
+    assert run("PreToolUse", push) == {"skill-route.py": silent}

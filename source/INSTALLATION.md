@@ -24,7 +24,7 @@ Outside this plugin: Language and platform syntax beyond the shared baseline; ad
 
 **Agents:** [`impact-scout`](agents/impact-scout.agent.md), [`proof-reviewer`](agents/proof-reviewer.agent.md), [`slice-owner`](agents/slice-owner.agent.md).
 
-**Hooks:** [`agent-conduct-context`](hooks/agent-conduct-context.hook.json), [`generated-edit-guard`](hooks/generated-edit-guard.hook.json).
+**Hooks:** [`agent-conduct-context`](hooks/agent-conduct-context.hook.json), [`generated-edit-guard`](hooks/generated-edit-guard.hook.json), [`skill-route`](hooks/skill-route.hook.json).
 
 **Instructions:** [`agent-conduct`](instructions/agent-conduct.md), [`type-driven-design`](instructions/type-driven-design.md).
 

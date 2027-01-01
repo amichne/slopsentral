@@ -7,6 +7,7 @@ check expects no hook finding, so it cannot see that loss there.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -32,18 +33,29 @@ GUARD = (
     "generated-edit-guard",
     "hooks/generated-edit-guard.hooks.json",
 )
+ROUTE = ("software-engineering", "skill-route", "hooks/skill-route.hooks.json")
 # The plugin, the name, and the path of every `HOOKS` component in the IR of each host.
 REGISTERED: dict[Harness, list[tuple[str, str, str]]] = {
     # The guard declares `codexActivation: opt-in`, so Codex gets it as a reference file.
-    Harness.CODEX: [CONTEXT],
+    Harness.CODEX: [CONTEXT, ROUTE],
     # Copilot has no activation field, so it registers every hook that a plugin selects.
-    Harness.GITHUB_COPILOT: [CONTEXT, GUARD],
+    Harness.GITHUB_COPILOT: [CONTEXT, GUARD, ROUTE],
     # An Amp bundle cannot register a hook; its entrypoint loads the instructions in process.
     Harness.AMP: [],
     # Pi loads the instructions in process, and the Pi adapter runs no hook on tool calls.
     Harness.PI: [],
-    # Both hooks declare `claudeActivation: automatic`.
-    Harness.CLAUDE: [CONTEXT, GUARD],
+    # Each hook declares `claudeActivation: automatic`.
+    Harness.CLAUDE: [CONTEXT, GUARD, ROUTE],
+}
+# The hooks that a host gets as a reference file only. Nothing on that host starts one of them.
+NOT_RUN: dict[Harness, list[tuple[str, str, str]]] = {
+    Harness.CODEX: [GUARD],
+    Harness.GITHUB_COPILOT: [],
+    # Amp and Pi deliver the context without its hook. They have nothing in place of the guard and
+    # of the skill route.
+    Harness.AMP: [CONTEXT, GUARD, ROUTE],
+    Harness.PI: [CONTEXT, GUARD, ROUTE],
+    Harness.CLAUDE: [],
 }
 
 
@@ -54,6 +66,7 @@ def frozen(tmp_path_factory: pytest.TempPathFactory) -> Frozen:
 
 def test_every_host_has_expected_registered_hooks() -> None:
     assert REGISTERED.keys() == set(Harness)
+    assert NOT_RUN.keys() == set(Harness)
 
 
 @pytest.mark.parametrize("harness", REGISTERED)
@@ -68,7 +81,21 @@ def test_a_host_registers_exactly_its_hooks(harness: Harness, frozen: Frozen) ->
     assert sorted(registered) == sorted(REGISTERED[harness])
 
 
-def test_codex_runs_the_context_hook_and_ships_the_guard_as_a_reference(tmp_path: Path) -> None:
+@pytest.mark.parametrize("harness", NOT_RUN)
+def test_a_host_gets_exactly_these_hooks_as_reference_files(
+    harness: Harness, frozen: Frozen
+) -> None:
+    document, _ = xchg_project.render(harness, frozen)
+    references = [
+        (plugin["name"], Path(str(file["path"])).name.removesuffix(".hooks.json"), file["path"])
+        for plugin in tables(document["plugins"])
+        for file in tables(plugin["files"])
+        if str(file["path"]).endswith(".hooks.json")
+    ]
+    assert sorted(references) == sorted(NOT_RUN[harness])
+
+
+def test_codex_runs_two_hooks_and_ships_the_guard_as_a_reference(tmp_path: Path) -> None:
     out = tmp_path / "marketplace"
     result = subprocess.run(
         [
@@ -95,7 +122,10 @@ def test_codex_runs_the_context_hook_and_ships_the_guard_as_a_reference(tmp_path
     # The manifest is the only registration: no plugin has a `hooks/hooks.json` for discovery.
     assert list(bundles.glob("*/hooks/hooks.json")) == []
     assert {name: fields["hooks"] for name, fields in manifests.items() if "hooks" in fields} == {
-        "software-engineering": ["./hooks/agent-conduct-context.hooks.json"]
+        "software-engineering": [
+            "./hooks/agent-conduct-context.hooks.json",
+            "./hooks/skill-route.hooks.json",
+        ]
     }
     hooks = bundles / "software-engineering/hooks"
     context = {
@@ -112,4 +142,56 @@ def test_codex_runs_the_context_hook_and_ships_the_guard_as_a_reference(tmp_path
             ]
         }
     }
+
+    def route(status: str) -> dict[str, object]:
+        return {
+            "type": "command",
+            "command": 'uv run --locked --script "$PLUGIN_ROOT/hooks/skill-route.py"',
+            "timeout": 10,
+            "statusMessage": status,
+        }
+
+    assert json.loads((hooks / "skill-route.hooks.json").read_bytes()) == {
+        "hooks": {
+            "PreToolUse": [
+                {
+                    "matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch",
+                    "hooks": [route("Checking which skill governs the edit")],
+                },
+                {"matcher": "Bash", "hooks": [route("Checking which skill governs the command")]},
+            ]
+        }
+    }
+    for name in ("skill-route.py.lock", "tool_call.py", "xchg_governs.py", "xchg_jsonvalue.py"):
+        assert (hooks / name).read_bytes() == (ROOT / "source/hooks" / name).read_bytes(), name
+    # The event of a Codex edit, and the name that Codex has for a plugin skill.
+    patch = "*** Begin Patch\n*** Update File: tools/report.py\n@@\n-a\n+b\n*** End Patch\n"
+    event = {
+        "session_id": "s",
+        "transcript_path": None,
+        "cwd": "/work/app",
+        "hook_event_name": "PreToolUse",
+        "turn_id": "t",
+        "tool_name": "apply_patch",
+        "tool_input": {"command": patch},
+    }
+    (temporary := tmp_path / "temporary").mkdir()
+    answers = [
+        subprocess.run(
+            [sys.executable, str(hooks / "skill-route.py")],
+            input=json.dumps(event),
+            env={**os.environ, "TMPDIR": str(temporary)},
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        for _ in range(2)
+    ]
+    denial = table(table(json.loads(answers[0]))["hookSpecificOutput"])
+    assert denial["permissionDecision"] == "deny"
+    assert (
+        "$software-engineering:portable-scripts, $software-engineering:type-driven-design."
+        in str(denial["permissionDecisionReason"])
+    )
+    assert answers[1] == ""
     assert (hooks / "generated-edit-guard.hooks.json").is_file()

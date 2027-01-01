@@ -102,7 +102,7 @@ claim claude-automatic-hooks "xchg writes each hook declaration with `claudeActi
   in docs/projection.md#claude-code-native-plugins
   pins symbol tools/xchg_ir.py::claude_active
   pins symbol tools/xchg_ir.py::registered_hooks
-  pins symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_both_hooks_for_claude
+  pins symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_every_hook_for_claude
 
 claim toolchain-pkl-pin "[The toolchain manifest](../tools/toolchain.json) pins the Pkl 0.32.0 that the repository checks use."
   in docs/workflow-resources.md#pkl-composition
@@ -115,7 +115,7 @@ claim guard-activation "The guard runs automatically in Claude Code and needs an
   pins key source/hooks/generated-edit-guard.hook.json#/claudeActivation
   pins key source/hooks/generated-edit-guard.hook.json#/codexActivation
 
-claim software-engineering-hooks "Software Engineering selects the context and generated edit hooks."
+claim software-engineering-hooks "Software Engineering selects the context, generated edit, and skill route hooks."
   in docs/developers/hooks.md#hook-declarations-and-effects
   pins key source/plugins/software-engineering/plugin.json#/hooks
 

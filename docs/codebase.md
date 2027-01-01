@@ -39,7 +39,7 @@ See [plugins and profiles](developers/composition.md) and [hooks and resources](
 | Host | Package and capability limits |
 | --- | --- |
 | Codex | Native marketplace plugins, skills, agent profiles, hooks, and explicit workflow profiles |
-| Claude Code | Native marketplace plugins with skills, Markdown agents, a session instruction hook, and a generated edit guard. |
+| Claude Code | Native marketplace plugins with skills, Markdown agents, a session instruction hook, a generated edit guard, and a skill route hook. |
 | GitHub Copilot | Native plugin projection with provider-specific adapters |
 | Amp | Directory plugins with skills and turn-start instructions. Hooks, agents, and MCP configuration remain reference-only. Profiles are unsupported. |
 | Pi | Native packages, skills, role prompts, optional child profiles, and event adapters. The shared command installs the aggregate. |

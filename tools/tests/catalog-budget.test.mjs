@@ -27,5 +27,5 @@ test('Kotlin defaults preserve proof owners without unrelated automation', () =>
     assert.ok(skills.has(name), `${name} remains discoverable`);
   }
   const hooks = selected.flatMap(plugin => (plugin.hooks ?? []).map(hook => hook.name));
-  assert.deepEqual(hooks, ['agent-conduct-context', 'generated-edit-guard'], 'the Kotlin default adds no automation');
+  assert.deepEqual(hooks, ['agent-conduct-context', 'generated-edit-guard', 'skill-route'], 'the Kotlin default adds no automation');
 });
