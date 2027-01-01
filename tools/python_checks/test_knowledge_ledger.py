@@ -1899,6 +1899,14 @@ def test_read_keeps_parent_introductions_and_names_omitted_subsections(
     assert nested["subsections"] == []
 
 
+def test_a_skipped_heading_level_does_not_hide_a_subsection(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(repo, "docs/levels.md", "# A\n### Deep\n#### Deeper\n## Next\n### Below\n# B\n## Other\n")
+    document = invoke(repo, capsys, "read", "docs/levels.md#a")[1]
+    assert document["subsections"] == ["docs/levels.md#deep", "docs/levels.md#next"]
+
+
 def test_a_large_read_returns_the_whole_section_and_says_so(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

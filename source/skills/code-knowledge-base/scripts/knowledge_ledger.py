@@ -2687,26 +2687,29 @@ def preamble(document: Page) -> str:
     return "".join(body[:end]).strip()
 
 
-def read_section(path: RepoPath, document: Page, heading: Heading) -> SectionRead:
+def direct_subsections(document: Page, heading: Heading) -> Iterator[Heading]:
+    """The subsections that no other subsection encloses. A skipped level does not hide one."""
+    end = section_end(document, heading)
+    highest = None
+    for other in document.headings:
+        if heading.line < other.line < end and (highest is None or other.level <= highest):
+            highest = other.level
+            yield other
+
+
+def section_body(path: RepoPath, document: Page, heading: Heading) -> tuple[SectionEntry, str]:
     parents = lineage(document.headings, heading.line)
     parts = [preamble(document), *(introduction(document, parent) for parent in parents)]
     text = "\n\n".join(part for part in parts if part) + "\n"
     whole = "".join(document.lines[heading.line : section_end(document, heading)]).rstrip()
-    return SectionRead(
-        SectionEntry(
-            HeadingAnchor(path, heading.slug),
-            heading.level,
-            heading.line + 1,
-            heading.line + len(source_lines(whole)),
-            len(text.encode()),
-        ),
-        text,
-        tuple(
-            HeadingAnchor(path, other.slug)
-            for other in document.headings
-            if lineage(document.headings, other.line)[:-1] == parents
-        ),
+    entry = SectionEntry(
+        HeadingAnchor(path, heading.slug),
+        heading.level,
+        heading.line + 1,
+        heading.line + len(source_lines(whole)),
+        len(text.encode()),
     )
+    return entry, text
 
 
 def navigated(tree: Tree, path: RepoPath) -> Page | Unresolved:
@@ -2737,7 +2740,7 @@ def outline(tree: Tree, wanted: FileAnchor | HeadingAnchor) -> Outlined | Unreso
             end = section_end(document, top)
             chosen = tuple(item for item in document.headings if top.line <= item.line < end)
     return Outlined(
-        wanted.path, tuple(read_section(wanted.path, document, item).entry for item in chosen)
+        wanted.path, tuple(section_body(wanted.path, document, item)[0] for item in chosen)
     )
 
 
@@ -2746,7 +2749,11 @@ def read(tree: Tree, wanted: HeadingAnchor) -> SectionRead | Unresolved:
     if isinstance(document, Unresolved):
         return document
     found = heading_at(document, wanted)
-    return found if isinstance(found, Unresolved) else read_section(wanted.path, document, found)
+    if isinstance(found, Unresolved):
+        return found
+    entry, text = section_body(wanted.path, document, found)
+    below = direct_subsections(document, found)
+    return SectionRead(entry, text, tuple(HeadingAnchor(wanted.path, item.slug) for item in below))
 
 
 def section_address(spec: str) -> HeadingAnchor | Invalid:
