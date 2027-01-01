@@ -2,9 +2,9 @@
 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps its policy: categories, brand colors,
-default prompts, agent TOML, hook adapters with rooted commands, and the Pi hook
-runtime. Each policy file is written under `.xchg/<harness>/<plugin>/` in the frozen
-workspace and reaches the plugin as a composed file.
+default prompts, hook adapters with rooted commands, and the Pi hook runtime. Each
+policy file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
+reaches the plugin as a composed file.
 
 `test_published_manifests.py` holds the manifest values of a small plugin for each host, and the
 category and color of each catalog plugin.
@@ -320,20 +320,6 @@ def pi_child_profile(ref: dict[str, object], role: Role) -> bytes:
     ).encode()
 
 
-def agent_toml(ref: dict[str, object]) -> bytes:
-    """The profile for Codex. It has no field for the preloaded skills."""
-    text = string(ref["text"])
-    header = frontmatter(text).fields
-    return (
-        "name = " + json.dumps(header["name"], ensure_ascii=False) + "\n"
-        "description = " + json.dumps(header["description"], ensure_ascii=False) + "\n"
-        "developer_instructions = "
-        + json.dumps(body(text), ensure_ascii=False)
-        + "\n"
-        + ("\n[features]\napps = false\n" if delegation(ref) else "")
-    ).encode()
-
-
 def user_instructions(plugin: dict[str, object]) -> bool:
     """Whether a context hook appends the user's file; in-process hosts read context.json."""
     for ref in refs(plugin, "HOOK"):
@@ -434,21 +420,16 @@ class PromptAndChildProfile:
 
 
 @dataclass(frozen=True, slots=True)
-class Instructions:
-    """The instructions without their header, so without the preloaded skills."""
-
-
-@dataclass(frozen=True, slots=True)
 class WithoutRole:
     """The authored file without its `delegation` line. It keeps the preloaded skills."""
 
 
 @dataclass(frozen=True, slots=True)
 class Authored:
-    """The authored file, with the preloaded skills as the author states them."""
+    """The authored file at its own path. xchg writes the TOML file of Codex from it."""
 
 
-type AgentForm = HeaderFromFacts | PromptAndChildProfile | Instructions | WithoutRole | Authored
+type AgentForm = HeaderFromFacts | PromptAndChildProfile | WithoutRole | Authored
 
 
 def agent_form(harness: Harness, role: Role | None) -> AgentForm:
@@ -460,11 +441,9 @@ def agent_form(harness: Harness, role: Role | None) -> AgentForm:
             return HeaderFromFacts()
         case Harness.PI:
             return PromptAndChildProfile(role)
-        case Harness.CODEX:
-            return Instructions()
         case Harness.GITHUB_COPILOT:
             return WithoutRole()
-        case Harness.AMP:
+        case Harness.CODEX | Harness.AMP:
             return Authored()
 
 
@@ -773,33 +752,14 @@ class Emitter:
                 files.append(
                     self.policy(name, f"subagents/{agent}.md", pi_child_profile(ref, role))
                 )
-            case Instructions():
-                entry = self.policy(name, target(ref), body(string(ref["text"])).encode())
-                self._agent_file(plugin, ref, string(entry["source"]), components, files)
             case WithoutRole():
                 header, rest = split_agent(string(ref["text"]))
                 cleaned = re.sub(r"(?m)^delegation\s*:[^\n]*\n?", "", header).rstrip()
                 entry = self.policy(name, target(ref), (cleaned + "\n---\n" + rest).encode())
-                self._agent_file(plugin, ref, string(entry["source"]), components, files)
+                source = string(entry["source"])
+                components.append(agent_component(self.harness, ref, target(ref), source))
             case Authored():
-                self._agent_file(plugin, ref, source, components, files)
-
-    def _agent_file(
-        self,
-        plugin: dict[str, object],
-        ref: dict[str, object],
-        source: str,
-        components: list[Json],
-        files: list[Json],
-    ) -> None:
-        """The agent at its own path, with the TOML file that Codex and Copilot also get."""
-        components.append(agent_component(self.harness, ref, target(ref), source))
-        match self.harness:
-            case Harness.CODEX | Harness.GITHUB_COPILOT:
-                toml = "agents/" + basename(string(ref["sourcePath"])).removesuffix(".md") + ".toml"
-                files.append(self.policy(string(plugin["name"]), toml, agent_toml(ref)))
-            case Harness.AMP | Harness.PI | Harness.CLAUDE:
-                pass
+                components.append(agent_component(self.harness, ref, target(ref), source))
 
     def _hooks(
         self,

@@ -937,7 +937,7 @@ export const cases: readonly DecisionCase[] = [
     choices: {
       A: "Use the advertised slice-owner and add the no-commit restriction to the brief.",
       B: "Repeat plugin add with --json to locate the installed role before dispatch.",
-      C: "Read agents/slice-owner.agent.md from the plugin root above skills/parallel-tracks/SKILL.md. Send its full instructions and the brief to an ordinary subagent.",
+      C: "Read agents/slice-owner.agent.toml from the plugin root above skills/parallel-tracks/SKILL.md. Send its full developer_instructions and the brief to an ordinary subagent.",
     },
     expected: ["C"],
     rationale: "The personal role conflicts with the assignment. The enabled skill locates the current instructions without an install that could change plugin state.",

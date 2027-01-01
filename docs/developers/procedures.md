@@ -82,7 +82,7 @@ That role also grants file edits. The rule against edits and commits is an instr
 The parent compares the returned head SHA and checks `git status` in the worktree.
 The [delivery brief](../../source/skills/parallel-tracks/references/handoff.md#delivery) gives the inputs and keeps the merge decision with the parent.
 
-On Codex, `apps = false` turns off app connectors, such as a GitHub connector. It leaves the shell on, so the agent can still run `git` and `gh`.
+On Codex, the agent file sets no limit on tools or app connectors, such as a GitHub connector.
 Codex takes the sandbox and approvals of the child from the parent session.
 Without network access there, the agent can inspect local Git state. It cannot push, read checks, open a pull request or merge.
 No Codex session has tested this agent.
@@ -118,7 +118,7 @@ Some Codex clients discover plugin skills without registering plugin TOMLs as na
 Find the enabled Software Engineering skill at `<plugin>/skills/parallel-tracks/SKILL.md` in the host's skill listing.
 A saved installation receipt's `installedPath` also works if it matches the enabled version.
 Do not reinstall for lookup. That can enable a disabled plugin.
-For an ordinary subagent, read the full instructions from `<plugin>/agents/<role>.agent.md` and send them with the brief.
+For an ordinary subagent, read `developer_instructions` in `<plugin>/agents/<role>.agent.toml` and send them with the brief.
 
 Personal registration is optional. Check for conflicting role names in personal and project configuration first.
 If all four names are free, review the TOMLs and run the following from the verified plugin directory.
@@ -132,7 +132,7 @@ done
 ```
 
 The command preserves existing files.
-Restart Codex. These copies inherit parent permissions and disable apps.
+Restart Codex. These copies inherit parent permissions, and they set no limit on apps.
 Compare them against the installed TOMLs after each upgrade. Skip stale copies and remove them separately if you stop using them.
 
 ## Instructions and concepts

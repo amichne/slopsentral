@@ -75,6 +75,9 @@ def test_catalog_and_payload_delivery(marketplace: Path) -> None:
             fields: dict[str, object] = yaml.safe_load(header)
             assert fields.get("skills") == PRELOADS[agent["name"]]
             projected.add(agent["name"])
+        registered = [f"./agents/{path.name}" for path in sorted((bundle / "agents").glob("*"))]
+        assert manifest.get("agents", []) == registered
+        assert len(registered) == len(original["agents"])
     assert projected == PRELOADS.keys()
 
 
