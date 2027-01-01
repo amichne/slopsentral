@@ -230,6 +230,24 @@ def test_xchg_drops_each_preload_list_on_exactly_these_hosts(harness: Harness) -
     assert found == (lost if harness in DROPPING else [])
 
 
+# The hosts that get an agent with a role and have no field that turns its app connectors off.
+WITHOUT_APPS = {Harness.CLAUDE, Harness.GITHUB_COPILOT, Harness.AMP}
+
+
+@pytest.mark.parametrize("harness", Harness)
+def test_xchg_drops_the_app_limit_of_each_role_on_exactly_these_hosts(
+    observed: Observed, harness: Harness
+) -> None:
+    suffix = ".md" if harness is Harness.CLAUDE else ".agent.md"
+    lost = [("DROPPED", f"agents/{Path(path).name.partition('.')[0]}{suffix}") for path in PRELOADS]
+    found = [
+        (finding["code"], finding["subject"])
+        for finding in observed[harness]
+        if "has app connectors off" in finding["detail"]
+    ]
+    assert sorted(found) == (lost if harness in WITHOUT_APPS else [])
+
+
 def test_each_lost_new_or_repeated_hook_finding_is_named() -> None:
     expected = dict(xchg_check.HOOK_FINDINGS)
     assert xchg_check.changed_findings(expected)[FindingKind.HOOK] == {}

@@ -219,6 +219,16 @@
         "sha256": "b2a2a23997e51175d415cc1a7361e8758298a6990e28352db15179280282528e"
       }
     },
+    "delegate-apps": {
+      "symbol tools/xchg_ir.py::AgentApps": {
+        "algorithm": "sha256",
+        "sha256": "d8d56b24455baefe84677416eaf3ed11258f575f7eb2d06480425b56c97faac5"
+      },
+      "symbol tools/xchg_ir.py::role_apps": {
+        "algorithm": "sha256",
+        "sha256": "b5916f0ab5799947470e5cea798fd2cc4dfb1558d6af6425e898a114bda28df7"
+      }
+    },
     "delegate-tools": {
       "symbol tools/xchg_ir.py::AgentTools": {
         "algorithm": "sha256",

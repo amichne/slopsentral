@@ -87,7 +87,9 @@ That role also grants file edits. The rule against edits and commits is an instr
 The parent compares the returned head SHA and checks `git status` in the worktree.
 The [delivery brief](https://github.com/amichne/slopsentral/blob/main/source/skills/parallel-tracks/references/handoff.md#delivery) gives the inputs and keeps the merge decision with the parent.
 
-On Codex, the agent file sets no limit on tools or app connectors, such as a GitHub connector.
+On Codex, the agent file sets no limit on tools.
+Like every role file, it [turns off app connectors](/maintainers/projection#xchg-and-the-slopsentral-policy), such as one for GitHub.
+No run has measured the effect of this setting.
 Codex takes the sandbox and approvals of the child from the parent session.
 Without network access there, the agent can inspect local Git state. It cannot push, read checks, open a pull request or merge.
 No Codex session has tested this agent.
@@ -162,7 +164,9 @@ The installer overwrites a file that appears after its check, also without `--fo
 
 Restart Codex. Codex CLI 0.180.0 registered the six roles of the plugins from a home that the installer filled.
 A start of `proof-reviewer` and of `slice-owner` there carried the instructions of its file.
-These copies inherit parent permissions, and they set no limit on apps.
+These copies inherit parent permissions.
+Each role file of Software Engineering ends with a `[features]` table that sets `apps = false`.
+[No run has measured its effect](/maintainers/projection#xchg-and-the-slopsentral-policy) on the tools of an app connector.
 Run the command again after each upgrade. Remove a `kept` role yourself if you stop using it.
 
 `tools/install_skill.py <skill>` copies one skill below `skills` in the same home.

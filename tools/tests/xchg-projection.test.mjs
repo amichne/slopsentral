@@ -70,6 +70,12 @@ test('one of two competing writers publishes, and the tree of the winner is whol
   assert.deepEqual(fs.readdirSync(dir).sort(), ['alone', 'out'], 'no writer leaves a part of a tree');
 });
 
+// Whether the Codex file of each agent turns app connectors off. The agents with a `delegation` role do.
+const APPS_OFF = {
+  'delivery-steward': true, 'impact-scout': true, 'openapi-contract-rater': false,
+  'proof-reviewer': true, 'schema-type-enforcer': false, 'slice-owner': true,
+};
+
 test('codex: xchg writes each agent as the one file that Codex reads', t => {
   const files = tree(projectXchg({ source: root, harness: 'codex', out: path.join(temporary(t), 'out') }).out);
   const catalog = loadCatalog(root);
@@ -77,6 +83,8 @@ test('codex: xchg writes each agent as the one file that Codex reads', t => {
   const lock = JSON.parse(text(files, '.agents/plugins/xchg-lock.json'));
   /** @type {string[]} */
   const expected = [];
+  /** @type {Record<string, boolean>} */
+  const appsOff = {};
   for (const plugin of catalog.plugins) for (const ref of pluginClosure(catalog, plugin).refs.values()) {
     if (ref.type !== 'AGENT') continue;
     const markdown = `agents/${path.basename(ref.path)}`;
@@ -87,12 +95,16 @@ test('codex: xchg writes each agent as the one file that Codex reads', t => {
       ['-c', 'import json, sys, tomllib; print(json.dumps(tomllib.load(sys.stdin.buffer)))'],
       { input: text(files, name), encoding: 'utf8' }));
     // xchg writes only these keys, because Codex refuses a file with an unknown one.
-    assert.deepEqual(Object.keys(profile), ['name', 'description', 'developer_instructions']);
+    const { features, ...prose } = profile;
+    assert.deepEqual(Object.keys(prose), ['name', 'description', 'developer_instructions']);
+    appsOff[ref.name] = features !== undefined;
+    if (appsOff[ref.name]) assert.deepEqual(features, { apps: false });
+    assert.equal(text(files, name).endsWith('\n\n[features]\napps = false\n'), appsOff[ref.name], name);
     assert.equal(profile.name, ref.name);
     assert.equal(profile.developer_instructions.trim(), required(source.split(/^---\n/m)[2], name).trim());
     assert.equal(named(lock.plugins, plugin.name).sources[markdown], `source/${ref.path}`);
   }
-  assert.ok(expected.length);
+  assert.deepEqual(appsOff, APPS_OFF);
   // pi-subagents scans .agents recursively. A Markdown profile here would
   // shadow the installed Pi child with an unrestricted project agent.
   const agents = [...files.keys()].filter(name => /^\.agents\/plugins\/[^/]+\/agents\//.test(name));
