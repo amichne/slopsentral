@@ -82,9 +82,9 @@ Only the code shows these three facts:
 - Copilot reads the nested denial when the hook file names the event `PreToolUse`.
 
 The helper identifies the host from the event that it receives.
-Claude Code and Codex send `transcript_path` without `timestamp`.
-Copilot sends a `timestamp` string without `transcript_path`.
-Any other combination fails as `UNKNOWN_HOST`.
+An event with `transcript_path` comes from Claude Code or Codex, whatever else it holds.
+An event without that key and with a `timestamp` string comes from Copilot.
+An event with neither fails as `UNKNOWN_HOST`.
 
 The helper accepts each session source that a host documents, and delivers the same context for all.
 Claude Code and Codex send `startup`, `resume`, `clear`, `compact`, and `fork`.

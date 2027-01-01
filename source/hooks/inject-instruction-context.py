@@ -181,19 +181,21 @@ def is_object(value: object) -> TypeGuard[dict[str, object]]:
 
 
 def host_family(event: dict[str, object]) -> HostFamily | Failure:
-    """The family that sent a SessionStart payload, from two documented signs.
+    """The family that sent a SessionStart payload.
 
-    Claude Code and Codex send `transcript_path`, which Codex can set to null, and no
-    `timestamp`. GitHub Copilot sends a `timestamp` string and no `transcript_path`.
-    One changed field gives UNKNOWN_HOST, so a wrong family needs two changes. An environment
-    variable is no sign: a session inherits the variables of the host that started it.
+    Claude Code and Codex document `transcript_path`, which Codex can set to null. That key
+    alone selects their family, so these hosts keep their context when they add a field.
+    GitHub Copilot documents a `timestamp` string and no `transcript_path`. If Copilot adds
+    `transcript_path`, it gets the nested form and loses the context. That is the smaller harm.
+    An environment variable is no sign: a session inherits the variables of the host that
+    started it.
     """
-    match ("transcript_path" in event, "timestamp" in event):
-        case (True, False):
+    match ("transcript_path" in event, isinstance(event.get("timestamp"), str)):
+        case (True, True) | (True, False):
             return HostFamily.NESTED_CONTEXT
-        case (False, True) if isinstance(event["timestamp"], str):
+        case (False, True):
             return HostFamily.COPILOT
-        case (True, True) | (False, True) | (False, False):
+        case (False, False):
             return Failure(FailureCode.UNKNOWN_HOST)
 
 

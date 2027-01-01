@@ -213,6 +213,16 @@ class InstructionContextTest(unittest.TestCase):
                     code, stdout, _ = self.run_raw({**event, "source": source})
                     assert (code, stdout) == (0, json.dumps(form) + "\n"), f"{host}: {source}"
 
+    def test_a_transcript_path_selects_the_nested_form_beside_a_timestamp(self) -> None:
+        self.write("kotlin-engineering", "Complete authorized work.\n")
+        documented = self.run_raw(CLAUDE_EVENT)
+        assert "hookSpecificOutput" in json.loads(documented[1])
+        for event in (CLAUDE_EVENT, CODEX_EVENT):
+            for timestamp in (COPILOT_EVENT["timestamp"], 1_798_675_200_000):
+                with self.subTest(path=event["transcript_path"], timestamp=timestamp):
+                    answer = self.run_raw({**event, "timestamp": timestamp})
+                    assert answer == documented, "transcript_path must select the nested form"
+
     def test_the_accepted_sources_are_the_documented_ones(self) -> None:
         accepted = {source.value for source in load_script().SessionSource}
         assert accepted == {*NESTED_SOURCES, *COPILOT_SOURCES}
@@ -231,7 +241,6 @@ class InstructionContextTest(unittest.TestCase):
         bare = {key: value for key, value in COPILOT_EVENT.items() if key != "timestamp"}
         for name, event in (
             ("neither sign", bare),
-            ("both signs", {**CLAUDE_EVENT, "timestamp": COPILOT_EVENT["timestamp"]}),
             ("a timestamp of the camelCase form", {**bare, "timestamp": 1_798_675_200_000}),
         ):
             with self.subTest(name):
@@ -241,7 +250,7 @@ class InstructionContextTest(unittest.TestCase):
         for raw, failure in (
             ("x" * (64 * 1024 + 1), "EVENT_TOO_LARGE"),
             ("not-json", "INVALID_EVENT"),
-            (json.dumps({**CLAUDE_EVENT, "timestamp": "now"}), "UNKNOWN_HOST"),
+            (json.dumps({**COPILOT_EVENT, "timestamp": None}), "UNKNOWN_HOST"),
         ):
             with self.subTest(failure):
                 code, stdout, stderr = self.run_raw(raw)
