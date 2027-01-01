@@ -18,7 +18,6 @@ dev = [
     "markdown-it-py==4.0.0",
     "ast-grep-py==0.51.3",
 ]
-refactor = ["libcst==1.8.5"]
 
 [tool.uv]
 package = false
