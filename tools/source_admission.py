@@ -7,6 +7,7 @@ accept, and a repository that changes while it is read.
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -163,8 +164,42 @@ def evidence_at(repository: Path, names: tuple[str, ...]) -> dict[str, File]:
     return result
 
 
+def imported(script: str, files: dict[str, File]) -> set[str]:
+    """The top-level modules that the Python file at `script` imports, wherever a statement is.
+
+    A relative import is left out: a script is in no package, so Python refuses that import.
+    """
+    try:
+        tree = ast.parse(files[script].data, script)
+    except (SyntaxError, ValueError) as error:
+        raise SourceError(Refusal.SOURCE_REJECTED, f"Cannot parse {script}: {error}") from error
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module is not None:
+            names.add(node.module)
+    return {name.partition(".")[0] for name in names}
+
+
+def with_modules(script: str, files: dict[str, File]) -> set[str]:
+    """`script` and each module beside it that it imports, directly or through another one."""
+    folder = script.rpartition("/")[0]
+    found: set[str] = set()
+    waiting = [script]
+    while waiting:
+        path = waiting.pop()
+        if path in files and path not in found:
+            found.add(path)
+            waiting.extend(f"{folder}/{name}.py" for name in imported(path, files))
+    return found
+
+
 def hook_files(ref: dict[str, object], files: dict[str, File]) -> list[str]:
-    """The scripts that a hook's commands name, with the lock and the JSON data of each."""
+    """The scripts that a hook's commands name, with what each one needs beside it.
+
+    That is its lock, its JSON data, and the modules that a Python script imports.
+    """
     events = record(record(record(ref["hook"])["adapter"])["hooks"])
     paths: set[str] = set()
     for groups in events.values():
@@ -174,6 +209,9 @@ def hook_files(ref: dict[str, object], files: dict[str, File]) -> list[str]:
                     paths.add(name)
                     if "source/" + name + ".lock" in files:
                         paths.add(name + ".lock")
+                    if name.endswith(".py"):
+                        modules = with_modules("source/" + name, files)
+                        paths.update(module.removeprefix("source/") for module in modules)
                     prefix = "source/" + name.rpartition(".")[0] + "."
                     paths.update(
                         key.removeprefix("source/")
