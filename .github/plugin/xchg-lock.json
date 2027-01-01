@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "17d3f76bbac1f8740e97e8cf3c93ab44d3e87d53",
-    "generatedAt": "2027-01-01T07:33:34Z"
+    "sourceDigest": "8f4af0ab84eae62005cd6d719c48118e6da70e26",
+    "generatedAt": "2027-01-01T07:41:58Z"
   },
   "plugins": [
     {
@@ -13,12 +13,12 @@
       "path": ".github/plugin/software-engineering",
       "files": {
         "AGENTS.md": "sha256:945ccbdbc6e6c0359b9e76a1e49e03829a6b69ff8441db507a5d48c249398746",
-        "agents/impact-scout.agent.md": "sha256:89c035220b6abf8e347ddf5012ceaaae4a8ccde078e9853cb2c490ddfd755f50",
-        "agents/impact-scout.agent.toml": "sha256:a26da51fc66209dff79609e2f07c60cb01d08c78d7c6afc75dc90334f29df065",
-        "agents/proof-reviewer.agent.md": "sha256:a0ec6e8fb5f6ee017dc4600122173af5b25ceaceb4e861093ac3a0f02d65bcfe",
-        "agents/proof-reviewer.agent.toml": "sha256:0a2b37d5fcdeaedce0de01ab4a0c30cab1bc35a375ac9b72f0cd2e8b1e3274f2",
-        "agents/slice-owner.agent.md": "sha256:295007cd6cf9b49477d3c8bf18dcab574361e5f53210b4b30e1c264fefc720e9",
-        "agents/slice-owner.agent.toml": "sha256:1cdebdcd03bf09b15987318a2e90d1a8584307c5d9dae60c2d35647573d8d86f",
+        "agents/impact-scout.agent.md": "sha256:d8b1e2dea8cf9c907e85511379bf0e4e21de935b0b4cb618ce715bd05ed43211",
+        "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
+        "agents/proof-reviewer.agent.md": "sha256:2251699b552a4f778e47539eb28ac5da84dc581397de7690eb3cf3975591af22",
+        "agents/proof-reviewer.agent.toml": "sha256:6a9828decc3f4163d9217bfef6b287efed5bdaf3677418c1955742f63b6f8f6b",
+        "agents/slice-owner.agent.md": "sha256:7e38e452b944859b9566f67dabc6b4795989e025d21e8a3097b93ea925291c44",
+        "agents/slice-owner.agent.toml": "sha256:53ae493a1490f542f60858c7eac72edf61c8e91c497dfe654fc2b398463e8b8d",
         "hooks.json": "sha256:1c911d13213d636f0eadcb4d26dec6000e8b814044e7ef32e6a67bd7b2ee68ff",
         "hooks/agent-conduct-context.hooks.json": "sha256:40e162ae52250575525e24a2e9fa2f303646fe41e34818c9c902fd625046a71c",
         "hooks/generated-edit-guard.hooks.json": "sha256:506b0282b5c52da86282ff2e400ed384d084bd881851d010d91aec1dc4cb8dca",
