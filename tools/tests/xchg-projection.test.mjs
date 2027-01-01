@@ -72,7 +72,7 @@ test('one of two competing writers publishes, and the tree of the winner is whol
 
 test('codex: a delegated role is an instruction file and a TOML profile without apps', t => {
   const files = tree(projectXchg({ source: root, harness: 'codex', out: path.join(temporary(t), 'out') }).out);
-  for (const role of ['impact-scout', 'proof-reviewer', 'slice-owner']) {
+  for (const role of ['delivery-steward', 'impact-scout', 'proof-reviewer', 'slice-owner']) {
     const base = `.agents/plugins/software-engineering/agents/${role}.agent`;
     const source = fs.readFileSync(path.join(root, 'source/agents', role + '.agent.md'), 'utf8');
     // pi-subagents scans .agents recursively. A second profile here would

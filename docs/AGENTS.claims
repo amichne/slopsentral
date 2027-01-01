@@ -91,7 +91,8 @@ claim projection-changed-input "Read the repository again, and stop if a file ch
 
 claim amp-reference-only "Hooks, agents, and MCP configuration remain reference-only; workflow profiles are unsupported."
   in docs/projection.md#repository-ownership
-  pins symbol tools/xchg_ir.py::AMP_CAPABILITIES
+  pins symbol tools/xchg_ir.py::registered_hooks
+  pins lines tools/tests/amp-projection.test.mjs#L39-L54
 
 claim amp-interpreter-guidance "Amp adds interpreter guidance to a successful skill load when the skill bundles scripts."
   in docs/projection.md#capability-and-evidence-limits

@@ -18,12 +18,16 @@ import os
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from source_admission import Frozen, SourceError, freeze
 from xchg_ir import Harness, JsonObject, emit, items, record, string
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = ROOT / "tools/xchg.json"
@@ -220,10 +224,17 @@ def admit(repository: Path, workspace: Path) -> Frozen:
 
 
 def render(harness: Harness, frozen: Frozen) -> tuple[JsonObject, dict[str, bytes]]:
-    """Emit the IR of one harness. A graph that the emitter cannot read is a rejected source."""
+    """Emit the IR of one harness, and the policy files that it names."""
     sources = {name: file.data for name, file in frozen.files.items()}
-    try:
+    with translation():
         return emit(harness, frozen.model, sources)
+
+
+@contextmanager
+def translation() -> Generator[None]:
+    """A graph that stops the translation to an IR inside this block is a rejected source."""
+    try:
+        yield
     except KeyError as error:
         message = f"SOURCE_REJECTED: the source graph has no {error}"
         raise XchgError(message) from error
@@ -275,6 +286,11 @@ def project(harness: Harness, run: Run, out: Output) -> list[object]:
         path = run.workspace / name
         path.parent.mkdir(parents=True, exist_ok=True)
         _ = path.write_bytes(data)
+    return project_document(harness, document, run, out)
+
+
+def project_document(harness: Harness, document: JsonObject, run: Run, out: Output) -> list[object]:
+    """Have xchg write the tree of one IR to `out`, and return xchg's findings."""
     ir_path = run.scratch / (harness + ".ir.json")
     _ = ir_path.write_text(json.dumps(document, indent=2) + "\n")
     result = launch(

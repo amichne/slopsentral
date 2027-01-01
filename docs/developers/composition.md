@@ -20,6 +20,8 @@ Regenerate it after composition changes:
 node tools/catalog.mjs --write
 ```
 
+A change of the plugin list or of a plugin description also changes the [Claude marketplace on `main`](../projection.md#compatibility-and-supported-scope).
+
 ## Profiles
 
 `source/profiles/` declares marketplace sources, selected plugins, hook policy, and reconciliation behavior.

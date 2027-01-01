@@ -75,9 +75,9 @@ Restart Pi. Inspect each role with the `subagent` tool's `get` action in the sam
 For example, use `subagent({ action: "get", agent: "impact-scout" })`.
 The aggregate and the standalone Software Engineering package register the same child profiles.
 Compare the resolved path, instructions and tools with the current Software Engineering package's `subagents/<role>.md`.
-The readers `impact-scout` and `proof-reviewer` use `read, grep, find, ls`. Only `slice-owner` adds `edit, write, bash`.
+The readers `impact-scout` and `proof-reviewer` use `read, grep, find, ls`. `slice-owner` and `delivery-steward` add `edit, write, bash`.
 The extension can also give each child `contact_supervisor` to reach the parent.
-All three disable nested delegation. User and project definitions can override package names.
+All four disable nested delegation. User and project definitions can override package names.
 If a profile differs or you cannot verify it, send the current role instructions and assignment to a compatible generic child or work locally.
 
 For concurrent writers, use a clean Git checkout at the agreed base and set `worktree: true` on each `runs.all` item.
@@ -90,8 +90,9 @@ Check each step's `acceptance` in the run directory's `status.json`.
 A writer can finish with `ok: true` while Pi rejects its evidence.
 Have the writer return the requested `acceptance-report` and resolve any rejection.
 If the status is `review-required`, complete the specified independent review before accepting the patch.
+A `delivery-steward` also has the `writer` acceptance role, but it returns no patch. No Pi session has shown how Pi judges that result.
 
-For a local pass, append the assignment to `/slopsentral-impact-scout`, `/slopsentral-slice-owner` or `/slopsentral-proof-reviewer`.
+For a local pass, append the assignment to `/slopsentral-impact-scout`, `/slopsentral-slice-owner`, `/slopsentral-proof-reviewer` or `/slopsentral-delivery-steward`.
 These prompts inherit the current session's tools. For example, try a read-only investigation.
 
 ```text

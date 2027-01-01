@@ -4,16 +4,17 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "8456f05e41c5e6a882371dc0304dc885323085d0",
-    "generatedAt": "2027-01-01T07:50:09Z"
+    "sourceDigest": "0bae9611ba44d87ea460cbc8dfc705af95f90365",
+    "generatedAt": "2027-01-01T09:11:54Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": ".agents/plugins/software-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:fcca23892243c95cf3b3036faaaab2022b357a0fc071a6c5267a902f3b47b7f0",
-        "AGENTS.md": "sha256:945ccbdbc6e6c0359b9e76a1e49e03829a6b69ff8441db507a5d48c249398746",
+        ".codex-plugin/plugin.json": "sha256:9961fe4a450bc919007227d7af48d4cc73dd0a15b3197fcb31051970b8224311",
+        "agents/delivery-steward.agent.md": "sha256:d0aa8e731fa40faf21543572b933fbbd9f67fc50895006b6da92c0c555cfa165",
+        "agents/delivery-steward.agent.toml": "sha256:5eb2496db51cd0a2a4f62ca5c6d9de47d0a1cfb681388f37ec5277e1900eb943",
         "agents/impact-scout.agent.md": "sha256:7c4d6e461fb2c137c34d14fb18815b3060179fc3b49693ddf5ce3999199abc72",
         "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
         "agents/proof-reviewer.agent.md": "sha256:e82dd9c630df723e856c73597bf76b122fde91825d6eb0a7219ebfa5760b6258",
@@ -26,9 +27,6 @@
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/inject-instruction-context.py": "sha256:3edff6cac19823689a29dd076e9892bed560705c02faeb3302e893915f6b2c8b",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/metadata/agent-conduct-context.hook.json": "sha256:b94360856b5561d6a7519c0e8cd539b36ad9f0d17eff8f0030f2784a74cc9e1a",
-        "hooks/metadata/generated-edit-guard.hook.json": "sha256:42579bc68bbebad6c40e4ec7b7ca82361c889685a3876e1b381b036939267219",
-        "hooks/metadata/skill-route.hook.json": "sha256:515a51db12ef62283ea3c3378e091cade39b1c695d6323d4d9ff1e812f4f9fb1",
         "hooks/skill-route.hooks.json": "sha256:1e63518f44c0f05da016fb7db48f8c5bf40678e151d447670337920420ec34e5",
         "hooks/skill-route.py": "sha256:dd4a45147f1a76d1738705bb4987a2dfe820e7ba9bc753f3743db85f9ef36922",
         "hooks/skill-route.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
@@ -128,10 +126,10 @@
         "skills/mise-project-tooling/references/environment-and-tasks.md": "sha256:d8065932fba444a231d46545cfd8e7b66a5843f6f3f49c8bc9c3b483201074a0",
         "skills/mise-project-tooling/references/provenance.md": "sha256:136b8358f5519e7e4c735f967cd994b64961f95ea6bafc149f4efeca379741a1",
         "skills/mise-project-tooling/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
-        "skills/parallel-tracks/SKILL.md": "sha256:0c4337ab4c91f5c2ac0af7333a865477419c217ef893c7ce183b73521ff07a1d",
-        "skills/parallel-tracks/references/handoff.md": "sha256:47fcb4ef50c85354d8c13ef757b1c7ba568263f21acde714c0914ab65c5ba067",
-        "skills/parallel-tracks/references/wave.md": "sha256:9eeb27ebcc6d1ab2e6270f4228d90b32cbbcfec6162a40d10e16d9a1a80d7bd7",
-        "skills/parallel-tracks/scripts/wave.mjs": "sha256:9bac5ff385dd4c24c60494c80edaf88d7611a3a738b186d66ef8814dc81a281a",
+        "skills/parallel-tracks/SKILL.md": "sha256:493ee41e087a0ca841175d8daf3112e0c444b162a4f0b236705de6122f80544b",
+        "skills/parallel-tracks/references/handoff.md": "sha256:c17be04a77966b955172f904117867b6f3120b1392c9aa73dc6a3d69ed4060fd",
+        "skills/parallel-tracks/references/wave.md": "sha256:82d76ca0da4c842b69a1f82b5c448c12fc5f7c6ec0c6f9ea9776cd38f823892f",
+        "skills/parallel-tracks/scripts/wave.mjs": "sha256:0bf31a0a485aef42b8b0da768df5719daa1f380e4bd41aac01e36fd81824cc2c",
         "skills/parallel-tracks/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/portable-scripts/SKILL.md": "sha256:f2b3002ace1cfaea3dd03b1eba1e1082b9f77d0f8411f45259f2d6e3649ad35e",
         "skills/portable-scripts/assets/self_check.py": "sha256:66a0ef95c76a64934b1991f106381a42cc279804bdd693c8ef340254de760aa0",
@@ -379,7 +377,8 @@
         "skills/tdd/scripts/check_record.py"
       ],
       "sources": {
-        "AGENTS.md": ".xchg/codex/software-engineering/AGENTS.md",
+        "agents/delivery-steward.agent.md": ".xchg/codex/software-engineering/agents/delivery-steward.agent.md",
+        "agents/delivery-steward.agent.toml": ".xchg/codex/software-engineering/agents/delivery-steward.agent.toml",
         "agents/impact-scout.agent.md": ".xchg/codex/software-engineering/agents/impact-scout.agent.md",
         "agents/impact-scout.agent.toml": ".xchg/codex/software-engineering/agents/impact-scout.agent.toml",
         "agents/proof-reviewer.agent.md": ".xchg/codex/software-engineering/agents/proof-reviewer.agent.md",
@@ -392,9 +391,6 @@
         "hooks/generated-edit-guard.py.lock": "source/hooks/generated-edit-guard.py.lock",
         "hooks/inject-instruction-context.py": "source/hooks/inject-instruction-context.py",
         "hooks/inject-instruction-context.py.lock": "source/hooks/inject-instruction-context.py.lock",
-        "hooks/metadata/agent-conduct-context.hook.json": ".xchg/codex/software-engineering/hooks/metadata/agent-conduct-context.hook.json",
-        "hooks/metadata/generated-edit-guard.hook.json": ".xchg/codex/software-engineering/hooks/metadata/generated-edit-guard.hook.json",
-        "hooks/metadata/skill-route.hook.json": ".xchg/codex/software-engineering/hooks/metadata/skill-route.hook.json",
         "hooks/skill-route.hooks.json": ".xchg/codex/software-engineering/hooks/skill-route.hooks.json",
         "hooks/skill-route.py": "source/hooks/skill-route.py",
         "hooks/skill-route.py.lock": "source/hooks/skill-route.py.lock",
@@ -421,7 +417,7 @@
       "name": "kotlin-engineering",
       "path": ".agents/plugins/kotlin-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:9123bbe8209eed7688cd20562a9b90a8a2d4b04ad7798e2987dc58bcfee1ed60",
+        ".codex-plugin/plugin.json": "sha256:9c5c173082a125e83238097a7140308fc4212e44c2db8ca13ea4370c5075f874",
         "skills/gradle-performance-engineering/SKILL.md": "sha256:9460d9d80c154b9037c5fc92199d72ac0511dc3ccd9a1c489b20d505ed6ddd0a",
         "skills/gradle-performance-engineering/assets/cacheability/build.gradle": "sha256:39ba0a868cf83af72a47e699b6aa3d8796f5928d19ed272ec382bacca4465282",
         "skills/gradle-performance-engineering/assets/cacheability/settings.gradle": "sha256:787b2b032baf5c89dfdfe6d998af1170dd34f86d58726d4dbba98143dab00a6a",
@@ -579,7 +575,7 @@
       "name": "intellij-plugin-development",
       "path": ".agents/plugins/intellij-plugin-development",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:c193eed9b1673103fe806cd67f8f7d38d9662855349a9546aab75e957657baa2",
+        ".codex-plugin/plugin.json": "sha256:02704af6b2a519e551938b61ca88f6bd50346014f3a97ac21fcfafd9a6090eaa",
         "skills/intellij-platform-testing/SKILL.md": "sha256:51ac783323f7027eaa8e4402f8ff570653879feba5f27b9ec55f9f8441b49cdc",
         "skills/intellij-platform-testing/references/ide-perf.md": "sha256:130d44cd854da212f5c1c5d2f4c5b3f04d445b421de190d3c31f645ec8253b5f",
         "skills/intellij-platform-testing/references/live-diagnostics.md": "sha256:0726bedf90cfbc2a46e59c2cce6510bfa97d27f0723b6a7693e3b60827e333a6",
@@ -612,7 +608,7 @@
       "name": "repository-knowledge",
       "path": ".agents/plugins/repository-knowledge",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:a87b20c7b5e8717726e41dbf783fe9165cd958e0665c7ebdf3e77411d7216d32",
+        ".codex-plugin/plugin.json": "sha256:003b2f1be525a74b7b8d1e44063fd656a14a14f838b0159344ebad4b4effd16c",
         "skills/code-knowledge-base/SKILL.md": "sha256:eda9dc2e9850d0cabe60cb681dde7e07fcdd769b22d1d9cde23dbf1236f9050a",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
@@ -718,8 +714,7 @@
       "name": "developer-tooling",
       "path": ".agents/plugins/developer-tooling",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:45142a7e7af2d19a59e1c872cf7a153fd16d147d17ed8b610ee1d9ff830d7fc5",
-        "AGENTS.md": "sha256:f2feaa3b5cb622ccc3652763e5034820d11589118ac88bce7c004ffd47e520c6",
+        ".codex-plugin/plugin.json": "sha256:12f9b4be8eebddf730a92c882e416447dfb616356854a900d5b705a2d151313c",
         "agents/openapi-contract-rater.agent.md": "sha256:84256bf3ea85a55891addf99b9d95463f5281ad6b68449e433953dce5acd2c54",
         "agents/openapi-contract-rater.agent.toml": "sha256:3836b1db67079c6e3d3dce416bc897e03a3f5024b444e519b1fbe03be734cc54",
         "agents/schema-type-enforcer.agent.md": "sha256:893e37370dcc8d84f3bc482ced083b8d8bc0e4900aab98b4136a11c898258769",
@@ -889,7 +884,6 @@
         "skills/python-tooling/scripts/scaffold.py"
       ],
       "sources": {
-        "AGENTS.md": ".xchg/codex/developer-tooling/AGENTS.md",
         "agents/openapi-contract-rater.agent.md": "source/agents/openapi/openapi-contract-rater.agent.md",
         "agents/openapi-contract-rater.agent.toml": ".xchg/codex/developer-tooling/agents/openapi-contract-rater.agent.toml",
         "agents/schema-type-enforcer.agent.md": "source/agents/schema-type-enforcer.agent.md",

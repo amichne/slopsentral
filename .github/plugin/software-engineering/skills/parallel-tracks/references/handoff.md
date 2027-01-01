@@ -7,6 +7,7 @@ Select the narrowest role that can return the result.
 | `impact-scout` | Trace one value to a consumer or investigate one data source. Read only. | Source and symbol, affected owner, missed boundary and search limits |
 | `slice-owner` | Change one behavior and its focused tests within explicit paths. | Actual paths, patch identity, positive and negative checks, smallest missing grant |
 | `proof-reviewer` | Try to falsify one claim from the supplied diff, callers and logs. Read only. | Defect or evidence gap, trigger, consequence and decisive rerun |
+| `delivery-steward` | Carry one finished, committed change to the end state that the brief names. | Pull request, head SHA, worktree state, each required check and whether the end state was reached |
 
 ## Choose a dispatch mechanism
 
@@ -55,6 +56,25 @@ In both cases, the report of "gate passed" covered only the final commit.
 
 Across 9 published heads of three change sets, readers that challenged a named claim found a defect above low severity on 8 heads.
 CI passed on all 9, and the automated pull request reviewer reported a finding on 1.
+
+## Delivery
+
+The last line of the brief holds for `impact-scout`, `slice-owner` and `proof-reviewer`.
+For `delivery-steward`, replace that line with these lines:
+
+```text
+End state (one of pushed branch, draft, ready, green or merged pull request)
+Repository, branch, base, full head SHA and the pull request number if one exists
+Pull request title and description, and each check that only repository policy requires
+For a merge, who authorized it (the user or a named policy) and the full head SHA to merge
+Each workflow dispatch and whole-workflow re-run that you permit, or none
+Edit and commit no file. Return every needed change, skipped job and other step to the parent. Do not delegate.
+```
+
+The parent still decides what to publish and when to merge. Send this brief after you accept the change on the combined tree.
+Write the authorization line only when the user or repository policy authorized this merge. A green pull request or a `READY` verdict does not supply it.
+The profile can hold edit tools, so compare the returned head SHA with the one that you sent.
+Also run `git status` in the worktree, because an uncommitted edit does not move the head.
 
 ## Return
 

@@ -16,9 +16,22 @@ from .decoded import table, tables
 
 ROOT = Path(__file__).resolve().parents[2]
 PRELOADS = {
+    "delivery-steward": ["pull-request-lifecycle", "github-ci-operations"],
     "impact-scout": ["semantic-ratchet"],
     "proof-reviewer": ["tdd", "type-driven-design"],
     "slice-owner": ["tdd", "type-driven-design"],
+}
+WRITERS = {"delivery-steward", "slice-owner"}
+# The preloaded skills permit each of these actions, so the steward's own text must limit or report it.
+STEWARD_LIMITS = {
+    "target": "compare the repository, the branch and the base of the pull request with the brief",
+    "refspec": "Push only the assigned commit to the assigned branch, with an explicit refspec",
+    "protected branches": "Never push to the default branch or to the base branch",
+    "edits": "Do not edit or commit any file",
+    "job re-run": "Re-run each failed job at most once",
+    "workflow re-run": "Never re-run a whole workflow unless the brief names it",
+    "dispatch": "Unless the brief names the dispatch, return the list of skipped jobs",
+    "worktree state": "`worktree clean: yes/no`",
 }
 RUN = 'uv run --locked --script "$CLAUDE_PLUGIN_ROOT/hooks/'
 
@@ -46,10 +59,20 @@ def marketplace(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return out
 
 
+@pytest.mark.parametrize("limit", STEWARD_LIMITS)
+def test_delivery_steward_states_each_limit(marketplace: Path, limit: str) -> None:
+    authored = ROOT / "source/agents/delivery-steward.agent.md"
+    projected = marketplace / "plugins/software-engineering/agents/delivery-steward.md"
+    for profile in (authored, projected):
+        _, _, body = profile.read_text().split("---\n", 2)
+        assert STEWARD_LIMITS[limit] in body, f"{profile.name} does not state the {limit} limit"
+
+
 def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
     catalog = json.loads((marketplace / ".claude-plugin/marketplace.json").read_bytes())
     source = json.loads((ROOT / "source/adaptable.marketplace.json").read_bytes())
     assert [p["name"] for p in catalog["plugins"]] == [p["name"] for p in source["plugins"]]
+    delegated: set[str] = set()
     for entry in catalog["plugins"]:
         bundle = marketplace / entry["source"]
         name = entry["name"]
@@ -66,10 +89,11 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
             if "delegation" not in fields:
                 assert (bundle / "agents" / authored.name).read_bytes() == authored.read_bytes()
                 continue
+            delegated.add(agent["name"])
             profile = bundle / "agents" / (agent["name"] + ".md")
             _, actual, instructions = profile.read_text().split("---\n", 2)
             tools = "Read, Grep, Glob"
-            if agent["name"] == "slice-owner":
+            if agent["name"] in WRITERS:
                 tools += ", Edit, Write, Bash"
             assert yaml.safe_load(actual) == {
                 "name": agent["name"],
@@ -80,6 +104,7 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
             assert instructions.strip() == body.strip()
         assert list(bundle.glob("skills/*/SKILL.md"))
         assert not list(bundle.glob("agents/*.toml"))
+    assert delegated == PRELOADS.keys()
     bundle = marketplace / "plugins/software-engineering"
     assert sorted(p.name for p in bundle.glob("instructions/*.md")) == [
         "agent-conduct.md",
@@ -297,9 +322,8 @@ def test_native_install(marketplace: Path, tmp_path: Path, ref: str) -> None:
     _ = execute(tmp_path, "git", "init", "-q", "-b", "main", str(repo))
     # The default branch holds only the catalog, whose entries fetch bundles from harness/claude.
     catalog = repo / ".claude-plugin/marketplace.json"
-    catalog.parent.mkdir()
-    _ = shutil.copyfile(ROOT / ".claude-plugin/marketplace.json", catalog)
-    _ = execute(repo, "git", "add", "--", ".claude-plugin/marketplace.json")
+    _ = shutil.copytree(ROOT / ".claude-plugin", catalog.parent)
+    _ = execute(repo, "git", "add", "--", ".claude-plugin")
     _ = execute(
         repo,
         "git",

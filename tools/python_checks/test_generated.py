@@ -173,13 +173,14 @@ def test_every_tracked_file_has_its_intended_owner() -> None:
     for path in filter(None, tracked.split("\0")):
         if path.startswith(PUBLISHED):
             expected: str | None = Artifact.MARKETPLACES.value
+        elif path.startswith(".claude-plugin/"):
+            expected = Artifact.CLAUDE_MARKETPLACE.value
         elif path.startswith("docs/public/"):
             expected = Artifact.DOCS_SITE.value
         elif path.endswith((".lock", "package-lock.json")):
             expected = RECORDED
         else:
             expected = {
-                ".claude-plugin/marketplace.json": Artifact.CATALOGS.value,
                 "source/CATALOG.md": Artifact.CATALOGS.value,
                 "source/INSTALLATION.md": Artifact.CATALOGS.value,
                 "docs/GLOSSARY.md": Artifact.GLOSSARY.value,

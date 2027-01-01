@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.88](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.87...slopsentral-v4.0.88) (2027-01-01)
+
+
+### Features
+
+* **agents:** a delivery steward carries a commit to its PR state ([#377](https://github.com/amichne/slopsentral/issues/377)) ([d5f0e1d](https://github.com/amichne/slopsentral/commit/d5f0e1d7154a2781210c745600121e8ea130f749))
+
 ## [4.0.87](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.86...slopsentral-v4.0.87) (2027-01-01)
 
 
