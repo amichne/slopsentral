@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import subprocess
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,8 +16,6 @@ from tools.xchg_ir import (
     Harness,
     ModelError,
     SkillFacts,
-    agent_toml,
-    body,
     emit,
     frontmatter,
     keywords,
@@ -88,19 +85,6 @@ def test_an_agent_cannot_state_a_model() -> None:
 def test_agent_requires_complete_delimiter_lines(text: str) -> None:
     with pytest.raises(ModelError, match="Invalid agent frontmatter delimiters"):
         _ = frontmatter(text)
-
-
-def test_agent_toml_matches_the_published_codex_file() -> None:
-    # One publication wrote both files. The authored source can be ahead of it until the next merge.
-    published = ROOT / ".agents/plugins/developer-tooling/agents/schema-type-enforcer.agent.toml"
-    # Its Markdown can also hold a key that the source no longer admits, so only its body is read.
-    expected = published.read_bytes()
-    header = tomllib.loads(expected.decode())
-    text = (
-        f"---\nname: {header['name']}\ndescription: {json.dumps(header['description'])}\n---\n"
-        + body(published.with_suffix(".md").read_text(encoding="utf-8"))
-    )
-    assert agent_toml(_agent() | {"text": text}) == expected
 
 
 def _index_agent(name: str, delegation: str) -> dict[str, object]:
@@ -466,10 +450,6 @@ def test_each_host_ships_this_hook_runtime(harness: Harness) -> None:
 
 
 SCOUT = "---\nname: scout\ndescription: Example\ndelegation: read-only\n---\nBody\n"
-SCOUT_TOML = (
-    'name = "scout"\ndescription = "Example"\ndeveloper_instructions = "Body\\n"\n'
-    "\n[features]\napps = false\n"
-)
 AUTHORED_SCOUT = "the authored file"
 
 
@@ -492,17 +472,13 @@ class PlainFile:
 
 # What a plugin gets for one agent with a role: its components, then its files, each in order.
 DELEGATED_AGENT: dict[Harness, list[Component | PlainFile]] = {
-    Harness.CODEX: [
-        Component("AGENT", "agents/scout.agent.md", "Body\n"),
-        PlainFile("agents/scout.agent.toml", SCOUT_TOML),
-    ],
+    Harness.CODEX: [Component("AGENT", "agents/scout.agent.md", AUTHORED_SCOUT)],
     Harness.GITHUB_COPILOT: [
         Component(
             "AGENT",
             "agents/scout.agent.md",
             "---\nname: scout\ndescription: Example\n---\nBody\n",
         ),
-        PlainFile("agents/scout.agent.toml", SCOUT_TOML),
     ],
     Harness.AMP: [Component("AGENT", "agents/scout.agent.md", AUTHORED_SCOUT)],
     Harness.PI: [
@@ -545,12 +521,15 @@ def test_each_host_gets_this_form_of_an_agent_with_a_role(harness: Harness) -> N
     assert found == DELEGATED_AGENT[harness]
 
 
+@pytest.mark.parametrize("harness", [Harness.CLAUDE, Harness.CODEX])
 @pytest.mark.parametrize("role", ["", "delegation: read-only\n", "delegation: writer\n"])
-def test_claude_gets_the_authored_file_of_every_agent(role: str) -> None:
-    """xchg writes the header from the facts in the IR, so no policy file holds an agent."""
+def test_a_host_whose_agents_xchg_writes_gets_the_authored_file(
+    harness: Harness, role: str
+) -> None:
+    """xchg writes the agent file from the facts in the IR, so no policy file holds an agent."""
     model = _model()
     _first_plugin(model)["references"] = [_index_agent("scout", role)]
-    document, generated = emit(Harness.CLAUDE, model, SOURCES)
+    document, generated = emit(harness, model, SOURCES)
     agent = tables(_first_plugin(document)["components"])[0]
     assert (agent["kind"], agent["source"]) == ("AGENT", "source/agents/scout.agent.md")
     assert generated == {}
@@ -560,10 +539,13 @@ LISTED_SCOUT = (
     "---\nname: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s\n---\nBody\n"
 )
 LISTED_REVIEWER = "---\nname: scout\ndescription: Example\nskills:\n  - s\n---\nBody\n"
-# The header of the agent file that xchg gets for these two; None when the file has no header.
-# Codex and Amp get a file that they do not register, so xchg reports the list as `DROPPED`.
-LISTED: dict[Harness, tuple[str | None, str | None]] = {
-    Harness.CODEX: (None, "name: scout\ndescription: Example\nskills:\n  - s"),
+# The header of the agent file that xchg gets for these two.
+# Codex and Amp have no field for the list, so xchg reports it as `DROPPED`.
+LISTED: dict[Harness, tuple[str, str]] = {
+    Harness.CODEX: (
+        "name: scout\ndescription: Example\ndelegation: read-only\nskills:\n  - s",
+        "name: scout\ndescription: Example\nskills:\n  - s",
+    ),
     Harness.GITHUB_COPILOT: (
         "name: scout\ndescription: Example\nskills:\n  - s",
         "name: scout\ndescription: Example\nskills:\n  - s",
@@ -607,14 +589,15 @@ def _implicit(*skills: str) -> dict[str, bytes]:
 
 @pytest.mark.parametrize("harness", Harness)
 def test_each_host_gets_this_form_of_a_preload_list(harness: Harness) -> None:
-    headers: list[str | None] = []
+    headers: list[str] = []
     stated: list[object] = []
     for text in (LISTED_SCOUT, LISTED_REVIEWER):
         document, generated = emit(harness, _preloading(text, "s"), _implicit("s"))
         agent = tables(_first_plugin(document)["components"])[0]
         written = generated.get(str(agent["source"]), text.encode()).decode()
         header, fence, _ = written.removeprefix("---\n").partition("\n---\n")
-        headers.append(header if fence else None)
+        assert fence
+        headers.append(header)
         stated.append(agent.get("skills"))
         policies = [data.decode() for name, data in generated.items() if name != agent["source"]]
         assert [policy for policy in policies if "skills:" in policy or "skills =" in policy] == []

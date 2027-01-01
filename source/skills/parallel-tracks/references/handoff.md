@@ -17,7 +17,7 @@ Use the duties above if no role file is readable.
 If no suitable child is available, state the limitation and do the bounded pass locally.
 Require no edits from readers. Only host permissions enforce tool access.
 
-- **Codex** — Locate the enabled plugin from `<plugin>/skills/parallel-tracks/SKILL.md` or a matching saved `installedPath`. Never reinstall to locate it. Read the full role body from `<plugin>/agents/<role>.agent.md` when available. Check the diff because children inherit parent permissions.
+- **Codex** — Locate the enabled plugin from `<plugin>/skills/parallel-tracks/SKILL.md` or a matching saved `installedPath`. Never reinstall to locate it. Read the full role body from `developer_instructions` in `<plugin>/agents/<role>.agent.toml` when available. Check the diff because children inherit parent permissions.
 - **Claude Code** — Check the plugin agent, such as `software-engineering:impact-scout`. Give readers the diff and logs because they lack shell access.
 - **Pi** — Inspect each name in the dispatch directory and scope, for example with `subagent({ action: "get", agent: "impact-scout" })` from pi-subagents. Check the resolved path and tools against the installed package's `subagents/<role>.md`. A local profile can override the package. A `/slopsentral-*` prompt runs in the current session.
 

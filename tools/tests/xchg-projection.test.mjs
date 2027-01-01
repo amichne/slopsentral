@@ -70,26 +70,46 @@ test('one of two competing writers publishes, and the tree of the winner is whol
   assert.deepEqual(fs.readdirSync(dir).sort(), ['alone', 'out'], 'no writer leaves a part of a tree');
 });
 
-test('codex: a delegated role is an instruction file and a TOML profile without apps', t => {
+test('codex: xchg writes each agent as the one file that Codex reads', t => {
   const files = tree(projectXchg({ source: root, harness: 'codex', out: path.join(temporary(t), 'out') }).out);
-  for (const role of ['delivery-steward', 'impact-scout', 'proof-reviewer', 'slice-owner']) {
-    const base = `.agents/plugins/software-engineering/agents/${role}.agent`;
-    const source = fs.readFileSync(path.join(root, 'source/agents', role + '.agent.md'), 'utf8');
-    // pi-subagents scans .agents recursively. A second profile here would
-    // shadow the installed Pi child with an unrestricted project agent.
-    const reference = text(files, base + '.md');
-    assert.doesNotMatch(reference, /^---\n/);
-    assert.equal(reference.trim(), source.split('\n---\n')[1]?.trim());
+  const catalog = loadCatalog(root);
+  /** @type {{ plugins: { name: string, sources: Record<string, string> }[] }} */
+  const lock = JSON.parse(text(files, '.agents/plugins/xchg-lock.json'));
+  /** @type {string[]} */
+  const expected = [];
+  for (const plugin of catalog.plugins) for (const ref of pluginClosure(catalog, plugin).refs.values()) {
+    if (ref.type !== 'AGENT') continue;
+    const markdown = `agents/${path.basename(ref.path)}`;
+    const name = `.agents/plugins/${plugin.name}/${markdown.replace(/\.md$/, '.toml')}`;
+    expected.push(name);
+    const source = fs.readFileSync(path.join(root, 'source', ref.path), 'utf8');
     const profile = JSON.parse(execFileSync('python3',
       ['-c', 'import json, sys, tomllib; print(json.dumps(tomllib.load(sys.stdin.buffer)))'],
-      { input: text(files, base + '.toml'), encoding: 'utf8' }));
-    assert.equal(profile.name, role);
-    assert.equal(profile.developer_instructions, reference);
-    assert.deepEqual(profile.features, { apps: false });
+      { input: text(files, name), encoding: 'utf8' }));
+    // xchg writes only these keys, because Codex refuses a file with an unknown one.
+    assert.deepEqual(Object.keys(profile), ['name', 'description', 'developer_instructions']);
+    assert.equal(profile.name, ref.name);
+    assert.equal(profile.developer_instructions.trim(), required(source.split(/^---\n/m)[2], name).trim());
+    assert.equal(named(lock.plugins, plugin.name).sources[markdown], `source/${ref.path}`);
   }
+  assert.ok(expected.length);
+  // pi-subagents scans .agents recursively. A Markdown profile here would
+  // shadow the installed Pi child with an unrestricted project agent.
+  const agents = [...files.keys()].filter(name => /^\.agents\/plugins\/[^/]+\/agents\//.test(name));
+  assert.deepEqual(agents.sort(), expected.sort());
   const bundle = '.agents/plugins/software-engineering';
   for (const name of ['instructions/agent-conduct.md', 'hooks/generated-edit-guard.hooks.json', 'hooks/generated-edit-guard.py'])
     assert.ok(files.has(`${bundle}/${name}`), name);
+});
+
+test('codex: the handoff of parallel-tracks names a file that each role has', t => {
+  const files = tree(projectXchg({ source: root, harness: 'codex', out: path.join(temporary(t), 'out') }).out);
+  const bundle = '.agents/plugins/software-engineering';
+  const handoff = text(files, `${bundle}/skills/parallel-tracks/references/handoff.md`);
+  const codex = required(handoff.split('\n').find(line => line.startsWith('- **Codex**')), 'Codex');
+  const named = required(/`<plugin>\/(agents\/<role>[^`]*)`/.exec(codex)?.[1], 'the role file');
+  for (const role of ['delivery-steward', 'impact-scout', 'proof-reviewer', 'slice-owner'])
+    assert.ok(files.has(`${bundle}/${named.replace('<role>', role)}`), named);
 });
 
 test('github-copilot: a delegated role keeps its frontmatter without the delegation line', t => {

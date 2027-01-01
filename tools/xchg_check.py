@@ -209,24 +209,54 @@ PRELOAD_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
 }
 
 
-def _unregistered_agents(registry: str) -> tuple[Finding, ...]:
-    """What xchg reports for a host whose plugins hold an agent file but do not register it."""
-    agents = {
-        "openapi-contract-rater": "developer-tooling",
-        "schema-type-enforcer": "developer-tooling",
-        "delivery-steward": "software-engineering",
-        "impact-scout": "software-engineering",
-        "proof-reviewer": "software-engineering",
-        "slice-owner": "software-engineering",
-    }
+# The plugin of each agent, by the name of the agent.
+AGENT_PLUGINS = {
+    "openapi-contract-rater": "developer-tooling",
+    "schema-type-enforcer": "developer-tooling",
+    "delivery-steward": "software-engineering",
+    "impact-scout": "software-engineering",
+    "proof-reviewer": "software-engineering",
+    "slice-owner": "software-engineering",
+}
+# The agents with a role in the authored `delegation`. No host reads this key.
+ROLE_AGENTS = ("delivery-steward", "impact-scout", "proof-reviewer", "slice-owner")
+
+
+def _unregistered_in_amp() -> tuple[Finding, ...]:
+    """What xchg reports for Amp, whose bundles hold an agent file but do not register it."""
     return tuple(
         Finding(
             plugin,
             "REFERENCE_ONLY",
             f"agents/{agent}.agent.md",
-            f"{registry} do not register AGENT components",
+            "Amp bundles do not register AGENT components",
         )
-        for agent, plugin in agents.items()
+        for agent, plugin in AGENT_PLUGINS.items()
+    )
+
+
+def _unregistered_in_codex() -> tuple[Finding, ...]:
+    """What xchg reports for each agent, whose file it writes in the form that Codex reads."""
+    return tuple(
+        Finding(
+            plugin,
+            "REFERENCE_ONLY",
+            f"agents/{agent}.agent.md",
+            f"Codex registers no agent from a plugin. 'agents/{agent}.agent.toml' is the agent "
+            "file that Codex reads, and Codex registers it from $CODEX_HOME/agents/ or from "
+            ".codex/agents/ of a trusted project",
+        )
+        for agent, plugin in AGENT_PLUGINS.items()
+    )
+
+
+def _unwritten_role(agent: str, path: str, host: str) -> Finding:
+    """What xchg reports for the authored `delegation`, which is no key of any host."""
+    return Finding(
+        "software-engineering",
+        "DROPPED",
+        path,
+        f"Agent '{agent}' has the key 'delegation' of codex, which xchg does not write for {host}",
     )
 
 
@@ -253,33 +283,34 @@ def _unlimited_tools(host: str) -> tuple[Finding, ...]:
 def _written_headers() -> tuple[Finding, ...]:
     """What xchg reports for each agent with a role, whose header it writes for Claude Code.
 
-    The authored `delegation` is no key of any host, so the file leaves it out. Its meaning is in
-    the `tools` line, which xchg writes from the IR.
+    The file leaves the authored `delegation` out. Its meaning is in the `tools` line, which xchg
+    writes from the IR.
     """
-    agents = ("delivery-steward", "impact-scout", "proof-reviewer", "slice-owner")
     return tuple(
-        Finding("software-engineering", code, f"agents/{agent}.md", detail)
-        for agent in agents
-        for code, detail in (
-            (
+        finding
+        for agent in ROLE_AGENTS
+        for finding in (
+            Finding(
+                "software-engineering",
                 "REWRITTEN",
+                f"agents/{agent}.md",
                 "Wrote the header of the agent from the IR, "
                 "because the file did not state the same tools",
             ),
-            (
-                "DROPPED",
-                f"Agent '{agent}' has the key 'delegation' of codex, "
-                "which xchg does not write for claude",
-            ),
+            _unwritten_role(agent, f"agents/{agent}.md", "claude"),
         )
     )
 
 
 # What the projection to each host reports about an agent, apart from its preloaded skills.
 AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
-    Harness.CODEX: (*_unregistered_agents("Codex plugins"), *_unlimited_tools("codex")),
+    Harness.CODEX: (
+        *_unregistered_in_codex(),
+        *_unlimited_tools("codex"),
+        *(_unwritten_role(agent, f"agents/{agent}.agent.md", "codex") for agent in ROLE_AGENTS),
+    ),
     Harness.GITHUB_COPILOT: (),
-    Harness.AMP: (*_unregistered_agents("Amp bundles"), *_unlimited_tools("amp")),
+    Harness.AMP: (*_unregistered_in_amp(), *_unlimited_tools("amp")),
     # An agent with a role is a prompt in the IR for Pi, so xchg converts only these two.
     Harness.PI: (
         Finding(
