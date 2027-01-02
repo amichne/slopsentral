@@ -119,7 +119,7 @@ def test_the_ir_is_composed_and_has_its_provenance() -> None:
 
 def test_a_skill_component_states_the_facts_of_its_sidecar() -> None:
     document = emit(_model(), SOURCES)
-    assert document["schemaVersion"] == 8
+    assert document["schemaVersion"] == 9
     assert _first_plugin(document)["components"][0] == {
         "kind": "SKILL",
         "name": "s",
@@ -128,6 +128,17 @@ def test_a_skill_component_states_the_facts_of_its_sidecar() -> None:
         "invocation": FACTS["invocation"],
         "governs": FACTS["governs"],
     }
+
+
+def test_a_skill_component_states_how_the_skill_looks() -> None:
+    model = _model()
+    (skill,) = tables(_first_plugin(model)["references"])
+    assert "presentation" not in _first_plugin(emit(model, SOURCES))["components"][0]
+    skill["presentation"] = {"displayName": "S", "other": 1}
+    assert _first_plugin(emit(model, SOURCES))["components"][0]["presentation"] == {
+        "displayName": "S",
+        "other": 1,
+    }, "xchg owns the shape and refuses another one"
 
 
 def test_an_agent_component_states_the_skills_that_it_preloads() -> None:

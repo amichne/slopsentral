@@ -201,6 +201,7 @@ def test_the_tables_together_are_every_finding_of_the_host(
         ("REFERENCE_ONLY", "agents/a.agent.md", "No AGENT components", FindingKind.AGENT),
         ("REWRITTEN", "prompts/a.md", "Converted agents/a.agent.md", FindingKind.AGENT),
         ("REFERENCE_ONLY", "instructions/a.md", "No INSTRUCTION components", FindingKind.OTHER),
+        ("DERIVED", "skills/a/agents/openai.yaml", "States a look", FindingKind.OTHER),
         ("DROPPED", "description", "No such field", FindingKind.OTHER),
         (
             "DROPPED",

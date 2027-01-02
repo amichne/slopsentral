@@ -489,7 +489,7 @@
       },
       "key tools/xchg.json#/commit": {
         "algorithm": "sha256",
-        "sha256": "97b364238bc19caa2a0f896eaaa43b84934f33c0d39faa5963bb7dc1547aabbf"
+        "sha256": "22e2fea8640f313c655dcf689a5e97398d7f90049a620dd085236bbaae757248"
       },
       "symbol tools/xchg_ir.py::role_tools": {
         "algorithm": "sha256",

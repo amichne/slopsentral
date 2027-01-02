@@ -51,6 +51,70 @@ for (const [state, message, change] of unstated) {
   });
 }
 
+/**
+ * @param {{ name: string, presentation?: unknown, dependsOn?: object[] }[]} entries
+ * @param {string} name
+ */
+const entry = (entries, name) => named(entries, name);
+
+/** @type {readonly (readonly [string, unknown])[]} */
+const unusableLooks = [['text', 'Ast Grep'], ['null', null], ['a list', []]];
+for (const [state, presentation] of unusableLooks) {
+  test(`rejects a skill whose presentation is ${state}`, t => {
+    rejects(t, edit => edit('source/plugins/developer-tooling/plugin.json', manifest => {
+      entry(manifest.skills, 'ast-grep').presentation = presentation;
+    }), /^ERROR source\/plugins\/developer-tooling\/plugin\.json: skill ast-grep: presentation must be an object$/mu);
+  });
+}
+
+const shownSkill = { type: 'SKILL', name: 'cli-creator', path: 'skills/cli-creator',
+  source: { type: 'LOCAL_SOURCE', path: './' }, presentation: { displayName: 'Other' } };
+const developer = 'source/plugins/developer-tooling/plugin.json';
+const market = 'source/adaptable.marketplace.json';
+const guard = 'source/hooks/generated-edit-guard.hook.json';
+/** @type {readonly (readonly [string, string, string, (value: any) => void])[]} */
+const misplacedLooks = [
+  ['an agent', developer, 'AGENT openapi-contract-rater',
+    plugin => { entry(plugin.agents, 'openapi-contract-rater').presentation = {}; }],
+  ['an agent among the skills', developer, 'AGENT openapi-contract-rater',
+    plugin => { plugin.skills.push({ ...entry(plugin.agents, 'openapi-contract-rater'), presentation: {} }); }],
+  ['a skill among the agents', developer, 'SKILL cli-creator', plugin => { plugin.agents.push(shownSkill); }],
+  ['a dependency in a plugin', developer, 'SKILL cli-creator',
+    plugin => { entry(plugin.skills, 'ast-grep').dependsOn = [shownSkill]; }],
+  ['a skill of the marketplace', market, 'SKILL ast-grep',
+    value => { entry(value.skills, 'ast-grep').presentation = {}; }],
+  ['a dependency in the marketplace', market, 'SKILL cli-creator',
+    value => { entry(value.skills, 'ast-grep').dependsOn = [shownSkill]; }],
+  ['a dependency of a hook file', guard, 'SKILL cli-creator', hook => { hook.dependsOn = [shownSkill]; }],
+];
+for (const [place, file, reference, change] of misplacedLooks) {
+  test(`rejects the presentation of ${place}`, t => {
+    rejects(t, edit => edit(file, change), new RegExp(
+      `^ERROR ${file.replaceAll('.', '\\.')}: ${reference}: a presentation belongs to the skill in the skills of its plugin$`, 'mu'));
+  });
+}
+
+test('rejects a reference that is no object, and names its file', t => {
+  rejects(t, edit => edit(developer, plugin => { plugin.agents = ['x']; }),
+    /^ERROR source\/plugins\/developer-tooling\/plugin\.json: invalid primitive reference$/mu);
+});
+
+test('a skill looks the same in each plugin that carries it', t => {
+  const { presentation: _, ...carried } = shownSkill;
+  checks(t, (edit, fixture) => {
+    edit(guard, hook => { hook.dependsOn = [carried]; });
+    // `python-tooling` comes before `cli-creator` in its plugin, so the closure meets this reference first.
+    edit(market, value => { entry(value.skills, 'python-tooling').dependsOn = [carried]; });
+    const admitted = spawnSync(process.execPath, [path.join(root, 'tools/source-admission.mjs'), fixture], { encoding: 'utf8' });
+    assert.equal(admitted.status, 0, admitted.stderr);
+    /** @type {{ name: string, references: { name: string, presentation?: { displayName: string } }[] }[]} */
+    const plugins = JSON.parse(admitted.stdout).plugins;
+    const looks = plugins.flatMap(plugin => plugin.references.filter(ref => ref.name === 'cli-creator')
+      .map(ref => [plugin.name, ref.presentation?.displayName]));
+    assert.deepEqual(looks, [['software-engineering', 'CLI Creator'], ['developer-tooling', 'CLI Creator']]);
+  });
+});
+
 test('accepts reuse of a canonical instruction across plugins', t => {
   checks(t, edit => edit('source/plugins/repository-knowledge/plugin.json', plugin => {
     plugin.instructions.push({ type: 'INSTRUCTION', name: 'type-driven-design', path: 'instructions/type-driven-design.md', source: { type: 'LOCAL_SOURCE', path: './' } });

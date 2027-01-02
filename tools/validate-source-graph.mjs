@@ -2,7 +2,7 @@
 
 import fs from "node:fs";
 import { validateResourceReference } from "./resource-contract.mjs";
-import { auditCatalog, auditSkillReferences, loadCatalog } from "./catalog.mjs";
+import { auditCatalog, auditSkillReferences, loadCatalog, fields as primitiveFields } from "./catalog.mjs";
 import path from "node:path";
 import process from "node:process";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
@@ -485,6 +485,21 @@ for (const pluginName of pluginDirs) {
   }
 }
 
+/**
+ * One place states how a skill looks, and admission reads it there for every plugin that carries the skill.
+ * @param {string} owner
+ * @param {Reference[] | undefined} refs the references of every other place
+ */
+function refusePresentation(owner, refs) {
+  for (const ref of refs ?? []) {
+    if (ref && typeof ref === "object" && "presentation" in ref) {
+      fail(`${owner}: ${ref.type} ${ref.name}: a presentation belongs to the skill in the skills of its plugin`);
+    }
+    refusePresentation(owner, ref?.dependsOn);
+  }
+}
+
+for (const field of primitiveFields) refusePresentation("source/adaptable.marketplace.json", marketplace[field]);
 const catalogSkillNames = new Set();
 for (const ref of marketplace.skills ?? []) {
   catalogSkillNames.add(ref.name);
@@ -528,10 +543,18 @@ for (const [pluginName, manifest] of pluginManifests) {
   for (const ref of manifest.skills ?? []) {
     validatePrimitiveRef(ref, owner);
     addOwner(skillOwners, ref.name, pluginName);
+    const { presentation } = ref;
+    if (ref.type !== "SKILL") refusePresentation(owner, [ref]);
+    refusePresentation(owner, ref.dependsOn);
+    if (presentation !== undefined &&
+        (typeof presentation !== "object" || presentation === null || Array.isArray(presentation))) {
+      fail(`${owner}: skill ${ref.name}: presentation must be an object`);
+    }
     if (!catalogSkillNames.has(ref.name)) {
       fail(`${owner}: skill ${ref.name} is composed but not listed as a standalone marketplace primitive`);
     }
   }
+  for (const field of primitiveFields) if (field !== "skills") refusePresentation(owner, manifest[field]);
   for (const ref of manifest.agents ?? []) {
     validatePrimitiveRef(ref, owner);
     addOwner(agentOwners, ref.name, pluginName);
@@ -561,6 +584,7 @@ for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.
   const hook = readJson(relativePath);
   if (!hook?.name) continue;
   validateAllowedKeys(relativePath, hook, hookDefinitionKeys);
+  refusePresentation(relativePath, hook.dependsOn);
   /** @type {Reference[]} */
   const references = marketplace.hooks ?? [];
   if (!references.some(ref => ref.name === hook.name && ref.path === path.relative(sourceRoot, hookPath))) {

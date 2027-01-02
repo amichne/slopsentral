@@ -75,7 +75,8 @@ def kind_of(finding: Finding) -> FindingKind:
 
     xchg names a hook by its file, which is `hooks.json` or is below `hooks/`, or by a `hooks` field.
     It says `preloads` in the detail of each finding about preloaded skills. It names an agent by
-    its source file, in the subject or, when the host gets another file, in the detail. A value that
+    its source file, in the subject or, when the host gets another file, in the detail. The file
+    `agents/openai.yaml` of a skill is about no agent. A value that
     the IR states for another host alone is in the details that `ELSEWHERE` matches.
     """
     if ELSEWHERE.fullmatch(finding.detail):
@@ -84,6 +85,8 @@ def kind_of(finding: Finding) -> FindingKind:
         return FindingKind.HOOK
     if "preloads" in finding.detail:
         return FindingKind.PRELOAD
+    if finding.subject.startswith("skills/"):
+        return FindingKind.OTHER
     if "agents/" in finding.subject or "agents/" in finding.detail:
         return FindingKind.AGENT
     return FindingKind.OTHER
@@ -463,6 +466,21 @@ def _each(code: str, subject: str, detail: str) -> tuple[Finding, ...]:
     return tuple(Finding(plugin, code, subject, detail) for plugin in PLUGINS)
 
 
+# The skills whose plugin states how they look.
+SHOWN_SKILLS = (
+    ("developer-tooling", "skills/cli-creator"),
+    ("kotlin-engineering", "skills/kotlin-review"),
+    ("software-engineering", "skills/semantic-ratchet"),
+)
+
+
+def _looks(host: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that lists no skill with a name, a description, and a prompt of its own."""
+    fields = "display_name, short_description, default_prompt"
+    detail = f"No {host} list shows {fields} of a skill"
+    return tuple(Finding(plugin, "DROPPED", skill, detail) for plugin, skill in SHOWN_SKILLS)
+
+
 # The files that the IR gives to one host: the source, and the path in the plugin.
 HOST_FILES = {
     "amp": (
@@ -530,11 +548,16 @@ OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
         Finding("", "DERIVED", "interface.displayName", "Title-cased marketplace name"),
         *_each("DERIVED", "entry.policy", "Codex default policy"),
         *_each("DERIVED", "manifest.interface", "From shared metadata"),
+        *(
+            Finding(plugin, "DERIVED", f"{skill}/agents/openai.yaml", "States how the skill looks")
+            for plugin, skill in SHOWN_SKILLS
+        ),
         *_unregistered_instructions("Codex plugins"),
     ),
     Harness.GITHUB_COPILOT: (
         *_unregistered_instructions("Copilot plugins here"),
         *_unshown("copilot", "displayName", *CODEX_LOOK),
+        *_looks("copilot"),
     ),
     Harness.AMP: (
         Finding("", "DROPPED", "description", "Amp catalogs have no such field"),
@@ -545,14 +568,17 @@ OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             for finding in _each("DROPPED", field, "Amp bundles have no such field")
         ),
         *_unshown("amp", "displayName", "category", *CODEX_LOOK),
+        *_looks("amp"),
     ),
     Harness.PI: (
         Finding("", "DROPPED", "owner", "Pi catalogs have no such field"),
         *_unshown("pi", "displayName", "category", *CODEX_LOOK),
+        *_looks("pi"),
     ),
     Harness.CLAUDE: (
         *_unregistered_instructions("Claude plugins"),
         *_unshown("claude", *CODEX_LOOK),
+        *_looks("claude"),
     ),
 }
 
