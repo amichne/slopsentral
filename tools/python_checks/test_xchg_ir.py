@@ -122,7 +122,7 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: Harness) -> No
 @pytest.mark.parametrize("harness", Harness)
 def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> None:
     document, _ = emit(harness, _model(), SOURCES)
-    assert document["schemaVersion"] == 7
+    assert document["schemaVersion"] == 8
     assert _first_plugin(document)["components"][0] == {
         "kind": "SKILL",
         "name": "s",

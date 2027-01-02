@@ -78,7 +78,7 @@ A digest proves byte agreement. It does not prove host discovery or instruction 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
-xchg IR, schema version 7, for each harness. It takes each skill's `invocation`
+xchg IR, schema version 8, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It gives every host the authored bindings of each hook unread.
 xchg writes the hook file that the host reads, or reports that the host runs no hook.
@@ -229,9 +229,9 @@ These are generated-package results. Native host behavior needs separate evidenc
 Amp publishes only to `harness/amp`.
 Claude Code publishes to `harness/claude`.
 [The marketplace command](../tools/claude_marketplace.py) writes the `.claude-plugin` directory on `main` with the pinned xchg.
-Each entry there is a `REMOTE` plugin in the IR, and its source is the directory of its bundle on `harness/claude`.
+It comes from the IR of the Claude bundles. xchg gives each entry the directory of its bundle on `harness/claude`.
 This directory is committed with its source, so its lock has no `provenance` and lists no plugin.
-After a change of a plugin description, the plugin list, or the pin, write it with
+After a change of a plugin description, its `presentation`, the plugin list, or the pin, write it with
 `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write claude-marketplace`.
 [Stable releases](releases.md) keep immutable provider archives.
 Local projection grants no publication authority.
