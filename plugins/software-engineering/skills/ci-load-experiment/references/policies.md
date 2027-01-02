@@ -18,7 +18,7 @@ changes and 369 runner hours. The first four days chose the waits.
 
 | Policy | Runner time saved | Mean delay of a landing |
 | --- | --- | --- |
-| Stack everything | 15.9% | 231 min |
+| Stack everything | 15.2% | 232 min |
 | Lane | 2.7% | 31 min |
 | Lane and shared run | 13.9% | 31 min |
 | Settled | 16.7% | 47 min |
