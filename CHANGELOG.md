@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.108](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.107...slopsentral-v4.0.108) (2027-01-02)
+
+
+### Bug Fixes
+
+* the lane reports a failed check while another one is silent ([#445](https://github.com/amichne/slopsentral/issues/445)) ([42973c9](https://github.com/amichne/slopsentral/commit/42973c9d74bdafb7d81830b5a6da19c08b06d757))
+
 ## [4.0.107](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.106...slopsentral-v4.0.107) (2027-01-02)
 
 
