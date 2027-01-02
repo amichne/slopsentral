@@ -5,14 +5,15 @@ A checkout without the commit of a task, such as a shallow one, skips that task 
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tools.claims import mine
+from tools.claims import mine, suite
 from tools.claims.__main__ import prove_case
-from tools.claims.mined import BUNDLES, CASES, TASKS, VARIATIONS, MissingHistory, blob
+from tools.claims.mined import BUNDLES, CASES, ROOT, TASKS, VARIATIONS, MissingHistory, blob
 from tools.claims.model import Arm, Case
 from tools.claims.session import grade_tree
 
@@ -59,6 +60,21 @@ def test_a_missing_checkout_stops_before_a_paid_session(
     assert "MISSING_HISTORY: set CLAIMS_XCHG" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == []
     assert mine.main(["prove", "--tasks", "row-order"]) == 1
+
+
+def test_a_changed_probe_gives_a_new_identity(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    case = built("new-host")
+    _ = shutil.copytree(ROOT / "tools/claims/checks", tmp_path / "tools/claims/checks")
+    monkeypatch.setattr(suite, "ROOT", tmp_path)
+    earlier = suite.digest_of([case])
+    for name in ("hosts.py", "package_fixture.py"):
+        with (tmp_path / "tools/claims/checks/probes" / name).open("a") as file:
+            _ = file.write("# changed\n")
+        later = suite.digest_of([case])
+        assert later != earlier
+        earlier = later
 
 
 def test_both_arms_are_the_same_because_only_a_baseline_runs() -> None:

@@ -11,7 +11,8 @@ The hidden checks leave out some stated rules, so `complete` says only that ever
 - `slow-reader`: the 40 characters, the length, and a time below ten seconds.
 - `unreadable-json`: the exact limit of 64 levels.
 - `damaged-tree`: a plugin that the lock holds twice, and a `marketplace` that is no text.
-- `safe-replace`: the `path` and `message` of `PREVIOUS_NOT_REMOVED`, and a kill of the repairing run.
+- `safe-replace`: a run that hides a failure and exits with 0, the `path` and `message` of
+  `PREVIOUS_NOT_REMOVED`, and a kill of the repairing run.
 - `single-quotes`: a backtick.
 - `row-order`: inconclusive rows.
 
