@@ -33,6 +33,11 @@ something that one of them changed, rebase and push first. A dependency between 
 
 - **Checks must not run for a draft.** Without this rule, a draft saves nothing.
   With GitHub Actions, give the jobs `if: github.event.pull_request.draft == false` and add `ready_for_review` to the event types.
+  GitHub counts a skipped check as passed. Give each required job a name that contains an expression, such as
+  `${{ github.event.pull_request.draft && 'Not run for a draft: ' || '' }}Check Python`.
+  GitHub lists the name of a skipped job without evaluating it, so a draft never reports the required name.
+  Otherwise a merge can land between "ready for review" and the start of the new run.
+  Open one draft afterward, and confirm that GitHub reports its merge as blocked.
 - **Checks must run for a pull request whose base is another branch.** A filter such as `branches: [main]` leaves an
   upper layer without checks, and it then waits without end.
 - **The `github/gh-stack` extension must be available**, because `gh pr merge` on an upper layer merges only into the
