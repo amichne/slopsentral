@@ -41,7 +41,7 @@ The catalog must list the plugins of the lock, and each resource that `package.j
 The packager accepts a `package.json` that no longer selects a resource.
 It also rejects another package or catalog name, scripts, and dependencies.
 Some other changes pass, such as a new description.
-`--version` writes the release version into the root `package.json`.
+xchg writes the version of the plugins into `package.json`. With `--version`, the packager rejects a tree of another version with `VERSION_DIFFERS`.
 Setup reads `xchg-lock.json` from the archive and rejects another lock type, schema version, or host.
 The package root must hold `package.json`, `marketplace.json`, `xchg-lock.json`, and one directory for
 each plugin of the lock, and no other entry.
