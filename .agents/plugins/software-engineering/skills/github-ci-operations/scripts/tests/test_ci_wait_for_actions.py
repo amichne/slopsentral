@@ -41,8 +41,6 @@ GITHUB_SURFACES = (
     SOURCE_ROOT / "skills/pull-request-lifecycle/SKILL.md",
     SOURCE_ROOT / "skills/tdd/SKILL.md",
     SOURCE_ROOT / "evals/promptfoo/execution/software-engineering.json",
-    SOURCE_ROOT / "evals/routing/daily-driver-workflows.json",
-    SOURCE_ROOT / "evals/routing/fixtures/golden-routing-observations.json",
 )
 
 
