@@ -16,6 +16,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import ci_load  # noqa: E402 - the script directory is not an installed package.
 from load_git import Repository  # noqa: E402
+from load_github import _source  # noqa: E402
 from load_record import (  # noqa: E402
     Base,
     Change,
@@ -176,17 +177,21 @@ class Recorded:
 
     def changes(self, window: Window) -> Sequence[RawChange]:
         at = window.since + timedelta(minutes=10)
-        return (RawChange(1, "work", "main", at, None, None, None),)
+        # A fork has a change of the same branch name, and no run of it belongs to the first change.
+        return (
+            RawChange(1, "own:work", "main", at, None, None, None),
+            RawChange(2, "fork:work", "main", at, None, None, None),
+        )
 
     def runs(self, window: Window) -> Sequence[RawRun]:
-        def run(commit: str, at: int, trigger: Trigger) -> RawRun:
+        def run(commit: str, at: int, trigger: Trigger, source: str = "own:work") -> RawRun:
             started = window.since + timedelta(minutes=at)
             return RawRun(
-                commit,
+                f"{source} {commit}",
                 "ci",
                 trigger,
                 commit,
-                "work",
+                source,
                 started,
                 started + timedelta(minutes=5),
                 Result.PASSED,
@@ -195,6 +200,7 @@ class Recorded:
         work = [
             run(head, at, Trigger.CHANGE) for head, at in zip(self.heads, self.times, strict=True)
         ]
+        work.append(run(self.heads[0], 15, Trigger.CHANGE, "fork:work"))
         return [*work, run(self.landing, 30, Trigger.TRUNK), run(self.conflict, 50, Trigger.TRUNK)]
 
     def jobs(self, run: RawRun) -> Mapping[str, float]:
@@ -237,4 +243,11 @@ def test_git_says_why_each_push_happened(tmp_path: Path, monkeypatch: pytest.Mon
         # The resolved lines have another context, so the diff itself changed.
         PushKind.CONTENT_AND_BASE,
     ]
+    assert [len(one.pushes) for one in found.changes] == [4, 1]
     assert [one.runner_minutes for one in found.trunk_runs] == [6, 6]
+
+
+def test_github_tells_the_same_branch_of_two_repositories_apart() -> None:
+    names = [_source({"full_name": name}, "patch-1") for name in ("one/name", "two/name")]
+    assert names == ["one/name:patch-1", "two/name:patch-1"]
+    assert _source(None, "patch-1") == ":patch-1"

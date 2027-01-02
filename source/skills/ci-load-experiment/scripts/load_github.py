@@ -48,6 +48,12 @@ def _result(conclusion: object) -> Result | None:
             raise RecordError(msg)
 
 
+def _source(repository: object, branch: str) -> str:
+    """GitHub names no repository for a deleted fork, in its changes and in its runs."""
+    name = text(repository, "full_name") if is_object(repository) else ""
+    return f"{name}:{branch}"
+
+
 class GitHub:
     def __init__(self, repository: str) -> None:
         self.repository: str = repository
@@ -106,7 +112,7 @@ class GitHub:
         )
         return RawChange(
             number=whole(row.get("number"), "number"),
-            branch=text(head, "ref"),
+            source=_source(head.get("repo"), text(head, "ref")),
             base=text(base, "ref"),
             opened=moment(row.get("created_at"), "created_at"),
             closed=None if closed is None else moment(closed, "closed_at"),
@@ -149,7 +155,7 @@ class GitHub:
                             workflow=text(row, "path"),
                             trigger=trigger,
                             commit=text(row, "head_sha"),
-                            branch=text(row, "head_branch"),
+                            source=_source(row.get("head_repository"), text(row, "head_branch")),
                             started=moment(row.get("created_at"), "created_at"),
                             ended=moment(row.get("updated_at"), "updated_at"),
                             result=result,

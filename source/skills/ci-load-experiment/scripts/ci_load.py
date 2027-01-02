@@ -134,10 +134,10 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
     git = Repository(cache / f"{repository.replace('/', '--')}.git", provider.clone_url(), trunk)
     raw, runs = provider.changes(window), provider.runs(window)
     prices = Prices(provider, runs)
-    by_branch: dict[str, list[RawRun]] = defaultdict(list)
+    by_source: dict[str, list[RawRun]] = defaultdict(list)
     by_trunk: dict[str, list[RawRun]] = defaultdict(list)
     for run in sorted(runs, key=lambda one: one.started):
-        (by_branch[run.branch] if run.trigger is Trigger.CHANGE else by_trunk[run.commit]).append(
+        (by_source[run.source] if run.trigger is Trigger.CHANGE else by_trunk[run.commit]).append(
             run
         )
     # The newest run comes first, so the time of the first run of a head stays.
@@ -164,7 +164,7 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
     def change(one: RawChange) -> tuple[Change, str] | None:
         end = one.closed or window.until
         pushed: dict[str, list[RawRun]] = {}
-        for run in by_branch[one.branch]:
+        for run in by_source[one.source]:
             if one.opened - EARLY <= run.started <= end + EARLY:
                 pushed.setdefault(run.commit, []).append(run)
         pushes: list[Push] = []

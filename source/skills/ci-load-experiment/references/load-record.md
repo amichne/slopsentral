@@ -10,9 +10,12 @@ Write one class with five methods, and add it to `PROVIDERS` in `ci_load.py`:
 | --- | --- |
 | `trunk()` | The name of the branch on which changes land |
 | `clone_url()` | The address for a bare clone |
-| `changes(window)` | Each change: number, branch, base, and the times at which it opened, closed, and landed |
-| `runs(window)` | Each CI run: workflow, trigger (`CHANGE` or `TRUNK`), commit, branch, start, end, and result |
+| `changes(window)` | Each change: number, source, base, and the times at which it opened, closed, and landed |
+| `runs(window)` | Each CI run: workflow, trigger (`CHANGE` or `TRUNK`), commit, source, start, end, and result |
 | `jobs(run)` | The runner minutes of each job of one run |
+
+A source names the repository and the branch of a head. Write it the same way for a change and its runs,
+because two forks can use one branch name.
 
 `load_github.py` is the example. A CI provider that does not host the code, such as CircleCI, takes `changes`
 from the host and `runs` and `jobs` from the CI provider. Git supplies every other fact, so the adapter

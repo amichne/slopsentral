@@ -67,7 +67,8 @@ class RawChange:
     """One pull request, or what the provider calls one."""
 
     number: int
-    branch: str
+    # The repository and branch of the head. Two forks can use one branch name.
+    source: str
     base: str
     opened: datetime
     closed: datetime | None
@@ -81,7 +82,8 @@ class RawRun:
     workflow: str
     trigger: Trigger
     commit: str
-    branch: str
+    # Written as the change writes it, so that the two match.
+    source: str
     started: datetime
     ended: datetime
     result: Result
