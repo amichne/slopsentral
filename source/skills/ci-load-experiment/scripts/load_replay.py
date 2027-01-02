@@ -93,9 +93,15 @@ def observed(load: Load, span: Span) -> Outcome:
     )
 
 
-def price(one: Change) -> Push:
-    """What one more run of this change costs: its first push."""
-    return one.pushes[0]
+def full_run(one: Change) -> Push:
+    """What one more run of this change costs: its first green run.
+
+    A cancelled run stopped early, and a failed one can. Without a green run, the dearest one is the best estimate.
+    """
+    return next(
+        (push for push in one.pushes if push.result is Result.PASSED),
+        max(one.pushes, key=lambda push: push.runner_minutes),
+    )
 
 
 def changed_after(one: Change, at: float) -> bool:
@@ -213,7 +219,7 @@ def schedule(
                 landing = max(landing, landings.at(parent))
             else:
                 left.add((one.number, parent))
-                landing = max(landing, ready + rule.patience + price(one).wall_minutes)
+                landing = max(landing, ready + rule.patience + full_run(one).wall_minutes)
         landings.add(one.number, landing)
         for parent in above:
             if (one.number, parent) not in left and landing - landings.at(parent) <= rule.hold:
@@ -240,7 +246,7 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
         stale = False
         for parent, parent_at in below.get(one.number, []):
             if (one.number, parent.number) in left:
-                spent += price(one).runner_minutes
+                spent += full_run(one).runner_minutes
                 continue
             # A push that changed its content too can hold new work, so its run stays.
             resolution = next(
@@ -255,7 +261,7 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
                 pushes.remove(resolution)
             stale = stale or changed_after(parent, one.opened)
         # The change runs again once, after every change below it is settled.
-        spent += price(one).runner_minutes if stale else 0.0
+        spent += full_run(one).runner_minutes if stale else 0.0
         spent += sum(push.runner_minutes for push in pushes)
     at = {one.number: landings.at(one.number) for one, _ in changes}
     runs = started(runs, changes, landings.joined(), at)
@@ -299,7 +305,7 @@ def stack_everything(load: Load, span: Span) -> Outcome:
             if resolution is not None and parent in ancestors:
                 pushes.remove(resolution)
         if any(changed_after(parent, one.opened) for parent in ancestors):
-            spent += price(one).runner_minutes
+            spent += full_run(one).runner_minutes
         spent += sum(push.runner_minutes for push in pushes)
     delays = tuple(actual[one.number] - wanted for one, wanted in changes)
     runs = started(runs, changes, frozenset(joined), actual)
@@ -369,7 +375,11 @@ def _held(
     found: list[tuple[Change, float]] = []
     for one in changes:
         at = bisect_right(landings, one.opened) - 1
-        if at >= 0 and one.opened - landings[at] <= within and price(one).authored < landings[at]:
+        if (
+            at >= 0
+            and one.opened - landings[at] <= within
+            and one.pushes[0].authored < landings[at]
+        ):
             found.append((one, landings[at]))
     return found
 
@@ -377,7 +387,7 @@ def _held(
 def held(loads: Sequence[Load], within: float, shifts: int, seed: int) -> Held:
     """Compare the count with circular shifts of the landing times, because landings are frequent."""
     sequence = random.Random(seed)  # noqa: S311  A repeatable comparison needs a seed, and no secrecy.
-    usable = [[one for one in load.changes if price(one).base is not None] for load in loads]
+    usable = [[one for one in load.changes if one.pushes[0].base is not None] for load in loads]
     landings = [
         sorted(one.landed for one in load.changes if one.landed is not None) for load in loads
     ]
@@ -394,18 +404,18 @@ def held(loads: Sequence[Load], within: float, shifts: int, seed: int) -> Held:
             offset = sequence.uniform(0, length)
             total += len(_held(changes, sorted((at + offset) % length for at in times), within))
         chance.append(total)
-    first = [price(one) for changes in usable for one in changes]
+    first = [one.pushes[0] for changes in usable for one in changes]
     return Held(
         count=len(found),
         by_chance=fmean(chance),
         p=(1 + sum(one >= len(found) for one in chance)) / (1 + shifts),
-        waits=tuple(at - price(one).authored for one, at in found),
+        waits=tuple(at - one.pushes[0].authored for one, at in found),
         same_files=sum(
             push.base is not None
             and abs(push.base.at - at) <= SAME_LANDING
             and push.base.shares_files
             for one, at in found
-            for push in [price(one)]
+            for push in [one.pushes[0]]
         ),
         rebased_before_opening=sum(
             push.base is not None and push.authored < push.base.at < push.committed

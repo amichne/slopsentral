@@ -33,7 +33,16 @@ from load_record import (  # noqa: E402
     read,
     write,
 )
-from load_replay import Rule, Span, held, lane, observed, shared, stack_everything  # noqa: E402
+from load_replay import (  # noqa: E402
+    Rule,
+    Span,
+    full_run,
+    held,
+    lane,
+    observed,
+    shared,
+    stack_everything,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -136,6 +145,14 @@ def test_a_waiting_change_runs_again_after_its_parent_changed() -> None:
         conflicts=((1, 2),),
     )
     assert lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0].change_minutes == 120
+
+
+def test_one_more_run_costs_a_whole_run() -> None:
+    stopped = replace(push(0), result=Result.CANCELLED, runner_minutes=3, wall_minutes=1)
+    failed = replace(push(5), result=Result.FAILED, runner_minutes=12)
+    whole = replace(push(9), runner_minutes=30)
+    assert full_run(change(1, 0, 50, stopped, whole)) == whole
+    assert full_run(change(1, 0, 50, stopped, failed)) == failed
 
 
 def test_a_run_that_another_landing_started_stays() -> None:

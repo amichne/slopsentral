@@ -18,11 +18,11 @@ changes and 369 runner hours. The first four days chose the waits.
 
 | Policy | Runner time saved | Mean delay of a landing |
 | --- | --- | --- |
-| Stack everything | 17.9% | 231 min |
-| Lane | 3.1% | 31 min |
-| Lane and shared run | 14.4% | 31 min |
-| Settled | 17.2% | 47 min |
-| Full | 33.8% | 47 min |
+| Stack everything | 15.9% | 231 min |
+| Lane | 2.7% | 31 min |
+| Lane and shared run | 13.9% | 31 min |
+| Settled | 16.7% | 47 min |
+| Full | 33.3% | 47 min |
 
 The order alone saves little: most of the gain comes from full runs that wait for the end of the review, and
 from jobs that do not run twice for one tree.
