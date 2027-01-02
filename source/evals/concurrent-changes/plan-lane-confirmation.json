@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "intent": "Confirm on new scenarios that the lane command helps agents that hear nothing about cost today, with a correct count of the changes that never landed.",
+  "decision": "Ship the command in the pull-request-lifecycle skill when H19 is SUPPORTED. Otherwise ship no instruction for agents, and keep only the policies that the replay supports. Claim lower CI cost for the command only when H20 is SUPPORTED. This is the last run for this command: another verdict than SUPPORTED ends the work on it.",
+  "seenBefore": [
+    "Against agents that already knew the price, the corrected command was INCONCLUSIVE for the points (8.9 percent, p = 0.19) and REFUTED for the runner minutes (12.4 percent more).",
+    "Plan for the four forms, digest 8a878d6d, against agents that hear nothing. Price: 9.8 percent of the points, INCONCLUSIVE. Written order: 19.6 percent, GUARD_BROKEN with two broken landings more. Command: 18.8 percent of the points and 32.8 percent of the runner minutes, GUARD_BROKEN only by one extra unlanded change.",
+    "That count was wrong. It subtracted the landed pull requests from the tasks. One agent without instructions broke the default branch and landed a second pull request as the repair, so its episode counted -1. Every change landed in every arm. The count now uses branches. The earlier verdicts stay as the frozen plan gave them."
+  ],
+  "data": {
+    "source": "Agent sessions in the simulated repository of tools/change_world.py, with the prices of the recorded load.",
+    "procedure": [
+      "Use seeds 401 to 406 of the four strata, which no arm has run. In seed 404 of hidden-dependency, the dependency is in another directory.",
+      "Run two arms on each scenario: silent and lane. Score with `score DIR --against silent`.",
+      "Run a frozen copy of the committed code, with the arms mixed and eight episodes at a time. The command, the scenarios and the texts are the same as in the plan for the four forms."
+    ],
+    "held": [
+      "The model claude-sonnet-5-6",
+      "The scenario and the seed",
+      "The facts of the repository, the commands and the limits of a session"
+    ],
+    "excluded": [
+      "An episode that an API error stops runs again in every arm"
+    ],
+    "assumptions": [
+      "The points weigh a runner minute and a waiting minute equally. Both parts are reported, so that a reader can use other weights.",
+      "Silent agents stand for agents that get no instruction about CI cost today."
+    ]
+  },
+  "stop": "18 target pairs and 6 control pairs, with a spending limit of 15 USD. No extra pair after a look at the result.",
+  "hypotheses": [
+    {
+      "id": "H19-lane-confirmed",
+      "claim": "Agents that have the stated price and the lane command use at least 15 percent fewer points than agents that know only the facts of the repository",
+      "because": "one function gives every agent the same order from the same facts",
+      "metric": "lane.target_points_saving_percent",
+      "better": "higher",
+      "success": 15,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "lane.target_points_sign_test_p",
+          "better": "lower",
+          "limit": 0.05
+        },
+        {
+          "metric": "lane.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "lane.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "lane.target_makespan_change_percent",
+          "better": "lower",
+          "limit": 10
+        }
+      ]
+    },
+    {
+      "id": "H20-lane-confirmed-runner",
+      "claim": "Agents that have the stated price and the lane command use at least 10 percent fewer runner minutes than agents that know only the facts of the repository",
+      "because": "one function gives every agent the same order from the same facts",
+      "metric": "lane.target_saving_percent",
+      "better": "higher",
+      "success": 10,
+      "failure": 0,
+      "guards": [
+        {
+          "metric": "lane.target_sign_test_p",
+          "better": "lower",
+          "limit": 0.05
+        },
+        {
+          "metric": "lane.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "lane.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "lane.target_points_saving_percent",
+          "better": "higher",
+          "limit": 0
+        }
+      ]
+    }
+  ]
+}

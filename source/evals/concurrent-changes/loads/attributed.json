@@ -1,0 +1,20 @@
+{
+"schemaVersion": 1,
+"provider": "github",
+"repository": "amichne/attributed",
+"since": "2026-12-26T00:00:00+00:00",
+"until": "2027-01-02T00:00:00+00:00",
+"changes": [
+{"number":75,"opened":3120.62,"landed":null,"stacked":false,"pushes":[{"at":3120.67,"kind":"FIRST","result":"PASSED","runnerMinutes":21.02,"wallMinutes":7.88,"authored":2381.75,"committed":2381.75,"base":{"at":-2611.42,"landing":null,"sharesFiles":false}}]},
+{"number":76,"opened":3140.9,"landed":3149.92,"stacked":false,"pushes":[{"at":3140.97,"kind":"FIRST","result":"PASSED","runnerMinutes":20.98,"wallMinutes":7.42,"authored":2372.57,"committed":3140.78,"base":{"at":-2611.42,"landing":null,"sharesFiles":false}}]},
+{"number":77,"opened":3150.47,"landed":null,"stacked":false,"pushes":[{"at":3150.52,"kind":"FIRST","result":"FAILED","runnerMinutes":20.98,"wallMinutes":0.0,"authored":3150.43,"committed":3150.43,"base":{"at":3149.92,"landing":76,"sharesFiles":false}},{"at":3150.72,"kind":"CONTENT","result":"FAILED","runnerMinutes":20.98,"wallMinutes":0.0,"authored":3150.57,"committed":3150.57,"base":{"at":3149.92,"landing":76,"sharesFiles":false}},{"at":3274.85,"kind":"CONTENT_AND_BASE","result":"FAILED","runnerMinutes":20.98,"wallMinutes":0.0,"authored":3274.78,"committed":3274.78,"base":{"at":3274.5,"landing":79,"sharesFiles":false}},{"at":3274.97,"kind":"CONTENT","result":"FAILED","runnerMinutes":20.98,"wallMinutes":0.0,"authored":3274.85,"committed":3274.85,"base":{"at":3274.5,"landing":79,"sharesFiles":false}},{"at":3916.12,"kind":"CONTENT_AND_BASE","result":"FAILED","runnerMinutes":20.98,"wallMinutes":0.0,"authored":3916.03,"committed":3916.03,"base":{"at":3915.7,"landing":78,"sharesFiles":false}},{"at":3916.23,"kind":"CONTENT","result":"FAILED","runnerMinutes":20.98,"wallMinutes":0.0,"authored":3916.12,"committed":3916.12,"base":{"at":3915.7,"landing":78,"sharesFiles":false}}]},
+{"number":78,"opened":3157.1,"landed":3915.7,"stacked":false,"pushes":[{"at":3157.15,"kind":"FIRST","result":"PASSED","runnerMinutes":20.98,"wallMinutes":8.07,"authored":3156.82,"committed":3156.82,"base":{"at":3149.92,"landing":76,"sharesFiles":true}}]},
+{"number":79,"opened":3176.4,"landed":3274.52,"stacked":false,"pushes":[{"at":3176.43,"kind":"FIRST","result":"CANCELLED","runnerMinutes":19.69,"wallMinutes":7.48,"authored":3160.43,"committed":3175.8,"base":{"at":3149.92,"landing":76,"sharesFiles":true}},{"at":3183.5,"kind":"CONTENT","result":"PASSED","runnerMinutes":20.98,"wallMinutes":9.32,"authored":3160.43,"committed":3183.35,"base":{"at":3149.92,"landing":76,"sharesFiles":true}}]}
+],
+"trunkRuns": [
+{"at":3149.97,"result":"PASSED","runnerMinutes":21.02,"wallMinutes":7.43,"repeatedMinutes":20.3},
+{"at":3274.55,"result":"PASSED","runnerMinutes":21.02,"wallMinutes":9.05,"repeatedMinutes":20.3},
+{"at":3915.75,"result":"PASSED","runnerMinutes":21.02,"wallMinutes":7.13,"repeatedMinutes":0.0}
+],
+"conflicts": []
+}

@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "intent": "Find a deterministic rule that tells concurrent agents when to stack, when to leave a green head alone and when to land, and prove that it lowers CI cost for the same load. Test it first as a replay of real load, then with agents in a repository with simulated time and simulated Git.",
+  "decision": "Ship the rule as a command of the pull-request-lifecycle skill when H9 is SUPPORTED, with each part whose replay hypothesis is SUPPORTED. Claim lower CI cost for agents only when H4 is SUPPORTED. Recommend a change of CI only when H3 or H8 is SUPPORTED. Do not ship a part that is REFUTED or that breaks a guard.",
+  "seenBefore": [
+    "One week in five repositories: 453 changes, about 374 runner hours on changes and 284 on the default branch.",
+    "Pushes that only moved the base, or changed nothing, used about 2 percent of the runner hours. No hypothesis claims a gain from their removal alone.",
+    "72 pairs of pull requests that were open together conflict in Git.",
+    "Amendment after the development days, before any test day was read: the rule of H2 saved 4 percent there, so H2 stays as written and can fail. H7 and H8 are new.",
+    "On the development days, 49 percent of the runner time was on the default branch, 13 percent went to runs that a newer push cancelled, and 7 percent repeated jobs that had passed for the same Git tree.",
+    "Amendment after the replay and before any episode on a test seed. Replay verdicts with digest e433e151: H1, H6, H7 and H8 SUPPORTED; H2 and H3 INCONCLUSIVE.",
+    "Pilot with seed 5 and only a price for runner minutes: agents without the command put every change into one stack. They used fewer runner minutes than the lane, and their last merge came up to 70 percent later. H4 stays as written and can fail. H9 is new and prices the delay too.",
+    "Pilot with seed 6 and both prices: 1 percent fewer runner minutes, 52 percent less waiting and 35 percent fewer points in three target pairs.",
+    "The pilots changed the rule in two ways: a middle layer no longer waits for a long time, and a ready change joins an independent one whose checks just started. On the development days of the load, such a pair of landings saves about 11 percent of the runner time. No test day was used for it."
+  ],
+  "data": {
+    "source": "CI runs, changes and Git history of the repositories that the owner changed in the last 7 days and that had at least 5 changes with CI runs in that week. Window 2026-12-26 to 2027-01-01, UTC. A provider adapter writes each load record; everything after it reads only the record.",
+    "procedure": [
+      "Classify each push with git patch-id and git merge-base, and test each claimed conflict with git merge-tree at the default branch of that minute. Read no agent transcript.",
+      "Price a run with the median runner minutes of up to six green runs of the same workflow and event. Price a cancelled run by the share of its usual duration that it ran.",
+      "Choose no parameter on the test days. 2026-12-26 to 2026-12-29 is for development. 2026-12-30 to 2027-01-01 gives each replay result. The development days fixed the waits: a ready change waits without limit for the conflicting change below it, a ready change waits at most 15 minutes for the one above it, and a full run starts after 20 minutes without a push.",
+      "Find held work from Git times only: the newest author time of the first push is before a landing, and the change opened at most 15 minutes after that landing. Compare the count with 2,000 seeded circular shifts of the landing times of the same repository, over the whole week.",
+      "Replay the same changes, contents and landing wishes through each policy: observed, lane, lane with one shared run on the default branch, lane with settled runs, all of these without repeated jobs, and stack everything.",
+      "For agents, pair both arms on the same scenario and seed. An episode has three agent sessions in one simulated repository. The factor is the lane command and the instruction to follow it. Both arms know the price: one point for each runner minute, and one point for each minute from the end of the first work on a change to its merge.",
+      "Seeds 5 and higher are for development. Seeds 1 to 4 of the four strata in tools/change_world.py give the result: shared-region, review-rounds and hidden-dependency are the targets, and single-push is the control. In seed 4 of hidden-dependency, the lane command cannot see the dependency."
+    ],
+    "held": [
+      "The set of landed changes",
+      "The content of each change",
+      "Runner minutes and duration of each run type",
+      "For agents: the model claude-sonnet-5-6, the scenario, the seed, the commands, the costs and the task text"
+    ],
+    "excluded": [
+      "Repositories without pull requests, or with fewer than 5 in the week",
+      "Heads from before a rewrite of the default branch: their pushes keep their cost in every arm",
+      "An episode that an API error stops runs again in both arms"
+    ],
+    "assumptions": [
+      "An upper layer runs again only once, after the layer below it is settled.",
+      "A stack that lands as one unit starts one run on the default branch.",
+      "The observed landing time is the earliest time at which the owner wanted the change on the default branch.",
+      "A push that a newer one follows within 20 minutes needs no full run, and the newer run finds the same failures.",
+      "A job of the default branch repeats work when the same workflow passed a job of the same name for the same Git tree.",
+      "In the simulated repository, a change run takes 18 minutes and 34 runner minutes, and a run on the default branch takes 22 minutes and 40 runner minutes. These are the upper quartile and the mean of the recorded load."
+    ]
+  },
+  "stop": "Replay: one run on the test days. Agents: 12 pairs in the three target strata and 4 pairs in the control stratum, with a spending limit of 60 USD. No extra pair after a look at the result.",
+  "hypotheses": [
+    {
+      "id": "H1-stack-everything",
+      "claim": "An instruction to stack every concurrent change delays landings more than the lane rule does",
+      "because": "a change then waits for changes that it does not need",
+      "metric": "replay.stack_everything_extra_mean_delay_minutes",
+      "better": "higher",
+      "success": 15,
+      "failure": 0,
+      "guards": []
+    },
+    {
+      "id": "H2-lane",
+      "claim": "The lane rule lowers runner minutes for the same load",
+      "because": "a conflicting change is built once on its parent, and both land with one run on the default branch",
+      "metric": "replay.lane_saving_percent",
+      "better": "higher",
+      "success": 10,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "replay.lane_p90_delay_minutes",
+          "better": "lower",
+          "limit": 30
+        },
+        {
+          "metric": "replay.lane_lost_changes",
+          "better": "lower",
+          "limit": 0
+        }
+      ]
+    },
+    {
+      "id": "H3-shared-main-run",
+      "claim": "The lane rule with one running and one waiting run on the default branch lowers runner minutes more",
+      "because": "landings that arrive during a run share the next one",
+      "metric": "replay.lane_shared_saving_percent",
+      "better": "higher",
+      "success": 25,
+      "failure": 15,
+      "guards": [
+        {
+          "metric": "replay.shared_p90_verification_minutes",
+          "better": "lower",
+          "limit": 60
+        },
+        {
+          "metric": "replay.lane_lost_changes",
+          "better": "lower",
+          "limit": 0
+        }
+      ]
+    },
+    {
+      "id": "H7-settled-runs",
+      "claim": "The lane rule with one full run for each settled review round lowers runner minutes for the same load",
+      "because": "a run that starts before the review round ends is cancelled or repeated",
+      "metric": "replay.settled_saving_percent",
+      "better": "higher",
+      "success": 10,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "replay.settled_p90_delay_minutes",
+          "better": "lower",
+          "limit": 30
+        },
+        {
+          "metric": "replay.lane_lost_changes",
+          "better": "lower",
+          "limit": 0
+        }
+      ]
+    },
+    {
+      "id": "H8-no-repeated-work",
+      "claim": "Settled runs, one shared run on the default branch and no repeated job lower runner minutes together",
+      "because": "most landings have the same Git tree as the head that already passed",
+      "metric": "replay.full_saving_percent",
+      "better": "higher",
+      "success": 20,
+      "failure": 10,
+      "guards": [
+        {
+          "metric": "replay.full_p90_verification_minutes",
+          "better": "lower",
+          "limit": 60
+        },
+        {
+          "metric": "replay.settled_p90_delay_minutes",
+          "better": "lower",
+          "limit": 30
+        }
+      ]
+    },
+    {
+      "id": "H6-held-work",
+      "claim": "Finished changes are held until another change lands, and open directly after it",
+      "because": "an agent avoids a rebase and a second CI run when it waits for the landing",
+      "metric": "held.excess_percent",
+      "better": "higher",
+      "success": 50,
+      "failure": 10,
+      "guards": [
+        {
+          "metric": "held.shift_test_p",
+          "better": "lower",
+          "limit": 0.05
+        }
+      ]
+    },
+    {
+      "id": "H4-agents",
+      "claim": "Agents that have the lane command use fewer runner minutes for the same changes",
+      "because": "each agent computes the same order from the same open pull requests, so none needs a message from another",
+      "metric": "agents.target_saving_percent",
+      "better": "higher",
+      "success": 15,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "agents.target_sign_test_p",
+          "better": "lower",
+          "limit": 0.05
+        },
+        {
+          "metric": "agents.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "agents.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "agents.target_makespan_change_percent",
+          "better": "lower",
+          "limit": 10
+        },
+        {
+          "metric": "agents.control_cost_change_percent",
+          "better": "lower",
+          "limit": 10
+        }
+      ]
+    },
+    {
+      "id": "H9-agents-price",
+      "claim": "Agents that have the lane command pay fewer points for the same changes, where a point is one runner minute or one minute of waiting",
+      "because": "each agent computes the same order from the same open pull requests, so none needs a message from another",
+      "metric": "agents.target_points_saving_percent",
+      "better": "higher",
+      "success": 15,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "agents.target_points_sign_test_p",
+          "better": "lower",
+          "limit": 0.05
+        },
+        {
+          "metric": "agents.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "agents.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "agents.target_makespan_change_percent",
+          "better": "lower",
+          "limit": 10
+        },
+        {
+          "metric": "agents.control_points_change_percent",
+          "better": "lower",
+          "limit": 10
+        }
+      ]
+    },
+    {
+      "id": "H5-fast",
+      "claim": "A scripted episode that simulates hours of CI finishes in milliseconds",
+      "because": "time moves only when a command charges it, and no process starts",
+      "metric": "world.scripted_episode_p99_milliseconds",
+      "better": "lower",
+      "success": 50,
+      "failure": 1000,
+      "guards": [
+        {
+          "metric": "world.scripted_episode_min_simulated_minutes",
+          "better": "higher",
+          "limit": 60
+        }
+      ]
+    }
+  ]
+}

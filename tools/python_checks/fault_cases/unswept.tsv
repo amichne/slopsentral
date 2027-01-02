@@ -1,6 +1,10 @@
 # path	rule	count
+source/skills/ci-load-experiment/scripts/ci_load.py	NO_FAULT_CASE	2
+source/skills/ci-load-experiment/scripts/load_git.py	NO_FAULT_CASE	2
+source/skills/ci-load-experiment/scripts/load_github.py	NO_FAULT_CASE	1
 source/skills/controlled-technical-writing/scripts/assess_text.py	NO_FAULT_CASE	13
 source/skills/controlled-technical-writing/scripts/install_vale.py	NO_FAULT_CASE	21
+source/skills/experiment-procedure/scripts/experiment_plan.py	NO_FAULT_CASE	1
 source/skills/github-ci-operations/scripts/artifact_retry.py	NO_FAULT_CASE	3
 source/skills/github-ci-operations/scripts/ci_actions_events.py	NO_FAULT_CASE	1
 source/skills/github-ci-operations/scripts/ci_actions_process.py	NO_FAULT_CASE	1
@@ -19,6 +23,7 @@ source/skills/pkl-engineering/scripts/pkl_sources	NO_FAULT_CASE	9
 source/skills/pkl-engineering/scripts/pkl_tooling	NO_FAULT_CASE	3
 source/skills/portable-scripts/assets/self_check.py	NO_FAULT_CASE	1
 source/skills/portable-scripts/scripts/check_script.py	NO_FAULT_CASE	10
+source/skills/pull-request-lifecycle/scripts/change_lane.py	NO_FAULT_CASE	1
 source/skills/pull-request-lifecycle/scripts/merge_verdict.py	NO_FAULT_CASE	1
 source/skills/python-tooling/assets/setup.py	NO_FAULT_CASE	1
 source/skills/structural-prevention/assets/rule-evals/kotlin/check.py	NO_FAULT_CASE	5
@@ -53,6 +58,7 @@ tools/claims/suite.py	NO_FAULT_CASE	5
 tools/claude_marketplace.py	NO_FAULT_CASE	9
 tools/codex_tree.py	NO_FAULT_CASE	1
 tools/compile_kotlin_concepts.py	NO_FAULT_CASE	4
+tools/concurrent_changes.py	NO_FAULT_CASE	6
 tools/create_skill_fixtures.py	NO_FAULT_CASE	11
 tools/generated.py	NO_FAULT_CASE	10
 tools/governs_grammar.py	NO_FAULT_CASE	1

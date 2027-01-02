@@ -1,0 +1,21 @@
+{
+  "agents.target_pairs": 12,
+  "agents.control_pairs": 4,
+  "agents.target_saving_percent": -12.356758832565284,
+  "agents.target_sign_test_p": 0.61279296875,
+  "agents.target_points_saving_percent": 8.89006811341675,
+  "agents.target_points_sign_test_p": 0.19384765625,
+  "agents.target_waiting_saving_percent": 23.80695605284443,
+  "agents.target_command_change_percent": -55.05754088431254,
+  "agents.extra_red_main": 0,
+  "agents.extra_unlanded_changes": 0,
+  "agents.target_makespan_change_percent": -10.71231363887355,
+  "agents.control_cost_change_percent": -27.027027027027028,
+  "agents.control_points_change_percent": -31.725312145289443,
+  "agents.failed_sessions": 0,
+  "agents.cost_usd": 5.5589,
+  "agents.points_saving_percent.shared-region": -1.6575129533678679,
+  "agents.points_saving_percent.review-rounds": 14.1572934973638,
+  "agents.points_saving_percent.hidden-dependency": 12.861888941623157,
+  "agents.points_saving_percent.single-push": 31.725312145289443
+}

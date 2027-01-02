@@ -15,12 +15,41 @@ Use the [session audit tool](../docs/session-audit.md) to examine Pi, Claude Cod
 | Claims about practice | `source/evals/claims/` | `npm run eval:claims` | Claude Code changes a generated repository with and without one practice, and a hidden check grades the final tree |
 | Offline controls | `tools/promptfoo/smoke.ts` and unit tests | `npm run check:evals` | Synthetic answers exercise the grader and pipeline |
 | Plugin execution | `source/evals/promptfoo/execution/` | `npm run eval:execution` | Ready fixtures, real turns, and independent effects evidence |
+| Concurrent changes | `source/evals/concurrent-changes/` | `tools/concurrent_changes.py` | Three agents in a simulated repository with simulated time. The prices come from recorded load |
 | Guidance routing | `source/evals/routing-bench/` | `tools/routing_bench.py` | Native routing from root guidance to the owner and its checks, without task execution |
 
 Each case runs with supplied skill text and a control that omits it.
 The five execution definitions contain 48 scenarios.
 A missing fixture produces nonpassing `BLOCKED_SETUP` without a model call.
 No tracked fixture registry establishes live execution results.
+
+## Concurrent changes
+
+`source/evals/concurrent-changes/` holds one frozen plan and one result for each question. The plans ran in this order, and each one names what was seen before it.
+
+| Plan | Question | Verdict |
+| --- | --- | --- |
+| `plan.json` | Which landing policies lower the recorded CI load, and does the first order command help agents that know the price? | Settled runs and no repeated work `SUPPORTED`. The order alone and the shared run `REFUTED`. The command `GUARD_BROKEN` |
+| `plan-corrected-lane.json` | Does the corrected command help the same agents? | `INCONCLUSIVE` |
+| `plan-forms.json` | Which form helps agents that hear nothing: a price, a written order, or the command? | Price `INCONCLUSIVE`, both others `GUARD_BROKEN`. One guard counted wrongly |
+| `plan-lane-confirmation.json` | Does the command help on new scenarios, with the correct count? | `SUPPORTED` |
+
+Each result file feeds `experiment_plan.py judge` with the digest that `check` prints for its plan.
+A scripted run needs no model, and its episodes take about 30 milliseconds each:
+
+```sh
+python3 tools/concurrent_changes.py scripted --seeds 5-20
+python3 tools/concurrent_changes.py agents --seeds <unseen> --arms silent lane \
+  --model <model> --limit-usd 15 --output <directory>
+python3 tools/concurrent_changes.py score <directory> --against silent
+```
+
+After the last run, the command got the GitHub commands that link and land a stack. Scripted runs before and after that change differ by 0.2 points of saving.
+A later review found that the simulated host compared only the directories of one layer, while the command compares those of the whole stack. With the same comparison, 8,000 scripted episodes save 33.5% of the runner minutes, and 34.3% before. The model runs used the earlier host, so their saving can be about one point too high.
+In every model run, the checks test the merge into the base branch. The same scripted episodes with checks of the head alone also save 33.5%.
+A review after the last run found errors in the replay and its records. The replay removed runs of pushes that could hold new work, let a change land before a parent that waited, charged no new run to a change that waited for its parent, and priced some of these runs as a cancelled one. The records counted 19 runs twice, because two changes used one branch, and they compared final heads to find conflicts, also when a change had been rebuilt on the other one.
+`first-rule.json` has the corrected values. Two verdicts of `plan.json` changed from `INCONCLUSIVE` to `REFUTED`: the order alone saves 2.7% of the runner time, and 13.9% with a shared run on the default branch. If each doubtful push was only a resolved conflict, they would save 3.5% and 14.8%, which changes no verdict. The other verdicts stay the same. The later plans use no replay result.
+Use new seeds for a new plan. Seeds 1 to 199, 201 to 204, 301 to 306 and 401 to 406 are used.
 
 ## Start a decision run
 
