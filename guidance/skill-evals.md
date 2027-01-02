@@ -545,6 +545,9 @@ npm run eval:claims -- run registry-contents --jobs 8         # paid: resumes mi
 Paid commands need Linux with Landlock version 4 or later, and a `claude` command that is logged in.
 `--limit-usd` sets the limit on money, which is 25 by default. Traces go to the ignored directory `.promptfoo/claims`.
 
+Each session gets a system prompt of two sentences in place of the host's own, so a host update cannot change an experiment through that prompt.
+The two recorded runs used the host's prompt. Do not combine their rows with new ones.
+
 Screen the baseline before you pay for a run. When it completes every case, no gain can show, so make the task harder first.
 The case counts of the three experiments without a run are placeholders. Set them after a screen that shows failures.
 

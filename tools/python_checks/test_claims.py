@@ -26,6 +26,7 @@ from tools.claims.session import (
     PYTHON,
     ROOT,
     SESSION_LIMIT_USD,
+    SYSTEM_PROMPT,
     Graded,
     Host,
     Runner,
@@ -264,6 +265,7 @@ def test_a_session_cannot_change_its_launcher_or_settings(tmp_path: Path) -> Non
     assert writes == {*map(Path, DEVICES), tmp_path / "work", tmp_path / "tmp"}
     host = Host(Path("claude"), Path("pyrefly"), "model", "low")
     allowed = session_command(host, tmp_path)
+    assert allowed[allowed.index("--system-prompt") + 1] == SYSTEM_PROMPT
     rules = allowed[allowed.index("--allowedTools") + 1].split(",")
     assert rules == ["Bash", *(f"Edit(/{tmp_path / name}/**)" for name in ("work", "tmp"))]
 
