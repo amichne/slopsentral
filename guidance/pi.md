@@ -43,7 +43,8 @@ The packager accepts a `package.json` that no longer selects a resource.
 It also rejects another package or catalog name, scripts, and dependencies.
 Some other changes pass, such as a new description.
 xchg writes the version of the plugins into `package.json`. With `--version`, the packager rejects a tree of another version with `VERSION_DIFFERS`.
-Setup reads `xchg-lock.json` from the archive and rejects another lock type, schema version, or host.
+Setup reads `xchg-lock.json` from the archive. It rejects an archive without that file with `LOCK_ABSENT`, and a lock of
+another type, schema version, or host with `LOCK_IDENTITY_DIFFERS`.
 The package root must hold `package.json`, `marketplace.json`, `xchg-lock.json`, and one directory for
 each plugin of the lock, and no other entry.
 Setup rejects a plugin file that is changed, missing, or additional, or whose executable bit differs from the lock.

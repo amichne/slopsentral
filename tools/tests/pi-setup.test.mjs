@@ -65,30 +65,23 @@ test('library imports from stdin and eval do not invoke setup', () => {
  */
 function write(file, value) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, json(value)); }
 /**
- * Write a native package and pack it with the release packager. That packager refuses shared
- * instruction text, so an instruction selects the skills-only archive that setup also admits.
+ * Write a native package and pack it with the release packager.
  * @param {string} directory
  */
-function bundle(directory, version = '0.1.123', instruction = '') {
+function bundle(directory, version = '0.1.123') {
   const parent = path.join(directory, 'input-' + version + '-' + crypto.randomUUID()), pkg = path.join(parent, 'package');
   fs.mkdirSync(path.join(pkg, 'owner/skills/example'), { recursive: true });
   fs.writeFileSync(path.join(pkg, 'owner/skills/example/SKILL.md'), '---\nname: example\ndescription: A native fixture skill.\n---\nUse the fixture.\n');
   const skills = ['./owner/skills/example'];
-  const pi = instruction ? { skills } : { skills, prompts: [], extensions: [] };
-  write(path.join(pkg, 'package.json'), { name: 'slopsentral-pi', version, type: 'module', pi });
-  if (instruction) {
-    write(path.join(pkg, 'marketplace.json'), {});
-    fs.writeFileSync(path.join(pkg, 'AGENTS.md'), instruction);
-    const packed = spawnSync('tar', ['-czf', '-', 'package'], { cwd: parent });
-    assert.equal(packed.status, 0);
-    return packed.stdout;
-  }
+  write(path.join(pkg, 'package.json'), { name: 'slopsentral-pi', version, type: 'module', pi: { skills, prompts: [], extensions: [] } });
   writeXchgRoot(pkg);
   const out = path.join(directory, 'packed-' + crypto.randomUUID());
   const packed = spawnSync(uv, ['run', '--locked', '--script', 'tools/package_pi.py', pkg, out], { cwd: root, encoding: 'utf8' });
   assert.equal(packed.status, 0, packed.stderr + packed.stdout);
   return fs.readFileSync(JSON.parse(packed.stdout).archive);
 }
+/** The text that older setups wrote into the instructions of the user. */
+const oldBlock = '<!-- slopsentral:begin -->\nOld rule.\n<!-- slopsentral:end -->\n';
 /**
  * The catalog and the lock that xchg writes beside the one plugin of the fixture.
  * @param {string} pkg
@@ -209,21 +202,19 @@ test('upgrade removes legacy filtered, project-shadowing and local-path registra
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(options.cwd, '.pi/settings.json'), 'utf8')), project);
 });
 
-test('project instructions preserve existing text, occur once, and respect native project trust', async t => {
-  const options = { ...workspace(t), project: true }, instruction = 'Scoped fixture instruction.\n';
-  fs.writeFileSync(path.join(options.cwd, 'AGENTS.md'), '# Existing project\nPreserve me.\n');
-  const original = fs.readFileSync(path.join(options.cwd, 'AGENTS.md'));
-  await install(await qualify(producer(bundle(options.directory, '0.1.123', instruction)).client), options);
-  await install(await qualify(producer(bundle(options.directory, '0.1.123', instruction)).client), options);
-  const updated = fs.readFileSync(path.join(options.cwd, 'AGENTS.md'), 'utf8');
-  assert.ok(updated.startsWith(original.toString())); assert.equal(updated.split(instruction.trim()).length, 2);
+test('project setup keeps the text of the user, adds none, and respects native project trust', async t => {
+  const options = { ...workspace(t), project: true }, file = path.join(options.cwd, 'AGENTS.md'), text = '# Existing project\nPreserve me.\n';
+  fs.writeFileSync(file, text + oldBlock);
+  const admitted = await qualify(producer(bundle(options.directory)).client);
+  await install(admitted, options);
+  await install(admitted, options);
+  assert.equal(fs.readFileSync(file, 'utf8').trimEnd(), text.trimEnd());
   const trusted = new DefaultResourceLoader({ cwd: options.cwd, agentDir: options.agentDir, settingsManager: SettingsManager.create(options.cwd, options.agentDir) }); await trusted.reload();
   assert.deepEqual(trusted.getSkills().skills.map(skill => skill.name), ['example']);
-  assert.ok(trusted.getAgentsFiles().agentsFiles.some(file => file.path === path.join(options.cwd, 'AGENTS.md') && file.content.includes(instruction.trim())));
   const untrusted = new DefaultResourceLoader({ cwd: options.cwd, agentDir: options.agentDir, settingsManager: SettingsManager.create(options.cwd, options.agentDir, { projectTrusted: false }) }); await untrusted.reload();
   assert.equal(untrusted.getSkills().skills.some(skill => skill.name === 'example'), false);
   assert.equal(fs.existsSync(path.join(options.cwd, '.pi/trust.json')), false);
-  rollback(options); assert.deepEqual(fs.readFileSync(path.join(options.cwd, 'AGENTS.md')), original);
+  rollback(options); assert.equal(fs.readFileSync(file, 'utf8'), text + oldBlock);
 });
 
 for (const fault of ['checksum', 'failed-run', 'skipped-step', 'wrong-source']) test('qualification rejects ' + fault + ' before configuration effects', async t => {
@@ -250,12 +241,13 @@ test('later edits block rollback and concurrent edits block installation', async
 test('partial write failure restores all prior configuration and keeps recovery evidence', async t => {
   const options = { ...workspace(t), project: true };
   const config = path.join(options.cwd, '.pi/settings.json'); write(config, { model: 'preserve' });
+  const instructions = path.join(options.cwd, 'AGENTS.md'); fs.writeFileSync(instructions, oldBlock);
   const before = fs.readFileSync(config); let writes = 0;
-  await assert.rejects(install(await qualify(producer(bundle(options.directory, '0.1.123', 'Fixture instruction.\n')).client), { ...options,
+  await assert.rejects(install(await qualify(producer(bundle(options.directory)).client), { ...options,
     write: (file, bytes, mode) => { if (++writes === 2) throw Error('fixture write failure'); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, required(bytes, 'file content'), { mode }); },
   }), /fixture write failure/);
   assert.deepEqual(fs.readFileSync(config), before);
-  assert.equal(fs.existsSync(path.join(options.cwd, 'AGENTS.md')), false);
+  assert.equal(fs.readFileSync(instructions, 'utf8'), oldBlock);
 });
 
 test('existing native version damage is reported rather than overwritten', async t => {
@@ -266,7 +258,7 @@ test('existing native version damage is reported rather than overwritten', async
   assert.equal(fs.readFileSync(file, 'utf8'), 'user modification');
 });
 
-test('empty incoming instructions remove only the owned block and keep scope boundaries', async t => {
+test('setup removes the block of an older version and rollback restores it', async t => {
   const options = workspace(t), file = path.join(options.agentDir, 'AGENTS.md');
   fs.writeFileSync(file, '<!-- slopsentral:begin -->\nOld rule.\n<!-- slopsentral:end -->');
   await install(await qualify(producer(bundle(options.directory)).client), options);
@@ -334,20 +326,21 @@ test('a symlinked personal extension is left alone; a symlinked Slopsentral name
 
 test('an interrupted transaction requires recovery and an attributable dead lock is reclaimed', async t => {
   const options = { ...workspace(t), project: true };
-  const result = await install(await qualify(producer(bundle(options.directory, '0.1.123', 'Scoped instructions.')).client), options);
+  fs.writeFileSync(path.join(options.cwd, 'AGENTS.md'), oldBlock);
+  const result = await install(await qualify(producer(bundle(options.directory)).client), options);
   const record = path.join(options.directory, '.pi/slopsentral-recovery', hash(result.state), 'transaction.json');
   const transaction = JSON.parse(fs.readFileSync(record, 'utf8')); transaction.status = 'pending';
   // A process died after changing settings but before writing instructions.
   /** @type {{ path: string, before: string | null }[]} */
   const files = transaction.files;
   const instruction = required(files.find(item => item.path === path.join(options.cwd, 'AGENTS.md')), 'instruction record');
-  if (instruction.before === null) fs.unlinkSync(instruction.path); else fs.writeFileSync(instruction.path, Buffer.from(instruction.before, 'base64'));
+  fs.writeFileSync(instruction.path, Buffer.from(required(instruction.before, 'instruction text'), 'base64'));
   fs.writeFileSync(record, json(transaction), { mode: 0o600 });
   const lock = path.join(result.state, 'setup.lock'); fs.mkdirSync(lock); write(path.join(lock, 'owner.json'), { pid: 2147483647 });
   await assert.rejects(install(await qualify(producer(bundle(options.directory)).client), options), /RECOVERY_REQUIRED/);
   rollback(options);
   assert.equal(fs.existsSync(path.join(options.cwd, '.pi/settings.json')), false);
-  assert.equal(fs.existsSync(path.join(options.cwd, 'AGENTS.md')), false);
+  assert.equal(fs.readFileSync(path.join(options.cwd, 'AGENTS.md'), 'utf8'), oldBlock);
   assert.equal(JSON.parse(fs.readFileSync(record, 'utf8')).status, 'restored');
 });
 
@@ -402,6 +395,16 @@ test('setup installs the tree that xchg projected, with only the lock beside the
   assert.deepEqual(fs.readFileSync(path.join(installed, 'xchg-lock.json')), fs.readFileSync(path.join(pkg, 'xchg-lock.json')));
 });
 
+test('setup rejects the skills-only archive of an older release and keeps the instructions of the user', async t => {
+  const options = workspace(t), pkg = projected(options.directory, { pi: { skills: ['./owner/skills/example'] } });
+  fs.unlinkSync(path.join(pkg, 'xchg-lock.json'));
+  fs.writeFileSync(path.join(pkg, 'AGENTS.md'), 'Text of the release.\n');
+  const file = path.join(options.agentDir, 'AGENTS.md'); fs.writeFileSync(file, 'Text of the user.\n');
+  await assert.rejects(install(await admit(pkg), options), /LOCK_ABSENT: xchg-lock\.json/);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'Text of the user.\n');
+  assert.equal(fs.existsSync(path.join(options.agentDir, 'settings.json')), false);
+});
+
 /** @typedef {{ name: string, files: Record<string, string>, executables: string[] }} LockedPlugin */
 /** @typedef {{ type: string, schemaVersion: number, host: string, plugins: LockedPlugin[] }} Lock */
 /** @param {(lock: Lock, plugin: LockedPlugin) => void} change */
@@ -416,7 +419,7 @@ for (const [name, change, expected] of /** @type {[string, (pkg: string) => void
   ['an extra root file', pkg => write(path.join(pkg, 'profiles.json'), {}), /ROOT_ENTRY_UNRECORDED: profiles\.json/],
   ['an empty root AGENTS.md', pkg => fs.writeFileSync(path.join(pkg, 'AGENTS.md'), ''), /ROOT_ENTRY_UNRECORDED: AGENTS\.md/],
   ['a directory that the lock does not name', pkg => fs.mkdirSync(path.join(pkg, 'other')), /ROOT_ENTRY_UNRECORDED: other\//],
-  ['a tree without the lock', pkg => fs.unlinkSync(path.join(pkg, 'xchg-lock.json')), /Only native content is supported/],
+  ['a tree without the lock', pkg => fs.unlinkSync(path.join(pkg, 'xchg-lock.json')), /LOCK_ABSENT: xchg-lock\.json/],
   ['a missing catalog', pkg => fs.unlinkSync(path.join(pkg, 'marketplace.json')), /ROOT_ENTRY_ABSENT: marketplace\.json/],
   ['a missing plugin directory', relock(lock => { lock.plugins.push({ name: 'other', files: {}, executables: [] }); }), /ROOT_ENTRY_ABSENT: other\//],
   ['another lock type', relock(lock => { lock.type = 'OTHER'; }), /LOCK_IDENTITY_DIFFERS: type/],
