@@ -827,17 +827,13 @@
       },
       "symbol tools/validate-source-graph.mjs::validateSkillFacts": {
         "algorithm": "sha256",
-        "sha256": "59e168c88cf97ea3de564c9dbab9b5664c806239e293bd1e6cfc3ee3c3517d35"
+        "sha256": "903632254c221bf1e2fa9d159a447c65e410e05df1bb15d85a40fbe1f2189f74"
       }
     },
     "skill-invocation-agreement": {
-      "symbol tools/skill-facts.mjs::hostInvocationIssues": {
+      "symbol tools/skill-facts.mjs::hostFileIssues": {
         "algorithm": "sha256",
-        "sha256": "68ae686cb74d14f637a2dd4439eff3b2fd38674fceae1013a386934cce9da2bf"
-      },
-      "symbol tools/skill-facts.mjs::hostRule": {
-        "algorithm": "sha256",
-        "sha256": "d20a7c1da2c32e4c33baee7f4bbf79cb6983bc4744f38eec3ca8062d6ed90059"
+        "sha256": "c26ab22f3bef5e10df22c2b4457def851335db1405060c93952f5b1851ddfc9e"
       }
     },
     "software-engineering-hooks": {

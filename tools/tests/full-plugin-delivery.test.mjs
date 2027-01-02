@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { authored, blocksModel } from './fixtures/skill-policy.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 // Expected public composition, independent of the source manifests and projector.
@@ -23,18 +24,6 @@ const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 /** @param {{ name: string }[] | undefined} entries */
 const names = entries => (entries ?? []).map(entry => entry.name).sort();
 
-/** @param {string} directory */
-function kotlinPolicy(directory) {
-  /** @param {string} skill */
-  const policy = skill => fs.readFileSync(path.join(directory, 'skills', skill, 'agents/openai.yaml'), 'utf8');
-  assert.match(policy('negative-capability-proof'), /allow_implicit_invocation:\s*true\b/);
-  assert.match(policy('kotlin-gradle-validation'), /allow_implicit_invocation:\s*false\b/);
-}
-
-test('Kotlin proof routes implicitly and Gradle diagnosis needs explicit invocation', () => {
-  kotlinPolicy(path.join(root, 'source'));
-});
-
 test('the full plugins compose the expected skill catalog', () => {
   const market = read(path.join(root, 'source/adaptable.marketplace.json'));
   assert.deepEqual(names(market.plugins), Object.keys(expected).sort());
@@ -48,13 +37,23 @@ test('the full plugins compose the expected skill catalog', () => {
     ['agent-conduct-context', 'generated-edit-guard', 'skill-route']);
 });
 
-for (const [prefix, projection] of Object.entries({
-  '.agents/plugins': process.env.REUSE_CODEX_PROJECTION, '.github/plugin': process.env.REUSE_COPILOT_PROJECTION })) {
+/**
+ * The policy of each skill in the form of one host. xchg writes it from the `invocation` of `skill.json`.
+ * @type {Record<string, { projection: string | undefined, blocksModel: (skill: string) => boolean }>}
+ */
+const hosts = {
+  '.agents/plugins': { projection: process.env.REUSE_CODEX_PROJECTION, blocksModel: skill => {
+    const file = path.join(skill, 'agents/openai.yaml');
+    return fs.existsSync(file) && /^  allow_implicit_invocation: false$/mu.test(fs.readFileSync(file, 'utf8'));
+  } },
+  '.github/plugin': { projection: process.env.REUSE_COPILOT_PROJECTION,
+    blocksModel: skill => blocksModel(fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8')) },
+};
+for (const [prefix, { projection, blocksModel }] of Object.entries(hosts)) {
   test(`${prefix} exposes every skill through its full plugin`, { skip: !projection }, () => {
     assert.ok(projection);
     const directory = path.join(projection, prefix);
     const kotlinRoot = path.join(directory, 'kotlin-engineering');
-    kotlinPolicy(kotlinRoot);
     assert.equal(fs.existsSync(path.join(kotlinRoot, 'hooks')), false,
       'Kotlin packaging must not carry automatic hooks');
     const market = read(path.join(directory, 'marketplace.json'));
@@ -66,8 +65,11 @@ for (const [prefix, projection] of Object.entries({
       const actual = fs.readdirSync(path.join(directory, name, 'skills')).sort();
       assert.deepEqual(actual, [...skills].sort(), name);
       for (const skill of skills) {
-        assert.deepEqual(fs.readFileSync(path.join(directory, name, 'skills', skill, 'SKILL.md')),
-          fs.readFileSync(path.join(root, 'source/skills', skill, 'SKILL.md')));
+        const shipped = path.join(directory, name, 'skills', skill);
+        const source = path.join(root, 'source/skills', skill);
+        assert.deepEqual(authored('SKILL.md', fs.readFileSync(path.join(shipped, 'SKILL.md'))),
+          fs.readFileSync(path.join(source, 'SKILL.md')));
+        assert.equal(blocksModel(shipped), read(path.join(source, 'skill.json')).invocation === 'EXPLICIT_ONLY', skill);
       }
     }
   });

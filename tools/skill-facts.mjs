@@ -1,24 +1,12 @@
-// The facts that each skill declares once in `skill.json`, and the host files that must agree with them.
+// The facts that each skill declares once in `skill.json`, from which xchg writes the form of each host.
 import fs from 'node:fs';
 import path from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { delimitFrontmatter, policyKey, readFrontmatterFields, skillFrontmatterKeys } from './frontmatter.mjs';
+import { delimitFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from './frontmatter.mjs';
 import { GovernedPattern, exampleTextProblem } from './governs-match.mjs';
 
 /** @import { ErrorObject } from 'ajv' */
-/** @import { Frontmatter, RejectedLine } from './frontmatter.mjs' */
 /** @import { GovernedActionFact, SkillFacts, SkillFactsIssue, SkillFactsResult, SkillInvocation } from './source-types.mts' */
-
-/**
- * What one host file says about implicit invocation. `UNREADABLE` holds the text that no exact reading covers.
- * `LINES_REJECTED` holds the frontmatter lines that the reader does not accept.
- * @typedef {{ type: 'ALLOWS_IMPLICIT' } | { type: 'BLOCKS_IMPLICIT' }} HostPolicy
- * @typedef {HostPolicy | { type: 'UNREADABLE', text: string } | { type: 'LINES_REJECTED', lines: readonly RejectedLine[] } | Extract<Frontmatter, { type: 'FRONTMATTER_UNREADABLE' }>} HostEncoding
- */
-/**
- * `blocking` is the text that stops implicit invocation; `form` tells an author what the reader accepts.
- * @typedef {{ file: string, field: string, blocking: string, form: string, read: (text: string) => HostEncoding }} HostFile
- */
 
 const schema = JSON.parse(fs.readFileSync(new URL('../source/schemas/primitives/skill-facts.schema.json', import.meta.url), 'utf8'));
 const validate = /** @type {import('ajv').ValidateFunction<SkillFacts>} */ (
@@ -105,81 +93,16 @@ export function loadSkillFacts(directory) {
 }
 
 /**
- * @param {string} text
- * @returns {HostEncoding}
- */
-function readSkillPolicy(text) {
-  const frontmatter = delimitFrontmatter(text);
-  if (frontmatter.type === 'FRONTMATTER_UNREADABLE') return frontmatter;
-  const { fields, rejected } = readFrontmatterFields(frontmatter.text, skillFrontmatterKeys);
-  if (rejected.length > 0) return { type: 'LINES_REJECTED', lines: rejected };
-  const value = fields.get(policyKey);
-  switch (value) {
-    case undefined:
-    case 'false':
-      return { type: 'ALLOWS_IMPLICIT' };
-    case 'true':
-      return { type: 'BLOCKS_IMPLICIT' };
-    default:
-      return { type: 'UNREADABLE', text: `${policyKey}: ${value}` };
-  }
-}
-
-// The validator runs without a YAML parser, so any `policy` that is not in the exact form is unreadable.
-/**
- * @param {string} text
- * @returns {HostEncoding}
- */
-function readOpenAiPolicy(text) {
-  /** @type {Set<string>} */
-  const sections = new Set();
-  let section = '';
-  /** @type {string[]} */
-  const values = [];
-  for (const line of text.split('\n')) {
-    if (/^\s*(?:#.*)?$/u.test(line)) continue;
-    if (/^\S/u.test(line)) {
-      const [, name] = line.match(/^([a-z_]+):$/u) ?? [];
-      if (name === undefined || sections.has(name)) return { type: 'UNREADABLE', text: line };
-      sections.add(name);
-      section = name;
-    } else if (section === 'policy') {
-      const [, value] = line.match(/^ {2}allow_implicit_invocation: (true|false)$/u) ?? [];
-      if (value === undefined || values.length > 0) return { type: 'UNREADABLE', text: line.trim() };
-      values.push(value);
-    }
-  }
-  return { type: values[0] === 'false' ? 'BLOCKS_IMPLICIT' : 'ALLOWS_IMPLICIT' };
-}
-
-/** @type {readonly HostFile[]} */
-const hostFiles = [
-  {
-    file: 'SKILL.md',
-    field: 'disable-model-invocation',
-    blocking: 'disable-model-invocation: true',
-    form: 'write `disable-model-invocation: true` or `false`',
-    read: readSkillPolicy,
-  },
-  {
-    file: 'agents/openai.yaml',
-    field: 'policy.allow_implicit_invocation',
-    blocking: 'allow_implicit_invocation: false',
-    form: 'write a block `policy:` with `allow_implicit_invocation: true` or `false`',
-    read: readOpenAiPolicy,
-  },
-];
-
-/**
+ * What `invocation` says about the opening of a description.
  * @param {SkillInvocation} invocation
- * @returns {{ policy: HostPolicy['type'], rule: 'forbids' | 'requires' }}
+ * @returns {{ opens: boolean, rule: 'forbids' | 'requires' }}
  */
-function hostRule(invocation) {
+function openingRule(invocation) {
   switch (invocation) {
     case 'IMPLICIT':
-      return { policy: 'ALLOWS_IMPLICIT', rule: 'forbids' };
+      return { opens: false, rule: 'forbids' };
     case 'EXPLICIT_ONLY':
-      return { policy: 'BLOCKS_IMPLICIT', rule: 'requires' };
+      return { opens: true, rule: 'requires' };
   }
 }
 
@@ -192,35 +115,28 @@ const explicitOpening = 'Explicit-only:';
  * @returns {SkillFactsIssue[]}
  */
 export function descriptionIssues(description, invocation) {
-  const { policy, rule } = hostRule(invocation);
-  /** @type {HostPolicy['type']} */
-  const stated = description.startsWith(explicitOpening) ? 'BLOCKS_IMPLICIT' : 'ALLOWS_IMPLICIT';
-  return stated === policy ? []
+  const { opens, rule } = openingRule(invocation);
+  return description.startsWith(explicitOpening) === opens ? []
     : [{ field: 'description', message: `skill.json declares ${invocation}, which ${rule} the opening \`${explicitOpening}\`` }];
 }
 
+// xchg writes the policy of each host from `invocation`, so a file or a key for one host would be a second copy.
 /**
- * Compares the host files of the skill in `directory` with its declared invocation. Without `agents/openai.yaml` a host
- * allows implicit invocation; without `SKILL.md` there is no frontmatter to read.
+ * What the skill in `directory` states in the form of one host, and the frontmatter lines that a host could read so.
  * @param {string} directory
- * @param {SkillInvocation} invocation
- * @returns {(SkillFactsIssue & { file: string })[]}
+ * @returns {{ file: string, message: string }[]}
  */
-export function hostInvocationIssues(directory, invocation) {
-  const { policy, rule } = hostRule(invocation);
-  return hostFiles.flatMap(({ file, field, blocking, form, read }) => {
-    const encoded = read(readOptional(path.join(directory, file)) ?? '');
-    switch (encoded.type) {
-      case 'FRONTMATTER_UNREADABLE':
-        return [{ file, field: 'frontmatter', message: `UNREADABLE: ${encoded.reason}` }];
-      case 'UNREADABLE':
-        return [{ file, field, message: `cannot read \`${encoded.text}\`; ${form}` }];
-      case 'LINES_REJECTED':
-        return encoded.lines.map(({ number, text, reason }) => ({ file, field: 'frontmatter', message: `line ${number}: \`${text}\` ${reason}` }));
-      case 'ALLOWS_IMPLICIT':
-      case 'BLOCKS_IMPLICIT':
-        return encoded.type === policy ? []
-          : [{ file, field, message: `skill.json declares ${invocation}, which ${rule} \`${blocking}\`` }];
-    }
-  });
+export function hostFileIssues(directory) {
+  const openai = readOptional(path.join(directory, 'agents/openai.yaml')) === undefined ? []
+    : [{ file: 'agents/openai.yaml', message: 'xchg writes this file; state `invocation` in skill.json, and a `presentation` in the plugin of the skill' }];
+  const frontmatter = delimitFrontmatter(readOptional(path.join(directory, 'SKILL.md')) ?? '');
+  /** @param {string} message */
+  const line = message => ({ file: 'SKILL.md', message: `frontmatter: ${message}` });
+  switch (frontmatter.type) {
+    case 'FRONTMATTER_UNREADABLE':
+      return [line(`UNREADABLE: ${frontmatter.reason}`), ...openai];
+    case 'FRONTMATTER':
+      return [...readFrontmatterFields(frontmatter.text, skillFrontmatterKeys).rejected
+        .map(({ number, text, reason }) => line(`line ${number}: \`${text}\` ${reason}`)), ...openai];
+  }
 }

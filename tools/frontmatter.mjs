@@ -24,10 +24,8 @@ export function delimitFrontmatter(text) {
   return { type: 'FRONTMATTER', text: lines.slice(1, closing).join('\n') };
 }
 
-/** The one key whose value is a boolean. Its reader accepts only the exact words `true` and `false`. */
-export const policyKey = 'disable-model-invocation';
 /** Every key that the frontmatter of a SKILL.md can hold. A host can read a policy from any other key. */
-export const skillFrontmatterKeys = new Set(['name', 'description', policyKey]);
+export const skillFrontmatterKeys = new Set(['name', 'description']);
 /**
  * The keys of an agent that hold one line of text. Every host gets each agent, so no key has a value that only one host
  * knows, such as the name of a model.
@@ -70,8 +68,7 @@ const commentLine = new RegExp(`^ *#${yamlText}$`, 'u');
 
 /**
  * Reads frontmatter in which each line is a plain key from `keys`, used once, with a one-line value. Each value is the
- * text that a YAML parser reads, except that `disable-model-invocation` keeps its spelling. A YAML parser can read a key
- * from many other forms, so every other line is rejected. `number` counts from the opening fence.
+ * text that a YAML parser reads. A YAML parser can read a key from many other forms, so every other line is rejected. `number` counts from the opening fence.
  * @param {string} frontmatter
  * @param {ReadonlySet<string>} keys
  * @param {{ comments?: boolean }} [options] `comments` accepts lines that hold only a comment
@@ -92,7 +89,7 @@ export function readFrontmatterFields(frontmatter, keys, { comments = false } = 
       reject(`must be one of the plain keys ${accepted}, used once, as \`key: value\``);
       continue;
     }
-    const scalar = key === policyKey ? /** @type {const} */ ({ type: 'TEXT', text: value }) : readScalarText(value);
+    const scalar = readScalarText(value);
     switch (scalar.type) {
       case 'TEXT':
         fields.set(key, scalar.text);

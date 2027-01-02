@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { loadCatalog } from '../catalog.mjs';
+import { authored } from './fixtures/skill-policy.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const composed = loadCatalog(root).plugins
@@ -24,7 +25,7 @@ for (const { provider, projection, tree } of [
         assert.ok(files.includes('SKILL.md'));
         const projected = path.join(projection, tree, plugin, 'skills', skill);
         for (const file of files) {
-          assert.deepEqual(fs.readFileSync(path.join(projected, file)), fs.readFileSync(path.join(source, file)),
+          assert.deepEqual(authored(file, fs.readFileSync(path.join(projected, file))), fs.readFileSync(path.join(source, file)),
             `${provider}: ${plugin}/${skill}/${file} must preserve its source`);
         }
       }

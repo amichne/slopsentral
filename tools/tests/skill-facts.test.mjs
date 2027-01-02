@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { firstGoverned } from '../promptfoo/grade-discovery.mts';
 import { skillFrontmatterKeys } from '../frontmatter.mjs';
-import { hostInvocationIssues, loadSkillFacts } from '../skill-facts.mjs';
+import { hostFileIssues, loadSkillFacts } from '../skill-facts.mjs';
 
 /** @import { GovernedActionFact, SkillInvocation } from '../source-types.mts' */
 const root = path.resolve(import.meta.dirname, '../..');
@@ -52,47 +52,19 @@ function validates(t, mutate, expected) {
   assert.deepEqual(findings, expected.map(finding => `ERROR ${finding}`));
 }
 
-/** @param {string} text */
-const withoutFrontmatterKey = text => text.replace('disable-model-invocation: true\n', '');
-/** @param {string} text */
-const explicitOnly = text => text.replace('"IMPLICIT"', '"EXPLICIT_ONLY"');
-/** @param {string} text */
-const implicit = text => text.replace('"EXPLICIT_ONLY"', '"IMPLICIT"');
+const generated = 'xchg writes this file; state `invocation` in skill.json, and a `presentation` in the plugin of the skill';
 
-test('the authored skills agree with their host encodings', t => {
+test('the authored skills agree with their facts', t => {
   validates(t, () => {}, []);
 });
 
-test('rejects an explicit-only skill without the frontmatter key', t => {
-  validates(t, edit => edit('kotlin-gradle-validation/SKILL.md', withoutFrontmatterKey), [
-    'source/skills/kotlin-gradle-validation/SKILL.md: disable-model-invocation: skill.json declares EXPLICIT_ONLY, which requires `disable-model-invocation: true`',
-  ]);
-});
-
-test('rejects an explicit-only skill without the openai.yaml policy', t => {
-  validates(t, (edit, skills) => {
-    fs.rmSync(path.join(skills, 'technical-writing/agents/openai.yaml'));
-    edit('kotlin-gradle-validation/agents/openai.yaml', text => text.replace('false', 'true'));
-  }, ['kotlin-gradle-validation', 'technical-writing'].map(name =>
-    `source/skills/${name}/agents/openai.yaml: policy.allow_implicit_invocation: skill.json declares EXPLICIT_ONLY, which requires \`allow_implicit_invocation: false\``));
-});
-
-test('rejects an implicit skill that either host encoding blocks', t => {
-  validates(t, edit => edit('technical-writing/skill.json', implicit), [
-    'source/skills/technical-writing/SKILL.md: description: skill.json declares IMPLICIT, which forbids the opening `Explicit-only:`',
-    'source/skills/technical-writing/SKILL.md: disable-model-invocation: skill.json declares IMPLICIT, which forbids `disable-model-invocation: true`',
-    'source/skills/technical-writing/agents/openai.yaml: policy.allow_implicit_invocation: skill.json declares IMPLICIT, which forbids `allow_implicit_invocation: false`',
-  ]);
-});
-
-test('an implicit skill that becomes explicit-only needs its description and both host encodings', t => {
-  validates(t, edit => edit('tdd/skill.json', explicitOnly), [
-    ...['slice-owner', 'proof-reviewer'].map(agent => `source/plugins/software-engineering/plugin.json: PRELOAD_EXPLICIT_ONLY: `
-      + `agent ${agent} of plugin software-engineering preloads tdd, whose skill.json declares EXPLICIT_ONLY`),
-    'source/skills/tdd/SKILL.md: description: skill.json declares EXPLICIT_ONLY, which requires the opening `Explicit-only:`',
-    'source/skills/tdd/SKILL.md: disable-model-invocation: skill.json declares EXPLICIT_ONLY, which requires `disable-model-invocation: true`',
-    'source/skills/tdd/agents/openai.yaml: policy.allow_implicit_invocation: skill.json declares EXPLICIT_ONLY, which requires `allow_implicit_invocation: false`',
-  ]);
+test('rejects an authored openai.yaml, which xchg writes', t => {
+  validates(t, (_, skills) => {
+    for (const name of ['tdd', 'technical-writing']) {
+      fs.mkdirSync(path.join(skills, name, 'agents'));
+      fs.writeFileSync(path.join(skills, name, 'agents/openai.yaml'), 'policy:\n  allow_implicit_invocation: false\n');
+    }
+  }, ['tdd', 'technical-writing'].map(name => `source/skills/${name}/agents/openai.yaml: ${generated}`));
 });
 
 test('rejects a skill without its facts instead of assuming a default', t => {
@@ -200,16 +172,6 @@ test('the skill template holds facts that load without an edit', t => {
   });
 });
 
-test('rejects a host encoding that it cannot read exactly', t => {
-  validates(t, edit => {
-    edit('technical-writing/SKILL.md', text => text.replace('disable-model-invocation: true', 'disable-model-invocation: yes'));
-    edit('kotlin-gradle-validation/agents/openai.yaml', () => 'policy: {allow_implicit_invocation: false}\n');
-  }, [
-    'source/skills/kotlin-gradle-validation/agents/openai.yaml: policy.allow_implicit_invocation: cannot read `policy: {allow_implicit_invocation: false}`; write a block `policy:` with `allow_implicit_invocation: true` or `false`',
-    'source/skills/technical-writing/SKILL.md: disable-model-invocation: cannot read `disable-model-invocation: yes`; write `disable-model-invocation: true` or `false`',
-  ]);
-});
-
 // An implicit sidecar beside a key that blocks the model: a reader that finds no frontmatter would accept the pair.
 const blocked = '---\nname: directory-design\ndescription: Use when introducing or reorganizing a directory layout.\ndisable-model-invocation: true\n---\n\n# Body\n';
 /** @type {readonly (readonly [string, string, string])[]} */
@@ -230,12 +192,12 @@ for (const [label, text, reason] of inexactFences) {
     assert.equal(status, 1, output);
     assert.ok(findings.includes(`ERROR source/skills/directory-design/SKILL.md: frontmatter: UNREADABLE: ${reason}`), output);
   });
-  test(`the host comparison reads no policy from a SKILL.md with ${label}`, t => {
+  test(`the host file check reads no field of a SKILL.md with ${label}`, t => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-host-'));
     t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
     fs.writeFileSync(path.join(directory, 'SKILL.md'), text);
-    assert.deepEqual(hostInvocationIssues(directory, 'IMPLICIT'), [
-      { file: 'SKILL.md', field: 'frontmatter', message: `UNREADABLE: ${reason}` },
+    assert.deepEqual(hostFileIssues(directory), [
+      { file: 'SKILL.md', message: `frontmatter: UNREADABLE: ${reason}` },
     ]);
   });
 }
@@ -259,6 +221,8 @@ const inexactLines = [
     `${key} : true`,
     `  ${key}: true`,
   ]),
+  'disable-model-invocation: true',
+  'disable-model-invocation: false',
   'user-invocable: true',
   'user-invocable:',
   'disable-model-invocation:true',
@@ -271,7 +235,7 @@ const inexactLines = [
  * @param {string} line
  */
 const rejectedLine = (number, line) =>
-  `line ${number}: \`${line}\` must be one of the plain keys \`name\`, \`description\`, \`disable-model-invocation\`, used once, as \`key: value\``;
+  `line ${number}: \`${line}\` must be one of the plain keys \`name\`, \`description\`, used once, as \`key: value\``;
 for (const line of inexactLines) {
   test(`rejects the skill frontmatter line ${JSON.stringify(line)}`, t => {
     validates(t, edit => edit('directory-design/SKILL.md', text => text.replace('---\n', `---\n${line}\n`)), [
@@ -290,8 +254,8 @@ test('rejects a line break that only some YAML parsers read inside a value', t =
 });
 
 test('rejects a repeated skill frontmatter key at its second line', t => {
-  validates(t, edit => edit('technical-writing/SKILL.md', text => text.replace('disable-model-invocation: true\n', '$&$&')), [
-    `source/skills/technical-writing/SKILL.md: frontmatter: ${rejectedLine(5, 'disable-model-invocation: true')}`,
+  validates(t, edit => edit('technical-writing/SKILL.md', text => text.replace('name: technical-writing\n', '$&$&')), [
+    `source/skills/technical-writing/SKILL.md: frontmatter: ${rejectedLine(3, 'name: technical-writing')}`,
   ]);
 });
 
@@ -323,10 +287,6 @@ for (const [value, reason] of inexactValues) {
 
 test('the opening of a quoted description is read without its quotes', t => {
   validates(t, edit => edit('technical-writing/SKILL.md', text => text.replace(/^description: "(.*)"$/mu, "description: '$1'")), []);
-});
-
-test('an implicit skill may state the policy that it already has', t => {
-  validates(t, edit => edit('directory-design/SKILL.md', text => text.replace('---\n', '---\ndisable-model-invocation: false\n')), []);
 });
 
 test('the source graph guide lists the frontmatter keys that the validator accepts', () => {
