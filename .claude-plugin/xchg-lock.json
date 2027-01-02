@@ -5,7 +5,7 @@
   "marketplace": "slopsentral",
   "provenance": {
     "sourceDigest": "2df0ff2f1d9ca6ae7937b98dd6247cdc3d8c0fdb",
-    "generatedAt": "2027-01-02T02:59:38Z"
+    "generatedAt": "2027-01-02T03:08:54Z"
   },
   "plugins": [
     {
@@ -13,10 +13,10 @@
       "path": "plugins/software-engineering",
       "files": {
         ".claude-plugin/plugin.json": "sha256:4755a8b09365a41122a43168e8273ba6b97db8438fbf7c6907fd34d36cd87c0d",
-        "agents/delivery-steward.md": "sha256:c0f7604aa33dc1b22424707055b395d9db342a9a35b1f37037b3c72c581eb2ba",
-        "agents/impact-scout.md": "sha256:7c9842d9297ea0cdf4acd4b883611892a38fb335496da2b68184c9e23b1f5554",
-        "agents/proof-reviewer.md": "sha256:12b649bcffc839101bf1fd814b0c687802e55f5da93a8d26f4cdd95c9244e484",
-        "agents/slice-owner.md": "sha256:c5afbcde6df36be00f9e152a9c1193a24e1ad84d7ff8b00f34e5e070bb946159",
+        "agents/delivery-steward.agent.md": "sha256:c0f7604aa33dc1b22424707055b395d9db342a9a35b1f37037b3c72c581eb2ba",
+        "agents/impact-scout.agent.md": "sha256:7c9842d9297ea0cdf4acd4b883611892a38fb335496da2b68184c9e23b1f5554",
+        "agents/proof-reviewer.agent.md": "sha256:12b649bcffc839101bf1fd814b0c687802e55f5da93a8d26f4cdd95c9244e484",
+        "agents/slice-owner.agent.md": "sha256:c5afbcde6df36be00f9e152a9c1193a24e1ad84d7ff8b00f34e5e070bb946159",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/hooks.json": "sha256:3efa46f0b40f904306cd3fd6cfdca1268af427a3d09fd081ff14da4b29d6607d",
@@ -371,10 +371,10 @@
         "skills/tdd/scripts/check_record.py"
       ],
       "sources": {
-        "agents/delivery-steward.md": "source/agents/delivery-steward.agent.md",
-        "agents/impact-scout.md": "source/agents/impact-scout.agent.md",
-        "agents/proof-reviewer.md": "source/agents/proof-reviewer.agent.md",
-        "agents/slice-owner.md": "source/agents/slice-owner.agent.md",
+        "agents/delivery-steward.agent.md": "source/agents/delivery-steward.agent.md",
+        "agents/impact-scout.agent.md": "source/agents/impact-scout.agent.md",
+        "agents/proof-reviewer.agent.md": "source/agents/proof-reviewer.agent.md",
+        "agents/slice-owner.agent.md": "source/agents/slice-owner.agent.md",
         "hooks/generated-edit-guard.py": "source/hooks/generated-edit-guard.py",
         "hooks/generated-edit-guard.py.lock": "source/hooks/generated-edit-guard.py.lock",
         "hooks/inject-instruction-context.py": "source/hooks/inject-instruction-context.py",
