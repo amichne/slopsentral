@@ -80,7 +80,7 @@ It can still read files. When only the context hook fails, Pi shows the reason a
 | `HOOK_PYTHON_UNAVAILABLE` | uv starts no script with the needs of the hooks. The message ends with the cause. |
 
 The bootstrap script has downloaded that file by then, but it has changed no Pi configuration.
-The hooks and this script start with `--no-config`, so no `uv.toml` counts. An environment variable such as `UV_PYTHON` does.
+The hooks and this script start with `--no-config`, so uv looks for no `uv.toml`. Its environment variables still count, such as `UV_PYTHON` and `UV_CONFIG_FILE`.
 Setup does not let uv download Python, because a download in a hook can use the time limit of that hook.
 An installation with `pi install` skips these checks, and the hooks have the same needs there.
 

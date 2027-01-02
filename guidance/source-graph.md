@@ -146,8 +146,8 @@ Use them for one section of a long guide. Read a guide that governs your change 
 - Start each command with `uv run --no-config --frozen --script "$XCHG_PLUGIN_ROOT/hooks/<script>"`
   and add only plain arguments. The validator rejects another form.
 - The flags keep the user's uv settings away from a hook. With `--locked`, `exclude-newer`
-  in a `uv.toml` stops each hook, and a host can then refuse every edit. `--no-config`
-  ignores each settings file, and `--frozen` uses the lock file without a comparison.
+  in a `uv.toml` stops each hook, and a host can then refuse every edit. With `--no-config`,
+  uv looks for no settings file, and `--frozen` uses the lock file without a comparison.
   `portable-uv-policy.test.mjs` compares each lock file with its script instead.
 - A hook script can import a module beside it, such as
   [the shared tool call parser](../source/hooks/tool_call.py). Projection ships

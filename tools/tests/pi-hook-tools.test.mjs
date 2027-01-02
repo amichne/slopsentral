@@ -56,3 +56,17 @@ for (const [name, files, variables, starts] of cases) for (const project of [tru
     assert.match(answer.stderr, starts ? /^DOWNLOAD_FAILED: /m : /^HOOK_PYTHON_UNAVAILABLE: /m);
   });
 }
+
+for (const project of [true, false]) test(`setup ${project ? 'accepts a Python of the project with' : 'refuses a Python that only the project has without'} --project`, { timeout: 120000 }, t => {
+  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi hook venv ')));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const bin = path.join(home, 'bin'), cwd = path.join(home, 'project');
+  for (const folder of [bin, cwd]) fs.mkdirSync(folder);
+  const uv = resolved('uv');
+  execFileSync(uv, ['venv', '--quiet', '--system', '--no-python-downloads', '--python', '>=3.12,<3.14', path.join(cwd, '.venv')], { cwd: home, stdio: 'pipe' });
+  fs.symlinkSync(uv, path.join(bin, 'uv'));
+  fs.writeFileSync(path.join(bin, 'pi'), '#!/bin/sh\necho 1.3.0\n', { mode: 0o700 });
+  const answer = spawnSync(process.execPath, [setup, ...(project ? ['--project'] : [])], { cwd, encoding: 'utf8', timeout: 60000,
+    env: { HOME: home, TMPDIR: home, PATH: bin, PI_CODING_AGENT_DIR: path.join(home, 'agent'), UV_OFFLINE: '1' } });
+  assert.match(answer.stderr, project ? /^DOWNLOAD_FAILED: /m : /^HOOK_PYTHON_UNAVAILABLE: /m);
+});
