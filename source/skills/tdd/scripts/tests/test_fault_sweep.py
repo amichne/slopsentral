@@ -1,0 +1,187 @@
+"""Break tests: the sweep must accept a sound program and reject each broken variant of it."""
+
+import json
+import subprocess
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+
+import fault_sweep
+import pytest
+from fault_sweep import CaseError, Rule
+
+SCRIPTS = Path(fault_sweep.__file__).parent
+
+# Copies a downloaded text and the name of the last commit into a file, in one step.
+SOUND = """
+import json, os, subprocess, sys, tempfile, urllib.request
+from http.client import HTTPException
+from pathlib import Path
+
+def commit():
+    places = ("GIT_DIR", "GIT_INDEX_FILE")
+    env = {name: value for name, value in os.environ.items() if name not in places}
+    command = ["git", "rev-parse", "HEAD"]
+    return subprocess.run(command, env=env, check=True, capture_output=True, text=True).stdout
+
+def body():
+    with urllib.request.urlopen("https://example.com/text", timeout=9) as response:
+        found = response.read()
+    if not found.startswith(b"text"):
+        raise ValueError("unexpected content")
+    return found.decode()
+
+def names():
+    return sorted(path.name for path in Path("in").iterdir())
+
+def store(text):
+    with tempfile.TemporaryDirectory(dir=".", prefix=".stage-") as stage:
+        staged = Path(stage, "out.txt")
+        staged.write_text(text)
+        staged.replace("out.txt")
+
+def main():
+    try:
+        store(commit() + body() + " ".join(names()))
+    except (OSError, ValueError, HTTPException, subprocess.CalledProcessError) as error:
+        print(json.dumps({"type": "FAILED", "detail": str(error)}))
+        return 2
+    print(json.dumps({"type": "STORED"}))
+    return 0
+
+raise SystemExit(main())
+"""
+CASE: Mapping[str, object] = {
+    "program": "store.py",
+    "tools": ["git"],
+    "output": "JSON",
+    "failures": [2],
+    "cases": [
+        {
+            "name": "stores",
+            "files": {"in/a": "a", "in/b": "b", "out.txt": "old"},
+            "setup": [
+                ["git", "init", "-q"],
+                ["git", "add", "-A"],
+                ["git", "commit", "-qm", "first"],
+            ],
+            "answers": {"https://example.com/text": "text of the page"},
+            "protect": ["out.txt"],
+        }
+    ],
+}
+
+
+def rules(tmp_path: Path, source: str, change: Mapping[str, object] | None = None) -> set[Rule]:
+    _ = (tmp_path / "store.py").write_text(source)
+    subject = fault_sweep.parse_subject({**CASE, **(change or {})})
+    return {found.rule for found in fault_sweep.sweep(subject, tmp_path, 4).findings}
+
+
+def broken(old: str, new: str) -> str:
+    assert SOUND.count(old) == 1
+    return SOUND.replace(old, new)
+
+
+def test_a_sound_program_holds(tmp_path: Path) -> None:
+    assert rules(tmp_path, SOUND) == set()
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "rule"),
+    [
+        pytest.param(
+            'staged = Path(stage, "out.txt")',
+            'staged = Path("out.txt")',
+            Rule.TORN,
+            id="writes-in-place",
+        ),
+        pytest.param(
+            "(OSError, ValueError, HTTPException,", "(ValueError,", Rule.CRASHED, id="narrow-catch"
+        ),
+        pytest.param("HTTPException, ", "", Rule.CRASHED, id="forgets-a-broken-answer"),
+        pytest.param('Path("in").iterdir()', 'Path("in").rglob("*")', Rule.HIDDEN, id="rglob"),
+        pytest.param("        return 2\n", "        return 0\n", Rule.HIDDEN, id="wrong-status"),
+        pytest.param("env=env, ", "", Rule.CHANGED, id="trusts-the-hook-environment"),
+        pytest.param(
+            'with tempfile.TemporaryDirectory(dir=".", prefix=".stage-") as stage:',
+            'os.mkdir(stage := ".stage")\n    if stage:',
+            Rule.LEFT_BEHIND,
+            id="no-cleanup",
+        ),
+        pytest.param(
+            'if not found.startswith(b"text")', "if not found", Rule.HIDDEN, id="trusts-the-body"
+        ),
+        pytest.param(
+            "raise SystemExit(main())",
+            'def other():\n    Path("x").unlink()\n\nraise SystemExit(main())',
+            Rule.UNREACHED,
+            id="an-effect-that-no-case-reaches",
+        ),
+        pytest.param(
+            "        return 2\n", "        return 3\n", Rule.UNDECLARED_EXIT, id="new-status"
+        ),
+        pytest.param('"STORED"}))', '"STORED"}), os.getpid())', Rule.BAD_OUTPUT, id="not-json"),
+        pytest.param(
+            "    return sorted(",
+            '    Path("/etc/x").write_text("")\n    return sorted(',
+            Rule.BAD_CONTROL,
+            id="writes-outside",
+        ),
+    ],
+)
+def test_a_broken_variant_is_rejected(tmp_path: Path, old: str, new: str, rule: Rule) -> None:
+    change = {"volatile": [r"\d+$"]} if rule is Rule.BAD_OUTPUT else None
+    assert rule in rules(tmp_path, broken(old, new), change)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"degrades": {"absent": "no function has this name"}},
+        {"unreached": {"store": "each effect is reached"}},
+    ],
+)
+def test_a_reason_that_excuses_nothing_is_a_finding(
+    tmp_path: Path, change: Mapping[str, object]
+) -> None:
+    assert rules(tmp_path, SOUND, change) == {Rule.STALE_REASON}
+
+
+def test_a_reason_excuses_only_its_own_failure(tmp_path: Path) -> None:
+    source = broken("        return 2\n", "        return 0\n")
+    found = rules(tmp_path, source, {"degrades": {"names:GONE": "the directory is optional"}})
+    assert Rule.HIDDEN in found
+    assert Rule.STALE_REASON not in found
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"cases": []},
+        {"cases": [{"name": 1}]},
+        {"output": "YAML"},
+        {"failures": [True]},
+        {"tools": "git"},
+        {"unknown": 1},
+    ],
+)
+def test_a_malformed_case_file_is_refused(change: Mapping[str, object]) -> None:
+    with pytest.raises(CaseError):
+        _ = fault_sweep.parse_subject({**CASE, **change})
+
+
+def test_the_command_reports_json_and_its_status(tmp_path: Path) -> None:
+    _ = (tmp_path / "store.py").write_text("print(1)\n")
+    case = tmp_path / "case.json"
+    command = [sys.executable, str(SCRIPTS / "fault_sweep.py"), "--root", str(tmp_path), str(case)]
+
+    def run(document: object) -> tuple[int, str]:
+        _ = case.write_text(json.dumps(document))
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        return result.returncode, str(json.loads(result.stdout)["type"])
+
+    good = {"program": "store.py", "cases": [{"name": "prints"}]}
+    assert run(good) == (0, "HELD")
+    assert run({"program": "store.py", "cases": [{"name": "x", "exit": 4}]}) == (1, "FINDINGS")
+    assert run({"program": "store.py"}) == (2, "UNUSABLE_CASE")
