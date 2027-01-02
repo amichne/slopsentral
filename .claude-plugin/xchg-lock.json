@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "13524b0b2d978c9ceb74cab8bb13df1d0c07c4f8",
-    "generatedAt": "2027-01-02T03:56:00Z"
+    "sourceDigest": "c4cc30ef70994c1d5d72925c521656b710471de1",
+    "generatedAt": "2027-01-02T04:17:01Z"
   },
   "plugins": [
     {
@@ -336,7 +336,6 @@
         "skills/tdd/scripts/tests/test_check_record.py": "sha256:05201a219fd96c6e88ed0c989ea64564aa9eeee822d3f62ed62171ebaff04d56",
         "skills/tdd/skill.json": "sha256:f39d716aadcf54179cd5749ca78b7098e64984a116d62fd781a7cb0b23d594b0",
         "skills/type-driven-design/SKILL.md": "sha256:3be9ebc602551659c13707d2e469bc11f1803dab9f22d438a3cc0c794302892f",
-        "skills/type-driven-design/agents/openai.yaml": "sha256:8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935",
         "skills/type-driven-design/references/api-boundaries.md": "sha256:cb13eb2a6a243fdab3af4232db3023977672c745f0edd57eee0c716512ba1511",
         "skills/type-driven-design/references/closed-outcomes.md": "sha256:4a06ed25787bffac6b8da743eb190c516b8bd4ffe78aabf7b5879428bb55a9a4",
         "skills/type-driven-design/references/domain-values.md": "sha256:f94471ec698f2000086bc14863a2a8e689dbe3210ef99eb6bf562d5dd2a1a0b6",
@@ -482,7 +481,6 @@
         "skills/kotlin-design-practices/scripts/tests/test_kotlin_syntax_lint.py": "sha256:4a1d61f642bc6bbc31e5ef4534cb8e734ad7afe47f38799dfc990927e49b2955",
         "skills/kotlin-design-practices/skill.json": "sha256:89bb06404127baafb62e2120450cf8400ff83aab8fac9798985292df9220d726",
         "skills/kotlin-gradle-validation/SKILL.md": "sha256:95e3fad3fe72d5a81b25276fd5fe1c9983cd4b74105254b0df9e27713efdc9df",
-        "skills/kotlin-gradle-validation/agents/openai.yaml": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
         "skills/kotlin-gradle-validation/scripts/__init__.py": "sha256:d69e135e18f5b56d4bc303bf0877f86586ac84d83ccea8414f2489ac272d8a34",
         "skills/kotlin-gradle-validation/scripts/build_tree.py": "sha256:83ec7df76a62a325cd131a24f5fd5f0803c15ea07d9c4cdeb69486c31dc919b8",
         "skills/kotlin-gradle-validation/scripts/gradle_repository.py": "sha256:8a07b2ec2bd762e9d96fadfe04b23b6e34c59a3bf512a96092be19c27963eb8d",
@@ -526,7 +524,6 @@
         "skills/kotlin-review/SKILL.md": "sha256:08e4c202c76bc4ee9fbab712200a8e1c6b2d7f91bac189bdbe3961b8a2f8faca",
         "skills/kotlin-review/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/negative-capability-proof/SKILL.md": "sha256:565b2f94132425480462fdb8d5d22df4e04068e52256915cf83eb9637296c33f",
-        "skills/negative-capability-proof/agents/openai.yaml": "sha256:8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935",
         "skills/negative-capability-proof/assets/kotlin/ArtifactOutputAdapters.kt": "sha256:d316f0339dd1d7b215fe8ad5b29473596659fa94b53671e629f48893abb1754b",
         "skills/negative-capability-proof/assets/kotlin/ArtifactProof.kt": "sha256:3698dc9be1c13f68976f9e9820dd81803a33d7e4c78176e49b3fb2cac91cc6a7",
         "skills/negative-capability-proof/assets/kotlin/ForgeMismatch.kt": "sha256:20010e8d9664a7ed1495e59d06c75177e97031d4bda0d8f5b9de37f1465adb68",
@@ -675,8 +672,7 @@
         "skills/technical-documentation/references/reader-testing.md": "sha256:dafba4d7d04fb610ad0126b8c7a306b71e873df99598eeec077d1fac8547fef0",
         "skills/technical-documentation/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/technical-writing/SKILL.md": "sha256:4f5bdb9df61d58b1589799d458260b54c2ee693c7b4478884a9f485603eedcf2",
-        "skills/technical-writing/agents/openai.yaml": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
-        "skills/technical-writing/references/provenance.md": "sha256:81c1636d3fdff493a4f44454f45d17ee53289c86f8e572217301db38e67468ee",
+        "skills/technical-writing/references/provenance.md": "sha256:92aa888cef474ad6e0b986da8be405c2ec7ffb8b902c5ed1432434806c3ea27d",
         "skills/technical-writing/references/unslop.md": "sha256:bcb65f1df2f63f6904cf73839921715d0eb02f37044ff0fa84310d25b3111204",
         "skills/technical-writing/skill.json": "sha256:203d1ee45fe83553b3de4f6e6b8bdfe370333530037fb582099dc8409ed2877b"
       },
