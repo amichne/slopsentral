@@ -30,7 +30,13 @@ REFERENCE_DIR = Path(__file__).resolve().parent.parent / "references"
 
 
 def main() -> int:
-    files = sorted(REFERENCE_DIR.glob("*.openapi.yaml"))
+    try:
+        files = sorted(
+            path for path in REFERENCE_DIR.iterdir() if path.name.endswith(".openapi.yaml")
+        )
+    except OSError as error:
+        _ = sys.stderr.write(f"FAIL {REFERENCE_DIR}: {error.strerror}\n")
+        return 1
     if not files:
         _ = sys.stderr.write(f"FAIL no OpenAPI YAML examples found under {REFERENCE_DIR}\n")
         return 1
@@ -43,6 +49,9 @@ def main() -> int:
         except yaml.YAMLError as error:
             failures.append(f"{path}: YAML parse failed: {error}")
             continue
+        except OSError as error:
+            failures.append(f"{path}: {error.strerror}")
+            continue
         scan_contract(document, [path.name], failures)
 
     if failures:
@@ -51,7 +60,7 @@ def main() -> int:
         return 1
 
     for path in files:
-        print(f"OK {path.relative_to(Path.cwd())}")
+        print(f"OK {path.relative_to(REFERENCE_DIR.parent)}")
     return 0
 
 

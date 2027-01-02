@@ -570,6 +570,17 @@ def refuse_inside_repository(root: Path, out: Path) -> Path:
     return parent / out.name
 
 
+def write_new(path: Path, text: str) -> None:
+    """Create a file. A failed write leaves no part of it, because that part would block a retry."""
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        try:
+            _ = stream.write(text)
+            stream.flush()
+        except OSError:
+            path.unlink()
+            raise
+
+
 def capture(request: CaptureRequest) -> dict[str, object]:
     root = worktree_root(request.root)
     out = refuse_inside_repository(root, request.out)
@@ -586,8 +597,7 @@ def capture(request: CaptureRequest) -> dict[str, object]:
     }
     try:
         # A second capture would replace the only record of the starting state.
-        with out.open("x", encoding="utf-8") as stream:
-            _ = stream.write(json.dumps(document, indent=1) + "\n")
+        write_new(out, json.dumps(document, indent=1) + "\n")
     except OSError as error:
         raise EvidenceError(Outcome.OUTPUT_UNAVAILABLE, str(error)) from error
     return {

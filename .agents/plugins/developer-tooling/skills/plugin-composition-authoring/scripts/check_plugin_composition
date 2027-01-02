@@ -101,7 +101,7 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
 
     findings.extend(
         f"plugin directory must not contain primitive payload directory: {child.relative_to(repo)}"
-        for child in (sorted(plugin_dir.iterdir()) if plugin_dir.exists() else [])
+        for child in children(plugin_dir, findings)
         if child.is_dir() and child.name in PAYLOAD_DIR_NAMES
     )
     for field in PRIMITIVE_FIELDS:
@@ -115,6 +115,14 @@ def check_plugin(repo: Path, plugin_name: str, findings: list[str]) -> dict[str,
     validate_marketplace_entry(plugin_name, manifest, marketplace, findings)
     validate_standalone_skills(manifest, marketplace, findings)
     return counts
+
+
+def children(directory: Path, findings: list[str]) -> list[Path]:
+    try:
+        return sorted(directory.iterdir())
+    except OSError as error:
+        findings.append(f"unreadable directory: {directory}: {error.strerror}")
+        return []
 
 
 def validate_refs(repo: Path, field: str, refs: list[object], findings: list[str]) -> None:
@@ -232,7 +240,10 @@ def read_json(path: Path, findings: list[str]) -> dict[str, object] | None:
     except FileNotFoundError:
         findings.append(f"missing JSON file: {path}")
         return None
-    except json.JSONDecodeError as error:
+    except OSError as error:
+        findings.append(f"unreadable JSON file: {path}: {error.strerror}")
+        return None
+    except ValueError as error:
         findings.append(f"invalid JSON: {path}: {error}")
         return None
     if not is_object(payload):
@@ -246,6 +257,9 @@ def read_frontmatter(path: Path, findings: list[str]) -> dict[str, str]:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         findings.append(f"missing frontmatter file: {path}")
+        return {}
+    except (OSError, UnicodeDecodeError) as error:
+        findings.append(f"unreadable frontmatter file: {path}: {error}")
         return {}
     if not text.startswith("---\n"):
         findings.append(f"missing YAML frontmatter: {path}")
