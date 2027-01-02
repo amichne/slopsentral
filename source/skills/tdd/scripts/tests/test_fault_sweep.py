@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -206,6 +207,11 @@ sys.exit(f"{sum(1 for path in Path('in').rglob('*'))} files are wrong")
         "Path('link').symlink_to({outside!r}); Path('link').chmod(0o600)",
         "os.link('in/a', {outside!r})",
         "os.truncate({outside!r}, 0)",
+        "Path('/dev/..' + {outside!r}).write_text('')",
+        "os.chmod('/dev/..' + {outside!r}, 0o600)",
+        "os.fchmod(os.open({outside!r}, os.O_RDONLY), 0o600)",
+        "os.chmod('outside', 0o600, dir_fd=os.open(Path({outside!r}).parent, os.O_RDONLY))",
+        "os.unlink('../../../outside', dir_fd=os.open('.', os.O_RDONLY))",
         "ThreadPoolExecutor().submit(os.remove, {outside!r}).result()",
         "os.link({outside!r}, 'name'); Path('name').write_text('')",
         "subprocess.run([sys.executable, '-c', 'open(' + repr({outside!r}) + ', \"w\")'], capture_output=True)",
@@ -214,6 +220,7 @@ sys.exit(f"{sum(1 for path in Path('in').rglob('*'))} files are wrong")
 def test_no_change_reaches_a_real_file(tmp_path: Path, change: str) -> None:
     real = tmp_path / "outside"
     _ = real.write_text("real")
+    mode = real.stat().st_mode
     source = f"""
 import os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -226,7 +233,7 @@ except OSError:
     case = {"name": "changes", "files": {"in/a": ""}}
     found = rules(tmp_path, source, {"cases": [case], "output": "TEXT"})
     assert Rule.FOREIGN_WRITE in found
-    assert real.read_text() == "real"
+    assert (real.read_text(), real.stat().st_mode) == ("real", mode)
 
 
 @pytest.mark.skipif(not fault_sandbox.kernel_limits(), reason="needs Landlock in the kernel")
@@ -248,6 +255,7 @@ subprocess.run(["sh", "-c", "mkdir a b && echo x >a/x && mv a/x b/x && echo x >/
     assert real.read_text() == "real"
 
 
+@pytest.mark.skipif(not fault_sandbox.lists_children(), reason="needs a list of child processes")
 @pytest.mark.parametrize("ends", ["", "time.sleep(60)", "os.kill(os.getpid(), 9)"])
 def test_no_process_of_a_program_outlives_its_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ends: str
@@ -265,6 +273,37 @@ print(child.pid, flush=True)
     assert (run.hung, run.status) == (ends == "time.sleep(60)", -9 if "kill" in ends else 0)
     with pytest.raises(ProcessLookupError):
         os.kill(int(run.stdout), 0)
+
+
+def test_a_system_without_a_list_of_children_still_runs_a_program(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fault_sandbox, "lists_children", lambda: False)
+    monkeypatch.setattr(fault_sandbox, "kernel_limits", lambda: False)
+    child = os.fork()
+    if child == 0:
+        os._exit(fault_sandbox.main([str(tmp_path), "/bin/sh", "-c", "sleep 50 & exit 3"]))
+    assert os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]) == 3
+
+
+def test_a_process_that_stays_does_not_stop_the_sweep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A program that kills its supervisor leaves a child with the output."""
+    monkeypatch.setattr(fault_sweep, "TIME_LIMIT", 2)
+    monkeypatch.setattr(fault_sweep, "STOP_LIMIT", 1)
+    _ = (tmp_path / "store.py").write_text("""
+import os, subprocess
+subprocess.Popen(["sleep", "20"], start_new_session=True)
+os.mkfifo("pipe")
+os.kill(os.getppid(), 9)
+""")
+    case = {"name": "leaves a child", "files": {"in/a": ""}}
+    subject = fault_sweep.parse_subject({**CASE, "cases": [case], "output": "TEXT"})
+    started = time.monotonic()
+    run = fault_sweep.observe(subject, subject.cases[0], fault_sweep.Plan(), tmp_path)
+    assert (run.hung, run.after["pipe"]) == (True, "special file 10000")
+    assert time.monotonic() - started < 15
 
 
 def test_a_full_disk_fails_only_the_writes_of_the_program(tmp_path: Path) -> None:
@@ -332,6 +371,7 @@ sys.exit(1)
         "import urllib.request\nurllib.request.urlopen('x')",
         "import io\nio.open('x')",
         "from gzip import open as unpack\nunpack('x')",
+        "import os\ndef drop(path, os=os): os.remove(path)",
         "import site\nfor site in paths: site.read_text()",
         "class Name(Path):\n    def drop(self): self.unlink()",
     ],

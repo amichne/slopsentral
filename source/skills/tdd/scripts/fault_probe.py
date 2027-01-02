@@ -10,6 +10,7 @@ Python has no audit event for `stat`, for a write to an open file, or for `fsync
 """
 
 import errno
+import fcntl
 import json
 import os
 import resource
@@ -54,6 +55,10 @@ PLACES: dict[str, tuple[tuple[int, int | None], ...]] = {
     "os.symlink": ((1, 2),),
     "os.rename": ((0, 2), (1, 3)),
 }
+# A write to one of these changes no file. A pipe or a socket has no path at all.
+STREAMS = frozenset(
+    f"/dev/{name}" for name in ("null", "zero", "full", "tty", "stdout", "stderr", "fd/1", "fd/2")
+)
 ERRORS = {
     "GONE": errno.ENOENT,
     "DENIED": errno.EACCES,
@@ -73,6 +78,26 @@ WRITES = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 
 def text(value: object) -> str:
     return os.fsdecode(value) if isinstance(value, (str, bytes)) else str(value)
+
+
+def opened(descriptor: int) -> str:
+    """The real path of an open file or directory. A pipe or a socket has none."""
+    if sys.platform == "darwin":
+        return os.fsdecode(fcntl.fcntl(descriptor, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0"))
+    return str(Path(f"/proc/self/fd/{descriptor}").readlink())
+
+
+def located(arguments: tuple[object, ...], name: int, directory: int | None) -> str:
+    """The absolute path that an event names, by a path, a descriptor, or a name in an open
+    directory."""
+    place = arguments[name] if name < len(arguments) else ""
+    if isinstance(place, int):
+        return opened(place)
+    path = text(place)
+    base = -1 if directory is None else arguments[directory]
+    if path == "" or path.startswith("/") or not isinstance(base, int) or base < 0:
+        return str(Path(path).absolute())
+    return str(Path(opened(base), path))
 
 
 def classify(event: str, arguments: tuple[object, ...]) -> str | None:
@@ -142,7 +167,7 @@ class Probe:
         self.busy = True
         try:
             self.observe(
-                kind, found, values, self.outside(event, kind, values), truncates=truncates
+                kind, found, values, self.outside(event, kind, arguments), truncates=truncates
             )
         finally:
             self.busy = False
@@ -189,7 +214,7 @@ class Probe:
             return
         self.busy = True
         try:
-            outside = self.outside(event, kind, [text(value) for value in arguments])
+            outside = self.outside(event, kind, arguments)
             if outside is not None:
                 entry = {
                     "kind": kind,
@@ -204,21 +229,17 @@ class Probe:
         """The path in a form that is equal in two worlds."""
         return str(Path(detail).absolute()).replace(self.world, "{base}", 1)
 
-    def outside(self, event: str, kind: str, values: list[str]) -> str | None:
+    def outside(self, event: str, kind: str, arguments: tuple[object, ...]) -> str | None:
         """A path outside the world that the program would change, or `None`."""
         for name, directory in PLACES.get(event, ((0, None),)):
-            path = values[name] if name < len(values) else ""
-            below_open = directory is not None and values[directory].isdigit()
-            shared = path.startswith("/dev/shm/")  # noqa: S108 -- never written
-            device = path.startswith("/dev/") and not shared
-            if path == "" or device or (below_open and not path.startswith("/")):
-                continue  # a name below an open directory, which the program reached by its path
-            absolute = Path(path).absolute()
+            path = located(arguments, name, directory)
+            if not path.startswith("/") or (kind == "WRITE" and path in STREAMS):
+                continue
             # A write and a change of mode follow a link. The other changes act on the name itself.
             real = (
-                os.path.realpath(absolute)
+                os.path.realpath(path)
                 if kind in {"WRITE", "MODE"}
-                else str(Path(os.path.realpath(absolute.parent), absolute.name))
+                else str(Path(os.path.realpath(Path(path).parent), Path(path).name))
             )
             if not real.startswith(f"{self.world}/"):
                 return path

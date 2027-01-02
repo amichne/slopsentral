@@ -64,7 +64,7 @@ files, and `{root}` is the value of `--root`.
 | `TORN` | left a protected file with a part of its content |
 | `LEFT_BEHIND`, `PARTIAL` | left a staged file, or an incomplete change |
 | `CHANGED` | gave another result for another user |
-| `FOREIGN_WRITE` | tried to change a file outside the synthetic user's files |
+| `FOREIGN_WRITE` | tried to change a file outside the synthetic user's files. The kernel refuses such a change by another command without this finding |
 | `UNREACHED` | has an effect that no case reaches |
 | `NOT_INJECTED` | did not meet the failure, so the run proves nothing |
 
@@ -79,7 +79,9 @@ second failure is difficult to see.
 The sweep supports Python programs, and its tests run on Linux. There, [the kernel](../scripts/fault_sandbox.py) refuses each
 change to the content or the name of a file outside the synthetic world, also in a child process, and the report has
 `"containment": "KERNEL"`. With `PYTHON`, a child process that is not Python has no such limit: give it a stand-in in `tools`.
-A change of mode, owner, or time by such a child is never refused. When a file system refuses a name that is not UTF-8, `skipped` in the
+A change of mode, owner, or time by such a child is never refused, and a change of an extended attribute is never refused. The kernel
+limit also covers `/dev/shm`, so `multiprocessing` fails with `Permission denied`. Where the system does not list the children of a process, as on a
+Mac, a process that leaves the process group of the program can outlive the run. When a file system refuses a name that is not UTF-8, `skipped` in the
 report names that user. The sweep makes one failure in each run; a path without read permission stays unreadable for the whole run.
 The list of effects comes from the calls in the source. It does not see an effect that a library starts by itself, or a function
 that the program passes as a value. Of two effects on one line, it can miss the one that no case reaches.

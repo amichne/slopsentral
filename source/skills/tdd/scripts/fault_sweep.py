@@ -49,6 +49,7 @@ from fault_network import Break, Broken, CertificateError, Network, certificate,
 
 HERE = Path(__file__).resolve().parent
 TIME_LIMIT = 60
+STOP_LIMIT = 5
 KILLED_EXIT = -9
 
 
@@ -591,6 +592,8 @@ class Imports:
 
     modules: Mapping[str, str]
     members: Mapping[str, str]
+    values: frozenset[str]
+    """The names that the file also gives to a value, so `site.read_text()` can be a read."""
     functions: frozenset[str]
     """The functions that the file defines. `self.open` is one of them, or an effect of a base."""
 
@@ -605,7 +608,7 @@ class Imports:
                 return None
 
     def is_module(self, node: ast.expr) -> bool:
-        return isinstance(node, ast.Name) and node.id in self.modules
+        return isinstance(node, ast.Name) and node.id in self.modules and node.id not in self.values
 
 
 def imports(tree: ast.AST) -> Imports:
@@ -624,11 +627,10 @@ def imports(tree: ast.AST) -> Imports:
             case ast.FunctionDef(function) | ast.AsyncFunctionDef(function):
                 functions.add(function)
             case ast.Name(value, ast.Store()) | ast.arg(value):
-                values.add(value)  # the name of a module can be the name of a path elsewhere
+                values.add(value)
             case _:
                 pass
-    modules = {name: module for name, module in modules.items() if name not in values}
-    return Imports(modules, members, frozenset(functions))
+    return Imports(modules, members, frozenset(values), frozenset(functions))
 
 
 def effect_name(call: ast.Call, known: Imports) -> str | None:
@@ -692,6 +694,8 @@ def content(path: Path, world: World) -> str:
         return world.neutral(f"link {path.readlink()}")
     if stat.S_ISDIR(mode):
         return "directory"
+    if not stat.S_ISREG(mode):
+        return f"special file {stat.S_IFMT(mode):o}"  # a read of a pipe can wait forever
     plain = world.neutral(path.read_bytes().decode(errors="surrogateescape"))
     digest = hashlib.sha256(plain.encode(errors="surrogateescape")).hexdigest()
     return f"{mode & 0o777:o} {digest}"
@@ -787,7 +791,7 @@ class Ended:
 
 
 def contained(program: list[str], world: World, environment: dict[str, str], stdin: bytes) -> Ended:
-    """Run the program in its world. No process of it runs when this returns."""
+    """Run the program in its world, and stop what it started. `fault_sandbox.py` has the limits."""
     sandbox = [sys.executable, "-IS", str(HERE / "fault_sandbox.py"), str(world.base)]
     with subprocess.Popen(
         [*sandbox, sys.executable, *program],
@@ -801,7 +805,11 @@ def contained(program: list[str], world: World, environment: dict[str, str], std
             stdout, stderr = process.communicate(stdin, timeout=TIME_LIMIT)
         except subprocess.TimeoutExpired:
             process.terminate()
-            stdout, stderr = process.communicate()
+            try:
+                stdout, stderr = process.communicate(timeout=STOP_LIMIT)
+            except subprocess.TimeoutExpired as error:  # a process that nothing stopped has a pipe
+                process.kill()
+                stdout, stderr = error.stdout or b"", error.stderr or b""
             return Ended(0, hung=True, stdout=stdout, stderr=stderr)
         return Ended(process.returncode, hung=False, stdout=stdout, stderr=stderr)
 

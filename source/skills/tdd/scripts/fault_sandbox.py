@@ -84,11 +84,17 @@ def start(directory: Path, command: list[str]) -> NoReturn:
         os._exit(failure("SANDBOX_NOT_STARTED", error))
 
 
+def lists_children() -> bool:
+    """Whether the system names the children of a process. Without that, only the process group of
+    the command ends with it, and a process that left the group can stay."""
+    return sys.platform == "linux" and Path(f"/proc/self/task/{os.getpid()}/children").is_file()
+
+
 def adopted() -> list[int]:
-    """The child processes of this process. On Linux, it gets each child whose parent ended."""
+    """The child processes of this process. It gets each child whose parent ended."""
     found: list[int] = []
     threads = Path("/proc/self/task")
-    for thread in threads.iterdir() if sys.platform == "linux" else ():
+    for thread in threads.iterdir() if lists_children() else ():
         children = (thread / "children").read_text(encoding="ascii")
         found += [int(number) for number in children.split()]
     return found
@@ -108,7 +114,7 @@ def stop_all(child: int) -> int:
             if process == child:
                 status = state
         try:
-            ended, state = os.waitpid(-1, os.WNOHANG if sys.platform == "linux" else 0)
+            ended, state = os.waitpid(-1, os.WNOHANG if lists_children() else 0)
         except ChildProcessError:
             return status
         if ended == child:
@@ -121,16 +127,18 @@ def interrupt(number: int, _frame: object) -> NoReturn:
 
 def main(arguments: list[str]) -> int:
     directory, *command = arguments
-    if sys.platform == "linux":
+    if lists_children():
         _ = ctypes.CDLL(None).prctl(SET_CHILD_SUBREAPER, 1, 0, 0, 0)
     _ = signal.signal(signal.SIGTERM, interrupt)
     child = os.fork()
     if child == 0:
         start(Path(directory), command)
     try:
-        _ = os.waitid(os.P_PID, child, os.WEXITED | os.WNOWAIT)
-    finally:
-        _ = signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        try:
+            _ = os.waitid(os.P_PID, child, os.WEXITED | os.WNOWAIT)
+        finally:
+            _ = signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    finally:  # also when the signal comes between the two statements above
         try:
             status = stop_all(child)
         except OSError as error:
