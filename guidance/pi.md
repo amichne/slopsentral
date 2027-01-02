@@ -64,7 +64,7 @@ Run `node --test tools/tests/pi-bootstrap.test.mjs` after launcher changes.
 ## Hook runtime
 
 The extension of xchg starts each hook with the command of its binding, as Claude Code does.
-The hooks therefore need uv 0.12.9 or later on `PATH`, and Python 3.12 or 3.13 that uv can find.
+The hooks therefore need uv 0.11.32 or later on `PATH`, and Python 3.12 or 3.13 that uv can find. Setup asks for uv 0.12.9.
 
 Pi refuses a tool call when a hook before that call cannot start, ends with an error, or runs out of time.
 Without uv, Pi thus refuses each edit and each shell command, and the session has no agent conduct.

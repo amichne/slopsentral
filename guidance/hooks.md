@@ -128,6 +128,7 @@ The command of the hook exits with another status when the script cannot start o
 
 - `uv` is not on `PATH`.
 - `uv` is older than the `required-version` in the script.
+- `uv` 0.11.32 finds `UV_LOCKED` in the environment. `uv` 0.12.9 ignores that variable, because the command has `--frozen`.
 - `uv` can neither find nor download Python 3.12 or 3.13.
 - `uv` cannot write to its cache directory.
 - The script or its lock file is missing or damaged.

@@ -128,19 +128,18 @@ for (const uv of ['uv 0.12.9', 'uv 0.12.10 (abc 2026-12-01 linux)', 'uv 0.13.0',
   });
 }
 
-test('setup starts a script with the needs of every hook script', t => {
+test('setup starts a script with the needs of every hook script, and its own version of uv', t => {
   const options = fixture(t);
   spawnSync(process.execPath, [setup], options);
   const [needs, ...rest] = fs.readFileSync(options.env.PI_TEST_UV_SCRIPT, 'utf8').split('# ///\n');
-  assert.ok(needs?.startsWith('# /// script\n') && rest.length === 1);
+  assert.ok(needs !== undefined && needs.startsWith('# /// script\n') && needs.includes('\n# required-version = ">=0.12.9"\n') && rest.length === 1);
   const hooks = path.join(root, 'source/hooks');
   const scripts = fs.readdirSync(hooks).filter(name => name.endsWith('.hook.json'))
     .flatMap(name => [...fs.readFileSync(path.join(hooks, name), 'utf8').matchAll(/hooks\/([A-Za-z0-9_.-]+\.py)/g)].map(found => found[1] ?? ''));
   assert.ok(scripts.length > 0);
   for (const script of new Set(scripts)) {
     const text = fs.readFileSync(path.join(hooks, script), 'utf8');
-    assert.ok(text.includes('\n' + needs + '# ///\n'), script);
-    assert.match(text, /^# required-version = ">=0\.12\.9"$/m, script);
+    assert.ok(text.includes('\n' + needs.replace('">=0.12.9"', '">=0.11.32"') + '# ///\n'), script);
   }
 });
 

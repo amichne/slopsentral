@@ -162,6 +162,13 @@ const shellInterfaces = new Set([
   "tools/install-pi.sh",
 ]);
 
+// These start on the machine of each user, so they accept an older uv than the other scripts.
+const startedHooks = new Set([
+  "source/hooks/generated-edit-guard.py",
+  "source/hooks/inject-instruction-context.py",
+  "source/hooks/skill-route.py",
+]);
+
 // Portable consumers carry the existing project minimum without an ambient project.
 for (const root of ["bin", "source", "tools"]) {
   for (const file of listFiles(root, file => !file.split(path.sep).includes("__pycache__"))) {
@@ -184,8 +191,9 @@ for (const root of ["bin", "source", "tools"]) {
     if (!/^# dependencies\s*=\s*\[/m.test(metadata ?? "")) {
       fail(`${relative}: declare dependencies in the PEP 723 header, including an empty list for standard-library scripts`);
     }
-    if (!metadata || !/^# required-version = ">=0\.12\.9"$/m.test(metadata)) {
-      fail(`${relativeToRepo(file)}: portable uv script must declare the existing uv >=0.12.9 minimum`);
+    const minimum = startedHooks.has(relative) ? ">=0.11.32" : ">=0.12.9";
+    if (!metadata?.split("\n").includes(`# required-version = "${minimum}"`)) {
+      fail(`${relative}: portable uv script must declare the existing uv ${minimum} minimum`);
     }
     if (launcher !== "#!/usr/bin/env -S uv run --locked --script") {
       fail(`${relative}: direct portable uv script must use uv run --locked --script`);

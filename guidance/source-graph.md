@@ -148,7 +148,9 @@ Use them for one section of a long guide. Read a guide that governs your change 
 - The flags keep the user's uv settings away from a hook. With `--locked`, `exclude-newer`
   in a `uv.toml` stops each hook, and a host can then refuse every edit. With `--no-config`,
   uv looks for no settings file, and `--frozen` uses the lock file without a comparison.
-  `portable-uv-policy.test.mjs` compares each lock file with its script instead.
+  `portable-uv-policy.test.mjs` compares the lock file of each executable script instead.
+- The scripts that a hook command starts accept uv 0.11.32, because they run on the machine of each user.
+  All other scripts need uv 0.12.9. `hook-uv-minimum.test.mjs` runs each hook command with the real uv 0.11.32.
 - A hook script can import a module beside it, such as
   [the shared tool call parser](../source/hooks/tool_call.py). Projection ships
   every such module with the script.
