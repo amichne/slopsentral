@@ -8,7 +8,7 @@ import process from "node:process";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { auditAgentPreloads } from "./agent-preloads.mjs";
 import { delimitFrontmatter, readAgentFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from "./frontmatter.mjs";
-import { descriptionIssues, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
+import { descriptionIssues, hostFileIssues, loadSkillFacts } from "./skill-facts.mjs";
 
 /** @import { HookBinding, HookDefinition, PluginManifest, Reference } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
@@ -216,7 +216,7 @@ function parseFrontmatter(relativePath, { agent = false } = {}) {
   const { fields, rejected } = agent
     ? readAgentFrontmatter(frontmatter.text)
     : readFrontmatterFields(frontmatter.text, skillFrontmatterKeys);
-  // `hostInvocationIssues` reports each rejected line of a skill once.
+  // `hostFileIssues` reports each rejected line of a skill once.
   for (const { number, text, reason } of agent ? rejected : []) {
     fail(`${relativePath}: invalid agent frontmatter: line ${number}: \`${text}\` ${reason}`);
   }
@@ -643,6 +643,7 @@ for (const skillDir of readDirNames("source/skills")) {
 function validateSkillFacts(skillPath, description) {
   const directory = path.join(repoRoot, skillPath);
   const factsFile = `${skillPath}/skill.json`;
+  for (const { file, message } of hostFileIssues(directory)) fail(`${skillPath}/${file}: ${message}`);
   const result = loadSkillFacts(directory);
   switch (result.type) {
     case "SKILL_FACTS_MISSING":
@@ -654,7 +655,6 @@ function validateSkillFacts(skillPath, description) {
     case "SKILL_FACTS_LOADED": {
       const { invocation } = result.facts;
       for (const { field, message } of descriptionIssues(description, invocation)) fail(`${skillPath}/SKILL.md: ${field}: ${message}`);
-      for (const { file, field, message } of hostInvocationIssues(directory, invocation)) fail(`${skillPath}/${file}: ${field}: ${message}`);
     }
   }
 }

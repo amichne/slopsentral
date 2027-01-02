@@ -1,7 +1,6 @@
 ---
 name: technical-writing
 description: "Explicit-only: use when the user selects this skill by name to write or review docs, RFCs, readmes, PR descriptions, or commit messages. Layered standard: Diátaxis structure, Google developer style, STE instruction rules, Global English syntax, and a catalog of AI writing patterns."
-disable-model-invocation: true
 ---
 
 # Technical writing

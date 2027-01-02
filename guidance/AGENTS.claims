@@ -251,10 +251,9 @@ claim skill-facts-required "Every skill needs one, because an absent file fails 
   pins symbol tools/skill-facts.mjs::loadSkillFacts
   pins symbol tools/validate-source-graph.mjs::validateSkillFacts
 
-claim skill-invocation-agreement "The validator rejects a host file that disagrees."
+claim skill-invocation-agreement "The validator rejects an authored copy of either."
   in guidance/source-graph.md#skills
-  pins symbol tools/skill-facts.mjs::hostRule
-  pins symbol tools/skill-facts.mjs::hostInvocationIssues
+  pins symbol tools/skill-facts.mjs::hostFileIssues
 
 claim resource-shape "Resources exclude skill entry points, directories, symlinks, and destination aliases, and depend only on resources."
   in guidance/source-graph.md#resources

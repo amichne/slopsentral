@@ -8,6 +8,7 @@ import test from 'node:test';
 import { loadCatalog, pluginClosure } from '../catalog.mjs';
 import { catalogs, projectXchg, root, temporary, tree } from './fixtures/projection-source.mjs';
 import { named, required } from './fixtures/required.mjs';
+import { shipped } from './fixtures/skill-policy.mjs';
 
 /** @typedef {import('./fixtures/projection-source.mjs').Harness} Harness */
 const harnesses = /** @type {Harness[]} */ (Object.keys(catalogs));
@@ -38,7 +39,8 @@ for (const harness of harnesses) {
         if (ref.type !== 'SKILL') continue;
         for (const [name, file] of tree(path.join(root, 'source', ref.path))) {
           if (name.endsWith('.pyc') || name.split('/').some(part => caches.has(part))) continue;
-          assert.deepEqual(files.get(`${bundle}/skills/${ref.name}/${name}`), file, name);
+          const bytes = harness === 'codex' ? file.bytes : shipped(path.join(root, 'source', ref.path), name);
+          assert.deepEqual(files.get(`${bundle}/skills/${ref.name}/${name}`), { ...file, bytes }, name);
         }
       }
     }

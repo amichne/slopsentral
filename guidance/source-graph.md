@@ -49,17 +49,15 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   `displayName`, `shortDescription`, or `defaultPrompt`. The validator refuses it in
   every other place. xchg writes the `interface` of `agents/openai.yaml` from it for
   Codex, and reports the values for every other host. Put these findings in `tools/xchg_check.py`:
-  `SHOWN_SKILLS` holds a skill that states all three values and has no authored `agents/openai.yaml`.
+  `SHOWN_SKILLS` holds a skill that states all three values.
 - `invocation` is `IMPLICIT`, or `EXPLICIT_ONLY` when only the user may select the
-  skill. The validator rejects a host file that disagrees. `EXPLICIT_ONLY` requires
-  `disable-model-invocation: true` in `SKILL.md` and
-  `policy.allow_implicit_invocation: false` in `agents/openai.yaml`; `IMPLICIT`
-  forbids both. Write the host files by hand.
+  skill. xchg writes the policy of each host from it: a key in the `SKILL.md`, or the
+  `policy` of `agents/openai.yaml` for Codex. The validator rejects an authored copy of either.
+  After a change of `invocation`, correct `EXPLICIT_SKILLS` in `tools/xchg_check.py`.
 - Start `description` with `Explicit-only:` for an `EXPLICIT_ONLY` skill and for no
   other skill. The validator rejects a description that disagrees with `invocation`.
-- The only frontmatter keys are `name`, `description`, and
-  `disable-model-invocation`. Write each at most once, as a plain `key: value`
-  line. The validator rejects every other line, such as a quoted key, a comment, or
+- The only frontmatter keys are `name` and `description`. Write each at most once, as
+  a plain `key: value` line. The validator rejects every other line, such as a quoted key, a comment, or
   `user-invocable`, because a host could read a policy from it that `skill.json`
   does not declare.
 - Write each `name` and `description` so that a YAML parser reads the same text.
@@ -93,8 +91,7 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - Keep `SKILL.md` to the trigger, workflow, completion criteria, and reference
   router. State each reference's condition before its link.
 - Put details in one-level `references/`, repeated deterministic work in
-  `scripts/`, and output resources in `assets/`. Author `agents/openai.yaml` only
-  for its `policy`. Keep only durable eval or proof inputs.
+  `scripts/`, and output resources in `assets/`. Keep only durable eval or proof inputs.
 - Do not add README, changelog, installation, quick-reference, or status files
   unless the skill's output requires one.
 - A skill stands alone. Address other skills by name and link only its own

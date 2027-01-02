@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { explicitOnly, shipped } from './fixtures/skill-policy.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 // Expected public composition, independent of the source manifests and projector.
@@ -23,18 +24,6 @@ const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 /** @param {{ name: string }[] | undefined} entries */
 const names = entries => (entries ?? []).map(entry => entry.name).sort();
 
-/** @param {string} directory */
-function kotlinPolicy(directory) {
-  /** @param {string} skill */
-  const policy = skill => fs.readFileSync(path.join(directory, 'skills', skill, 'agents/openai.yaml'), 'utf8');
-  assert.match(policy('negative-capability-proof'), /allow_implicit_invocation:\s*true\b/);
-  assert.match(policy('kotlin-gradle-validation'), /allow_implicit_invocation:\s*false\b/);
-}
-
-test('Kotlin proof routes implicitly and Gradle diagnosis needs explicit invocation', () => {
-  kotlinPolicy(path.join(root, 'source'));
-});
-
 test('the full plugins compose the expected skill catalog', () => {
   const market = read(path.join(root, 'source/adaptable.marketplace.json'));
   assert.deepEqual(names(market.plugins), Object.keys(expected).sort());
@@ -54,7 +43,6 @@ for (const [prefix, projection] of Object.entries({
     assert.ok(projection);
     const directory = path.join(projection, prefix);
     const kotlinRoot = path.join(directory, 'kotlin-engineering');
-    kotlinPolicy(kotlinRoot);
     assert.equal(fs.existsSync(path.join(kotlinRoot, 'hooks')), false,
       'Kotlin packaging must not carry automatic hooks');
     const market = read(path.join(directory, 'marketplace.json'));
@@ -66,8 +54,15 @@ for (const [prefix, projection] of Object.entries({
       const actual = fs.readdirSync(path.join(directory, name, 'skills')).sort();
       assert.deepEqual(actual, [...skills].sort(), name);
       for (const skill of skills) {
-        assert.deepEqual(fs.readFileSync(path.join(directory, name, 'skills', skill, 'SKILL.md')),
-          fs.readFileSync(path.join(root, 'source/skills', skill, 'SKILL.md')));
+        const installed = path.join(directory, name, 'skills', skill);
+        const source = path.join(root, 'source/skills', skill);
+        const codex = prefix === '.agents/plugins';
+        assert.deepEqual(fs.readFileSync(path.join(installed, 'SKILL.md')),
+          codex ? fs.readFileSync(path.join(source, 'SKILL.md')) : shipped(source, 'SKILL.md'));
+        // Codex reads the policy from a file of its own.
+        const policy = path.join(installed, 'agents/openai.yaml');
+        const blocked = fs.existsSync(policy) && /^  allow_implicit_invocation: false$/mu.test(fs.readFileSync(policy, 'utf8'));
+        assert.equal(blocked, codex && explicitOnly(source), skill);
       }
     }
   });

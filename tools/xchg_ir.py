@@ -273,7 +273,7 @@ class SkillFacts:
 def skill_facts(sources: Mapping[str, bytes], skill: str) -> SkillFacts:
     """Read the sidecar of the skill at source path `skill`; an absent file is never a default.
 
-    `tools/skill-facts.mjs` checks the patterns and the agreement with the host files.
+    `tools/skill-facts.mjs` checks the patterns.
     """
     path = skill + "/skill.json"
     data = sources.get(path)

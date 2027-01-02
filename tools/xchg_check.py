@@ -481,6 +481,21 @@ def _looks(host: str) -> tuple[Finding, ...]:
     return tuple(Finding(plugin, "DROPPED", skill, detail) for plugin, skill in SHOWN_SKILLS)
 
 
+# The skills that only the user may start.
+EXPLICIT_SKILLS = (
+    ("kotlin-engineering", "skills/kotlin-gradle-validation"),
+    ("repository-knowledge", "skills/technical-writing"),
+)
+
+
+def _policy(file: str) -> tuple[Finding, ...]:
+    """What xchg reports for the file in which a host reads that only the user may start a skill."""
+    detail = "States the skill's invocation policy as EXPLICIT_ONLY"
+    return tuple(
+        Finding(plugin, "REWRITTEN", f"{skill}/{file}", detail) for plugin, skill in EXPLICIT_SKILLS
+    )
+
+
 # The files that the IR gives to one host: the source, and the path in the plugin.
 HOST_FILES = {
     "amp": (
@@ -552,12 +567,14 @@ OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             Finding(plugin, "DERIVED", f"{skill}/agents/openai.yaml", "States how the skill looks")
             for plugin, skill in SHOWN_SKILLS
         ),
+        *_policy("agents/openai.yaml"),
         *_unregistered_instructions("Codex plugins"),
     ),
     Harness.GITHUB_COPILOT: (
         *_unregistered_instructions("Copilot plugins here"),
         *_unshown("copilot", "displayName", *CODEX_LOOK),
         *_looks("copilot"),
+        *_policy("SKILL.md"),
     ),
     Harness.AMP: (
         Finding("", "DROPPED", "description", "Amp catalogs have no such field"),
@@ -569,16 +586,19 @@ OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
         ),
         *_unshown("amp", "displayName", "category", *CODEX_LOOK),
         *_looks("amp"),
+        *_policy("SKILL.md"),
     ),
     Harness.PI: (
         Finding("", "DROPPED", "owner", "Pi catalogs have no such field"),
         *_unshown("pi", "displayName", "category", *CODEX_LOOK),
         *_looks("pi"),
+        *_policy("SKILL.md"),
     ),
     Harness.CLAUDE: (
         *_unregistered_instructions("Claude plugins"),
         *_unshown("claude", *CODEX_LOOK),
         *_looks("claude"),
+        *_policy("SKILL.md"),
     ),
 }
 
