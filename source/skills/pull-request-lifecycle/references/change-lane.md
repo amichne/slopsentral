@@ -20,7 +20,7 @@ Start it in a checkout of the repository, or pass `--directory`. Exit code 2 and
 | --- | --- |
 | `OPEN_DRAFT` | Push and open a draft |
 | `FIX` | Correct every finding, failed check, and conflict in one push |
-| `WAIT` | Do nothing. Another change, a check, or the review comes first |
+| `WAIT` | Do nothing. Another change, a check, or the review comes first. The reason names a reviewer who must look again |
 | `REBASE` | Rebase one time onto the named base, and push |
 | `MARK_READY` | Mark the change ready. The first full run starts here |
 | `LAND` | Get a merge verdict, then merge |

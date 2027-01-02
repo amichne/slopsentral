@@ -78,6 +78,8 @@ def at(published: Published, number: int) -> Published:
         (None, Action.OPEN_DRAFT),
         (replace(DRAFT, review=Review.WAITING), Action.WAIT),
         (replace(DRAFT, review=Review.FINDINGS), Action.FIX),
+        (replace(DRAFT, review=Review.RE_REVIEW), Action.WAIT),
+        (replace(READY, review=Review.RE_REVIEW), Action.WAIT),
         (DRAFT, Action.MARK_READY),
         (RUNNING, Action.WAIT),
         (replace(READY, checks=Checks.NONE), Action.WAIT),
@@ -377,6 +379,46 @@ def test_a_finding_is_open_until_the_author_answers(checkout: Path) -> None:
     assert review() is Review.WAITING
     assert review(comment(1, "reviewer", None)) is Review.FINDINGS
     assert review(comment(1, "reviewer", None), comment(2, "author", 1)) is Review.WAITING
+
+
+def test_a_change_request_waits_for_its_reviewer_after_the_author_acts(checkout: Path) -> None:
+    def asked(minute: int, state: str = "CHANGES_REQUESTED") -> object:
+        return {
+            "id": 7,
+            "user": {"login": "reviewer"},
+            "state": state,
+            "submitted_at": (NOW + timedelta(minutes=minute)).isoformat(),
+            "commit_id": "an older head",
+        }
+
+    def comment(identity: int, login: str, reply: int | None) -> object:
+        return {
+            "id": identity,
+            "user": {"login": login},
+            "created_at": (NOW + timedelta(minutes=identity)).isoformat(),
+            "in_reply_to_id": reply,
+            "pull_request_review_id": 7,
+        }
+
+    def review(reviews: Sequence[object], *comments: object) -> Review:
+        seen = observe(
+            Git(checkout),
+            github(checkout, opened=[3], review=reviews, comments=comments),
+            Lane("mine", "origin", "main", 20),
+            # Long after the quiet period, which must not settle a change request.
+            NOW + timedelta(hours=5),
+        )
+        assert seen is not None
+        assert seen[0].published is not None
+        return seen[0].published.review
+
+    assert review([asked(5)]) is Review.FINDINGS
+    # The push came after the request.
+    assert review([asked(-600)]) is Review.RE_REVIEW
+    assert review([asked(1)], comment(1, "reviewer", None)) is Review.FINDINGS
+    answered = (comment(1, "reviewer", None), comment(2, "author", 1))
+    assert review([asked(1)], *answered) is Review.RE_REVIEW
+    assert review([asked(-600), asked(5, "APPROVED")]) is Review.SETTLED
 
 
 def test_a_landed_branch_has_no_step(checkout: Path) -> None:

@@ -71,10 +71,14 @@ class Checks(StrEnum):
 
 
 class Review(StrEnum):
-    """`SETTLED` means approved, or no push and no open finding for the quiet period."""
+    """`SETTLED` means approved, or no push and no open finding for the quiet period.
+
+    `RE_REVIEW` means that the author acted on a change request, and its reviewer did not look again.
+    """
 
     WAITING = "WAITING"
     FINDINGS = "FINDINGS"
+    RE_REVIEW = "RE_REVIEW"
     SETTLED = "SETTLED"
 
 
@@ -201,6 +205,8 @@ def decide(mine: Mine, others: Sequence[Other], trunk: str, hold: float) -> Step
         return _fix(one, place, "answer every review finding in one push")
     if one.checks is Checks.FAILED:
         return _fix(one, place, "the checks failed; fix the cause in one push")
+    if one.review is Review.RE_REVIEW:
+        return _wait(one, place, "a reviewer asked for changes; ask that reviewer to look again")
     return _draft(one, place) if one.draft else _ready(one, place)
 
 
@@ -578,10 +584,13 @@ class GitHub:
         return CheckState(Checks.PASSED if good else Checks.FAILED, started, finished)
 
     def review(self, one: Open, pushed: datetime) -> Review:
-        """REST has no thread state. A finding is open until its author pushes or answers."""
+        """REST has no thread state. A finding is open until its author pushes or answers.
+
+        After that, a change request still blocks, and only its reviewer can withdraw it.
+        """
         reviews = self._pages(f"{self._at}/pulls/{one.number}/reviews")
         latest = {
-            text(item, "user", "login"): text(item, "state")
+            text(item, "user", "login"): item
             for item in reviews
             if text(item, "state") in {"APPROVED", "CHANGES_REQUESTED"}
         }
@@ -595,8 +604,18 @@ class GitHub:
             for item in newest.values()
             if text(item, "user", "login") != one.author and moment(item, "created_at") > pushed
         ]
-        if open_threads or "CHANGES_REQUESTED" in latest.values():
+        if open_threads:
             return Review.FINDINGS
+        asked = [item for item in latest.values() if text(item, "state") == "CHANGES_REQUESTED"]
+        # No thread is open here, so a request with a thread has its answer.
+        threads = {member(item, "pull_request_review_id") for item in comments} if asked else set()
+        if any(
+            moment(item, "submitted_at") > pushed and member(item, "id") not in threads
+            for item in asked
+        ):
+            return Review.FINDINGS
+        if asked:
+            return Review.RE_REVIEW
         approved = [
             item
             for item in reviews
