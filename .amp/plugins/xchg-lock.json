@@ -4,8 +4,8 @@
   "host": "amp",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "2df0ff2f1d9ca6ae7937b98dd6247cdc3d8c0fdb",
-    "generatedAt": "2027-01-01T22:31:54-05:00"
+    "sourceDigest": "9b80a262ef682c9a4c6c9204b512c24e04a0ffbd",
+    "generatedAt": "2027-01-02T03:40:20Z"
   },
   "plugins": [
     {
@@ -388,7 +388,7 @@
         "hooks/xchg_governs.py": "source/hooks/xchg_governs.py",
         "hooks/xchg_jsonvalue.py": "source/hooks/xchg_jsonvalue.py",
         "instructions/agent-conduct.md": "source/instructions/agent-conduct.md",
-        "instructions/context.json": ".xchg/amp/software-engineering/instructions/context.json",
+        "instructions/context.json": "source/hooks/pi/context.json",
         "instructions/type-driven-design.md": "source/instructions/type-driven-design.md",
         "skills/directory-design": "source/skills/directory-design",
         "skills/git-change-flow": "source/skills/git-change-flow",
