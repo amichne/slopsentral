@@ -4,8 +4,8 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "446e61faec014c436a3a74bad1071311ad3dddf8",
-    "generatedAt": "2027-01-01T19:53:45Z"
+    "sourceDigest": "58ff363b973ac946de35587f24eb8a6de24df87d",
+    "generatedAt": "2027-01-01T19:00:59-05:00"
   },
   "plugins": [
     {
@@ -95,7 +95,7 @@
         "skills/github-ci-operations/scripts/tests/test_artifact_retry.py": "sha256:64cc0a229ca1bd53e157e9e321b08b976643f9eac221169bfc16acd2d9b25f8a",
         "skills/github-ci-operations/scripts/tests/test_attempt_signals.py": "sha256:0421db77912b2810594a9024132a6630e972fa08774a89c96602d816e0590453",
         "skills/github-ci-operations/scripts/tests/test_ci_actions_delivery.py": "sha256:f6e895e522d0a3cea2bb4555ad09cebfa23fc639f5a97ee526bd6bd486617335",
-        "skills/github-ci-operations/scripts/tests/test_ci_wait_for_actions.py": "sha256:b5d8e30ff1d045e19b0ef73f6beec060e440e21365c4a5db5aa2c05a09959b5e",
+        "skills/github-ci-operations/scripts/tests/test_ci_wait_for_actions.py": "sha256:8113aa93f18a1dd36dd3c0665bc4c14616f92dbec4248a8ab4537f64ad04d4b8",
         "skills/github-ci-operations/scripts/tests/test_ci_workflow_model.py": "sha256:69acf814ea2d89fe7e0974a7823dd999e6d399eda378f334a2d5e7633ec5deb8",
         "skills/github-ci-operations/scripts/tests/test_workflow_graph.py": "sha256:db240c5d60e06feb1595756c025712bd56e769b0249c705427e7a6fe8d7c74b2",
         "skills/github-ci-operations/scripts/workflow_graph.py": "sha256:c6ddc40754beb9bd5aec00babb6d6bd76d0e418d1c323cc768f7a2dde46d4ff7",
@@ -830,7 +830,7 @@
         "skills/plugin-composition-authoring/references/hooks.md": "sha256:a5e132ff20c217693c4d6d4c2ff11d73021662c1b04e5ccbae93d384514c5033",
         "skills/plugin-composition-authoring/references/instruction-scope.md": "sha256:9522eb8729a674b403adcd9e10e52b9502a44d779bc0f28899422372aaec33f5",
         "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:54319bc4d47cf53831a83b8ae5bc3f360bbced7c6aa91e44031d211512ce19a8",
-        "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:a217c1f88d298c2f90e58d5889a87f58166c020e9f92ed946d550292ea20a86d",
+        "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:774d72edb8340f2fc15731c21bb1841c9351bc2e17e3a31dae385c64cf69213d",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition": "sha256:e450adbad9ef8cc161e61de2bc506dd94386787839a9249e32be5ddb40dce877",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/plugin-composition-authoring/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
@@ -856,7 +856,7 @@
         "skills/skill-primitive-authoring/references/evaluation-scaffold.md": "sha256:4e006d81b89f05ce1e60a15153d308c984cb91e1cdd5ebbecacf532a8744d1a0",
         "skills/skill-primitive-authoring/references/interface-adapters.md": "sha256:0b57f934726792bd78d358a3bfce2a079dd5715029ad9c98687a3906b9ae3503",
         "skills/skill-primitive-authoring/references/progressive-disclosure.md": "sha256:84762778c92110fb473d6e5f817ac526222f7ea844afc9e1272e674027332a17",
-        "skills/skill-primitive-authoring/references/routing-evidence.md": "sha256:2a6e97f9e908a40e2826e7dc992394fc3a0e2c1125bc82669e51a685c31aa80f",
+        "skills/skill-primitive-authoring/references/routing-evidence.md": "sha256:c9a47ecba6909acb2beb8b52cab0b42e47dedeb8396a0303eefebe9679794aea",
         "skills/skill-primitive-authoring/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0"
       },
       "executables": [
