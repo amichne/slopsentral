@@ -51,7 +51,8 @@ source and then to the primitive path:
 ```
 
 Use the same shape for `AGENT`, `INSTRUCTION`, and `HOOK` references with the
-appropriate path and name.
+appropriate path and name. An entry in `skills` can also have a `presentation`
+with `displayName`, `shortDescription`, or `defaultPrompt`, for a host that lists them.
 
 `RESOURCE` uses that reference shape for one regular executable or data file
 under a skill's `scripts/` or `assets/`, or under `source/schemas/`. It excludes
