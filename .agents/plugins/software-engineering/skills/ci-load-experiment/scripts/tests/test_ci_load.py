@@ -6,6 +6,7 @@ import subprocess
 import sys
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from itertools import combinations
 from pathlib import Path
 from typing import TYPE_CHECKING, override
 
@@ -145,6 +146,42 @@ def test_a_waiting_change_runs_again_after_its_parent_changed() -> None:
         conflicts=((1, 2),),
     )
     assert lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0].change_minutes == 120
+
+
+def test_a_change_lands_after_the_run_that_includes_its_parent() -> None:
+    parent = change(1, 0, 110, push(0), push(95, PushKind.CONTENT))
+    child = change(2, 5, 70, replace(push(5), wall_minutes=60))
+    one = load(parent, child, conflicts=((1, 2),))
+    # The run with the parent's last content starts at 95 and takes 60 minutes. The child wanted to land at 70.
+    for outcome in (
+        lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0],
+        stack_everything(one, DAY),
+    ):
+        assert sorted(outcome.delays) == [0, 85]
+
+
+def test_a_change_two_layers_down_also_starts_a_repeated_run() -> None:
+    whole = replace(push(5), runner_minutes=20, wall_minutes=60)
+    one = load(
+        change(1, 0, 110, push(0), push(95, PushKind.CONTENT)),
+        change(2, 5, 70, whole),
+        change(3, 6, 70, whole),
+        conflicts=((1, 2), (2, 3)),
+    )
+    result = lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0]
+    assert sorted(result.delays) == [0, 85, 85]
+    assert result.change_minutes == sum(push.runner_minutes for push in one.changes[0].pushes) + 80
+
+
+def test_many_changes_that_all_conflict_are_replayed_quickly() -> None:
+    count = 60
+    one = load(
+        *(change(number, number, 100 + number, push(number)) for number in range(1, count + 1)),
+        conflicts=tuple(combinations(range(1, count + 1), 2)),
+    )
+    # One visit for each path between two changes would need 2 ** 58 visits.
+    result = lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0]
+    assert len(result.landed) == count
 
 
 def test_one_more_run_costs_a_whole_run() -> None:
