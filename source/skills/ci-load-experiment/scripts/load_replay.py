@@ -104,8 +104,17 @@ def full_run(one: Change) -> Push:
     )
 
 
-def changed_after(one: Change, at: float) -> bool:
-    return any(push.kind in CONTENT and push.at > at for push in one.pushes)
+def changed_after(one: Change, at: float) -> float | None:
+    """The last time after this one at which the content changed."""
+    return max(
+        (push.at for push in one.pushes if push.kind in CONTENT and push.at > at), default=None
+    )
+
+
+def verified(one: Change, below: Sequence[Change], quiet: float) -> float:
+    """The earliest end of a run that includes the last content of every change below."""
+    changed = [at for parent in below if (at := changed_after(parent, one.opened)) is not None]
+    return max(changed) + quiet + full_run(one).wall_minutes if changed else 0.0
 
 
 def started(
@@ -220,6 +229,12 @@ def schedule(
             else:
                 left.add((one.number, parent))
                 landing = max(landing, ready + rule.patience + full_run(one).wall_minutes)
+        kept = [
+            parent
+            for parent, _ in below.get(one.number, [])
+            if (one.number, parent.number) not in left
+        ]
+        landing = max(landing, verified(one, kept, rule.quiet))
         landings.add(one.number, landing)
         for parent in above:
             if (one.number, parent) not in left and landing - landings.at(parent) <= rule.hold:
@@ -259,7 +274,7 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
             )
             if resolution is not None:
                 pushes.remove(resolution)
-            stale = stale or changed_after(parent, one.opened)
+            stale = stale or changed_after(parent, one.opened) is not None
         # The change runs again once, after every change below it is settled.
         spent += full_run(one).runner_minutes if stale else 0.0
         spent += sum(push.runner_minutes for push in pushes)
@@ -289,8 +304,10 @@ def stack_everything(load: Load, span: Span) -> Outcome:
         ancestors = [*chain[open_now[-1].number], open_now[-1]] if open_now else []
         chain[one.number] = ancestors
         earliest = actual[open_now[-1].number] if open_now else wanted
-        actual[one.number] = max(wanted, earliest)
-        if earliest > wanted:
+        landing = max(wanted, earliest, verified(one, ancestors, 0))
+        actual[one.number] = landing
+        # A change that still waits for its own run after the one below it landed lands alone.
+        if landing == earliest > wanted:
             joined.add(one.number)
         pushes = [push for push in one.pushes if push.kind is not PushKind.BASE_ONLY]
         for parent, parent_at in below.get(one.number, []):
@@ -304,7 +321,7 @@ def stack_everything(load: Load, span: Span) -> Outcome:
             )
             if resolution is not None and parent in ancestors:
                 pushes.remove(resolution)
-        if any(changed_after(parent, one.opened) for parent in ancestors):
+        if any(changed_after(parent, one.opened) is not None for parent in ancestors):
             spent += full_run(one).runner_minutes
         spent += sum(push.runner_minutes for push in pushes)
     delays = tuple(actual[one.number] - wanted for one, wanted in changes)

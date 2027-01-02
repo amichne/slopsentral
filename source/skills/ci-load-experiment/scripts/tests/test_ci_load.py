@@ -147,6 +147,18 @@ def test_a_waiting_change_runs_again_after_its_parent_changed() -> None:
     assert lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0].change_minutes == 120
 
 
+def test_a_change_lands_after_the_run_that_includes_its_parent() -> None:
+    parent = change(1, 0, 110, push(0), push(95, PushKind.CONTENT))
+    child = change(2, 5, 70, replace(push(5), wall_minutes=60))
+    one = load(parent, child, conflicts=((1, 2),))
+    # The run with the parent's last content starts at 95 and takes 60 minutes. The child wanted to land at 70.
+    for outcome in (
+        lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0],
+        stack_everything(one, DAY),
+    ):
+        assert sorted(outcome.delays) == [0, 85]
+
+
 def test_one_more_run_costs_a_whole_run() -> None:
     stopped = replace(push(0), result=Result.CANCELLED, runner_minutes=3, wall_minutes=1)
     failed = replace(push(5), result=Result.FAILED, runner_minutes=12)
