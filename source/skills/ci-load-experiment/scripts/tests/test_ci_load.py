@@ -93,6 +93,16 @@ def test_the_lane_removes_the_second_run_of_a_conflict() -> None:
     assert (outcome.change_minutes, len(runs), outcome.delays) == (60, 2, (0, 0))
 
 
+def test_a_push_that_can_hold_new_work_keeps_its_run() -> None:
+    one = load(
+        change(1, 0, 20),
+        change(2, 5, 60, push(5), push(25, PushKind.CONTENT_AND_BASE)),
+        conflicts=((1, 2),),
+    )
+    assert lane(one, DAY, Rule(patience=0, hold=0, quiet=0))[0].change_minutes == 90
+    assert stack_everything(one, DAY).change_minutes == 90
+
+
 def test_a_change_without_a_conflict_waits_for_nothing() -> None:
     one = load(change(1, 0, 500), change(2, 5, 30))
     assert lane(one, DAY, Rule(patience=1000, hold=0, quiet=0))[0].delays == (0, 0)

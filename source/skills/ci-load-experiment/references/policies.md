@@ -18,11 +18,11 @@ changes and 371 runner hours. The first four days chose the waits.
 
 | Policy | Runner time saved | Mean delay of a landing |
 | --- | --- | --- |
-| Stack everything | 20.6% | 231 min |
-| Lane | 9.2% | 59 min |
-| Lane and shared run | 18.4% | 59 min |
-| Settled | 23.1% | 73 min |
-| Full | 38.2% | 73 min |
+| Stack everything | 18.9% | 231 min |
+| Lane | 7.5% | 59 min |
+| Lane and shared run | 16.8% | 59 min |
+| Settled | 21.5% | 73 min |
+| Full | 36.6% | 73 min |
 
 The 90th percentile of the delay was 7 minutes for the lane and 20 minutes for the settled lane, so a few
 long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 43 minutes.
@@ -56,3 +56,5 @@ runs for its own branch. `pull-request-lifecycle` has it, with its conditions.
 - A run that a newer push follows within the quiet period finds nothing that the newer run misses.
 - The observed landing time is the earliest time at which the owner wanted the change to land.
 - An upper layer runs again once after the layer below it is settled.
+- A push that changes its content and its base keeps its run, because the record cannot tell a resolved conflict
+  from new work. The lane would save some of these runs, so its real saving can be higher.

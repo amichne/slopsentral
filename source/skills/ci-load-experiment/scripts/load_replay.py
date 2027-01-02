@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     from load_record import Change, Load, Push, TrunkRun
 
 CONTENT = frozenset({PushKind.CONTENT, PushKind.CONTENT_AND_BASE, PushKind.CONFLICT})
-RESOLUTION = frozenset({PushKind.CONTENT_AND_BASE, PushKind.CONFLICT})
 # A landing and the run that it starts on the default branch are at most this far apart.
 SAME_LANDING = 5.0
 
@@ -158,8 +157,14 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
                     )
                     spent += price(one).runner_minutes
                 continue
+            # A push that changed its content too can hold new work, so its run stays.
             resolution = next(
-                (push for push in pushes if push.kind in RESOLUTION and push.at >= parent_at), None
+                (
+                    push
+                    for push in pushes
+                    if push.kind is PushKind.CONFLICT and push.at >= parent_at
+                ),
+                None,
             )
             if resolution is not None:
                 pushes.remove(resolution)
@@ -198,7 +203,12 @@ def stack_everything(load: Load, span: Span) -> Outcome:
         pushes = [push for push in one.pushes if push.kind is not PushKind.BASE_ONLY]
         for parent, parent_at in below.get(one.number, []):
             resolution = next(
-                (push for push in pushes if push.kind in RESOLUTION and push.at >= parent_at), None
+                (
+                    push
+                    for push in pushes
+                    if push.kind is PushKind.CONFLICT and push.at >= parent_at
+                ),
+                None,
             )
             if resolution is not None and parent in ancestors:
                 pushes.remove(resolution)

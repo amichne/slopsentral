@@ -45,6 +45,7 @@ python3 tools/concurrent_changes.py score <directory> --against silent
 ```
 
 After the last run, the command got the GitHub commands that link and land a stack. Scripted runs before and after that change differ by 0.2 points of saving.
+A review after the last run found that the replay removed runs of pushes that could hold new work. `first-rule.json` has the corrected savings, 1.6 to 1.7 points lower, and each verdict of `plan.json` stays the same.
 Use new seeds for a new plan. Seeds 1 to 199, 201 to 204, 301 to 306 and 401 to 406 are used.
 
 ## Start a decision run
