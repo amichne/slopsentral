@@ -42,7 +42,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import TypeGuard
+from typing import Final, TypeGuard
 
 from fault_network import Break, Broken, CertificateError, Network, certificate, hosts
 
@@ -106,7 +106,7 @@ class Profile(StrEnum):
     FULL_DISK = "FULL_DISK"
 
 
-RAW_NAME = os.fsdecode(b"caf\xe9 \n.txt")
+RAW_NAME: Final = os.fsdecode(b"caf\xe9 \n.txt")
 SAME = frozenset(Profile) - {Profile.RAW_NAMES, Profile.FULL_DISK}
 
 # Each setting is one that a person can have, and that changes what Git prints or does.
