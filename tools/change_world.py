@@ -553,6 +553,7 @@ class World:
                 tuple(title for one in unchecked for title in one.titles),
                 near,
                 CheckedTree.MERGE,
+                head.identity,
             ),
             others,
             TRUNK,

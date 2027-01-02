@@ -71,7 +71,7 @@ def step(
     near: bool = False,
     tested: CheckedTree = CheckedTree.MERGE,
 ) -> Step:
-    mine = Mine("mine", published, conflict, ("a landing",), near, tested)
+    mine = Mine("mine", published, conflict, ("a landing",), near, tested, "abc")
     return decide(mine, others, "main", hold=15)
 
 
@@ -193,7 +193,7 @@ def test_a_stack_lands_by_its_own_command_with_every_layer_named() -> None:
         "gh stack link --base main 1 3 5",
         "gh stack merge 5",
     ]
-    assert commands(step(READY), "origin") == ["gh pr merge 5 --squash"]
+    assert commands(step(READY), "origin") == ["gh pr merge 5 --squash --match-head-commit abc"]
 
 
 @pytest.mark.parametrize(
@@ -219,6 +219,23 @@ def test_the_lower_number_lands_first_in_one_directory() -> None:
     assert step(READY, other("low", at(READY, 1))).action is Action.LAND
     assert step(READY, other("low", at(DRAFT, 1), "near")).action is Action.LAND
     assert step(READY, other("high", at(READY, 6), "near")).action is Action.LAND
+
+
+@pytest.mark.parametrize(
+    ("published", "action"),
+    [
+        (replace(READY, review=Review.WAITING), Action.WAIT),
+        (replace(READY, review=Review.FINDINGS), Action.LAND),
+        (replace(READY, review=Review.RE_REVIEW), Action.LAND),
+        (replace(READY, state_minutes=60), Action.WAIT),
+        (replace(READY, state_minutes=61), Action.LAND),
+        (replace(RUNNING, state_minutes=61), Action.WAIT),
+    ],
+)
+def test_a_change_that_waits_for_a_person_holds_no_other(
+    published: Published, action: Action
+) -> None:
+    assert step(READY, other("low", at(published, 1), "near")).action is action
 
 
 def test_a_stack_and_a_change_in_one_directory_land_one_after_the_other() -> None:
@@ -347,7 +364,8 @@ def github(
     opened: Sequence[int],
     review: Sequence[object] = (),
     comments: Sequence[object] = (),
-    below: str = "main",
+    # The base of my change, and whether the first change is a draft.
+    below: tuple[str, bool] = ("main", False),
 ) -> GitHub:
     names = {1: "first", 2: "apart", 3: "mine"}
     root = "repos/owner/name"
@@ -358,8 +376,8 @@ def github(
         return {
             "number": number,
             "head": head,
-            "base": {"ref": below if names[number] == "mine" else "main"},
-            "draft": False,
+            "base": {"ref": below[0] if names[number] == "mine" else "main"},
+            "draft": below[1] and number == 1,
             "created_at": (NOW - timedelta(hours=1)).isoformat(),
             "user": {"login": "author"},
         }
@@ -447,19 +465,31 @@ def test_a_draft_takes_a_near_landing_before_checks_of_its_head_start() -> None:
         ([("gate", "cancelled", 9), ("other", "success", 5)], Checks.FAILED),
         ([("gate", "failure", 9), ("gate", "success", 5)], Checks.FAILED),
         ([("gate", "cancelled", 9), ("gate", "cancelled", 5)], Checks.FAILED),
+        ([("gate", "cancelled", 9), ("gate", "skipped", 5)], Checks.FAILED),
+        ([("gate", "skipped", 9), ("other", "skipped", 5)], Checks.NONE),
+        ([("gate", "success", 9), ("other", "skipped", 5)], Checks.PASSED),
     ],
 )
-def test_a_newer_run_replaces_only_a_cancelled_one(
-    runs: Sequence[tuple[str, str | None, int]], expected: Checks
+@pytest.mark.parametrize("same_workflow", [True, False])
+def test_a_newer_run_replaces_only_a_cancelled_one_of_its_workflow(
+    runs: Sequence[tuple[str, str | None, int]], expected: Checks, *, same_workflow: bool
 ) -> None:
     def read(path: str) -> object:
         if "/statuses" in path:
             return list[object]()
+        if "/actions/runs" in path:
+            return {
+                "workflow_runs": [
+                    {"check_suite_id": at, "workflow_id": 1 if same_workflow else at}
+                    for _, _, at in runs
+                ]
+            }
         return {
             "check_runs": [
                 {
                     "name": name,
                     "app": {"id": 1},
+                    "check_suite": {"id": at},
                     "status": "completed" if conclusion else "in_progress",
                     "conclusion": conclusion,
                     "started_at": (NOW - timedelta(minutes=at)).isoformat(),
@@ -469,7 +499,10 @@ def test_a_newer_run_replaces_only_a_cancelled_one(
             ]
         }
 
-    assert GitHub("owner/name", None, read).checks("head").checks is expected
+    found = GitHub("owner/name", None, read).checks("head").checks
+    replaced = any(conclusion == "cancelled" for _, conclusion, _ in runs) and not same_workflow
+    alone = Checks.PENDING if any(one is None for _, one, _ in runs) else Checks.FAILED
+    assert found is (alone if replaced else expected)
 
 
 @pytest.mark.parametrize(
@@ -506,16 +539,23 @@ def test_commit_statuses_are_checks_too(states: Sequence[str], expected: Checks)
 
 
 @pytest.mark.parametrize(
-    ("below", "expected"), [("first", Review.FINDINGS), ("main", Review.WAITING)]
+    ("below", "draft", "expected"),
+    [
+        ("first", True, Review.FINDINGS),
+        ("main", False, Review.FINDINGS),
+        ("main", True, Review.WAITING),
+    ],
 )
-def test_the_review_of_a_layer_below_is_read(checkout: Path, below: str, expected: Review) -> None:
+def test_the_review_of_each_change_that_can_hold_mine_is_read(
+    checkout: Path, below: str, *, draft: bool, expected: Review
+) -> None:
     finding = {
         "id": 1,
         "user": {"login": "reviewer"},
         "created_at": (NOW + timedelta(minutes=1)).isoformat(),
         "in_reply_to_id": None,
     }
-    host = github(checkout, opened=[1, 3], comments=[finding], below=below)
+    host = github(checkout, opened=[1, 3], comments=[finding], below=(below, draft))
     seen = observe(Git(checkout), host, Lane("mine", "origin", "main", 20, CheckedTree.HEAD), NOW)
     assert seen is not None
     assert [other.published.review for other in seen[1]] == [expected]
@@ -587,6 +627,15 @@ def test_a_finding_is_open_until_the_author_answers(checkout: Path) -> None:
     assert review() is Review.WAITING
     assert review(comment(1, "reviewer", None)) is Review.FINDINGS
     assert review(comment(1, "reviewer", None), comment(2, "author", 1)) is Review.WAITING
+    # A push does not say which finding it corrects.
+    assert review(comment(-60, "reviewer", None)) is Review.FINDINGS
+    # A reviewer can use the account of the author.
+    assert review(comment(1, "author", None)) is Review.FINDINGS
+    assert review(comment(1, "author", None), comment(2, "author", 1)) is Review.WAITING
+    assert (
+        review(comment(1, "reviewer", None), comment(2, "author", 1), comment(3, "reviewer", 1))
+        is Review.FINDINGS
+    )
 
 
 def test_a_change_request_waits_for_its_reviewer_after_the_author_acts(checkout: Path) -> None:
@@ -627,6 +676,59 @@ def test_a_change_request_waits_for_its_reviewer_after_the_author_acts(checkout:
     answered = (comment(1, "reviewer", None), comment(2, "author", 1))
     assert review([asked(1)], *answered) is Review.RE_REVIEW
     assert review([asked(-600), asked(5, "APPROVED")]) is Review.SETTLED
+
+
+def rebase_step(checkout: Path, base: str) -> list[subprocess.CompletedProcess[str]]:
+    """Run the printed commands in the checkout of my branch."""
+    found = Step(Action.REBASE, "", base, 5, rebase=True)
+    identity = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+    return [
+        subprocess.run(
+            ["git", "-C", str(checkout), *identity, *line.split()[1:]],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        for line in commands(found, "origin")
+    ]
+
+
+def test_a_rebase_never_removes_a_commit_that_this_checkout_did_not_hold(checkout: Path) -> None:
+    server = checkout.parent / "server"
+    _ = git(checkout, "switch", "--quiet", "mine")
+    _ = commit(server, "main", "main", {"web/new.txt": "landed\n"})
+    _ = git(server, "switch", "--quiet", "--detach")
+    assert [one.returncode for one in rebase_step(checkout, "main")] == [0, 0, 0]
+    accepted = commit(server, "mine", "mine", {"api/suggestion.txt": "accepted\n"})
+    _ = commit(server, "main", "main", {"web/newer.txt": "landed\n"})
+    _ = git(server, "switch", "--quiet", "--detach")
+    assert [one.returncode for one in rebase_step(checkout, "main")] == [0, 0, 1]
+    assert git(server, "rev-parse", "mine") == accepted
+
+
+def test_a_commit_that_the_base_dropped_does_not_come_back(checkout: Path) -> None:
+    server = checkout.parent / "server"
+    kept = git(server, "rev-parse", "first")
+    _ = commit(server, "first", "first", {"api/dropped.txt": "dropped\n"})
+    _ = git(checkout, "fetch", "--quiet", "origin")
+    _ = commit(checkout, "mine", "origin/first", {"api/mine.txt": "mine\n"})
+    _ = git(checkout, "push", "--quiet", "--force", "--set-upstream", "origin", "mine")
+    _ = git(server, "switch", "--quiet", "main")
+    _ = git(server, "branch", "--force", "first", kept)
+    assert [one.returncode for one in rebase_step(checkout, "first")] == [0, 0, 0]
+    assert git(checkout, "ls-tree", "--name-only", "HEAD", "api/").splitlines() == [
+        "api/mine.txt",
+        "api/route.txt",
+    ]
+
+
+def test_a_rename_touches_the_old_directory(checkout: Path) -> None:
+    since = git(checkout, "rev-parse", "origin/main")
+    _ = git(checkout, "switch", "--quiet", "--create", "move", since)
+    _ = git(checkout, "mv", "api/route.txt", "route.txt")
+    _ = git(checkout, "commit", "--quiet", "--message", "move")
+    assert Git(checkout).directories(since, "move") == {"api", "."}
+    assert Git(checkout).landed_directories("move", NOW - timedelta(hours=1)) >= {"api", "."}
 
 
 def test_a_landed_branch_has_no_step(checkout: Path) -> None:

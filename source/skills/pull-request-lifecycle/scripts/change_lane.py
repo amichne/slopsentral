@@ -34,7 +34,8 @@ Exit codes: 0 = a step; 2 = the evidence is missing or the arguments are wrong.
 
 It does NOT establish that the merge is authorized or that every required check passed. A landing in
 another directory can break the change. LAND lists the landings that the checks do not include as
-`unchecked`. Compare them with the change before the merge. Use merge_verdict.py directly before a merge.
+`unchecked`. Compare them with the change before the merge. It does not read a review without a thread
+or a comment in the conversation: read those too. Use merge_verdict.py directly before a merge.
 """
 
 from __future__ import annotations
@@ -52,13 +53,15 @@ from typing import TYPE_CHECKING, Never, Protocol, TypeGuard, assert_never, over
 from urllib.parse import quote
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
 PAGE = 100
 REQUESTS = 8
 COMMAND_SECONDS = 120
 POLL_SECONDS = 60
 CONFLICT_EXIT = 1
+# A change that stays green for longer has no active worker. It then holds no other change.
+IDLE_MINUTES = 60.0
 
 
 UNCHECKED = "Your checks do not include these landings. If your change uses what one of them changed, rebase onto the base branch and push before you merge."
@@ -141,6 +144,8 @@ class Mine:
     # One of them touched a directory that I touch.
     near_landing: bool
     tested: CheckedTree
+    # The commit that the evidence describes.
+    head: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,6 +164,8 @@ class Step:
     unchecked: tuple[str, ...] = ()
     # The open changes below this one, from the bottom. They land together with it.
     below: tuple[int, ...] = ()
+    # The only commit that may land in this step.
+    head: str | None = None
 
 
 def below_or_beside(branch: str, others: Sequence[Other]) -> list[Other]:
@@ -212,7 +219,11 @@ def decide(mine: Mine, others: Sequence[Other], trunk: str, hold: float) -> Step
         alone = place.parent is None and place.behind
         return Step(Action.OPEN_DRAFT, f"stand on {place.base}: it {why}", place.base, rebase=alone)
     if one.review is Review.FINDINGS:
-        return _fix(one, place, "answer every review finding in one push")
+        return _fix(
+            one,
+            place,
+            "correct every review finding in one push, and answer each one in its thread",
+        )
     if one.checks is Checks.FAILED:
         return _fix(one, place, "the checks failed; fix the cause in one push")
     if one.review is Review.RE_REVIEW:
@@ -350,6 +361,21 @@ def coming(branch: str, run_minutes: float, place: Place) -> bool:
     )
 
 
+def can_land(layers: Sequence[Other], trunk: str) -> bool:
+    """Only a wait for its checks or its quiet period is left. A change that waits for a person holds no other."""
+    found = [layer.published for layer in layers]
+    return (
+        found[0].base == trunk
+        and all(
+            not one.draft
+            and one.checks in {Checks.PENDING, Checks.PASSED}
+            and one.review in {Review.WAITING, Review.SETTLED}
+            for one in found
+        )
+        and any(one.checks is Checks.PENDING or one.state_minutes <= IDLE_MINUTES for one in found)
+    )
+
+
 def earlier(one: Published, place: Place) -> str | None:
     """A change that can land, touches my directories, and comes first.
 
@@ -359,14 +385,10 @@ def earlier(one: Published, place: Place) -> str | None:
     bottom = mine[0].published.number if mine else one.number
     for other in place.others:
         layers = chain(other, place.others)
-        can_land = layers[0].published.base == place.trunk and all(
-            not layer.published.draft and layer.published.checks in {Checks.PENDING, Checks.PASSED}
-            for layer in layers
-        )
         order = (layers[0].published.number, other.published.number)
         if (
             other.near_mine
-            and can_land
+            and can_land(layers, place.trunk)
             and other not in mine
             and not other.holds_mine
             and order < (bottom, one.number)
@@ -397,9 +419,15 @@ def _land(one: Published, place: Place) -> Step:
             one.number,
             unchecked=place.mine.unchecked,
             below=below,
+            head=place.mine.head,
         )
     return Step(
-        Action.LAND, "the head is green", place.base, one.number, unchecked=place.mine.unchecked
+        Action.LAND,
+        "the head is green",
+        place.base,
+        one.number,
+        unchecked=place.mine.unchecked,
+        head=place.mine.head,
     )
 
 
@@ -440,6 +468,9 @@ class Git:
     def text(self, *arguments: str) -> str:
         return run([*self._prefix, *arguments]).stdout.strip()
 
+    def commit(self, reference: str) -> str:
+        return self.text("rev-parse", "--verify", f"{reference}^{{commit}}")
+
     def fetch(self, remote: str, references: Sequence[str]) -> None:
         _ = self.text("fetch", "--quiet", "--no-tags", remote, *references)
 
@@ -466,7 +497,8 @@ class Git:
         return datetime.fromisoformat(self.text("log", "-1", "--format=%cI", head)).astimezone(UTC)
 
     def directories(self, since: str, head: str) -> frozenset[str]:
-        files = self.text("diff", "--name-only", f"{since}...{head}").splitlines()
+        # A rename touches the old directory too.
+        files = self.text("diff", "--name-only", "--no-renames", f"{since}...{head}").splitlines()
         return frozenset(str(PurePosixPath(name).parent) for name in files)
 
     def landed(self, trunk: str, since: datetime) -> tuple[str, ...]:
@@ -488,6 +520,7 @@ class Git:
             "--first-parent",
             "-m",
             "--name-only",
+            "--no-renames",
             "--format=",
             f"--since={since.isoformat()}",
             trunk,
@@ -578,14 +611,21 @@ def gh(path: str) -> object:
     return found
 
 
-def _replaces(newer: object, older: object) -> bool:
-    """A provider cancels a run when a newer request needs the same check. That run says nothing about the head."""
+def _replaces(newer: object, older: object, workflows: Mapping[object, object]) -> bool:
+    """A provider cancels a run when a newer request needs the same check. That run says nothing about the head.
+
+    A skipped run tested nothing, and another workflow can have a job of the same name.
+    """
+
+    def owner(one: object) -> tuple[object, object, str]:
+        suite = member(one, "check_suite", "id")
+        return member(one, "app", "id"), workflows.get(suite), text(one, "name")
+
     started, before = member(newer, "started_at"), member(older, "started_at")
     return (
         member(older, "conclusion") == "cancelled"
-        and member(newer, "conclusion") != "cancelled"
-        and text(newer, "name") == text(older, "name")
-        and member(newer, "app", "id") == member(older, "app", "id")
+        and member(newer, "conclusion") not in {"cancelled", "skipped"}
+        and owner(newer) == owner(older)
         and (
             started is None
             or before is None
@@ -668,7 +708,13 @@ class GitHub:
     def _runs(self, head: str) -> list[object]:
         named = f"?check_name={quote(self._gate)}" if self._gate else ""
         found = self._pages(f"{self._at}/commits/{head}/check-runs{named}", "check_runs")
-        return [one for one in found if not any(_replaces(other, one) for other in found)]
+        if all(member(one, "conclusion") != "cancelled" for one in found):
+            return found
+        runs = self._pages(f"{self._at}/actions/runs?head_sha={head}", "workflow_runs")
+        workflows = {member(one, "check_suite_id"): member(one, "workflow_id") for one in runs}
+        return [
+            one for one in found if not any(_replaces(other, one, workflows) for other in found)
+        ]
 
     def _statuses(self, head: str) -> list[Attempt]:
         """Commit statuses, which some CI providers report in place of check runs. The newest of a name counts."""
@@ -686,15 +732,20 @@ class GitHub:
         ]
 
     def checks(self, head: str) -> CheckState:
+        runs, statuses = self._runs(head), self._statuses(head)
         found = [
             Attempt(
                 None if member(item, "started_at") is None else moment(item, "started_at"),
                 moment(item, "completed_at") if member(item, "status") == "completed" else None,
                 good=member(item, "conclusion") in {"success", "neutral", "skipped"},
             )
-            for item in self._runs(head)
-        ] + self._statuses(head)
-        if not found:
+            for item in runs
+        ] + statuses
+        # A head that was a draft until now can have only skipped runs. They tested nothing.
+        untested = self._gate is None and all(
+            member(item, "conclusion") == "skipped" for item in runs
+        )
+        if not statuses and (not runs or untested):
             return CheckState(Checks.NONE, None, None)
         started = min((one.started for one in found if one.started is not None), default=None)
         ends = [one.finished for one in found if one.finished is not None]
@@ -715,9 +766,11 @@ class GitHub:
         return min([*created, *started], default=None)
 
     def review(self, one: Open, pushed: datetime) -> Review:
-        """REST has no thread state. A finding is open until its author pushes or answers.
+        """REST has no thread state. A finding is open until the author of the change answers in its thread.
 
-        After that, a change request still blocks, and only its reviewer can withdraw it.
+        A push can correct one finding and miss another one, so it answers none. A reviewer can use the account of
+        the author, so the first comment of a thread is always a finding. After the answers, a change request still
+        blocks, and only its reviewer can withdraw it.
         """
         reviews = self._pages(f"{self._at}/pulls/{one.number}/reviews")
         latest = {
@@ -726,14 +779,16 @@ class GitHub:
             if text(item, "state") in {"APPROVED", "CHANGES_REQUESTED"}
         }
         comments = self._pages(f"{self._at}/pulls/{one.number}/comments")
-        newest: dict[object, object] = {}
+        newest: dict[object, dict[str, object]] = {}
         for item in comments:
-            first = item.get("in_reply_to_id") if is_object(item) else None
-            newest[first or member(item, "id")] = item
+            if not is_object(item):
+                msg = "a review comment is not an object"
+                raise EvidenceError(msg)
+            newest[item.get("in_reply_to_id") or member(item, "id")] = item
         open_threads = [
             item
             for item in newest.values()
-            if text(item, "user", "login") != one.author and moment(item, "created_at") > pushed
+            if text(item, "user", "login") != one.author or not item.get("in_reply_to_id")
         ]
         if open_threads:
             return Review.FINDINGS
@@ -823,12 +878,24 @@ def observe(
         quiet = (now - pushed).total_seconds() / 60 >= lane.quiet
         return Review.SETTLED if found is Review.WAITING and quiet else found
 
-    # The rule reads the reviews of my change and of the layers that land with it.
+    # The rule reads the reviews of my change, of the layers that land with it, and of each change that can come first.
     below: set[str] = set()
     base = None if own is None else own.base
     while base is not None and base not in below:
         below.add(base)
         base = next((one.base for one in found if one.branch == base), None)
+
+    read = [
+        one for one in found if one.branch != lane.branch and (one.branch in below or not one.draft)
+    ]
+    with ThreadPoolExecutor(REQUESTS) as pool:
+        reviews = dict(
+            zip(
+                [one.number for one in read],
+                pool.map(review, read, [f"refs/lane/{one.number}" for one in read]),
+                strict=True,
+            )
+        )
 
     def compare(one: Open) -> Other:
         reference = f"refs/lane/{one.number}"
@@ -838,7 +905,7 @@ def observe(
             published=_published(
                 one,
                 states[one.number],
-                review(one, reference) if one.branch in below else Review.WAITING,
+                reviews.get(one.number, Review.WAITING),
                 now,
             ),
             conflicts_with_mine=not in_mine and not holds_mine and git.conflict(reference, head),
@@ -850,7 +917,16 @@ def observe(
     others = tuple(compare(one) for one in found if one.branch != lane.branch)
     conflict = git.conflict(trunk, head)
     if own is None:
-        return Mine(lane.branch, None, conflict, (), near_landing=False, tested=lane.tested), others
+        unpublished = Mine(
+            lane.branch,
+            None,
+            conflict,
+            (),
+            near_landing=False,
+            tested=lane.tested,
+            head=git.commit(head),
+        )
+        return unpublished, others
     mine = _published(own, states[own.number], review(own, head), now)
     requested = (
         host.requested(own.head)
@@ -861,20 +937,25 @@ def observe(
         unchecked, landed = git.missing(trunk, head), git.directories(head, trunk)
     else:
         unchecked, landed = git.landed(trunk, requested), git.landed_directories(trunk, requested)
-    return Mine(lane.branch, mine, conflict, unchecked, bool(landed & touched), lane.tested), others
+    near = bool(landed & touched)
+    return Mine(lane.branch, mine, conflict, unchecked, near, lane.tested, own.head), others
 
 
 def landing(step: Step) -> list[str]:
     if not step.below:
-        return [f"gh pr merge {step.number} --squash"]
+        return [f"gh pr merge {step.number} --squash --match-head-commit {step.head}"]
     # `gh pr merge` on an upper layer merges into the branch below it, and lands nothing.
     layers = " ".join(str(number) for number in (*step.below, step.number))
     return [f"gh stack link --base {step.base} {layers}", f"gh stack merge {step.number}"]
 
 
 def commands(step: Step, remote: str) -> list[str]:
-    """The step as Git and GitHub commands."""
-    rebase = [f"git fetch {remote}", f"git rebase {remote}/{step.base}"]
+    """The step as Git and GitHub commands.
+
+    With `--fork-point`, a commit that the base branch dropped does not come back. With `--force-if-includes`,
+    the push stops when the remote branch has a commit that this checkout never held.
+    """
+    rebase = [f"git fetch {remote}", f"git rebase --fork-point {remote}/{step.base}"]
     lines = [f"gh pr ready {step.number} --undo"] if step.undo_ready else []
     match step.action:
         case Action.OPEN_DRAFT:
@@ -888,7 +969,7 @@ def commands(step: Step, remote: str) -> list[str]:
         case Action.REBASE:
             return [
                 *rebase,
-                "git push --force-with-lease",
+                "git push --force-with-lease --force-if-includes",
                 *([f"gh pr edit {step.number} --base {step.base}"] if step.retarget else []),
                 *([f"gh pr ready {step.number}"] if step.ready else []),
             ]

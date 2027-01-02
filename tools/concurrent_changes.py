@@ -200,7 +200,7 @@ class Terminal:
                 )
             case ["fetch", *_]:
                 return "ok"
-            case ["rebase" | "merge", name]:
+            case ["rebase" | "merge", name] | ["rebase", "--fork-point", name]:
                 return world.rebase(mine, name)
             case ["diff", *_, name]:
                 other, head = world.resolve(name, mine).tree, mine.head.tree

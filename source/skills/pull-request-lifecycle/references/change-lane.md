@@ -19,7 +19,7 @@ Start it in a checkout of the repository, or pass `--directory`. Exit code 2 and
 | `type` | Next action |
 | --- | --- |
 | `OPEN_DRAFT` | Push and open a draft |
-| `FIX` | Correct every finding, failed check, and conflict in one push |
+| `FIX` | Correct every finding, failed check, and conflict in one push. Answer each finding in its thread |
 | `WAIT` | Do nothing. Another change, a check, or the review comes first. The reason says when a reviewer must look again |
 | `REBASE` | Rebase one time onto the named base, and push |
 | `MARK_READY` | Mark the change ready. The first full run starts here |
@@ -28,6 +28,15 @@ Start it in a checkout of the repository, or pass `--directory`. Exit code 2 and
 
 `LAND` can list `unchecked`: landings that your checks do not include. Read them. When your change uses
 something that one of them changed, rebase and push first. A dependency between two directories is visible only there.
+
+The command reads review threads, approvals and change requests. A thread stays open until the author of the change
+answers in it: a push or a resolved thread without an answer does not count. It cannot read a review that has no
+thread, or a comment in the conversation. Read those before `LAND`.
+
+When Git refuses the push of a `REBASE` step, the remote branch has a commit that your checkout never held, such as an
+accepted suggestion. Fetch, add that commit to your branch, and push again. Never force it.
+
+A green change that does not land for an hour no longer holds the changes behind it, nor does one that waits for a person.
 
 ## Conditions
 
