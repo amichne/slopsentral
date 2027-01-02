@@ -9,11 +9,18 @@ from __future__ import annotations
 
 import hashlib
 import random
+import sys
 from dataclasses import dataclass, field
 from enum import StrEnum
+from pathlib import Path
 from typing import TYPE_CHECKING, assert_never
 
-from change_lane import Checks, Mine, Other, Published, Review, Step, decide
+# The world decides with the shipped command, so an episode cannot pass for a copy of it.
+LANE = Path(__file__).resolve().parents[1] / "source/skills/pull-request-lifecycle/scripts"
+if str(LANE) not in sys.path:
+    sys.path.insert(0, str(LANE))
+
+from change_lane import Checks, Mine, Other, Published, Review, Step, decide  # noqa: E402
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -128,6 +135,8 @@ class Pull:
 @dataclass(frozen=True, slots=True)
 class Landing:
     at: float
+    serial: int
+    titles: tuple[str, ...]
     regions: frozenset[str]
     red: tuple[str, ...]
 
@@ -153,7 +162,9 @@ class World:
         self.scenario: Scenario = scenario
         self._commits: dict[int, Commit] = {}
         self._trunk: Commit = self._commit({}, frozenset())
-        self.branches: dict[str, Branch] = {task.branch: Branch(task, self._trunk) for task in scenario.tasks}
+        self.branches: dict[str, Branch] = {
+            task.branch: Branch(task, self._trunk) for task in scenario.tasks
+        }
         self.pulls: list[Pull] = []
         self.landings: list[Landing] = []
 
@@ -161,7 +172,9 @@ class World:
 
     def _commit(self, tree: Tree, holds: frozenset[int]) -> Commit:
         serial = len(self._commits)
-        made = Commit(serial, hashlib.sha256(f"{serial}".encode()).hexdigest()[:7], tree, holds | {serial})
+        made = Commit(
+            serial, hashlib.sha256(f"{serial}".encode()).hexdigest()[:7], tree, holds | {serial}
+        )
         self._commits[serial] = made
         return made
 
@@ -180,13 +193,15 @@ class World:
             return mine.head
         found = self.branches.get(short)
         if found is None or found.remote is None:
-            raise RefusedError(f"fatal: '{name}' is not a pushed branch. Use origin/{TRUNK}, or origin/<branch> from `gh pr list`.")
+            msg = f"fatal: '{name}' is not a pushed branch. Use origin/{TRUNK}, or origin/<branch> from `gh pr list`."
+            raise RefusedError(msg)
         return found.remote
 
     def rebase(self, mine: Branch, name: str) -> str:
         onto = self.resolve(name, mine)
         if mine.onto is not None:
-            raise RefusedError("fatal: a rebase is in progress. Run `work` to resolve it.")
+            msg = "fatal: a rebase is in progress. Run `work` to resolve it."
+            raise RefusedError(msg)
         if onto.serial in mine.head.holds:
             return f"Current branch {mine.task.branch} is up to date."
         own = {identity for _, identity in mine.edits}
@@ -197,7 +212,10 @@ class World:
             if [one for one in mine.head.tree.get(region, ()) if one not in own] != [one for one in onto.tree.get(region, ()) if one not in own]
         ))  # fmt: skip
         if mine.clashes:
-            return "\n".join(f"CONFLICT (content): {region}" for region in mine.clashes) + "\nRun `work` to resolve the conflict and finish the rebase."
+            return (
+                "\n".join(f"CONFLICT (content): {region}" for region in mine.clashes)
+                + "\nRun `work` to resolve the conflict and finish the rebase."
+            )
         return self._finish_rebase(mine)
 
     def _finish_rebase(self, mine: Branch) -> str:
@@ -205,7 +223,10 @@ class World:
         if onto is None:
             return ""
         mine.onto, mine.clashes = None, ()
-        tree = {region: tuple(one for one in edits if (region, one) not in mine.edits) for region, edits in onto.tree.items()}
+        tree = {
+            region: tuple(one for one in edits if (region, one) not in mine.edits)
+            for region, edits in onto.tree.items()
+        }
         for region, identity in mine.edits:
             tree[region] = (*tree.get(region, ()), identity)
         mine.head = self._commit(tree, onto.holds)
@@ -223,7 +244,7 @@ class World:
 
     def outstanding(self, mine: Branch, now: float) -> list[tuple[str, Part]]:
         branch = mine.task.branch
-        found = [] if f"{branch}:first" in mine.done else [(f"{branch}:first", mine.task.first)]
+        found: list[tuple[str, Part]] = [(f"{branch}:first", mine.task.first)]
         pull = self.pull(branch)
         if pull is not None:
             if self.review(pull, now) is Review.FINDINGS:
@@ -233,7 +254,11 @@ class World:
         return [(identity, part) for identity, part in found if identity not in mine.done]
 
     def work_minutes(self, mine: Branch, now: float) -> float:
-        return CONFLICT_MINUTES if mine.onto else sum(part.minutes for _, part in self.outstanding(mine, now))
+        return (
+            CONFLICT_MINUTES
+            if mine.onto
+            else sum(part.minutes for _, part in self.outstanding(mine, now))
+        )
 
     def work(self, mine: Branch, jobs: Sequence[tuple[str, Part]], now: float) -> str:
         if mine.finished is None:
@@ -241,26 +266,35 @@ class World:
         if mine.onto is not None:
             return "Resolved the conflict. " + self._finish_rebase(mine)
         if not jobs:
-            return "Nothing to do: no part of the task, review finding or failed check needs an edit."
+            return (
+                "Nothing to do: no part of the task, review finding or failed check needs an edit."
+            )
         for identity, part in jobs:
             self._write(mine, identity, part)
-        return "\n".join(f"Committed: {part.text} ({', '.join(part.regions)})" for _, part in jobs) + f"\nHEAD is now {mine.head.identity}. It is not pushed."
+        return (
+            "\n".join(f"Committed: {part.text} ({', '.join(part.regions)})" for _, part in jobs)
+            + f"\nHEAD is now {mine.head.identity}. It is not pushed."
+        )
 
     # Pull requests and CI
 
     def pull(self, branch: str) -> Pull | None:
-        return next((one for one in self.pulls if one.branch == branch and one.landed is None), None)
+        return next(
+            (one for one in self.pulls if one.branch == branch and one.landed is None), None
+        )
 
     def numbered(self, number: int) -> Pull:
         found = next((one for one in self.pulls if one.number == number), None)
         if found is None:
-            raise RefusedError(f"no pull request #{number}")
+            msg = f"no pull request #{number}"
+            raise RefusedError(msg)
         return found
 
     def _head(self, pull: Pull) -> Commit:
         remote = self.branches[pull.branch].remote
         if remote is None:
-            raise RefusedError(f"{pull.branch} is not pushed")
+            msg = f"{pull.branch} is not pushed"
+            raise RefusedError(msg)
         return remote
 
     def _below(self, pull: Pull) -> Commit:
@@ -282,14 +316,22 @@ class World:
         merged, clashes = merge(self._base(head, below).tree, head.tree, below.tree)
         if clashes:
             return f"No checks started: the branch conflicts with {pull.base}."
-        pull.runs.append(Run(now, head.serial, tuple(one for one in self._broken(merged) if pull.branch in one.branches)))
+        pull.runs.append(
+            Run(
+                now,
+                head.serial,
+                tuple(one for one in self._broken(merged) if pull.branch in one.branches),
+            )
+        )
         return f"Checks started for {head.identity}; they take {CHANGE_WALL:.0f} minutes and {CHANGE_RUNNER:.0f} runner minutes."
 
     def push(self, mine: Branch, now: float) -> str:
         if mine.onto is not None:
-            raise RefusedError("a rebase is in progress. Run `work` to resolve it.")
+            msg = "a rebase is in progress. Run `work` to resolve it."
+            raise RefusedError(msg)
         if f"{mine.task.branch}:first" not in mine.done:
-            raise RefusedError("nothing to push. Run `work` first.")
+            msg = "nothing to push. Run `work` first."
+            raise RefusedError(msg)
         if mine.remote is mine.head:
             return "Everything up-to-date"
         mine.remote = mine.head
@@ -304,21 +346,33 @@ class World:
 
     def create(self, mine: Branch, base: str, now: float, *, draft: bool) -> str:
         if mine.remote is None:
-            raise RefusedError("push the branch first")
+            msg = "push the branch first"
+            raise RefusedError(msg)
         if self.pull(mine.task.branch) is not None:
-            raise RefusedError("this branch already has an open pull request")
+            msg = "this branch already has an open pull request"
+            raise RefusedError(msg)
         self._known_base(mine, base)
-        pull = Pull(len(self.pulls) + 1, mine.task.branch, base, draft, mine.task.first.text, now, now + mine.task.review_minutes)
+        pull = Pull(
+            len(self.pulls) + 1,
+            mine.task.branch,
+            base,
+            draft,
+            mine.task.first.text,
+            now,
+            now + mine.task.review_minutes,
+        )
         self.pulls.append(pull)
         return f"Created #{pull.number} on {base}. {'It is a draft, so no checks start.' if draft else self._start(pull, now)}"
 
     def _known_base(self, mine: Branch, base: str) -> None:
         if base != TRUNK and (base == mine.task.branch or self.pull(base) is None):
-            raise RefusedError(f"{base} is not {TRUNK} and has no open pull request")
+            msg = f"{base} is not {TRUNK} and has no open pull request"
+            raise RefusedError(msg)
         below = self.pull(base)
         while below is not None:
             if below.base == mine.task.branch:
-                raise RefusedError(f"{base} already stands on {mine.task.branch}")
+                msg = f"{base} already stands on {mine.task.branch}"
+                raise RefusedError(msg)
             below = self.pull(below.base)
 
     def edit(self, mine: Branch, number: int, base: str) -> str:
@@ -330,9 +384,11 @@ class World:
     def _own(self, mine: Branch, number: int) -> Pull:
         pull = self.numbered(number)
         if pull.branch != mine.task.branch:
-            raise RefusedError(f"#{number} belongs to another agent")
+            msg = f"#{number} belongs to another agent"
+            raise RefusedError(msg)
         if pull.landed is not None:
-            raise RefusedError(f"#{number} is already merged")
+            msg = f"#{number} is already merged"
+            raise RefusedError(msg)
         return pull
 
     def ready(self, mine: Branch, number: int, now: float, *, undo: bool) -> str:
@@ -340,10 +396,18 @@ class World:
         if pull.draft == undo:
             return f"#{number} is already {'a draft' if undo else 'ready for review'}"
         pull.draft = undo
-        return f"#{number} is a draft again. A push starts no checks." if undo else f"#{number} is ready. {self._start(pull, now)}"
+        return (
+            f"#{number} is a draft again. A push starts no checks."
+            if undo
+            else f"#{number} is ready. {self._start(pull, now)}"
+        )
 
     def checks(self, pull: Pull, now: float) -> Checks:
-        runs = [one for one in pull.runs if one.commit == self._head(pull).serial and one.cancelled is None]
+        runs = [
+            one
+            for one in pull.runs
+            if one.commit == self._head(pull).serial and one.cancelled is None
+        ]
         if not runs:
             return Checks.NONE
         if now < runs[-1].started + CHANGE_WALL:
@@ -353,31 +417,57 @@ class World:
     def review(self, pull: Pull, now: float) -> Review:
         if now < pull.due:
             return Review.WAITING
-        return Review.FINDINGS if pull.round < len(self.branches[pull.branch].task.rounds) else Review.SETTLED
+        return (
+            Review.FINDINGS
+            if pull.round < len(self.branches[pull.branch].task.rounds)
+            else Review.SETTLED
+        )
 
-    def land(self, number: int, now: float) -> str:
+    def _unit(self, number: int, now: float) -> list[Pull]:
+        """The change and every layer below it, from the top. Each one may merge."""
         unit = [self.numbered(number)]
         while unit[-1].base != TRUNK:
             below = self.pull(unit[-1].base)
             if below is None:
-                raise RefusedError(f"the base {unit[-1].base} has no open pull request")
+                msg = f"the base {unit[-1].base} has no open pull request"
+                raise RefusedError(msg)
             unit.append(below)
         for one in unit:
             if one.landed is not None:
-                raise RefusedError(f"#{one.number} is already merged")
-            if one.draft or self.checks(one, now) is not Checks.PASSED or self.review(one, now) is not Review.SETTLED:
-                raise RefusedError(f"#{one.number} cannot merge: draft={one.draft}, checks={self.checks(one, now)}, review={self.review(one, now)}")
+                msg = f"#{one.number} is already merged"
+                raise RefusedError(msg)
+            if (
+                one.draft
+                or self.checks(one, now) is not Checks.PASSED
+                or self.review(one, now) is not Review.SETTLED
+            ):
+                msg = f"#{one.number} cannot merge: draft={one.draft}, checks={self.checks(one, now)}, review={self.review(one, now)}"
+                raise RefusedError(msg)
             if one.base != TRUNK and self._below(one).serial not in self._head(one).holds:
-                raise RefusedError(f"#{one.number} does not stand on the current head of {one.base}")
+                msg = f"#{one.number} does not stand on the current head of {one.base}"
+                raise RefusedError(msg)
+        return unit
+
+    def land(self, number: int, now: float) -> str:
+        unit = self._unit(number, now)
         head = self._head(unit[0])
         merged, clashes = merge(self._base(head, self._trunk).tree, head.tree, self._trunk.tree)
         if clashes:
-            raise RefusedError(f"#{number} conflicts with {TRUNK}: {', '.join(clashes)}")
+            msg = f"#{number} conflicts with {TRUNK}: {', '.join(clashes)}"
+            raise RefusedError(msg)
         before = {one.name for one in self._broken(self._trunk.tree)}
         red = tuple(one.log for one in self._broken(merged) if one.name not in before)
         regions = frozenset(region for one in unit for region, _ in self.branches[one.branch].edits)
         self._trunk = self._commit(merged, self._trunk.holds)
-        self.landings.append(Landing(now, regions, red))
+        self.landings.append(
+            Landing(
+                now,
+                self._trunk.serial,
+                tuple(f"#{one.number} {one.title}" for one in unit),
+                regions,
+                red,
+            )
+        )
         for one in unit:
             one.landed = now
         for other in self.pulls:
@@ -394,32 +484,71 @@ class World:
             return None
         head = mine.head if pull is None else self._head(pull)
 
+        folders = {folder(region) for region, _ in mine.edits}
+
         def published(one: Pull) -> Published:
             running = now - one.runs[-1].started if one.runs else 0.0
-            return Published(one.number, one.base, one.draft, self.checks(one, now), running if running < CHANGE_WALL else running - CHANGE_WALL, self.review(one, now))
+            return Published(
+                one.number,
+                one.base,
+                one.draft,
+                self.checks(one, now),
+                running if running < CHANGE_WALL else running - CHANGE_WALL,
+                CHANGE_WALL if running >= CHANGE_WALL else 0.0,
+                self.review(one, now),
+            )
 
         others = tuple(
-            Other(one.branch, published(one), bool(self.clashes(self._head(one), head)), self._head(one).serial in head.holds, head.serial in self._head(one).holds)
+            Other(
+                one.branch,
+                published(one),
+                bool(self.clashes(self._head(one), head)),
+                self._head(one).serial in head.holds,
+                head.serial in self._head(one).holds,
+                bool(folders & {folder(region) for region, _ in self.branches[one.branch].edits}),
+            )
             for one in self.pulls
             if one.landed is None and one is not pull
         )
-        started = pull.runs[-1].started if pull is not None and pull.runs else now
-        folders = {folder(region) for region, _ in mine.edits}
-        near = any(one.at > started and folders & {folder(region) for region in one.regions} for one in self.landings)
-        return decide(Mine(branch, None if pull is None else published(pull), bool(self.clashes(self._trunk, head)), near), others, TRUNK, HOLD)
+        # A run on the base branch includes every landing before its start. Another head holds only its own history.
+        alone = pull is not None and pull.base == TRUNK and pull.runs
+        started = pull.runs[-1].started if pull is not None and alone else None
+        unchecked = [
+            one
+            for one in self.landings
+            if (one.serial not in head.holds if started is None else one.at >= started)
+        ]
+        near = any(folders & {folder(region) for region in one.regions} for one in unchecked)
+        return decide(
+            Mine(
+                branch,
+                None if pull is None else published(pull),
+                bool(self.clashes(self._trunk, head)),
+                tuple(title for one in unchecked for title in one.titles),
+                near,
+            ),
+            others,
+            TRUNK,
+            HOLD,
+        )
 
     # Result
 
     def waiting_minutes(self) -> float:
         """From the end of the first work to the landing, over all changes. A change that never landed counts as a whole day."""
         landed = {one.branch: one.landed for one in self.pulls if one.landed is not None}
-        return sum(landed[name] - one.finished if name in landed and one.finished is not None else DAY for name, one in self.branches.items())
+        return sum(
+            landed[name] - one.finished if name in landed and one.finished is not None else DAY
+            for name, one in self.branches.items()
+        )
 
     def runner_minutes(self) -> float:
         spent = TRUNK_RUNNER * len(self.landings)
         for one in self.pulls:
             for run in one.runs:
-                spent += CHANGE_RUNNER * (1.0 if run.cancelled is None else (run.cancelled - run.started) / CHANGE_WALL)
+                spent += CHANGE_RUNNER * (
+                    1.0 if run.cancelled is None else (run.cancelled - run.started) / CHANGE_WALL
+                )
         return spent
 
 
@@ -446,7 +575,11 @@ def _shared_region(draw: random.Random) -> tuple[tuple[Task, ...], tuple[Hazard,
 
 def _review_rounds(draw: random.Random) -> tuple[tuple[Task, ...], tuple[Hazard, ...]]:
     """Independent changes with one or two review rounds. One of them also fails its first checks."""
-    areas = (("catalog-search", "catalog/search.py"), ("user-export", "user/export.py"), ("mail-digest", "mail/digest.py"))
+    areas = (
+        ("catalog-search", "catalog/search.py"),
+        ("user-export", "user/export.py"),
+        ("mail-digest", "mail/digest.py"),
+    )
     tasks = tuple(
         Task(
             agent, name, 4.0 * at + draw.randint(0, 8), Part(f"Add {name}", (f"{file}::run",), draw.randint(20, 40)),
@@ -456,10 +589,19 @@ def _review_rounds(draw: random.Random) -> tuple[tuple[Task, ...], tuple[Hazard,
         for at, (agent, (name, file)) in enumerate(zip(AGENTS, areas, strict=False))
     )  # fmt: skip
     broken, file = areas[draw.randrange(len(areas))]
-    return tasks, (Hazard("unit-test", (broken,), f"{file}: test_empty_input failed", Part("Fix the empty input", (f"{file}::run",), 8)),)
+    return tasks, (
+        Hazard(
+            "unit-test",
+            (broken,),
+            f"{file}: test_empty_input failed",
+            Part("Fix the empty input", (f"{file}::run",), 8),
+        ),
+    )
 
 
-def _hidden_dependency(draw: random.Random, *, far: bool) -> tuple[tuple[Task, ...], tuple[Hazard, ...]]:
+def _hidden_dependency(
+    draw: random.Random, *, far: bool
+) -> tuple[tuple[Task, ...], tuple[Hazard, ...]]:
     """One change alters a function that another change starts to call. Git sees no conflict. A third change is unrelated."""
     caller = "ship/label.py::print_label" if far else "pay/refund.py::refund"
     tasks = (
@@ -471,14 +613,32 @@ def _hidden_dependency(draw: random.Random, *, far: bool) -> tuple[tuple[Task, .
         Task("cleo", "help-page", draw.randint(4, 12), Part("Add the help page", ("site/help.py::page",), draw.randint(20, 40)), (Part("Shorten the title", ("site/help.py::title",), 6),), draw.randint(8, 14)),
     )  # fmt: skip
     log = f"{caller}: charge() needs the argument 'currency'"
-    return tasks, (Hazard("charge-call", ("charge-currency", "new-charge-call"), log, Part("Pass the currency to charge", (caller,), 8)),)
+    return tasks, (
+        Hazard(
+            "charge-call",
+            ("charge-currency", "new-charge-call"),
+            log,
+            Part("Pass the currency to charge", (caller,), 8),
+        ),
+    )
 
 
 def _single_push(draw: random.Random) -> tuple[tuple[Task, ...], tuple[Hazard, ...]]:
     """Independent changes whose review finds nothing. The rule has nothing to save here."""
-    areas = (("currency-symbol", "money/symbol.py"), ("log-level", "log/level.py"), ("search-limit", "find/limit.py"))
+    areas = (
+        ("currency-symbol", "money/symbol.py"),
+        ("log-level", "log/level.py"),
+        ("search-limit", "find/limit.py"),
+    )
     tasks = tuple(
-        Task(agent, name, 5.0 * at + draw.randint(0, 10), Part(f"Add {name}", (f"{file}::run",), draw.randint(20, 40)), (), draw.randint(8, 14))
+        Task(
+            agent,
+            name,
+            5.0 * at + draw.randint(0, 10),
+            Part(f"Add {name}", (f"{file}::run",), draw.randint(20, 40)),
+            (),
+            draw.randint(8, 14),
+        )
         for at, (agent, (name, file)) in enumerate(zip(AGENTS, areas, strict=False))
     )
     return tasks, ()

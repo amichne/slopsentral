@@ -14,7 +14,10 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 
-from simulated_time import Clock, serve  # noqa: E402 - the script directory is not an installed package.
+from simulated_time import (  # noqa: E402 - the script directory is not an installed package.
+    Clock,
+    serve,
+)
 
 
 def test_effects_follow_simulated_time() -> None:
@@ -61,12 +64,26 @@ def test_the_server_gives_each_agent_its_own_terminal() -> None:
     opener = build_opener(ProxyHandler({}))
 
     def call(address: str, body: dict[str, object]) -> tuple[int, str]:
-        with opener.open(Request(address, json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=5) as response:  # noqa: S310 - a local address of this test.
+        request = Request(address, json.dumps(body).encode())  # noqa: S310 - a local address of this test.
+        with opener.open(request, timeout=5) as response:
             return response.status, response.read().decode()
 
     with serve("Run it.", lambda agent, command: f"{agent} ran {command}") as address:
-        status, text = call(f"{address}/ada", {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "terminal", "arguments": {"command": "ls"}}})
+        status, text = call(
+            f"{address}/ada",
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "terminal", "arguments": {"command": "ls"}},
+            },
+        )
         assert status == 200
         assert json.loads(text)["result"]["content"] == [{"type": "text", "text": "ada ran ls"}]
-        assert call(f"{address}/ada", {"jsonrpc": "2.0", "method": "notifications/initialized"}) == (202, "")
-        assert "error" in call(f"{address}/ada", {"jsonrpc": "2.0", "id": 2, "method": "resources/list"})[1]
+        assert call(
+            f"{address}/ada", {"jsonrpc": "2.0", "method": "notifications/initialized"}
+        ) == (202, "")
+        assert (
+            "error"
+            in call(f"{address}/ada", {"jsonrpc": "2.0", "id": 2, "method": "resources/list"})[1]
+        )

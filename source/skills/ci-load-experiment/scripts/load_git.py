@@ -47,22 +47,38 @@ class Repository:
         if directory.is_dir():
             _ = self._must("fetch", "-q", "origin", f"+refs/heads/{trunk}:refs/heads/{trunk}")
         else:
-            done = subprocess.run(["git", "clone", "-q", "--bare", "--", url, str(directory)], capture_output=True, text=True, check=False)
+            done = subprocess.run(
+                ["git", "clone", "-q", "--bare", "--", url, str(directory)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             if done.returncode:
-                raise RecordError(f"git clone {url}: {done.stderr.strip()}")
+                msg = f"git clone {url}: {done.stderr.strip()}"
+                raise RecordError(msg)
         # The newest commit first. Each landing is one commit on the first-parent line.
         self.landings: tuple[Commit, ...] = tuple(
             Commit(line.split()[0], int(line.split()[1]))
-            for line in self._must("log", trunk, "--first-parent", "--format=%H %ct").decode().splitlines()
+            for line in self._must("log", trunk, "--first-parent", "--format=%H %ct")
+            .decode()
+            .splitlines()
         )
 
-    def _run(self, *arguments: str, given: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
-        return subprocess.run(["git", "-C", str(self.directory), *arguments], input=given, capture_output=True, check=False)
+    def _run(
+        self, *arguments: str, given: bytes | None = None
+    ) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            ["git", "-C", str(self.directory), *arguments],
+            input=given,
+            capture_output=True,
+            check=False,
+        )
 
     def _must(self, *arguments: str, given: bytes | None = None) -> bytes:
         done = self._run(*arguments, given=given)
         if done.returncode:
-            raise RecordError(f"git {arguments[0]}: {done.stderr.decode(errors='replace').strip()}")
+            msg = f"git {arguments[0]}: {done.stderr.decode(errors='replace').strip()}"
+            raise RecordError(msg)
         return done.stdout
 
     def heads(self, identities: Sequence[str]) -> dict[str, Head]:
@@ -71,21 +87,44 @@ class Repository:
             _ = self._run("fetch", "-q", "origin", *identities[at : at + FETCH])
         with ThreadPoolExecutor(PROCESSES) as pool:
             found = list(pool.map(self._head, identities))
-        return {identity: head for identity, head in zip(identities, found, strict=True) if head is not None}
+        return {
+            identity: head
+            for identity, head in zip(identities, found, strict=True)
+            if head is not None
+        }
 
     def _head(self, identity: str) -> Head | None:
         base = self._run("merge-base", self.trunk, identity)
         if base.returncode:
             return None
         start = base.stdout.decode().strip()
-        times = [line.split() for line in self._must("log", "--format=%at %ct", f"{start}..{identity}").decode().splitlines()]
+        times = [
+            line.split()
+            for line in self._must("log", "--format=%at %ct", f"{start}..{identity}")
+            .decode()
+            .splitlines()
+        ]
         if not times:
             return None
-        patch = self._must("patch-id", "--stable", given=self._must("diff", start, identity)).decode().split(" ")[0]
-        return Head(start, patch, self.files(start, identity), max(int(one[0]) for one in times), max(int(one[1]) for one in times))
+        patch = (
+            self._must("patch-id", "--stable", given=self._must("diff", start, identity))
+            .decode()
+            .split(" ")[0]
+        )
+        return Head(
+            start,
+            patch,
+            self.files(start, identity),
+            max(int(one[0]) for one in times),
+            max(int(one[1]) for one in times),
+        )
 
     def files(self, before: str, after: str) -> frozenset[str]:
-        return frozenset(self._must("diff", "--name-only", "-z", before, after).decode(errors="replace").split("\0")) - {""}
+        return frozenset(
+            self._must("diff", "--name-only", "-z", before, after)
+            .decode(errors="replace")
+            .split("\0")
+        ) - {""}
 
     def tree(self, commit: str) -> str:
         return self._must("rev-parse", "--verify", f"{commit}^{{tree}}").decode().strip()
@@ -100,7 +139,8 @@ class Repository:
         """`git merge-tree` answers 0 for a clean merge and 1 for a conflict."""
         done = self._run("merge-tree", "--write-tree", one, other)
         if done.returncode not in {0, 1}:
-            raise RecordError(f"git merge-tree: {done.stderr.decode(errors='replace').strip()}")
+            msg = f"git merge-tree: {done.stderr.decode(errors='replace').strip()}"
+            raise RecordError(msg)
         return done.returncode == 1
 
     def kind(self, before: tuple[str, Head | None] | None, now: Head | None, at: float) -> PushKind:
@@ -114,4 +154,8 @@ class Repository:
         if old.base == now.base:
             return PushKind.SAME_DIFF
         trunk = self.trunk_at(at)
-        return PushKind.CONFLICT if trunk is not None and self.conflict(identity, trunk) else PushKind.BASE_ONLY
+        return (
+            PushKind.CONFLICT
+            if trunk is not None and self.conflict(identity, trunk)
+            else PushKind.BASE_ONLY
+        )

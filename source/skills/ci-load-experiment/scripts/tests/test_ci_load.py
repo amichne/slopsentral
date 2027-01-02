@@ -1,0 +1,225 @@
+"""Replay a small load by hand-checked numbers, and classify pushes in a real Git repository."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SCRIPTS))
+
+import ci_load  # noqa: E402 - the script directory is not an installed package.
+from load_record import (  # noqa: E402
+    Base,
+    Change,
+    Load,
+    Push,
+    PushKind,
+    RawChange,
+    RawRun,
+    RecordError,
+    Result,
+    Trigger,
+    TrunkRun,
+    Window,
+    read,
+    write,
+)
+from load_replay import Rule, Span, held, lane, observed, shared, stack_everything  # noqa: E402
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+START = datetime(2027, 1, 1, tzinfo=UTC)
+DAY = Span(0, 1440)
+
+
+def push(at: float, kind: PushKind = PushKind.FIRST, authored: float | None = None) -> Push:
+    return Push(
+        at,
+        kind,
+        Result.PASSED,
+        30,
+        10,
+        at if authored is None else authored,
+        at,
+        Base(0, None, shares_files=False),
+    )
+
+
+def change(number: int, opened: float, landed: float, *pushes: Push) -> Change:
+    return Change(number, opened, landed, stacked=False, pushes=pushes or (push(opened),))
+
+
+def load(*changes: Change, conflicts: tuple[tuple[int, int], ...] = ()) -> Load:
+    runs = tuple(TrunkRun(one.landed or 0, Result.PASSED, 40, 20, 15) for one in changes)
+    return Load("test", "owner/name", START, START + timedelta(days=1), changes, runs, conflicts)
+
+
+def test_a_record_survives_a_round_trip() -> None:
+    one = load(change(1, 0, 20), change(2, 5, 30), conflicts=((1, 2),))
+    assert read(write(one)) == one
+
+
+@pytest.mark.parametrize(
+    "old", ['"schemaVersion": 1', '"kind":"FIRST"', '"runnerMinutes":30', '"conflicts": [[1, 2]]']
+)
+def test_a_damaged_record_is_refused(old: str) -> None:
+    text = write(load(change(1, 0, 20), change(2, 5, 30), conflicts=((1, 2),)))
+    assert old in text
+    with pytest.raises(RecordError):
+        _ = read(text.replace(old, old.split(":")[0] + ': "x"', 1))
+
+
+def test_the_observed_cost_is_every_push_and_every_landing() -> None:
+    assert observed(load(change(1, 0, 20), change(2, 5, 30)), DAY).runner_minutes == 2 * 30 + 2 * 40
+
+
+def test_the_lane_removes_the_second_run_of_a_conflict() -> None:
+    one = load(
+        change(1, 0, 20),
+        change(2, 5, 60, push(5), push(25, PushKind.CONFLICT)),
+        conflicts=((1, 2),),
+    )
+    outcome, runs = lane(one, DAY, Rule(patience=0, hold=0, quiet=0))
+    assert (outcome.change_minutes, len(runs), outcome.delays) == (60, 2, (0, 0))
+
+
+def test_a_change_without_a_conflict_waits_for_nothing() -> None:
+    one = load(change(1, 0, 500), change(2, 5, 30))
+    assert lane(one, DAY, Rule(patience=1000, hold=0, quiet=0))[0].delays == (0, 0)
+    assert stack_everything(one, DAY).delays == (0, 470)
+
+
+def test_the_quiet_period_joins_a_review_round_and_delays_only_a_quick_landing() -> None:
+    late = change(1, 0, 100, push(0), push(15, PushKind.CONTENT))
+    quick = change(2, 0, 30, push(0), push(15, PushKind.CONTENT))
+    assert lane(load(late), DAY, Rule(0, 0, quiet=20))[0].change_minutes == 30
+    assert lane(load(late), DAY, Rule(0, 0, quiet=15))[0].change_minutes == 30
+    assert lane(load(late), DAY, Rule(0, 0, quiet=14))[0].change_minutes == 60
+    assert lane(load(late, quick), DAY, Rule(0, 0, quiet=20))[0].delays == (0, 15)
+
+
+def test_a_shared_run_covers_the_landings_that_wait() -> None:
+    one = load(change(1, 0, 100), change(2, 0, 105), change(3, 0, 110), change(4, 0, 300))
+    outcome = shared(observed(one, DAY), one.trunk_runs)
+    assert outcome.trunk_minutes == 3 * 40
+    assert outcome.verification == (20, 35, 30, 20)
+
+
+def test_work_written_before_a_landing_and_opened_after_it_is_held() -> None:
+    first = change(1, 0, 100)
+    waited = change(2, 105, 200, push(105, authored=60))
+    fresh = replace(waited, pushes=(push(105, authored=101),))
+    assert held([load(first, waited)], within=15, shifts=50, seed=1).count == 1
+    assert held([load(first, fresh)], within=15, shifts=50, seed=1).count == 0
+    assert held([load(first, waited)], within=4, shifts=50, seed=1).count == 0
+
+
+# A provider and a repository
+
+
+def git(directory: Path, at: int, *arguments: str) -> str:
+    moment = (START + timedelta(minutes=at)).isoformat()
+    environment = {
+        "GIT_AUTHOR_DATE": moment,
+        "GIT_COMMITTER_DATE": moment,
+        "PATH": "/usr/bin:/bin:/usr/local/bin",
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+    }
+    identity = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+    return subprocess.run(
+        ["git", "-C", str(directory), *identity, *arguments],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=environment,
+    ).stdout.strip()
+
+
+def commit(directory: Path, at: int, branch: str, start: str, files: Mapping[str, str]) -> str:
+    _ = git(directory, at, "switch", "--quiet", "--force-create", branch, start)
+    for name, text in files.items():
+        _ = (directory / name).write_text(text)
+    _ = git(directory, at, "add", "--all")
+    _ = git(directory, at, "commit", "--quiet", "--message", f"{branch} {at}")
+    return git(directory, at, "rev-parse", "HEAD")
+
+
+class Recorded:
+    """A provider without a network: one change of four pushes, and the change that landed below it."""
+
+    def __init__(self, directory: Path) -> None:
+        self.directory: Path = directory
+        _ = commit(directory, 1, "main", "main", {"one.txt": "a\n", "two.txt": "a\n"})
+        # The runs start with the pushes, at these minutes.
+        self.times: tuple[int, ...] = (10, 20, 40, 60)
+        self.heads: list[str] = [commit(directory, 10, "work", "main", {"one.txt": "b\n"})]
+        self.heads.append(commit(directory, 20, "work", "work", {"one.txt": "c\n"}))
+        self.landing: str = commit(directory, 30, "main", "main", {"two.txt": "b\n"})
+        self.heads.append(commit(directory, 40, "work", "main", {"one.txt": "c\n"}))
+        self.conflict: str = commit(directory, 50, "main", "main", {"one.txt": "d\n"})
+        self.heads.append(commit(directory, 60, "work", "main", {"one.txt": "c\n"}))
+
+    def trunk(self) -> str:
+        return "main"
+
+    def clone_url(self) -> str:
+        return str(self.directory)
+
+    def changes(self, window: Window) -> Sequence[RawChange]:
+        at = window.since + timedelta(minutes=10)
+        return (RawChange(1, "work", "main", at, None, None, None),)
+
+    def runs(self, window: Window) -> Sequence[RawRun]:
+        def run(commit: str, at: int, trigger: Trigger) -> RawRun:
+            started = window.since + timedelta(minutes=at)
+            return RawRun(
+                commit,
+                "ci",
+                trigger,
+                commit,
+                "work",
+                started,
+                started + timedelta(minutes=5),
+                Result.PASSED,
+            )
+
+        work = [
+            run(head, at, Trigger.CHANGE) for head, at in zip(self.heads, self.times, strict=True)
+        ]
+        return [*work, run(self.landing, 30, Trigger.TRUNK), run(self.conflict, 50, Trigger.TRUNK)]
+
+    def jobs(self, run: RawRun) -> Mapping[str, float]:
+        return {"test": 4.0, "publish": 2.0} if run.trigger is Trigger.TRUNK else {"test": 4.0}
+
+
+def test_git_says_why_each_push_happened(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    server = tmp_path / "server"
+    _ = subprocess.run(["git", "init", "--quiet", "--initial-branch=main", str(server)], check=True)
+    _ = git(server, 0, "commit", "--quiet", "--allow-empty", "--message", "start")
+    provider = Recorded(server)
+    for turn, head in enumerate(provider.heads):
+        _ = git(server, 0, "update-ref", f"refs/pull/1/{turn}", head)
+
+    def connect(_repository: str) -> Recorded:
+        return provider
+
+    monkeypatch.setattr(ci_load, "PROVIDERS", {"test": connect})
+    found = ci_load.collect(
+        "test", "owner/name", Window(START, START + timedelta(days=1)), tmp_path / "cache"
+    )
+    assert [one.kind for one in found.changes[0].pushes] == [
+        PushKind.FIRST,
+        PushKind.CONTENT,
+        PushKind.BASE_ONLY,
+        # The resolved lines have another context, so the diff itself changed.
+        PushKind.CONTENT_AND_BASE,
+    ]
+    assert [one.runner_minutes for one in found.trunk_runs] == [6, 6]

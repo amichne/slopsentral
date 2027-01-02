@@ -67,7 +67,11 @@ def percentile(values: Sequence[float], share: float) -> float:
 
 
 def landed(load: Load, span: Span) -> list[tuple[Change, float]]:
-    found = [(one, one.landed) for one in load.changes if one.landed is not None and span.holds(one.landed)]
+    found = [
+        (one, one.landed)
+        for one in load.changes
+        if one.landed is not None and span.holds(one.landed)
+    ]
     return sorted(found, key=lambda item: (item[0].opened, item[0].number))
 
 
@@ -111,7 +115,11 @@ def without(runs: Sequence[TrunkRun], landing: float) -> list[TrunkRun]:
 def settled(one: Change, quiet: float) -> list[Push]:
     """The pushes that still start a run: no newer push followed within the quiet period."""
     after: list[float | None] = [push.at for push in one.pushes[1:]]
-    return [push for push, later in zip(one.pushes, [*after, None], strict=True) if later is None or later - push.at > quiet]
+    return [
+        push
+        for push, later in zip(one.pushes, [*after, None], strict=True)
+        if later is None or later - push.at > quiet
+    ]
 
 
 def late(one: Change, wanted: float, quiet: float) -> float:
@@ -120,7 +128,9 @@ def late(one: Change, wanted: float, quiet: float) -> float:
     return max(0.0, quiet - slack)
 
 
-def parents(load: Load, changes: Sequence[tuple[Change, float]]) -> dict[int, list[tuple[Change, float]]]:
+def parents(
+    load: Load, changes: Sequence[tuple[Change, float]]
+) -> dict[int, list[tuple[Change, float]]]:
     """For each change, the older changes that were open when it opened and that conflict with it."""
     by_number = {one.number: (one, at) for one, at in changes}
     found: dict[int, list[tuple[Change, float]]] = {}
@@ -143,10 +153,14 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
                     delay[one.number] = max(delay[one.number], parent_at - wanted)
                     runs = without(runs, wanted)
                 else:
-                    delay[one.number] = max(delay[one.number], rule.patience + price(one).wall_minutes)
+                    delay[one.number] = max(
+                        delay[one.number], rule.patience + price(one).wall_minutes
+                    )
                     spent += price(one).runner_minutes
                 continue
-            resolution = next((push for push in pushes if push.kind in RESOLUTION and push.at >= parent_at), None)
+            resolution = next(
+                (push for push in pushes if push.kind in RESOLUTION and push.at >= parent_at), None
+            )
             if resolution is not None:
                 pushes.remove(resolution)
             if changed_after(parent, one.opened):
@@ -155,7 +169,13 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
                 delay[parent.number] = max(delay[parent.number], wanted - parent_at)
                 runs = without(runs, wanted)
         spent += sum(push.runner_minutes for push in pushes)
-    outcome = Outcome(spent, sum(one.runner_minutes for one in runs), tuple(delay.values()), verification(runs), frozenset(delay))
+    outcome = Outcome(
+        spent,
+        sum(one.runner_minutes for one in runs),
+        tuple(delay.values()),
+        verification(runs),
+        frozenset(delay),
+    )
     return outcome, runs
 
 
@@ -177,14 +197,22 @@ def stack_everything(load: Load, span: Span) -> Outcome:
             runs = without(runs, wanted)
         pushes = [push for push in one.pushes if push.kind is not PushKind.BASE_ONLY]
         for parent, parent_at in below.get(one.number, []):
-            resolution = next((push for push in pushes if push.kind in RESOLUTION and push.at >= parent_at), None)
+            resolution = next(
+                (push for push in pushes if push.kind in RESOLUTION and push.at >= parent_at), None
+            )
             if resolution is not None and parent in ancestors:
                 pushes.remove(resolution)
         if any(changed_after(parent, one.opened) for parent in ancestors):
             spent += price(one).runner_minutes
         spent += sum(push.runner_minutes for push in pushes)
     delays = tuple(actual[one.number] - wanted for one, wanted in changes)
-    return Outcome(spent, sum(one.runner_minutes for one in runs), delays, verification(runs), frozenset(actual))
+    return Outcome(
+        spent,
+        sum(one.runner_minutes for one in runs),
+        delays,
+        verification(runs),
+        frozenset(actual),
+    )
 
 
 def shared(base: Outcome, runs: Sequence[TrunkRun]) -> Outcome:
@@ -238,7 +266,9 @@ class Held:
     changes: int
 
 
-def _held(changes: Sequence[Change], landings: Sequence[float], within: float) -> list[tuple[Change, float]]:
+def _held(
+    changes: Sequence[Change], landings: Sequence[float], within: float
+) -> list[tuple[Change, float]]:
     found: list[tuple[Change, float]] = []
     for one in changes:
         at = bisect_right(landings, one.opened) - 1
@@ -249,11 +279,17 @@ def _held(changes: Sequence[Change], landings: Sequence[float], within: float) -
 
 def held(loads: Sequence[Load], within: float, shifts: int, seed: int) -> Held:
     """Compare the count with circular shifts of the landing times, because landings are frequent."""
-    sequence = random.Random(seed)
+    sequence = random.Random(seed)  # noqa: S311  A repeatable comparison needs a seed, and no secrecy.
     usable = [[one for one in load.changes if price(one).base is not None] for load in loads]
-    landings = [sorted(one.landed for one in load.changes if one.landed is not None) for load in loads]
+    landings = [
+        sorted(one.landed for one in load.changes if one.landed is not None) for load in loads
+    ]
     lengths = [(load.until - load.since).total_seconds() / 60 for load in loads]
-    found = [pair for changes, times in zip(usable, landings, strict=True) for pair in _held(changes, times, within)]
+    found = [
+        pair
+        for changes, times in zip(usable, landings, strict=True)
+        for pair in _held(changes, times, within)
+    ]
     chance: list[int] = []
     for _ in range(shifts):
         total = 0
@@ -267,8 +303,17 @@ def held(loads: Sequence[Load], within: float, shifts: int, seed: int) -> Held:
         by_chance=fmean(chance),
         p=(1 + sum(one >= len(found) for one in chance)) / (1 + shifts),
         waits=tuple(at - price(one).authored for one, at in found),
-        same_files=sum(push.base is not None and abs(push.base.at - at) <= SAME_LANDING and push.base.shares_files for one, at in found for push in [price(one)]),
-        rebased_before_opening=sum(push.base is not None and push.authored < push.base.at < push.committed for push in first),
+        same_files=sum(
+            push.base is not None
+            and abs(push.base.at - at) <= SAME_LANDING
+            and push.base.shares_files
+            for one, at in found
+            for push in [price(one)]
+        ),
+        rebased_before_opening=sum(
+            push.base is not None and push.authored < push.base.at < push.committed
+            for push in first
+        ),
         changes=len(first),
     )
 
@@ -294,27 +339,47 @@ def metrics(loads: Sequence[Load], span: Span, rule: Rule) -> Mapping[str, float
     return {
         "replay.landed_changes": sum(len(one.landed) for one in before),
         "replay.observed_runner_minutes": cost,
-        "replay.observed_trunk_share_percent": 100 * sum(one.trunk_minutes for one in before) / cost,
+        "replay.observed_trunk_share_percent": 100
+        * sum(one.trunk_minutes for one in before)
+        / cost,
         "replay.lane_saving_percent": 100 * (1 - total(after) / cost),
         "replay.lane_mean_delay_minutes": fmean(delays(after)),
         "replay.lane_p90_delay_minutes": percentile(delays(after), 0.9),
-        "replay.lane_lost_changes": sum(len(one.landed - other.landed) for one, other in zip(before, after, strict=True)),
+        "replay.lane_lost_changes": sum(
+            len(one.landed - other.landed) for one, other in zip(before, after, strict=True)
+        ),
         "replay.lane_shared_saving_percent": 100 * (1 - total(together) / cost),
-        "replay.shared_only_saving_percent": 100 * (1 - total([shared(one, trunk(load, span)) for load, one in zip(loads, before, strict=True)]) / cost),
-        "replay.observed_p90_verification_minutes": percentile([value for one in before for value in one.verification], 0.9),
-        "replay.shared_p90_verification_minutes": percentile([value for one in together for value in one.verification], 0.9),
+        "replay.shared_only_saving_percent": 100
+        * (
+            1
+            - total(
+                [shared(one, trunk(load, span)) for load, one in zip(loads, before, strict=True)]
+            )
+            / cost
+        ),
+        "replay.observed_p90_verification_minutes": percentile(
+            [value for one in before for value in one.verification], 0.9
+        ),
+        "replay.shared_p90_verification_minutes": percentile(
+            [value for one in together for value in one.verification], 0.9
+        ),
         "replay.settled_saving_percent": 100 * (1 - total(calm) / cost),
         "replay.settled_mean_delay_minutes": fmean(delays(calm)),
         "replay.settled_p90_delay_minutes": percentile(delays(calm), 0.9),
         "replay.full_saving_percent": 100 * (1 - total(full) / cost),
-        "replay.full_p90_verification_minutes": percentile([value for one in full for value in one.verification], 0.9),
+        "replay.full_p90_verification_minutes": percentile(
+            [value for one in full for value in one.verification], 0.9
+        ),
         "replay.stack_everything_saving_percent": 100 * (1 - total(everything) / cost),
         "replay.stack_everything_mean_delay_minutes": fmean(delays(everything)),
-        "replay.stack_everything_extra_mean_delay_minutes": fmean(delays(everything)) - fmean(delays(after)),
+        "replay.stack_everything_extra_mean_delay_minutes": fmean(delays(everything))
+        - fmean(delays(after)),
     }
 
 
-def held_metrics(loads: Sequence[Load], within: float, shifts: int, seed: int) -> Mapping[str, float]:
+def held_metrics(
+    loads: Sequence[Load], within: float, shifts: int, seed: int
+) -> Mapping[str, float]:
     one = held(loads, within, shifts, seed)
     return {
         "held.count": one.count,

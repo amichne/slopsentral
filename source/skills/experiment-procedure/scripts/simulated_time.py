@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING, TypeGuard, override
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Generator, Mapping
 
 
 class Clock:
@@ -43,7 +43,7 @@ class Clock:
         return all(mine <= (self._now[other], self._rank[other]) for other in self._active)
 
     @contextmanager
-    def spend(self, agent: str, minutes: float) -> Iterator[float]:
+    def spend(self, agent: str, minutes: float) -> Generator[float]:
         """Charge the minutes, then run the body alone at that time."""
         with self._moved:
             if agent not in self._active:
@@ -64,7 +64,9 @@ def is_object(value: object) -> TypeGuard[dict[str, object]]:
     return isinstance(value, dict)
 
 
-def answer(request: Mapping[str, object], describe: str, terminal: Callable[[str], str]) -> dict[str, object] | None:
+def answer(
+    request: Mapping[str, object], describe: str, terminal: Callable[[str], str]
+) -> dict[str, object] | None:
     """The result of one MCP request, or None for a notification."""
     if "id" not in request:
         return None
@@ -79,19 +81,38 @@ def answer(request: Mapping[str, object], describe: str, terminal: Callable[[str
                 "serverInfo": {"name": "sandbox", "version": "1"},
             }
         case "tools/list":
-            schema = {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}
-            result = {"tools": [{"name": "terminal", "description": describe, "inputSchema": schema}]}
+            schema = {
+                "type": "object",
+                "properties": {"command": {"type": "string"}},
+                "required": ["command"],
+            }
+            result = {
+                "tools": [{"name": "terminal", "description": describe, "inputSchema": schema}]
+            }
         case "tools/call":
             arguments = fields.get("arguments")
             command = arguments.get("command") if is_object(arguments) else None
-            result = {"content": [{"type": "text", "text": terminal(command) if isinstance(command, str) else "command must be a text"}]}
+            result = {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": terminal(command)
+                        if isinstance(command, str)
+                        else "command must be a text",
+                    }
+                ]
+            }
         case _:
-            return {"jsonrpc": "2.0", "id": request["id"], "error": {"code": -32601, "message": f"no method {method}"}}
+            return {
+                "jsonrpc": "2.0",
+                "id": request["id"],
+                "error": {"code": -32601, "message": f"no method {method}"},
+            }
     return {"jsonrpc": "2.0", "id": request["id"], "result": result}
 
 
 @contextmanager
-def serve(describe: str, terminal: Callable[[str, str], str]) -> Iterator[str]:
+def serve(describe: str, terminal: Callable[[str, str], str]) -> Generator[str]:
     """Serve `terminal(agent, command)` on a free local port. Yields the address without the agent."""
 
     class Handler(BaseHTTPRequestHandler):
@@ -104,13 +125,20 @@ def serve(describe: str, terminal: Callable[[str, str], str]) -> Iterator[str]:
             self.end_headers()
             _ = self.wfile.write(body)
 
-        def do_POST(self) -> None:  # noqa: N802  The base class fixes this name.
+        def do_POST(self) -> None:
             agent = self.path.strip("/")
             request: object = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            found = answer(request, describe, lambda command: terminal(agent, command)) if is_object(request) else None
-            self._send(HTTPStatus.ACCEPTED if found is None else HTTPStatus.OK, b"" if found is None else json.dumps(found).encode())
+            found = (
+                answer(request, describe, lambda command: terminal(agent, command))
+                if is_object(request)
+                else None
+            )
+            self._send(
+                HTTPStatus.ACCEPTED if found is None else HTTPStatus.OK,
+                b"" if found is None else json.dumps(found).encode(),
+            )
 
-        def do_GET(self) -> None:  # noqa: N802  The base class fixes this name.
+        def do_GET(self) -> None:
             # The server never starts a message, so a client gets no event stream.
             self._send(HTTPStatus.METHOD_NOT_ALLOWED, b"")
 

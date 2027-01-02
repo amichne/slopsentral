@@ -7,7 +7,19 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, assert_never
 
-from load_record import RawChange, RawRun, RecordError, Result, Trigger, Window, is_object, moment, objects, text, whole
+from load_record import (
+    RawChange,
+    RawRun,
+    RecordError,
+    Result,
+    Trigger,
+    Window,
+    is_object,
+    moment,
+    objects,
+    text,
+    whole,
+)
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -32,7 +44,8 @@ def _result(conclusion: object) -> Result | None:
         case None:
             return None
         case other:
-            raise RecordError(f"unknown conclusion {other!r}")
+            msg = f"unknown conclusion {other!r}"
+            raise RecordError(msg)
 
 
 class GitHub:
@@ -43,14 +56,16 @@ class GitHub:
     def _get(self, path: str) -> object:
         done = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=False)
         if done.returncode:
-            raise RecordError(f"gh api {path}: {done.stderr.strip()}")
+            msg = f"gh api {path}: {done.stderr.strip()}"
+            raise RecordError(msg)
         answer: object = json.loads(done.stdout)
         return answer
 
     def _object(self, path: str) -> dict[str, object]:
         answer = self._get(path)
         if not is_object(answer):
-            raise RecordError(f"gh api {path}: not an object")
+            msg = f"gh api {path}: not an object"
+            raise RecordError(msg)
         return answer
 
     def trunk(self) -> str:
@@ -64,8 +79,17 @@ class GitHub:
         found: list[RawChange] = []
         page = 1
         while True:
-            rows = objects(self._get(f"repos/{self.repository}/pulls?state=all&sort=updated&direction=desc&per_page={PAGE}&page={page}"), "pulls")
-            found += [self._change(row) for row in rows if moment(row.get("updated_at"), "updated_at") >= window.since]
+            rows = objects(
+                self._get(
+                    f"repos/{self.repository}/pulls?state=all&sort=updated&direction=desc&per_page={PAGE}&page={page}"
+                ),
+                "pulls",
+            )
+            found += [
+                self._change(row)
+                for row in rows
+                if moment(row.get("updated_at"), "updated_at") >= window.since
+            ]
             if len(rows) < PAGE or moment(rows[-1].get("updated_at"), "updated_at") < window.since:
                 return found
             page += 1
@@ -73,8 +97,13 @@ class GitHub:
     def _change(self, row: dict[str, object]) -> RawChange:
         head, base = row.get("head"), row.get("base")
         if not is_object(head) or not is_object(base):
-            raise RecordError("a pull request has no head or no base")
-        closed, landed, commit = row.get("closed_at"), row.get("merged_at"), row.get("merge_commit_sha")
+            msg = "a pull request has no head or no base"
+            raise RecordError(msg)
+        closed, landed, commit = (
+            row.get("closed_at"),
+            row.get("merged_at"),
+            row.get("merge_commit_sha"),
+        )
         return RawChange(
             number=whole(row.get("number"), "number"),
             branch=text(head, "ref"),
@@ -88,8 +117,13 @@ class GitHub:
     def runs(self, window: Window) -> list[RawRun]:
         queries = [(day, trigger) for day in window.days() for trigger in Trigger]
         with ThreadPoolExecutor(REQUESTS) as pool:
-            answers = list(pool.map(lambda query: self._day(*query), queries))
-        unique = {run.identity: run for answer in answers for run in answer if window.since <= run.started < window.until}
+            answers = list(pool.map(self._day, *zip(*queries, strict=True)))
+        unique = {
+            run.identity: run
+            for answer in answers
+            for run in answer
+            if window.since <= run.started < window.until
+        }
         return list(unique.values())
 
     def _day(self, day: datetime, trigger: Trigger) -> list[RawRun]:
@@ -102,7 +136,9 @@ class GitHub:
                 assert_never(trigger)
         found: list[RawRun] = []
         for page in range(1, PAGES_FOR_A_DAY + 1):
-            answer = self._object(f"repos/{self.repository}/actions/runs?{query}&per_page={PAGE}&page={page}&created={day:%Y-%m-%d}")
+            answer = self._object(
+                f"repos/{self.repository}/actions/runs?{query}&per_page={PAGE}&page={page}&created={day:%Y-%m-%d}"
+            )
             rows = objects(answer.get("workflow_runs"), "workflow_runs")
             for row in rows:
                 result = _result(row.get("conclusion"))
@@ -121,17 +157,29 @@ class GitHub:
                     )
             if len(rows) < PAGE:
                 return found
-        raise RecordError(f"{PAGE * PAGES_FOR_A_DAY} runs or more on {day:%Y-%m-%d}; the provider hides the rest")
+        msg = (
+            f"{PAGE * PAGES_FOR_A_DAY} runs or more on {day:%Y-%m-%d}; the provider hides the rest"
+        )
+        raise RecordError(msg)
 
     def jobs(self, run: RawRun) -> dict[str, float]:
-        answer = self._object(f"repos/{self.repository}/actions/runs/{run.identity}/jobs?per_page={PAGE}")
+        answer = self._object(
+            f"repos/{self.repository}/actions/runs/{run.identity}/jobs?per_page={PAGE}"
+        )
         jobs = objects(answer.get("jobs"), "jobs")
         if len(jobs) == PAGE:
-            raise RecordError(f"run {run.identity} has {PAGE} jobs or more")
+            msg = f"run {run.identity} has {PAGE} jobs or more"
+            raise RecordError(msg)
         spent: dict[str, float] = {}
         for job in jobs:
-            if job.get("conclusion") != "skipped" and job.get("started_at") is not None and job.get("completed_at") is not None:
-                took = moment(job.get("completed_at"), "completed_at") - moment(job.get("started_at"), "started_at")
+            if (
+                job.get("conclusion") != "skipped"
+                and job.get("started_at") is not None
+                and job.get("completed_at") is not None
+            ):
+                took = moment(job.get("completed_at"), "completed_at") - moment(
+                    job.get("started_at"), "started_at"
+                )
                 name = text(job, "name")
                 spent[name] = spent.get(name, 0.0) + took.total_seconds() / 60
         return spent

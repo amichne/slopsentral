@@ -39,12 +39,18 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeGuard, assert_never
 
-SKILLS = Path(__file__).resolve().parents[1] / "source/skills"
-for owner in ("experiment-procedure", "pull-request-lifecycle"):
-    if str(SKILLS / owner / "scripts") not in sys.path:
-        sys.path.insert(0, str(SKILLS / owner / "scripts"))
+TOOLS = Path(__file__).resolve().parent
+for directory in (
+    TOOLS,
+    *(
+        TOOLS.parent / f"source/skills/{owner}/scripts"
+        for owner in ("experiment-procedure", "pull-request-lifecycle")
+    ),
+):
+    if str(directory) not in sys.path:
+        sys.path.insert(0, str(directory))
 
-from change_lane import Action, commands  # noqa: E402
+from change_lane import UNCHECKED, Action, commands  # noqa: E402
 from change_world import (  # noqa: E402
     CHANGE_RUNNER,
     CHANGE_WALL,
@@ -118,7 +124,9 @@ class Terminal:
 
     def __call__(self, agent: str, line: str) -> str:
         said: list[str] = []
-        for command in (one.strip() for one in line.replace(";", "\n").replace("&&", "\n").splitlines()):
+        for command in (
+            one.strip() for one in line.replace(";", "\n").replace("&&", "\n").splitlines()
+        ):
             if not command:
                 continue
             try:
@@ -137,7 +145,10 @@ class Terminal:
         match words:
             case ["work"]:
                 with self.clock.spend(agent, COMMAND_MINUTES) as now:
-                    minutes, jobs = self.world.work_minutes(mine, now), self.world.outstanding(mine, now)
+                    minutes, jobs = (
+                        self.world.work_minutes(mine, now),
+                        self.world.outstanding(mine, now),
+                    )
                 with self.clock.spend(agent, minutes) as now:
                     return self.world.work(mine, jobs, now)
             case ["sleep", minutes]:
@@ -147,53 +158,75 @@ class Terminal:
                 return self._watch(agent, self._number(number))
             case ["lane", *rest] if self.arm is Arm.LANE and rest in ([], ["--wait"]):
                 return self._lane(agent, mine, wait=bool(rest))
-            case _:
+            case [program, *_]:
+                answers = {"git": self._git, "gh": self._host}.get(program, self._other)
                 with self.clock.spend(agent, COMMAND_MINUTES) as now:
-                    return self._git(mine, words, now) if words[0] == "git" else self._host(mine, words, now)
+                    return answers(mine, words, now)
+            case _:
+                return self.help()
 
     @staticmethod
     def _number(text: str) -> int:
         return int(text.removeprefix("#"))
 
-    def _git(self, mine: Branch, words: Sequence[str], now: float) -> str:
+    def _git(self, mine: Branch, words: Sequence[str], now: float) -> str:  # noqa: PLR0911 - one return for each command.
         world = self.world
         match words[1:]:
             case ["status", *_]:
                 left = world.outstanding(mine, now)
-                state = "a rebase is in progress; run `work`" if mine.onto else "pushed" if mine.remote is mine.head else "not pushed"
-                todo = "; ".join(f"{part.text} (about {part.minutes:.0f} min)" for _, part in left) or "nothing"
+                state = (
+                    "a rebase is in progress; run `work`"
+                    if mine.onto
+                    else "pushed"
+                    if mine.remote is mine.head
+                    else "not pushed"
+                )
+                todo = (
+                    "; ".join(f"{part.text} (about {part.minutes:.0f} min)" for _, part in left)
+                    or "nothing"
+                )
                 return f"On branch {mine.task.branch}, HEAD {mine.head.identity}, {state}.\nOpen work: {todo}"
             case ["log", *_]:
-                landed = [f"{time_text(one.at)} {', '.join(sorted(one.regions))}" for one in world.landings]
-                return f"{mine.task.branch}: {mine.head.identity}\nLanded on {TRUNK}:\n" + ("\n".join(landed) or "nothing")
+                landed = [
+                    f"{time_text(one.at)} {', '.join(sorted(one.regions))}"
+                    for one in world.landings
+                ]
+                return f"{mine.task.branch}: {mine.head.identity}\nLanded on {TRUNK}:\n" + (
+                    "\n".join(landed) or "nothing"
+                )
             case ["fetch", *_]:
                 return "ok"
             case ["rebase" | "merge", name]:
                 return world.rebase(mine, name)
             case ["diff", *_, name]:
                 other, head = world.resolve(name, mine).tree, mine.head.tree
-                return "\n".join(region for region in sorted({*other, *head}) if other.get(region) != head.get(region)) or "no difference"
+                return (
+                    "\n".join(
+                        region
+                        for region in sorted({*other, *head})
+                        if other.get(region) != head.get(region)
+                    )
+                    or "no difference"
+                )
             case ["merge-tree", *_, one, other]:
                 clashes = world.clashes(world.resolve(one, mine), world.resolve(other, mine))
-                return "\n".join(f"CONFLICT (content): {region}" for region in clashes) or "merges cleanly"
+                return (
+                    "\n".join(f"CONFLICT (content): {region}" for region in clashes)
+                    or "merges cleanly"
+                )
             case ["push", *_]:
                 return world.push(mine, now)
             case ["add" | "commit" | "checkout" | "switch" | "pull", *_]:
-                raise RefusedError("not needed here: you have your own worktree and branch, and `work` commits. See `help`.")
+                msg = "not needed here: you have your own worktree and branch, and `work` commits. See `help`."
+                raise RefusedError(msg)
             case _:
-                raise RefusedError(f"no such git command in this sandbox.\n{self.help()}")
+                msg = f"no such git command in this sandbox.\n{self.help()}"
+                raise RefusedError(msg)
 
     def _host(self, mine: Branch, words: Sequence[str], now: float) -> str:
+        """The commands that change a pull request."""
         world = self.world
         match words:
-            case ["help"]:
-                return self.help()
-            case ["gh", "pr", "list", *_]:
-                return "\n".join(self._row(one, now) for one in world.pulls if one.landed is None) or "no open pull requests"
-            case ["gh", "pr", "view", number, *_]:
-                return self._view(world.numbered(self._number(number)), now)
-            case ["gh", "pr", "checks", number, *_]:
-                return self._checks(world.numbered(self._number(number)), now)
             case ["gh", "pr", "create", *rest]:
                 base = rest[rest.index("--base") + 1] if "--base" in rest[:-1] else TRUNK
                 return world.create(mine, base, now, draft="--draft" in rest)
@@ -206,6 +239,24 @@ class Terminal:
             case ["gh", "pr", "comment", number, "--body", text]:
                 world.numbered(self._number(number)).comments.append(f"{mine.task.agent}: {text}")
                 return "ok"
+            case _:
+                return self._other(mine, words, now)
+
+    def _other(self, _mine: Branch, words: Sequence[str], now: float) -> str:
+        """The commands that only read."""
+        world = self.world
+        match words:
+            case ["help"]:
+                return self.help()
+            case ["gh", "pr", "list", *_]:
+                return (
+                    "\n".join(self._row(one, now) for one in world.pulls if one.landed is None)
+                    or "no open pull requests"
+                )
+            case ["gh", "pr", "view", number, *_]:
+                return self._view(world.numbered(self._number(number)), now)
+            case ["gh", "pr", "checks", number, *_]:
+                return self._checks(world.numbered(self._number(number)), now)
             case ["gh", "run", "list", *_]:
                 rows = [
                     f"{time_text(one.at)} {'in progress' if now < one.at + TRUNK_WALL else 'FAILED: ' + '; '.join(one.red) if one.red else 'passed'}"
@@ -213,7 +264,8 @@ class Terminal:
                 ]
                 return "\n".join(rows) or "no runs"
             case _:
-                raise RefusedError(f"no such command in this sandbox.\n{self.help()}")
+                msg = f"no such command in this sandbox.\n{self.help()}"
+                raise RefusedError(msg)
 
     def help(self) -> str:
         return HELP + (LANE_HELP if self.arm is Arm.LANE else "")
@@ -243,7 +295,10 @@ class Terminal:
         finding = self.world.branches[one.branch].task.rounds
         review = self.world.review(one, now)
         said = f"\nreviewer: {finding[one.round].text}" if review is Review.FINDINGS else ""
-        return "\n".join([self._row(one, now), f"checks: {self._checks(one, now)}", *one.comments]) + said
+        return (
+            "\n".join([self._row(one, now), f"checks: {self._checks(one, now)}", *one.comments])
+            + said
+        )
 
     def _watch(self, agent: str, number: int) -> str:
         with self.clock.spend(agent, COMMAND_MINUTES) as now:
@@ -269,8 +324,16 @@ class Terminal:
             if step is None:
                 return "DONE: your change is on the base branch"
             if step.action is not Action.WAIT or not wait:
-                lines = [line.replace("make the fix and commit it", "work") for line in commands(step, "origin")]
-                return "\n  ".join([f"{step.action}: {step.reason}", *lines])
+                lines = [
+                    line.replace("make the fix and commit it", "work")
+                    for line in commands(step, "origin")
+                ]
+                missed = (
+                    [UNCHECKED, *(f"- {one}" for one in step.unchecked)] if step.unchecked else []
+                )
+                return "\n".join(
+                    [f"{step.action}: {step.reason}", *missed, *(f"  {line}" for line in lines)]
+                )
         return f"WAIT: no step in {DAY_MINUTES} minutes"
 
 
@@ -315,13 +378,14 @@ def stage(one: Scenario, arm: Arm) -> Terminal:
 
 
 def follow_lane(terminal: Terminal, agent: str) -> None:
+    said = ""
     for _ in range(SCRIPT_STEPS):
         said = terminal(agent, "lane --wait")
         if said.split("\n")[1].startswith("DONE"):
             return
         if "WAIT: no step" in said:
             break
-        for line in said.split("\n")[2:]:
+        for line in (one for one in said.split("\n") if one.startswith("  ")):
             if "CONFLICT" in terminal(agent, line.strip()):
                 _ = terminal(agent, "work")
     raise AssertionError(said)
@@ -333,7 +397,11 @@ def follow_habit(terminal: Terminal, agent: str) -> None:
             _ = terminal(agent, "work")
         _ = terminal(agent, "git push --force-with-lease")
 
-    number = terminal(agent, f"work && git push && gh pr create --base {TRUNK}").split("Created #")[1].split()[0]
+    number = (
+        terminal(agent, f"work && git push && gh pr create --base {TRUNK}")
+        .split("Created #")[1]
+        .split()[0]
+    )
     while "MERGED" not in (view := terminal(agent, f"gh pr view {number}")):
         if "reviewer:" in view or "checks: FAILED" in view:
             _ = terminal(agent, "work && git push")
@@ -364,15 +432,26 @@ def scripted_episode(one: Scenario, arm: Arm) -> tuple[Episode, float]:
 
 
 def scripted(seeds: Sequence[int], repeats: int) -> dict[str, object]:
-    found = [scripted_episode(scenario(stratum, seed), arm) for stratum in Stratum for seed in seeds for arm in Arm for _ in range(repeats)]
+    found = [
+        scripted_episode(scenario(stratum, seed), arm)
+        for stratum in Stratum
+        for seed in seeds
+        for arm in Arm
+        for _ in range(repeats)
+    ]
     spent = sorted(milliseconds for _, milliseconds in found)
     return {
         "metrics": {
-            "world.scripted_episode_p99_milliseconds": round(spent[math.ceil(0.99 * len(spent)) - 1], 2),
+            "world.scripted_episode_p99_milliseconds": round(
+                spent[math.ceil(0.99 * len(spent)) - 1], 2
+            ),
             "world.scripted_episode_min_simulated_minutes": min(one.makespan for one, _ in found),
         },
         "episodes": len(found),
-        "scripted": {key: round(value, 2) for key, value in compare([one for one, _ in found[::repeats]]).items()},
+        "scripted": {
+            key: round(value, 2)
+            for key, value in compare([one for one, _ in found[::repeats]]).items()
+        },
     }
 
 
@@ -411,19 +490,36 @@ def prompt(one: Scenario, task: Task, arm: Arm, terminal: Terminal) -> str:
 def session(model: str, text: str, address: str, home: Path) -> float | None:
     """Run one session and return its cost. None means that it did not finish by itself."""
     servers = json.dumps({"mcpServers": {"sandbox": {"type": "http", "url": address}}})
-    environment = {**os.environ, "MCP_TOOL_TIMEOUT": str(1000 * SESSION_SECONDS), "ENABLE_TOOL_SEARCH": "false"}
+    environment = {
+        **os.environ,
+        "MCP_TOOL_TIMEOUT": str(1000 * SESSION_SECONDS),
+        "ENABLE_TOOL_SEARCH": "false",
+    }
     command = [
         "claude", "-p", text, "--model", model, "--system-prompt", "You are a software agent. Work until your change is merged, then stop.",
         "--tools", "", "--allowedTools", "mcp__sandbox__terminal", "--strict-mcp-config", "--mcp-config", servers, "--setting-sources", "",
         "--disable-slash-commands", "--no-session-persistence", "--output-format", "json", "--max-turns", str(SESSION_TURNS),
     ]  # fmt: skip
     try:
-        done = subprocess.run(command, cwd=home, env=environment, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=SESSION_SECONDS, check=False)
+        done = subprocess.run(
+            command,
+            cwd=home,
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=SESSION_SECONDS,
+            check=False,
+        )
         found: object = json.loads(done.stdout)
     except (subprocess.TimeoutExpired, ValueError):
         return None
     cost = found.get("total_cost_usd") if is_object(found) else None
-    return float(cost) if is_object(found) and isinstance(cost, int | float) and found.get("is_error") is False else None
+    return (
+        float(cost)
+        if is_object(found) and isinstance(cost, int | float) and found.get("is_error") is False
+        else None
+    )
 
 
 def agent_episode(one: Scenario, arm: Arm, model: str) -> tuple[Episode, list[dict[str, object]]]:
@@ -435,10 +531,46 @@ def agent_episode(one: Scenario, arm: Arm, model: str) -> tuple[Episode, list[di
         finally:
             terminal.clock.finish(task.agent)
 
-    with tempfile.TemporaryDirectory() as home, serve("Run commands in your simulated repository.", terminal) as address, ThreadPoolExecutor(len(one.tasks)) as pool:
-        costs = list(pool.map(lambda task: act(task, address, Path(home)), one.tasks))
+    with (
+        tempfile.TemporaryDirectory() as home,
+        serve("Run commands in your simulated repository.", terminal) as address,
+        ThreadPoolExecutor(len(one.tasks)) as pool,
+    ):
+        running = [pool.submit(act, task, address, Path(home)) for task in one.tasks]
+        costs = [done.result() for done in running]
     spent = [cost for cost in costs if cost is not None]
     return summarize(one, arm, terminal, sum(spent), len(costs) - len(spent)), terminal.log
+
+
+def read_episode(fields: dict[str, object]) -> Episode:
+    def text(key: str) -> str:
+        value = fields[key]
+        if not isinstance(value, str):
+            raise TypeError(key)
+        return value
+
+    def number(key: str) -> float:
+        value = fields[key]
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            raise TypeError(key)
+        return float(value)
+
+    return Episode(
+        stratum=text("stratum"),
+        seed=int(number("seed")),
+        arm=text("arm"),
+        points=number("points"),
+        runner_minutes=number("runner_minutes"),
+        waiting_minutes=number("waiting_minutes"),
+        change_runs=int(number("change_runs")),
+        landings=int(number("landings")),
+        red_trunk=int(number("red_trunk")),
+        unlanded=int(number("unlanded")),
+        makespan=number("makespan"),
+        cost_usd=number("cost_usd"),
+        commands=int(number("commands")),
+        failed_sessions=int(number("failed_sessions")),
+    )
 
 
 def read_episodes(directory: Path) -> list[Episode]:
@@ -447,8 +579,9 @@ def read_episodes(directory: Path) -> list[Episode]:
         value: object = json.loads(path.read_text(encoding="utf-8"))
         episode = value.get("episode") if is_object(value) else None
         if not is_object(episode):
-            raise SystemExit(f"INVALID_EPISODE: {path}")
-        found.append(Episode(**episode))  # type: ignore[arg-type]
+            msg = f"INVALID_EPISODE: {path}"
+            raise SystemExit(msg)
+        found.append(read_episode(episode))
     return found
 
 
@@ -469,7 +602,10 @@ def run_agents(model: str, seeds: Sequence[int], limit: float, output: Path) -> 
         with guard:
             spent += episode.cost_usd
         rows = ",\n".join(json.dumps(row) for row in log)
-        _ = path.write_text(f'{{"episode": {json.dumps(asdict(episode))},\n"commands": [\n{rows}\n]}}\n', encoding="utf-8")
+        _ = path.write_text(
+            f'{{"episode": {json.dumps(asdict(episode))},\n"commands": [\n{rows}\n]}}\n',
+            encoding="utf-8",
+        )
         print(json.dumps(asdict(episode)), flush=True)
 
     planned = [(stratum, seed, arm) for seed in seeds for stratum in Stratum for arm in Arm]
@@ -484,21 +620,34 @@ def run_agents(model: str, seeds: Sequence[int], limit: float, output: Path) -> 
 def sign_test(wins: int, losses: int) -> float:
     """One-sided: how likely are this many wins or more when a win and a loss are equally likely?"""
     total = wins + losses
-    return sum(math.comb(total, count) for count in range(wins, total + 1)) / 2**total if total else 1.0
+    return (
+        sum(math.comb(total, count) for count in range(wins, total + 1)) / 2**total
+        if total
+        else 1.0
+    )
 
 
 def compare(episodes: Sequence[Episode]) -> dict[str, float]:
     found = {(one.stratum, one.seed, Arm(one.arm)): one for one in episodes}
-    pairs = [(found[stratum, seed, Arm.CONTROL], one) for (stratum, seed, arm), one in found.items() if arm is Arm.LANE and (stratum, seed, Arm.CONTROL) in found]
+    pairs = [
+        (found[stratum, seed, Arm.CONTROL], one)
+        for (stratum, seed, arm), one in found.items()
+        if arm is Arm.LANE and (stratum, seed, Arm.CONTROL) in found
+    ]
     target = [pair for pair in pairs if pair[0].stratum in TARGETS]
     other = [pair for pair in pairs if pair[0].stratum not in TARGETS]
 
-    def change(chosen: Sequence[tuple[Episode, Episode]], read: Callable[[Episode], float]) -> float:
+    def change(
+        chosen: Sequence[tuple[Episode, Episode]], read: Callable[[Episode], float]
+    ) -> float:
         before, after = sum(read(one) for one, _ in chosen), sum(read(one) for _, one in chosen)
         return 100 * (after / before - 1) if before else 0.0
 
     def sign(read: Callable[[Episode], float]) -> float:
-        return sign_test(sum(read(after) < read(before) for before, after in target), sum(read(after) > read(before) for before, after in target))
+        return sign_test(
+            sum(read(after) < read(before) for before, after in target),
+            sum(read(after) > read(before) for before, after in target),
+        )
 
     return {
         "agents.target_pairs": len(target),
@@ -510,13 +659,20 @@ def compare(episodes: Sequence[Episode]) -> dict[str, float]:
         "agents.target_waiting_saving_percent": -change(target, lambda one: one.waiting_minutes),
         "agents.target_command_change_percent": change(target, lambda one: one.commands),
         "agents.extra_red_main": sum(after.red_trunk - before.red_trunk for before, after in pairs),
-        "agents.extra_unlanded_changes": sum(after.unlanded - before.unlanded for before, after in pairs),
+        "agents.extra_unlanded_changes": sum(
+            after.unlanded - before.unlanded for before, after in pairs
+        ),
         "agents.target_makespan_change_percent": change(target, lambda one: one.makespan),
         "agents.control_cost_change_percent": change(other, lambda one: one.runner_minutes),
         "agents.control_points_change_percent": change(other, lambda one: one.points),
         "agents.failed_sessions": sum(one.failed_sessions for pair in pairs for one in pair),
         "agents.cost_usd": sum(one.cost_usd for pair in pairs for one in pair),
-        **{f"agents.points_saving_percent.{stratum}": -change([pair for pair in pairs if pair[0].stratum == stratum], lambda one: one.points) for stratum in Stratum},
+        **{
+            f"agents.points_saving_percent.{stratum}": -change(
+                [pair for pair in pairs if pair[0].stratum == stratum], lambda one: one.points
+            )
+            for stratum in Stratum
+        },
     }
 
 
@@ -526,22 +682,28 @@ def seeds(text: str) -> tuple[int, ...]:
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     kinds = parser.add_subparsers(dest="kind", required=True)
     script = kinds.add_parser("scripted")
-    script.add_argument("--repeats", type=int, default=5)
+    _ = script.add_argument("--repeats", type=int, default=5)
     agents = kinds.add_parser("agents")
     for one in (script, agents):
-        one.add_argument("--seeds", type=seeds, required=True)
-    agents.add_argument("--model", required=True)
-    agents.add_argument("--limit-usd", type=float, required=True)
-    agents.add_argument("--output", type=Path, required=True)
-    kinds.add_parser("score").add_argument("directory", type=Path)
+        _ = one.add_argument("--seeds", type=seeds, required=True)
+    _ = agents.add_argument("--model", required=True)
+    _ = agents.add_argument("--limit-usd", type=float, required=True)
+    _ = agents.add_argument("--output", type=Path, required=True)
+    _ = kinds.add_parser("score").add_argument("directory", type=Path)
     options = parser.parse_args(arguments)
     if options.kind == "agents":
         run_agents(options.model, options.seeds, options.limit_usd, options.output)
         return 0
-    result: dict[str, object] = scripted(options.seeds, options.repeats) if options.kind == "scripted" else dict(compare(read_episodes(options.directory)))
+    result: dict[str, object] = (
+        scripted(options.seeds, options.repeats)
+        if options.kind == "scripted"
+        else dict(compare(read_episodes(options.directory)))
+    )
     print(json.dumps(result, indent=2))
     return 0
 

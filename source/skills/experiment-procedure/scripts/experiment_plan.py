@@ -141,14 +141,22 @@ class Fields:
 
     def texts(self, key: str, least: int) -> tuple[str, ...]:
         value = self.take(key)
-        found = [item for item in value if isinstance(item, str) and item.strip()] if is_array(value) else []
+        found = (
+            [item for item in value if isinstance(item, str) and item.strip()]
+            if is_array(value)
+            else []
+        )
         if not is_array(value) or len(found) != len(value) or len(found) < least:
             raise self.refuse(key, f"a list of at least {least} texts")
         return tuple(found)
 
     def number(self, key: str) -> float:
         value = self.take(key)
-        if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(value)
+        ):
             raise self.refuse(key, "a finite number")
         return float(value)
 
@@ -167,7 +175,10 @@ class Fields:
 
     def done(self) -> None:
         if self.left:
-            raise RejectedError(Outcome.INVALID_PLAN, f"{self.where} has the unknown keys {', '.join(sorted(self.left))}")
+            raise RejectedError(
+                Outcome.INVALID_PLAN,
+                f"{self.where} has the unknown keys {', '.join(sorted(self.left))}",
+            )
 
 
 def read_guard(where: str, value: object) -> Limit:
@@ -184,7 +195,9 @@ def read_hypothesis(where: str, value: object) -> Hypothesis:
     _ = fields.text("because")
     success = Limit(fields.text("metric"), fields.better("better"), fields.number("success"))
     failure = fields.number("failure")
-    guards = tuple(read_guard(f"{where}.guards[{at}]", item) for at, item in enumerate(fields.items("guards")))
+    guards = tuple(
+        read_guard(f"{where}.guards[{at}]", item) for at, item in enumerate(fields.items("guards"))
+    )
     fields.done()
     if success.holds(failure):
         raise RejectedError(Outcome.INVALID_PLAN, f"{where}.failure must be worse than success")
@@ -198,7 +211,8 @@ def read_plan(text: str) -> Plan:
         raise RejectedError(Outcome.INVALID_PLAN, str(error)) from None
     fields = Fields("plan", document)
     if fields.take("schemaVersion") != SCHEMA_VERSION:
-        raise fields.refuse("schemaVersion", str(SCHEMA_VERSION))
+        msg = "schemaVersion"
+        raise fields.refuse(msg, str(SCHEMA_VERSION))
     for key in ("intent", "decision"):
         _ = fields.text(key)
     # What the authors already saw. A hypothesis that restates it has no evidence from this run.
@@ -209,11 +223,17 @@ def read_plan(text: str) -> Plan:
         _ = data.texts(key, least)
     data.done()
     _ = fields.text("stop")
-    hypotheses = tuple(read_hypothesis(f"plan.hypotheses[{at}]", item) for at, item in enumerate(fields.items("hypotheses")))
+    hypotheses = tuple(
+        read_hypothesis(f"plan.hypotheses[{at}]", item)
+        for at, item in enumerate(fields.items("hypotheses"))
+    )
     fields.done()
     names = [one.name for one in hypotheses]
     if not names or len(set(names)) != len(names):
-        raise RejectedError(Outcome.INVALID_PLAN, "plan.hypotheses must have at least one item, each with its own id")
+        raise RejectedError(
+            Outcome.INVALID_PLAN,
+            "plan.hypotheses must have at least one item, each with its own id",
+        )
     canonical = json.dumps(document, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return Plan(hypotheses, hashlib.sha256(canonical.encode()).hexdigest())
 
@@ -224,7 +244,9 @@ def read_results(text: str) -> dict[str, float]:
     except ValueError as error:
         raise RejectedError(Outcome.INVALID_RESULTS, str(error)) from None
     if not is_object(document):
-        raise RejectedError(Outcome.INVALID_RESULTS, "the results must be one object from metric to number")
+        raise RejectedError(
+            Outcome.INVALID_RESULTS, "the results must be one object from metric to number"
+        )
     found = {
         key: float(value)
         for key, value in document.items()
@@ -242,7 +264,11 @@ def verdict(one: Hypothesis, results: Mapping[str, float]) -> Verdict:
         return Verdict.NOT_MEASURED
     value = results[one.success.metric]
     if one.success.holds(value):
-        return Verdict.SUPPORTED if all(guard.holds(results[guard.metric]) for guard in one.guards) else Verdict.GUARD_BROKEN
+        return (
+            Verdict.SUPPORTED
+            if all(guard.holds(results[guard.metric]) for guard in one.guards)
+            else Verdict.GUARD_BROKEN
+        )
     worse = value <= one.failure if one.success.better is Better.HIGHER else value >= one.failure
     return Verdict.REFUTED if worse else Verdict.INCONCLUSIVE
 
@@ -282,16 +308,20 @@ class Parser(argparse.ArgumentParser):
 def run(arguments: Sequence[str] | None) -> dict[str, object]:
     parser = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check").add_argument("plan", type=Path)
+    _ = commands.add_parser("check").add_argument("plan", type=Path)
     judged = commands.add_parser("judge")
-    judged.add_argument("plan", type=Path)
-    judged.add_argument("results", type=Path, nargs="+")
-    judged.add_argument("--frozen", required=True, metavar="DIGEST")
+    _ = judged.add_argument("plan", type=Path)
+    _ = judged.add_argument("results", type=Path, nargs="+")
+    _ = judged.add_argument("--frozen", required=True, metavar="DIGEST")
     options = parser.parse_args(arguments)
     path: Path = options.plan
     plan = read_plan(read(path))
     if options.command == "check":
-        return {"type": Outcome.READY.value, "digest": plan.digest, "hypotheses": [one.name for one in plan.hypotheses]}
+        return {
+            "type": Outcome.READY.value,
+            "digest": plan.digest,
+            "hypotheses": [one.name for one in plan.hypotheses],
+        }
     frozen: str = options.frozen
     if frozen != plan.digest:
         raise RejectedError(Outcome.PLAN_CHANGED, f"the plan has the digest {plan.digest}")
@@ -300,7 +330,9 @@ def run(arguments: Sequence[str] | None) -> dict[str, object]:
     for one in paths:
         found = read_results(read(one))
         if repeated := results.keys() & found.keys():
-            raise RejectedError(Outcome.INVALID_RESULTS, f"{one} repeats {', '.join(sorted(repeated))}")
+            raise RejectedError(
+                Outcome.INVALID_RESULTS, f"{one} repeats {', '.join(sorted(repeated))}"
+            )
         results |= found
     return {"type": Outcome.JUDGED.value, "digest": plan.digest, "verdicts": judge(plan, results)}
 

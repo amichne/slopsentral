@@ -25,13 +25,15 @@ The rule, in order of effect:
   touched a directory that the change touches.
 - A change that becomes ready soon after another one stands on it, although they do not conflict. Its
   run has not started, so this costs nothing, and both land with one run on the base branch.
-- A stack whose layers are green lands from its top layer, as one unit. No layer waits long for the
-  next one: the wait ends when the lowest layer has been green for the hold time.
+- A stack whose layers are green lands from its top layer, as one unit. A green layer waits for the next
+  one only while that one will be green within the hold time.
+- Of two ready changes in one directory, the lower number lands first. The other one is checked again.
 
 Exit codes: 0 = a step; 2 = the evidence is missing or the arguments are wrong.
 
-It does NOT establish that the merge is authorized, that a landing in another directory cannot break
-the change, or that every required check passed. Use merge_verdict.py directly before a merge.
+It does NOT establish that the merge is authorized or that every required check passed. A landing in
+another directory can break the change. LAND lists the landings that the checks do not include as
+`unchecked`. Compare them with the change before the merge. Use merge_verdict.py directly before a merge.
 """
 
 from __future__ import annotations
@@ -55,6 +57,9 @@ REQUESTS = 8
 COMMAND_SECONDS = 120
 POLL_SECONDS = 60
 CONFLICT_EXIT = 1
+
+
+UNCHECKED = "Your checks do not include these landings. If your change uses what one of them changed, rebase onto the base branch and push before you merge."
 
 
 class Checks(StrEnum):
@@ -92,6 +97,8 @@ class Published:
     checks: Checks
     # Minutes since the checks started while they run, and since they finished after that.
     state_minutes: float
+    # How long the finished checks took.
+    run_minutes: float
     review: Review
 
 
@@ -104,6 +111,8 @@ class Other:
     conflicts_with_mine: bool
     in_mine: bool
     holds_mine: bool
+    # It touches a directory that I touch.
+    near_mine: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +120,11 @@ class Mine:
     branch: str
     published: Published | None
     conflicts_with_trunk: bool
-    # A landing since my checks started touched a directory that I touch.
+    # The titles of the landings that my checks do not include. The checks of a change that stands on the
+    # base branch include every landing before their start. The checks of a stacked change, and the first
+    # checks of a stack, include only the landings in its own history.
+    unchecked: tuple[str, ...]
+    # One of them touched a directory that I touch.
     near_landing: bool
 
 
@@ -127,6 +140,8 @@ class Step:
     retarget: bool = False
     # Mark the change ready in the same step, after the push.
     ready: bool = False
+    # Landings that the checks do not include. Only a reader can say whether the change depends on one.
+    unchecked: tuple[str, ...] = ()
 
 
 def below_or_beside(branch: str, others: Sequence[Other]) -> list[Other]:
@@ -150,88 +165,165 @@ def parent_of(mine: Mine, others: Sequence[Other]) -> Other | None:
     return max(older, key=lambda other: other.published.number, default=None)
 
 
+@dataclass(frozen=True, slots=True)
+class Place:
+    """Where my change must stand, and how every other open change relates to it."""
+
+    mine: Mine
+    parent: Other | None
+    others: Sequence[Other]
+    trunk: str
+    hold: float
+
+    @property
+    def base(self) -> str:
+        return self.trunk if self.parent is None else self.parent.branch
+
+    @property
+    def behind(self) -> bool:
+        """The change conflicts with its base branch, or does not hold the change below it."""
+        return self.mine.conflicts_with_trunk if self.parent is None else not self.parent.in_mine
+
+
 def decide(mine: Mine, others: Sequence[Other], trunk: str, hold: float) -> Step:
     """The next step for my branch. A pure function of what every worker can read."""
-    parent = parent_of(mine, others)
-    base = trunk if parent is None else parent.branch
-    behind = mine.conflicts_with_trunk if parent is None else not parent.in_mine
+    place = Place(mine, parent_of(mine, others), others, trunk, hold)
     one = mine.published
     if one is None:
-        why = "it conflicts with that open change" if parent else "it conflicts with no open change"
+        why = "conflicts with that open change" if place.parent else "conflicts with no open change"
         # A rebase onto a draft would repeat when the draft changes, so it waits.
-        return Step(Action.OPEN_DRAFT, f"stand on {base}: {why}", base, rebase=parent is None and behind)
-    number, retarget = one.number, one.base != base
-
-    def wait(reason: str) -> Step:
-        return Step(Action.WAIT, reason, base, number)
-
+        alone = place.parent is None and place.behind
+        return Step(Action.OPEN_DRAFT, f"stand on {place.base}: it {why}", place.base, rebase=alone)
     if one.review is Review.FINDINGS:
-        return Step(Action.FIX, "answer every review finding in one push", base, number, undo_ready=not one.draft)
+        return _fix(one, place, "answer every review finding in one push")
     if one.checks is Checks.FAILED:
-        return Step(Action.FIX, "the checks failed; fix the cause in one push", base, number, undo_ready=not one.draft)
-    if one.draft and one.review is Review.WAITING:
-        return wait("the review round is not over")
-    if behind or retarget:
-        if parent is not None and parent.published.draft:
-            return wait(f"{base} is a draft and can still change; rebase once, after it is ready")
-        return Step(Action.REBASE, f"stand on the current {base}", base, number, rebase=True, retarget=retarget)
-    if one.draft:
-        if parent is not None and parent.published.draft:
-            return wait(f"{base} is a draft and can still change")
-        near = neighbour(mine.branch, others, hold) if parent is None else None
-        if near is not None:
-            return Step(Action.REBASE, f"land with {near.branch}, whose checks just started", near.branch, number, rebase=True, retarget=True, ready=True)
-        return Step(Action.MARK_READY, "the content is final, so start its one full run", base, number)
-    return _ready(mine, one, parent, others, base, hold)
+        return _fix(one, place, "the checks failed; fix the cause in one push")
+    return _draft(one, place) if one.draft else _ready(one, place)
 
 
-def neighbour(branch: str, others: Sequence[Other], hold: float) -> Other | None:
+def _fix(one: Published, place: Place, reason: str) -> Step:
+    return Step(Action.FIX, reason, place.base, one.number, undo_ready=not one.draft)
+
+
+def _wait(one: Published, place: Place, reason: str) -> Step:
+    return Step(Action.WAIT, reason, place.base, one.number)
+
+
+def _rebase(one: Published, place: Place) -> Step:
+    """Stand on the change below once, after its content is final."""
+    if place.parent is not None and place.parent.published.draft:
+        return _wait(one, place, f"{place.base} is a draft and can still change; rebase after that")
+    reason, retarget = f"stand on the current {place.base}", one.base != place.base
+    return Step(Action.REBASE, reason, place.base, one.number, rebase=True, retarget=retarget)
+
+
+def _draft(one: Published, place: Place) -> Step:
+    if one.review is Review.WAITING:
+        return _wait(one, place, "the review round is not over")
+    if place.behind or one.base != place.base:
+        return _rebase(one, place)
+    if place.parent is not None and place.parent.published.draft:
+        return _wait(one, place, f"{place.base} is a draft and can still change")
+    # Alone on the base branch, the checks include every landing. On a neighbour, they can miss one.
+    near = None if place.parent is not None or place.mine.near_landing else neighbour(place)
+    if near is not None:
+        reason = f"land with {near.branch}, whose checks just started"
+        return Step(
+            Action.REBASE, reason, near.branch, one.number, rebase=True, retarget=True, ready=True
+        )
+    return Step(
+        Action.MARK_READY, "the content is final, so start its one full run", place.base, one.number
+    )
+
+
+def neighbour(place: Place) -> Other | None:
     """The ready change whose checks started last, at most `hold` minutes ago, with nothing ready above it."""
-    covered = {other.published.base for other in others if not other.published.draft}
-    near = [
-        other for other in below_or_beside(branch, others)
-        if not other.published.draft and other.published.checks is Checks.PENDING and other.published.state_minutes <= hold
-        and not other.conflicts_with_mine and other.branch not in covered
-    ]  # fmt: skip
-    return min(near, key=lambda other: (other.published.state_minutes, other.published.number), default=None)
+    covered = {other.published.base for other in place.others if not other.published.draft}
+
+    def joins(other: Other) -> bool:
+        one = other.published
+        fresh = not one.draft and one.checks is Checks.PENDING and one.state_minutes <= place.hold
+        return fresh and not other.conflicts_with_mine and other.branch not in covered
+
+    near = filter(joins, below_or_beside(place.mine.branch, place.others))
+    return min(
+        near,
+        key=lambda other: (other.published.state_minutes, other.published.number),
+        default=None,
+    )
 
 
-def lowest(one: Published, others: Sequence[Other]) -> Published:
-    """The bottom layer of the stack that holds this change."""
-    by_branch = {other.branch: other.published for other in others}
-    while one.base in by_branch:
-        one = by_branch.pop(one.base)
-    return one
+def _ready(one: Published, place: Place) -> Step:
+    """The step of a change that left the draft state."""
+    if place.behind or one.base != place.base:
+        return _rebase(one, place)
+    if one.checks is not Checks.PASSED:
+        return _wait(one, place, "the checks of this head are not finished")
+    if place.parent is not None and place.parent.published.checks is not Checks.PASSED:
+        return _wait(one, place, f"{place.base} is below this change and is not green")
+    if place.parent is None and place.mine.near_landing:
+        reason = "a landing since the checks started touched the same directory"
+        return Step(Action.REBASE, reason, place.base, one.number, rebase=True)
+    if coming(place.mine.branch, one.run_minutes, place):
+        return _wait(
+            one, place, "the change above is almost green; its worker lands both as one unit"
+        )
+    return _land(one, place)
 
 
-def _ready(mine: Mine, one: Published, parent: Other | None, others: Sequence[Other], base: str, hold: float) -> Step:
-    """The step of a change that left the draft state and stands on its current base."""
+def coming(branch: str, run_minutes: float, place: Place) -> bool:
+    """A layer above this branch is green, or will be within the hold time.
 
-    def wait(reason: str) -> Step:
-        return Step(Action.WAIT, reason, base, one.number)
-
-    match one.checks:
-        case Checks.PENDING | Checks.NONE:
-            return wait("the checks of this head are not finished")
-        case Checks.FAILED:
-            return Step(Action.FIX, "the checks failed; fix the cause in one push", base, one.number, undo_ready=True)
-        case Checks.PASSED:
-            pass
-        case _:
-            assert_never(one.checks)
-    if parent is not None and parent.published.checks is not Checks.PASSED:
-        return wait(f"{base} is below this change and is not green")
+    Every layer asks this question of the whole stack above it, so all workers agree on the top layer.
+    """
     above = [
-        other.published for other in others
-        if other.published.base == mine.branch and other.holds_mine and not other.published.draft
-    ]  # fmt: skip
-    # The bottom layer waits for one run above it. A higher layer adds another run only while the bottom is fresh.
-    patient = parent is None or lowest(one, others).state_minutes <= hold
-    if any((other.checks is Checks.PENDING and patient) or (other.checks is Checks.PASSED and other.state_minutes <= hold) for other in above):
-        return wait("the change above is almost green; its worker lands both as one unit")
-    if parent is None and mine.near_landing:
-        return Step(Action.REBASE, "a landing since the checks started touched the same directory", base, one.number, rebase=True)
-    return Step(Action.LAND, "every layer down to the base branch is green" if parent else "the head is green", base, one.number)
+        other
+        for other in place.others
+        if other.published.base == branch and other.holds_mine and not other.published.draft
+    ]
+
+    def near(one: Published) -> bool:
+        match one.checks:
+            case Checks.PENDING:
+                return run_minutes - one.state_minutes <= place.hold
+            case Checks.PASSED:
+                return one.state_minutes <= place.hold
+            case Checks.FAILED | Checks.NONE:
+                return False
+            case _:
+                assert_never(one.checks)
+
+    rest = [other for other in place.others if other not in above]
+    higher = Place(place.mine, place.parent, rest, place.trunk, place.hold)
+    return any(
+        near(other.published) or coming(other.branch, run_minutes, higher) for other in above
+    )
+
+
+def _land(one: Published, place: Place) -> Step:
+    if place.parent is not None and place.mine.near_landing:
+        reason = (
+            f"a landing in the same directory is not in this stack; rebase after {place.base} lands"
+        )
+        return _wait(one, place, reason)
+    if place.parent is not None:
+        reason = "every layer down to the base branch is green"
+        return Step(Action.LAND, reason, place.base, one.number, unchecked=place.mine.unchecked)
+    first = [
+        other.branch
+        for other in place.others
+        if other.near_mine
+        and not other.holds_mine
+        and other.published.number < one.number
+        and not other.published.draft
+        and other.published.checks in {Checks.PENDING, Checks.PASSED}
+    ]
+    if first:
+        # Both could be green alone and broken together. One of them must see the other one land.
+        return _wait(one, place, f"{first[0]} touches the same directory and has the lower number")
+    return Step(
+        Action.LAND, "the head is green", place.base, one.number, unchecked=place.mine.unchecked
+    )
 
 
 # --- Git and the host -------------------------------------------------------------------------
@@ -241,13 +333,24 @@ class EvidenceError(Exception):
     """One read did not give usable evidence."""
 
 
-def run(arguments: Sequence[str], accepted: Sequence[int] = (0,)) -> subprocess.CompletedProcess[str]:
+def run(
+    arguments: Sequence[str], accepted: Sequence[int] = (0,)
+) -> subprocess.CompletedProcess[str]:
     try:
-        result = subprocess.run(arguments, capture_output=True, encoding="utf-8", errors="replace", timeout=COMMAND_SECONDS, check=False)
+        result = subprocess.run(
+            arguments,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=COMMAND_SECONDS,
+            check=False,
+        )
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise EvidenceError(f"{arguments[0]}: {error}") from None
+        msg = f"{arguments[0]}: {error}"
+        raise EvidenceError(msg) from None
     if result.returncode not in accepted:
-        raise EvidenceError(f"{' '.join(arguments[:4])}: {result.stderr.strip()[-300:]}")
+        msg = f"{' '.join(arguments[:4])}: {result.stderr.strip()[-300:]}"
+        raise EvidenceError(msg)
     return result
 
 
@@ -264,18 +367,48 @@ class Git:
         _ = self.text("fetch", "--quiet", "--no-tags", remote, *references)
 
     def conflict(self, one: str, other: str) -> bool:
-        found = run([*self._prefix, "merge-tree", "--write-tree", "--name-only", one, other], (0, CONFLICT_EXIT))
+        found = run(
+            [*self._prefix, "merge-tree", "--write-tree", "--name-only", one, other],
+            (0, CONFLICT_EXIT),
+        )
         return found.returncode == CONFLICT_EXIT
 
     def holds(self, head: str, ancestor: str) -> bool:
-        return run([*self._prefix, "merge-base", "--is-ancestor", ancestor, head], (0, 1)).returncode == 0
+        return (
+            run([*self._prefix, "merge-base", "--is-ancestor", ancestor, head], (0, 1)).returncode
+            == 0
+        )
+
+    def committed(self, head: str) -> datetime:
+        return datetime.fromisoformat(self.text("log", "-1", "--format=%cI", head)).astimezone(UTC)
 
     def directories(self, since: str, head: str) -> frozenset[str]:
         files = self.text("diff", "--name-only", f"{since}...{head}").splitlines()
         return frozenset(str(PurePosixPath(name).parent) for name in files)
 
+    def landed(self, trunk: str, since: datetime) -> tuple[str, ...]:
+        """The landings after a time, or those that a head does not hold."""
+        return tuple(
+            self.text(
+                "log", "--first-parent", "--format=%s", f"--since={since.isoformat()}", trunk
+            ).splitlines()
+        )
+
+    def missing(self, trunk: str, head: str) -> tuple[str, ...]:
+        return tuple(
+            self.text("log", "--first-parent", "--format=%s", f"{head}..{trunk}").splitlines()
+        )
+
     def landed_directories(self, trunk: str, since: datetime) -> frozenset[str]:
-        files = self.text("log", "--first-parent", "-m", "--name-only", "--format=", f"--since={since.isoformat()}", trunk).splitlines()
+        files = self.text(
+            "log",
+            "--first-parent",
+            "-m",
+            "--name-only",
+            "--format=",
+            f"--since={since.isoformat()}",
+            trunk,
+        ).splitlines()
         return frozenset(str(PurePosixPath(name).parent) for name in files if name)
 
 
@@ -320,7 +453,8 @@ def is_array(value: object) -> TypeGuard[list[object]]:
 def member(value: object, *path: str) -> object:
     for key in path:
         if not is_object(value) or key not in value:
-            raise EvidenceError(f"the response has no {'.'.join(path)}")
+            msg = f"the response has no {'.'.join(path)}"
+            raise EvidenceError(msg)
         value = value[key]
     return value
 
@@ -328,7 +462,8 @@ def member(value: object, *path: str) -> object:
 def text(value: object, *path: str) -> str:
     found = member(value, *path)
     if not isinstance(found, str):
-        raise EvidenceError(f"{'.'.join(path)} is not a text")
+        msg = f"{'.'.join(path)} is not a text"
+        raise EvidenceError(msg)
     return found
 
 
@@ -336,21 +471,25 @@ def moment(value: object, *path: str) -> datetime:
     try:
         return datetime.fromisoformat(text(value, *path)).astimezone(UTC)
     except ValueError:
-        raise EvidenceError(f"{'.'.join(path)} is not a time") from None
+        msg = f"{'.'.join(path)} is not a time"
+        raise EvidenceError(msg) from None
 
 
 def gh(path: str) -> object:
     try:
         found: object = json.loads(run(["gh", "api", path]).stdout)
     except ValueError:
-        raise EvidenceError(f"no JSON from {path}") from None
+        msg = f"no JSON from {path}"
+        raise EvidenceError(msg) from None
     return found
 
 
 class GitHub:
     """GitHub through REST reads."""
 
-    def __init__(self, repository: str, gate: str | None, read: Callable[[str], object] = gh) -> None:
+    def __init__(
+        self, repository: str, gate: str | None, read: Callable[[str], object] = gh
+    ) -> None:
         self._at: str = f"repos/{repository}"
         self._owner: str = repository.split("/")[0]
         self._gate: str | None = gate
@@ -363,7 +502,8 @@ class GitHub:
             answer = self._read(f"{path}{'&' if '?' in path else '?'}per_page={PAGE}&page={page}")
             items = answer if key is None else member(answer, key)
             if not is_array(items):
-                raise EvidenceError(f"{path} gave no list")
+                msg = f"{path} gave no list"
+                raise EvidenceError(msg)
             found += items
             if len(items) < PAGE:
                 return found
@@ -374,9 +514,18 @@ class GitHub:
         for item in self._pages(f"{self._at}/pulls?state=open"):
             number = member(item, "number")
             if not isinstance(number, int):
-                raise EvidenceError("number is not a whole number")
+                msg = "number is not a whole number"
+                raise EvidenceError(msg)
             found.append(
-                Open(number, text(item, "head", "ref"), text(item, "base", "ref"), text(item, "head", "sha"), member(item, "draft") is True, moment(item, "created_at"), text(item, "user", "login"))
+                Open(
+                    number,
+                    text(item, "head", "ref"),
+                    text(item, "base", "ref"),
+                    text(item, "head", "sha"),
+                    member(item, "draft") is True,
+                    moment(item, "created_at"),
+                    text(item, "user", "login"),
+                )
             )
         return found
 
@@ -392,64 +541,125 @@ class GitHub:
         found = self._pages(f"{self._at}/commits/{head}/check-runs{named}", "check_runs")
         if not found:
             return CheckState(Checks.NONE, None, None)
-        started = min((moment(item, "started_at") for item in found if member(item, "started_at") is not None), default=None)
+        started = min(
+            (
+                moment(item, "started_at")
+                for item in found
+                if member(item, "started_at") is not None
+            ),
+            default=None,
+        )
         if any(member(item, "status") != "completed" for item in found):
             return CheckState(Checks.PENDING, started, None)
         finished = max(moment(item, "completed_at") for item in found)
-        good = all(member(item, "conclusion") in {"success", "neutral", "skipped"} for item in found)
+        good = all(
+            member(item, "conclusion") in {"success", "neutral", "skipped"} for item in found
+        )
         return CheckState(Checks.PASSED if good else Checks.FAILED, started, finished)
 
     def review(self, one: Open, pushed: datetime) -> Review:
         """REST has no thread state. A finding is open until its author pushes or answers."""
         reviews = self._pages(f"{self._at}/pulls/{one.number}/reviews")
-        latest = {text(item, "user", "login"): text(item, "state") for item in reviews if text(item, "state") in {"APPROVED", "CHANGES_REQUESTED"}}
+        latest = {
+            text(item, "user", "login"): text(item, "state")
+            for item in reviews
+            if text(item, "state") in {"APPROVED", "CHANGES_REQUESTED"}
+        }
         comments = self._pages(f"{self._at}/pulls/{one.number}/comments")
         newest: dict[object, object] = {}
         for item in comments:
             first = item.get("in_reply_to_id") if is_object(item) else None
             newest[first or member(item, "id")] = item
-        open_threads = [item for item in newest.values() if text(item, "user", "login") != one.author and moment(item, "created_at") > pushed]
+        open_threads = [
+            item
+            for item in newest.values()
+            if text(item, "user", "login") != one.author and moment(item, "created_at") > pushed
+        ]
         if open_threads or "CHANGES_REQUESTED" in latest.values():
             return Review.FINDINGS
-        approved = [item for item in reviews if text(item, "state") == "APPROVED" and member(item, "commit_id") == one.head]
+        approved = [
+            item
+            for item in reviews
+            if text(item, "state") == "APPROVED" and member(item, "commit_id") == one.head
+        ]
         return Review.SETTLED if approved else Review.WAITING
 
 
-def observe(git: Git, host: Host, branch: str, remote: str, trunk: str, quiet: float, now: datetime) -> tuple[Mine, tuple[Other, ...]] | None:
+@dataclass(frozen=True, slots=True)
+class Lane:
+    """What the caller says about the repository and the branch."""
+
+    branch: str
+    remote: str
+    trunk: str
+    quiet: float
+
+
+def _published(one: Open, state: CheckState, review: Review, now: datetime) -> Published:
+    since = state.finished or state.started
+    return Published(
+        number=one.number,
+        base=one.base,
+        draft=one.draft,
+        checks=state.checks,
+        state_minutes=(now - since).total_seconds() / 60 if since else 0.0,
+        run_minutes=(state.finished - state.started).total_seconds() / 60
+        if state.finished and state.started
+        else 0.0,
+        review=review,
+    )
+
+
+def observe(
+    git: Git, host: Host, lane: Lane, now: datetime
+) -> tuple[Mine, tuple[Other, ...]] | None:
     """Read the host and Git once. None means that the branch already landed."""
     found = host.opened()
-    git.fetch(remote, [f"+refs/heads/{trunk}:refs/lane/trunk", *(f"+{host.reference(one)}:refs/lane/{one.number}" for one in found)])
-    own = next((one for one in found if one.branch == branch), None)
-    if own is None and host.merged(branch):
+    trunk = "refs/lane/trunk"
+    wanted = (f"+{host.reference(one)}:refs/lane/{one.number}" for one in found)
+    git.fetch(lane.remote, [f"+refs/heads/{lane.trunk}:{trunk}", *wanted])
+    own = next((one for one in found if one.branch == lane.branch), None)
+    if own is None and host.merged(lane.branch):
         return None
-    head = f"refs/heads/{branch}" if own is None else f"refs/lane/{own.number}"
+    head = f"refs/heads/{lane.branch}" if own is None else f"refs/lane/{own.number}"
+    touched = git.directories(trunk, head)
     with ThreadPoolExecutor(REQUESTS) as pool:
-        states = dict(zip([one.number for one in found], pool.map(lambda one: host.checks(one.head), found), strict=True))
-
-    def published(one: Open, review: Review) -> Published:
-        state = states[one.number]
-        since = state.finished or state.started
-        return Published(one.number, one.base, one.draft, state.checks, (now - since).total_seconds() / 60 if since else 0.0, review)
+        states = dict(
+            zip(
+                [one.number for one in found],
+                pool.map(host.checks, [one.head for one in found]),
+                strict=True,
+            )
+        )
 
     def compare(one: Open) -> Other:
         reference = f"refs/lane/{one.number}"
         in_mine, holds_mine = git.holds(head, reference), git.holds(reference, head)
-        conflict = not in_mine and not holds_mine and git.conflict(reference, head)
-        # The rule reads the review of my change only.
-        return Other(one.branch, published(one, Review.WAITING), conflict, in_mine, holds_mine)
+        return Other(
+            branch=one.branch,
+            # The rule reads the review of my change only.
+            published=_published(one, states[one.number], Review.WAITING, now),
+            conflicts_with_mine=not in_mine and not holds_mine and git.conflict(reference, head),
+            in_mine=in_mine,
+            holds_mine=holds_mine,
+            near_mine=bool(touched & git.directories(trunk, reference)),
+        )
 
-    others = tuple(compare(one) for one in found if one.branch != branch)
-    mine: Published | None = None
-    near = False
-    if own is not None:
-        pushed = max(own.opened, datetime.fromisoformat(git.text("log", "-1", "--format=%cI", head)).astimezone(UTC))
-        review = host.review(own, pushed)
-        if review is Review.WAITING and (now - pushed).total_seconds() / 60 >= quiet:
-            review = Review.SETTLED
-        mine = published(own, review)
-        started = states[own.number].started
-        near = started is not None and bool(git.landed_directories("refs/lane/trunk", started) & git.directories("refs/lane/trunk", head))
-    return Mine(branch, mine, git.conflict("refs/lane/trunk", head), near), others
+    others = tuple(compare(one) for one in found if one.branch != lane.branch)
+    conflict = git.conflict(trunk, head)
+    if own is None:
+        return Mine(lane.branch, None, conflict, (), near_landing=False), others
+    pushed = max(own.opened, git.committed(head))
+    review = host.review(own, pushed)
+    if review is Review.WAITING and (now - pushed).total_seconds() / 60 >= lane.quiet:
+        review = Review.SETTLED
+    mine = _published(own, states[own.number], review, now)
+    started = states[own.number].started
+    if own.base == lane.trunk and started is not None:
+        unchecked, landed = git.landed(trunk, started), git.landed_directories(trunk, started)
+    else:
+        unchecked, landed = git.missing(trunk, head), git.directories(head, trunk)
+    return Mine(lane.branch, mine, conflict, unchecked, bool(landed & touched)), others
 
 
 def commands(step: Step, remote: str) -> list[str]:
@@ -458,11 +668,20 @@ def commands(step: Step, remote: str) -> list[str]:
     lines = [f"gh pr ready {step.number} --undo"] if step.undo_ready else []
     match step.action:
         case Action.OPEN_DRAFT:
-            return [*(rebase if step.rebase else []), f"git push -u {remote} HEAD", f"gh pr create --draft --base {step.base}"]
+            return [
+                *(rebase if step.rebase else []),
+                f"git push -u {remote} HEAD",
+                f"gh pr create --draft --base {step.base}",
+            ]
         case Action.FIX:
             return [*lines, "make the fix and commit it", "git push"]
         case Action.REBASE:
-            return [*rebase, "git push --force-with-lease", *([f"gh pr edit {step.number} --base {step.base}"] if step.retarget else []), *([f"gh pr ready {step.number}"] if step.ready else [])]
+            return [
+                *rebase,
+                "git push --force-with-lease",
+                *([f"gh pr edit {step.number} --base {step.base}"] if step.retarget else []),
+                *([f"gh pr ready {step.number}"] if step.ready else []),
+            ]
         case Action.MARK_READY:
             return [f"gh pr ready {step.number}"]
         case Action.LAND:
@@ -474,7 +693,14 @@ def commands(step: Step, remote: str) -> list[str]:
 
 
 def report(step: Step, remote: str) -> dict[str, object]:
-    return {"type": step.action.value, "reason": step.reason, "number": step.number, "base": step.base, "commands": commands(step, remote)}
+    return {
+        "type": step.action.value,
+        "reason": step.reason,
+        "number": step.number,
+        "base": step.base,
+        "commands": commands(step, remote),
+        **({"unchecked": list(step.unchecked), "before": UNCHECKED} if step.unchecked else {}),
+    }
 
 
 PROVIDERS: dict[str, Callable[[str, str | None], Host]] = {"github": GitHub}
@@ -488,23 +714,43 @@ class Parser(argparse.ArgumentParser):
 
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--provider", choices=sorted(PROVIDERS), default="github")
-    parser.add_argument("--repo", required=True, metavar="OWNER/NAME")
-    parser.add_argument("--branch", required=True)
-    parser.add_argument("--base", required=True, help="the branch on which changes land")
-    parser.add_argument("--remote", default="origin")
-    parser.add_argument("--directory", type=Path, default=Path())
-    parser.add_argument("--check", help="the one check that must pass; without it, every check must pass")
-    parser.add_argument("--quiet", type=float, default=20.0, help="minutes without a push that end a review round")
-    parser.add_argument("--hold", type=float, default=15.0, help="minutes that a green change waits for the green change above it")
-    parser.add_argument("--wait", type=float, default=0.0, metavar="MINUTES", help="read again each minute while the step is WAIT")
+    _ = parser.add_argument("--provider", choices=sorted(PROVIDERS), default="github")
+    _ = parser.add_argument("--repo", required=True, metavar="OWNER/NAME")
+    _ = parser.add_argument("--branch", required=True)
+    _ = parser.add_argument("--base", required=True, help="the branch on which changes land")
+    _ = parser.add_argument("--remote", default="origin")
+    _ = parser.add_argument("--directory", type=Path, default=Path())
+    _ = parser.add_argument(
+        "--check", help="the one check that must pass; without it, every check must pass"
+    )
+    _ = parser.add_argument(
+        "--quiet", type=float, default=20.0, help="minutes without a push that end a review round"
+    )
+    _ = parser.add_argument(
+        "--hold",
+        type=float,
+        default=15.0,
+        help="minutes that a green change waits for the green change above it",
+    )
+    _ = parser.add_argument(
+        "--wait",
+        type=float,
+        default=0.0,
+        metavar="MINUTES",
+        help="read again each minute while the step is WAIT",
+    )
     try:
         options = parser.parse_args(arguments)
         host, git = PROVIDERS[options.provider](options.repo, options.check), Git(options.directory)
+        lane = Lane(options.branch, options.remote, options.base, options.quiet)
         limit = time.monotonic() + 60 * float(options.wait)
         while True:
-            seen = observe(git, host, options.branch, options.remote, options.base, options.quiet, datetime.now(UTC))
-            step = Step(Action.DONE, "the change landed", options.base) if seen is None else decide(*seen, options.base, options.hold)
+            seen = observe(git, host, lane, datetime.now(UTC))
+            step = (
+                Step(Action.DONE, "the change landed", options.base)
+                if seen is None
+                else decide(*seen, options.base, options.hold)
+            )
             if step.action is not Action.WAIT or time.monotonic() + POLL_SECONDS > limit:
                 break
             time.sleep(POLL_SECONDS)

@@ -38,7 +38,20 @@ from typing import TYPE_CHECKING
 
 from load_git import Repository
 from load_github import GitHub
-from load_record import Base, Change, Load, Push, PushKind, RecordError, Result, Trigger, TrunkRun, Window, read, write
+from load_record import (
+    Base,
+    Change,
+    Load,
+    Push,
+    PushKind,
+    RecordError,
+    Result,
+    Trigger,
+    TrunkRun,
+    Window,
+    read,
+    write,
+)
 from load_replay import Rule, Span, held_metrics, metrics
 
 if TYPE_CHECKING:
@@ -70,15 +83,19 @@ class Prices:
                 green[run.workflow, run.trigger].append(run)
         sample = [(key, run) for key, found in green.items() for run in found]
         with ThreadPoolExecutor(REQUESTS) as pool:
-            spent = list(pool.map(lambda item: provider.jobs(item[1]), sample))
+            spent = list(pool.map(provider.jobs, [run for _, run in sample]))
         cost: dict[tuple[str, Trigger], list[float]] = defaultdict(list)
         job_cost: dict[tuple[str, str, Trigger], list[float]] = defaultdict(list)
         for (key, _), value in zip(sample, spent, strict=True):
             cost[key].append(sum(value.values()))
             for job, spent_minutes in value.items():
                 job_cost[key[0], job, key[1]].append(spent_minutes)
-        self._cost: dict[tuple[str, Trigger], float] = {key: median(values) for key, values in cost.items()}
-        self._wall: dict[tuple[str, Trigger], float] = {key: median(minutes(run) for run in found) for key, found in green.items() if found}
+        self._cost: dict[tuple[str, Trigger], float] = {
+            key: median(values) for key, values in cost.items()
+        }
+        self._wall: dict[tuple[str, Trigger], float] = {
+            key: median(minutes(run) for run in found) for key, found in green.items() if found
+        }
 
         # A job repeats work when the same workflow runs a job of the same name for a change.
         self._repeated: dict[str, float] = defaultdict(float)
@@ -104,7 +121,11 @@ class Prices:
 
 def worst(runs: Sequence[RawRun]) -> Result:
     found = {run.result for run in runs}
-    return next(one for one in (Result.FAILED, Result.CANCELLED, Result.PASSED, Result.SKIPPED) if one in found)
+    return next(
+        one
+        for one in (Result.FAILED, Result.CANCELLED, Result.PASSED, Result.SKIPPED)
+        if one in found
+    )
 
 
 def collect(provider_name: str, repository: str, window: Window, cache: Path) -> Load:
@@ -116,7 +137,9 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
     by_branch: dict[str, list[RawRun]] = defaultdict(list)
     by_trunk: dict[str, list[RawRun]] = defaultdict(list)
     for run in sorted(runs, key=lambda one: one.started):
-        (by_branch[run.branch] if run.trigger is Trigger.CHANGE else by_trunk[run.commit]).append(run)
+        (by_branch[run.branch] if run.trigger is Trigger.CHANGE else by_trunk[run.commit]).append(
+            run
+        )
     heads = git.heads(sorted({run.commit for run in runs if run.trigger is Trigger.CHANGE}))
     landings = {one.landing_commit: one.number for one in raw if one.landing_commit is not None}
 
@@ -125,8 +148,14 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
         if commit is None:
             return None
         before = f"{commit.identity}^"
-        shares = commit.identity in landings and bool(git.files(before, commit.identity) & head.files)
-        return Base(window.minutes(datetime.fromtimestamp(commit.at, UTC)), landings.get(commit.identity), shares)
+        shares = commit.identity in landings and bool(
+            git.files(before, commit.identity) & head.files
+        )
+        return Base(
+            window.minutes(datetime.fromtimestamp(commit.at, UTC)),
+            landings.get(commit.identity),
+            shares,
+        )
 
     def change(one: RawChange) -> tuple[Change, str] | None:
         end = one.closed or window.until
@@ -140,29 +169,44 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
             head, at = heads.get(commit), started[0].started
             pushes.append(
                 Push(
-                    at=window.minutes(at), kind=git.kind(previous, head, at.timestamp()), result=worst(started),
-                    runner_minutes=round(sum(prices.of(run) for run in started), 2), wall_minutes=round(max(minutes(run) for run in started), 2),
-                    authored=window.minutes(datetime.fromtimestamp(head.authored, UTC)) if head else window.minutes(at),
-                    committed=window.minutes(datetime.fromtimestamp(head.committed, UTC)) if head else window.minutes(at),
+                    at=window.minutes(at),
+                    kind=git.kind(previous, head, at.timestamp()),
+                    result=worst(started),
+                    runner_minutes=round(sum(prices.of(run) for run in started), 2),
+                    wall_minutes=round(max(minutes(run) for run in started), 2),
+                    authored=window.minutes(datetime.fromtimestamp(head.authored, UTC))
+                    if head
+                    else window.minutes(at),
+                    committed=window.minutes(datetime.fromtimestamp(head.committed, UTC))
+                    if head
+                    else window.minutes(at),
                     base=base(head) if head else None,
-                )  # fmt: skip
+                )
             )
             previous = (commit, head)
         if previous is None:
             return None
         landed = None if one.landed is None else window.minutes(one.landed)
-        return Change(one.number, window.minutes(one.opened), landed, one.base != trunk, tuple(pushes)), previous[0]
+        return Change(
+            one.number, window.minutes(one.opened), landed, one.base != trunk, tuple(pushes)
+        ), previous[0]
 
     with ThreadPoolExecutor(REQUESTS) as pool:
-        found = sorted((item for item in pool.map(change, raw) if item is not None), key=lambda item: (item[0].opened, item[0].number))
+        found = sorted(
+            (item for item in pool.map(change, raw) if item is not None),
+            key=lambda item: (item[0].opened, item[0].number),
+        )
     final = {one.number: (head, one.pushes[-1].result) for one, head in found}
     # Landings whose tree the change's own run had already passed.
     proven = {
         commit
         for commit, change_number in landings.items()
-        if change_number in final and final[change_number][1] is Result.PASSED and final[change_number][0] in heads and git.landing(commit) is not None
+        if change_number in final
+        and final[change_number][1] is Result.PASSED
+        and final[change_number][0] in heads
+        and git.landing(commit) is not None
         and git.tree(commit) == git.tree(final[change_number][0])
-    }  # fmt: skip
+    }
     return Load(
         provider_name, repository, window.since, window.until,
         tuple(one for one, _ in found),
@@ -183,14 +227,21 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
     )  # fmt: skip
 
 
-def conflicts(git: Repository, found: Sequence[tuple[Change, str]], heads: Mapping[str, Head]) -> tuple[tuple[int, int], ...]:
+def conflicts(
+    git: Repository, found: Sequence[tuple[Change, str]], heads: Mapping[str, Head]
+) -> tuple[tuple[int, int], ...]:
     pairs: list[tuple[int, int]] = []
     for at, (older, old_head) in enumerate(found):
         for newer, new_head in found[at + 1 :]:
             if older.landed is None or newer.opened >= older.landed:
                 break
             one, other = heads.get(old_head), heads.get(new_head)
-            if one is not None and other is not None and one.files & other.files and git.conflict(old_head, new_head):
+            if (
+                one is not None
+                and other is not None
+                and one.files & other.files
+                and git.conflict(old_head, new_head)
+            ):
                 pairs.append((older.number, newer.number))
     return tuple(pairs)
 
@@ -207,7 +258,12 @@ def hours(loads: Sequence[Load]) -> dict[str, float]:
             spent["count.trunk"] += 1
     spent["count.changes"] = sum(len(load.changes) for load in loads)
     spent["count.conflicting_pairs"] = sum(len(load.conflicts) for load in loads)
-    spent["count.unmeasured_pushes"] = sum(push.kind is PushKind.UNKNOWN for load in loads for one in load.changes for push in one.pushes)
+    spent["count.unmeasured_pushes"] = sum(
+        push.kind is PushKind.UNKNOWN
+        for load in loads
+        for one in load.changes
+        for push in one.pushes
+    )
     return dict(sorted(spent.items()))
 
 
@@ -215,41 +271,60 @@ def day(value: str) -> datetime:
     return datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=UTC)
 
 
-def replay(loads: Sequence[Load], since: datetime, until: datetime, rule: Rule) -> Mapping[str, float]:
+def replay(
+    loads: Sequence[Load], since: datetime, until: datetime, rule: Rule
+) -> Mapping[str, float]:
     starts = {load.since for load in loads}
     if len(starts) != 1:
-        raise RecordError("the records must start on the same day")
+        msg = "the records must start on the same day"
+        raise RecordError(msg)
     window = Window(starts.pop(), until)
     return metrics(loads, Span(window.minutes(since), window.minutes(until)), rule)
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     collected = commands.add_parser("collect")
-    collected.add_argument("--provider", choices=sorted(PROVIDERS), required=True)
-    collected.add_argument("--repository", required=True)
-    collected.add_argument("--cache", type=Path, required=True)
-    collected.add_argument("--output", type=Path, required=True)
+    _ = collected.add_argument("--provider", choices=sorted(PROVIDERS), required=True)
+    _ = collected.add_argument("--repository", required=True)
+    _ = collected.add_argument("--cache", type=Path, required=True)
+    _ = collected.add_argument("--output", type=Path, required=True)
     replayed = commands.add_parser("replay")
     for one in (collected, replayed):
-        one.add_argument("--since", type=day, required=True)
-        one.add_argument("--until", type=day, required=True)
-    replayed.add_argument("--patience", type=float, required=True)
-    replayed.add_argument("--hold", type=float, required=True)
-    replayed.add_argument("--quiet", type=float, required=True)
+        _ = one.add_argument("--since", type=day, required=True)
+        _ = one.add_argument("--until", type=day, required=True)
+    _ = replayed.add_argument("--patience", type=float, required=True)
+    _ = replayed.add_argument("--hold", type=float, required=True)
+    _ = replayed.add_argument("--quiet", type=float, required=True)
     waited = commands.add_parser("held")
-    waited.add_argument("--within", type=float, default=15.0)
-    waited.add_argument("--shifts", type=int, default=2000)
+    _ = waited.add_argument("--within", type=float, default=15.0)
+    _ = waited.add_argument("--shifts", type=int, default=2000)
     for one in (replayed, waited, commands.add_parser("hours")):
-        one.add_argument("records", type=Path, nargs="+")
+        _ = one.add_argument("records", type=Path, nargs="+")
     options = parser.parse_args(arguments)
     try:
         if options.command == "collect":
             output: Path = options.output
-            load = collect(options.provider, options.repository, Window(options.since, options.until), options.cache)
+            load = collect(
+                options.provider,
+                options.repository,
+                Window(options.since, options.until),
+                options.cache,
+            )
             _ = output.write_text(write(load), encoding="utf-8")
-            print(json.dumps({"type": "RECORDED", "changes": len(load.changes), "trunkRuns": len(load.trunk_runs), "conflicts": len(load.conflicts)}))
+            print(
+                json.dumps(
+                    {
+                        "type": "RECORDED",
+                        "changes": len(load.changes),
+                        "trunkRuns": len(load.trunk_runs),
+                        "conflicts": len(load.conflicts),
+                    }
+                )
+            )
             return 0
         records: list[Path] = options.records
         loads = [read(path.read_text(encoding="utf-8")) for path in records]
@@ -259,7 +334,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
             case "held":
                 answer = held_metrics(loads, options.within, options.shifts, SEED)
             case "replay":
-                answer = replay(loads, options.since, options.until, Rule(options.patience, options.hold, options.quiet))
+                answer = replay(
+                    loads,
+                    options.since,
+                    options.until,
+                    Rule(options.patience, options.hold, options.quiet),
+                )
             case unknown:
                 raise AssertionError(unknown)
     except (RecordError, OSError) as error:
