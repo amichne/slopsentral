@@ -80,6 +80,7 @@ def at(published: Published, number: int) -> Published:
         (replace(DRAFT, review=Review.FINDINGS), Action.FIX),
         (replace(DRAFT, review=Review.RE_REVIEW), Action.WAIT),
         (replace(READY, review=Review.RE_REVIEW), Action.WAIT),
+        (replace(READY, review=Review.WAITING), Action.WAIT),
         (DRAFT, Action.MARK_READY),
         (RUNNING, Action.WAIT),
         (replace(READY, checks=Checks.NONE), Action.WAIT),
@@ -186,6 +187,23 @@ def test_a_stack_lands_by_its_own_command_with_every_layer_named() -> None:
         "gh stack merge 5",
     ]
     assert commands(step(READY), "origin") == ["gh pr merge 5 --squash"]
+
+
+@pytest.mark.parametrize(
+    "bottom",
+    [
+        other("bottom", replace(READY, number=1, checks=Checks.FAILED), "below"),
+        other("bottom", replace(READY, number=1, draft=True), "below"),
+        other("bottom", replace(READY, number=1, review=Review.FINDINGS), "below"),
+        other("bottom", replace(READY, number=1, review=Review.WAITING), "below"),
+        # The bottom layer moved after the middle one stood on it.
+        other("bottom", at(READY, 1)),
+        other("bottom", replace(READY, number=1, base="gone"), "below"),
+    ],
+)
+def test_a_stack_waits_for_every_layer(bottom: Other) -> None:
+    middle = other("middle", replace(READY, number=3, base="bottom"), "below")
+    assert step(replace(READY, base="middle"), middle, bottom).action is Action.WAIT
 
 
 def test_the_lower_number_lands_first_in_one_directory() -> None:
@@ -301,18 +319,18 @@ def github(
     opened: Sequence[int],
     review: Sequence[object] = (),
     comments: Sequence[object] = (),
-    repository: str = "owner/name",
+    below: str = "main",
 ) -> GitHub:
     names = {1: "first", 2: "apart", 3: "mine"}
     root = "repos/owner/name"
 
     def pull(number: int) -> object:
         sha = git(mine, "rev-parse", f"origin/{names[number]}")
-        head = {"ref": names[number], "sha": sha, "repo": {"full_name": repository}}
+        head = {"ref": names[number], "sha": sha, "repo": {"full_name": "owner/name"}}
         return {
             "number": number,
             "head": head,
-            "base": {"ref": "main"},
+            "base": {"ref": below if names[number] == "mine" else "main"},
             "draft": False,
             "created_at": (NOW - timedelta(hours=1)).isoformat(),
             "user": {"login": "author"},
@@ -357,6 +375,22 @@ def test_evidence_from_git_gives_the_order(checkout: Path) -> None:
     assert mine.published is not None
     assert (mine.published.review, mine.published.checks) == (Review.SETTLED, Checks.PASSED)
     assert decide(mine, others, "main", hold=15).base == "first"
+
+
+@pytest.mark.parametrize(
+    ("below", "expected"), [("first", Review.FINDINGS), ("main", Review.WAITING)]
+)
+def test_the_review_of_a_layer_below_is_read(checkout: Path, below: str, expected: Review) -> None:
+    finding = {
+        "id": 1,
+        "user": {"login": "reviewer"},
+        "created_at": (NOW + timedelta(minutes=1)).isoformat(),
+        "in_reply_to_id": None,
+    }
+    host = github(checkout, opened=[1, 3], comments=[finding], below=below)
+    seen = observe(Git(checkout), host, Lane("mine", "origin", "main", 20), NOW)
+    assert seen is not None
+    assert [other.published.review for other in seen[1]] == [expected]
 
 
 def test_a_finding_is_open_until_the_author_answers(checkout: Path) -> None:
@@ -445,8 +479,11 @@ def test_a_branch_with_new_work_after_its_landing_still_has_a_step(checkout: Pat
     assert seen() is None
 
 
-def test_a_change_of_a_fork_is_not_mine(checkout: Path) -> None:
-    assert github(checkout, opened=[3], repository="fork/name").opened() == []
+def test_a_change_of_a_fork_is_not_mine() -> None:
+    def read(_path: str) -> object:
+        return [{"number": 3, "head": {"ref": "mine", "repo": {"full_name": "fork/name"}}}]
+
+    assert GitHub("owner/name", None, read).opened() == []
 
 
 def test_a_missing_reference_is_missing_evidence(checkout: Path) -> None:

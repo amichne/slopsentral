@@ -226,13 +226,31 @@ def _rebase(one: Published, place: Place) -> Step:
     return Step(Action.REBASE, reason, place.base, one.number, rebase=True, retarget=retarget)
 
 
-def chain(top: Other | None, others: Sequence[Other]) -> tuple[int, ...]:
-    """The numbers from the bottom layer up to this one."""
+def chain(top: Other | None, others: Sequence[Other]) -> tuple[Other, ...]:
+    """The layers from the bottom one up to this one."""
     if top is None:
         return ()
     rest = [other for other in others if other.branch != top.branch]
     under = next((other for other in rest if other.branch == top.published.base), None)
-    return (*chain(under, rest), top.published.number)
+    return (*chain(under, rest), top)
+
+
+def blocked(place: Place) -> str | None:
+    """Why the layers below this change cannot land with it. The host merges all of them or none."""
+    layers = chain(place.parent, place.others)
+    for other in layers:
+        one = other.published
+        if one.draft or one.checks is not Checks.PASSED:
+            return f"{other.branch} is below this change and is not green"
+        if one.review is not Review.SETTLED:
+            return f"{other.branch} is below this change and its review is not over"
+        if not other.in_mine:
+            return (
+                f"{other.branch} is below this change and moved; the layer above it rebases first"
+            )
+    if layers and layers[0].published.base != place.trunk:
+        return f"{layers[0].published.base} is below this change and has no open change"
+    return None
 
 
 def _draft(one: Published, place: Place) -> Step:
@@ -277,8 +295,9 @@ def _ready(one: Published, place: Place) -> Step:
         return _rebase(one, place)
     if one.checks is not Checks.PASSED:
         return _wait(one, place, "the checks of this head are not finished")
-    if place.parent is not None and place.parent.published.checks is not Checks.PASSED:
-        return _wait(one, place, f"{place.base} is below this change and is not green")
+    obstacle = blocked(place)
+    if obstacle is not None:
+        return _wait(one, place, obstacle)
     if place.parent is None and place.mine.near_landing:
         reason = "a landing since the checks started touched the same directory"
         return Step(Action.REBASE, reason, place.base, one.number, rebase=True)
@@ -319,6 +338,8 @@ def coming(branch: str, run_minutes: float, place: Place) -> bool:
 
 
 def _land(one: Published, place: Place) -> Step:
+    if one.review is not Review.SETTLED:
+        return _wait(one, place, "the review of this head is not over")
     if place.parent is not None and place.mine.near_landing:
         reason = (
             f"a landing in the same directory is not in this stack; rebase after {place.base} lands"
@@ -326,7 +347,7 @@ def _land(one: Published, place: Place) -> Step:
         return _wait(one, place, reason)
     if place.parent is not None:
         reason = "every layer down to the base branch is green"
-        below = chain(place.parent, place.others)
+        below = tuple(other.published.number for other in chain(place.parent, place.others))
         return Step(
             Action.LAND,
             reason,
@@ -697,13 +718,30 @@ def observe(
             )
         )
 
+    def review(one: Open, reference: str) -> Review:
+        pushed = max(one.opened, git.committed(reference))
+        found = host.review(one, pushed)
+        quiet = (now - pushed).total_seconds() / 60 >= lane.quiet
+        return Review.SETTLED if found is Review.WAITING and quiet else found
+
+    # The rule reads the reviews of my change and of the layers that land with it.
+    below: set[str] = set()
+    base = None if own is None else own.base
+    while base is not None and base not in below:
+        below.add(base)
+        base = next((one.base for one in found if one.branch == base), None)
+
     def compare(one: Open) -> Other:
         reference = f"refs/lane/{one.number}"
         in_mine, holds_mine = git.holds(head, reference), git.holds(reference, head)
         return Other(
             branch=one.branch,
-            # The rule reads the review of my change only.
-            published=_published(one, states[one.number], Review.WAITING, now),
+            published=_published(
+                one,
+                states[one.number],
+                review(one, reference) if one.branch in below else Review.WAITING,
+                now,
+            ),
             conflicts_with_mine=not in_mine and not holds_mine and git.conflict(reference, head),
             in_mine=in_mine,
             holds_mine=holds_mine,
@@ -714,11 +752,7 @@ def observe(
     conflict = git.conflict(trunk, head)
     if own is None:
         return Mine(lane.branch, None, conflict, (), near_landing=False), others
-    pushed = max(own.opened, git.committed(head))
-    review = host.review(own, pushed)
-    if review is Review.WAITING and (now - pushed).total_seconds() / 60 >= lane.quiet:
-        review = Review.SETTLED
-    mine = _published(own, states[own.number], review, now)
+    mine = _published(own, states[own.number], review(own, head), now)
     started = states[own.number].started
     if own.base == lane.trunk and started is not None:
         unchecked, landed = git.landed(trunk, started), git.landed_directories(trunk, started)
