@@ -23,7 +23,6 @@ so `--agents` puts the files there: those of one plugin, or those of every plugi
 from __future__ import annotations
 
 import argparse
-import filecmp
 import json
 import os
 import re
@@ -184,21 +183,6 @@ def discard(staging: Path) -> Path | None:
     return None
 
 
-def same(left: Path, right: Path) -> bool:
-    if right.is_symlink() or not right.is_dir():
-        return False
-    comparison = filecmp.dircmp(left, right)
-    if comparison.left_only or comparison.right_only:
-        return False
-    # A file on one side can be a directory on the other side.
-    if comparison.common_funny or comparison.funny_files:
-        return False
-    for name in comparison.common_files:
-        if not filecmp.cmp(left / name, right / name, shallow=False):
-            return False
-    return all(same(left / name, right / name) for name in comparison.common_dirs)
-
-
 def unlisted(name: str) -> Refused:
     return refused(Refusal.SKILL_NOT_LISTED, f"skill is not listed in the marketplace: {name}")
 
@@ -268,7 +252,7 @@ def place_skill(tree: CodexTree, name: str, codex_home: Path, *, force: bool) ->
         if not (destination.exists() or destination.is_symlink()):
             _ = new.rename(destination)
             return Status.INSTALLED
-        if same(new, destination):
+        if holds(destination, files):
             return Status.UNCHANGED
         if not force:
             return None

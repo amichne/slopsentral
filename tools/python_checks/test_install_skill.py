@@ -193,6 +193,11 @@ def test_a_check_compares_and_writes_nothing(
     assert main([*arguments, "--check"]) == (0 if expected.startswith("status") else 1)
     assert expected in capsys.readouterr().out
     assert _snapshot(home) == before
+    # The installation has the same rule, so the help of a refused check repairs the skill.
+    assert main(arguments) == (0 if expected.startswith("status") else 1)
+    assert expected in capsys.readouterr().out
+    assert main([*arguments, "--force"]) == 0
+    assert main([*arguments, "--check"]) == 0
 
 
 def test_a_check_of_an_unreadable_file_reports_no_difference(

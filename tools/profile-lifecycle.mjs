@@ -397,7 +397,8 @@ function runSkillInstaller(options, name, flags = []) {
   });
   if (result.error) return { type: "INSTALLER_FAILED", detail: result.error.message };
   if (result.status === 0) return { type: "INSTALLER_SUCCEEDED" };
-  const detail = result.stderr.trim() || result.stdout.trim() || `exit ${result.status}`;
+  // The installer reports on stdout. Only `uv` and a crash write to stderr.
+  const detail = result.stdout.trim() || result.stderr.trim() || `exit ${result.status}`;
   return { type: /^code: SKILL_DIFFERS$/mu.test(result.stdout) ? "SKILL_DIFFERS" : "INSTALLER_FAILED", detail };
 }
 
