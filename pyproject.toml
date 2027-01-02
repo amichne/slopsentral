@@ -1,6 +1,6 @@
 [project]
 name = "slopsentral-automation"
-version = "4.0.107"
+version = "4.0.108"
 requires-python = ">=3.12,<3.14"
 dependencies = []
 
