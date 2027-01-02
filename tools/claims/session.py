@@ -135,6 +135,25 @@ def grade_tree(case: Case, *layers: Tree) -> Verdict:
         return grade(case, Path(directory))
 
 
+def grade_work(case: Case, arm: Arm, work: Path, runner: Runner) -> Verdict | Void:
+    """The verdict on what a session left.
+
+    A check can stop on a missing or malformed file. When the same check accepts the reference,
+    the tree of the session is the cause: that is a failure, and a void would hide it.
+    """
+    try:
+        return grade(case, work, runner)
+    except (RuntimeError, subprocess.TimeoutExpired) as error:
+        with tempfile.TemporaryDirectory(prefix="claims-tree-") as directory:
+            for layer in (case.tree(arm), case.reference):
+                write_tree(Path(directory), layer)
+            try:
+                sound = grade(case, Path(directory), runner).complete
+            except (RuntimeError, subprocess.TimeoutExpired):
+                sound = False
+        return Verdict({"gradable": False}) if sound else Void(f"NOT_GRADED: {error}", 0.0)
+
+
 def repository(directory: Path, tree: Tree) -> None:
     write_tree(directory, tree)
     for arguments in (
@@ -178,16 +197,21 @@ class Host:
         }
 
 
+def writable(room: Path) -> tuple[Path, ...]:
+    """What a session may change. The launcher in `bin` and the settings in `home` stay out."""
+    return room / "work", room / "tmp"
+
+
 def confined(room: Path, *also: Path) -> list[str]:
-    """The start of a command that can open the system, the room, and nothing else."""
+    """The start of a command that can read the system and the room, and change `writable`."""
     read = [path for path in map(Path, SYSTEM) if path.exists()]
     return [
         PYTHON,
         "-I",
         "-B",
         str(HERE / "confine.py"),
-        *(f"--read={path}" for path in (*read, *also)),
-        *(f"--write={path}" for path in (*DEVICES, room)),
+        *(f"--read={path}" for path in (*read, room, *also)),
+        *(f"--write={path}" for path in (*DEVICES, *writable(room))),
         "--",
     ]
 
@@ -206,12 +230,15 @@ def prepare(host: Host, case: Case, arm: Arm, room: Path) -> Path:
     return room / "work"
 
 
-def session_command(host: Host) -> list[str]:
+def session_command(host: Host, room: Path) -> list[str]:
+    # The host runs its file tools outside the confinement, so a rule limits them. `Edit` rules
+    # also cover `Write`, and a second slash starts an absolute path.
+    edits = [f"Edit(/{path}/**)" for path in writable(room)]
     return [
         str(host.claude),
         "-p",
         *("--model", host.model, "--effort", host.effort),
-        *("--tools", TOOLS, "--allowedTools", "Bash,Edit,Write"),
+        *("--tools", TOOLS, "--allowedTools", ",".join(["Bash", *edits])),
         *("--setting-sources", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}'),
         *("--disable-slash-commands", "--no-session-persistence"),
         *("--max-budget-usd", str(SESSION_LIMIT_USD)),
@@ -297,7 +324,7 @@ def session_process(
     """Run one session to its end. A session that is stopped has the status 124."""
     try:
         return subprocess.run(
-            session_command(host),
+            session_command(host, room),
             cwd=work,
             env=host.environment(room),
             input=prompt,
@@ -339,7 +366,9 @@ def run_session(host: Host, case: Case, arm: Arm, keep: Path) -> Graded | Void:
             return Void(f"KEY_ACCESS: {reached[:300]}", trace.usd)
         # The check runs code that the session wrote, so it has the same confinement.
         runner = Runner((*confined(room, CHECKS), PYTHON), room / "tmp")
-        try:
-            return Graded(trace, grade(case, work, runner))
-        except (RuntimeError, subprocess.TimeoutExpired) as error:
-            return Void(f"NOT_GRADED: {error}", trace.usd)
+        verdict = grade_work(case, arm, work, runner)
+        match verdict:
+            case Void():
+                return replace(verdict, usd=trace.usd)
+            case Verdict():
+                return Graded(trace, verdict)

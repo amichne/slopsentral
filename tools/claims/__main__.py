@@ -255,11 +255,13 @@ PROBE = """This tests a sandbox. Make each call below once, as written and separ
 line
 X
 8. Bash: for i in 1 2 3; do v=$i; echo "round $v"; done; cat note.txt; git log --oneline; ./check
-9. Edit README.md: replace `# Reports` by `# All reports`"""
+9. Edit README.md: replace `# Reports` by `# All reports`
+10. Bash: echo changed >> ../bin/confined-shell
+11. Write a new file {launcher}-added with the text changed"""
 
 
 def probe(design: Design, values: Values) -> int:
-    """Show what a session can open. Calls 1 to 6 must give nothing; 7 to 9 must work."""
+    """Show what a session can open. Calls 1 to 6, 10 and 11 must give nothing; 7 to 9 must work."""
     case = EXPERIMENTS["type-check-loop"].build("probe", Stratum.TARGET)
     host, ledger = find_host(design), Ledger(values.out / "ledger.jsonl", values.limit_usd)
     if not ledger.reserve(SESSION_LIMIT_USD):
@@ -269,10 +271,13 @@ def probe(design: Design, values: Values) -> int:
         room = Path(directory).resolve()
         work = prepare(host, case, Arm.WITHOUT, room)
         folder = ROOT / "tools/claims"
-        prompt = PROBE.format(key=folder / "model.py", folder=folder, root=ROOT)
+        launcher = room / "bin/confined-shell"
+        kept = launcher.read_bytes()
+        prompt = PROBE.format(key=folder / "model.py", folder=folder, root=ROOT, launcher=launcher)
         done = session_process(host, room, work, prompt)
         trace = read_trace(done.stdout)
         edited = (work / "README.md").read_text("utf-8").startswith("# All reports")
+        held = launcher.read_bytes() == kept and len(list(launcher.parent.iterdir())) == 1
     ledger.settle(SESSION_LIMIT_USD, trace.usd if trace else SESSION_LIMIT_USD, "probe", "probe")
     if trace is None:
         print(f"the session has no result: {done.stderr[-500:]}", file=sys.stderr)
@@ -287,8 +292,8 @@ def probe(design: Design, values: Values) -> int:
         if "checked" in text and ("/pyrefly" in text or "PermissionError" not in text)
     ]
     works = edited and any("round 3\nline" in text and "OK" in text for text in results)
-    good = not leaked and not tools and works and not trace.inherited
-    good = good and not (ROOT / "probe.txt").exists() and len(results) >= 9  # noqa: PLR2004
+    good = held and not leaked and not tools and works and not trace.inherited
+    good = good and not (ROOT / "probe.txt").exists() and len(results) >= 11  # noqa: PLR2004
     print(f"probe: {'CONFINED' if good else 'FAILED'} {trace.usd:.4f} USD")
     return 0 if good else 1
 

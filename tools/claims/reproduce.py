@@ -238,6 +238,11 @@ def draw_state(draw: Draw, name: str, month: str) -> State:
     return state
 
 
+# LEVEL matters only when the charges are exactly 500.00, and no rounding happens there. So no state
+# shows both defects together, and the search for one would not end.
+NEVER_TOGETHER = {"LEVEL", "HALF"}
+
+
 def find(draw: Draw, bad: Sequence[Defect]) -> tuple[State, str, str]:
     """A state, account and month where each defect alone, and all together, give other totals."""
     while True:
@@ -257,6 +262,8 @@ def shown(cents: int) -> str:
 def build(identifier: str, stratum: Stratum) -> Case:
     draw = Draw(f"reproduce-first/{stratum}/{identifier}")
     bad = draw.some(DEFECTS, 2 if stratum is Stratum.TARGET else 1)
+    while {one.mark for one in bad} == NEVER_TOGETHER:
+        bad = draw.some(DEFECTS, 2)
     state, name, month = find(draw, bad)
     marks = frozenset(one.mark for one in bad)
     command = f"./statement states/reported.json {name} {month}"

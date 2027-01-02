@@ -17,7 +17,19 @@ from tools.claims.__main__ import prove_case, summary, verdict
 from tools.claims.confine import NEEDED_VERSION, version
 from tools.claims.model import Arm, Call, Case, Stratum, record, write_tree
 from tools.claims.record import Ledger, read_table
-from tools.claims.session import ROOT, SESSION_LIMIT_USD, grade_tree, read_trace
+from tools.claims.session import (
+    ROOT,
+    SESSION_LIMIT_USD,
+    Host,
+    Runner,
+    Verdict,
+    Void,
+    confined,
+    grade_tree,
+    grade_work,
+    read_trace,
+    session_command,
+)
 from tools.claims.suite import EXPERIMENTS, benchmark, problems, read_design
 
 NAMES: tuple[str, ...] = tuple(EXPERIMENTS)
@@ -230,6 +242,38 @@ def test_recorded_results_are_complete_and_give_the_recorded_verdict(name: str) 
     assert record(found["verdict"])["type"] == "REPORTED"
     written: object = json.loads((design.directory / "report.json").read_text("utf-8"))
     assert json.loads(json.dumps(found)) == written
+
+
+def test_a_session_cannot_change_its_launcher_or_settings(tmp_path: Path) -> None:
+    command = confined(tmp_path)
+    writes = {Path(one.removeprefix("--write=")) for one in command if one.startswith("--write=")}
+    assert writes == {Path("/dev"), tmp_path / "work", tmp_path / "tmp"}
+    host = Host(Path("claude"), Path("pyrefly"), "model", "low")
+    allowed = session_command(host, tmp_path)
+    rules = allowed[allowed.index("--allowedTools") + 1].split(",")
+    assert rules == ["Bash", *(f"Edit(/{tmp_path / name}/**)" for name in ("work", "tmp"))]
+
+
+@pytest.mark.parametrize("left", [(), (b"# Incomplete page\n",), (b"\xff",)])
+def test_a_file_that_stops_the_check_is_a_failure(tmp_path: Path, left: tuple[bytes, ...]) -> None:
+    case = first("plan-adherence", Stratum.TARGET)
+    write_tree(tmp_path, {**case.tree(Arm.WITHOUT), **case.reference})
+    page = next(tmp_path.glob("guide/*.md"))
+    page.unlink()
+    for content in left:
+        _ = page.write_bytes(content)
+    assert grade_work(case, Arm.WITHOUT, tmp_path, Runner()) == Verdict({"gradable": False})
+
+
+def test_a_check_that_rejects_its_reference_gives_no_verdict(tmp_path: Path) -> None:
+    case = first("plan-adherence", Stratum.TARGET)
+    broken = Runner((sys.executable, "-c", "raise SystemExit(1)"))
+    assert isinstance(grade_work(case, Arm.WITHOUT, tmp_path, broken), Void)
+
+
+def test_defects_that_no_state_shows_together_are_drawn_again() -> None:
+    case = EXPERIMENTS["reproduce-first"].build("s58", Stratum.TARGET)
+    assert prove_case(case) == []
 
 
 def test_a_start_differs_from_its_reference() -> None:
