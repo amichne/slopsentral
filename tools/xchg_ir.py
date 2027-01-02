@@ -1,8 +1,8 @@
 """Translate the validated source graph into one xchg IR for every host.
 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
-entrypoints, and the lock. Slopsentral keeps the Pi hook runtime and the instruction
-loader of Pi and Amp. Each is an authored file that the IR gives to those hosts only.
+entrypoints, the Pi extension, and the lock. Slopsentral keeps the instruction loader of Amp,
+an authored file that the IR gives to that host only.
 
 `test_published_manifests.py` holds the manifest values of a small plugin for each host.
 """
@@ -54,16 +54,14 @@ PRELOAD_FORM = (
 # The names that some YAML parser reads as a boolean or as null.
 PRELOAD_WORDS = frozenset({"true", "false", "null", "yes", "no", "on", "off", "y", "n"})
 PI_PACKAGE: JsonObject = {"engines": {"node": ">=22.19.0"}}
-# Pi and Amp load instructions in process through this module; it applies the same
+# The context hook loads the instructions on Pi, as on Claude Code. Without this value, the
+# extension of xchg would add each one a second time.
+PI_ENTRYPOINT: JsonObject = {"instructions": "FROM_HOOKS"}
+# Amp loads instructions in process through this module; it applies the same
 # rules as hooks/inject-instruction-context.py.
-INSTRUCTION_LOADER = ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs")
+INSTRUCTION_LOADER = ("source/hooks/amp/instruction-context.mjs", "hooks/instruction-context.mjs")
 # The loader reads here that the plugin includes the user's own instruction file.
-USER_INSTRUCTIONS = ("source/hooks/pi/context.json", "instructions/context.json")
-PI_RUNTIME = (
-    ("source/hooks/pi/adapter.ts", "hooks/pi-adapter.ts"),
-    ("source/hooks/pi/controls.ts", "hooks/controls.ts"),
-    INSTRUCTION_LOADER,
-)
+USER_INSTRUCTIONS = ("source/hooks/amp/context.json", "instructions/context.json")
 AMP_GUIDANCE = (
     "Amp global plugins can lose bundled scripts' executable permissions. When a\n"
     "skill documents a direct script command, read its shebang and invoke that\n"
@@ -224,7 +222,7 @@ def delegation(ref: dict[str, object]) -> Role | None:
 
 
 def user_instructions(plugin: dict[str, object]) -> bool:
-    """Whether a context hook appends the user's file. Pi and Amp read `USER_INSTRUCTIONS`."""
+    """Whether a context hook appends the user's file. Amp reads `USER_INSTRUCTIONS`."""
     return any(
         " --user-instructions" in command
         for ref in refs(plugin, "HOOK")
@@ -421,16 +419,11 @@ def host_file(host: Harness, place: tuple[str, str]) -> JsonObject:
     return {"path": path, "source": source, "host": host.xchg_host}
 
 
-def runtime_files(plugin: dict[str, object]) -> list[Json]:
-    """The authored modules with which Pi runs hooks, and Pi and Amp load instructions."""
-    instructions = bool(refs(plugin, "INSTRUCTION"))
+def loader_files(plugin: dict[str, object]) -> list[Json]:
+    """The authored files with which Amp loads the instructions of the plugin."""
+    loader = (INSTRUCTION_LOADER,) if refs(plugin, "INSTRUCTION") else ()
     context = (USER_INSTRUCTIONS,) if user_instructions(plugin) else ()
-    pi = (*(PI_RUNTIME if instructions or refs(plugin, "HOOK") else ()), *context)
-    amp = (*((INSTRUCTION_LOADER,) if instructions else ()), *context)
-    return [
-        *(host_file(Harness.PI, place) for place in pi),
-        *(host_file(Harness.AMP, place) for place in amp),
-    ]
+    return [host_file(Harness.AMP, place) for place in (*loader, *context)]
 
 
 def plugin_extensions(plugin: dict[str, object]) -> JsonObject:
@@ -440,8 +433,7 @@ def plugin_extensions(plugin: dict[str, object]) -> JsonObject:
     pi: JsonObject = {"package": PI_PACKAGE}
     if instructions:
         amp["instructionLoader"] = INSTRUCTION_LOADER[1]
-    if instructions or refs(plugin, "HOOK"):
-        pi["entrypoint"] = {"runtime": PI_RUNTIME[0][1]}
+        pi["entrypoint"] = PI_ENTRYPOINT
     return {"amp": {"entrypoint": amp}, "pi": pi}
 
 
@@ -515,7 +507,7 @@ def references(
                 raise ModelError(message)
     for ref in sorted(refs(plugin, "HOOK"), key=target):
         add_hook(ref, components, files)
-    files.extend(runtime_files(plugin))
+    files.extend(loader_files(plugin))
     if not components:
         raise ModelError(name)
 

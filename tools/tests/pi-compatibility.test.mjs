@@ -10,8 +10,11 @@ const root = path.resolve(import.meta.dirname, '../..');
 const setup = path.join(root, 'tools/setup-pi.mts');
 const launcher = path.join(root, 'tools/install-pi.sh');
 
-/** @param {import("node:test").TestContext} t */
-function fixture(t, { version = '1.4.0', status = '0', missing = false, timeout = false } = {}) {
+/**
+ * The fake uv prints its version, and finds a Python unless `python` is false. An empty `uv` is an absent one.
+ * @param {import("node:test").TestContext} t
+ */
+function fixture(t, { version = '1.4.0', status = '0', missing = false, timeout = false, uv = 'uv 0.12.9 (fixture)', python = true } = {}) {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi compatibility ')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const bin = path.join(directory, 'bin');
@@ -22,6 +25,11 @@ function fixture(t, { version = '1.4.0', status = '0', missing = false, timeout 
   if (!missing) fs.writeFileSync(path.join(bin, 'pi'), `#!/bin/sh
 printf '%s\\n' "$*" >> "$PI_TEST_CALLS"
 ${timeout ? 'exec /bin/sleep 30' : 'printf \'%s\\n\' "$PI_TEST_VERSION"; exit "$PI_TEST_STATUS"'}
+`, { mode: 0o700 });
+  if (uv) fs.writeFileSync(path.join(bin, 'uv'), `#!/bin/sh
+if [ "$1" = --version ]; then printf '%s\\n' '${uv}'; exit 0; fi
+printf '%s\\n' "$*" >> "$PI_TEST_UV_CALLS"
+exit ${python ? 0 : 2}
 `, { mode: 0o700 });
   const preload = path.join(directory, 'network.mjs');
   fs.writeFileSync(preload, `
@@ -59,6 +67,7 @@ syncBuiltinESMExports();
       PI_CODING_AGENT_DIR: path.join(directory, 'agent'),
       NODE_OPTIONS: '--import=' + pathToFileURL(preload).href,
       PI_TEST_SETUP: setup, PI_TEST_VERSION: version, PI_TEST_STATUS: status,
+      PI_TEST_UV_CALLS: path.join(directory, 'uv-calls'),
       PI_TEST_CALLS: path.join(directory, 'calls'), PI_TEST_REQUESTS: path.join(directory, 'requests') },
   };
 }
@@ -69,7 +78,6 @@ for (const version of ['1.3.0', '1.4.0', '2.0.0-dev+local', 'custom-build', ''])
     const result = spawnSync(process.execPath, [setup], options);
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /PI_COMPATIBILITY_UNVERIFIED/);
-    assert.doesNotMatch(result.stderr, /HOOK_RUNTIME_READY/);
     assert.match(result.stderr, /DOWNLOAD_FAILED: HTTP 404/);
     assert.doesNotMatch(result.stderr, /PI_UNAVAILABLE/);
     assert.equal(fs.readFileSync(options.env.PI_TEST_CALLS, 'utf8'), '--version\n');
@@ -91,6 +99,47 @@ for (const failure of [{ missing: true }, { status: '7' }, { timeout: true }]) {
   });
 }
 
+// Pi refuses each edit and each shell command when a hook of the package cannot start.
+for (const [name, need, expected] of /** @type {const} */ ([
+  ['no uv', { uv: '' }, /^UV_UNAVAILABLE: /m],
+  ['a program that is not uv', { uv: 'another tool 9.9.9' }, /^UV_UNAVAILABLE: /m],
+  ['uv with an older patch version', { uv: 'uv 0.12.8' }, /^UV_UNSUPPORTED: .*0\.12\.8/m],
+  ['uv with an older minor version', { uv: 'uv 0.11.30' }, /^UV_UNSUPPORTED: .*0\.11\.30/m],
+  ['uv without a Python for the hooks', { python: false }, /^HOOK_PYTHON_UNAVAILABLE: /m],
+])) {
+  test(`native setup rejects ${name} before a request and a change`, t => {
+    const options = fixture(t, need);
+    const result = spawnSync(process.execPath, [setup], options);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, expected);
+    assert.equal(fs.existsSync(options.env.PI_TEST_REQUESTS), false);
+    assert.equal(fs.existsSync(options.env.PI_CODING_AGENT_DIR), false);
+    assert.equal(fs.existsSync(path.join(options.cwd, '.pi')), false);
+  });
+}
+
+for (const uv of ['uv 0.12.9', 'uv 0.12.10 (abc 2026-12-01 linux)', 'uv 0.13.0', 'uv 1.0.0']) {
+  test(`native setup accepts ${uv} and asks it only for a Python`, t => {
+    const options = fixture(t, { uv });
+    const result = spawnSync(process.execPath, [setup], options);
+    assert.match(result.stderr, /DOWNLOAD_FAILED: HTTP 404/);
+    assert.equal(fs.readFileSync(options.env.PI_TEST_UV_CALLS, 'utf8'), 'python find --no-python-downloads >=3.12,<3.14\n');
+  });
+}
+
+test('every hook script accepts the Python that setup asks uv for', () => {
+  const hooks = path.join(root, 'source/hooks');
+  const scripts = fs.readdirSync(hooks).filter(name => name.endsWith('.hook.json'))
+    .flatMap(name => [...fs.readFileSync(path.join(hooks, name), 'utf8').matchAll(/hooks\/([A-Za-z0-9_.-]+\.py)/g)].map(found => found[1] ?? ''));
+  assert.ok(scripts.length > 0);
+  for (const script of new Set(scripts)) {
+    const text = fs.readFileSync(path.join(hooks, script), 'utf8');
+    assert.match(text, /^# requires-python = ">=3\.12,<3\.14"$/m, script);
+    assert.match(text, /^# required-version = ">=0\.12\.9"$/m, script);
+    assert.match(text, /^# dependencies = \[\]$/m, script);
+  }
+});
+
 test('shell launcher delegates to the verified installer with a newer Pi', t => {
   const options = fixture(t);
   const result = spawnSync('/bin/sh', [launcher], options);
@@ -103,7 +152,7 @@ test('shell launcher delegates to the verified installer with a newer Pi', t => 
 
 for (const shell of [false, true]) {
   test(`rollback still qualifies the installer without Pi (${shell ? 'shell' : 'direct'})`, t => {
-    const options = fixture(t, { missing: true });
+    const options = fixture(t, { missing: true, uv: '' });
     const result = shell
       ? spawnSync('/bin/sh', [launcher, '--rollback'], options)
       : spawnSync(process.execPath, [setup, '--rollback'], options);

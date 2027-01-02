@@ -61,8 +61,8 @@ test('Pi installs a release archive and discovers native skills without registry
   assert.deepEqual(loader.getSkills().skills.map(skill => skill.name).sort(), composedSkillNames());
   assert.deepEqual(loader.getPrompts().prompts.map(p => p.name).sort(), composedPromptNames());
   assert.equal(loader.getExtensions().extensions.length, 1);
-  // The archive is installed and discoverable without uv. It projects no Pi hook,
-  // so its adapter starts no process and admits tools without a runtime.
+  // The archive is installed and discoverable without uv. No hook runs before a read,
+  // so Pi can still examine files then.
   const modelRuntime = await ModelRuntime.create({ authPath: path.join(agentDir, 'auth.json'), modelsPath: null,
     modelsStorePath: path.join(agentDir, 'models-cache.json'), allowModelNetwork: false, refreshOnCreate: false });
   const { session } = await createAgentSession({ cwd: directory, agentDir, settingsManager, resourceLoader: loader, modelRuntime,
@@ -76,7 +76,7 @@ test('Pi installs a release archive and discovers native skills without registry
   try {
     const prompt = () => session.extensionRunner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Examine installed hook readiness.' }, { cwd: directory });
     const read = () => session.extensionRunner.emitToolCall({ type: 'tool_call', toolCallId: 'missing-uv', toolName: 'read', input: {} });
-    assert.doesNotMatch((await prompt())?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
+    await prompt();
     assert.equal(await read(), undefined);
   } finally {
     if (previousPath === undefined) delete process.env.PATH; else process.env.PATH = previousPath;

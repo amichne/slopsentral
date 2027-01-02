@@ -318,19 +318,15 @@ def _first_plugin(document: object) -> dict[str, Any]:
 
 def test_only_the_host_that_loads_a_runtime_file_gets_it() -> None:
     plugin = _first_plugin(emit(_context_model(), SOURCES))
-    loader = ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs")
-    context = ("source/hooks/pi/context.json", "instructions/context.json")
+    loader = ("source/hooks/amp/instruction-context.mjs", "hooks/instruction-context.mjs")
+    context = ("source/hooks/amp/context.json", "instructions/context.json")
     assert [(f["host"], f["source"], f["path"]) for f in plugin["files"]] == [
-        ("pi", "source/hooks/pi/adapter.ts", "hooks/pi-adapter.ts"),
-        ("pi", "source/hooks/pi/controls.ts", "hooks/controls.ts"),
-        ("pi", *loader),
-        ("pi", *context),
         ("amp", *loader),
         ("amp", *context),
     ]
     assert json.loads((ROOT / context[0]).read_bytes()) == {"userInstructions": True}
     assert plugin["extensions"]["amp"]["entrypoint"]["instructionLoader"] == loader[1]
-    assert plugin["extensions"]["pi"]["entrypoint"] == {"runtime": "hooks/pi-adapter.ts"}
+    assert plugin["extensions"]["pi"]["entrypoint"] == {"instructions": "FROM_HOOKS"}
 
 
 def test_a_plugin_without_hooks_and_instructions_has_no_runtime_file() -> None:

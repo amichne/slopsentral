@@ -1,125 +1,122 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { createAgentSession, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager } from '@earendil-works/pi-coding-agent';
-import { prepareHookRuntime } from '../setup-pi.mts';
-import { composedSkillNames } from './fixtures/composed-skills.mjs';
+import { promisify } from 'node:util';
 import { projectPi } from './fixtures/projection-source.mjs';
+import { required } from './fixtures/required.mjs';
 
-for (const managed of [false, true]) test(`native Pi loads adapters with agent conduct and no hook process (${managed ? 'private runtime' : 'external runtime'})`, async t => {
-  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-native-default-')));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  // The projector finds its pinned xchg in the user's cache, so it runs before HOME changes.
-  let pkg = process.env.SLOPSENTRAL_PI_PACKAGE ?? projectPi(path.join(directory, 'projection'));
-  const previousHome = process.env.HOME;
-  process.env.HOME = directory;
-  t.after(() => { if (previousHome === undefined) delete process.env.HOME; else process.env.HOME = previousHome; });
-  // The user's private instructions come from HOME alone in this fixture.
-  for (const name of ['XDG_CONFIG_HOME', 'SLOPSENTRAL_USER_INSTRUCTIONS']) {
-    const previous = process.env[name];
-    delete process.env[name];
-    t.after(() => { if (previous !== undefined) process.env[name] = previous; });
-  }
-  fs.mkdirSync(path.join(directory, '.config/slopsentral'), { recursive: true });
-  fs.writeFileSync(path.join(directory, '.config/slopsentral/instructions.md'), 'Fixture personal rule.\n');
-  if (process.env.SLOPSENTRAL_PI_PACKAGE) {
-    const privatePackage = path.join(directory, 'package');
-    fs.cpSync(pkg, privatePackage, { recursive: true });
-    pkg = privatePackage;
-  }
-  let python;
-  if (managed) {
-    const state = path.join(directory, 'slopsentral-setup');
-    const runtime = path.join(directory, '.pi', 'slopsentral-hook-runtime');
-    python = await prepareHookRuntime(runtime);
-    assert.equal(await prepareHookRuntime(runtime, () => assert.fail('A current runtime must not download again')), python);
-    const destination = path.join(state, 'packages', 'fixture');
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.renameSync(pkg, destination);
-    pkg = destination;
-  }
-  const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'), 'utf8'));
-  /** @type {string[]} */
-  const skillPaths = manifest.pi.skills;
-  assert.deepEqual(skillPaths.map(skill => path.basename(skill)).sort(), composedSkillNames());
-  assert.equal(manifest.pi.extensions.length, 1);
-  assert.equal(manifest.peerDependencies, undefined);
-  const agentDir = path.join(directory, 'agent');
-  const cwd = path.join(directory, 'project');
-  fs.mkdirSync(cwd);
-  fs.mkdirSync(agentDir);
+const execute = promisify(execFile);
+const cli = path.resolve(import.meta.dirname, '../../node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
+
+/** @typedef {{ role: string, content: unknown, tool_call_id?: string }} Message */
+/** @typedef {{ name: string, arguments: Record<string, unknown> }} Call */
+
+/** @param {string} program */
+const resolved = program => fs.realpathSync(execFileSync('/bin/sh', ['-c', 'command -v ' + program], { encoding: 'utf8' }).trim());
+
+/**
+ * A provider that asks for these calls, one in each answer, and then stops.
+ * @param {import('node:test').TestContext} t
+ * @param {readonly Call[]} calls
+ */
+async function provider(t, calls) {
+  /** @type {Message[][]} */
+  const requests = [];
+  const server = http.createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const call = calls[requests.length];
+    const id = 'call_' + requests.length;
+    requests.push(JSON.parse(body).messages);
+    const delta = call
+      ? { role: 'assistant', tool_calls: [{ index: 0, id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.arguments) } }] }
+      : { role: 'assistant', content: 'done' };
+    const base = { id: 'c', object: 'chat.completion.chunk', created: 1, model: 'fixture' };
+    response.writeHead(200, { 'content-type': 'text/event-stream' });
+    for (const chunk of [
+      { ...base, choices: [{ index: 0, delta, finish_reason: null }] },
+      { ...base, choices: [{ index: 0, delta: {}, finish_reason: call ? 'tool_calls' : 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } },
+    ]) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
+    response.end('data: [DONE]\n\n');
+  });
+  await /** @type {Promise<void>} */ (new Promise(resolve => server.listen(0, '127.0.0.1', resolve)));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const address = server.address();
+  assert.ok(address !== null && typeof address === 'object');
+  return { requests, origin: `http://127.0.0.1:${address.port}` };
+}
+
+/**
+ * Install the projected package in a new home, and let Pi run one prompt there.
+ * @param {import('node:test').TestContext} t
+ * @param {readonly Call[]} calls
+ * @param {readonly string[]} programs the programs on `PATH`, beside Node
+ */
+async function run(t, calls, programs) {
+  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi host ')));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const pkg = process.env.SLOPSENTRAL_PI_PACKAGE ?? projectPi(path.join(home, 'projection'));
+  const { requests, origin } = await provider(t, calls);
+  const agentDir = path.join(home, 'agent'), bin = path.join(home, 'bin'), cwd = path.join(home, 'project');
+  for (const folder of [agentDir, bin, cwd, path.join(home, 'tmp'), path.join(home, '.config/slopsentral')]) fs.mkdirSync(folder, { recursive: true });
+  fs.symlinkSync(process.execPath, path.join(bin, 'node'));
+  for (const program of programs) fs.symlinkSync(resolved(program), path.join(bin, program));
+  const python = execFileSync(process.env.UV_BIN ?? 'uv', ['python', 'find', '--no-project', '--no-python-downloads', '>=3.12,<3.14'], { cwd: home, encoding: 'utf8' }).trim();
+  fs.symlinkSync(fs.realpathSync(python), path.join(bin, 'python3'));
+  fs.writeFileSync(path.join(home, '.config/slopsentral/instructions.md'), 'Fixture personal rule.\n');
+  fs.writeFileSync(path.join(agentDir, 'models.json'), JSON.stringify({ providers: { fixture: {
+    baseUrl: origin + '/v1', api: 'openai-completions', apiKey: 'fixture', models: [{ id: 'fixture' }] } } }));
+  fs.writeFileSync(path.join(cwd, 'made.txt'), 'one\n');
+  fs.writeFileSync(path.join(cwd, '.gitattributes'), '/made.txt linguist-generated generator=fixture\n');
   execFileSync('git', ['init', '-q', cwd]);
-  fs.writeFileSync(path.join(cwd, 'AGENTS.md'), 'Use the repository instructions.\n');
-  fs.writeFileSync(path.join(cwd, 'example.py'), 'value = 1\n');
-  execFileSync('git', ['-C', cwd, 'add', '.']);
-  execFileSync('git', ['-C', cwd, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', 'commit', '-qm', 'fixture']);
-  const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
-  process.env.PI_CODING_AGENT_DIR = agentDir;
-  t.after(() => { if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR; else process.env.PI_CODING_AGENT_DIR = previousAgentDir; });
-  fs.writeFileSync(path.join(agentDir, 'AGENTS.md'), 'Pi global instructions.\n');
-  const settingsManager = SettingsManager.inMemory({ packages: [pkg] });
-  const resourceLoader = new DefaultResourceLoader({ cwd, agentDir, settingsManager });
-  await resourceLoader.reload();
-  assert.deepEqual(resourceLoader.getSkills().skills.map(skill => skill.name).sort(), composedSkillNames());
-  assert.deepEqual(resourceLoader.getSkills().diagnostics, []);
-  assert.deepEqual(resourceLoader.getExtensions().errors, []);
-  assert.equal(resourceLoader.getExtensions().extensions.filter(e => e.path.startsWith(pkg)).length, 1);
-  const modelRuntime = await ModelRuntime.create({ authPath: path.join(agentDir, 'auth.json'), modelsPath: null,
-    modelsStorePath: path.join(agentDir, 'models-cache.json'), allowModelNetwork: false, refreshOnCreate: false });
-  const { session } = await createAgentSession({ cwd, agentDir, settingsManager, resourceLoader, modelRuntime,
-    sessionManager: SessionManager.inMemory(cwd) });
-  t.after(() => session.dispose());
-  await session.bindExtensions({ mode: 'print', onError: error => assert.fail(error.error) });
-  assert.equal(session.extensionRunner.getRegisteredCommands().some(c => c.name.startsWith('slopsentral')), false);
-  assert.equal(session.getActiveToolNames().some(name => name.startsWith('slopsentral')), false);
-  assert.equal([...session.extensionRunner.getFlags().keys()].some(name => name.startsWith('slopsentral')), false);
-  const runner = session.extensionRunner;
-  if (managed) {
-    const previousPath = process.env.PATH;
-    const bin = path.join(directory, 'runtime-bin');
-    fs.mkdirSync(bin);
-    fs.symlinkSync('/usr/bin/git', path.join(bin, 'git'));
-    process.env.PATH = bin;
-    t.after(() => { if (previousPath === undefined) delete process.env.PATH; else process.env.PATH = previousPath; });
-  }
-  assert.equal(runner.getRegisteredCommands().filter(command => command.name === 'hooks').length, 1);
-  assert.deepEqual(runner.getCommandDiagnostics(), []);
-  const prompt = () => runner.emitBeforeAgentStart({ messageType: 'user', prompt: 'Examine the fixture.' }, { cwd });
-  /** @param {string} id */
-  const read = id => runner.emitToolCall({ type: 'tool_call', toolCallId: id, toolName: 'read', input: { path: 'example.py' } });
-  const context = () => ({ contextEntries: [], contextMessages: [], llmMessages: [], pendingMessages: [], canContinue: true });
-  const settled = () => runner.emitBoundary({ type: 'agent_before_settle', outcome: 'completed' }, context);
-  const settingsFile = path.join(agentDir, 'slopsentral-hooks.json');
-  const emptyBin = path.join(directory, 'empty-bin');
-  fs.mkdirSync(emptyBin);
+  // Nothing of the developer's environment reaches Pi or a hook.
+  const env = { HOME: home, PATH: bin, TMPDIR: path.join(home, 'tmp'), PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: '1', NO_COLOR: '1' };
+  await execute(process.execPath, [cli, 'install', pkg], { cwd, env });
+  const ran = execute(process.execPath, [cli, '--offline', '-na', '--provider', 'fixture', '--model', 'fixture/fixture', '--mode', 'json', '-p', 'Start.'], { cwd, env });
+  ran.child.stdin?.end();
+  const { stderr } = await ran;
+  assert.equal(requests.length, calls.length + 1);
+  const last = required(requests.at(-1), 'last request');
+  return {
+    cwd, stderr,
+    first: JSON.stringify(requests[0]),
+    /** What the model reads as the result of each call. */
+    results: calls.map((_, index) => JSON.stringify(last.find(message => message.tool_call_id === 'call_' + index)?.content)),
+  };
+}
 
-  // With no settings, no hook can start a process. Agent conduct and the user's
-  // instructions load in process, as Claude Code and Codex receive them at SessionStart.
-  const availablePath = process.env.PATH;
-  process.env.PATH = emptyBin;
-  try {
-    const start = await prompt();
-    const system = start?.systemPromptOptions?.forceSystemPrompt ?? '';
-    assert.match(system, /# Agent Conduct\n/);
-    assert.match(system, /## User instructions\n\nFixture personal rule\./);
-    assert.doesNotMatch(system, /# Engineering Baseline/);
-    assert.equal(await read('default-off'), undefined);
-    const quiet = await settled();
-    assert.deepEqual(quiet.entries, []);
-    assert.equal(quiet.continue, false);
-    assert.equal(fs.existsSync(settingsFile), false);
-  } finally {
-    if (availablePath === undefined) delete process.env.PATH; else process.env.PATH = availablePath;
-  }
-  const start = await prompt();
-  assert.doesNotMatch(start?.systemPromptOptions?.forceSystemPrompt ?? '', /# Engineering Baseline/);
-  assert.deepEqual(fs.readdirSync(path.join(pkg, 'software-engineering/instructions')).sort(),
-    ['agent-conduct.md', 'context.json', 'type-driven-design.md']);
-  assert.equal(await read('read-1'), undefined);
-  // No composed plugin projects a Pi hook, so a turn end starts no hook process.
-  assert.deepEqual((await settled()).entries, []);
-  t.diagnostic('Native Pi: all composed skills, one adapter, agent conduct in process, no hook process, no model request.');
+/** @type {Call} */
+const testEdit = { name: 'write', arguments: { path: 'tests/test_slug.py', content: 'x = 1\n' } };
+/** @type {Call} */
+const generatedEdit = { name: 'edit', arguments: { path: 'made.txt', edits: [{ oldText: 'one', newText: 'two' }] } };
+/** @type {Call} */
+const push = { name: 'bash', arguments: { command: 'git push' } };
+
+test('Pi gets the instructions once, and the hooks decide its edits and commands', { timeout: 120000 }, async t => {
+  const { cwd, first, results, stderr } = await run(t, [testEdit, testEdit, generatedEdit, push], ['uv', 'git']);
+  for (const text of ['# Agent Conduct', '# Type-Driven Design', '## User instructions', 'Fixture personal rule.'])
+    assert.equal(first.split(text).length, 2, text);
+  const [named, repeated, generated, command] = results;
+  assert.match(named ?? '', /The procedure for this call is in: \/skill:tdd, \/skill:type-driven-design\. /);
+  assert.match(repeated ?? '', /Successfully wrote/);
+  assert.match(generated ?? '', /made\.txt is generated: Git attributes mark it linguist-generated generator=fixture\./);
+  assert.match(command ?? '', /The procedure for this call is in: \/skill:pull-request-lifecycle\. /);
+  assert.equal(fs.readFileSync(path.join(cwd, 'tests/test_slug.py'), 'utf8'), 'x = 1\n');
+  assert.equal(fs.readFileSync(path.join(cwd, 'made.txt'), 'utf8'), 'one\n');
+  assert.equal(stderr, '');
+});
+
+test('without uv, Pi refuses each edit and each command, and says why', { timeout: 120000 }, async t => {
+  const { cwd, first, results, stderr } = await run(t, [testEdit, generatedEdit, push, { name: 'read', arguments: { path: 'made.txt' } }], ['git']);
+  assert.doesNotMatch(first, /# Agent Conduct/);
+  const [written, edited, command, read] = results;
+  for (const result of [written, edited]) assert.match(result ?? '', /generated-edit-guard.*exit code 127.*uv: not found/);
+  assert.match(command ?? '', /skill-route.*exit code 127.*uv: not found/);
+  assert.match(read ?? '', /one\\n/);
+  assert.equal(fs.existsSync(path.join(cwd, 'tests')), false);
+  assert.match(stderr, /agent-conduct-context.*exit code 127/);
 });
