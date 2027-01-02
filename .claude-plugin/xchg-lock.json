@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "9b80a262ef682c9a4c6c9204b512c24e04a0ffbd",
-    "generatedAt": "2027-01-02T03:40:20Z"
+    "sourceDigest": "13524b0b2d978c9ceb74cab8bb13df1d0c07c4f8",
+    "generatedAt": "2027-01-02T03:56:00Z"
   },
   "plugins": [
     {
@@ -151,7 +151,6 @@
         "skills/pull-request-lifecycle/scripts/tests/test_merge_verdict.py": "sha256:7944fbb96dddcaa3cd54cf2fe8f0d6f9ad568fddcdfb30952001be33f516eb7c",
         "skills/pull-request-lifecycle/skill.json": "sha256:2075ecfdd45a30210926444738557c1e6a49a410d999d3532a387a436fd2e0a2",
         "skills/semantic-ratchet/SKILL.md": "sha256:d476af34994458b9fc383816d37c263b35fe9010ee7d71ab3634680728701b64",
-        "skills/semantic-ratchet/agents/openai.yaml": "sha256:e4cbd9728eba8b31ce974956d057a7faf63b21583a14bf0075207aada9601bd8",
         "skills/semantic-ratchet/assets/artifact-result.schema.json": "sha256:6b3b1c7f776d25d44ecf49ba5bac59a9fd34a57d9eee5412ea9ef93834af8dfe",
         "skills/semantic-ratchet/references/api-proof-example.md": "sha256:3cdf78a3a13e7ec695801ac07713995ebf67904dbd52568fa1d8837c7caf51f2",
         "skills/semantic-ratchet/references/audit-checklist.md": "sha256:acac764b405f4ea30c5e888e9980c1d88379651480446d52945e6198c36948f4",
@@ -525,7 +524,6 @@
         "skills/kotlin-gradle-validation/scripts/tests/test_kotlin_build_report.py": "sha256:664017d0b0551e4b370b27dbe4a8535d541bacbec2e4eacf109c5bb96fe5344b",
         "skills/kotlin-gradle-validation/skill.json": "sha256:203d1ee45fe83553b3de4f6e6b8bdfe370333530037fb582099dc8409ed2877b",
         "skills/kotlin-review/SKILL.md": "sha256:08e4c202c76bc4ee9fbab712200a8e1c6b2d7f91bac189bdbe3961b8a2f8faca",
-        "skills/kotlin-review/agents/openai.yaml": "sha256:f2bfd913779d77144efea1bc1bf054ec94ef3c2884cd2235a6bfb9d7971e0bce",
         "skills/kotlin-review/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/negative-capability-proof/SKILL.md": "sha256:565b2f94132425480462fdb8d5d22df4e04068e52256915cf83eb9637296c33f",
         "skills/negative-capability-proof/agents/openai.yaml": "sha256:8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935",
@@ -723,7 +721,6 @@
         "skills/benchmark-design/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/cli-creator/LICENSE.txt": "sha256:4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
         "skills/cli-creator/SKILL.md": "sha256:b1dd4c0f242c2fa16f50341a30404a626b5712c92187c4e24295fb983043b72c",
-        "skills/cli-creator/agents/openai.yaml": "sha256:47906b673212931de27330ab5ac94af1c29a9867359df4f298758b8381ce9482",
         "skills/cli-creator/assets/personal-size-result.schema.json": "sha256:a9b11eec6837f83fa34ecb7a330a87685a0e9cb109d052a08a153e65690cdda3",
         "skills/cli-creator/assets/personal-size.mjs": "sha256:2601576dbfd642b6fb8143974c22bf4746b89e367ff0e9e6ca49232b5f1e3406",
         "skills/cli-creator/assets/personal-size.zsh": "sha256:7f5d283a7acd0290dc34324d7e3bd6e8114500caa02061627cc99496bb2c9323",
@@ -825,7 +822,7 @@
         "skills/plugin-composition-authoring/references/hooks.md": "sha256:66230ed2cf6f1adc93af1ddf79f7d8bef2f929d688c7b70c4298ab5a00be72d5",
         "skills/plugin-composition-authoring/references/instruction-scope.md": "sha256:9522eb8729a674b403adcd9e10e52b9502a44d779bc0f28899422372aaec33f5",
         "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:54319bc4d47cf53831a83b8ae5bc3f360bbced7c6aa91e44031d211512ce19a8",
-        "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:bf4ee979e351acf650557f36fb410760e6f69f0d073b1abbdada637c90ed143b",
+        "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:e53d2df190691748256550c0c60f78b98895f7bc7dcdd9618d965d67a566ae33",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition": "sha256:e450adbad9ef8cc161e61de2bc506dd94386787839a9249e32be5ddb40dce877",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/plugin-composition-authoring/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
