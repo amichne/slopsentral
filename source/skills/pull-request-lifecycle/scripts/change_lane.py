@@ -28,6 +28,7 @@ The rule, in order of effect:
 - A stack whose layers are green lands from its top layer, as one unit. A green layer waits for the next
   one only while that one will be green within the hold time.
 - Of two ready changes in one directory, the lower number lands first. The other one is checked again.
+  A stack has the number of its bottom layer here.
 
 Exit codes: 0 = a step; 2 = the evidence is missing or the arguments are wrong.
 
@@ -337,6 +338,31 @@ def coming(branch: str, run_minutes: float, place: Place) -> bool:
     )
 
 
+def earlier(one: Published, place: Place) -> str | None:
+    """A change that can land, touches my directories, and comes first.
+
+    The bottom layer gives a stack its place in the order, so every worker sees the same one.
+    """
+    mine = chain(place.parent, place.others)
+    bottom = mine[0].published.number if mine else one.number
+    for other in place.others:
+        layers = chain(other, place.others)
+        can_land = layers[0].published.base == place.trunk and all(
+            not layer.published.draft and layer.published.checks in {Checks.PENDING, Checks.PASSED}
+            for layer in layers
+        )
+        order = (layers[0].published.number, other.published.number)
+        if (
+            other.near_mine
+            and can_land
+            and other not in mine
+            and not other.holds_mine
+            and order < (bottom, one.number)
+        ):
+            return other.branch
+    return None
+
+
 def _land(one: Published, place: Place) -> Step:
     if one.review is not Review.SETTLED:
         return _wait(one, place, "the review of this head is not over")
@@ -345,6 +371,10 @@ def _land(one: Published, place: Place) -> Step:
             f"a landing in the same directory is not in this stack; rebase after {place.base} lands"
         )
         return _wait(one, place, reason)
+    first = earlier(one, place)
+    if first is not None:
+        # Both could be green alone and broken together. One of them must see the other one land.
+        return _wait(one, place, f"{first} touches the same directory and comes first")
     if place.parent is not None:
         reason = "every layer down to the base branch is green"
         below = tuple(other.published.number for other in chain(place.parent, place.others))
@@ -356,18 +386,6 @@ def _land(one: Published, place: Place) -> Step:
             unchecked=place.mine.unchecked,
             below=below,
         )
-    first = [
-        other.branch
-        for other in place.others
-        if other.near_mine
-        and not other.holds_mine
-        and other.published.number < one.number
-        and not other.published.draft
-        and other.published.checks in {Checks.PENDING, Checks.PASSED}
-    ]
-    if first:
-        # Both could be green alone and broken together. One of them must see the other one land.
-        return _wait(one, place, f"{first[0]} touches the same directory and has the lower number")
     return Step(
         Action.LAND, "the head is green", place.base, one.number, unchecked=place.mine.unchecked
     )

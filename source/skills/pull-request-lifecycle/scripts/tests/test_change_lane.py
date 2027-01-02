@@ -215,6 +215,27 @@ def test_the_lower_number_lands_first_in_one_directory() -> None:
     assert step(READY, other("high", at(READY, 6), "near")).action is Action.LAND
 
 
+def test_a_stack_and_a_change_in_one_directory_land_one_after_the_other() -> None:
+    def top(bottom: int, alone: int) -> Action:
+        below = other("bottom", at(READY, bottom), "below", "near")
+        near = other("alone", at(READY, alone), "near")
+        return step(replace(READY, number=9, base="bottom"), below, near).action
+
+    def single(bottom: int, alone: int) -> Action:
+        below = other("bottom", at(READY, bottom))
+        above = other("top", replace(READY, number=9, base="bottom"), "near")
+        return step(at(READY, alone), below, above).action
+
+    assert (top(2, 1), single(2, 1)) == (Action.WAIT, Action.LAND)
+    assert (top(2, 3), single(2, 3)) == (Action.LAND, Action.WAIT)
+
+
+def test_a_stack_that_cannot_land_holds_no_other_change() -> None:
+    bottom = other("bottom", replace(READY, number=1, checks=Checks.FAILED))
+    top = other("top", replace(READY, number=2, base="bottom"), "near")
+    assert step(READY, bottom, top).action is Action.LAND
+
+
 def test_a_final_draft_joins_a_change_whose_checks_just_started() -> None:
     near = other("near", at(RUNNING, 1))
     found = step(DRAFT, near)

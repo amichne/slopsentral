@@ -495,7 +495,13 @@ class World:
             return None
         head = mine.head if pull is None else self._head(pull)
 
-        folders = {folder(region) for region, _ in mine.edits}
+        def touched(one: Branch, below: Pull | None) -> set[str]:
+            """The folders of a head, which holds every layer below it."""
+            found = {folder(region) for region, _ in one.edits}
+            under = None if below is None else self.pull(below.base)
+            return found if under is None else found | touched(self.branches[under.branch], under)
+
+        folders = touched(mine, pull)
 
         def published(one: Pull) -> Published:
             running = now - one.runs[-1].started if one.runs else 0.0
@@ -516,7 +522,7 @@ class World:
                 bool(self.clashes(self._head(one), head)),
                 self._head(one).serial in head.holds,
                 head.serial in self._head(one).holds,
-                bool(folders & {folder(region) for region, _ in self.branches[one.branch].edits}),
+                bool(folders & touched(self.branches[one.branch], one)),
             )
             for one in self.pulls
             if one.landed is None and one is not pull
