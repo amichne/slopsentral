@@ -50,9 +50,9 @@ claim pi-consumer-prerequisites "Consumers need macOS or Linux, Pi on `PATH`, No
   in docs/pi-install.md#install-for-pi
   pins lines tools/install-pi.sh#L11-L13
 
-claim pi-no-system-python "The Pi bootstrap needs no checkout, npm installation, system Python, uv, or Pkl."
+claim pi-hook-prerequisites "The hooks need [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.9 or later on `PATH`, and Python 3.12 or 3.13."
   in docs/pi-install.md#install-for-pi
-  pins symbol tools/setup-pi.mts::prepareHookRuntime
+  pins symbol tools/setup-pi.mts::requireHookTools
 
 claim pi-child-profiles "The aggregate and the standalone Software Engineering package register the same child profiles."
   in docs/pi-install.md#parallel-work
@@ -60,13 +60,10 @@ claim pi-child-profiles "The aggregate and the standalone Software Engineering p
   pins symbol tools/xchg_ir.py::role_tools
   pins key tools/xchg.json#/commit
 
-claim pi-hook-choices-invalid "Invalid choices stop hook effects."
-  in docs/pi-install.md#turn-hooks-on-or-off
-  pins lines source/hooks/pi/controls.ts#L27-L51
-
-claim pi-context-failure-blocks "A context-hook failure blocks tool calls until a later request succeeds."
-  in docs/pi-install.md#turn-hooks-on-or-off
-  pins lines source/hooks/pi/adapter.ts#L150-L154
+claim pi-hooks-run "Three hooks run from the first session, and you turn nothing on:"
+  in docs/pi-install.md#hooks
+  pins key source/plugins/software-engineering/plugin.json#/hooks
+  pins lines tools/tests/pi-host.test.mjs#L111-L124
 
 claim pi-setup-preserves "It preserves unrelated settings and saves private preimages."
   in docs/pi-install.md#scope-updates-and-recovery

@@ -11,7 +11,7 @@ No host form is authored. xchg writes the hook files of Codex, Claude Code, and 
 and it refuses a field that no binding has.
 A command names its script as `"$XCHG_PLUGIN_ROOT/hooks/<script>"`, and xchg puts the variable of each host there.
 Python helpers own most shared effects.
-`source/hooks/pi/adapter.ts` maps them to Pi events.
+On Pi, the extension of xchg reads the bindings and runs the commands.
 
 Software Engineering composes the
 [agent conduct context hook](../source/hooks/agent-conduct-context.hook.json).
@@ -31,6 +31,7 @@ This limit satisfies the cap of each host that runs the hook:
   Text never has more characters, counted in UTF-16 units, than UTF-8 bytes.
 - [Codex](https://developers.openai.com/codex/hooks) delivers about 2,500 tokens by default.
   The delivery test counts 4 bytes per token.
+- On Pi, the extension of xchg delivers at most 10,000 characters.
 
 Over its cap, a host gives the model a preview of the text.
 A user file that would cross the limit is skipped whole, and the warning
@@ -39,10 +40,10 @@ names `CONTEXT_OVER_LIMIT`. The text is never truncated.
 with a 2,500-character personal file and checks each host's documented cap.
 Token cost is a review choice: the test sets no other size budget.
 
-Claude Code, Codex, and GitHub Copilot run the
+Claude Code, Codex, GitHub Copilot, and Pi run the
 [context helper](../source/hooks/inject-instruction-context.py) at `SessionStart`.
-Pi and Amp load the same text in process through
-[the shared loader](../source/hooks/pi/instruction-context.mjs). A projected
+Amp runs no hook. It loads the same text in process through
+[its loader](../source/hooks/amp/instruction-context.mjs). A projected
 `instructions/context.json` tells the loader that the plugin includes the user file.
 [The conformance test](../tools/python_checks/test_instruction_context_conformance.py)
 requires both paths to produce identical context and warnings.
@@ -57,20 +58,21 @@ The denial names the `generator` attribute when the repository sets one, such as
 contents. In a patch, every path that a header names is an edited file, and a move
 names two: the old path and the new one. A path outside any Git repository stays editable. Inside a repository,
 an attribute that the guard cannot read denies the edit. The guard runs
-automatically in Claude Code, Codex, and GitHub Copilot.
+automatically in Claude Code, Codex, GitHub Copilot, and Pi.
 
 Software Engineering selects the context, generated edit, and skill route hooks.
 The other plugins select no hooks.
 
-| Hook | Claude Code | Codex | GitHub Copilot | Pi and Amp |
-| --- | --- | --- | --- | --- |
-| Agent conduct context | Runs | Runs | Runs | No hook; the same text loads in process |
-| Generated edit guard | Runs | Runs | Runs | Does not run |
-| Skill route | Runs | Runs | Runs | Does not run |
+| Hook | Claude Code | Codex | GitHub Copilot | Pi | Amp |
+| --- | --- | --- | --- | --- | --- |
+| Agent conduct context | Runs | Runs | Runs | Runs | No hook; the same text loads in process |
+| Generated edit guard | Runs | Runs | Runs | Runs | Does not run |
+| Skill route | Runs | Runs | Runs | Runs | Does not run |
 
-Pi and Amp get no hook file. They still get the scripts.
+Pi gets the hooks in `xchg/plugin.json`, which its extension reads.
+Amp gets no hook file. It still gets the scripts.
 xchg reports a `DROPPED` finding for each hook that does not run there.
-[The registration test](../tools/python_checks/test_registered_hooks.py) states which hook files each host gets.
+[The registration test](../tools/python_checks/test_registered_hooks.py) states which hooks each host gets.
 
 ## Skill route
 
@@ -90,7 +92,7 @@ In one session, each agent can therefore get up to one denial for each skill tha
 
 Each host gets the name that it uses for a plugin skill: `/software-engineering:tdd` in Claude Code,
 `$software-engineering:tdd` in Codex, and `/tdd` in GitHub Copilot.
-A Pi package with the extension of xchg gets `/skill:tdd`. The published Pi package does not have that extension yet.
+Pi gets `/skill:tdd`.
 The manifest in the plugin tells the hook which host it serves. On Pi, that file is `xchg/plugin.json`.
 
 An edit is matched by the path of the file from the root of the repository that holds it, whatever the working directory is.
@@ -132,7 +134,8 @@ The command of the hook exits with another status when the script cannot start o
 - A signal, such as an interrupt, ends the process. The hook does not turn this into a passed call.
 - For the generated edit guard only: `tool_call.py` is missing beside the script. The guard then exits with 1.
 
-GitHub Copilot then denies the call, so such a machine loses edits and shell commands in Copilot.
+GitHub Copilot and Pi then deny the call, so such a machine loses edits and shell commands there.
+Pi also denies a call when the hook runs out of time.
 
 In Codex, the result depends on the exit status.
 The [hook page](https://learn.chatgpt.com/docs/hooks#pretooluse) documents status 2 as a denial, with stderr as the reason.
@@ -155,7 +158,8 @@ The statuses come from `uv` 0.12.9 on Linux. No test runs these failure cases in
 - Codex sends the session identifier of the parent for a subagent.
   Its [hook page](https://learn.chatgpt.com/docs/hooks) documents no agent identifier for this event,
   so a parent and its subagents can share one denial.
-- Claude Code has a separate PowerShell tool, and the hook does not run for it.
+- Claude Code and Pi have a separate PowerShell tool, and the hook does not run for it.
+- On Pi, a child of an agent from another package can run without the hooks of this one.
 - The hook searches the first 16,384 characters of a command, and a line that crosses the limit ends there.
   For a patch, it searches the first paths that have at most that many characters together.
 - On Windows, the hook has no directory that it can use and passes every call.
@@ -172,8 +176,10 @@ The context helper prints the form of the host that started it:
 | Claude Code | `hookSpecificOutput.additionalContext` | `hookSpecificOutput.permissionDecision` |
 | Codex | `hookSpecificOutput.additionalContext` | `hookSpecificOutput.permissionDecision` |
 | GitHub Copilot | top-level `additionalContext` | `hookSpecificOutput.permissionDecision` |
+| Pi | `hookSpecificOutput.additionalContext` | `hookSpecificOutput.permissionDecision` |
 
-These forms come from the [Claude Code](https://code.claude.com/docs/en/hooks),
+The extension of xchg gives a hook on Pi the payload of Claude Code, and reads the output form of Claude Code.
+The other forms come from the [Claude Code](https://code.claude.com/docs/en/hooks),
 [Codex](https://developers.openai.com/codex/hooks), and
 [GitHub Copilot](https://docs.github.com/en/copilot/reference/hooks-reference) pages,
 and from the code of Claude Code 2.1.337, Codex 0.180.0, and Copilot CLI 1.0.129.
@@ -184,7 +190,7 @@ The code confirms these three facts:
 - Copilot reads the nested denial when the hook file names the event `PreToolUse`.
 
 The helper identifies the host from the event that it receives.
-An event with `transcript_path` comes from Claude Code or Codex, whatever else it holds.
+An event with `transcript_path` comes from Claude Code, Codex, or Pi, whatever else it holds.
 An event without that key and with a `timestamp` string comes from Copilot.
 An event with neither fails as `UNKNOWN_HOST`.
 The helper supports the hook file that Slopsentral publishes for Copilot, which names events in
@@ -197,8 +203,9 @@ Any other source fails as `INVALID_EVENT`.
 
 A failed context hook names its failure code:
 
-- For Claude Code and Codex, the helper prints `continue: false` with the reason and exits with 0.
-  Both hosts document `continue: false` as a stop.
+- For Claude Code, Codex, and Pi, the helper prints `continue: false` with the reason and exits with 0.
+  Claude Code and Codex document `continue: false` as a stop.
+  Pi shows the reason, and the session continues without the policy. The other hooks still run.
 - For Copilot, the helper prints the reason on stderr and exits with 2.
   Copilot shows the reason to the user, and the session continues without the policy.
 - Before the host is known, the helper prints the `continue: false` object and exits with 0.
@@ -213,12 +220,9 @@ For Copilot, the warning about a skipped user file goes to stderr.
 
 ## Native adapters
 
-Pi maps canonical hooks to `before_agent_start`, `tool_call`, and `agent_before_settle`.
-The adapter serves the session instructions. No binding reaches it, so Pi has neither the generated edit guard nor the
-skill route, and `/hooks` shows no hook.
-Its adapter preserves earlier extension messages and continuation requests.
+The extension that xchg writes for Pi runs the three hooks. It has no command that turns one off.
 Amp supplies turn-start instructions and runs no hook.
-Amp has neither of these two hooks.
+Amp has neither the generated edit guard nor the skill route.
 
 Use [Pi packages and setup](pi.md) for runtime preparation and event failures.
 The [projection runbook](projection.md) defines other provider limits.

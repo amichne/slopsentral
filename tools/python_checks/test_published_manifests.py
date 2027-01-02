@@ -7,7 +7,6 @@ other test holds these files, so a change of one is a change here.
 from __future__ import annotations
 
 import json
-import shutil
 from pathlib import Path
 
 import pytest
@@ -228,13 +227,12 @@ def _with_hook(run: xchg_project.Run, **extra: object) -> None:
     plugin["references"] = [*tables(plugin["references"]), reference | {"hook": hook}]
 
 
-def test_a_hook_that_pi_does_not_run_changes_the_hook_findings(
+def test_a_hook_that_a_host_does_not_run_changes_the_hook_findings(
     run: xchg_project.Run, tmp_path: Path
 ) -> None:
-    _ = shutil.copytree(ROOT / "source/hooks/pi", run.workspace / "source/hooks/pi")
     _with_hook(run)
-    found = report_projection(Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "out"))
-    (change,) = changed_findings({Harness.PI: found})[FindingKind.HOOK].values()
+    found = report_projection(Harness.AMP, run, xchg_project.Output(ROOT, tmp_path / "out"))
+    (change,) = changed_findings({Harness.AMP: found})[FindingKind.HOOK].values()
     assert [(new.code, new.subject) for new in change.unexpected] == [
         ("DROPPED", "hooks/scope.hooks.json")
     ]

@@ -78,8 +78,8 @@ Pi needs [one more package](/guides/pi#parallel-work) to run child sessions.
 | Generated-file guard | Refuses an edit to a file that Git marks as `linguist-generated` | Change the source of that file, then generate it again |
 | Skill route | Stops a matching edit or command once and names the skill to read | Nothing. The agent reads the skill and repeats the call |
 
-All three run in Claude Code, Codex, and GitHub Copilot.
-Pi and Amp get the session rules. The other two hooks do not run there.
+All three run in Claude Code, Codex, GitHub Copilot, and Pi.
+Amp gets the session rules. The other two hooks do not run there.
 
 The guard protects only files that your repository marks. Add a line such as this one to `.gitattributes`:
 

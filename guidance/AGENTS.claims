@@ -20,7 +20,7 @@ claim ledger-in-ci "CI runs `check` in the Validate Source workflow."
 
 # guidance/hooks.md
 
-claim guard-activation "The guard runs automatically in Claude Code, Codex, and GitHub Copilot."
+claim guard-activation "The guard runs automatically in Claude Code, Codex, GitHub Copilot, and Pi."
   in guidance/hooks.md#hook-declarations-and-effects
   pins key source/hooks/generated-edit-guard.hook.json#/bindings
   pins symbol tools/python_checks/test_registered_hooks.py::HOOK_FILES
@@ -43,22 +43,14 @@ claim pi-release-admission "Setup admits the release tag, asset digests, source 
   in guidance/pi.md#change-contract
   pins symbol tools/setup-pi.mts::qualify
 
-claim pi-shared-runtime "Personal and project packages share that private runtime; project files cannot select its executable."
+claim pi-hook-tools "`setup-pi.mts` therefore examines uv and Python before its first request and its first write:"
   in guidance/pi.md#hook-runtime
-  pins lines source/hooks/pi/adapter.ts#L18-L40
-  pins lines tools/setup-pi.mts#L600-L602
+  pins symbol tools/setup-pi.mts::requireHookTools
 
-claim pi-isolated-interpreter "Managed hooks invoke the private interpreter directly, with isolated imports and bytecode writes disabled."
-  in guidance/pi.md#hook-runtime
-  pins lines source/hooks/pi/adapter.ts#L62-L80
-
-claim pi-runtime-before-config "Setup writes no host settings when runtime preparation fails."
-  in guidance/pi.md#hook-runtime
-  pins lines tools/setup-pi.mts#L578-L608
-
-claim pi-direct-install-uv "Direct native package installation bypasses the bootstrap and retains the external uv requirement."
-  in guidance/pi.md#hook-runtime
-  pins lines source/hooks/pi/adapter.ts#L62-L80
+claim pi-instructions-from-hook "For Pi, the IR says with `FROM_HOOKS` that the context hook delivers the instructions."
+  in guidance/projection.md#xchg-and-the-slopsentral-policy
+  pins symbol tools/xchg_ir.py::plugin_extensions
+  pins key tools/xchg.json#/commit
 
 claim pi-shared-skills "A skill that several plugins carry registers once."
   in guidance/pi.md#change-contract

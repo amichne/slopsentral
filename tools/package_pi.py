@@ -202,7 +202,7 @@ def native_selection(manifest: dict[str, object], names: set[str]) -> bool:
         return False
     for key, pattern in (
         ("prompts", r"\./[a-z][a-z0-9-]*/prompts/slopsentral-[a-z][a-z0-9-]*\.md"),
-        ("extensions", r"\./[a-z][a-z0-9-]*/native\.ts"),
+        ("extensions", r"\./[a-z][a-z0-9-]*/xchg/extension\.mjs"),
     ):
         paths = resources[key]
         if not sequence(paths):
