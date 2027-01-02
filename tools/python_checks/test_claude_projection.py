@@ -177,30 +177,16 @@ def test_xchg_writes_every_hook_for_claude(marketplace: Path) -> None:
         assert (bundle / (script + ".lock")).is_file(), script
 
 
-def test_claude_never_loads_the_reference_copies_of_hooks(marketplace: Path) -> None:
-    """A copy that something names would run its hook twice, or with the matcher of Codex."""
-    copies = sorted(marketplace.glob("plugins/*/hooks/*.hooks.json"))
-    assert [copy.name for copy in copies] == [
-        "agent-conduct-context.hooks.json",
-        "generated-edit-guard.hooks.json",
-        "skill-route.hooks.json",
-    ]
+def test_claude_gets_one_hook_document_that_nothing_names(marketplace: Path) -> None:
+    """Without a `hooks` field, Claude reads only `hooks/hooks.json`."""
+    bundle = marketplace / "plugins/software-engineering"
+    assert sorted(marketplace.rglob("*hooks.json")) == [bundle / "hooks/hooks.json"]
     catalog = marketplace / ".claude-plugin/marketplace.json"
     manifests = sorted(marketplace.glob("plugins/*/.claude-plugin/plugin.json"))
-    registrations = sorted(marketplace.glob("plugins/*/hooks/hooks.json"))
     assert manifests
-    assert registrations
-    # Without a `hooks` field, Claude reads only `hooks/hooks.json`.
     entries = tables(table(json.loads(catalog.read_bytes()))["plugins"])
     declared = [*entries, *(table(json.loads(path.read_bytes())) for path in manifests)]
     assert [fields["name"] for fields in declared if "hooks" in fields] == []
-    named = [
-        (path.name, copy.name)
-        for path in (catalog, *manifests, *registrations)
-        for copy in copies
-        if copy.name in path.read_text()
-    ]
-    assert named == []
 
 
 def test_every_projected_skill_keeps_its_facts(marketplace: Path) -> None:

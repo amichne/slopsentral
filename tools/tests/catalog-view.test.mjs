@@ -37,7 +37,7 @@ test('repeated dependency edges inside one plugin are idempotent', () => {
 test('a dependency cycle is rejected, not silently truncated', () => {
   const modified = { ...catalog, definitions: new Map(catalog.definitions) };
   const hook = structuredClone(required(modified.definitions.get('HOOK/generated-edit-guard'), 'hook definition'));
-  hook.dependsOn = [structuredClone(hook)];
+  hook.dependsOn = [named(catalog.marketplace.hooks, 'generated-edit-guard')];
   modified.definitions.set('HOOK/generated-edit-guard', hook);
   assert.ok(auditCatalog(modified).some(f => /dependency cycle/.test(f)));
 });
@@ -160,7 +160,8 @@ test('profile hook activation includes dependencies and fails closed on missing 
   // Only Software Engineering composes hooks, so give a second plugin a carrier that exists in this test alone.
   const carrierRef = { ...sourceHook, name: 'carrier', path: 'hooks/carrier.hook.json' };
   modified.marketplace = { ...catalog.marketplace, hooks: [...catalog.marketplace.hooks ?? [], carrierRef] };
-  modified.definitions.set('HOOK/carrier', { ...carrierRef, dependsOn: [sourceHook] });
+  const { bindings } = required(catalog.definitions.get('HOOK/generated-edit-guard'), 'hook definition');
+  modified.definitions.set('HOOK/carrier', { type: 'HOOK', name: 'carrier', source: carrierRef.source, bindings, dependsOn: [sourceHook] });
   modified.plugins = catalog.plugins.map(p => p.name !== 'repository-knowledge' ? p
     : { ...p, hooks: [...p.hooks ?? [], carrierRef] });
   const profile = { name: 'shared-hook', plugins: ['software-engineering', 'repository-knowledge'] };

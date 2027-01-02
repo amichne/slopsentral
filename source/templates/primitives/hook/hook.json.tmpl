@@ -4,6 +4,18 @@
     "type": "LOCAL_SOURCE",
     "path": "./"
   },
-  "path": "hooks/codex/{{name}}.hooks.json",
-  "name": "{{name}}"
+  "name": "{{name}}",
+  "bindings": {
+    "type": "HOOK_BINDINGS",
+    "schemaVersion": 3,
+    "bindings": [
+      {
+        "event": "STOP",
+        "payload": "SNAKE_CASE",
+        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/{{name}}.py\" --repo .",
+        "timeout": 30,
+        "status": "Running {{title}}"
+      }
+    ]
+  }
 }

@@ -2,26 +2,26 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch",
         "hooks": [
           {
+            "type": "command",
             "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
-            "statusMessage": "Checking which skill governs the edit",
             "timeout": 10,
-            "type": "command"
+            "statusMessage": "Checking which skill governs the edit"
           }
-        ],
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|apply_patch"
+        ]
       },
       {
+        "matcher": "Bash",
         "hooks": [
           {
+            "type": "command",
             "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
-            "statusMessage": "Checking which skill governs the command",
             "timeout": 10,
-            "type": "command"
+            "statusMessage": "Checking which skill governs the command"
           }
-        ],
-        "matcher": "Bash"
+        ]
       }
     ]
   }
