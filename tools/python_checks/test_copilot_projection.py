@@ -72,9 +72,15 @@ def test_catalog_and_payload_delivery(marketplace: Path) -> None:
             skill["name"] for skill in original["skills"]
         }
         for skill in (bundle / "skills").iterdir():
-            for file in ("SKILL.md", "skill.json"):
-                authored = ROOT / "source/skills" / skill.name / file
-                assert (skill / file).read_bytes() == authored.read_bytes(), skill
+            authored = ROOT / "source/skills" / skill.name
+            facts = (authored / "skill.json").read_bytes()
+            assert (skill / "skill.json").read_bytes() == facts, skill
+            # xchg writes the policy of `skill.json` as the last line of the header.
+            policies = {"IMPLICIT": "", "EXPLICIT_ONLY": "disable-model-invocation: true\n"}
+            policy = policies[str(table(json.loads(facts))["invocation"])]
+            _, header, body = (authored / "SKILL.md").read_text().split("---\n", 2)
+            expected = f"---\n{header}{policy}---\n{body}"
+            assert (skill / "SKILL.md").read_text() == expected, skill
         for agent in original["agents"]:
             profile = (bundle / "agents" / Path(agent["path"]).name).read_text()
             header = profile.split("---\n", 2)[1]

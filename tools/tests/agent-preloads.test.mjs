@@ -89,11 +89,9 @@ test('rejects a preload of a skill that the model cannot invoke', t => {
   const skill = 'source/skills/tdd';
   assert.deepEqual(findings(t, repo => {
     editJson(repo, `${skill}/skill.json`, facts => { facts.invocation = 'EXPLICIT_ONLY'; });
-    fs.mkdirSync(path.join(repo, skill, 'agents'), { recursive: true });
-    fs.writeFileSync(path.join(repo, skill, 'agents/openai.yaml'), 'policy:\n  allow_implicit_invocation: false\n');
     const file = path.join(repo, skill, 'SKILL.md');
     fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^description: (.*)$/mu,
-      'description: "Explicit-only: $1"\ndisable-model-invocation: true'));
+      'description: "Explicit-only: $1"'));
   }).filter(finding => finding.includes('PRELOAD')), ['slice-owner', 'proof-reviewer'].map(agent =>
     `${software}: PRELOAD_EXPLICIT_ONLY: agent ${agent} of plugin software-engineering preloads tdd, whose skill.json declares EXPLICIT_ONLY`));
 });

@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 READER = """
 import { readFileSync } from 'node:fs';
 import { delimitFrontmatter, readAgentFrontmatter, readFrontmatterFields } from './tools/frontmatter.mjs';
-const keys = new Set(['name', 'description', 'disable-model-invocation']);
+const keys = new Set(['name', 'description']);
 const { agent, texts } = JSON.parse(readFileSync(0, 'utf8'));
 console.log(JSON.stringify(texts.map(text => {
   const frontmatter = delimitFrontmatter(text);
@@ -112,13 +112,11 @@ def test_the_authored_frontmatter_means_the_same_to_a_yaml_parser() -> None:
     agents = list((ROOT / "source/agents").rglob("*.agent.md"))
     assert skills
     assert agents
-    policy = "disable-model-invocation"
     for files, agent in ((skills, False), (agents, True)):
         texts = [file.read_text() for file in files]
         for file, text, given in zip(files, texts, read(texts, agent=agent), strict=True):
             assert given is not None, file
-            stated = {policy: given[policy] == "true"} if policy in given else {}
-            assert parsed(text) == given | stated, file
+            assert parsed(text) == given, file
             if agent:
                 assert emitted(text) == given, file
 
