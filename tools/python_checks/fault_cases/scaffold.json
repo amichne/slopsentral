@@ -1,0 +1,15 @@
+{
+  "program": "source/skills/python-tooling/scripts/scaffold.py",
+  "failures": [
+    2
+  ],
+  "cases": [
+    {
+      "name": "creates a project",
+      "arguments": [
+        "--out",
+        "p"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "program": "source/hooks/inject-instruction-context.py",
+  "output": "JSON",
+  "refusal": "\"continue\": false",
+  "degrades": {
+    "with_user_instructions": "the bundled policy still arrives, with a warning that names the user file"
+  },
+  "cases": [
+    {
+      "name": "delivers policy and user instructions",
+      "files": {
+        "u.md": "mine\n"
+      },
+      "environment": {
+        "SLOPSENTRAL_USER_INSTRUCTIONS": "{world}/u.md"
+      },
+      "arguments": [
+        "--instruction",
+        "agent-conduct",
+        "--instruction",
+        "type-driven-design",
+        "--user-instructions"
+      ],
+      "stdin": "{\"hook_event_name\": \"SessionStart\", \"session_id\": \"s\", \"source\": \"startup\", \"transcript_path\": \"/t\"}"
+    },
+    {
+      "name": "answers Copilot without user instructions",
+      "arguments": [
+        "--instruction",
+        "agent-conduct"
+      ],
+      "stdin": "{\"hook_event_name\": \"SessionStart\", \"session_id\": \"s\", \"source\": \"new\", \"timestamp\": \"2026-01-01T00:00:00Z\"}"
+    }
+  ],
+  "failures": [
+    2
+  ]
+}

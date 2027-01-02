@@ -1,0 +1,20 @@
+{
+  "program": "source/skills/openapi-contract-authoring/scripts/openapi_lint.py",
+  "output": "JSON",
+  "failures": [
+    2,
+    3
+  ],
+  "cases": [
+    {
+      "name": "reads a contract",
+      "files": {
+        "a.yaml": "openapi: 3.1.0\ninfo:\n  title: a\n  version: '1'\npaths:\n  /a:\n    get:\n      operationId: a\n      responses:\n        '200':\n          description: a\n"
+      },
+      "arguments": [
+        "{world}/a.yaml"
+      ],
+      "exit": 1
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "program": "source/skills/tdd/scripts/check_record.py",
+  "output": "JSON",
+  "tools": [
+    "git"
+  ],
+  "failures": [
+    1,
+    2
+  ],
+  "volatile": [
+    "[0-9a-f]{64}",
+    "\\d{4}-\\d\\d-\\d\\dT[0-9:.+]+Z?",
+    "[0-9a-f]{40}"
+  ],
+  "cases": [
+    {
+      "name": "records a failed test",
+      "files": {
+        "check.json": "{\"schema_version\": 1, \"working_directory\": \".\", \"argv\": [\"python3\", \"-IS\", \"run.py\"], \"timeout_seconds\": 30, \"reports\": \"out/*.xml\", \"test\": {\"classname\": \"test_page\", \"name\": \"test_resumes_in_order\"}, \"assertion_sources\": [\"test_page.py\"], \"expected_red\": {\"kind\": \"failure\", \"message\": \"page lost an identity\"}}",
+        "run.py": "import datetime, pathlib\nnow = datetime.datetime.now(datetime.UTC).isoformat()\ntext = pathlib.Path('plan.xml').read_text().replace('RUN_TIME', now)\npathlib.Path('out/report.xml').write_text(text)\nraise SystemExit(1)\n",
+        "plan.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?><testsuites name=\"pytest tests\"><testsuite name=\"pytest\" errors=\"0\" failures=\"1\" skipped=\"0\" tests=\"2\" time=\"0.061\" timestamp=\"RUN_TIME\" hostname=\"host\"><testcase classname=\"test_page\" name=\"test_resumes_in_order\" time=\"0.001\"><failure message=\"AssertionError: page lost an identity&#10;assert [1, 2, 3] == [1, 2, 3, 4]&#10;  &#10;  Right contains one more item: 4&#10;  Use -v to get more diff\">def test_resumes_in_order():\n&gt;       assert page() == [1, 2, 3, 4], \"page lost an identity\"\nE       AssertionError: page lost an identity\nE       assert [1, 2, 3] == [1, 2, 3, 4]\nE\nE         Right contains one more item: 4\nE         Use -v to get more diff\n\ntest_page.py:4: AssertionError</failure></testcase><testcase classname=\"test_page\" name=\"test_keeps_size\" time=\"0.000\" /></testsuite></testsuites>",
+        "out/keep": "",
+        "test_page.py": "assert False\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ]
+      ],
+      "arguments": [
+        "run",
+        "--spec",
+        "{world}/check.json",
+        "--record",
+        "{world}/red.json",
+        "--expect",
+        "red",
+        "--root",
+        "{world}"
+      ]
+    }
+  ],
+  "degrades": {
+    "rev_parse": "a directory without Git still gives evidence, and the record says that no commit is known"
+  },
+  "partial": "the report of the run stays, because it is evidence",
+  "unreached": {
+    "parse_red_record": "needs a record with the digests of an earlier run, which test_check_record.py makes"
+  }
+}

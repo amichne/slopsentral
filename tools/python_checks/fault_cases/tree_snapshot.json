@@ -1,0 +1,103 @@
+{
+  "program": "source/skills/git-change-flow/scripts/tree_snapshot.py",
+  "tools": [
+    "git"
+  ],
+  "output": "JSON",
+  "failures": [
+    1,
+    2
+  ],
+  "cases": [
+    {
+      "name": "captures a changed worktree",
+      "files": {
+        "r/a.txt": "a\n",
+        "r/b.txt": "b\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q",
+          "r"
+        ],
+        [
+          "git",
+          "-C",
+          "r",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "-C",
+          "r",
+          "commit",
+          "-qm",
+          "first"
+        ],
+        [
+          "sh",
+          "-c",
+          "echo c > r/a.txt; echo d > r/d.txt"
+        ]
+      ],
+      "arguments": [
+        "capture",
+        "--root",
+        "{world}/r",
+        "--out",
+        "{world}/s.json"
+      ],
+      "protect": []
+    },
+    {
+      "name": "compares with a capture",
+      "exit": 1,
+      "files": {
+        "r/a.txt": "a\n",
+        "r/b.txt": "b\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q",
+          "r"
+        ],
+        [
+          "git",
+          "-C",
+          "r",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "-C",
+          "r",
+          "commit",
+          "-qm",
+          "first"
+        ],
+        [
+          "sh",
+          "-c",
+          "python3 {root}/source/skills/git-change-flow/scripts/tree_snapshot.py capture --root \"$PWD/r\" --out \"$PWD/s.json\"; echo c > r/a.txt"
+        ]
+      ],
+      "arguments": [
+        "compare",
+        "--root",
+        "{world}/r",
+        "--before",
+        "{world}/s.json"
+      ],
+      "protect": []
+    }
+  ],
+  "degrades": {
+    "worktree_item": "a file that is deleted during the run is recorded as absent, which is its true state"
+  }
+}

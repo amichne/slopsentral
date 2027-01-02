@@ -1,0 +1,26 @@
+{
+  "program": "source/skills/github-ci-operations/scripts/workflow_graph.py",
+  "output": "JSON",
+  "failures": [
+    2
+  ],
+  "cases": [
+    {
+      "name": "reads a workflow",
+      "files": {
+        "w.yml": "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n"
+      },
+      "arguments": [
+        "--workflow",
+        "{world}/w.yml"
+      ],
+      "exit": 1
+    }
+  ],
+  "modules": [
+    "workflow_runs.py"
+  ],
+  "unreached": {
+    "examine": "calls read_text of workflow_runs.py, which the cases reach there"
+  }
+}

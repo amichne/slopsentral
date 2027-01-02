@@ -1,0 +1,35 @@
+{
+  "program": "source/hooks/skill-route.py",
+  "modules": [
+    "tool_call.py",
+    "xchg_governs.py",
+    "xchg_jsonvalue.py"
+  ],
+  "installs": {
+    "plugin/hooks/skill-route.py": "source/hooks/skill-route.py",
+    "plugin/hooks/tool_call.py": "source/hooks/tool_call.py",
+    "plugin/hooks/xchg_governs.py": "source/hooks/xchg_governs.py",
+    "plugin/hooks/xchg_jsonvalue.py": "source/hooks/xchg_jsonvalue.py",
+    "plugin/skills/tdd/skill.json": "source/skills/tdd/skill.json"
+  },
+  "output": "JSON",
+  "refusal": "^$",
+  "cases": [
+    {
+      "name": "names a skill once",
+      "files": {
+        "plugin/.claude-plugin/plugin.json": "{\"name\": \"p\"}",
+        "app/tests/test_slug.py": "a"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q",
+          "app"
+        ]
+      ],
+      "stdin": "{\"session_id\": \"abc\", \"transcript_path\": \"/t\", \"cwd\": \"{world}/app\", \"permission_mode\": \"default\", \"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Edit\", \"tool_input\": {\"file_path\": \"{world}/app/tests/test_slug.py\", \"old_string\": \"a\", \"new_string\": \"b\", \"replace_all\": false}}"
+    }
+  ]
+}

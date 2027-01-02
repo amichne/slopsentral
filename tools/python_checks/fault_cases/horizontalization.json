@@ -1,0 +1,130 @@
+{
+  "program": "source/hooks/kotlin-horizontalization-check",
+  "tools": [
+    "git"
+  ],
+  "output": "JSON",
+  "failures": [
+    1
+  ],
+  "cases": [
+    {
+      "name": "reads the changed files",
+      "files": {
+        "src/main/kotlin/a/A.kt": "package a\n",
+        "src/main/kotlin/a/b/CA.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CB.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CC.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CD.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CE.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CF.kt": "package a.b\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ],
+        [
+          "sh",
+          "-c",
+          "echo 'class B' > src/main/kotlin/a/b/B.kt"
+        ]
+      ],
+      "arguments": [
+        "--repo",
+        "{world}",
+        "--format",
+        "json"
+      ]
+    },
+    {
+      "name": "reads every file",
+      "files": {
+        "src/main/kotlin/a/A.kt": "package a\n",
+        "src/main/kotlin/a/b/CA.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CB.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CC.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CD.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CE.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CF.kt": "package a.b\n",
+        "src/main/kotlin/a/c/D.kt": "package a.c\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ]
+      ],
+      "arguments": [
+        "--repo",
+        "{world}",
+        "--format",
+        "json",
+        "--all"
+      ]
+    },
+    {
+      "name": "reads a list",
+      "files": {
+        "src/main/kotlin/a/A.kt": "package a\n",
+        "l.txt": "src/main/kotlin/a/b/CA.kt\n",
+        "src/main/kotlin/a/b/CA.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CB.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CC.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CD.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CE.kt": "package a.b\n",
+        "src/main/kotlin/a/b/CF.kt": "package a.b\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ]
+      ],
+      "arguments": [
+        "--repo",
+        "{world}",
+        "--format",
+        "json",
+        "--changed-files-file",
+        "{world}/l.txt"
+      ]
+    }
+  ]
+}

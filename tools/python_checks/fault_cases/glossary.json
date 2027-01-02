@@ -1,0 +1,79 @@
+{
+  "program": "source/skills/controlled-technical-writing/scripts/check_glossary.py",
+  "modules": [
+    "glossary_json.py"
+  ],
+  "failures": [
+    1,
+    2
+  ],
+  "output": "TEXT",
+  "unreached": {
+    "self_test": "runs the script's own examples in a temporary directory"
+  },
+  "cases": [
+    {
+      "name": "writes the Markdown view",
+      "files": {
+        "glossary.json": "{\"type\": \"GLOSSARY\", \"schemaVersion\": 1, \"domain\": \"Slopsentral plugins, agent skills, and local prose tools\", \"review\": {\"type\": \"PROVISIONAL\", \"reason\": \"Source review supports these entries. Independent reader review remains absent.\"}, \"scope\": {\"root\": \".\", \"include\": [\"**/*.md\"], \"exclude\": [\"excluded.md\"]}, \"entries\": [{\"id\": \"plugin\", \"term\": \"plugin\", \"definition\": \"A package that adds capabilities to an agent application.\", \"scope\": \"Slopsentral composes authored resources by reference. The package does not own another copy of those resources.\", \"example\": \"The `repository-knowledge` plugin groups skills for technical prose and repository knowledge.\", \"distinction\": \"A skill supplies task instructions. A plugin combines resources for installation.\", \"usage\": [{\"url\": \"https://code.claude.com/docs/en/plugins\", \"locator\": \"Claude Code plugins\", \"examined\": \"2026-10-13\", \"meaning\": \"A package that adds capabilities to an agent application.\"}], \"localSources\": [{\"path\": \"source/ARCHITECTURE.md\", \"locator\": \"Composition responsibilities\"}, {\"path\": \"source/plugins/repository-knowledge/plugin.json\", \"locator\": \"technical-writing package\"}], \"justification\": \"The cited domain source uses this established name for this concept.\", \"related\": [\"skill\"], \"rejectedForms\": []}, {\"id\": \"skill\", \"term\": \"skill\", \"definition\": \"A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.\", \"scope\": \"Slopsentral keeps these directories under `source/skills/`. Each procedure must remain useful without its installation package.\", \"example\": \"`controlled-technical-writing` supplies writing rules, glossary guidance, and local Vale resources.\", \"distinction\": \"Instructions guide an agent. An event handler acts when its configured event occurs.\", \"usage\": [{\"url\": \"https://agentskills.io/specification#directory-structure\", \"locator\": \"Agent Skills specification\", \"examined\": \"2026-10-13\", \"meaning\": \"A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.\"}, {\"url\": \"https://zed.dev/docs/ai/skills\", \"locator\": \"Zed agent skills\", \"examined\": \"2026-10-13\", \"meaning\": \"A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.\"}], \"localSources\": [{\"path\": \"guidance/source-graph.md\", \"locator\": \"Skills\"}, {\"path\": \"source/skills/controlled-technical-writing/SKILL.md\", \"locator\": \"Skill entry point\"}], \"justification\": \"The cited domain source uses this established name for this concept.\", \"related\": [], \"rejectedForms\": []}]}",
+        "docs/a.md": "A skill is here.\n",
+        "view.md": "old\n"
+      },
+      "arguments": [
+        "{world}/glossary.json",
+        "{world}/docs",
+        "--render",
+        "{world}/view.md"
+      ],
+      "protect": [
+        "view.md"
+      ]
+    },
+    {
+      "name": "writes the rules",
+      "files": {
+        "glossary.json": "{\"type\": \"GLOSSARY\", \"schemaVersion\": 1, \"domain\": \"Slopsentral plugins, agent skills, and local prose tools\", \"review\": {\"type\": \"PROVISIONAL\", \"reason\": \"Source review supports these entries. Independent reader review remains absent.\"}, \"scope\": {\"root\": \".\", \"include\": [\"**/*.md\"], \"exclude\": [\"excluded.md\"]}, \"entries\": [{\"id\": \"plugin\", \"term\": \"plugin\", \"definition\": \"A package that adds capabilities to an agent application.\", \"scope\": \"Slopsentral composes authored resources by reference. The package does not own another copy of those resources.\", \"example\": \"The `repository-knowledge` plugin groups skills for technical prose and repository knowledge.\", \"distinction\": \"A skill supplies task instructions. A plugin combines resources for installation.\", \"usage\": [{\"url\": \"https://code.claude.com/docs/en/plugins\", \"locator\": \"Claude Code plugins\", \"examined\": \"2026-10-13\", \"meaning\": \"A package that adds capabilities to an agent application.\"}], \"localSources\": [{\"path\": \"source/ARCHITECTURE.md\", \"locator\": \"Composition responsibilities\"}, {\"path\": \"source/plugins/repository-knowledge/plugin.json\", \"locator\": \"technical-writing package\"}], \"justification\": \"The cited domain source uses this established name for this concept.\", \"related\": [\"skill\"], \"rejectedForms\": [{\"type\": \"REVIEW\", \"form\": \"add-on\", \"reason\": \"It can name another thing.\", \"evidence\": [{\"type\": \"JUSTIFICATION\", \"text\": \"It can name another thing.\"}]}]}, {\"id\": \"skill\", \"term\": \"skill\", \"definition\": \"A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.\", \"scope\": \"Slopsentral keeps these directories under `source/skills/`. Each procedure must remain useful without its installation package.\", \"example\": \"`controlled-technical-writing` supplies writing rules, glossary guidance, and local Vale resources.\", \"distinction\": \"Instructions guide an agent. An event handler acts when its configured event occurs.\", \"usage\": [{\"url\": \"https://agentskills.io/specification#directory-structure\", \"locator\": \"Agent Skills specification\", \"examined\": \"2026-10-13\", \"meaning\": \"A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.\"}, {\"url\": \"https://zed.dev/docs/ai/skills\", \"locator\": \"Zed agent skills\", \"examined\": \"2026-10-13\", \"meaning\": \"A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.\"}], \"localSources\": [{\"path\": \"guidance/source-graph.md\", \"locator\": \"Skills\"}, {\"path\": \"source/skills/controlled-technical-writing/SKILL.md\", \"locator\": \"Skill entry point\"}], \"justification\": \"The cited domain source uses this established name for this concept.\", \"related\": [], \"rejectedForms\": []}]}",
+        "docs/a.md": "A skill is here.\n"
+      },
+      "arguments": [
+        "{world}/glossary.json",
+        "{world}/docs",
+        "--vale-dir",
+        "{world}/rules"
+      ],
+      "protect": []
+    },
+    {
+      "name": "compares the Markdown view",
+      "files": {
+        "glossary.json": "{\"type\": \"GLOSSARY\", \"schemaVersion\": 1, \"domain\": \"Slopsentral plugins, agent skills, and local prose tools\", \"review\": {\"type\": \"PROVISIONAL\", \"reason\": \"Source review supports these entries. Independent reader review remains absent.\"}, \"scope\": {\"root\": \".\", \"include\": [\"**/*.md\"], \"exclude\": [\"excluded.md\"]}, \"entries\": [{\"id\": \"plugin\", \"term\": \"plugin\", \"definition\": \"A package that adds capabilities to an agent application.\", \"scope\": \"Slopsentral composes authored resources by reference. The package does not own another copy of those resources.\", \"example\": \"The `repository-knowledge` plugin groups skills for technical prose and repository knowledge.\", \"distinction\": \"A skill supplies task instructions. A plugin combines resources for installation.\", \"usage\": [{\"url\": \"https://code.claude.com/docs/en/plugins\", \"locator\": \"Claude Code plugins\", \"examined\": \"2026-10-13\", \"meaning\": \"A package that adds capabilities to an agent application.\"}], \"localSources\": [{\"path\": \"source/ARCHITECTURE.md\", \"locator\": \"Composition responsibilities\"}, {\"path\": \"source/plugins/repository-knowledge/plugin.json\", \"locator\": \"technical-writing package\"}], \"justification\": \"The cited domain source uses this established name for this concept.\", \"related\": [\"skill\"], \"rejectedForms\": []}, {\"id\": \"skill\", \"term\": \"skill\", \"definition\": \"A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.\", \"scope\": \"Slopsentral keeps these directories under `source/skills/`. Each procedure must remain useful without its installation package.\", \"example\": \"`controlled-technical-writing` supplies writing rules, glossary guidance, and local Vale resources.\", \"distinction\": \"Instructions guide an agent. An event handler acts when its configured event occurs.\", \"usage\": [{\"url\": \"https://agentskills.io/specification#directory-structure\", \"locator\": \"Agent Skills specification\", \"examined\": \"2026-10-13\", \"meaning\": \"A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.\"}, {\"url\": \"https://zed.dev/docs/ai/skills\", \"locator\": \"Zed agent skills\", \"examined\": \"2026-10-13\", \"meaning\": \"A directory with instructions in `SKILL.md` and optional resources that an agent reads for a specific task.\"}], \"localSources\": [{\"path\": \"guidance/source-graph.md\", \"locator\": \"Skills\"}, {\"path\": \"source/skills/controlled-technical-writing/SKILL.md\", \"locator\": \"Skill entry point\"}], \"justification\": \"The cited domain source uses this established name for this concept.\", \"related\": [], \"rejectedForms\": []}]}",
+        "docs/a.md": "A skill is here.\n"
+      },
+      "setup": [
+        [
+          "sh",
+          "-c",
+          "python3 {root}/source/skills/controlled-technical-writing/scripts/check_glossary.py \"$PWD/glossary.json\" --render \"$PWD/view.md\" >/dev/null"
+        ]
+      ],
+      "arguments": [
+        "{world}/glossary.json",
+        "{world}/docs",
+        "--check-render",
+        "{world}/view.md"
+      ]
+    },
+    {
+      "name": "checks a Markdown glossary",
+      "files": {
+        "GLOSSARY.md": "# Glossary\n",
+        "d/a.md": "text\n"
+      },
+      "exit": 1,
+      "arguments": [
+        "{world}/GLOSSARY.md",
+        "{world}/d"
+      ]
+    }
+  ]
+}

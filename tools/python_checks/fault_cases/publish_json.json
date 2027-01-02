@@ -1,0 +1,16 @@
+{
+  "program": "source/skills/portable-scripts/scripts/publish_json.py",
+  "output": "JSON",
+  "failures": [2, 3, 4, 5, 6],
+  "unreached": {
+    "self_check": "starts the script's own tests, which have their own check"
+  },
+  "cases": [
+    {
+      "name": "replaces a file",
+      "files": {"in.json": "{\"b\": 1}", "out.json": "{}"},
+      "arguments": ["in.json", "out.json"],
+      "protect": ["out.json"]
+    }
+  ]
+}

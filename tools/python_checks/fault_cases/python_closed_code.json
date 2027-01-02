@@ -1,0 +1,29 @@
+{
+  "program": "source/skills/structural-prevention/scripts/python_closed_code.py",
+  "output": "JSON",
+  "failures": [
+    2
+  ],
+  "cases": [
+    {
+      "name": "finds a violation in a directory",
+      "files": {
+        "src/a/b.py": "from typing import cast\n\nx = cast(int, 1)\n",
+        "src/c.py": "y = 1\n"
+      },
+      "arguments": [
+        "{world}/src"
+      ],
+      "exit": 1
+    },
+    {
+      "name": "reads a named file without a suffix",
+      "files": {
+        "tool": "y = 1\n"
+      },
+      "arguments": [
+        "{world}/tool"
+      ]
+    }
+  ]
+}

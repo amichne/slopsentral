@@ -1,0 +1,20 @@
+{
+  "program": "source/skills/python-tooling/assets/standalone.py",
+  "output": "JSON",
+  "failures": [
+    1,
+    2,
+    3
+  ],
+  "cases": [
+    {
+      "name": "reads a file",
+      "files": {
+        "a.txt": "one two\n"
+      },
+      "arguments": [
+        "{world}/a.txt"
+      ]
+    }
+  ]
+}
