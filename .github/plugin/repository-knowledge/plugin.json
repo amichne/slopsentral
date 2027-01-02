@@ -5,6 +5,7 @@
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "claims",
@@ -23,22 +24,5 @@
     "terminology",
     "validation"
   ],
-  "skills": "./skills",
-  "category": "Productivity",
-  "tags": [
-    "claims",
-    "controlled-language",
-    "docs",
-    "glossary",
-    "impact",
-    "knowledge-base",
-    "prose",
-    "repository",
-    "semantics",
-    "skills",
-    "source-backed",
-    "technical-writing",
-    "terminology",
-    "validation"
-  ]
+  "skills": "./skills"
 }

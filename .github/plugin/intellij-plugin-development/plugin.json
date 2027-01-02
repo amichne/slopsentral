@@ -5,6 +5,7 @@
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "ci",
@@ -21,20 +22,5 @@
     "ui-testing",
     "verification"
   ],
-  "skills": "./skills",
-  "category": "Engineering",
-  "tags": [
-    "ci",
-    "delivery",
-    "gradle",
-    "intellij",
-    "jetbrains",
-    "kotlin",
-    "plugin-development",
-    "psi",
-    "skills",
-    "testing",
-    "ui-testing",
-    "verification"
-  ]
+  "skills": "./skills"
 }

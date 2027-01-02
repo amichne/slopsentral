@@ -5,6 +5,7 @@
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "ast-grep",
@@ -20,15 +21,5 @@
   "agents": [
     "./agents/openapi-contract-rater.agent.md",
     "./agents/schema-type-enforcer.agent.md"
-  ],
-  "category": "Productivity",
-  "tags": [
-    "ast-grep",
-    "cli",
-    "language-server",
-    "lsp",
-    "structural-search",
-    "tools",
-    "skills"
   ]
 }
