@@ -89,11 +89,16 @@ class Passed(StrEnum):
 
 
 class Host(Enum):
-    """The hosts that run this hook. The projected tree of each one has its own manifest."""
+    """The hosts that run this hook. Only the tree of one host has the file with its path.
 
-    CLAUDE = Path(".claude-plugin/plugin.json")
-    CODEX = Path(".codex-plugin/plugin.json")
-    COPILOT = Path("plugin.json")
+    Each value is that path, and the field of the file that holds the name of the plugin.
+    """
+
+    CLAUDE = (Path(".claude-plugin/plugin.json"), "name")
+    CODEX = (Path(".codex-plugin/plugin.json"), "name")
+    COPILOT = (Path("plugin.json"), "name")
+    PI = (Path("xchg/plugin.json"), "plugin")
+    """Pi has no manifest for a plugin. The extension of xchg reads this file."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +114,8 @@ class Plugin:
                 return f"${self.name}:{skill}"
             case Host.COPILOT:
                 return f"/{skill}"
+            case Host.PI:
+                return f"/skill:{skill}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -302,13 +309,14 @@ def plugin_at(root: Path) -> Plugin | Passed:
     """The host and the name of the plugin. An environment variable can come from another host."""
     from xchg_jsonvalue import Rejected, load, obj, text  # noqa: PLC0415 - See the module text.
 
-    hosts = [host for host in Host if (root / host.value).is_file()]
+    hosts = [host for host in Host if (root / host.value[0]).is_file()]
     if len(hosts) != 1:
         return Passed.HOST_UNKNOWN
-    path = root / hosts[0].value
+    manifest, field = hosts[0].value
+    path = root / manifest
     where = str(path)
     try:
-        return Plugin(hosts[0], text(obj(load(path.read_bytes(), where), where).get("name"), where))
+        return Plugin(hosts[0], text(obj(load(path.read_bytes(), where), where).get(field), where))
     except (OSError, Rejected):
         return Passed.HOST_UNKNOWN
 
