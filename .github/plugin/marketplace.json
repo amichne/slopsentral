@@ -11,7 +11,7 @@
     {
       "name": "software-engineering",
       "source": "software-engineering",
-      "version": "4.0.103",
+      "version": "4.0.104",
       "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
       "author": {
         "name": "Amichne"
@@ -57,7 +57,7 @@
     {
       "name": "kotlin-engineering",
       "source": "kotlin-engineering",
-      "version": "4.0.103",
+      "version": "4.0.104",
       "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
       "author": {
         "name": "Amichne"
@@ -99,7 +99,7 @@
     {
       "name": "intellij-plugin-development",
       "source": "intellij-plugin-development",
-      "version": "4.0.103",
+      "version": "4.0.104",
       "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
       "author": {
         "name": "Amichne"
@@ -126,7 +126,7 @@
     {
       "name": "repository-knowledge",
       "source": "repository-knowledge",
-      "version": "4.0.103",
+      "version": "4.0.104",
       "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
       "author": {
         "name": "Amichne"
@@ -155,7 +155,7 @@
     {
       "name": "developer-tooling",
       "source": "developer-tooling",
-      "version": "4.0.103",
+      "version": "4.0.104",
       "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
       "author": {
         "name": "Amichne"
