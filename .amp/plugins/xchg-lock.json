@@ -4,8 +4,8 @@
   "host": "amp",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "0402fcf1ac17da03665f582145b69306aa4fd32c",
-    "generatedAt": "2027-01-02T07:25:03Z"
+    "sourceDigest": "5a05b1eab26029d3f4807743f72a16878ffd93ef",
+    "generatedAt": "2027-01-02T07:30:28Z"
   },
   "plugins": [
     {
@@ -18,10 +18,10 @@
         "agents/slice-owner.agent.md": "sha256:b6b8e87bcec3164617e558dbf79a91ba23fe7b3a301d52bdb142d637f5acd456",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/inject-instruction-context.py": "sha256:3edff6cac19823689a29dd076e9892bed560705c02faeb3302e893915f6b2c8b",
+        "hooks/inject-instruction-context.py": "sha256:e6a0e15f6a6715204a9e1fbf87f893fcd661957f8dcaf53ae61382f344598b03",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/instruction-context.mjs": "sha256:2b28fd67b38b502d175384ee2d5ffee1afbb2aa9059c51e551eed3f674d74992",
-        "hooks/skill-route.py": "sha256:798b2c62db08c1a13782fd9635f92477b2d4dc07c9b9f69eb70e851a90b7bdb8",
+        "hooks/instruction-context.mjs": "sha256:06caaa4c6d2e927d6a54182ecb30db16b07b75ce45f701d394765fb930c9a91e",
+        "hooks/skill-route.py": "sha256:31484e51c91a62462e51958fb16c28e4adbfa9b68d4d6fdd357c912f3aeb39bf",
         "hooks/skill-route.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/tool_call.py": "sha256:e5c28d1df5a37eec1b29dbcfcb4e29925417451e32f04486e85ca458caef7f07",
         "hooks/xchg_governs.py": "sha256:9d7e78f496254a875a5b6a5bcefef15e14419737bd27d7ddabee2213ae98c9d7",
@@ -397,14 +397,14 @@
         "hooks/generated-edit-guard.py.lock": "source/hooks/generated-edit-guard.py.lock",
         "hooks/inject-instruction-context.py": "source/hooks/inject-instruction-context.py",
         "hooks/inject-instruction-context.py.lock": "source/hooks/inject-instruction-context.py.lock",
-        "hooks/instruction-context.mjs": "source/hooks/pi/instruction-context.mjs",
+        "hooks/instruction-context.mjs": "source/hooks/amp/instruction-context.mjs",
         "hooks/skill-route.py": "source/hooks/skill-route.py",
         "hooks/skill-route.py.lock": "source/hooks/skill-route.py.lock",
         "hooks/tool_call.py": "source/hooks/tool_call.py",
         "hooks/xchg_governs.py": "source/hooks/xchg_governs.py",
         "hooks/xchg_jsonvalue.py": "source/hooks/xchg_jsonvalue.py",
         "instructions/agent-conduct.md": "source/instructions/agent-conduct.md",
-        "instructions/context.json": "source/hooks/pi/context.json",
+        "instructions/context.json": "source/hooks/amp/context.json",
         "instructions/type-driven-design.md": "source/instructions/type-driven-design.md",
         "skills/ci-load-experiment": "source/skills/ci-load-experiment",
         "skills/directory-design": "source/skills/directory-design",
