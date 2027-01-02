@@ -1,0 +1,80 @@
+{
+  "verdict": {
+    "schema_version": 1,
+    "type": "REPORTED",
+    "targets": [
+      {
+        "contrast": "declared-dependencies",
+        "stratum": "target",
+        "gain": "GAIN",
+        "place": "NOT_SHOWN",
+        "gain_p": 3.673e-08,
+        "place_p": 0.2798,
+        "cases": 90,
+        "wins": 33,
+        "losses": 2,
+        "headroom": 35,
+        "median_effect": 0.0,
+        "p": 3.673e-08
+      }
+    ],
+    "controls": [
+      {
+        "contrast": "declared-dependencies",
+        "strata": [
+          "control"
+        ],
+        "control": "MOVED",
+        "cases": 90,
+        "wins": 36,
+        "losses": 7,
+        "headroom": 42,
+        "median_effect": 0.0,
+        "p": 8.963e-06
+      }
+    ],
+    "explored": []
+  },
+  "summary": [
+    {
+      "stratum": "target",
+      "arm": "without",
+      "sessions": 90,
+      "complete": 55,
+      "practice_happened": 0,
+      "refused_calls": 0,
+      "usd": 0.9788,
+      "mean_seconds": 42
+    },
+    {
+      "stratum": "target",
+      "arm": "with",
+      "sessions": 90,
+      "complete": 86,
+      "practice_happened": 90,
+      "refused_calls": 0,
+      "usd": 0.6647,
+      "mean_seconds": 26
+    },
+    {
+      "stratum": "control",
+      "arm": "without",
+      "sessions": 90,
+      "complete": 48,
+      "practice_happened": 0,
+      "refused_calls": 0,
+      "usd": 0.9063,
+      "mean_seconds": 38
+    },
+    {
+      "stratum": "control",
+      "arm": "with",
+      "sessions": 90,
+      "complete": 77,
+      "practice_happened": 90,
+      "refused_calls": 0,
+      "usd": 1.1667,
+      "mean_seconds": 48
+    }
+  ]
+}

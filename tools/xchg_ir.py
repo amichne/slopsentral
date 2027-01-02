@@ -46,7 +46,7 @@ class Harness(StrEnum):
 
 
 # The schema version of the IR that the xchg commit in `tools/xchg.json` reads.
-IR_VERSION = 5
+IR_VERSION = 6
 LICENSE = "UNLICENSED"
 PRELOAD_ITEM = re.compile(r"  - (?P<skill>[a-z][a-z0-9]*(?:-[a-z0-9]+)*)")
 # A line that can belong to a preload list in another form.

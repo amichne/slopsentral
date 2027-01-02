@@ -1,0 +1,21 @@
+claim	suite	effort	stratum	sessions	complete	usd	decision
+type-check-loop	60 report functions without arguments	medium	target	3	3	0.0518	rejected
+type-check-loop	60 report functions without arguments	medium	control	3	3	0.0535	rejected
+type-check-loop	60 report functions without arguments	low	target	6	6	0.0613	rejected
+type-check-loop	176 report functions over named feeds	low	target	4	4	0.0643	rejected: one session installed mypy itself, because its shell still had a network
+type-check-loop	176 report functions over named feeds	low	control	2	2	0.0385	rejected
+type-check-loop	176 report functions over desks with equal field names (the design)	low	target	6	6	0.1055	no headroom: not run
+plan-adherence	8 properties of 36 functions	low	target	3	3	0.0289	rejected
+plan-adherence	8 properties of 36 functions	low	control	3	3	0.0300	rejected
+plan-adherence	6 limits on 12 pages, and the task asks to verify	low	target	6	6	0.1180	rejected
+plan-adherence	6 limits on 12 pages, and the task asks to verify	low	control	6	6	0.1026	rejected
+plan-adherence	6 limits on 12 pages (the design)	low	target	6	6	0.1179	no headroom: not run
+plan-adherence	6 limits on 12 pages (the design)	low	control	6	6	0.1296	no headroom: not run
+reproduce-first	1 or 2 defects behind a wrong total (the design)	low	target	6	6	0.0226	no headroom: not run
+reproduce-first	1 or 2 defects behind a wrong total (the design)	low	control	6	6	0.0193	no headroom: not run
+declared-dependencies	90 artifacts, 10 affected	low	target	3	2	0.0286	made larger, and the control was replaced
+declared-dependencies	90 artifacts, 10 affected, exact paths as the control	low	control	3	3	0.0240	replaced: one search found every relation
+declared-dependencies	130 artifacts, 14 affected (the design)	low	target	6	4	0.0531	accepted
+declared-dependencies	130 artifacts, 14 affected (the design)	low	control	6	4	0.0656	accepted
+registry-contents	130 artifacts, 14 affected, a registry in both arms (the design)	low	target	12	9	0.1415	accepted
+registry-contents	130 artifacts, 14 affected, a registry in both arms (the design)	low	control	12	11	0.1477	accepted
