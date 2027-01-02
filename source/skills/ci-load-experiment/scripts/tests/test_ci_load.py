@@ -329,6 +329,37 @@ def test_a_run_belongs_to_one_change_of_a_reused_branch(
     assert (None if found is None else found.number) == expected
 
 
+@pytest.mark.parametrize(
+    ("results", "expected"),
+    [
+        ((Result.FAILED, Result.SKIPPED), (4, 0)),
+        ((Result.CANCELLED,), (4,)),
+        ((Result.FAILED, Result.CANCELLED), (4, 4)),
+    ],
+)
+def test_a_workflow_without_a_green_run_has_a_price(
+    tmp_path: Path, results: tuple[Result, ...], expected: tuple[float, ...]
+) -> None:
+    server = tmp_path / "server"
+    _ = subprocess.run(["git", "init", "--quiet", "--initial-branch=main", str(server)], check=True)
+    _ = git(server, 0, "commit", "--quiet", "--allow-empty", "--message", "start")
+    runs = [
+        RawRun(
+            str(at),
+            "ci",
+            Trigger.CHANGE,
+            "head",
+            "own:work",
+            START,
+            START + timedelta(minutes=30),
+            one,
+        )
+        for at, one in enumerate(results)
+    ]
+    prices = ci_load.Prices(Recorded(server), runs)
+    assert tuple(prices.of(run) for run in runs) == expected
+
+
 def test_github_tells_the_same_branch_of_two_repositories_apart() -> None:
     names = [_source({"full_name": name}, "patch-1") for name in ("one/name", "two/name")]
     assert names == ["one/name:patch-1", "two/name:patch-1"]

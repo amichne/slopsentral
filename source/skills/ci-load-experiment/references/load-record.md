@@ -27,6 +27,7 @@ classifies nothing.
   This keeps the noise of one runner out of the comparison, and needs few requests.
 - A cancelled run costs the share of its usual duration that it ran.
 - A failed run costs a full run. This is too high when a failure stops early.
+- A workflow without a green run gets its price from its failed runs, and from its cancelled runs when it has no others.
 - Runner minutes of different machine types count equally. Multiply them by the price when the decision is about money.
 
 ## Check the record

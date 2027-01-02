@@ -74,14 +74,23 @@ def minutes(run: RawRun) -> float:
 
 
 class Prices:
-    """The price of each run type: the median of a few green runs."""
+    """The price of each run type: the median of a few green runs, or of other runs when none is green."""
 
     def __init__(self, provider: Provider, runs: Sequence[RawRun]) -> None:
-        green: dict[tuple[str, Trigger], list[RawRun]] = defaultdict(list)
+        known: dict[tuple[str, Trigger], dict[Result, list[RawRun]]] = {}
         for run in runs:
-            if run.result is Result.PASSED and len(green[run.workflow, run.trigger]) < SAMPLE:
-                green[run.workflow, run.trigger].append(run)
-        sample = [(key, run) for key, found in green.items() for run in found]
+            if run.result is not Result.SKIPPED:
+                results = known.setdefault((run.workflow, run.trigger), {})
+                results.setdefault(run.result, []).append(run)
+        priced = {
+            key: next(
+                results[one]
+                for one in (Result.PASSED, Result.FAILED, Result.CANCELLED)
+                if one in results
+            )[:SAMPLE]
+            for key, results in known.items()
+        }
+        sample = [(key, run) for key, found in priced.items() for run in found]
         with ThreadPoolExecutor(REQUESTS) as pool:
             spent = list(pool.map(provider.jobs, [run for _, run in sample]))
         cost: dict[tuple[str, Trigger], list[float]] = defaultdict(list)
@@ -94,7 +103,7 @@ class Prices:
             key: median(values) for key, values in cost.items()
         }
         self._wall: dict[tuple[str, Trigger], float] = {
-            key: median(minutes(run) for run in found) for key, found in green.items() if found
+            key: median(minutes(run) for run in found) for key, found in priced.items()
         }
 
         # A job repeats work when the same workflow runs a job of the same name for a change.
@@ -108,15 +117,14 @@ class Prices:
 
     def of(self, run: RawRun) -> float:
         key = (run.workflow, run.trigger)
-        full = self._cost.get(key, 0.0)
         match run.result:
             case Result.SKIPPED:
                 return 0.0
             case Result.CANCELLED:
-                usual = self._wall.get(key, 0.0)
-                return full * min(1.0, minutes(run) / usual) if usual else 0.0
+                usual = self._wall[key]
+                return self._cost[key] * min(1.0, minutes(run) / usual) if usual else 0.0
             case Result.PASSED | Result.FAILED:
-                return full
+                return self._cost[key]
 
 
 def worst(runs: Sequence[RawRun]) -> Result:
