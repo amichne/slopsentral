@@ -5,6 +5,7 @@
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "actions",
@@ -47,39 +48,5 @@
     "./agents/proof-reviewer.agent.md",
     "./agents/slice-owner.agent.md"
   ],
-  "hooks": "./hooks.json",
-  "category": "Engineering",
-  "tags": [
-    "actions",
-    "automation",
-    "backend",
-    "ci",
-    "cli",
-    "core",
-    "daily-driver",
-    "dependencies",
-    "design",
-    "duration",
-    "evidence",
-    "failures",
-    "git",
-    "github",
-    "governance",
-    "hooks",
-    "instructions",
-    "issues",
-    "jira",
-    "local-development",
-    "mise",
-    "onboarding",
-    "optimization",
-    "parallel-agents",
-    "pull-requests",
-    "release",
-    "schemas",
-    "skills",
-    "tdd",
-    "testing",
-    "workflow-graph"
-  ]
+  "hooks": "./hooks.json"
 }

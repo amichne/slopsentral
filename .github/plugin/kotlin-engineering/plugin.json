@@ -5,6 +5,7 @@
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "api-design",
@@ -36,35 +37,5 @@
     "type-safety",
     "validation"
   ],
-  "skills": "./skills",
-  "category": "Coding",
-  "tags": [
-    "api-design",
-    "best-practices",
-    "cli",
-    "clikt",
-    "evidence",
-    "graalvm",
-    "gradle",
-    "higher-order-functions",
-    "hooks",
-    "kotlin",
-    "ktor",
-    "libraries",
-    "module-boundaries",
-    "observability",
-    "opentelemetry",
-    "package-cohesion",
-    "proof",
-    "repository-guidance",
-    "repository-topology",
-    "review",
-    "serialization",
-    "skills",
-    "task-evidence",
-    "telemetry",
-    "testing",
-    "type-safety",
-    "validation"
-  ]
+  "skills": "./skills"
 }
