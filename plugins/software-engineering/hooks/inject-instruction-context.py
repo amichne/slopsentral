@@ -88,7 +88,7 @@ class SessionSource(str, Enum):
 class HostFamily(Enum):
     """The hosts that read one output form. Only `host_family` decides it."""
 
-    # Claude Code and Codex read `hookSpecificOutput.additionalContext`.
+    # Claude Code, Codex and Pi read `hookSpecificOutput.additionalContext`.
     NESTED_CONTEXT = "nested-context"
     # GitHub Copilot reads only a top-level `additionalContext`. Codex rejects that key.
     COPILOT = "copilot"
@@ -186,7 +186,8 @@ def is_object(value: object) -> TypeGuard[dict[str, object]]:
 def host_family(event: dict[str, object]) -> HostFamily | Failure:
     """The family that sent a SessionStart payload.
 
-    Claude Code and Codex document `transcript_path`, which Codex can set to null. That key
+    Claude Code and Codex document `transcript_path`, which Codex can set to null. The extension
+    of xchg sends it on Pi. That key
     alone selects their family, so these hosts keep their context when they add a field.
     GitHub Copilot documents a `timestamp` string and no `transcript_path`. If Copilot adds
     `transcript_path`, it gets the nested form and loses the context. That is the smaller harm.
@@ -318,7 +319,7 @@ def with_user_instructions(context: Context, path: Path | None) -> Context:
     except OSError:
         reason = "unreadable"
     if reason is not None:
-        # instruction-context.mjs reports the same text for Pi and Amp.
+        # instruction-context.mjs reports the same text for Amp.
         warning = f"User instructions at {path} were not delivered: {reason}"
         return Context(context.text, context.policies, None, warning)
     if not text:

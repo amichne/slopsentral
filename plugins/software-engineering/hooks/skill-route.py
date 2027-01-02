@@ -18,7 +18,7 @@ denies the call once with the name of the skill. Every later call passes.
 
 The hook fails open. It denies only after it has created the record of a skill, so it cannot
 repeat a denial, and each other outcome is a `Passed` without output and with exit status 0.
-GitHub Copilot denies a call when a hook exits with another status.
+GitHub Copilot and Pi deny a call when a hook exits with another status.
 
 The modules beside this script are imported in the functions that use them. An import at the top
 would run before `run`, the one place that turns an error into an outcome. An interrupt is no
@@ -89,7 +89,7 @@ class Passed(StrEnum):
 
 
 class Host(Enum):
-    """The hosts that run this hook. Only the tree of one host has the file with its path.
+    """The hosts that run this hook. No tree that Slopsentral publishes has the files of two hosts.
 
     Each value is that path, and the field of the file that holds the name of the plugin.
     """
@@ -449,7 +449,7 @@ def run() -> Outcome:
                 answer(outcome)
             case Passed():
                 pass
-    except Exception:  # noqa: BLE001 - Copilot denies the call when this process fails.
+    except Exception:  # noqa: BLE001 - Copilot and Pi deny the call when this process fails.
         return Passed.FAILED
     return outcome
 

@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "0402fcf1ac17da03665f582145b69306aa4fd32c",
-    "generatedAt": "2027-01-02T07:25:03Z"
+    "sourceDigest": "5a05b1eab26029d3f4807743f72a16878ffd93ef",
+    "generatedAt": "2027-01-02T07:30:28Z"
   },
   "plugins": [
     {
@@ -20,9 +20,9 @@
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/hooks.json": "sha256:3efa46f0b40f904306cd3fd6cfdca1268af427a3d09fd081ff14da4b29d6607d",
-        "hooks/inject-instruction-context.py": "sha256:3edff6cac19823689a29dd076e9892bed560705c02faeb3302e893915f6b2c8b",
+        "hooks/inject-instruction-context.py": "sha256:e6a0e15f6a6715204a9e1fbf87f893fcd661957f8dcaf53ae61382f344598b03",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/skill-route.py": "sha256:798b2c62db08c1a13782fd9635f92477b2d4dc07c9b9f69eb70e851a90b7bdb8",
+        "hooks/skill-route.py": "sha256:31484e51c91a62462e51958fb16c28e4adbfa9b68d4d6fdd357c912f3aeb39bf",
         "hooks/skill-route.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/tool_call.py": "sha256:e5c28d1df5a37eec1b29dbcfcb4e29925417451e32f04486e85ca458caef7f07",
         "hooks/xchg_governs.py": "sha256:9d7e78f496254a875a5b6a5bcefef15e14419737bd27d7ddabee2213ae98c9d7",
