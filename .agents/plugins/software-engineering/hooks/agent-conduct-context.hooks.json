@@ -2,15 +2,15 @@
   "hooks": {
     "SessionStart": [
       {
+        "matcher": "startup|resume|clear|compact|fork",
         "hooks": [
           {
+            "type": "command",
             "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
-            "statusMessage": "Loading agent-conduct policy",
             "timeout": 10,
-            "type": "command"
+            "statusMessage": "Loading agent-conduct policy"
           }
-        ],
-        "matcher": "startup|resume|clear|compact|fork"
+        ]
       }
     ]
   }
