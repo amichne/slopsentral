@@ -17,6 +17,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 from change_lane import (  # noqa: E402 - the script directory is not an installed package.
     Action,
+    CheckedTree,
     Checks,
     EvidenceError,
     Git,
@@ -64,9 +65,14 @@ def other(branch: str, published: Published, *relations: Relation) -> Other:
 
 
 def step(
-    published: Published | None, *others: Other, conflict: bool = False, near: bool = False
+    published: Published | None,
+    *others: Other,
+    conflict: bool = False,
+    near: bool = False,
+    tested: CheckedTree = CheckedTree.MERGE,
 ) -> Step:
-    return decide(Mine("mine", published, conflict, ("a landing",), near), others, "main", hold=15)
+    mine = Mine("mine", published, conflict, ("a landing",), near, tested)
+    return decide(mine, others, "main", hold=15)
 
 
 def at(published: Published, number: int) -> Published:
@@ -371,9 +377,15 @@ def github(
                 "conclusion": "success",
                 "started_at": (NOW - timedelta(minutes=30)).isoformat(),
                 "completed_at": (NOW - timedelta(minutes=10)).isoformat(),
+                "check_suite": {"id": 1},
             }
             return {"check_runs": [run]}
-        if where.startswith(f"{root}/activity"):
+        if where.endswith("/check-suites"):
+            suites = [(1, NOW - timedelta(minutes=30)), (2, NOW - timedelta(minutes=60))]
+            return {
+                "check_suites": [{"id": one, "created_at": at.isoformat()} for one, at in suites]
+            }
+        if where.startswith(f"{root}/activity") or where.endswith("/statuses"):
             return list[object]()
         return list(review if where.endswith("/reviews") else comments)
 
@@ -384,12 +396,12 @@ def test_evidence_from_git_gives_the_order(checkout: Path) -> None:
     seen = observe(
         Git(checkout),
         github(checkout, opened=[1, 2, 3]),
-        Lane("mine", "origin", "main", 20),
+        Lane("mine", "origin", "main", 20, CheckedTree.MERGE),
         NOW + timedelta(minutes=30),
     )
     assert seen is not None
     mine, others = seen
-    # The only commit of the base branch is newer than the start of the checks.
+    # The only commit of the base branch is newer than the merge that the checks test.
     assert (mine.unchecked, mine.near_landing) == (("start",), True)
     assert {one.branch: one.near_mine for one in others} == {"first": True, "apart": False}
     assert {one.branch: one.conflicts_with_mine for one in others} == {
@@ -399,6 +411,61 @@ def test_evidence_from_git_gives_the_order(checkout: Path) -> None:
     assert mine.published is not None
     assert (mine.published.review, mine.published.checks) == (Review.SETTLED, Checks.PASSED)
     assert decide(mine, others, "main", hold=15).base == "first"
+
+
+def test_checks_of_the_head_include_only_the_landings_that_it_holds(checkout: Path) -> None:
+    server = checkout.parent / "server"
+    lane = Lane("mine", "origin", "main", 20, CheckedTree.HEAD)
+
+    def unchecked() -> tuple[tuple[str, ...], bool]:
+        seen = observe(Git(checkout), github(checkout, opened=[3]), lane, NOW)
+        assert seen is not None
+        return seen[0].unchecked, seen[0].near_landing
+
+    assert unchecked() == ((), False)
+    _ = commit(server, "main", "main", {"api/other.txt": "other\n"})
+    absent = git(server, "log", "-1", "--format=%s", "main")
+    assert unchecked() == ((absent,), True)
+
+
+def test_a_draft_takes_a_near_landing_before_checks_of_its_head_start() -> None:
+    found = step(DRAFT, near=True, tested=CheckedTree.HEAD)
+    assert (found.action, found.base, found.ready) == (Action.REBASE, "main", True)
+    assert step(DRAFT, near=True, tested=CheckedTree.MERGE).action is Action.MARK_READY
+    assert step(READY, near=True, tested=CheckedTree.HEAD).action is Action.REBASE
+
+
+@pytest.mark.parametrize(
+    ("states", "expected"),
+    [
+        (["success", "pending"], Checks.PASSED),
+        (["pending"], Checks.PENDING),
+        (["pending", "success"], Checks.PENDING),
+        (["error", "success"], Checks.FAILED),
+        ([], Checks.NONE),
+    ],
+)
+def test_commit_statuses_are_checks_too(states: Sequence[str], expected: Checks) -> None:
+    def read(path: str) -> object:
+        if "/statuses" not in path:
+            return {"check_runs": list[object](), "check_suites": list[object]()}
+        # GitHub gives the newest status first.
+        named = [
+            {
+                "context": "ci/build",
+                "state": state,
+                "created_at": (NOW - timedelta(minutes=at)).isoformat(),
+            }
+            for at, state in enumerate(states)
+        ]
+        other = {"context": "other", "state": "failure", "created_at": NOW.isoformat()}
+        return [*named, other]
+
+    host = GitHub("owner/name", "ci/build", read)
+    found = host.checks("head")
+    assert found.checks is expected
+    first = NOW - timedelta(minutes=len(states) - 1) if states else None
+    assert (found.started, host.requested("head")) == (first, first)
 
 
 @pytest.mark.parametrize(
@@ -412,7 +479,7 @@ def test_the_review_of_a_layer_below_is_read(checkout: Path, below: str, expecte
         "in_reply_to_id": None,
     }
     host = github(checkout, opened=[1, 3], comments=[finding], below=below)
-    seen = observe(Git(checkout), host, Lane("mine", "origin", "main", 20), NOW)
+    seen = observe(Git(checkout), host, Lane("mine", "origin", "main", 20, CheckedTree.HEAD), NOW)
     assert seen is not None
     assert [other.published.review for other in seen[1]] == [expected]
 
@@ -424,7 +491,9 @@ def test_the_quiet_period_starts_at_the_push_of_an_old_commit(
 
     def review() -> Review:
         host = github(checkout, opened=[3])
-        seen = observe(Git(checkout), host, Lane("mine", "origin", "main", 20), later)
+        seen = observe(
+            Git(checkout), host, Lane("mine", "origin", "main", 20, CheckedTree.HEAD), later
+        )
         assert seen is not None
         assert seen[0].published is not None
         return seen[0].published.review
@@ -471,7 +540,7 @@ def test_a_finding_is_open_until_the_author_answers(checkout: Path) -> None:
         seen = observe(
             Git(checkout),
             github(checkout, opened=[3], comments=comments),
-            Lane("mine", "origin", "main", 20),
+            Lane("mine", "origin", "main", 20, CheckedTree.HEAD),
             NOW,
         )
         assert seen is not None
@@ -506,7 +575,7 @@ def test_a_change_request_waits_for_its_reviewer_after_the_author_acts(checkout:
         seen = observe(
             Git(checkout),
             github(checkout, opened=[3], review=reviews, comments=comments),
-            Lane("mine", "origin", "main", 20),
+            Lane("mine", "origin", "main", 20, CheckedTree.HEAD),
             # Long after the quiet period, which must not settle a change request.
             NOW + timedelta(hours=5),
         )
@@ -526,7 +595,10 @@ def test_a_change_request_waits_for_its_reviewer_after_the_author_acts(checkout:
 def test_a_landed_branch_has_no_step(checkout: Path) -> None:
     assert (
         observe(
-            Git(checkout), github(checkout, opened=[1]), Lane("mine", "origin", "main", 20), NOW
+            Git(checkout),
+            github(checkout, opened=[1]),
+            Lane("mine", "origin", "main", 20, CheckedTree.HEAD),
+            NOW,
         )
         is None
     )
@@ -534,7 +606,10 @@ def test_a_landed_branch_has_no_step(checkout: Path) -> None:
 
 def test_a_branch_with_new_work_after_its_landing_still_has_a_step(checkout: Path) -> None:
     def seen() -> object:
-        host, lane = github(checkout, opened=[1]), Lane("mine", "origin", "main", 20)
+        host, lane = (
+            github(checkout, opened=[1]),
+            Lane("mine", "origin", "main", 20, CheckedTree.HEAD),
+        )
         return observe(Git(checkout), host, lane, NOW)
 
     _ = commit(checkout, "mine", "mine", {"web/more.txt": "more\n"})

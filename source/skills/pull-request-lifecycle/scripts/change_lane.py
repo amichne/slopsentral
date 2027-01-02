@@ -21,8 +21,8 @@ The rule, in order of effect:
   This saves runner time only when CI does not run for drafts.
 - A change stands on the newest older open change that conflicts with it, and is rebased onto it once,
   after that change has left the draft state. Changes without a conflict never wait for each other.
-- A green head stays as it is when the base branch moves, unless a landing since its checks started
-  touched a directory that the change touches.
+- A green head stays as it is when the base branch moves, unless a landing that its checks do not
+  include touched a directory that the change touches. `--tested` says what the checks include.
 - A change that becomes ready soon after another one stands on it, although they do not conflict. Its
   run has not started, so this costs nothing, and both land with one run on the base branch.
 - A stack whose layers are green lands from its top layer, as one unit. A green layer waits for the next
@@ -93,6 +93,15 @@ class Action(StrEnum):
     DONE = "DONE"
 
 
+class CheckedTree(StrEnum):
+    """What the checks of a change test."""
+
+    # The change alone. A landing that it does not hold is never in its checks.
+    HEAD = "head"
+    # The change merged into its base, as that base was when the checks were requested.
+    MERGE = "merge"
+
+
 @dataclass(frozen=True, slots=True)
 class Published:
     """What the host knows about an open change. A lower number opened earlier."""
@@ -126,12 +135,12 @@ class Mine:
     branch: str
     published: Published | None
     conflicts_with_trunk: bool
-    # The titles of the landings that my checks do not include. The checks of a change that stands on the
-    # base branch include every landing before their start. The checks of a stacked change, and the first
-    # checks of a stack, include only the landings in its own history.
+    # The titles of the landings that my checks do not include. Checks of the merge into the base branch include
+    # every landing before their request. All other checks include only the landings in my own history.
     unchecked: tuple[str, ...]
     # One of them touched a directory that I touch.
     near_landing: bool
+    tested: CheckedTree
 
 
 @dataclass(frozen=True, slots=True)
@@ -261,7 +270,10 @@ def _draft(one: Published, place: Place) -> Step:
         return _rebase(one, place)
     if place.parent is not None and place.parent.published.draft:
         return _wait(one, place, f"{place.base} is a draft and can still change")
-    # Alone on the base branch, the checks include every landing. On a neighbour, they can miss one.
+    if place.parent is None and place.mine.near_landing and place.mine.tested is CheckedTree.HEAD:
+        reason = "a landing touched the same directory, and the checks test this head alone"
+        return Step(Action.REBASE, reason, place.base, one.number, rebase=True, ready=True)
+    # Checks of the merge into the base branch include every landing. On a neighbour, they can miss one.
     near = None if place.parent is not None or place.mine.near_landing else neighbour(place)
     if near is not None:
         reason = f"land with {near.branch}, whose checks just started"
@@ -300,7 +312,7 @@ def _ready(one: Published, place: Place) -> Step:
     if obstacle is not None:
         return _wait(one, place, obstacle)
     if place.parent is None and place.mine.near_landing:
-        reason = "a landing since the checks started touched the same directory"
+        reason = "a landing that the checks do not include touched the same directory"
         return Step(Action.REBASE, reason, place.base, one.number, rebase=True)
     if coming(place.mine.branch, one.run_minutes, place):
         return _wait(
@@ -503,6 +515,15 @@ class CheckState:
     finished: datetime | None
 
 
+@dataclass(frozen=True, slots=True)
+class Attempt:
+    """One check run, or the statuses of one name."""
+
+    started: datetime | None
+    finished: datetime | None
+    good: bool
+
+
 class Host(Protocol):
     """What a provider adapter supplies. Another provider needs one more class and no other change."""
 
@@ -511,6 +532,7 @@ class Host(Protocol):
     def merged(self, branch: str) -> Sequence[str]: ...
     def pushed(self, one: Open, now: datetime) -> datetime | None: ...
     def checks(self, head: str) -> CheckState: ...
+    def requested(self, head: str) -> datetime | None: ...
     def review(self, one: Open, pushed: datetime) -> Review: ...
 
 
@@ -627,26 +649,53 @@ class GitHub:
         # The record can be behind the pull request. Its head then arrived just now.
         return moment(found[0], "timestamp") if text(found[0], "after") == one.head else now
 
-    def checks(self, head: str) -> CheckState:
+    def _runs(self, head: str) -> list[object]:
         named = f"?check_name={quote(self._gate)}" if self._gate else ""
-        found = self._pages(f"{self._at}/commits/{head}/check-runs{named}", "check_runs")
+        return self._pages(f"{self._at}/commits/{head}/check-runs{named}", "check_runs")
+
+    def _statuses(self, head: str) -> list[Attempt]:
+        """Commit statuses, which some CI providers report in place of check runs. The newest of a name counts."""
+        history: dict[str, list[object]] = {}
+        for item in self._pages(f"{self._at}/commits/{head}/statuses"):
+            if self._gate is None or text(item, "context") == self._gate:
+                history.setdefault(text(item, "context"), []).append(item)
+        return [
+            Attempt(
+                min(moment(item, "created_at") for item in found),
+                None if text(found[0], "state") == "pending" else moment(found[0], "created_at"),
+                good=text(found[0], "state") == "success",
+            )
+            for found in history.values()
+        ]
+
+    def checks(self, head: str) -> CheckState:
+        found = [
+            Attempt(
+                None if member(item, "started_at") is None else moment(item, "started_at"),
+                moment(item, "completed_at") if member(item, "status") == "completed" else None,
+                good=member(item, "conclusion") in {"success", "neutral", "skipped"},
+            )
+            for item in self._runs(head)
+        ] + self._statuses(head)
         if not found:
             return CheckState(Checks.NONE, None, None)
-        started = min(
-            (
-                moment(item, "started_at")
-                for item in found
-                if member(item, "started_at") is not None
-            ),
-            default=None,
-        )
-        if any(member(item, "status") != "completed" for item in found):
+        started = min((one.started for one in found if one.started is not None), default=None)
+        ends = [one.finished for one in found if one.finished is not None]
+        if len(ends) < len(found):
             return CheckState(Checks.PENDING, started, None)
-        finished = max(moment(item, "completed_at") for item in found)
-        good = all(
-            member(item, "conclusion") in {"success", "neutral", "skipped"} for item in found
-        )
-        return CheckState(Checks.PASSED if good else Checks.FAILED, started, finished)
+        good = all(one.good for one in found)
+        return CheckState(Checks.PASSED if good else Checks.FAILED, started, max(ends))
+
+    def requested(self, head: str) -> datetime | None:
+        """When GitHub made the merge that the checks test. A run that starts again tests the same merge."""
+        suites = {member(item, "check_suite", "id") for item in self._runs(head)}
+        created = [
+            moment(item, "created_at")
+            for item in self._pages(f"{self._at}/commits/{head}/check-suites", "check_suites")
+            if member(item, "id") in suites
+        ]
+        started = [one.started for one in self._statuses(head) if one.started is not None]
+        return min([*created, *started], default=None)
 
     def review(self, one: Open, pushed: datetime) -> Review:
         """REST has no thread state. A finding is open until its author pushes or answers.
@@ -697,6 +746,7 @@ class Lane:
     remote: str
     trunk: str
     quiet: float
+    tested: CheckedTree
 
 
 def _published(one: Open, state: CheckState, review: Review, now: datetime) -> Published:
@@ -783,14 +833,18 @@ def observe(
     others = tuple(compare(one) for one in found if one.branch != lane.branch)
     conflict = git.conflict(trunk, head)
     if own is None:
-        return Mine(lane.branch, None, conflict, (), near_landing=False), others
+        return Mine(lane.branch, None, conflict, (), near_landing=False, tested=lane.tested), others
     mine = _published(own, states[own.number], review(own, head), now)
-    started = states[own.number].started
-    if own.base == lane.trunk and started is not None:
-        unchecked, landed = git.landed(trunk, started), git.landed_directories(trunk, started)
-    else:
+    requested = (
+        host.requested(own.head)
+        if lane.tested is CheckedTree.MERGE and own.base == lane.trunk
+        else None
+    )
+    if requested is None:
         unchecked, landed = git.missing(trunk, head), git.directories(head, trunk)
-    return Mine(lane.branch, mine, conflict, unchecked, bool(landed & touched)), others
+    else:
+        unchecked, landed = git.landed(trunk, requested), git.landed_directories(trunk, requested)
+    return Mine(lane.branch, mine, conflict, unchecked, bool(landed & touched), lane.tested), others
 
 
 def landing(step: Step) -> list[str]:
@@ -863,6 +917,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         "--check", help="the one check that must pass; without it, every check must pass"
     )
     _ = parser.add_argument(
+        "--tested",
+        choices=[one.value for one in CheckedTree],
+        default=CheckedTree.HEAD.value,
+        help="what the checks test: the head of the change alone, or its merge into the base",
+    )
+    _ = parser.add_argument(
         "--quiet", type=float, default=20.0, help="minutes without a push that end a review round"
     )
     _ = parser.add_argument(
@@ -881,7 +941,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     try:
         options = parser.parse_args(arguments)
         host, git = PROVIDERS[options.provider](options.repo, options.check), Git(options.directory)
-        lane = Lane(options.branch, options.remote, options.base, options.quiet)
+        lane = Lane(
+            options.branch, options.remote, options.base, options.quiet, CheckedTree(options.tested)
+        )
         limit = time.monotonic() + 60 * float(options.wait)
         while True:
             seen = observe(git, host, lane, datetime.now(UTC))

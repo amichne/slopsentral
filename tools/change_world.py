@@ -20,7 +20,16 @@ LANE = Path(__file__).resolve().parents[1] / "source/skills/pull-request-lifecyc
 if str(LANE) not in sys.path:
     sys.path.insert(0, str(LANE))
 
-from change_lane import Checks, Mine, Other, Published, Review, Step, decide  # noqa: E402
+from change_lane import (  # noqa: E402
+    CheckedTree,
+    Checks,
+    Mine,
+    Other,
+    Published,
+    Review,
+    Step,
+    decide,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -543,6 +552,7 @@ class World:
                 bool(self.clashes(self._trunk, head)),
                 tuple(title for one in unchecked for title in one.titles),
                 near,
+                CheckedTree.MERGE,
             ),
             others,
             TRUNK,

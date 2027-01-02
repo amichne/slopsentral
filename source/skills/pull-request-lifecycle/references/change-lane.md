@@ -38,6 +38,9 @@ something that one of them changed, rebase and push first. A dependency between 
   GitHub lists the name of a skipped job without evaluating it, so a draft never reports the required name.
   Otherwise a merge can land between "ready for review" and the start of the new run.
   Open one draft afterward, and confirm that GitHub reports its merge as blocked.
+- **The command must know what the checks test.** By default it counts only the landings that the head holds.
+  Pass `--tested merge` when every required check tests the merge into the base, which is what
+  `actions/checkout` gives a `pull_request` workflow without a `ref`. Do not pass it when one of them checks out the head.
 - **Checks must run for a pull request whose base is another branch.** A filter such as `branches: [main]` leaves an
   upper layer without checks, and it then waits without end.
 - **Each worker must push to this repository.** The command leaves out changes from forks, because no change can
@@ -59,4 +62,5 @@ No landing broke the trunk and no change was lost. Runner minutes and waiting mi
 - For independent changes with one push, it saves runner minutes and lands later. The sum stays about the same, so skip it there.
 - The same order as written steps saved as much, but 3 of 24 groups broke the trunk. Use the command.
 - Agents that knew only the price of each run and wait saved runner minutes, and then spent the gain on messages and waits.
+- The agents worked with checks that test the merge. Scripted runs with checks of the head alone saved as much.
 - The simulation had one host and one model. A merge on GitHub needs the extra `gh stack link`, which it did not charge.
