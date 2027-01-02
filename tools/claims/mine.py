@@ -38,19 +38,27 @@ class Values(argparse.Namespace):
 
 def prove(names: Sequence[str]) -> int:
     found: list[str] = []
+    skipped = False
     for name in names:
         try:
             wrong = prove_case(CASES[name]())
         except MissingHistory as error:
             print(f"{name}: SKIPPED: {error}")
+            skipped = True
             continue
         found += wrong
         print(f"{name}: {'FAILED' if wrong else 'PROVED'}")
     print("\n".join(found), file=sys.stderr)
-    return 1 if found else 0
+    return 1 if found or skipped else 0
 
 
 def run(names: Sequence[str], values: Values) -> int:
+    # Every case is built before the first session, so a missing checkout costs nothing.
+    try:
+        cases = {name: CASES[name]() for name in names}
+    except MissingHistory as error:
+        print(f"MISSING_HISTORY: {error}", file=sys.stderr)
+        return 2
     ledger = Ledger(values.out / "ledger.jsonl", values.limit_usd)
     host = find_host(read_design(SETTINGS))
 
@@ -59,7 +67,7 @@ def run(names: Sequence[str], values: Values) -> int:
         if not ledger.reserve(SESSION_LIMIT_USD):
             return False
         work = Work(EXPERIMENT, host, values.out / f"mined/{repeat}", ledger)
-        row = attempt(work, CASES[name](), Arm.WITHOUT)
+        row = attempt(work, cases[name], Arm.WITHOUT)
         if row is not None:
             shown = [str(repeat if one == "repeat" else getattr(row, one)) for one in COLUMNS]
             with ledger.lock:

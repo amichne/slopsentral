@@ -5,12 +5,19 @@ A checkout without the commit of a task, such as a shallow one, skips that task 
 
 from __future__ import annotations
 
+import subprocess
+from typing import TYPE_CHECKING
+
 import pytest
 
+from tools.claims import mine
 from tools.claims.__main__ import prove_case
-from tools.claims.mined import BUNDLES, CASES, TASKS, VARIATIONS, MissingHistory
+from tools.claims.mined import BUNDLES, CASES, TASKS, VARIATIONS, MissingHistory, blob
 from tools.claims.model import Arm, Case
 from tools.claims.session import grade_tree
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def built(name: str) -> Case:
@@ -34,6 +41,24 @@ def test_a_malformed_file_fails_every_part(name: str) -> None:
     case = built(name)
     broken = dict.fromkeys(case.reference, "def broken(:\n")
     assert not any(grade_tree(case, case.start, broken).parts.values())
+
+
+def test_only_an_absent_commit_is_missing_history() -> None:
+    with pytest.raises(MissingHistory):
+        _ = blob("0" * 40, "README.md")
+    with pytest.raises(subprocess.CalledProcessError):
+        _ = blob("HEAD", "no/such/file")
+
+
+def test_a_missing_checkout_stops_before_a_paid_session(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("CLAIMS_XCHG", raising=False)
+    given = ("--tasks", "new-host,row-order", "--out", str(tmp_path))
+    assert mine.main(["run", *given]) == 2
+    assert "MISSING_HISTORY: set CLAIMS_XCHG" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
+    assert mine.main(["prove", "--tasks", "row-order"]) == 1
 
 
 def test_both_arms_are_the_same_because_only_a_baseline_runs() -> None:

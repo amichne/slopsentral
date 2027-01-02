@@ -4,6 +4,18 @@ The start and the reference are real files, read by commit id, so this module ho
 Slopsentral's own files come from its Git history. Those of `amichne/xchg` come from the checkout
 that `CLAIMS_XCHG` names.
 A probe of these tasks runs only the arm without the practice, and no design plans them.
+
+The hidden checks leave out some stated rules, so `complete` says only that every checked part held:
+
+- `shared-file`: what the message names.
+- `slow-reader`: the 40 characters, the length, and a time below ten seconds.
+- `unreadable-json`: the exact limit of 64 levels.
+- `damaged-tree`: a plugin that the lock holds twice, and a `marketplace` that is no text.
+- `safe-replace`: the `path` and `message` of `PREVIOUS_NOT_REMOVED`, and a kill of the repairing run.
+- `single-quotes`: a backtick.
+- `row-order`: inconclusive rows.
+
+Close the gaps of a task before an experiment uses it. The recorded rows hold for the present checks.
 """
 
 from __future__ import annotations
@@ -56,18 +68,28 @@ class Mined:
 @cache
 def git(checkout: Path, *given: str) -> str:
     """What a Git command reads from the history of a checkout."""
-    done = subprocess.run(
-        ["git", *given], cwd=checkout, capture_output=True, text=True, check=False
-    )
-    if done.returncode:
-        message = f"{given[-1]}: {done.stderr.strip()}"
-        raise MissingHistory(message)
+    done = subprocess.run(["git", *given], cwd=checkout, capture_output=True, text=True, check=True)
     return done.stdout
+
+
+@cache
+def known(checkout: Path, commit: str) -> str:
+    """The commit, when the checkout has it. A wrong path in it is an error, and no gap in history."""
+    found = subprocess.run(
+        ["git", "cat-file", "-e", f"{commit}^{{commit}}"],
+        cwd=checkout,
+        capture_output=True,
+        check=False,
+    )
+    if found.returncode:
+        message = f"the checkout does not have commit {commit}"
+        raise MissingHistory(message)
+    return commit
 
 
 def blob(commit: str, path: str) -> str:
     """A file of this repository at a commit."""
-    return git(ROOT, "show", f"{commit}:{path}")
+    return git(ROOT, "show", f"{known(ROOT, commit)}:{path}")
 
 
 def xchg_checkout() -> Path:
@@ -80,7 +102,8 @@ def xchg_checkout() -> Path:
 
 def xchg(commit: str, path: str) -> str:
     """A file of xchg at a commit."""
-    return git(xchg_checkout(), "show", f"{commit}:{path}")
+    checkout = xchg_checkout()
+    return git(checkout, "show", f"{known(checkout, commit)}:{path}")
 
 
 def edited(text: str, edits: Edits) -> str:
@@ -596,7 +619,9 @@ def shared_file() -> Case:
     commit = "a607bfda60a1"
     about = "`xchg` translates a plugin marketplace from one host to another through a neutral IR."
     home = "src/xchg"
-    listed = git(xchg_checkout(), "ls-tree", "-r", "--name-only", f"{commit}^", f"{home}/")
+    checkout = xchg_checkout()
+    parent = known(checkout, f"{commit}^")
+    listed = git(checkout, "ls-tree", "-r", "--name-only", parent, f"{home}/")
     names = [one.removeprefix(f"{home}/") for one in listed.splitlines() if one.endswith(".py")]
     changed = ("hosts/base.py", "invocation.py")
     return case(

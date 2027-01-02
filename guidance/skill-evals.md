@@ -561,6 +561,7 @@ uv run --locked python -m tools.claims.mine run --tasks new-host      # paid: th
 ```
 
 [The probes](../source/evals/claims/mined/probes.tsv) hold each trial. They show where a small model can fail, and they give no failure rate.
+The hidden checks leave out some stated rules, which the module lists. Close the gaps of a task before an experiment uses it.
 Sessions without `limit hidden` in the `prompt` column saw the rest of their money limit, which can make a long request look incomplete.
 
 `type-check-loop` and `reproduce-first` have no full run yet, and `run` refuses them with `KEY_READABLE`.
