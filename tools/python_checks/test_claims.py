@@ -26,6 +26,7 @@ from tools.claims.session import (
     PYTHON,
     ROOT,
     SESSION_LIMIT_USD,
+    SYSTEM_PROMPT,
     Graded,
     Host,
     Runner,
@@ -264,6 +265,7 @@ def test_a_session_cannot_change_its_launcher_or_settings(tmp_path: Path) -> Non
     assert writes == {*map(Path, DEVICES), tmp_path / "work", tmp_path / "tmp"}
     host = Host(Path("claude"), Path("pyrefly"), "model", "low")
     allowed = session_command(host, tmp_path)
+    assert allowed[allowed.index("--system-prompt") + 1] == SYSTEM_PROMPT
     rules = allowed[allowed.index("--allowedTools") + 1].split(",")
     assert rules == ["Bash", *(f"Edit(/{tmp_path / name}/**)" for name in ("work", "tmp"))]
 
@@ -363,6 +365,13 @@ def test_a_link_to_a_file_outside_gives_no_credit(tmp_path: Path) -> None:
     verdict = grade_work(case, Arm.WITHOUT, work, runner)
     assert isinstance(verdict, Verdict)
     assert not verdict.complete
+
+
+def test_a_tree_that_cannot_be_copied_is_a_failure(tmp_path: Path) -> None:
+    case = first("registry-contents", Stratum.TARGET)
+    write_tree(tmp_path, {**case.tree(Arm.WITHOUT), **case.reference})
+    os.mkfifo(tmp_path / "scratch.pipe")
+    assert grade_work(case, Arm.WITHOUT, tmp_path, Runner()) == Verdict({"gradable": False})
 
 
 def test_a_check_that_rejects_its_reference_gives_no_verdict(tmp_path: Path) -> None:
