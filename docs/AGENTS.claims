@@ -50,7 +50,7 @@ claim pi-consumer-prerequisites "Consumers need macOS or Linux, Pi on `PATH`, No
   in docs/pi-install.md#install-for-pi
   pins lines tools/install-pi.sh#L11-L13
 
-claim pi-hook-prerequisites "Setup needs [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.9 or later on `PATH`, and the hooks need Python 3.12 or 3.13."
+claim pi-hook-prerequisites "The hooks need [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.11.32 or later on `PATH`, and Python 3.12 or 3.13. Setup needs uv 0.12.9."
   in docs/pi-install.md#install-for-pi
   pins symbol tools/setup-pi.mts::requireHookTools
 

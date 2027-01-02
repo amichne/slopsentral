@@ -77,7 +77,7 @@ test('portable script metadata carries the uv minimum and an adjacent lock', () 
       const metadata = text.match(/^# \/\/\/ script\n([\s\S]*?)^# \/\/\/$/m)?.[1];
       assert.ok(metadata, `${root}/${relative}: script metadata must exist`);
       const minimum = startedHooks.includes(path.posix.join(root, ...relative.split(path.sep))) ? '>=0.11.32' : '>=0.12.9';
-      assert.ok(metadata.includes(`# required-version = "${minimum}"\n`), `${root}/${relative}: ${minimum}`);
+      assert.ok(metadata.split('\n').includes(`# required-version = "${minimum}"`), `${root}/${relative}: ${minimum}`);
       const lock = file.endsWith('.tmpl') ? file.slice(0, -5) + '.lock.tmpl' : file + '.lock';
       assert.equal(fs.statSync(lock, { throwIfNoEntry: false })?.isFile(), true, `${root}/${relative}: adjacent lock`);
     }
