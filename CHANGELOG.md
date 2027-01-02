@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.106](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.105...slopsentral-v4.0.106) (2027-01-02)
+
+
+### Bug Fixes
+
+* **pi:** setup accepts uv only when a hook starts with it ([#448](https://github.com/amichne/slopsentral/issues/448)) ([f48c3a5](https://github.com/amichne/slopsentral/commit/f48c3a58da6d6d27b63aabe1add35566f2c4033e))
+
 ## [4.0.105](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.104...slopsentral-v4.0.105) (2027-01-02)
 
 
