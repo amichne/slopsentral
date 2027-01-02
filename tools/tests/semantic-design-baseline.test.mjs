@@ -70,7 +70,6 @@ test("semantic concepts stay deferred while hooks reference concise canonical in
 
   for (const hookName of retiredContextHooks) {
     assert.equal(fs.existsSync(path.join(repoRoot, `source/hooks/${hookName}.hook.json`)), false);
-    assert.equal(fs.existsSync(path.join(repoRoot, `source/hooks/codex/${hookName}.hooks.json`)), false);
   }
 
   for (const name of ["software-engineering-context"]) {

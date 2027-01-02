@@ -1,7 +1,30 @@
 {
   "type": "HOOK",
-  "source": {"type": "LOCAL_SOURCE", "path": "./"},
-  "path": "hooks/codex/skill-route.hooks.json",
+  "source": {
+    "type": "LOCAL_SOURCE",
+    "path": "./"
+  },
   "name": "skill-route",
-  "claudeActivation": "automatic"
+  "bindings": {
+    "type": "HOOK_BINDINGS",
+    "schemaVersion": 3,
+    "bindings": [
+      {
+        "event": "PRE_TOOL",
+        "payload": "SNAKE_CASE",
+        "tool": "FILE_EDIT",
+        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/skill-route.py\"",
+        "timeout": 10,
+        "status": "Checking which skill governs the edit"
+      },
+      {
+        "event": "PRE_TOOL",
+        "payload": "SNAKE_CASE",
+        "tool": "SHELL",
+        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/skill-route.py\"",
+        "timeout": 10,
+        "status": "Checking which skill governs the command"
+      }
+    ]
+  }
 }

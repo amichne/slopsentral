@@ -6,8 +6,10 @@ Use resources when a consumer needs one executable or data file without a discov
 ## Hook declarations and effects
 
 `source/hooks/*.hook.json` declares canonical hooks and dependencies.
-Files under `source/hooks/codex/` hold each hook in the Codex form.
-xchg translates that form into the hook files of Claude Code and GitHub Copilot.
+Its `bindings` state each hook in the form of xchg: an event, a command, and the fields that the event has.
+No host form is authored. xchg writes the hook files of Codex, Claude Code, and GitHub Copilot from the bindings,
+and it refuses a field that no binding has.
+A command names its script as `"$XCHG_PLUGIN_ROOT/hooks/<script>"`, and xchg puts the variable of each host there.
 Python helpers own most shared effects.
 `source/hooks/pi/adapter.ts` maps them to Pi events.
 
@@ -66,10 +68,9 @@ The other plugins select no hooks.
 | Generated edit guard | Runs | Runs | Runs | Does not run |
 | Skill route | Runs | Runs | Runs | Does not run |
 
-Pi and Amp get the files of a hook that does not run there as reference files.
-xchg reports no finding for such a file.
-[The registration test](../tools/python_checks/test_registered_hooks.py) therefore states, for each host,
-which hooks it runs and which it gets only as files.
+Pi and Amp get no hook file. They still get the scripts.
+xchg reports a `DROPPED` finding for each hook that does not run there.
+[The registration test](../tools/python_checks/test_registered_hooks.py) states which hook files each host gets.
 
 ## Skill route
 
@@ -212,10 +213,10 @@ For Copilot, the warning about a skipped user file goes to stderr.
 ## Native adapters
 
 Pi maps canonical hooks to `before_agent_start`, `tool_call`, and `agent_before_settle`.
-Slopsentral hooks start off in Pi. Use `/hooks` to select them.
-The adapter runs no command hook before a tool call, so Pi has neither the generated edit guard nor the skill route.
+The adapter serves the session instructions. No binding reaches it, so Pi has neither the generated edit guard nor the
+skill route, and `/hooks` shows no hook.
 Its adapter preserves earlier extension messages and continuation requests.
-Amp supplies turn-start instructions, while its hooks remain reference-only.
+Amp supplies turn-start instructions and runs no hook.
 Amp has neither of these two hooks.
 
 Use [Pi packages and setup](pi.md) for runtime preparation and event failures.

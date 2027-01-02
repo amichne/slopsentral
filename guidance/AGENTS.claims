@@ -22,8 +22,8 @@ claim ledger-in-ci "CI runs `check` in the Validate Source workflow."
 
 claim guard-activation "The guard runs automatically in Claude Code, Codex, and GitHub Copilot."
   in guidance/hooks.md#hook-declarations-and-effects
-  pins key source/hooks/generated-edit-guard.hook.json#/claudeActivation
-  pins symbol tools/xchg_ir.py::registered_hooks
+  pins key source/hooks/generated-edit-guard.hook.json#/bindings
+  pins symbol tools/python_checks/test_registered_hooks.py::HOOK_FILES
 
 claim software-engineering-hooks "Software Engineering selects the context, generated edit, and skill route hooks."
   in guidance/hooks.md#hook-declarations-and-effects
@@ -138,9 +138,9 @@ claim projection-changed-input "Read the repository again, and stop if a file ch
   in guidance/projection.md#admit-translate-write
   pins symbol tools/source_admission.py::Frozen
 
-claim amp-reference-only "Hooks, agents, and MCP configuration remain reference-only; workflow profiles are unsupported."
+claim amp-reference-only "Agents and MCP configuration remain reference-only, no hook runs, and workflow profiles are unsupported."
   in guidance/projection.md#repository-ownership
-  pins symbol tools/xchg_ir.py::registered_hooks
+  pins symbol tools/xchg_check.py::HOOK_FINDINGS
   pins lines tools/tests/amp-projection.test.mjs#L39-L54
 
 claim amp-interpreter-guidance "Amp adds interpreter guidance to a successful skill load when the skill bundles scripts."
@@ -148,10 +148,8 @@ claim amp-interpreter-guidance "Amp adds interpreter guidance to a successful sk
   pins symbol tools/xchg_ir.py::AMP_GUIDANCE
   pins lines tools/tests/amp-projection.test.mjs#L60-L75
 
-claim claude-automatic-hooks "xchg writes each hook declaration with `claudeActivation: \"automatic\"` into the bundle's `hooks/hooks.json`."
+claim claude-automatic-hooks "xchg writes every hook of a plugin into the bundle's `hooks/hooks.json`."
   in guidance/projection.md#claude-code-native-plugins
-  pins symbol tools/xchg_ir.py::claude_active
-  pins symbol tools/xchg_ir.py::registered_hooks
   pins symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_every_hook_for_claude
 
 # guidance/releases.md

@@ -2,7 +2,7 @@
 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps its policy: categories, brand colors,
-default prompts, hook adapters with rooted commands, and the Pi hook runtime. Each
+default prompts, and the Pi hook runtime. Each
 policy file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
 reaches the plugin as a composed file.
 
@@ -46,7 +46,7 @@ class Harness(StrEnum):
 
 
 # The schema version of the IR that the xchg commit in `tools/xchg.json` reads.
-IR_VERSION = 5
+IR_VERSION = 6
 LICENSE = "UNLICENSED"
 PRELOAD_ITEM = re.compile(r"  - (?P<skill>[a-z][a-z0-9]*(?:-[a-z0-9]+)*)")
 # A line that can belong to a preload list in another form.
@@ -56,9 +56,7 @@ PRELOAD_FORM = (
 )
 # The names that some YAML parser reads as a boolean or as null.
 PRELOAD_WORDS = frozenset({"true", "false", "null", "yes", "no", "on", "off", "y", "n"})
-COMMAND_PATH = re.compile(r"\bhooks/[A-Za-z0-9_.-]+")
 PI_PACKAGE: JsonObject = {"engines": {"node": ">=22.19.0"}}
-PI_EVENTS = {"SessionStart", "UserPromptSubmit", "Stop"}
 # Pi and Amp load instructions in process through this module; it applies the same
 # rules as hooks/inject-instruction-context.py.
 INSTRUCTION_LOADER = ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs")
@@ -166,10 +164,6 @@ def keywords(plugin: dict[str, object]) -> list[str]:
     return sorted({string(plugin["name"]), *strings(plugin["tags"])})
 
 
-def rewritten(command: str) -> str:
-    return COMMAND_PATH.sub(lambda match: '"$PLUGIN_ROOT/' + match.group(0) + '"', command)
-
-
 def basename(path: str) -> str:
     return path.rsplit("/", 1)[-1]
 
@@ -185,35 +179,17 @@ def target(ref: dict[str, object]) -> str:
         return "agents/" + basename(source)
     if kind == "INSTRUCTION":
         return "instructions/" + name + "." + basename(source).split(".")[-1]
-    return "hooks/" + basename(string(record(ref["hook"])["path"]))
+    return "hooks/" + name + ".hooks.json"
 
 
 def refs(plugin: dict[str, object], kind: str) -> list[dict[str, object]]:
     return [r for r in records(plugin["references"]) if r["type"] == kind]
 
 
-def adapter(ref: dict[str, object], *, root: bool) -> JsonObject:
-    """The hook adapter document; `root` roots each `hooks/...` command path."""
-    events: JsonObject = {}
-    hooks = record(record(record(ref["hook"])["adapter"])["hooks"])
-    for event, groups in hooks.items():
-        rendered: list[Json] = []
-        for group in records(groups):
-            out: JsonObject = {}
-            if group.get("matcher") is not None:
-                out["matcher"] = string(group["matcher"])
-            commands: list[Json] = []
-            for command in records(group["hooks"]):
-                item = {
-                    key: json_value(value) for key, value in command.items() if value is not None
-                }
-                if root:
-                    item["command"] = rewritten(string(command["command"]))
-                commands.append(item)
-            out["hooks"] = commands
-            rendered.append(out)
-        events[event] = rendered
-    return {"hooks": events}
+def commands(ref: dict[str, object]) -> list[str]:
+    """The command of each binding of a hook. xchg reads every other field."""
+    bindings = record(record(ref["hook"])["bindings"])["bindings"]
+    return [string(binding["command"]) for binding in records(bindings)]
 
 
 def agent_header(text: str) -> str:
@@ -288,33 +264,11 @@ def delegation(ref: dict[str, object]) -> Role | None:
 
 def user_instructions(plugin: dict[str, object]) -> bool:
     """Whether a context hook appends the user's file; in-process hosts read context.json."""
-    for ref in refs(plugin, "HOOK"):
-        for groups in record(record(record(ref["hook"])["adapter"])["hooks"]).values():
-            for group in records(groups):
-                for command in records(group["hooks"]):
-                    if " --user-instructions" in string(command["command"]):
-                        return True
-    return False
-
-
-def claude_active(plugin: dict[str, object]) -> list[dict[str, object]]:
-    """Hooks a Claude Code installation runs: those declaring `claudeActivation: automatic`."""
-    hooks = [
-        r
-        for r in refs(plugin, "HOOK")
-        if record(r["hook"]).get("claudeActivation", "opt-in") == "automatic"
-    ]
-    return sorted(hooks, key=target)
-
-
-def pi_active(plugin: dict[str, object]) -> list[dict[str, object]]:
-    """Hooks that Pi runs. It loads context in process and receives only `PI_EVENTS`."""
-    return [
-        r
-        for r in refs(plugin, "HOOK")
-        if not string(r["name"]).endswith("-context")
-        and set(record(record(record(r["hook"])["adapter"])["hooks"])) <= PI_EVENTS
-    ]
+    return any(
+        " --user-instructions" in command
+        for ref in refs(plugin, "HOOK")
+        for command in commands(ref)
+    )
 
 
 def admit_to_pi(plugins: list[dict[str, object]]) -> None:
@@ -328,20 +282,6 @@ def admit_to_pi(plugins: list[dict[str, object]]) -> None:
             owners.add(hook)
 
 
-def registered_hooks(harness: Harness, plugin: dict[str, object]) -> list[dict[str, object]]:
-    """The hooks of a plugin that a host runs. Each other hook ships as a reference file."""
-    match harness:
-        case Harness.CODEX | Harness.GITHUB_COPILOT:
-            return refs(plugin, "HOOK")
-        case Harness.CLAUDE:
-            return claude_active(plugin)
-        case Harness.PI:
-            return pi_active(plugin)
-        case Harness.AMP:
-            # An Amp bundle cannot register a hook; its entrypoint loads the instructions.
-            return []
-
-
 def installs_as_one_package(harness: Harness) -> bool:
     """Whether one package holds every plugin, so `admit_to_pi` must accept them together."""
     match harness:
@@ -349,15 +289,6 @@ def installs_as_one_package(harness: Harness) -> bool:
             return True
         case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.CLAUDE:
             return False
-
-
-def roots_commands(harness: Harness) -> bool:
-    """Whether a hook command names its script below `$PLUGIN_ROOT`."""
-    match harness:
-        case Harness.PI:
-            return False
-        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.CLAUDE:
-            return True
 
 
 def needs_hook_runtime(harness: Harness) -> bool:
@@ -655,11 +586,16 @@ class Emitter:
                 case "AGENT":
                     self._agent(plugin, ref, components)
                 case "HOOK":
-                    pass  # `_hooks` adds these in the order of their paths.
+                    pass  # Added below in the order of their paths.
                 case _:
                     message = f"{name}: unknown reference kind {kind}"
                     raise ModelError(message)
-        self._hooks(plugin, components, files)
+        for ref in sorted(refs(plugin, "HOOK"), key=target):
+            self._hook(ref, components, files)
+        if needs_hook_runtime(self.harness) and (
+            refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")
+        ):
+            files.extend({"path": path, "source": source} for source, path in PI_RUNTIME)
         self._generated(plugin, files)
         if not components:
             raise ModelError(name)
@@ -680,31 +616,20 @@ class Emitter:
         admit_preloads(name, agent, frontmatter(string(ref["text"])).skills, composed)
         components.append(agent_component(ref, agent_path(self.harness, ref), source))
 
-    def _hooks(
-        self,
-        plugin: dict[str, object],
-        components: list[Json],
-        files: list[Json],
-    ) -> None:
-        name = string(plugin["name"])
-        registered = {target(ref) for ref in registered_hooks(self.harness, plugin)}
-        for ref in sorted(refs(plugin, "HOOK"), key=target):
-            files.extend(
-                {"path": support, "source": "source/" + support}
-                for support in strings(ref.get("supportFiles", []))
-            )
-            path = target(ref)
-            data = encode(adapter(ref, root=roots_commands(self.harness)))
-            entry = self.policy(name, path, data)
-            if path in registered:
-                hook = path.removeprefix("hooks/").removesuffix(".hooks.json")
-                components.append(component("HOOKS", hook, path, string(entry["source"])))
-            else:
-                files.append(entry)
-        if needs_hook_runtime(self.harness) and (
-            refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")
-        ):
-            files.extend({"path": path, "source": source} for source, path in PI_RUNTIME)
+    def _hook(self, ref: dict[str, object], components: list[Json], files: list[Json]) -> None:
+        """Every host gets the authored bindings. xchg writes the form of the host, or reports them."""
+        components.append(
+            {
+                "kind": "HOOK_BINDINGS",
+                "name": string(ref["name"]),
+                "path": target(ref),
+                "bindings": json_value(record(ref["hook"])["bindings"]),
+            }
+        )
+        files.extend(
+            {"path": support, "source": "source/" + support}
+            for support in strings(ref.get("supportFiles", []))
+        )
 
     def _generated(self, plugin: dict[str, object], files: list[Json]) -> None:
         match self.harness:
@@ -772,7 +697,7 @@ class Emitter:
     def _interface(self, plugin: dict[str, object]) -> JsonObject:
         name, description = string(plugin["name"]), string(plugin["description"])
         kind = category(strings(plugin["tags"]))
-        writes = bool(refs(plugin, "SKILL")) or bool(registered_hooks(Harness.CODEX, plugin))
+        writes = bool(refs(plugin, "SKILL") or refs(plugin, "HOOK"))
         short = description if len(description) <= 72 else description[:69].rstrip() + "..."  # noqa: PLR2004
         result: JsonObject = {
             "displayName": title(name),

@@ -1,7 +1,7 @@
-"""Each host registers exactly the hooks that this file names, from the real source graph.
+"""Each host gets exactly the hook files that this file names, from the real source graph.
 
-xchg reports no finding for a hook that the emitter ships as a plain file. For Codex the xchg
-check expects no hook finding, so it cannot see that loss there.
+Codex reads one file for each hook. `test_claude_projection.py` and `test_copilot_projection.py`
+state the one document of their host, and `xchg_check.py` states each hook that a host loses.
 """
 
 from __future__ import annotations
@@ -23,38 +23,16 @@ if TYPE_CHECKING:
     from source_admission import Frozen
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTEXT = (
-    "software-engineering",
-    "agent-conduct-context",
-    "hooks/agent-conduct-context.hooks.json",
-)
-GUARD = (
-    "software-engineering",
-    "generated-edit-guard",
-    "hooks/generated-edit-guard.hooks.json",
-)
-ROUTE = ("software-engineering", "skill-route", "hooks/skill-route.hooks.json")
-# The plugin, the name, and the path of every `HOOKS` component in the IR of each host.
-REGISTERED: dict[Harness, list[tuple[str, str, str]]] = {
-    # Codex and Copilot have no activation field, so each registers every hook that a plugin selects.
-    Harness.CODEX: [CONTEXT, GUARD, ROUTE],
-    Harness.GITHUB_COPILOT: [CONTEXT, GUARD, ROUTE],
-    # An Amp bundle cannot register a hook; its entrypoint loads the instructions in process.
+HOOKS = ("agent-conduct-context", "generated-edit-guard", "skill-route")
+# Every file of hooks below the directory of the one plugin that has them.
+HOOK_FILES: dict[Harness, list[str]] = {
+    Harness.CODEX: [f"hooks/{name}.hooks.json" for name in HOOKS],
+    Harness.GITHUB_COPILOT: ["hooks.json"],
+    # Amp and Pi have no file for hooks. They load the instructions in process, and they have
+    # nothing in place of the guard and of the skill route.
     Harness.AMP: [],
-    # Pi loads the instructions in process, and the Pi adapter runs no hook on tool calls.
     Harness.PI: [],
-    # Each hook declares `claudeActivation: automatic`.
-    Harness.CLAUDE: [CONTEXT, GUARD, ROUTE],
-}
-# The hooks that a host gets as a reference file only. Nothing on that host starts one of them.
-NOT_RUN: dict[Harness, list[tuple[str, str, str]]] = {
-    Harness.CODEX: [],
-    Harness.GITHUB_COPILOT: [],
-    # Amp and Pi deliver the context without its hook. They have nothing in place of the guard and
-    # of the skill route.
-    Harness.AMP: [CONTEXT, GUARD, ROUTE],
-    Harness.PI: [CONTEXT, GUARD, ROUTE],
-    Harness.CLAUDE: [],
+    Harness.CLAUDE: ["hooks/hooks.json"],
 }
 
 
@@ -63,49 +41,37 @@ def frozen(tmp_path_factory: pytest.TempPathFactory) -> Frozen:
     return xchg_project.admit(ROOT, tmp_path_factory.mktemp("source").resolve())
 
 
-def test_every_host_has_expected_registered_hooks() -> None:
-    assert REGISTERED.keys() == set(Harness)
-    assert NOT_RUN.keys() == set(Harness)
+def test_every_host_has_expected_hook_files() -> None:
+    assert HOOK_FILES.keys() == set(Harness)
 
 
-@pytest.mark.parametrize("harness", REGISTERED)
-def test_a_host_registers_exactly_its_hooks(harness: Harness, frozen: Frozen) -> None:
+@pytest.mark.parametrize("harness", HOOK_FILES)
+def test_a_host_gets_only_the_hook_files_that_it_reads(
+    harness: Harness, frozen: Frozen, tmp_path: Path
+) -> None:
+    """A file that no host reads could still be named later, and its hooks would run twice."""
     document, _ = xchg_project.render(harness, frozen)
-    registered = [
-        (plugin["name"], component["name"], component["path"])
+    stated = [
+        (plugin["name"], component["name"])
         for plugin in tables(document["plugins"])
         for component in tables(plugin["components"])
-        if component["kind"] == "HOOKS"
+        if component["kind"] == "HOOK_BINDINGS"
     ]
-    assert sorted(registered) == sorted(REGISTERED[harness])
+    assert stated == [("software-engineering", name) for name in HOOKS]
+    out = tmp_path / "out"
+    _project(harness, out)
+    found = sorted(path.relative_to(out).as_posix() for path in out.rglob("*hooks.json"))
+    (bundle,) = (path.parent for path in out.rglob("software-engineering/hooks"))
+    plugin = bundle.relative_to(out).as_posix()
+    assert found == [f"{plugin}/{path}" for path in HOOK_FILES[harness]]
 
 
-@pytest.mark.parametrize("harness", NOT_RUN)
-def test_a_host_gets_exactly_these_hooks_as_reference_files(
-    harness: Harness, frozen: Frozen
-) -> None:
-    document, _ = xchg_project.render(harness, frozen)
-    references = [
-        (plugin["name"], Path(str(file["path"])).name.removesuffix(".hooks.json"), file["path"])
-        for plugin in tables(document["plugins"])
-        for file in tables(plugin["files"])
-        if str(file["path"]).endswith(".hooks.json")
-    ]
-    assert sorted(references) == sorted(NOT_RUN[harness])
-
-
-def test_codex_registers_the_context_the_guard_and_the_skill_route(tmp_path: Path) -> None:
-    out = tmp_path / "marketplace"
+def _project(harness: Harness, out: Path) -> None:
     result = subprocess.run(
         [
             sys.executable,
             "tools/xchg_project.py",
-            "--source",
-            ".",
-            "--harness",
-            "codex",
-            "--out",
-            str(out),
+            *("--source", ".", "--harness", harness, "--out", str(out)),
         ],
         cwd=ROOT,
         capture_output=True,
@@ -113,6 +79,11 @@ def test_codex_registers_the_context_the_guard_and_the_skill_route(tmp_path: Pat
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_codex_registers_the_context_the_guard_and_the_skill_route(tmp_path: Path) -> None:
+    out = tmp_path / "marketplace"
+    _project(Harness.CODEX, out)
     bundles = out / ".agents/plugins"
     manifests = {
         path.parents[1].name: table(json.loads(path.read_bytes()))

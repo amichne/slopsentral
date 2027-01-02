@@ -1,7 +1,7 @@
 # Hook Contracts
 
-Keep neutral metadata at `source/hooks/<name>.hook.json`.
-Keep provider-neutral code under `source/hooks/` and provider adapters under `source/hooks/<adapter>/`.
+State each hook once, at `source/hooks/<name>.hook.json`.
+Keep its code under `source/hooks/`.
 Declare canonical dependencies with `dependsOn`.
 Never copy another primitive into the hook.
 
@@ -65,22 +65,48 @@ Report a larger event as a failure.
 Copilot sends the whole first prompt at session start.
 A 64 KiB limit on the event dropped the policy when the prompt was long.
 
-## Codex Adapters
+## Bindings
+
+`bindings` holds an xchg `HOOK_BINDINGS` document.
+xchg writes the hook file of each host from it, so do not write one by hand.
+
+```json
+{
+  "type": "HOOK",
+  "source": { "type": "LOCAL_SOURCE", "path": "./" },
+  "name": "edit-guard",
+  "bindings": {
+    "type": "HOOK_BINDINGS",
+    "schemaVersion": 3,
+    "bindings": [
+      {
+        "event": "PRE_TOOL",
+        "payload": "SNAKE_CASE",
+        "tool": "FILE_EDIT",
+        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/edit-guard.py\"",
+        "timeout": 10,
+        "status": "Checking the edit"
+      }
+    ]
+  }
+}
+```
+
+- The events are `SESSION_START`, `PROMPT_SUBMIT`, `PRE_TOOL`, and `STOP`.
+- `SESSION_START` needs `sources`, and `PRE_TOOL` needs `tool`, which is `FILE_EDIT` or `SHELL`.
+- Name a script with `"$XCHG_PLUGIN_ROOT/..."`. xchg puts the variable of each host there.
+- xchg refuses an unknown field. It reports each part that a host cannot hold, so read its findings.
+
+## Codex Output
 
 [Codex cloud](https://learn.chatgpt.com/docs/hooks) runs no command hooks from plugins or local configuration.
 For behavior that must also work there, put the logic in a command, and call that command from both the hook and the agent's instructions.
 
-Codex adapters use one top-level `hooks` key.
-Keep `$schema`, descriptions, and neutral metadata outside the runtime adapter.
-Matcher groups contain `matcher` and `hooks` only.
-Command handlers use only `type`, `command`, `timeout`, and `statusMessage`.
 Codex applies its default threshold of 2,500 tokens to delivered context.
 Above the threshold, the model sees a preview of the text.
-Keep command paths relative to the runtime payload.
 
 - For Codex, `SessionStart` emits JSON with `hookSpecificOutput.hookEventName` equal to `SessionStart` and bounded `additionalContext`.
 - `UserPromptSubmit` can own prompt-scoped state.
-- `PostToolUse` can record declared tool effects.
 - `Stop` emits one Codex response object on stdout.
 
 For `Stop`, adapt domain results to `systemMessage` or `decision: "block"` with a bounded `reason`.
@@ -89,9 +115,9 @@ Keep CLI exit codes separate from the host's decision field.
 
 ## Evidence
 
-Run `node tools/validate-source-graph.mjs` for metadata, dependencies, executable paths, adapters, and schema-linked sidecars.
+Run `node tools/validate-source-graph.mjs` for metadata, dependencies, hook commands, and schema-linked sidecars.
 Sidecars carry their owning `$schema` under `source/schemas/`.
 Run the configured command outside the plugin root with accepted, skipped, malformed, and rejected inputs.
 Examine stdout as a host response, not merely parseable JSON.
 Use executable assertions for timeout and failure behavior that the changed code owns.
-Static adapter acceptance does not prove host execution.
+An accepted binding does not prove host execution.

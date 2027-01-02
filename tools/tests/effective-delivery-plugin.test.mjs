@@ -37,7 +37,6 @@ test("software engineering keeps explicit CI observation without automatic CI ho
   );
   for (const removedPath of [
     "source/hooks/github-actions-await.hook.json",
-    "source/hooks/codex/github-actions-await.hooks.json",
     "source/hooks/github-actions-await.py",
   ]) {
     assert.equal(fs.existsSync(path.join(repoRoot, removedPath)), false);

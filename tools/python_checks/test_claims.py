@@ -9,10 +9,13 @@ import shutil
 import socket
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+import tools.claims.__main__ as command
+from tools.claims import session
 from tools.claims.__main__ import prove_case, summary, verdict
 from tools.claims.confine import NEEDED_VERSION, version
 from tools.claims.model import Arm, Call, Case, Stratum, record, write_tree
@@ -23,8 +26,10 @@ from tools.claims.session import (
     PYTHON,
     ROOT,
     SESSION_LIMIT_USD,
+    Graded,
     Host,
     Runner,
+    Trace,
     Verdict,
     Void,
     confined,
@@ -35,7 +40,7 @@ from tools.claims.session import (
     repository,
     session_command,
 )
-from tools.claims.suite import EXPERIMENTS, benchmark, problems, read_design
+from tools.claims.suite import EXPERIMENTS, Design, SuiteError, benchmark, problems, read_design
 
 NAMES: tuple[str, ...] = tuple(EXPERIMENTS)
 # `python -m tools.claims prove` covers every planned case. The gate takes some from each stratum.
@@ -263,6 +268,31 @@ def test_a_session_cannot_change_its_launcher_or_settings(tmp_path: Path) -> Non
     assert rules == ["Bash", *(f"Edit(/{tmp_path / name}/**)" for name in ("work", "tmp"))]
 
 
+@pytest.mark.skipif(version() < NEEDED_VERSION, reason="this kernel cannot confine a session")
+def test_a_session_cannot_open_the_room_that_grades_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("work", "tmp"):
+        (tmp_path / name).mkdir()
+    opened: list[int] = []
+
+    def grade_work(case: Case, arm: Arm, work: Path, runner: Runner) -> Verdict:
+        del case, arm, work
+        assert runner.room is not None
+        key = runner.room / "key.json"
+        _ = key.write_text("{}", encoding="utf-8")
+        reader = ("-c", "import sys; open(sys.argv[1]).close()", str(key))
+        for start in (runner.command, (*confined(tmp_path), PYTHON)):
+            done = subprocess.run([*start, *reader], capture_output=True, check=False)
+            opened.append(done.returncode)
+        return Verdict({"graded": True})
+
+    monkeypatch.setattr(session, "grade_work", grade_work)
+    case = first("registry-contents", Stratum.TARGET)
+    assert session.grade_apart(case, Arm.WITHOUT, tmp_path / "work") == Verdict({"graded": True})
+    assert opened == [0, 1]
+
+
 @pytest.mark.parametrize("left", [(), (b"# Incomplete page\n",), (b"\xff",)])
 def test_a_file_that_stops_the_check_is_a_failure(tmp_path: Path, left: tuple[bytes, ...]) -> None:
     case = first("plan-adherence", Stratum.TARGET)
@@ -339,6 +369,43 @@ def test_a_check_that_rejects_its_reference_gives_no_verdict(tmp_path: Path) -> 
     case = first("plan-adherence", Stratum.TARGET)
     broken = Runner((sys.executable, "-c", "raise SystemExit(1)"))
     assert isinstance(grade_work(case, Arm.WITHOUT, tmp_path, broken), Void)
+
+
+def test_a_saved_session_counts_only_on_its_own_basis(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started: list[str] = []
+    trace = Trace(calls=(), usd=0.0, turns=1, refused=0, reply="", inherited=())
+
+    def graded(host: Host, case: Case, arm: Arm, keep: Path) -> Graded:
+        del host, arm
+        started.append(keep.name)
+        return Graded(trace, Verdict({case.id: True}))
+
+    def find_host(design: Design) -> Host:
+        del design
+        return Host(Path("claude"), Path("pyrefly"), "model", "low")
+
+    monkeypatch.setattr(command, "run_session", graded)
+    monkeypatch.setattr(command, "find_host", find_host)
+    design, values = read_design("plan-adherence"), command.Values()
+    values.out, values.limit_usd, values.jobs = tmp_path, LEDGER_LIMIT, 1
+    case = first("plan-adherence", Stratum.TARGET)
+    changed = replace(case, task=f"{case.task} Changed.")
+    for held, sessions in ((case, 1), (case, 1), (changed, 2), (case, 2)):
+        rows = command.run_cases(design, [held], [Arm.WITHOUT], tmp_path / "run", values)
+        assert (len(rows), len(started), len(set(started))) == (1, sessions, sessions)
+    _ = (tmp_path / "run/sessions.jsonl").write_text('{"case": "c001"}\n', encoding="utf-8")
+    with pytest.raises(SuiteError, match="BASIS_MISSING"):
+        _ = command.run_cases(design, [case], [Arm.WITHOUT], tmp_path / "run", values)
+
+
+@pytest.mark.parametrize("name", ["reproduce-first", "type-check-loop"])
+def test_no_full_run_starts_while_a_session_can_read_its_key(
+    name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert command.run(read_design(name), command.Values()) == 1
+    assert "KEY_READABLE" in capsys.readouterr().err
 
 
 def test_defects_that_no_state_shows_together_are_drawn_again() -> None:

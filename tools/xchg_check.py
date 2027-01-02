@@ -79,6 +79,27 @@ def kind_of(finding: Finding) -> FindingKind:
     return FindingKind.OTHER
 
 
+# How a finding counts the hooks of each authored file.
+HOOKS = {
+    "agent-conduct-context": "this hook",
+    "generated-edit-guard": "this hook",
+    "skill-route": "these 2 hooks",
+}
+
+
+def _dropped_hooks(reason: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that runs no hook of a plugin."""
+    return tuple(
+        Finding(
+            "software-engineering",
+            "DROPPED",
+            f"hooks/{name}.hooks.json",
+            f"{reason}, so no file there has {hooks}",
+        )
+        for name, hooks in HOOKS.items()
+    )
+
+
 # What the projection to each host reports about hooks: a change here is a change in delivery.
 # This is code, so no regeneration can accept a lost hook.
 HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
@@ -87,13 +108,7 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
         Finding(
             "software-engineering",
             "REWRITTEN",
-            "hooks.json",
-            "Translated 3 hook file(s) to Copilot's single hooks document",
-        ),
-        Finding(
-            "software-engineering",
-            "REWRITTEN",
-            "hooks/agent-conduct-context.hooks.json:SessionStart[0]",
+            "hooks/agent-conduct-context.hooks.json:bindings[0]",
             "SOURCES_WIDENED STARTUP RESUME CLEAR COMPACT FORK to EVERY: "
             "the hook runs on every session source; "
             'STATUS_NOT_WRITTEN "Loading agent-conduct policy": '
@@ -102,75 +117,68 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
         Finding(
             "software-engineering",
             "REWRITTEN",
-            "hooks/generated-edit-guard.hooks.json:PreToolUse[0]",
+            "hooks/generated-edit-guard.hooks.json:bindings[0]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking for edits to generated files": '
-            "the target shows no status message for the hook",
+            "the target shows no status message for the hook; "
+            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
+            "absent blocks the tool call on the target and not on the source, and no run covers a "
+            "timeout or a signal",
         ),
         Finding(
             "software-engineering",
             "REWRITTEN",
-            "hooks/skill-route.hooks.json:PreToolUse[0]",
+            "hooks/skill-route.hooks.json:bindings[0]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking which skill governs the edit": '
-            "the target shows no status message for the hook",
+            "the target shows no status message for the hook; "
+            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
+            "absent blocks the tool call on the target and not on the source, and no run covers a "
+            "timeout or a signal",
         ),
         Finding(
             "software-engineering",
             "REWRITTEN",
-            "hooks/skill-route.hooks.json:PreToolUse[1]",
+            "hooks/skill-route.hooks.json:bindings[1]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking which skill governs the command": '
-            "the target shows no status message for the hook",
+            "the target shows no status message for the hook; "
+            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
+            "absent blocks the tool call on the target and not on the source, and no run covers a "
+            "timeout or a signal",
         ),
     ),
-    # xchg reports nothing here, because the emitter ships each hook of these two as a plain file.
-    # `test_registered_hooks.py` states every hook that they do not run.
-    Harness.AMP: (),
-    Harness.PI: (),
+    # Both load the instructions in process. They have nothing in place of the other two hooks.
+    Harness.AMP: _dropped_hooks("amp registers no hook from a bundle"),
+    Harness.PI: _dropped_hooks("the Pi extension of xchg does not serve hooks yet"),
     Harness.CLAUDE: (
         Finding(
             "software-engineering",
             "REWRITTEN",
-            "hooks/agent-conduct-context.hooks.json",
-            "${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}; target expansion is unverified",
+            "hooks/generated-edit-guard.hooks.json:bindings[0]",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
+            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
+            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
+            "a signal",
         ),
         Finding(
             "software-engineering",
             "REWRITTEN",
-            "hooks/generated-edit-guard.hooks.json",
-            "${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}; target expansion is unverified",
-        ),
-        Finding(
-            "software-engineering",
-            "REWRITTEN",
-            "hooks/generated-edit-guard.hooks.json:PreToolUse[0]",
-            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools",
-        ),
-        Finding(
-            "software-engineering",
-            "REWRITTEN",
-            "hooks/hooks.json",
-            "Merged 3 hook files into Claude's single hooks document",
-        ),
-        Finding(
-            "software-engineering",
-            "REWRITTEN",
-            "hooks/skill-route.hooks.json",
-            "${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}; target expansion is unverified",
-        ),
-        Finding(
-            "software-engineering",
-            "REWRITTEN",
-            "hooks/skill-route.hooks.json:PreToolUse[0]",
-            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools",
+            "hooks/skill-route.hooks.json:bindings[0]",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
+            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
+            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
+            "a signal",
         ),
         # Claude Code has a PowerShell tool, and its matcher `Bash` leaves that tool out.
         Finding(
             "software-engineering",
             "REWRITTEN",
-            "hooks/skill-route.hooks.json:PreToolUse[1]",
-            "TOOLS_NOT_PROVEN NOT_STATED to NARROWER: the hook can start for other tools",
+            "hooks/skill-route.hooks.json:bindings[1]",
+            "TOOLS_NOT_PROVEN NOT_STATED to NARROWER: the hook can start for other tools; "
+            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
+            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
+            "a signal",
         ),
     ),
 }

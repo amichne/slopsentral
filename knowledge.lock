@@ -63,9 +63,9 @@
         "followingContextLineCount": 3,
         "followingContextHash": "6dee3b364bcc7327f36315ce4cf736767c037b485f1b234c3a68936503937dcd"
       },
-      "symbol tools/xchg_ir.py::registered_hooks": {
+      "symbol tools/xchg_check.py::HOOK_FINDINGS": {
         "algorithm": "sha256",
-        "sha256": "ba9c00fc23143bc1f18b7afce2f9fabc96f153bf2937c369e7be5efb60bf3a92"
+        "sha256": "0b5f26bdbe89c343a5387a167ae13b2a7f3a3467c4544a03423a866a9deb3503"
       }
     },
     "bulk-selector": {
@@ -82,14 +82,6 @@
       "symbol tools/python_checks/test_claude_projection.py::test_xchg_writes_every_hook_for_claude": {
         "algorithm": "sha256",
         "sha256": "969349ec3829c9e2d0d02061386d10a2533c1e6762f5ed1a2607c39348a8ea96"
-      },
-      "symbol tools/xchg_ir.py::claude_active": {
-        "algorithm": "sha256",
-        "sha256": "5a0e20f54b02c5dce6f8a17ef5fd040d007da911e71e6f31e60d6f64bd8ddf40"
-      },
-      "symbol tools/xchg_ir.py::registered_hooks": {
-        "algorithm": "sha256",
-        "sha256": "ba9c00fc23143bc1f18b7afce2f9fabc96f153bf2937c369e7be5efb60bf3a92"
       }
     },
     "claude-harness-ref": {
@@ -408,13 +400,13 @@
       }
     },
     "guard-activation": {
-      "key source/hooks/generated-edit-guard.hook.json#/claudeActivation": {
+      "key source/hooks/generated-edit-guard.hook.json#/bindings": {
         "algorithm": "sha256",
-        "sha256": "214f1adae32ccc38f5403f4bccd7aeb0409c51003414a19a2df80e9e2471b524"
+        "sha256": "905003ce28040bf2f5f7bd005d978b539bde9902447f044f1d1a92478d2bcca5"
       },
-      "symbol tools/xchg_ir.py::registered_hooks": {
+      "symbol tools/python_checks/test_registered_hooks.py::HOOK_FILES": {
         "algorithm": "sha256",
-        "sha256": "ba9c00fc23143bc1f18b7afce2f9fabc96f153bf2937c369e7be5efb60bf3a92"
+        "sha256": "3a179cf68ee730c3bb64ed362d345003a3e9b390893f8a4a1b7cd48ad6ec637d"
       }
     },
     "gum-environment": {
@@ -497,7 +489,7 @@
       },
       "key tools/xchg.json#/commit": {
         "algorithm": "sha256",
-        "sha256": "1b7d69137b16031f1b3a49b4e1e0611ebd619052c8a6e63a0f85f2cf9b1b24e7"
+        "sha256": "10f3f71ac6f3c8fdf9efd0084f6d2f56771a37c566d27e94fbbb43fa1c78c541"
       },
       "symbol tools/xchg_ir.py::role_tools": {
         "algorithm": "sha256",

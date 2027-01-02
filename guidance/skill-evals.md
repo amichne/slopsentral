@@ -548,6 +548,10 @@ Paid commands need Linux with Landlock version 4 or later, and a `claude` comman
 Screen the baseline before you pay for a run. When it completes every case, no gain can show, so make the task harder first.
 The case counts of the three experiments without a run are placeholders. Set them after a screen that shows failures.
 
+`type-check-loop` and `reproduce-first` have no full run yet, and `run` refuses them with `KEY_READABLE`.
+Their checks start the program that the session wrote, and that program can read the expected answers.
+Isolate the program from the key before you remove the refusal.
+
 ### Results
 
 On 2027-01-01, `claude-haiku-5-5` at low effort ran each case once in each arm. The cost was $10.32 for both runs.
@@ -564,6 +568,8 @@ In that control, the files that the registry left out were exactly the affected 
 
 One start of `declared-dependencies` was discarded after 18 sessions without a look at their outcomes, because the shell of a session still had a network.
 `registry-contents` stopped at 530 of 600 sessions at the money guard. The missing pairs ran before anyone read a result.
+
+The check also ran in a directory that a process left by the session could still change. It now has its own room, and no stored trace started such a process.
 
 A later review found four ways out of the confinement: a session could change the program that confines its shell, write outside its repository with the file tools, set a Git filter that the runner then started, and send UDP packets.
 It could also open the devices of the machine.
