@@ -16,6 +16,9 @@ still takes `git` from the runner image. Local runs use the discovered
 [Validate Source](../.github/workflows/validate-source.yml) runs its jobs side by
 side. Each job gets its tools from [one action](../.github/actions/validation-tools/action.yml).
 
+A draft pull request runs only the prose check. Open a draft while you still expect changes, and
+mark it ready when its content is final. That starts every job for the current head.
+
 | Job | Local command |
 | --- | --- |
 | Check source, generated files, and site | `npm run check:generated`, `tools/ci.py source`, `npm run check:site`, `npm run check:evals` |

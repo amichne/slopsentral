@@ -1,6 +1,7 @@
 name: Gradle cacheability
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - source/skills/gradle-performance-engineering/assets/cacheability/**
       - source/skills/gradle-performance-engineering/scripts/cacheability.py*
@@ -13,6 +14,7 @@ permissions:
   contents: read
 jobs:
   cacheability:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
