@@ -4,15 +4,15 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "b6e721b941e0c23e83ac54b94c65e5d5ab1a5073",
-    "generatedAt": "2027-01-02T07:16:03Z"
+    "sourceDigest": "0402fcf1ac17da03665f582145b69306aa4fd32c",
+    "generatedAt": "2027-01-02T07:25:03Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": "plugins/software-engineering",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:5c60dbcd732d042642fd6f69e731392c2e944bb77f66868752fc77b785ed0420",
+        ".claude-plugin/plugin.json": "sha256:4d74837bb87ca66b9e129402cdcefd7a0f3cea69df41e47853e5a8015b772d04",
         "agents/delivery-steward.agent.md": "sha256:c0f7604aa33dc1b22424707055b395d9db342a9a35b1f37037b3c72c581eb2ba",
         "agents/impact-scout.agent.md": "sha256:7c9842d9297ea0cdf4acd4b883611892a38fb335496da2b68184c9e23b1f5554",
         "agents/proof-reviewer.agent.md": "sha256:12b649bcffc839101bf1fd814b0c687802e55f5da93a8d26f4cdd95c9244e484",
@@ -421,7 +421,7 @@
       "name": "kotlin-engineering",
       "path": "plugins/kotlin-engineering",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:6ebac31b7633b8cf9558970b316ab5baaeec02ea9a83a68da400b4d991b96378",
+        ".claude-plugin/plugin.json": "sha256:c9e36e37ce3923008418b6a76118f4ceced8d70bd818b855b058ef39de3e2d5f",
         "skills/gradle-performance-engineering/SKILL.md": "sha256:9460d9d80c154b9037c5fc92199d72ac0511dc3ccd9a1c489b20d505ed6ddd0a",
         "skills/gradle-performance-engineering/assets/cacheability/build.gradle": "sha256:39ba0a868cf83af72a47e699b6aa3d8796f5928d19ed272ec382bacca4465282",
         "skills/gradle-performance-engineering/assets/cacheability/settings.gradle": "sha256:787b2b032baf5c89dfdfe6d998af1170dd34f86d58726d4dbba98143dab00a6a",
@@ -576,7 +576,7 @@
       "name": "intellij-plugin-development",
       "path": "plugins/intellij-plugin-development",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:3e8837501f194d3940baa28cbb9e979e191567fd8977f94eb000575c7aba88d2",
+        ".claude-plugin/plugin.json": "sha256:88365576097ce25be747a5b990a2ab54ce5dc4f431c81a903cd6cbb13cf19b63",
         "skills/intellij-platform-testing/SKILL.md": "sha256:51ac783323f7027eaa8e4402f8ff570653879feba5f27b9ec55f9f8441b49cdc",
         "skills/intellij-platform-testing/references/ide-perf.md": "sha256:130d44cd854da212f5c1c5d2f4c5b3f04d445b421de190d3c31f645ec8253b5f",
         "skills/intellij-platform-testing/references/live-diagnostics.md": "sha256:0726bedf90cfbc2a46e59c2cce6510bfa97d27f0723b6a7693e3b60827e333a6",
@@ -609,7 +609,7 @@
       "name": "repository-knowledge",
       "path": "plugins/repository-knowledge",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:73aedf1fd43d4871ffb601447b020d02be8b8197679a10df9433713075f8e184",
+        ".claude-plugin/plugin.json": "sha256:76c3e1872c70ff1c9728b4c108e0b10c336ff8792c7acb0a685b8bdff69a00e2",
         "skills/code-knowledge-base/SKILL.md": "sha256:47500c1495a6a26b187751d00680987057392d840ad5439501421495e01f07ff",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
@@ -714,7 +714,7 @@
       "name": "developer-tooling",
       "path": "plugins/developer-tooling",
       "files": {
-        ".claude-plugin/plugin.json": "sha256:58aff5eaa2e196cc3a7f4c291beb0435bb3576a0cf5545a25676ac5b046a7034",
+        ".claude-plugin/plugin.json": "sha256:b6c6ab6093e35740c0e4587db9e8a4f5ed26f62c8fbda1be0f1a825fc99a516b",
         "agents/openapi-contract-rater.agent.md": "sha256:9f9b3f9b725d95a33ba54302277e08ec1333ae42f2769ecfb03879ff5d42298a",
         "agents/schema-type-enforcer.agent.md": "sha256:d725479f6f809a8812d03caaeac8ffce3498b1464dd44030de6578cd57490151",
         "skills/ast-grep/SKILL.md": "sha256:806406d676574f47b29d518c0e8f865fb63a21a42f3839fc4413d1208225a68b",
