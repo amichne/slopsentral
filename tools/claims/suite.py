@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import plan, relations, reproduce, typecheck
-from .model import Case, Draw, Experiment, Stratum, elements, record
+from .model import Case, Check, Draw, Experiment, Stratum, elements, record
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -93,11 +93,14 @@ def read_design(name: str) -> Design:
 
 def digest_of(cases: list[Case]) -> str:
     """One digest for the planned cases and for the programs that grade them."""
+    checks = ROOT / "tools/claims/checks"
+    used = sorted({case.check for case in cases})
+    programs = [checks / f"{check}.py" for check in used]
+    # This check hands each part to a probe, and the probes share files.
+    if Check.MINED in used:
+        programs += sorted((checks / "probes").glob("*.py"))
     parts = [case.text() for case in cases]
-    parts += [
-        (ROOT / "tools/claims/checks" / f"{check}.py").read_text("utf-8")
-        for check in sorted({case.check for case in cases})
-    ]
+    parts += [program.read_text("utf-8") for program in programs]
     return hashlib.sha256("\0".join(parts).encode()).hexdigest()
 
 

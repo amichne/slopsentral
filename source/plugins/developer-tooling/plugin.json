@@ -2,7 +2,7 @@
   "type": "PLUGIN",
   "schemaVersion": 1,
   "name": "developer-tooling",
-  "version": "4.0.102",
+  "version": "4.0.103",
   "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
   "homepage": "https://github.com/amichne/slopsentral",
   "presentation": {
