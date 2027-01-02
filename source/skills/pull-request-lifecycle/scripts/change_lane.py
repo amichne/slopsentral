@@ -491,6 +491,7 @@ class Host(Protocol):
     def opened(self) -> Sequence[Open]: ...
     def reference(self, one: Open) -> str: ...
     def merged(self, branch: str) -> Sequence[str]: ...
+    def pushed(self, one: Open, now: datetime) -> datetime | None: ...
     def checks(self, head: str) -> CheckState: ...
     def review(self, one: Open, pushed: datetime) -> Review: ...
 
@@ -595,6 +596,18 @@ class GitHub:
         return [
             text(item, "head", "sha") for item in found if member(item, "merged_at") is not None
         ]
+
+    def pushed(self, one: Open, now: datetime) -> datetime | None:
+        """When the head arrived. None means that GitHub has no record of the branch."""
+        where = f"{self._at}/activity?ref=refs/heads/{quote(one.branch)}&per_page=1"
+        found = self._read(where)
+        if not is_array(found):
+            msg = f"{where} gave no list"
+            raise EvidenceError(msg)
+        if not found:
+            return None
+        # The record can be behind the pull request. Its head then arrived just now.
+        return moment(found[0], "timestamp") if text(found[0], "after") == one.head else now
 
     def checks(self, head: str) -> CheckState:
         named = f"?check_name={quote(self._gate)}" if self._gate else ""
@@ -719,7 +732,8 @@ def observe(
         )
 
     def review(one: Open, reference: str) -> Review:
-        pushed = max(one.opened, git.committed(reference))
+        # A commit can be much older than its push.
+        pushed = max(one.opened, host.pushed(one, now) or git.committed(reference))
         found = host.review(one, pushed)
         quiet = (now - pushed).total_seconds() / 60 >= lane.quiet
         return Review.SETTLED if found is Review.WAITING and quiet else found

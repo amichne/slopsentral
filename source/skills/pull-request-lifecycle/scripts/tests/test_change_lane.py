@@ -23,6 +23,7 @@ from change_lane import (  # noqa: E402 - the script directory is not an install
     GitHub,
     Lane,
     Mine,
+    Open,
     Other,
     Published,
     Review,
@@ -351,6 +352,8 @@ def github(
                 "completed_at": (NOW - timedelta(minutes=10)).isoformat(),
             }
             return {"check_runs": [run]}
+        if where.startswith(f"{root}/activity"):
+            return list[object]()
         return list(review if where.endswith("/reviews") else comments)
 
     return GitHub("owner/name", "the gate", read)
@@ -391,6 +394,47 @@ def test_the_review_of_a_layer_below_is_read(checkout: Path, below: str, expecte
     seen = observe(Git(checkout), host, Lane("mine", "origin", "main", 20), NOW)
     assert seen is not None
     assert [other.published.review for other in seen[1]] == [expected]
+
+
+def test_the_quiet_period_starts_at_the_push_of_an_old_commit(
+    checkout: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    later = NOW + timedelta(minutes=30)
+
+    def review() -> Review:
+        host = github(checkout, opened=[3])
+        seen = observe(Git(checkout), host, Lane("mine", "origin", "main", 20), later)
+        assert seen is not None
+        assert seen[0].published is not None
+        return seen[0].published.review
+
+    assert review() is Review.SETTLED
+
+    def recent(_host: GitHub, _one: Open, now: datetime) -> datetime:
+        return now - timedelta(minutes=5)
+
+    monkeypatch.setattr(GitHub, "pushed", recent)
+    assert review() is Review.WAITING
+
+
+@pytest.mark.parametrize(
+    ("record", "expected"),
+    [
+        ([{"after": "head", "timestamp": "2027-01-01T11:00:00Z"}], NOW - timedelta(hours=1)),
+        # The record does not have the newest push yet.
+        ([{"after": "older", "timestamp": "2027-01-01T11:00:00Z"}], NOW),
+        ([], None),
+    ],
+)
+def test_the_host_records_when_a_head_arrived(
+    record: Sequence[object], expected: datetime | None
+) -> None:
+    def read(path: str) -> object:
+        assert path == "repos/owner/name/activity?ref=refs/heads/topic/one&per_page=1"
+        return list(record)
+
+    one = Open(1, "topic/one", "main", "head", draft=False, opened=NOW, author="author")
+    assert GitHub("owner/name", None, read).pushed(one, NOW) == expected
 
 
 def test_a_finding_is_open_until_the_author_answers(checkout: Path) -> None:
