@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from tools.claims.__main__ import prove_case
-from tools.claims.mined import CASES, TASKS, VARIATIONS, MissingHistory
+from tools.claims.mined import BUNDLES, CASES, TASKS, VARIATIONS, MissingHistory
 from tools.claims.model import Arm, Case
 from tools.claims.session import grade_tree
 
@@ -20,9 +20,10 @@ def built(name: str) -> Case:
         pytest.skip(f"{name}: {error}")
 
 
-# The start of `slow-reader` needs its whole time limit, and `seven-changes` holds it.
+# The start of `slow-reader` needs its whole time limit, and each request of seven tasks holds it.
+# `python -m tools.claims.mine prove` proves those.
 @pytest.mark.parametrize(
-    "name", [name for name in CASES if name not in {"slow-reader", "seven-changes"}]
+    "name", [name for name in CASES if name not in {"slow-reader", "seven-changes", *BUNDLES}]
 )
 def test_only_the_repaired_state_passes(name: str) -> None:
     assert prove_case(built(name)) == []

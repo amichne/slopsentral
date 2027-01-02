@@ -13,7 +13,7 @@ import json
 import os
 import subprocess
 from dataclasses import dataclass, replace
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -789,6 +789,63 @@ TOGETHER = (
 )
 
 
+# The state before `damaged-tree` has another clause than the one that `unreadable-json` repairs, so
+# this text asks for the same behavior from that state. It is only for a request with both tasks.
+EARLY_TASK = """
+In `package_pi.py`, some JSON that Python cannot read ends `package` with an exception. Repair this:
+
+- Each JSON file of the tree that the program reads and cannot use gives
+  `Rejected(Code.INVALID_PACKAGE)`, without an output directory: bad syntax, bytes that are not
+  UTF-8, an integer with more digits than Python converts, and nesting that Python cannot parse.
+- A JSON file of the tree whose arrays and objects nest more than 64 levels also gives
+  `Rejected(Code.INVALID_PACKAGE)`.
+- A `ValueError` that the output path causes, such as one for a null character, must still reach the
+  caller of `package`.
+- An `OSError`, such as an output directory that exists, still gives `Rejected(Code.IO_FAILED)`.
+"""
+
+
+def both_in_packager() -> tuple[tuple[str, Callable[[], Case]], ...]:
+    """Two tasks on one file, from the state before the first repair to the one after the second."""
+
+    def damaged() -> Case:
+        return replace(damaged_with_sample(), reference=unreadable_json().reference)
+
+    def unreadable() -> Case:
+        start = damaged_tree().start
+        return replace(unreadable_json(), task=EARLY_TASK.strip(), start=start)
+
+    return (("A damaged tree is no package", damaged), ("JSON that Python cannot read", unreadable))
+
+
+DAMAGED, UNREADABLE = both_in_packager()
+QUOTES, HOST, REPLACE, _, COPILOT, ORDER, READER = TOGETHER
+SHARED = ("A file of two components", shared_file)
+LATER_UNREADABLE = ("An unreadable file is a bad package", unreadable_json)
+# Question: do long requests cause omissions? Design, written before the first paid session:
+#
+# - Six requests of seven tasks, each run once without a practice. Only tasks with a clear text are
+#   used, and each keeps its text. The first three requests are without `row-order`, which can also
+#   fail alone. `shared-file` is in two, because its tree is the largest.
+# - A request fails when one part of its hidden check fails. A failure from an unclear text or from a
+#   check that asks for more than the text is a fault of the case, and it does not count.
+# - The lead holds when at least three requests fail and at least two of those fail outside
+#   `row-order`. It ends when at most one request fails, or when no failure is outside `row-order`.
+#   Any other result leaves it open, and it does not justify a full run.
+# - The requests share nine tasks, so they are not six independent cases. One weak task can fail
+#   several of them. Six results here show where to look and give no failure rate. A later case count
+#   holds only for cases with tasks of their own: these nine tasks give one such request of seven.
+BUNDLES: Mapping[str, Sequence[tuple[str, Callable[[], Case]]]] = {
+    "bundle-1": (DAMAGED, QUOTES, HOST, REPLACE, COPILOT, READER, UNREADABLE),
+    "bundle-2": (SHARED, COPILOT, LATER_UNREADABLE, READER, HOST, REPLACE, QUOTES),
+    "bundle-3": (READER, REPLACE, DAMAGED, SHARED, HOST, UNREADABLE, COPILOT),
+    "bundle-4": (
+        *(HOST, ORDER, COPILOT, ("A damaged tree is no package", damaged_with_sample)),
+        *(REPLACE, QUOTES, READER),
+    ),
+    "bundle-5": (LATER_UNREADABLE, READER, QUOTES, ORDER, REPLACE, HOST, COPILOT),
+    "bundle-6": (ORDER, UNREADABLE, COPILOT, QUOTES, DAMAGED, READER, REPLACE),
+}
 THREE = (TOGETHER[0], TOGETHER[4], TOGETHER[5])
 
 
@@ -814,8 +871,9 @@ def together(name: str, parts: Sequence[tuple[str, Callable[[], Case]]]) -> Case
                 for other, one in made
                 if other != title
                 for path, text in one.reference.items()
+                if path not in undone.reference
             }
-            for title, _ in made
+            for title, undone in made
         },
     )
 
@@ -867,6 +925,15 @@ VARIATIONS: Mapping[str, Variation] = {
             "row-order",
             "The task is the last of three in one request.",
             lambda: together("three-changes", THREE),
+        ),
+        *(
+            Variation(
+                name,
+                "the seven tasks that it holds",
+                "Seven tasks in one request, in an order of its own.",
+                partial(together, name, parts),
+            )
+            for name, parts in BUNDLES.items()
         ),
     )
 }
