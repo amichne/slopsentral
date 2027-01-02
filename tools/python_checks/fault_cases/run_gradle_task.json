@@ -1,0 +1,36 @@
+{
+  "program": "source/skills/kotlin-gradle-validation/scripts/run_gradle_task.py",
+  "tools": [],
+  "output": "JSON",
+  "failures": [
+    1,
+    2,
+    231
+  ],
+  "cases": [
+    {
+      "name": "keeps the log of a build",
+      "files": {
+        "gradlew": "#!/bin/sh\necho '> Task :a'\necho BUILD SUCCESSFUL\n"
+      },
+      "setup": [
+        [
+          "chmod",
+          "+x",
+          "gradlew"
+        ]
+      ],
+      "arguments": [
+        "--repo",
+        "{world}",
+        "--task",
+        "build"
+      ]
+    }
+  ],
+  "volatile": [
+    "\"durationMs\": \\d+",
+    "gradle-\\w+\\.log"
+  ],
+  "partial": "the log and its directory stay, because they are the evidence of a failed build"
+}

@@ -13,7 +13,7 @@ It supports Claude Code, Codex, GitHub Copilot, Amp, and Pi on macOS and Linux.
 - Install your coding host first. Its command must be on `PATH`.
 - You need nothing else for most hosts. The installer gets uv and Python when they are absent.
 - If uv is installed, it must be version 0.12.9 or later. Update an older one yourself.
-- Pi also needs Node.js 22.19 or later, curl, and tar.
+- Pi also needs Node.js 22.19 or later, curl, tar, and uv 0.12.9 or later on `PATH`.
 
 ## Install the plugins
 
@@ -23,6 +23,8 @@ It supports Claude Code, Codex, GitHub Copilot, Amp, and Pi on macOS and Linux.
    bash -o pipefail -c 'curl -fsSL https://github.com/amichne/slopsentral/releases/latest/download/install.sh | sh'
    export PATH="$HOME/.local/bin:$PATH"
    ```
+
+   Add the `export` line to your shell profile too. Without it, a host that you start in a new terminal may not find uv.
 
 2. Install plugins for your host. Start with Software Engineering:
 
@@ -93,7 +95,7 @@ The command does not overwrite files that you edited. It stops and names the con
 
 | Condition | Result | What to do |
 | --- | --- | --- |
-| uv is missing or too old on a Copilot machine | Copilot refuses edits and shell commands | Install uv 0.12.9 or later, and keep it on `PATH` |
+| uv is missing or too old on a Copilot or Pi machine | Copilot and Pi refuse edits and shell commands | Install uv 0.12.9 or later, and keep it on `PATH` |
 | uv is too old on a Codex machine | Codex refuses file edits and shell commands | Update uv |
 | A Codex plugin was updated | The hooks do not run | Trust the hooks again |
 | The marketplace is registered two times | Duplicate skills and hooks | Keep one registration |

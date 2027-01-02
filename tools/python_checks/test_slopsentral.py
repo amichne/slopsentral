@@ -1162,7 +1162,8 @@ def test_shell_bootstrap_reuses_or_installs_uv(
     binaries = tmp_path / "bin"
     binaries.mkdir()
     for utility in ("uname", "mktemp", "rm", "sh", "mkdir", "cp", "chmod"):
-        location = shutil.which(utility)
+        # The system path, because a user can have a wrapper that needs other commands.
+        location = shutil.which(utility, path=os.defpath)
         assert location is not None
         (binaries / utility).symlink_to(location)
     fake_uv = tmp_path / "uv-source"
@@ -1237,7 +1238,8 @@ def test_shell_download_failure_stops_before_python(tmp_path: Path) -> None:
     binaries = tmp_path / "bin"
     binaries.mkdir()
     for utility in ("uname", "mktemp", "rm"):
-        location = shutil.which(utility)
+        # The system path, because a user can have a wrapper that needs other commands.
+        location = shutil.which(utility, path=os.defpath)
         assert location is not None
         (binaries / utility).symlink_to(location)
     curl = binaries / "curl"

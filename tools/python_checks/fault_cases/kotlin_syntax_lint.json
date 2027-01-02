@@ -1,0 +1,59 @@
+{
+  "program": "source/skills/kotlin-design-practices/scripts/kotlin_syntax_lint.py",
+  "tools": [
+    "git"
+  ],
+  "output": "JSON",
+  "failures": [
+    2,
+    3
+  ],
+  "cases": [
+    {
+      "name": "finds a violation in the changed files",
+      "files": {
+        "src/main/kotlin/A.kt": "fun a() = 1\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ],
+        [
+          "sh",
+          "-c",
+          "echo 'fun b(x: Any) = x as String' >> src/main/kotlin/A.kt"
+        ]
+      ],
+      "arguments": [
+        "--changed-since",
+        "HEAD",
+        "src"
+      ],
+      "exit": 1
+    },
+    {
+      "name": "reads a directory without a repository",
+      "files": {
+        "k/A.kt": "fun b(x: Any) = x as String\n",
+        "k/d/B.kt": "fun a() = 1\n"
+      },
+      "arguments": [
+        "k"
+      ],
+      "exit": 1
+    }
+  ]
+}

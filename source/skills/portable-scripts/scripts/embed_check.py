@@ -156,13 +156,13 @@ def replace(target: Path, data: bytes, mode_from: Path) -> None:
 
 def embed(script: Script, *, verify: bool) -> Embedded | Current | Outdated | EmbedFailure:
     beside = script.path.with_name(SHARED.name)
-    # The script is last: when it has the block, the shared files are there.
-    planned = (
-        (beside, SHARED.read_bytes(), SHARED),
-        (lock_of(beside), lock_of(SHARED).read_bytes(), lock_of(SHARED)),
-        (script.path, with_block(script).encode(), script.path),
-    )
     try:
+        # The script is last: when it has the block, the shared files are there.
+        planned = (
+            (beside, SHARED.read_bytes(), SHARED),
+            (lock_of(beside), lock_of(SHARED).read_bytes(), lock_of(SHARED)),
+            (script.path, with_block(script).encode(), script.path),
+        )
         if beside.is_file() and IDENTITY.encode() not in beside.read_bytes():
             return Conflict(beside)
         changes = [

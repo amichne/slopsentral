@@ -707,13 +707,30 @@ class GitUnavailable:
     detail: str
 
 
+# These variables point Git at another repository or index, for example inside a hook.
+LOCATION_VARIABLES = frozenset(
+    {
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_NAMESPACE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_PREFIX",
+        "GIT_WORK_TREE",
+    }
+)
+
+
 def rev_parse(directory: Path, *arguments: str) -> GitAnswer | GitUnavailable:
+    environment = {key: value for key, value in os.environ.items() if key not in LOCATION_VARIABLES}
     try:
         result = subprocess.run(
             ["git", "-C", directory, "rev-parse", *arguments],
             capture_output=True,
             text=True,
             check=False,
+            env=environment,
         )
     except OSError as error:
         return GitUnavailable(str(error))
@@ -802,6 +819,17 @@ def parse_request(argv: Sequence[str]) -> Request:
     return Request(args.spec, args.record, args.expect, args.red, args.root)
 
 
+def write_new(path: Path, text: str) -> None:
+    """Create a file. A failed write leaves no part of it, because that part would block a retry."""
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        try:
+            _ = stream.write(text)
+            stream.flush()
+        except OSError:
+            path.unlink()
+            raise
+
+
 def run(request: Request) -> tuple[dict[str, object], int]:
     if os.name != "posix":
         raise UnusableError(Subject.PLATFORM, "POSIX process groups are required")
@@ -824,8 +852,7 @@ def run(request: Request) -> tuple[dict[str, object], int]:
         "git": describe_head(root),
     }
     try:
-        with request.record.open("x", encoding="utf-8") as stream:
-            _ = stream.write(json.dumps(record, indent=2) + "\n")
+        write_new(request.record, json.dumps(record, indent=2) + "\n")
     except OSError as error:
         raise UnusableError(Subject.RECORD, str(error)) from error
     return record, 0 if meets(observation.verdict, request.expect) else 1

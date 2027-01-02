@@ -1,0 +1,33 @@
+{
+  "program": "tools/ci.py",
+  "failures": [
+    2
+  ],
+  "refusal": "\"stage\": \"setup\"",
+  "partial": "each CI job gets a new temporary directory",
+  "cases": [
+    {
+      "name": "refuses a download with other content",
+      "arguments": [
+        "native"
+      ],
+      "environment": {
+        "RUNNER_TEMP": "{world}/runner"
+      },
+      "files": {
+        "runner/keep": ""
+      },
+      "answers": {
+        "https://snapshot.debian.org/file/3d0ecc417012b5aee852cd5dee79d5db1342eae6": "not the package"
+      },
+      "exit": 2
+    }
+  ],
+  "unreached": {
+    "install_zsh": "needs the real package, which a CI job downloads",
+    "commands": "needs the real package, which a CI job downloads",
+    "toolchain": "needs the real package, which a CI job downloads",
+    "native": "needs the real package, which a CI job downloads",
+    "pkl_fixture": "needs the pinned Pkl executable, and test_ci.py runs it in the CI job"
+  }
+}

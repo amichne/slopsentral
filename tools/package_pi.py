@@ -34,7 +34,7 @@ import tarfile
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
-from typing import TypeGuard
+from typing import Never, TypeGuard
 
 
 class Code(StrEnum):
@@ -202,7 +202,7 @@ def native_selection(manifest: dict[str, object], names: set[str]) -> bool:
         return False
     for key, pattern in (
         ("prompts", r"\./[a-z][a-z0-9-]*/prompts/slopsentral-[a-z][a-z0-9-]*\.md"),
-        ("extensions", r"\./[a-z][a-z0-9-]*/native\.ts"),
+        ("extensions", r"\./[a-z][a-z0-9-]*/xchg/extension\.mjs"),
     ):
         paths = resources[key]
         if not sequence(paths):
@@ -324,8 +324,17 @@ def is_utf8(name: str) -> bool:
     return True
 
 
+def unreadable(error: OSError) -> Never:
+    """`rglob` would leave the files of an unreadable directory out of the package."""
+    raise error
+
+
 def read_files(root: Path) -> dict[str, _File] | Rejected:
-    entries = tuple(root.rglob("*"))
+    entries = tuple(
+        folder / name
+        for folder, folders, files in root.walk(on_error=unreadable)
+        for name in (*folders, *files)
+    )
     forbidden = {".git", "node_modules", "__pycache__", ".pytest_cache", ".ruff_cache", ".venv"}
     if any(
         entry.is_symlink()

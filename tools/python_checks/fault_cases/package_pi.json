@@ -1,0 +1,34 @@
+{
+  "program": "tools/package_pi.py",
+  "output": "JSON",
+  "failures": [
+    1
+  ],
+  "partial": "each caller gives a new output directory, and uses it only after a success",
+  "cases": [
+    {
+      "name": "packs a tree",
+      "files": {
+        "p/marketplace.json": "{\"name\": \"slopsentral\", \"plugins\": [{\"name\": \"owner\", \"path\": \"owner\"}]}",
+        "p/owner/xchg/extension.mjs": "export default function (pi) {}\n",
+        "p/owner/prompts/slopsentral-review.md": "Review the change.\n",
+        "p/owner/skills/example/SKILL.md": "---\nname: example\ndescription: Example skill.\n---\nUse the example.\n",
+        "p/package.json": "{\"name\": \"slopsentral-pi\", \"version\": \"0.1.0\", \"pi\": {\"skills\": [\"./owner/skills/example\"], \"prompts\": [\"./owner/prompts/slopsentral-review.md\"], \"extensions\": [\"./owner/xchg/extension.mjs\"]}}",
+        "p/xchg-lock.json": "{\"type\": \"XCHG_LOCK\", \"schemaVersion\": 1, \"host\": \"pi\", \"marketplace\": \"slopsentral\", \"provenance\": {\"sourceDigest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"generatedAt\": \"2026-10-10T00:00:00Z\"}, \"plugins\": [{\"name\": \"owner\", \"path\": \".pi/slopsentral/owner\", \"files\": {\"xchg/extension.mjs\": \"sha256:62b51b9ff926a9173250d5e917f9b34c7c8667e76997967e571f027b16174a5e\", \"prompts/slopsentral-review.md\": \"sha256:39eac472364ce9c766e6f53c3bf35f94bb8f3c621db638f8ce0b88c944a72300\", \"skills/example/SKILL.md\": \"sha256:6acf140c3e43cdc5ec3300e01e67ea7ac89534d1a9b5b791c1d0c58f78623826\"}, \"executables\": [\"skills/example/SKILL.md\"], \"sources\": {\"skills/example\": \"source/skills/example\"}}]}"
+      },
+      "arguments": [
+        "p",
+        "out",
+        "--github-output",
+        "{world}/outputs"
+      ],
+      "setup": [
+        [
+          "chmod",
+          "755",
+          "p/owner/skills/example/SKILL.md"
+        ]
+      ]
+    }
+  ]
+}

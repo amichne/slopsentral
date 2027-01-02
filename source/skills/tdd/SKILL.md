@@ -121,6 +121,9 @@ For another language, use the core and the repository's own test command.
   when selecting a non-test oracle or qualifying RED/GREEN evidence.
 - Read [isolation.md](references/isolation.md) when checks mutate state, call a
   service, or evaluate an agent in a disposable workspace.
+- Read [failure-sweep.md](references/failure-sweep.md) when a program reads or
+  changes files, starts processes, or uses the network. It makes each effect
+  fail before a reviewer or a user meets that failure.
 - Read [tracer-bullets.md](references/tracer-bullets.md) for an uncertain boundary;
   distinguish a retained real path from a disposable feasibility spike.
 - Read [tests.md](references/tests.md) for behavior tests, conditions that must

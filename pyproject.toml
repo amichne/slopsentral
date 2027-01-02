@@ -1,6 +1,6 @@
 [project]
 name = "slopsentral-automation"
-version = "4.0.104"
+version = "4.0.107"
 requires-python = ">=3.12,<3.14"
 dependencies = []
 
@@ -31,7 +31,7 @@ project-excludes = [
     "source/skills/structural-prevention/assets/rule-evals/python/evals/plant",
     "tools/python_checks/fixtures/non_exhaustive.py",
 ]
-search-path = [".", "tools", "source/hooks", "tools/claims/checks/probes", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/pull-request-lifecycle/scripts", "source/skills/experiment-procedure/scripts", "source/skills/ci-load-experiment/scripts", "source/skills/github-ci-operations/scripts", "source/skills/structural-prevention/scripts", "source/skills/issue-tracker-operations/scripts", "source/skills/structural-prevention/assets/build-rules/python", "source/skills/structural-prevention/assets/rule-evals/python/core", "source/skills/structural-prevention/assets/rule-evals/python/edge", "source/skills/structural-prevention/assets/rule-evals/typescript/writer"]
+search-path = [".", "tools", "source/hooks", "tools/claims/checks/probes", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/pull-request-lifecycle/scripts", "source/skills/experiment-procedure/scripts", "source/skills/ci-load-experiment/scripts", "source/skills/github-ci-operations/scripts", "source/skills/structural-prevention/scripts", "source/skills/issue-tracker-operations/scripts", "source/skills/structural-prevention/assets/build-rules/python", "source/skills/structural-prevention/assets/rule-evals/python/core", "source/skills/structural-prevention/assets/rule-evals/python/edge", "source/skills/structural-prevention/assets/rule-evals/typescript/writer", "source/skills/tdd/scripts"]
 python-version = "3.12"
 preset = "strict"
 enabled-ignores = []
@@ -87,7 +87,7 @@ ignore = ["D", "COM812", "ISC001", "E501", "T201", "S603", "S607"]
 "source/templates/primitives/hook/hook.py.tmpl" = ["EXE001"]
 
 [tool.pytest.ini_options]
-pythonpath = [".", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/structural-prevention/scripts"]
+pythonpath = [".", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/structural-prevention/scripts", "source/skills/tdd/scripts"]
 addopts = "--strict-config --strict-markers --import-mode=importlib -ra"
 # One broad selection for local and CI runs: a new test under source/ or
 # tools/python_checks is collected without editing a parallel list.

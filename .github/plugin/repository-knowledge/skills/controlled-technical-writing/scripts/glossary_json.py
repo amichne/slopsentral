@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
+import os
 import re
+import tempfile
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Literal, TypedDict, TypeGuard, assert_never
+from typing import TYPE_CHECKING, Literal, Never, TypedDict, TypeGuard, assert_never
 
 from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import SchemaError
@@ -551,11 +554,19 @@ def _reject(rejection: Rejected) -> int:
     return 2
 
 
+def _unreadable(error: OSError) -> Never:
+    """A directory that cannot be read is a failure. `rglob` would leave its documents out."""
+    raise error
+
+
 def _document_files(documents: list[Path]) -> Iterator[Path]:
     for document in documents:
         if document.is_dir():
             yield from sorted(
-                file for file in document.rglob("*") if file.suffix.lower() in DOCUMENT_SUFFIXES
+                folder / name
+                for folder, _, names in document.walk(on_error=_unreadable)
+                for name in names
+                if Path(name).suffix.lower() in DOCUMENT_SUFFIXES
             )
         else:
             yield document
@@ -591,9 +602,43 @@ def _examine(
 
 
 def _write_rules(glossary: Glossary, directory: Path) -> None:
-    directory.mkdir(parents=True, exist_ok=False)
-    for name, content in vale_rules(glossary):
-        _ = (directory / name).write_text(content, encoding="utf-8")
+    """Make the new directory visible only when it has every rule."""
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    if directory.exists():
+        raise FileExistsError(directory)
+    with tempfile.TemporaryDirectory(dir=directory.parent, prefix=".glossary-") as stage:
+        rules = Path(stage, directory.name)
+        rules.mkdir()
+        for name, content in vale_rules(glossary):
+            _ = (rules / name).write_text(content, encoding="utf-8")
+        _ = rules.rename(directory)
+
+
+def _write_view(view: Path, markdown: str) -> None:
+    """Replace the view in one step, with the mode that it had."""
+    # A pipe or a terminal has nothing to replace, and a pipe has no path that `resolve` can give.
+    if view.exists() and not view.is_file():
+        _ = view.write_text(markdown, encoding="utf-8")
+        return
+    target = view.resolve()
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".glossary-") as stage:
+        staged = Path(stage, target.name)
+        _ = staged.write_text(markdown, encoding="utf-8")
+        if target.exists():
+            staged.chmod(target.stat().st_mode)
+        _ = staged.replace(target)
+
+
+def _write_outputs(
+    glossary: Glossary, markdown: str, render: Path | None, vale_dir: Path | None
+) -> None:
+    """The view is first, because a second run can replace it. The rules need a new directory."""
+    if vale_dir is not None and vale_dir.exists():
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(vale_dir))
+    if render is not None:
+        _write_view(render, markdown)
+    if vale_dir is not None:
+        _write_rules(glossary, vale_dir)
 
 
 def command(
@@ -622,14 +667,10 @@ def command(
                     FailureCode.STALE_VIEW, "Regenerate the Markdown view from the JSON source"
                 )
             )
-        if render is not None:
-            _ = render.write_text(markdown, encoding="utf-8")
-        if vale_dir is not None:
-            _write_rules(glossary, vale_dir)
-    except (OSError, UnicodeError):
-        return _reject(
-            Rejected(FailureCode.IO, "A local document or output cannot be read or written")
-        )
+        _write_outputs(glossary, markdown, render, vale_dir)
+    except (OSError, UnicodeError) as error:
+        message = f"A local document or output cannot be read or written: {error}"
+        return _reject(Rejected(FailureCode.IO, message))
     print(
         json.dumps(
             {

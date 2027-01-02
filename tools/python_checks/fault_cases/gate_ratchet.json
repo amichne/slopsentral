@@ -1,0 +1,142 @@
+{
+  "program": "source/skills/structural-prevention/scripts/gate_ratchet.py",
+  "modules": [
+    "build_rules.py"
+  ],
+  "output": "JSON",
+  "tools": [
+    "git"
+  ],
+  "failures": [
+    1,
+    2
+  ],
+  "cases": [
+    {
+      "name": "adopts a record",
+      "files": {
+        "types.cfg": "cast",
+        "static.cfg": "jump",
+        "test.cfg": "cast jump",
+        "src/product.txt": "legal",
+        "other/old.txt": "legal",
+        "config/rules/text/accept/good.txt": "legal",
+        "config/rules/rules.json": "{\"schema_version\": 1, \"rules\": {\"cast\": \"statement\", \"jump\": \"statement\", \"gap\": \"statement\"}, \"languages\": {\"text\": [{\"file\": \"cast.txt\", \"rule\": \"cast\", \"reason\": \"cast\"}, {\"file\": \"jump.txt\", \"rule\": \"jump\", \"reason\": \"jump\"}, {\"file\": \"gap.txt\", \"rule\": \"gap\", \"reason\": \"gap\"}]}}",
+        "config/rules/gates.json": "{\"schema_version\": 1, \"gates\": {\"src\": {\"language\": \"text\", \"source_root\": \"src\", \"stages\": [{\"stage\": \"TYPES\", \"command\": [\"sh\", \"check.sh\", \"types.cfg\"]}, {\"stage\": \"STATIC\", \"command\": [\"sh\", \"check.sh\", \"static.cfg\"]}, {\"stage\": \"TEST\", \"command\": [\"sh\", \"check.sh\", \"test.cfg\"]}]}}}",
+        "config/rules/text/reject/cast.txt": "cast",
+        "config/rules/text/reject/jump.txt": "jump",
+        "config/rules/text/reject/gap.txt": "gap",
+        "check.sh": "! grep -r -w -f \"$1\" src\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q",
+          "-b",
+          "main"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ]
+      ],
+      "arguments": [
+        "adopt",
+        "--directory",
+        "config/rules"
+      ],
+      "protect": [
+        "config/rules/gates.json"
+      ]
+    },
+    {
+      "name": "compares with the target branch",
+      "files": {
+        "types.cfg": "cast",
+        "static.cfg": "jump",
+        "test.cfg": "cast jump",
+        "src/product.txt": "legal",
+        "other/old.txt": "legal",
+        "config/rules/text/accept/good.txt": "legal",
+        "config/rules/rules.json": "{\"schema_version\": 1, \"rules\": {\"cast\": \"statement\", \"jump\": \"statement\", \"gap\": \"statement\"}, \"languages\": {\"text\": [{\"file\": \"cast.txt\", \"rule\": \"cast\", \"reason\": \"cast\"}, {\"file\": \"jump.txt\", \"rule\": \"jump\", \"reason\": \"jump\"}, {\"file\": \"gap.txt\", \"rule\": \"gap\", \"reason\": \"gap\"}]}}",
+        "config/rules/gates.json": "{\"schema_version\": 1, \"gates\": {\"src\": {\"language\": \"text\", \"source_root\": \"src\", \"stages\": [{\"stage\": \"TYPES\", \"command\": [\"sh\", \"check.sh\", \"types.cfg\"]}, {\"stage\": \"STATIC\", \"command\": [\"sh\", \"check.sh\", \"static.cfg\"]}, {\"stage\": \"TEST\", \"command\": [\"sh\", \"check.sh\", \"test.cfg\"]}]}}}",
+        "config/rules/text/reject/cast.txt": "cast",
+        "config/rules/text/reject/jump.txt": "jump",
+        "config/rules/text/reject/gap.txt": "gap",
+        "check.sh": "! grep -r -w -f \"$1\" src\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q",
+          "-b",
+          "main"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ],
+        [
+          "python3",
+          "{root}/source/skills/structural-prevention/scripts/gate_ratchet.py",
+          "adopt",
+          "--directory",
+          "config/rules"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "record"
+        ],
+        [
+          "sh",
+          "-c",
+          "echo legal > src/new.txt"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "product"
+        ]
+      ],
+      "arguments": [
+        "check",
+        "--since",
+        "main",
+        "--directory",
+        "config/rules"
+      ]
+    }
+  ],
+  "unreached": {
+    "withdrawal": "needs a target branch with another suite, which test_gate_ratchet.py makes"
+  }
+}

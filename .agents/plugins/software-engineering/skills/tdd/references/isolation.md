@@ -36,6 +36,14 @@ the assertion runs, it is part of the test and must be controlled. Dependency
 download, image build, authentication, and fixture provisioning failures are
 infrastructure failures, not RED.
 
+## Synthetic Users
+
+A test that inherits the environment of its runner tests that person's computer. Start each test process with an empty
+home directory and only the variables that the test names. Remove `GIT_DIR` and the other Git location variables, because a
+Git hook sets them. Then run the subject again as users who differ: another Git configuration, no `HOME`, an ASCII
+locale, a path with a space and a quote, and a file name that is not UTF-8.
+[The failure sweep](failure-sweep.md) makes these users for a Python program.
+
 ## Git Repositories As Fixtures
 
 A Git command can start a background process that changes the repository after the

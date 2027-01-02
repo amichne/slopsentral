@@ -30,7 +30,7 @@ def fixture(root: Path, version: str = "0.1.0") -> Path:
                 "pi": {
                     "skills": ["./owner/skills/example"],
                     "prompts": ["./owner/prompts/slopsentral-review.md"],
-                    "extensions": ["./owner/native.ts"],
+                    "extensions": ["./owner/xchg/extension.mjs"],
                 },
             }
         )
@@ -38,7 +38,8 @@ def fixture(root: Path, version: str = "0.1.0") -> Path:
     skill = root / "owner/skills/example/SKILL.md"
     skill.parent.mkdir(parents=True)
     _ = skill.write_text("---\nname: example\ndescription: Example skill.\n---\nUse the example.\n")
-    _ = (root / "owner/native.ts").write_text("export default function (pi) {}\n")
+    (root / "owner/xchg").mkdir()
+    _ = (root / "owner/xchg/extension.mjs").write_text("export default function (pi) {}\n")
     (root / "owner/prompts").mkdir()
     _ = (root / "owner/prompts/slopsentral-review.md").write_text("Review the change.\n")
     skill.chmod(0o755)
@@ -135,7 +136,9 @@ def test_xchg_tree_rejects_a_root_file_that_xchg_does_not_write(
 
 
 def change_file(root: Path) -> None:
-    _ = (root / "owner/native.ts").write_text("export default function (pi) { pi.changed }\n")
+    _ = (root / "owner/xchg/extension.mjs").write_text(
+        "export default function (pi) { pi.changed }\n"
+    )
 
 
 def delete_file(root: Path) -> None:
@@ -152,8 +155,8 @@ def add_root_file(root: Path) -> None:
 
 
 def add_plugin(root: Path) -> None:
-    (root / "other").mkdir()
-    _ = (root / "other/native.ts").write_text("export default function (pi) {}\n")
+    (root / "other/xchg").mkdir(parents=True)
+    _ = (root / "other/xchg/extension.mjs").write_text("export default function (pi) {}\n")
 
 
 def drop_executable_bit(root: Path) -> None:
@@ -161,7 +164,7 @@ def drop_executable_bit(root: Path) -> None:
 
 
 def add_executable_bit(root: Path) -> None:
-    (root / "owner/native.ts").chmod(0o755)
+    (root / "owner/xchg/extension.mjs").chmod(0o755)
 
 
 def change_catalog_plugin(root: Path) -> None:
@@ -226,7 +229,7 @@ def test_xchg_tree_rejects_another_lock(tmp_path: Path, change: dict[str, object
         pytest.param({"path": "owner"}, id="path"),
         pytest.param({"path": ".pi/slopsentral/other"}, id="path-of-another-plugin"),
         pytest.param({"files": []}, id="files-list"),
-        pytest.param({"files": {"native.ts": 1}}, id="number-digest"),
+        pytest.param({"files": {"xchg/extension.mjs": 1}}, id="number-digest"),
         pytest.param({"executables": None}, id="executables"),
         pytest.param({"executables": [1]}, id="number-executable"),
         pytest.param({"executables": ["absent"]}, id="absent-executable"),

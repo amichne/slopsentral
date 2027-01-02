@@ -80,6 +80,24 @@ The gate rejects `typing.cast` under `tools/`, through [one Ruff configuration](
 A cast to an old return type once hid a changed function from Pyrefly, and its tests failed only at run time.
 Parse the value into an owned type, narrow it with a type guard, or declare a protocol.
 
+### Failures of each effect
+
+The same pytest run makes each file, process, and network effect of a Python program fail, and runs the program as users with other
+settings. [The case files](../tools/python_checks/fault_cases) declare how each program reacts, and
+[the failure sweep](../source/skills/tdd/references/failure-sweep.md) explains their fields.
+A new program with an effect needs a case file.
+[The unswept list](../tools/python_checks/fault_cases/unswept.tsv) counts the effects of older programs that have none. The gate compares it
+with `origin/main`, and permits no larger total. When you add a case file, delete the rows that it covers.
+
+To see the findings of one program, run:
+
+```bash
+uv run --locked python source/skills/tdd/scripts/fault_sweep.py tools/python_checks/fault_cases/toolchain.json
+```
+
+[The root `conftest.py`](../conftest.py) gives every test an empty home directory and only the environment variables that it lists, so
+a setting of yours cannot change a result.
+
 ## JavaScript and TypeScript
 
 Run `npm run check:javascript` for the strict type check of every JavaScript and TypeScript file that Git lists.

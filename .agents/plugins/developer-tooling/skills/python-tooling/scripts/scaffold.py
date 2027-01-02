@@ -17,12 +17,24 @@ from __future__ import annotations
 import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 
 def scaffold(destination: Path) -> None:
+    """Make the project visible in one step, so that a failed run can be repeated."""
+    if destination.exists():
+        raise FileExistsError(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".scaffold-") as stage:
+        staged = Path(stage, "project")
+        staged.mkdir()
+        fill(staged)
+        _ = staged.rename(destination)
+
+
+def fill(destination: Path) -> None:
     assets = Path(__file__).resolve().parents[1] / "assets"
-    destination.mkdir(parents=True, exist_ok=False)
     for name in (
         "standalone.py",
         "standalone.py.lock",
@@ -63,7 +75,7 @@ def main(arguments: list[str]) -> int:
         print("scaffold: destination already exists")
         return 2
     except OSError:
-        print("scaffold: filesystem setup failed; inspect the destination before retrying")
+        print("scaffold: filesystem setup failed; the project was not created")
         return 2
     print(
         f"Created {destination}. Review uv.toml and the setup script, "

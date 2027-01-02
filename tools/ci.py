@@ -23,14 +23,15 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from enum import StrEnum
 from http import HTTPStatus
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.error import URLError
 
 ROOT = Path(__file__).resolve().parents[1]
 # Debian trixie zsh-static 5.9-8+b24 for amd64.
@@ -68,7 +69,7 @@ def download(url: str, archive: Path, expected_digest: str) -> SetupFailure | No
             shutil.copyfileobj(response, output)
         with archive.open("rb") as source:
             digest = hashlib.file_digest(source, "sha256").hexdigest()
-    except urllib.error.URLError:
+    except (URLError, HTTPException):
         return SetupFailure.DOWNLOAD
     except OSError:
         return SetupFailure.FILESYSTEM
@@ -294,7 +295,7 @@ def source_checks() -> int:
     )
 
 
-def main() -> int:
+def run() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("task", type=Task, choices=list(Task))
     task: Task = parser.parse_args().task
@@ -318,6 +319,15 @@ def main() -> int:
         case Task.SOURCE:
             status = source_checks()
     return status
+
+
+def main() -> int:
+    try:
+        return run()
+    except OSError as error:
+        detail = {"type": SetupFailure.FILESYSTEM.value, "detail": str(error)}
+        print(json.dumps({"stage": "setup", **detail}))
+        return 2
 
 
 if __name__ == "__main__":

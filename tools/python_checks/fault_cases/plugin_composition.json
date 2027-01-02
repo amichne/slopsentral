@@ -1,0 +1,26 @@
+{
+  "program": "source/skills/plugin-composition-authoring/scripts/check_plugin_composition",
+  "output": "JSON",
+  "failures": [
+    1
+  ],
+  "cases": [
+    {
+      "name": "reads a plugin",
+      "files": {
+        "source/plugins/p/plugin.json": "{\"type\": \"PLUGIN\", \"name\": \"p\", \"version\": \"1.0.0\", \"description\": \"d\", \"metadata\": {\"composition\": \"referential\"}, \"skills\": [{\"type\": \"SKILL\", \"source\": {\"type\": \"LOCAL_SOURCE\", \"path\": \"./\"}, \"path\": \"skills/a\", \"name\": \"a\"}, {\"type\": \"SKILL\", \"source\": {\"type\": \"LOCAL_SOURCE\", \"path\": \"./\"}, \"path\": \"skills/b\", \"name\": \"b\"}], \"agents\": [{\"type\": \"AGENT\", \"source\": {\"type\": \"LOCAL_SOURCE\", \"path\": \"./\"}, \"path\": \"agents/c.agent.md\", \"name\": \"c\"}], \"hooks\": [{\"type\": \"HOOK\", \"source\": {\"type\": \"LOCAL_SOURCE\", \"path\": \"./\"}, \"path\": \"hooks/h.hook.json\", \"name\": \"h\"}]}",
+        "source/adaptable.marketplace.json": "{\"plugins\": [{\"name\": \"p\", \"description\": \"d\", \"plugin\": {\"name\": \"p\", \"version\": \"1.0.0\", \"source\": {\"path\": \"./plugins/p\"}}}], \"skills\": [{\"name\": \"a\"}, {\"name\": \"b\"}]}",
+        "source/skills/a/SKILL.md": "---\nname: a\n---\n",
+        "source/skills/b/SKILL.md": "---\nname: b\n---\n",
+        "source/agents/c.agent.md": "---\nname: c\n---\n",
+        "source/hooks/h.hook.json": "{\"name\": \"h\"}"
+      },
+      "arguments": [
+        "--repo",
+        "{world}",
+        "--plugin",
+        "p"
+      ]
+    }
+  ]
+}

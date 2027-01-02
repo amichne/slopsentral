@@ -21,6 +21,7 @@ import re
 import tarfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Never
 
 from tools.pi_candidate import (
     VERSION,
@@ -77,6 +78,19 @@ def checksum(path: Path) -> str:
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+def members(root: Path) -> list[Path]:
+    """Every path under the root. `rglob` would leave out an unreadable directory."""
+
+    def unreadable(error: OSError) -> Never:
+        raise error
+
+    return sorted(
+        folder / name
+        for folder, folders, files in root.walk(on_error=unreadable)
+        for name in (*folders, *files)
+    )
+
+
 def package(projections: Path, output: Path, revision: str, version: str) -> None:
     require_identity("amichne/slopsentral", revision)
     if not VERSION.fullmatch(version):
@@ -95,7 +109,7 @@ def package(projections: Path, output: Path, revision: str, version: str) -> Non
             gzip.GzipFile(fileobj=raw, mode="wb", mtime=0, filename="") as zipped,
             tarfile.open(fileobj=zipped, mode="w") as packed,
         ):
-            for path in sorted((source / root).rglob("*")):
+            for path in members(source / root):
                 if path.is_symlink() or not (path.is_file() or path.is_dir()):
                     raise CandidateError(Failure.PAYLOAD_MISMATCH)
                 info = packed.gettarinfo(str(path), arcname=path.relative_to(source).as_posix())

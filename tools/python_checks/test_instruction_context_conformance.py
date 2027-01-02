@@ -1,7 +1,7 @@
 """Every harness receives identical instruction context.
 
-Claude Code, Codex, and GitHub Copilot run hooks/inject-instruction-context.py at SessionStart;
-Pi and Amp load hooks/instruction-context.mjs in process. For the same plugin, environment,
+Claude Code, Codex, GitHub Copilot, and Pi run hooks/inject-instruction-context.py at
+SessionStart; Amp loads hooks/instruction-context.mjs in process. For the same plugin, environment,
 and user file, both must produce the same context text and the same warning.
 """
 
@@ -21,7 +21,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 # The injector reads the plugin that holds it, so each plugin gets its own copy.
 INJECTOR = ROOT / "source/hooks/inject-instruction-context.py"
-LOADER = ROOT / "source/hooks/pi/instruction-context.mjs"
+LOADER = ROOT / "source/hooks/amp/instruction-context.mjs"
 POLICY = "# Agent Conduct\n\nLead with the result.\n\n"
 NODE: str | None = shutil.which("node")
 

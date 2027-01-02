@@ -1,0 +1,67 @@
+{
+  "program": "source/skills/structural-prevention/scripts/finding_baseline.py",
+  "tools": [
+    "git"
+  ],
+  "output": "JSON",
+  "failures": [
+    1,
+    2
+  ],
+  "cases": [
+    {
+      "name": "adopts a report",
+      "files": {
+        "r.json": "{\"schema_version\": 1, \"files\": 1, \"unparsed\": [], \"findings\": [{\"path\": \"a.py\", \"rule\": \"r\", \"line\": 1}]}"
+      },
+      "arguments": [
+        "adopt",
+        "--baseline",
+        "{world}/b.tsv",
+        "--report",
+        "{world}/r.json"
+      ]
+    },
+    {
+      "name": "compares with a branch",
+      "files": {
+        "r.json": "{\"schema_version\": 1, \"files\": 1, \"unparsed\": [], \"findings\": [{\"path\": \"a.py\", \"rule\": \"r\", \"line\": 1}]}"
+      },
+      "setup": [
+        [
+          "sh",
+          "-c",
+          "python3 {root}/source/skills/structural-prevention/scripts/finding_baseline.py adopt --baseline b.tsv --report r.json >/dev/null"
+        ],
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "x"
+        ]
+      ],
+      "arguments": [
+        "check",
+        "--baseline",
+        "{world}/b.tsv",
+        "--report",
+        "{world}/r.json",
+        "--since",
+        "HEAD"
+      ]
+    }
+  ],
+  "unreached": {
+    "write_new": "only the FULL_DISK user gets there, and the sweep adds no second failure to that run"
+  }
+}
