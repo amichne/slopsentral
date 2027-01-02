@@ -66,6 +66,8 @@ IDLE_MINUTES = 60.0
 
 UNCHECKED = "Your checks do not include these landings. If your change uses what one of them changed, rebase onto the base branch and push before you merge."
 
+REBASED = "After the rebase, compare `git log {base}..HEAD` with your own commits. Remove a commit that the change below removed, before you push."
+
 
 class Checks(StrEnum):
     NONE = "NONE"
@@ -638,12 +640,12 @@ class GitHub:
     """GitHub through REST reads."""
 
     def __init__(
-        self, repository: str, gate: str | None, read: Callable[[str], object] = gh
+        self, repository: str, gates: Sequence[str], read: Callable[[str], object] = gh
     ) -> None:
         self._repository: str = repository
         self._at: str = f"repos/{repository}"
         self._owner: str = repository.split("/")[0]
-        self._gate: str | None = gate
+        self._gates: frozenset[str] = frozenset(gates)
         self._read: Callable[[str], object] = read
 
     def _pages(self, path: str, key: str | None = None) -> list[object]:
@@ -706,8 +708,11 @@ class GitHub:
         return moment(found[0], "timestamp") if text(found[0], "after") == one.head else now
 
     def _runs(self, head: str) -> list[object]:
-        named = f"?check_name={quote(self._gate)}" if self._gate else ""
-        found = self._pages(f"{self._at}/commits/{head}/check-runs{named}", "check_runs")
+        found = [
+            one
+            for one in self._pages(f"{self._at}/commits/{head}/check-runs", "check_runs")
+            if text(one, "name") in self._gates
+        ]
         if all(member(one, "conclusion") != "cancelled" for one in found):
             return found
         runs = self._pages(f"{self._at}/actions/runs?head_sha={head}", "workflow_runs")
@@ -716,20 +721,20 @@ class GitHub:
             one for one in found if not any(_replaces(other, one, workflows) for other in found)
         ]
 
-    def _statuses(self, head: str) -> list[Attempt]:
+    def _statuses(self, head: str) -> dict[str, Attempt]:
         """Commit statuses, which some CI providers report in place of check runs. The newest of a name counts."""
         history: dict[str, list[object]] = {}
         for item in self._pages(f"{self._at}/commits/{head}/statuses"):
-            if self._gate is None or text(item, "context") == self._gate:
+            if text(item, "context") in self._gates:
                 history.setdefault(text(item, "context"), []).append(item)
-        return [
-            Attempt(
+        return {
+            name: Attempt(
                 min(moment(item, "created_at") for item in found),
                 None if text(found[0], "state") == "pending" else moment(found[0], "created_at"),
                 good=text(found[0], "state") == "success",
             )
-            for found in history.values()
-        ]
+            for name, found in history.items()
+        }
 
     def checks(self, head: str) -> CheckState:
         runs, statuses = self._runs(head), self._statuses(head)
@@ -740,16 +745,13 @@ class GitHub:
                 good=member(item, "conclusion") in {"success", "neutral", "skipped"},
             )
             for item in runs
-        ] + statuses
-        # A head that was a draft until now can have only skipped runs. They tested nothing.
-        untested = self._gate is None and all(
-            member(item, "conclusion") == "skipped" for item in runs
-        )
-        if not statuses and (not runs or untested):
+        ] + list(statuses.values())
+        if not found:
             return CheckState(Checks.NONE, None, None)
         started = min((one.started for one in found if one.started is not None), default=None)
         ends = [one.finished for one in found if one.finished is not None]
-        if len(ends) < len(found):
+        seen = {text(item, "name") for item in runs} | statuses.keys()
+        if len(ends) < len(found) or seen != self._gates:
             return CheckState(Checks.PENDING, started, None)
         good = all(one.good for one in found)
         return CheckState(Checks.PASSED if good else Checks.FAILED, started, max(ends))
@@ -762,7 +764,7 @@ class GitHub:
             for item in self._pages(f"{self._at}/commits/{head}/check-suites", "check_suites")
             if member(item, "id") in suites
         ]
-        started = [one.started for one in self._statuses(head) if one.started is not None]
+        started = [one.started for one in self._statuses(head).values() if one.started is not None]
         return min([*created, *started], default=None)
 
     def review(self, one: Open, pushed: datetime) -> Review:
@@ -878,16 +880,32 @@ def observe(
         quiet = (now - pushed).total_seconds() / 60 >= lane.quiet
         return Review.SETTLED if found is Review.WAITING and quiet else found
 
-    # The rule reads the reviews of my change, of the layers that land with it, and of each change that can come first.
-    below: set[str] = set()
-    base = None if own is None else own.base
-    while base is not None and base not in below:
-        below.add(base)
-        base = next((one.base for one in found if one.branch == base), None)
+    def layers(top: Open) -> tuple[Open, ...]:
+        """The open changes from this one down to the base branch."""
+        stack = [top]
+        while under := next(
+            (one for one in found if one.branch == stack[-1].base and one not in stack), None
+        ):
+            stack.append(under)
+        return tuple(stack)
 
-    read = [
-        one for one in found if one.branch != lane.branch and (one.branch in below or not one.draft)
+    near = {
+        one.number: bool(touched & git.directories(trunk, f"refs/lane/{one.number}"))
+        for one in found
+    }
+    # The rule reads the reviews of the layers that land with mine, and of each change that can come first.
+    first: list[Open] = [
+        one
+        for one in found
+        if own is not None
+        and near[one.number]
+        and not one.draft
+        and layers(one)[-1].number < own.number
     ]
+    wanted_reviews = {
+        one.number for top in [*([own] if own else []), *first] for one in layers(top)
+    }
+    read = [one for one in found if one != own and one.number in wanted_reviews]
     with ThreadPoolExecutor(REQUESTS) as pool:
         reviews = dict(
             zip(
@@ -911,7 +929,7 @@ def observe(
             conflicts_with_mine=not in_mine and not holds_mine and git.conflict(reference, head),
             in_mine=in_mine,
             holds_mine=holds_mine,
-            near_mine=bool(touched & git.directories(trunk, reference)),
+            near_mine=near[one.number],
         )
 
     others = tuple(compare(one) for one in found if one.branch != lane.branch)
@@ -937,8 +955,8 @@ def observe(
         unchecked, landed = git.missing(trunk, head), git.directories(head, trunk)
     else:
         unchecked, landed = git.landed(trunk, requested), git.landed_directories(trunk, requested)
-    near = bool(landed & touched)
-    return Mine(lane.branch, mine, conflict, unchecked, near, lane.tested, own.head), others
+    near_landing = bool(landed & touched)
+    return Mine(lane.branch, mine, conflict, unchecked, near_landing, lane.tested, own.head), others
 
 
 def landing(step: Step) -> list[str]:
@@ -952,10 +970,11 @@ def landing(step: Step) -> list[str]:
 def commands(step: Step, remote: str) -> list[str]:
     """The step as Git and GitHub commands.
 
-    With `--fork-point`, a commit that the base branch dropped does not come back. With `--force-if-includes`,
-    the push stops when the remote branch has a commit that this checkout never held.
+    With `--force-if-includes`, the push stops when the remote branch has a commit that this checkout never held.
+    A plain rebase can bring back a commit that the change below removed. `--fork-point` would instead drop a commit
+    that moved from there to this change, and nobody would see it.
     """
-    rebase = [f"git fetch {remote}", f"git rebase --fork-point {remote}/{step.base}"]
+    rebase = [f"git fetch {remote}", f"git rebase {remote}/{step.base}"]
     lines = [f"gh pr ready {step.number} --undo"] if step.undo_ready else []
     match step.action:
         case Action.OPEN_DRAFT:
@@ -991,10 +1010,11 @@ def report(step: Step, remote: str) -> dict[str, object]:
         "base": step.base,
         "commands": commands(step, remote),
         **({"unchecked": list(step.unchecked), "before": UNCHECKED} if step.unchecked else {}),
+        **({"before": REBASED.format(base=f"{remote}/{step.base}")} if step.rebase else {}),
     }
 
 
-PROVIDERS: dict[str, Callable[[str, str | None], Host]] = {"github": GitHub}
+PROVIDERS: dict[str, Callable[[str, Sequence[str]], Host]] = {"github": GitHub}
 
 
 class Parser(argparse.ArgumentParser):
@@ -1012,7 +1032,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     _ = parser.add_argument("--remote", default="origin")
     _ = parser.add_argument("--directory", type=Path, default=Path())
     _ = parser.add_argument(
-        "--check", help="the one check that must pass; without it, every check must pass"
+        "--check",
+        action="append",
+        required=True,
+        metavar="NAME",
+        help="a check that must pass; repeat the option for each one",
     )
     _ = parser.add_argument(
         "--tested",

@@ -12,6 +12,8 @@ uv run --locked --script "<path-to-this-skill>/scripts/change_lane.py" \
   --repo OWNER/NAME --branch <branch> --base <trunk> --check "<required check>" --wait 60
 ```
 
+Repeat `--check` for each check that the base branch requires. Until all of them reported, the change is not green.
+
 Run it before the first push, and again after each step. `--wait MINUTES` reads again each minute
 while the step is `WAIT`. It only reads: you run the printed `commands`.
 Start it in a checkout of the repository, or pass `--directory`. Exit code 2 and `NO_EVIDENCE` mean that it cannot decide.
@@ -34,7 +36,11 @@ answers in it: a push or a resolved thread without an answer does not count. It 
 thread, or a comment in the conversation. Read those before `LAND`.
 
 When Git refuses the push of a `REBASE` step, the remote branch has a commit that your checkout never held, such as an
-accepted suggestion. Fetch, add that commit to your branch, and push again. Never force it.
+accepted suggestion. Fetch, add that commit to your branch, and push with `--force-with-lease=<branch>:<SHA>`, where the
+SHA is the remote head that you just included. A cherry-pick has another SHA, so the printed push refuses it again.
+
+A rebase onto a change that was rewritten can bring back a commit that it removed. Compare `git log origin/<base>..HEAD`
+with your own commits before the push.
 
 A green change that does not land for an hour no longer holds the changes behind it, nor does one that waits for a person.
 
@@ -60,7 +66,8 @@ A green change that does not land for an hour no longer holds the changes behind
   When only a person may merge, stop at `LAND` and report the top change.
 - **Every worker in the repository must use it.** One that pushes by another order makes the others rebase.
 
-Each layer still needs its own [merge verdict](../SKILL.md#merge-verdict).
+Each layer still needs its own [merge verdict](../SKILL.md#merge-verdict). `gh stack merge` cannot name the commit that may
+land. To exclude a push between the verdict and the merge, use the REST form with its `sha`.
 
 ## Evidence and limits
 

@@ -32,6 +32,7 @@ from change_lane import (  # noqa: E402 - the script directory is not an install
     commands,
     decide,
     observe,
+    report,
 )
 
 if TYPE_CHECKING:
@@ -389,7 +390,7 @@ def github(
         if where == f"{root}/pulls?state=closed&head=owner:mine":
             sha = git(mine, "rev-parse", "origin/mine")
             return [{"merged_at": "2027-01-01T00:00:00Z", "head": {"sha": sha}}]
-        if where.endswith("check-runs?check_name=the%20gate"):
+        if where.endswith("/check-runs"):
             run = {
                 "name": "the gate",
                 "app": {"id": 1},
@@ -409,7 +410,7 @@ def github(
             return list[object]()
         return list(review if where.endswith("/reviews") else comments)
 
-    return GitHub("owner/name", "the gate", read)
+    return GitHub("owner/name", ["the gate"], read)
 
 
 def test_evidence_from_git_gives_the_order(checkout: Path) -> None:
@@ -466,7 +467,6 @@ def test_a_draft_takes_a_near_landing_before_checks_of_its_head_start() -> None:
         ([("gate", "failure", 9), ("gate", "success", 5)], Checks.FAILED),
         ([("gate", "cancelled", 9), ("gate", "cancelled", 5)], Checks.FAILED),
         ([("gate", "cancelled", 9), ("gate", "skipped", 5)], Checks.FAILED),
-        ([("gate", "skipped", 9), ("other", "skipped", 5)], Checks.NONE),
         ([("gate", "success", 9), ("other", "skipped", 5)], Checks.PASSED),
     ],
 )
@@ -499,10 +499,33 @@ def test_a_newer_run_replaces_only_a_cancelled_one_of_its_workflow(
             ]
         }
 
-    found = GitHub("owner/name", None, read).checks("head").checks
+    found = GitHub("owner/name", sorted({name for name, _, _ in runs}), read).checks("head").checks
     replaced = any(conclusion == "cancelled" for _, conclusion, _ in runs) and not same_workflow
     alone = Checks.PENDING if any(one is None for _, one, _ in runs) else Checks.FAILED
     assert found is (alone if replaced else expected)
+
+
+def test_a_change_is_green_only_after_every_named_check_reported() -> None:
+    def read(path: str) -> object:
+        if "/statuses" in path:
+            return list[object]()
+        run = {
+            "name": "prose",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": NOW.isoformat(),
+            "completed_at": NOW.isoformat(),
+        }
+        return {"check_runs": [run]}
+
+    def checks(*names: str) -> Checks:
+        return GitHub("owner/name", names, read).checks("head").checks
+
+    assert (checks("prose"), checks("prose", "tests"), checks("tests")) == (
+        Checks.PASSED,
+        Checks.PENDING,
+        Checks.NONE,
+    )
 
 
 @pytest.mark.parametrize(
@@ -531,7 +554,7 @@ def test_commit_statuses_are_checks_too(states: Sequence[str], expected: Checks)
         other = {"context": "other", "state": "failure", "created_at": NOW.isoformat()}
         return [*named, other]
 
-    host = GitHub("owner/name", "ci/build", read)
+    host = GitHub("owner/name", ["ci/build"], read)
     found = host.checks("head")
     assert found.checks is expected
     first = NOW - timedelta(minutes=len(states) - 1) if states else None
@@ -555,10 +578,11 @@ def test_the_review_of_each_change_that_can_hold_mine_is_read(
         "created_at": (NOW + timedelta(minutes=1)).isoformat(),
         "in_reply_to_id": None,
     }
-    host = github(checkout, opened=[1, 3], comments=[finding], below=(below, draft))
+    host = github(checkout, opened=[1, 2, 3], comments=[finding], below=(below, draft))
     seen = observe(Git(checkout), host, Lane("mine", "origin", "main", 20, CheckedTree.HEAD), NOW)
     assert seen is not None
-    assert [other.published.review for other in seen[1]] == [expected]
+    # The second change touches another directory, so its review decides nothing.
+    assert [other.published.review for other in seen[1]] == [expected, Review.WAITING]
 
 
 def test_the_quiet_period_starts_at_the_push_of_an_old_commit(
@@ -601,7 +625,7 @@ def test_the_host_records_when_a_head_arrived(
         return list(record)
 
     one = Open(1, "topic/one", "main", "head", draft=False, opened=NOW, author="author")
-    assert GitHub("owner/name", None, read).pushed(one, NOW) == expected
+    assert GitHub("owner/name", [], read).pushed(one, NOW) == expected
 
 
 def test_a_finding_is_open_until_the_author_answers(checkout: Path) -> None:
@@ -706,20 +730,23 @@ def test_a_rebase_never_removes_a_commit_that_this_checkout_did_not_hold(checkou
     assert git(server, "rev-parse", "mine") == accepted
 
 
-def test_a_commit_that_the_base_dropped_does_not_come_back(checkout: Path) -> None:
+def test_a_commit_that_moved_from_the_base_to_my_branch_stays(checkout: Path) -> None:
     server = checkout.parent / "server"
     kept = git(server, "rev-parse", "first")
-    _ = commit(server, "first", "first", {"api/dropped.txt": "dropped\n"})
+    moved = commit(server, "first", "first", {"api/moved.txt": "moved\n"})
     _ = git(checkout, "fetch", "--quiet", "origin")
-    _ = commit(checkout, "mine", "origin/first", {"api/mine.txt": "mine\n"})
+    _ = git(checkout, "switch", "--quiet", "--force-create", "mine", moved)
     _ = git(checkout, "push", "--quiet", "--force", "--set-upstream", "origin", "mine")
+    _ = commit(server, "first", kept, {"api/fix.txt": "fix\n"})
     _ = git(server, "switch", "--quiet", "main")
-    _ = git(server, "branch", "--force", "first", kept)
     assert [one.returncode for one in rebase_step(checkout, "first")] == [0, 0, 0]
-    assert git(checkout, "ls-tree", "--name-only", "HEAD", "api/").splitlines() == [
-        "api/mine.txt",
-        "api/route.txt",
+    assert git(checkout, "log", "--format=%s", "--name-only", "origin/first..HEAD").split() == [
+        "first",
+        "api/moved.txt",
     ]
+    assert "git log origin/first..HEAD" in str(
+        report(Step(Action.REBASE, "", "first", 5, rebase=True), "origin")["before"]
+    )
 
 
 def test_a_rename_touches_the_old_directory(checkout: Path) -> None:
@@ -762,7 +789,7 @@ def test_a_change_of_a_fork_is_not_mine() -> None:
     def read(_path: str) -> object:
         return [{"number": 3, "head": {"ref": "mine", "repo": {"full_name": "fork/name"}}}]
 
-    assert GitHub("owner/name", None, read).opened() == []
+    assert GitHub("owner/name", [], read).opened() == []
 
 
 def test_a_missing_reference_is_missing_evidence(checkout: Path) -> None:
