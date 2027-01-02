@@ -8,6 +8,8 @@ description: "Design or review a benchmark that compares agents, tools, prompts,
 A useful benchmark answers two questions: does this change help, and where?
 Design both answers before the first run. Use `promptfoo-eval-construction` to write the cases and assertions.
 
+Use `experiment-procedure` for limits and guards on a single claim, or to simulate work that takes hours.
+
 ## Separate the control from the hypothesis
 
 Write each part in the design file. Copy [the example](assets/design.json) to start.

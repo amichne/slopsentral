@@ -11,6 +11,7 @@ export default async function (amp) {
 ]);
   const scriptedSkills = new Set();
   for (const path of [
+  "skills/ci-load-experiment",
   "skills/directory-design",
   "skills/git-change-flow",
   "skills/github-ci-operations",

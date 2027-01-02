@@ -11,6 +11,7 @@ export default async function (amp) {
   "skills/ast-grep",
   "skills/benchmark-design",
   "skills/cli-creator",
+  "skills/experiment-procedure",
   "skills/lsp-management",
   "skills/manage-json-schemas",
   "skills/model-instruction-design",
