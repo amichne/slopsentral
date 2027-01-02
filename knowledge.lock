@@ -489,7 +489,7 @@
       },
       "key tools/xchg.json#/commit": {
         "algorithm": "sha256",
-        "sha256": "f0b11bebf316ba813592df4c3b7ba5f258670348defa58023fe9d704b4fd9a8c"
+        "sha256": "6999c7b5354ab47485a8eb71730cbab5f94a86008534af1647d443d7bd7fd292"
       },
       "symbol tools/xchg_ir.py::role_tools": {
         "algorithm": "sha256",
@@ -545,7 +545,7 @@
     "pi-instructions-from-hook": {
       "key tools/xchg.json#/commit": {
         "algorithm": "sha256",
-        "sha256": "f0b11bebf316ba813592df4c3b7ba5f258670348defa58023fe9d704b4fd9a8c"
+        "sha256": "6999c7b5354ab47485a8eb71730cbab5f94a86008534af1647d443d7bd7fd292"
       },
       "symbol tools/xchg_ir.py::plugin_extensions": {
         "algorithm": "sha256",
