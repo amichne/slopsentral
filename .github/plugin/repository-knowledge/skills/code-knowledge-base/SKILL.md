@@ -84,5 +84,7 @@ Addresses use the heading slugs of a `heading` anchor, so a repeated heading get
 `check` exits 0 only when every claim and mention is `VALID`, no passage repeats evidence, every local link and anchor resolves, and every host satisfies the reachability rules.
 Report each non-`VALID` claim with its state and the action taken.
 Review the `knowledge.lock` diff with the change.
+Before you declare the first claim, or when no required CI job runs `check`, propose one that runs on every commit.
+Place it in a job that no path filter omits, because a change of any pinned file can make a claim stale.
 A `VALID` result establishes agreement with attested evidence versions, not the truth of the sentence.
 Missing Git or an unavailable dependency is a failure, never proof that no claim changed.
