@@ -348,13 +348,13 @@ def _pi_profiles() -> tuple[Finding, ...]:
     )
 
 
-def _connected_apps(host: str, suffix: str) -> tuple[Finding, ...]:
+def _connected_apps(host: str) -> tuple[Finding, ...]:
     """What xchg reports for a host that has no field that turns app connectors off."""
     return tuple(
         Finding(
             "software-engineering",
             "DROPPED",
-            f"agents/{agent}{suffix}",
+            f"agents/{agent}.agent.md",
             f"Agent '{agent}' has app connectors off: xchg knows no {host} field for that, "
             f"so no file states it for {host}",
         )
@@ -362,7 +362,7 @@ def _connected_apps(host: str, suffix: str) -> tuple[Finding, ...]:
     )
 
 
-def _written_headers(host: str, suffix: str) -> tuple[Finding, ...]:
+def _written_headers(host: str) -> tuple[Finding, ...]:
     """What xchg reports for each agent with a role, whose header it writes for this host.
 
     The file leaves the authored `delegation` out. Its tool limit is in the `tools` line, which xchg
@@ -375,11 +375,11 @@ def _written_headers(host: str, suffix: str) -> tuple[Finding, ...]:
             Finding(
                 "software-engineering",
                 "REWRITTEN",
-                f"agents/{agent}{suffix}",
+                f"agents/{agent}.agent.md",
                 "Wrote the header of the agent from the IR, "
                 "because the file did not state the same tools",
             ),
-            _unwritten_role(agent, f"agents/{agent}{suffix}", host),
+            _unwritten_role(agent, f"agents/{agent}.agent.md", host),
         )
     )
 
@@ -392,13 +392,13 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
         *(_unwritten_role(agent, f"agents/{agent}.agent.md", "codex") for agent in ROLE_AGENTS),
     ),
     Harness.GITHUB_COPILOT: (
-        *_written_headers("copilot", ".agent.md"),
-        *_connected_apps("copilot", ".agent.md"),
+        *_written_headers("copilot"),
+        *_connected_apps("copilot"),
     ),
     Harness.AMP: (
         *_unregistered_in_amp(),
         *_unlimited_host("amp"),
-        *_connected_apps("amp", ".agent.md"),
+        *_connected_apps("amp"),
     ),
     # The prompt of an agent has every tool of the session. Its child profile has the limit.
     Harness.PI: (
@@ -408,9 +408,9 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "a Pi prompt has no field for the tools, "
             "so the prompt runs with every tool of the session"
         ),
-        *_connected_apps("pi", ".agent.md"),
+        *_connected_apps("pi"),
     ),
-    Harness.CLAUDE: (*_written_headers("claude", ".md"), *_connected_apps("claude", ".md")),
+    Harness.CLAUDE: (*_written_headers("claude"), *_connected_apps("claude")),
 }
 
 
@@ -471,7 +471,11 @@ OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
     Harness.AMP: (
         Finding("", "DROPPED", "description", "Amp catalogs have no such field"),
         Finding("", "DROPPED", "owner", "Amp catalogs have no such field"),
-        *_each("DROPPED", "homepage", "Amp bundles have no such field"),
+        *(
+            finding
+            for field in ("author", "homepage", "keywords", "license")
+            for finding in _each("DROPPED", field, "Amp bundles have no such field")
+        ),
         *_unshown("amp", "displayName", "category", *CODEX_LOOK),
     ),
     Harness.PI: (

@@ -240,13 +240,8 @@ def test_xchg_reports_each_preload_list_that_a_host_cannot_hold(harness: Harness
     ]
 
 
-# The agent file of each host that has no field that turns app connectors off.
-WITHOUT_APPS = {
-    Harness.CLAUDE: ".md",
-    Harness.GITHUB_COPILOT: ".agent.md",
-    Harness.AMP: ".agent.md",
-    Harness.PI: ".agent.md",
-}
+# The hosts without a field that turns app connectors off.
+WITHOUT_APPS = frozenset({Harness.CLAUDE, Harness.GITHUB_COPILOT, Harness.AMP, Harness.PI})
 
 
 @pytest.mark.parametrize("harness", Harness)
@@ -259,7 +254,7 @@ def test_xchg_drops_the_app_limit_of_each_role_on_exactly_these_hosts(
         if "has app connectors off" in finding["detail"]
     ]
     lost = (
-        [("DROPPED", f"agents/{agent}{WITHOUT_APPS[harness]}") for agent in PRELOADS]
+        [("DROPPED", f"agents/{agent}.agent.md") for agent in PRELOADS]
         if harness in WITHOUT_APPS
         else []
     )

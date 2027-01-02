@@ -73,7 +73,7 @@ MANIFESTS: dict[Harness, dict[str, object]] = {
         },
         ".agents/plugins/ci-kit/.codex-plugin/plugin.json": NAMED
         | {
-            "author": {"name": "Owner"},
+            "author": {"name": "Owner", "email": "owner@example.org"},
             "skills": "./skills/",
             "interface": {
                 "displayName": "CI Kit",
@@ -130,6 +130,8 @@ MANIFESTS: dict[Harness, dict[str, object]] = {
         },
         ".pi/slopsentral/ci-kit/package.json": PI_PACKAGE
         | HOME
+        | {"author": {"name": "Owner", "email": "owner@example.org"}, "license": "UNLICENSED"}
+        | {"keywords": ["pi-package", "ci-kit", "kotlin"]}
         | {
             "name": "slopsentral-pi-ci-kit",
             "description": "Kit.",

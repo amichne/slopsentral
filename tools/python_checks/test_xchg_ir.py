@@ -399,16 +399,6 @@ def test_each_host_ships_this_hook_runtime(harness: Harness) -> None:
     assert [path for path in paths if path.endswith((".ts", ".mjs"))] == RUNTIME_FILES[harness]
 
 
-# Where each host gets the authored file of an agent with a role. Claude Code names its file itself.
-AGENT_PATHS: dict[Harness, str] = {
-    Harness.CODEX: "agents/scout.agent.md",
-    Harness.GITHUB_COPILOT: "agents/scout.agent.md",
-    Harness.AMP: "agents/scout.agent.md",
-    Harness.PI: "agents/scout.agent.md",
-    Harness.CLAUDE: "agents/scout.md",
-}
-
-
 @pytest.mark.parametrize("harness", Harness)
 @pytest.mark.parametrize("role", ["", "delegation: read-only\n", "delegation: writer\n"])
 def test_every_host_gets_an_agent_as_its_authored_file(harness: Harness, role: str) -> None:
@@ -418,8 +408,8 @@ def test_every_host_gets_an_agent_as_its_authored_file(harness: Harness, role: s
     document, generated = emit(harness, model, SOURCES)
     plugin = _first_plugin(document)
     (agent,) = tables(plugin["components"])
-    path = AGENT_PATHS[harness] if role else "agents/scout.agent.md"
-    assert (agent["kind"], agent["name"], agent["path"]) == ("AGENT", "scout", path)
+    target = "agents/scout.agent.md"
+    assert (agent["kind"], agent["name"], agent["path"]) == ("AGENT", "scout", target)
     assert agent["source"] == "source/agents/scout.agent.md"
     assert (plugin["files"], generated) == ([], {})
 
