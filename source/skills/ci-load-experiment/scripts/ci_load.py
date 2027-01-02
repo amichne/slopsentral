@@ -140,11 +140,11 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
         (by_branch[run.branch] if run.trigger is Trigger.CHANGE else by_trunk[run.commit]).append(
             run
         )
-    pushed_at: dict[str, float] = {}
-    for run in sorted(runs, key=lambda one: one.started):
-        if run.trigger is Trigger.CHANGE:
-            _ = pushed_at.setdefault(run.commit, run.started.timestamp())
-    heads = git.heads(pushed_at)
+    # The newest run comes first, so the time of the first run of a head stays.
+    newest = sorted(runs, key=lambda one: one.started, reverse=True)
+    heads = git.heads(
+        {run.commit: run.started.timestamp() for run in newest if run.trigger is Trigger.CHANGE}
+    )
     landings = {one.landing_commit: one.number for one in raw if one.landing_commit is not None}
 
     def base(head: Head) -> Base | None:
