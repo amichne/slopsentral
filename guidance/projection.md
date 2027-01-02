@@ -84,8 +84,9 @@ file by its path. It gives every host the authored bindings of each hook unread.
 xchg writes the hook file that the host reads, or reports that the host runs no hook.
 The emitter refuses a hook that two plugins select, because one Pi package installs every plugin.
 
-Some files have a use on one host only: the hook runtime of Pi, and the instruction loader of Pi and Amp.
-Each is an authored file below `source/hooks/pi/`. The IR names its host, and xchg gives it to that host alone.
+Some authored files below `source/hooks/pi/` have a use on some hosts only. Pi reads the hook runtime.
+Pi and Amp read the instruction loader and `context.json`. Each entry of the IR names one host, so a
+file for both has two entries, and xchg gives each entry to its host alone.
 
 Each `plugin.json` states a `homepage` and a `presentation`: the display name, category, brand color,
 default prompts, and the links to the privacy policy and the terms. The emitter copies both unread.

@@ -182,6 +182,9 @@ Use them for one section of a long guide. Read a guide that governs your change 
   into another plugin's closure.
 - A profile may select shared agents and instructions, but must select each hook
   through one plugin across its full dependency closure.
+- The validator lets two plugins select one hook, but no host can get such a graph.
+  One Pi package installs every plugin, so the projection rejects the graph with
+  `Pi needs one owner for each hook`.
 
 ## Resources
 

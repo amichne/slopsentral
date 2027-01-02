@@ -2,7 +2,7 @@
 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the Pi hook runtime and the instruction
-loader of Amp. Each is an authored file that the IR gives to its host only.
+loader of Pi and Amp. Each is an authored file that the IR gives to those hosts only.
 
 `test_published_manifests.py` holds the manifest values of a small plugin for each host.
 """
