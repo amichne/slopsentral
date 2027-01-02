@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 from .model import Arm, Case, Check, Draw, Stratum
 from .record import COLUMNS, Ledger, Row, read_table, table
 from .session import (
+    HOST_SWITCHES,
     ROOT,
     SESSION_LIMIT_USD,
     SYSTEM_PROMPT,
@@ -106,8 +107,8 @@ class Work:
 
 
 def basis_of(host: Host, case: Case) -> str:
-    """What a saved session depends on: the model, effort, prompt, case, and check."""
-    text = json.dumps([host.model, host.effort, SYSTEM_PROMPT, digest_of([case])])
+    """What a saved session depends on: the host and its settings, the case, and the check."""
+    text = json.dumps([host.model, host.effort, SYSTEM_PROMPT, HOST_SWITCHES, digest_of([case])])
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 

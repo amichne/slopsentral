@@ -835,6 +835,9 @@ LATER_UNREADABLE = ("An unreadable file is a bad package", unreadable_json)
 # - The requests share nine tasks, so they are not six independent cases. One weak task can fail
 #   several of them. Six results here show where to look and give no failure rate. A later case count
 #   holds only for cases with tasks of their own: these nine tasks give one such request of seven.
+# - Added after repeat 21 of five requests: the host told those sessions what remained of their
+#   money limit, and two of them left a whole task out for that reason. Those two results are a fault
+#   of the runner and do not count. Later repeats hide the amount.
 BUNDLES: Mapping[str, Sequence[tuple[str, Callable[[], Case]]]] = {
     "bundle-1": (DAMAGED, QUOTES, HOST, REPLACE, COPILOT, READER, UNREADABLE),
     "bundle-2": (SHARED, COPILOT, LATER_UNREADABLE, READER, HOST, REPLACE, QUOTES),
