@@ -88,7 +88,11 @@ class Repository:
         """
         identities = list(pushed)
         for at in range(0, len(identities), FETCH):
-            _ = self._run("fetch", "-q", "origin", *identities[at : at + FETCH])
+            several = identities[at : at + FETCH]
+            if self._run("fetch", "-q", "origin", *several).returncode:
+                # One head that the server no longer has stops the fetch of all.
+                for one in several:
+                    _ = self._run("fetch", "-q", "origin", one)
         with ThreadPoolExecutor(PROCESSES) as pool:
             found = list(pool.map(self._head, identities, pushed.values()))
         return {

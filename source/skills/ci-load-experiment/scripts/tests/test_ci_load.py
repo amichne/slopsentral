@@ -7,7 +7,7 @@ import sys
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 import pytest
 
@@ -16,7 +16,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import ci_load  # noqa: E402 - the script directory is not an installed package.
 from load_git import Repository  # noqa: E402
-from load_github import _source  # noqa: E402
+from load_github import GitHub, _source  # noqa: E402
 from load_record import (  # noqa: E402
     Base,
     Change,
@@ -388,6 +388,74 @@ def test_a_conflict_stays_after_the_newer_change_was_rebuilt(tmp_path: Path) -> 
         (change(2, 20, 50, push(21), push(41)), (first, rebuilt)),
     ]
     assert ci_load.conflicts(repository, found, heads) == ((1, 2),)
+
+
+def test_one_missing_head_hides_no_other_head(tmp_path: Path) -> None:
+    server = tmp_path / "server"
+    _ = subprocess.run(["git", "init", "--quiet", "--initial-branch=main", str(server)], check=True)
+    _ = git(server, 0, "commit", "--quiet", "--allow-empty", "--message", "start")
+    repository = Repository(tmp_path / "clone.git", str(server), "main")
+    head = commit(server, 10, "work", "main", {"one.txt": "a\n"})
+    at = (START + timedelta(minutes=11)).timestamp()
+    assert set(repository.heads({"0" * 39 + "1": at, head: at})) == {head}
+
+
+@pytest.mark.parametrize("direct", [True, False])
+def test_a_stacked_change_lands_only_on_the_default_branch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, direct: bool
+) -> None:
+    server = tmp_path / "server"
+    _ = subprocess.run(["git", "init", "--quiet", "--initial-branch=main", str(server)], check=True)
+    _ = git(server, 0, "commit", "--quiet", "--allow-empty", "--message", "start")
+    provider = Recorded(server)
+    elsewhere = commit(server, 35, "integration", "main", {"three.txt": "a\n"})
+    merged = provider.landing if direct else elsewhere
+
+    class Stacked(Recorded):
+        def __init__(self) -> None:
+            self.__dict__.update(provider.__dict__)
+
+        @override
+        def changes(self, window: Window) -> Sequence[RawChange]:
+            at = window.since + timedelta(minutes=10)
+            return (RawChange(1, "own:work", "integration", at, at, at, merged),)
+
+    def connect(_repository: str) -> Recorded:
+        return Stacked()
+
+    monkeypatch.setattr(ci_load, "PROVIDERS", {"test": connect})
+    window = Window(START, START + timedelta(days=1))
+    found = ci_load.collect("test", "owner/name", window, tmp_path / "cache")
+    assert [one.landed for one in found.changes] == [10 if direct else None]
+
+
+def test_the_attempts_of_a_run_count_without_the_time_between_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    row = {
+        "id": 1,
+        "path": "ci.yml",
+        "head_sha": "abc",
+        "head_branch": "main",
+        "head_repository": {"full_name": "owner/name"},
+        "conclusion": "success",
+        "created_at": "2027-01-01T10:00:00Z",
+        "run_attempt": 2,
+        "run_started_at": "2027-01-01T20:00:00Z",
+        "updated_at": "2027-01-01T20:07:00Z",
+    }
+
+    first = {"run_started_at": "2027-01-01T10:00:00Z", "updated_at": "2027-01-01T10:30:00Z"}
+
+    def read(_host: GitHub, path: str) -> object:
+        if path == "repos/owner/name":
+            return {"default_branch": "main"}
+        return first if path.endswith("/runs/1/attempts/1") else {"workflow_runs": [row]}
+
+    monkeypatch.setattr(GitHub, "_get", read)
+    day = datetime(2027, 1, 1, tzinfo=UTC)
+    [found, *_] = GitHub("owner/name").runs(Window(day, day + timedelta(days=1)))
+    assert (found.started.hour, found.ended - found.started) == (10, timedelta(minutes=37))
 
 
 def test_github_tells_the_same_branch_of_two_repositories_apart() -> None:

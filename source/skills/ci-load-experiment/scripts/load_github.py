@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from typing import TYPE_CHECKING, assert_never
 
 from load_record import (
@@ -149,6 +150,7 @@ class GitHub:
             for row in rows:
                 result = _result(row.get("conclusion"))
                 if result is not None:
+                    created = moment(row.get("created_at"), "created_at")
                     found.append(
                         RawRun(
                             identity=str(whole(row.get("id"), "id")),
@@ -156,8 +158,8 @@ class GitHub:
                             trigger=trigger,
                             commit=text(row, "head_sha"),
                             source=_source(row.get("head_repository"), text(row, "head_branch")),
-                            started=moment(row.get("created_at"), "created_at"),
-                            ended=moment(row.get("updated_at"), "updated_at"),
+                            started=created,
+                            ended=created + self._spent(row),
                             result=result,
                         )
                     )
@@ -167,6 +169,21 @@ class GitHub:
             f"{PAGE * PAGES_FOR_A_DAY} runs or more on {day:%Y-%m-%d}; the provider hides the rest"
         )
         raise RecordError(msg)
+
+    def _spent(self, run: dict[str, object]) -> timedelta:
+        """The time of every attempt. The creation time stays, and the time between two attempts is no work."""
+        earlier = [
+            self._object(f"repos/{self.repository}/actions/runs/{run.get('id')}/attempts/{number}")
+            for number in range(1, whole(run.get("run_attempt"), "run_attempt"))
+        ]
+        return sum(
+            (
+                moment(one.get("updated_at"), "updated_at")
+                - moment(one.get("run_started_at"), "run_started_at")
+                for one in (*earlier, run)
+            ),
+            timedelta(),
+        )
 
     def jobs(self, run: RawRun) -> dict[str, float]:
         answer = self._object(

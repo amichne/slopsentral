@@ -20,14 +20,14 @@ changes and 369 runner hours. The first four days chose the waits.
 | --- | --- | --- |
 | Stack everything | 17.9% | 231 min |
 | Lane | 3.1% | 31 min |
-| Lane and shared run | 14.5% | 31 min |
+| Lane and shared run | 14.4% | 31 min |
 | Settled | 17.2% | 47 min |
 | Full | 33.8% | 47 min |
 
 The order alone saves little: most of the gain comes from full runs that wait for the end of the review, and
 from jobs that do not run twice for one tree.
 The 90th percentile of the delay was 0 minutes for the lane and 20 minutes for the settled lane, so a few
-long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 48 minutes.
+long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 46 minutes.
 Use the order of the policies as a first guess. Measure your own load before a decision.
 
 ## What agents did with the order

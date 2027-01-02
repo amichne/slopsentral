@@ -229,9 +229,13 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
         if previous is None:
             return None
         # A landing after the window is unknown to the record, so a later collection gives the same answer.
+        # A merge into another branch is no landing: its content can reach the default branch later, or never.
+        arrived = one.base == trunk or (
+            one.landing_commit is not None and git.landing(one.landing_commit) is not None
+        )
         landed = (
             window.minutes(one.landed)
-            if one.landed is not None and one.landed < window.until
+            if arrived and one.landed is not None and one.landed < window.until
             else None
         )
         return Change(
