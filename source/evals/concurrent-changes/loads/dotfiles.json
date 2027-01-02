@@ -7,14 +7,14 @@
 "changes": [
 {"number":80,"opened":2319.97,"landed":2326.45,"stacked":false,"pushes":[{"at":2320.02,"kind":"FIRST","result":"CANCELLED","runnerMinutes":2.27,"wallMinutes":0.83,"authored":2319.85,"committed":2319.85,"base":{"at":-974.2,"landing":null,"sharesFiles":false}},{"at":2320.57,"kind":"CONTENT","result":"PASSED","runnerMinutes":4.16,"wallMinutes":2.87,"authored":2320.42,"committed":2320.42,"base":{"at":-974.2,"landing":null,"sharesFiles":false}}]},
 {"number":81,"opened":4051.22,"landed":4052.87,"stacked":false,"pushes":[{"at":4051.27,"kind":"FIRST","result":"PASSED","runnerMinutes":4.16,"wallMinutes":1.3,"authored":4051.17,"committed":4051.17,"base":{"at":2326.43,"landing":80,"sharesFiles":false}}]},
-{"number":82,"opened":5835.23,"landed":5837.53,"stacked":false,"pushes":[{"at":5835.28,"kind":"FIRST","result":"PASSED","runnerMinutes":4.16,"wallMinutes":1.83,"authored":5835.1,"committed":5835.1,"base":{"at":4052.85,"landing":81,"sharesFiles":true}},{"at":5838.5,"kind":"CONTENT_AND_BASE","result":"FAILED","runnerMinutes":4.16,"wallMinutes":1.27,"authored":5838.35,"committed":5838.35,"base":{"at":5837.52,"landing":82,"sharesFiles":true}}]},
+{"number":82,"opened":5835.23,"landed":5837.53,"stacked":false,"pushes":[{"at":5835.28,"kind":"FIRST","result":"PASSED","runnerMinutes":4.16,"wallMinutes":1.83,"authored":5835.1,"committed":5835.1,"base":{"at":4052.85,"landing":81,"sharesFiles":true}}]},
 {"number":83,"opened":5838.43,"landed":5842.62,"stacked":false,"pushes":[{"at":5838.5,"kind":"FIRST","result":"FAILED","runnerMinutes":4.16,"wallMinutes":1.27,"authored":5838.35,"committed":5838.35,"base":{"at":5837.52,"landing":82,"sharesFiles":true}},{"at":5840.97,"kind":"CONTENT","result":"PASSED","runnerMinutes":4.16,"wallMinutes":1.55,"authored":5840.83,"committed":5840.83,"base":{"at":5837.52,"landing":82,"sharesFiles":true}}]},
 {"number":84,"opened":5851.43,"landed":5854.0,"stacked":false,"pushes":[{"at":5851.48,"kind":"FIRST","result":"PASSED","runnerMinutes":4.16,"wallMinutes":2.3,"authored":5851.35,"committed":5851.35,"base":{"at":5842.62,"landing":83,"sharesFiles":true}}]}
 ],
 "trunkRuns": [
 {"at":2326.48,"result":"PASSED","runnerMinutes":4.53,"wallMinutes":1.3,"repeatedMinutes":4.02},
 {"at":4052.92,"result":"PASSED","runnerMinutes":4.15,"wallMinutes":1.95,"repeatedMinutes":4.02},
-{"at":5837.57,"result":"PASSED","runnerMinutes":4.53,"wallMinutes":1.42,"repeatedMinutes":0.0},
+{"at":5837.57,"result":"PASSED","runnerMinutes":4.53,"wallMinutes":1.42,"repeatedMinutes":4.02},
 {"at":5842.67,"result":"PASSED","runnerMinutes":4.53,"wallMinutes":1.32,"repeatedMinutes":4.02},
 {"at":5854.03,"result":"PASSED","runnerMinutes":4.53,"wallMinutes":2.8,"repeatedMinutes":4.02}
 ],

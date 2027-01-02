@@ -300,6 +300,27 @@ def test_git_says_why_each_push_happened(tmp_path: Path, monkeypatch: pytest.Mon
     assert [one.runner_minutes for one in found.trunk_runs] == [6, 6]
 
 
+@pytest.mark.parametrize(
+    ("started", "expected"),
+    [(-3, None), (-1, 1), (10, 1), (19.4, 1), (19.9, 2), (20, 2), (25, 3), (60, 3), (100, None)],
+)
+def test_a_run_belongs_to_one_change_of_a_reused_branch(
+    started: float, expected: int | None
+) -> None:
+    def at(minute: float) -> datetime:
+        return START + timedelta(minutes=minute)
+
+    changes = [
+        RawChange(number, "own:work", "main", at(opened), at(closed), None, None)
+        for number, opened, closed in ((1, 0, 19), (2, 20, 50), (3, 24, 61))
+    ]
+    run = RawRun(
+        "1", "ci", Trigger.CHANGE, "head", "own:work", at(started), at(started), Result.PASSED
+    )
+    found = ci_load.owner(run, changes, at(1440))
+    assert (None if found is None else found.number) == expected
+
+
 def test_github_tells_the_same_branch_of_two_repositories_apart() -> None:
     names = [_source({"full_name": name}, "patch-1") for name in ("one/name", "two/name")]
     assert names == ["one/name:patch-1", "two/name:patch-1"]

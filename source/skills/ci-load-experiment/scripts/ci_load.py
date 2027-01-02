@@ -128,18 +128,50 @@ def worst(runs: Sequence[RawRun]) -> Result:
     )
 
 
+def owner(run: RawRun, changes: Sequence[RawChange], until: datetime) -> RawChange | None:
+    """The change that started the run: the newest one that was open, or the one that was open closest in time.
+
+    One branch can serve a second change soon after the first one closed, and no run belongs to both.
+    """
+
+    def outside(one: RawChange) -> timedelta:
+        return max(one.opened - run.started, run.started - (one.closed or until), timedelta())
+
+    return min(
+        (one for one in changes if outside(one) <= EARLY),
+        key=lambda one: (outside(one), run.started - one.opened),
+        default=None,
+    )
+
+
+def runs_by_change(
+    runs: Sequence[RawRun], changes: Sequence[RawChange], until: datetime
+) -> Mapping[int, Sequence[RawRun]]:
+    sharing: dict[str, list[RawChange]] = defaultdict(list)
+    for one in changes:
+        sharing[one.source].append(one)
+    found: dict[int, list[RawRun]] = {one.number: [] for one in changes}
+    for run in runs:
+        if run.trigger is not Trigger.CHANGE:
+            continue
+        started_by = owner(run, sharing[run.source], until)
+        if started_by is not None:
+            found[started_by.number].append(run)
+    return found
+
+
 def collect(provider_name: str, repository: str, window: Window, cache: Path) -> Load:
     provider = PROVIDERS[provider_name](repository)
     trunk = provider.trunk()
     git = Repository(cache / f"{repository.replace('/', '--')}.git", provider.clone_url(), trunk)
     raw, runs = provider.changes(window), provider.runs(window)
     prices = Prices(provider, runs)
-    by_source: dict[str, list[RawRun]] = defaultdict(list)
+    ordered = sorted(runs, key=lambda one: one.started)
+    by_change = runs_by_change(ordered, raw, window.until)
     by_trunk: dict[str, list[RawRun]] = defaultdict(list)
-    for run in sorted(runs, key=lambda one: one.started):
-        (by_source[run.source] if run.trigger is Trigger.CHANGE else by_trunk[run.commit]).append(
-            run
-        )
+    for run in ordered:
+        if run.trigger is Trigger.TRUNK:
+            by_trunk[run.commit].append(run)
     # The newest run comes first, so the time of the first run of a head stays.
     newest = sorted(runs, key=lambda one: one.started, reverse=True)
     heads = git.heads(
@@ -162,11 +194,9 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
         )
 
     def change(one: RawChange) -> tuple[Change, str] | None:
-        end = one.closed or window.until
         pushed: dict[str, list[RawRun]] = {}
-        for run in by_source[one.source]:
-            if one.opened - EARLY <= run.started <= end + EARLY:
-                pushed.setdefault(run.commit, []).append(run)
+        for run in by_change[one.number]:
+            pushed.setdefault(run.commit, []).append(run)
         pushes: list[Push] = []
         previous: tuple[str, Head | None] | None = None
         for commit, started in pushed.items():
@@ -190,7 +220,12 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
             previous = (commit, head)
         if previous is None:
             return None
-        landed = None if one.landed is None else window.minutes(one.landed)
+        # A landing after the window is unknown to the record, so a later collection gives the same answer.
+        landed = (
+            window.minutes(one.landed)
+            if one.landed is not None and one.landed < window.until
+            else None
+        )
         return Change(
             one.number, window.minutes(one.opened), landed, one.base != trunk, tuple(pushes)
         ), previous[0]

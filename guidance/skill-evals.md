@@ -45,7 +45,8 @@ python3 tools/concurrent_changes.py score <directory> --against silent
 ```
 
 After the last run, the command got the GitHub commands that link and land a stack. Scripted runs before and after that change differ by 0.2 points of saving.
-A review after the last run found three errors in the replay. It removed runs of pushes that could hold new work, it let a change land before a parent that waited, and it charged no new run to a change that waited for its parent. `first-rule.json` has the corrected values. Two verdicts of `plan.json` changed from `INCONCLUSIVE` to `REFUTED`: the order alone saves 3.7% of the runner time, and 13.3% with a shared run on the default branch. The other verdicts stay the same. The later plans use no replay result.
+A review after the last run found errors in the replay and its records. The replay removed runs of pushes that could hold new work, let a change land before a parent that waited, and charged no new run to a change that waited for its parent. The records counted 19 runs twice, because two changes used one branch.
+`first-rule.json` has the corrected values. Two verdicts of `plan.json` changed from `INCONCLUSIVE` to `REFUTED`: the order alone saves 3.9% of the runner time, and 13.2% with a shared run on the default branch. If each doubtful push was only a resolved conflict, the order alone would save 5.6%, which is `INCONCLUSIVE`. The other verdicts stay the same. The later plans use no replay result.
 Use new seeds for a new plan. Seeds 1 to 199, 201 to 204, 301 to 306 and 401 to 406 are used.
 
 ## Start a decision run

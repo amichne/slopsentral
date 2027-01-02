@@ -13,21 +13,21 @@ to land. It changes only the order, the rebases, and the runs.
 
 ## What one week showed
 
-Five repositories, 453 changes, and 616 runner hours. The result comes from the last three days: 327 landed
-changes and 371 runner hours. The first four days chose the waits.
+Five repositories, 452 changes, and 608 runner hours. The result comes from the last three days: 327 landed
+changes and 369 runner hours. The first four days chose the waits.
 
 | Policy | Runner time saved | Mean delay of a landing |
 | --- | --- | --- |
-| Stack everything | 17.2% | 231 min |
-| Lane | 3.7% | 73 min |
-| Lane and shared run | 13.3% | 73 min |
-| Settled | 17.7% | 88 min |
-| Full | 33.3% | 88 min |
+| Stack everything | 17.9% | 231 min |
+| Lane | 3.9% | 77 min |
+| Lane and shared run | 13.2% | 77 min |
+| Settled | 18.0% | 92 min |
+| Full | 33.3% | 92 min |
 
 The order alone saves little: most of the gain comes from full runs that wait for the end of the review, and
 from jobs that do not run twice for one tree.
-The 90th percentile of the delay was 11 minutes for the lane and 29 minutes for the settled lane, so a few
-long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 46 minutes.
+The 90th percentile of the delay was 15 minutes for the lane and 30 minutes for the settled lane, so a few
+long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 45 minutes.
 Use the order of the policies as a first guess. Measure your own load before a decision.
 
 ## What agents did with the order
@@ -60,4 +60,5 @@ runs for its own branch. `pull-request-lifecycle` has it, with its conditions.
 - An upper layer runs again once after the layer below it is settled, also when it waited for that layer to land.
 - Changes that land together start the run of the bottom layer, at its observed time.
 - A push that changes its content and its base keeps its run, because the record cannot tell a resolved conflict
-  from new work. The lane would save some of these runs, so its real saving can be higher.
+  from new work. No push of this week was a proven conflict. If each such push after a landing was only a resolved
+  conflict, every saving of a lane would be 1.6 to 1.7 points higher.
