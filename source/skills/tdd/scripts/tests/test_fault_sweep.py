@@ -306,6 +306,31 @@ os.kill(os.getppid(), 9)
     assert time.monotonic() - started < 15
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="uses a file in memory")
+def test_a_change_without_a_file_is_permitted(tmp_path: Path) -> None:
+    source = """
+import errno, os, pty
+reader, writer = os.pipe()
+with open(f"/dev/fd/{writer}", "w") as stream:
+    stream.write("x")
+terminal = os.ttyname(pty.openpty()[1])
+with open(terminal, "w") as stream:
+    stream.write("x")
+os.fchmod(os.memfd_create("m"), 0o600)
+for change in (lambda: os.fchmod(99, 0o600), lambda: os.unlink("a", dir_fd=99)):
+    try:
+        change()
+    except OSError as error:
+        assert error.errno == errno.EBADF
+"""
+    _ = (tmp_path / "store.py").write_text(source)
+    case = {"name": "changes", "files": {"in/a": ""}}
+    subject = fault_sweep.parse_subject({**CASE, "cases": [case], "output": "TEXT"})
+    run = fault_sweep.observe(subject, subject.cases[0], fault_sweep.Plan(), tmp_path)
+    assert (run.status, run.stderr) == (0, "")
+    assert "OUTSIDE" not in {effect["detail"] for effect in run.effects}
+
+
 def test_a_full_disk_fails_only_the_writes_of_the_program(tmp_path: Path) -> None:
     files = {"cases": [{"name": "reads", "files": {"in/a": "text"}}], "output": "TEXT"}
     source = """
@@ -336,6 +361,23 @@ except OSError as error:
 def test_an_empty_output_must_be_declared(tmp_path: Path, output: str, expected: set[Rule]) -> None:
     change = {"cases": [{"name": "is silent"}], "output": output}
     assert rules(tmp_path, "pass\n", change) == expected
+
+
+def test_a_program_that_recovers_removes_its_staged_file(tmp_path: Path) -> None:
+    source = """
+import os
+from pathlib import Path
+stage = Path(os.environ["TMPDIR"], "stage")
+try:
+    stage.write_text("")
+    Path("in/a").read_text()
+    stage.unlink()
+except OSError:
+    pass
+print("done")
+"""
+    change = {"cases": [{"name": "recovers", "files": {"in/a": ""}}], "output": "TEXT"}
+    assert rules(tmp_path, source, change) == {Rule.LEFT_BEHIND}
 
 
 def test_a_warning_does_not_excuse_a_wrong_verdict(tmp_path: Path) -> None:

@@ -984,11 +984,10 @@ def judge_state(trial: Trial, plan: Plan, run: Run) -> Iterator[tuple[Rule, str]
     """Compare the files and the result after a failure. A case file can excuse these rules."""
     control, before = trial.control, trial.before
     yield from trial.torn(run)
-    if not trial.refused(run):
-        if not trial.same(run):
-            yield Rule.HIDDEN, excerpt(run)
+    if not trial.refused(run) and not trial.same(run):
+        yield Rule.HIDDEN, excerpt(run)
         return
-    # A cleanup that fails can leave its file.
+    # A program that recovered must also remove its staged files. A cleanup that fails can leave its file.
     if plan.kind == Kind.REMOVE:
         return
     extra = sorted(set(run.after) - set(control.after) - set(before))

@@ -80,11 +80,23 @@ def text(value: object) -> str:
     return os.fsdecode(value) if isinstance(value, (str, bytes)) else str(value)
 
 
+def is_stream(path: str) -> bool:
+    """Whether a write to the path changes no file."""
+    if path in STREAMS or "/../" in path:
+        return path in STREAMS
+    return path.startswith(("/dev/pts/", "/dev/fd/")) and not Path(path).is_file()
+
+
 def opened(descriptor: int) -> str:
-    """The real path of an open file or directory. A pipe or a socket has none."""
-    if sys.platform == "darwin":
-        return os.fsdecode(fcntl.fcntl(descriptor, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0"))
-    return str(Path(f"/proc/self/fd/{descriptor}").readlink())
+    """The real path of an open file or directory, or an empty text. A pipe has no path, and the
+    operation itself reports a number that is not open."""
+    try:
+        if sys.platform == "darwin":
+            return os.fsdecode(fcntl.fcntl(descriptor, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0"))
+        path = str(Path(f"/proc/self/fd/{descriptor}").readlink())
+    except OSError:
+        return ""
+    return "" if path.startswith("/memfd:") else path
 
 
 def located(arguments: tuple[object, ...], name: int, directory: int | None) -> str:
@@ -97,7 +109,8 @@ def located(arguments: tuple[object, ...], name: int, directory: int | None) -> 
     base = -1 if directory is None else arguments[directory]
     if path == "" or path.startswith("/") or not isinstance(base, int) or base < 0:
         return str(Path(path).absolute())
-    return str(Path(opened(base), path))
+    folder = opened(base)
+    return str(Path(folder, path)) if folder else ""
 
 
 def classify(event: str, arguments: tuple[object, ...]) -> str | None:
@@ -233,7 +246,7 @@ class Probe:
         """A path outside the world that the program would change, or `None`."""
         for name, directory in PLACES.get(event, ((0, None),)):
             path = located(arguments, name, directory)
-            if not path.startswith("/") or (kind == "WRITE" and path in STREAMS):
+            if not path.startswith("/") or (kind == "WRITE" and is_stream(path)):
                 continue
             # A write and a change of mode follow a link. The other changes act on the name itself.
             real = (
