@@ -101,7 +101,7 @@
     },
     {
       "source": "/guides/troubleshooting",
-      "destination": "/guides/pi#download-failures"
+      "destination": "/guides/pi#setup-failures"
     },
     {
       "source": "/reference/pi-migration",
