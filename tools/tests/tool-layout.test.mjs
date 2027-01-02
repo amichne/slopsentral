@@ -26,7 +26,6 @@ test("plugin consumption has no Slopsentral CLI or automatic profile hook", () =
     "tools/repository-context.mjs",
     "source/hooks/repository-profile.py",
     "source/hooks/repository-profile.hook.json",
-    "source/hooks/codex/repository-profile.hooks.json",
   ]) {
     assert.equal(fs.existsSync(path.join(repoRoot, retired)), false, retired);
   }

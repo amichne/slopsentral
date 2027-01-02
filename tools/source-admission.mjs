@@ -7,11 +7,9 @@ import { loadCatalog, pluginClosure } from './catalog.mjs';
 /** @import { HookDefinition, Reference } from './source-types.mts' */
 /**
  * @typedef {{ type: Reference['type'], name: string, sourcePath: string, text?: string,
- *   hook?: HookDefinition & { adapter: unknown } }} ProjectedReference
+ *   hook?: HookDefinition }} ProjectedReference
  */
 
-/** @param {string} file */
-const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 class UnsupportedSource extends Error {}
 
 /** @param {string} frozen */
@@ -32,7 +30,7 @@ function graph(frozen) {
       if (ref.type === 'HOOK') {
         const hook = catalog.definitions.get('HOOK/' + ref.name);
         if (!hook) throw new Error('Missing hook definition');
-        reference.hook = { ...hook, adapter:read(path.join(frozen, 'source', hook.path)) };
+        reference.hook = hook;
       }
       if (ref.type === 'AGENT') {
         const text = fs.readFileSync(path.join(frozen, reference.sourcePath), 'utf8');

@@ -25,8 +25,7 @@ test('only Software Engineering injects always-on instruction context, and only 
 /** @param {string} name */
 const hookDefinition = name => required(catalog.definitions.get(`HOOK/${name}`), `hook ${name}`);
 const conduct = hookDefinition('agent-conduct-context');
-const conductHandler = JSON.parse(fs.readFileSync(path.join(root, 'source', conduct.path), 'utf8'))
-  .hooks.SessionStart[0].hooks[0];
+const conductBinding = required(conduct.bindings.bindings[0], 'context binding');
 /** @param {string} name */
 const instructionText = name => fs.readFileSync(path.join(root, 'source/instructions', `${name}.md`), 'utf8').trim();
 
@@ -51,9 +50,9 @@ const hostCaps = [
 
 /** @param {string} userInstructions */
 function runConductHook(userInstructions) {
-  const result = spawnSync('bash', ['-c', conductHandler.command], {
+  const result = spawnSync('bash', ['-c', conductBinding.command], {
     cwd: path.join(root, 'source'),
-    env: { ...process.env, SLOPSENTRAL_USER_INSTRUCTIONS: userInstructions },
+    env: { ...process.env, XCHG_PLUGIN_ROOT: path.join(root, 'source'), SLOPSENTRAL_USER_INSTRUCTIONS: userInstructions },
     input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'always-on-policy-test', transcript_path: null }), encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);

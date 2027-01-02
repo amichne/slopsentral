@@ -21,9 +21,10 @@ const fixtureName = 'resource-contract-fixture';
 /** @type {import('../source-types.mts').Reference} */
 const hook = { type: 'HOOK', name: 'resource-carrier', path: 'hooks/resource-carrier.hook.json',
   source: { type: 'LOCAL_SOURCE', path: './' } };
-const hookDefinition = { ...hook, path: 'hooks/codex/resource-carrier.hooks.json', dependsOn: [resource] };
-const hookAdapter = { hooks: { PreToolUse: [{ matcher: 'Edit', hooks: [{ type: 'command',
-  command: 'uv run --locked --script hooks/generated-edit-guard.py', timeout: 10 }] }] } };
+/** @type {import('../source-types.mts').HookDefinition} */
+const hookDefinition = { type: 'HOOK', name: hook.name, source: hook.source, dependsOn: [resource],
+  bindings: { type: 'HOOK_BINDINGS', schemaVersion: 3, bindings: [{ event: 'PRE_TOOL', payload: 'SNAKE_CASE', tool: 'FILE_EDIT',
+    command: 'uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/generated-edit-guard.py"', timeout: 10 }] } };
 /** @type {import('../source-types.mts').PluginManifest & { type: string, schemaVersion: number, metadata: { composition: string, owner: string } }} */
 const fixturePlugin = {
   type: 'PLUGIN', schemaVersion: 1, name: fixtureName, version: '1.0.0',
@@ -118,7 +119,6 @@ for (const [harness, tree] of /** @type {const} */ ([['codex', '.agents/plugins'
     marketplace.hooks.push(hook);
     fs.writeFileSync(marketplacePath, JSON.stringify(marketplace));
     fs.writeFileSync(path.join(repo, 'source', hook.path), JSON.stringify(hookDefinition));
-    fs.writeFileSync(path.join(repo, 'source', hookDefinition.path), JSON.stringify(hookAdapter));
     const benchmark = JSON.parse(fs.readFileSync(path.join(repo, 'source/evals/promptfoo/execution/developer-tooling.json'), 'utf8'));
     benchmark.targetName = fixtureName;
     benchmark.notes = ['Static projection fixture only. No model run.'];

@@ -10,7 +10,7 @@ import { auditAgentPreloads } from "./agent-preloads.mjs";
 import { delimitFrontmatter, readAgentFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from "./frontmatter.mjs";
 import { descriptionIssues, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
 
-/** @import { HookDefinition, PluginManifest, Reference } from "./source-types.mts" */
+/** @import { HookBinding, HookDefinition, PluginManifest, Reference } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
 // This script tests raw JSON, field by field. A parameter that is not tested yet has the type
 // `any`, because a named shape would claim the result of the test.
@@ -19,19 +19,6 @@ const args = process.argv.slice(2);
 const repoArgument = args.includes("--repo") ? args[args.indexOf("--repo") + 1] : undefined;
 const repoRoot = repoArgument ? path.resolve(repoArgument) : process.cwd();
 const sourceRoot = path.join(repoRoot, "source");
-
-const codexHookEvents = new Set([
-  "SessionStart",
-  "PreToolUse",
-  "PermissionRequest",
-  "PostToolUse",
-  "PreCompact",
-  "PostCompact",
-  "UserPromptSubmit",
-  "SubagentStart",
-  "SubagentStop",
-  "Stop",
-]);
 
 // `PluginManifest` owns this set. The type check fails when a key is missing here or is not in the type.
 /** @type {Record<keyof PluginManifest, true>} */
@@ -57,20 +44,11 @@ const pluginManifestKeys = new Set(Object.keys(pluginManifestFields));
 const hookDefinitionFields = {
   type: true,
   source: true,
-  path: true,
   name: true,
-  claudeActivation: true,
+  bindings: true,
   dependsOn: true,
 };
 const hookDefinitionKeys = new Set(Object.keys(hookDefinitionFields));
-const codexHooksConfigKeys = new Set(["hooks"]);
-const codexHookGroupKeys = new Set(["matcher", "hooks"]);
-const codexCommandHookKeys = new Set([
-  "type",
-  "command",
-  "timeout",
-  "statusMessage",
-]);
 const pluginEvalBenchmarkKeys = new Set([
   "$schema",
   "type",
@@ -329,12 +307,10 @@ function validatePrimitiveRef(ref, owner) {
     if (hook?.name !== ref.name) {
       fail(`${owner}: hook ${ref.name} path ${ref.path} has manifest name ${hook?.name ?? "<missing>"}`);
     }
-    if (hook?.path && !fs.existsSync(path.join(sourceRoot, hook.path))) {
-      fail(`${owner}: hook ${ref.name} adapter path source/${hook.path} is missing`);
-    }
-    if (hook?.path) {
-      validateHookAdapter(ref.name, hook.path);
-      validateInstructionContext(hook);
+    if (hook) {
+      const bindings = hookBindings(hook);
+      validateHookCommands(ref.name, relativePath, bindings);
+      validateInstructionContext(hook, bindings);
     }
   } else if (ref.type === "RESOURCE") {
     let candidate = absolutePath;
@@ -356,78 +332,76 @@ function validatePrimitiveRef(ref, owner) {
   }
 }
 
-/** @param {{ name: string, path: string, dependsOn?: Reference[] }} metadata */
-function validateInstructionContext(metadata) {
-  const adapter = readJson(`source/${metadata.path}`);
-  if (!adapter?.hooks) return;
-  for (const [event, groups] of Object.entries(adapter.hooks)) {
-    if (!Array.isArray(groups)) continue;
-    for (const group of groups) {
-      if (!Array.isArray(group?.hooks)) continue;
-      for (const handler of group.hooks) {
-        const command = typeof handler?.command === 'string' ? String(handler.command) : '';
-        const match = command.match(/^uv run (?:--locked )?--script hooks\/inject-instruction-context\.py(?:\s+(.*))?$/u);
-        if (!match) continue;
-        const words = match[1]?.split(/\s+/u) ?? [];
-        // One optional flag appends the user's private instruction file; the rest name policies.
-        const userFlags = words.filter(word => word === '--user-instructions').length;
-        if (userFlags > 1) fail(`${metadata.name}: --user-instructions may appear once`);
-        const args = words.filter(word => word !== '--user-instructions');
-        const selected = args.filter((_, index) => index % 2 === 1);
-        const declarations = (metadata.dependsOn ?? []).filter(ref => ref.type === 'INSTRUCTION');
-        const names = declarations.map(ref => ref.name);
-        if (args.length === 0 || args.length % 2 ||
-            args.some((arg, index) => index % 2 === 0 && arg !== '--instruction') ||
-            new Set(selected).size !== selected.length ||
-            JSON.stringify(sorted(selected)) !== JSON.stringify(sorted(names))) {
-          fail(`${metadata.name}: instruction arguments must exactly match canonical instruction dependencies`);
-        }
-        if (declarations.some(ref => ref.path !== `instructions/${ref.name}.md`)) {
-          fail(`${metadata.name}: context policies must use canonical instructions/<name>.md paths`);
-        }
-        if (event !== 'SessionStart' || group.matcher !== 'startup|resume|clear|compact|fork') {
-          fail(`${metadata.name}: instruction context must cover the complete SessionStart lifecycle`);
-        }
-      }
+/** Each session source that a policy must reach, as an xchg binding names them. */
+const everySessionSource = JSON.stringify(["STARTUP", "RESUME", "CLEAR", "COMPACT", "FORK"]);
+/** The one form of a hook command: uv runs a script of the plugin, and plain arguments follow. */
+const hookCommand = /^uv run --locked --script "\$XCHG_PLUGIN_ROOT\/(hooks\/[A-Za-z0-9_.-]+)"((?: [A-Za-z0-9_./-]+)*)$/u;
+
+/**
+ * The bindings, or none when one of them has no command. xchg refuses every other wrong shape when it
+ * projects a plugin that selects the hook.
+ * @param {HookDefinition} hook
+ * @returns {HookBinding[]}
+ */
+function hookBindings(hook) {
+  const bindings = hook.bindings?.bindings;
+  return Array.isArray(bindings) && bindings.every((binding) => typeof binding?.command === "string") ? bindings : [];
+}
+
+/**
+ * @param {HookDefinition} metadata
+ * @param {HookBinding[]} bindings
+ */
+function validateInstructionContext(metadata, bindings) {
+  for (const { event, command, sources } of bindings) {
+    const [, script, rest = ''] = command.match(hookCommand) ?? [];
+    if (script !== 'hooks/inject-instruction-context.py') continue;
+    const words = rest.split(' ').filter(Boolean);
+    // One optional flag appends the user's private instruction file; the rest name policies.
+    const userFlags = words.filter(word => word === '--user-instructions').length;
+    if (userFlags > 1) fail(`${metadata.name}: --user-instructions may appear once`);
+    const args = words.filter(word => word !== '--user-instructions');
+    const selected = args.filter((_, index) => index % 2 === 1);
+    const declarations = (metadata.dependsOn ?? []).filter(ref => ref.type === 'INSTRUCTION');
+    const names = declarations.map(ref => ref.name);
+    if (args.length === 0 || args.length % 2 ||
+        args.some((arg, index) => index % 2 === 0 && arg !== '--instruction') ||
+        new Set(selected).size !== selected.length ||
+        JSON.stringify(sorted(selected)) !== JSON.stringify(sorted(names))) {
+      fail(`${metadata.name}: instruction arguments must exactly match canonical instruction dependencies`);
+    }
+    if (declarations.some(ref => ref.path !== `instructions/${ref.name}.md`)) {
+      fail(`${metadata.name}: context policies must use canonical instructions/<name>.md paths`);
+    }
+    if (event !== 'SESSION_START' || sources?.type !== 'ONLY' || JSON.stringify(sources.names) !== everySessionSource) {
+      fail(`${metadata.name}: instruction context must cover the complete SessionStart lifecycle`);
     }
   }
 }
 
 /**
  * @param {string} hookName
- * @param {string} adapterPath
+ * @param {string} relativePath
+ * @param {HookBinding[]} bindings
  */
-function validateHookAdapter(hookName, adapterPath) {
-  const relativePath = `source/${adapterPath}`;
-  const adapter = readJson(relativePath);
-  if (!adapter) return;
-  validateCodexHookAdapterShape(hookName, relativePath, adapter);
-  /** @type {string[]} */
-  const commands = [];
-  collectHookCommands(adapter, commands);
-  if (commands.length === 0) {
-    fail(`${relativePath}: hook adapter ${hookName} does not define any command hooks`);
+function validateHookCommands(hookName, relativePath, bindings) {
+  if (bindings.length === 0) {
+    fail(`${relativePath}: each binding of hook ${hookName} must state a command`);
   }
-  for (const command of commands) {
-    const hookLaunch = /uv run (--locked )?--script (hooks\/[A-Za-z0-9_.-]+)(?=\s|$)/g;
-    const launches = [...command.matchAll(hookLaunch)];
-    if (launches[0]?.index !== 0) {
-      fail(`${relativePath}: hook command must call uv run --locked --script hooks/<script>: ${command}`);
+  for (const { command } of bindings) {
+    const hookScript = command.match(hookCommand)?.[1];
+    if (!hookScript) {
+      fail(`${relativePath}: hook command must be uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/<script>" with plain arguments: ${command}`);
       continue;
     }
-    for (const [, locked, hookScript = ""] of launches) {
-      const scriptPath = path.join(sourceRoot, hookScript);
-      if (!locked) {
-        fail(`${relativePath}: uv hook command must use --locked: ${hookScript}`);
-      }
-      if (!fs.existsSync(scriptPath) || !fs.statSync(scriptPath + '.lock', { throwIfNoEntry: false })?.isFile()) {
-        fail(`${relativePath}: missing uv hook script or adjacent lockfile: ${hookScript}`);
-        continue;
-      }
-      const script = fs.readFileSync(scriptPath, 'utf8');
-      if (!script.includes('# /// script\n') || !script.includes('# no-build = true'))
-        fail(`${relativePath}: uv hook must declare PEP 723 metadata and no-build: ${hookScript}`);
+    const scriptPath = path.join(sourceRoot, hookScript);
+    if (!fs.existsSync(scriptPath) || !fs.statSync(scriptPath + '.lock', { throwIfNoEntry: false })?.isFile()) {
+      fail(`${relativePath}: missing uv hook script or adjacent lockfile: ${hookScript}`);
+      continue;
     }
+    const script = fs.readFileSync(scriptPath, 'utf8');
+    if (!script.includes('# /// script\n') || !script.includes('# no-build = true'))
+      fail(`${relativePath}: uv hook must declare PEP 723 metadata and no-build: ${hookScript}`);
   }
 }
 
@@ -442,86 +416,6 @@ function validateAllowedKeys(owner, value, allowedKeys) {
       fail(`${owner}: unsupported key ${key}`);
     }
   }
-}
-
-/**
- * @param {string} hookName
- * @param {string} relativePath
- * @param {any} adapter
- */
-function validateCodexHookAdapterShape(hookName, relativePath, adapter) {
-  if (!adapter || typeof adapter !== "object" || Array.isArray(adapter)) {
-    fail(`${relativePath}: Codex hook config ${hookName} must be an object`);
-    return;
-  }
-  validateAllowedKeys(relativePath, adapter, codexHooksConfigKeys);
-  if (!adapter.hooks || typeof adapter.hooks !== "object" || Array.isArray(adapter.hooks)) {
-    fail(`${relativePath}: hooks must be an object`);
-    return;
-  }
-
-  for (const [eventName, matcherGroups] of Object.entries(adapter.hooks)) {
-    const eventOwner = `${relativePath}: hooks.${eventName}`;
-    if (!codexHookEvents.has(eventName)) {
-      fail(`${eventOwner}: unsupported Codex hook event`);
-    }
-    if (!Array.isArray(matcherGroups)) {
-      fail(`${eventOwner}: event value must be an array`);
-      continue;
-    }
-    for (const [groupIndex, matcherGroup] of matcherGroups.entries()) {
-      const groupOwner = `${eventOwner}[${groupIndex}]`;
-      if (!matcherGroup || typeof matcherGroup !== "object" || Array.isArray(matcherGroup)) {
-        fail(`${groupOwner}: matcher group must be an object`);
-        continue;
-      }
-      validateAllowedKeys(groupOwner, matcherGroup, codexHookGroupKeys);
-      if (matcherGroup.matcher !== undefined && typeof matcherGroup.matcher !== "string") {
-        fail(`${groupOwner}: matcher must be a string when present`);
-      }
-      if (!Array.isArray(matcherGroup.hooks) || matcherGroup.hooks.length === 0) {
-        fail(`${groupOwner}: hooks must be a non-empty array`);
-        continue;
-      }
-      for (const [handlerIndex, handler] of matcherGroup.hooks.entries()) {
-        const handlerOwner = `${groupOwner}.hooks[${handlerIndex}]`;
-        if (!handler || typeof handler !== "object" || Array.isArray(handler)) {
-          fail(`${handlerOwner}: hook handler must be an object`);
-          continue;
-        }
-        validateAllowedKeys(handlerOwner, handler, codexCommandHookKeys);
-        if (handler.type !== "command") {
-          fail(`${handlerOwner}: type must be command`);
-        }
-        if (typeof handler.command !== "string" || !handler.command.trim()) {
-          fail(`${handlerOwner}: command must be a non-empty string`);
-        }
-        if (
-          handler.timeout !== undefined &&
-          (!Number.isInteger(handler.timeout) || handler.timeout <= 0)
-        ) {
-          fail(`${handlerOwner}: timeout must be a positive integer when present`);
-        }
-        if (handler.statusMessage !== undefined && typeof handler.statusMessage !== "string") {
-          fail(`${handlerOwner}: statusMessage must be a string when present`);
-        }
-      }
-    }
-  }
-}
-
-/**
- * @param {unknown} value
- * @param {string[]} commands
- */
-function collectHookCommands(value, commands) {
-  if (Array.isArray(value)) {
-    for (const item of value) collectHookCommands(item, commands);
-    return;
-  }
-  if (!value || typeof value !== "object") return;
-  if ("command" in value && typeof value.command === "string") commands.push(value.command);
-  for (const child of Object.values(value)) collectHookCommands(child, commands);
 }
 
 /**
@@ -659,9 +553,6 @@ for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.
   const hook = readJson(relativePath);
   if (!hook?.name) continue;
   validateAllowedKeys(relativePath, hook, hookDefinitionKeys);
-  if (Object.hasOwn(hook, "claudeActivation") && !["automatic", "opt-in"].includes(hook.claudeActivation)) {
-    fail(`${relativePath}: claudeActivation must be automatic or opt-in`);
-  }
   /** @type {Reference[]} */
   const references = marketplace.hooks ?? [];
   if (!references.some(ref => ref.name === hook.name && ref.path === path.relative(sourceRoot, hookPath))) {
@@ -691,11 +582,6 @@ for (const profilePath of listFiles("source/profiles", (file) => file.endsWith("
   if (!(profile.validation?.commands ?? []).includes("node tools/validate-source-graph.mjs")) {
     fail(`${relativePath}: validation.commands must include node tools/validate-source-graph.mjs`);
   }
-}
-
-if (fs.existsSync(path.join(repoRoot, ".codex/hooks.json"))) {
-  const codexHooks = readJson(".codex/hooks.json");
-  if (codexHooks) validateCodexHookAdapterShape("repo-local", ".codex/hooks.json", codexHooks);
 }
 
 const primitiveIndex = buildPrimitiveIndex();
