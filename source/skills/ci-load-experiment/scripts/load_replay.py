@@ -103,17 +103,34 @@ def changed_after(one: Change, at: float) -> bool:
 
 
 def started(
-    runs: Sequence[TrunkRun], changes: Sequence[tuple[Change, float]], joined: frozenset[int]
+    runs: Sequence[TrunkRun],
+    changes: Sequence[tuple[Change, float]],
+    joined: frozenset[int],
+    landings: Mapping[int, float],
 ) -> list[TrunkRun]:
-    """The runs that remain when the joined changes land with another one. A run that another landing also started stays."""
+    """The runs that remain when the joined changes land with another one, at the new time of their landings.
+
+    A run that another landing also started stays.
+    """
 
     def run_of(landing: float) -> int | None:
         near = [at for at, one in enumerate(runs) if abs(one.at - landing) <= SAME_LANDING]
         return min(near, key=lambda at: abs(runs[at].at - landing), default=None)
 
     gone = {run_of(at) for one, at in changes if one.number in joined}
-    needed = {run_of(at) for one, at in changes if one.number not in joined}
-    return [one for at, one in enumerate(runs) if at not in gone - needed]
+    later: dict[int | None, float] = {}
+    for one, at in changes:
+        if one.number not in joined:
+            run = run_of(at)
+            later[run] = max(later.get(run, 0.0), landings[one.number] - at)
+    return sorted(
+        (
+            replace(one, at=one.at + later.get(at, 0.0))
+            for at, one in enumerate(runs)
+            if at not in gone - later.keys()
+        ),
+        key=lambda one: one.at,
+    )
 
 
 def settled(one: Change, quiet: float) -> list[Push]:
@@ -240,13 +257,14 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
         # The change runs again once, after every change below it is settled.
         spent += price(one).runner_minutes if stale else 0.0
         spent += sum(push.runner_minutes for push in pushes)
-    runs = started(runs, changes, landings.joined())
+    at = {one.number: landings.at(one.number) for one, _ in changes}
+    runs = started(runs, changes, landings.joined(), at)
     outcome = Outcome(
         spent,
         sum(one.runner_minutes for one in runs),
-        tuple(landings.at(one.number) - wanted for one, wanted in changes),
+        tuple(at[one.number] - wanted for one, wanted in changes),
         verification(runs),
-        frozenset(one.number for one, _ in changes),
+        frozenset(at),
     )
     return outcome, runs
 
@@ -284,7 +302,7 @@ def stack_everything(load: Load, span: Span) -> Outcome:
             spent += price(one).runner_minutes
         spent += sum(push.runner_minutes for push in pushes)
     delays = tuple(actual[one.number] - wanted for one, wanted in changes)
-    runs = started(runs, changes, frozenset(joined))
+    runs = started(runs, changes, frozenset(joined), actual)
     return Outcome(
         spent,
         sum(one.runner_minutes for one in runs),

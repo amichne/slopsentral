@@ -146,6 +146,14 @@ def test_a_run_that_another_landing_started_stays() -> None:
     assert len(lane(apart, DAY, Rule(patience=100, hold=0, quiet=0))[1]) == 2
 
 
+def test_a_run_moves_with_its_landing() -> None:
+    one = load(change(1, 85, 100), change(2, 0, 125), change(3, 0, 130))
+    outcome, runs = lane(one, DAY, Rule(patience=0, hold=0, quiet=20))
+    assert [run.at for run in runs] == [115, 125, 130]
+    assert outcome.delays == (0, 0, 15)
+    assert shared(outcome, runs).trunk_minutes == 2 * 40
+
+
 def test_a_change_without_a_conflict_waits_for_nothing() -> None:
     one = load(change(1, 0, 500), change(2, 5, 30))
     assert lane(one, DAY, Rule(patience=1000, hold=0, quiet=0))[0].delays == (0, 0)

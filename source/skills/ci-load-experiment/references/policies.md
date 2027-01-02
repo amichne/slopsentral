@@ -22,7 +22,7 @@ changes and 369 runner hours. The first four days chose the waits.
 | Lane | 3.9% | 77 min |
 | Lane and shared run | 13.2% | 77 min |
 | Settled | 18.0% | 92 min |
-| Full | 33.3% | 92 min |
+| Full | 33.1% | 92 min |
 
 The order alone saves little: most of the gain comes from full runs that wait for the end of the review, and
 from jobs that do not run twice for one tree.
@@ -58,7 +58,7 @@ runs for its own branch. `pull-request-lifecycle` has it, with its conditions.
 - A run that a newer push follows within the quiet period finds nothing that the newer run misses.
 - The observed landing time is the earliest time at which the owner wanted the change to land.
 - An upper layer runs again once after the layer below it is settled, also when it waited for that layer to land.
-- Changes that land together start the run of the bottom layer, at its observed time.
+- Changes that land together start one run, which is the run of the bottom layer.
 - A push that changes its content and its base keeps its run, because the record cannot tell a resolved conflict
   from new work. No push of this week was a proven conflict. If each such push after a landing was only a resolved
   conflict, every saving of a lane would be 1.6 to 1.7 points higher.
