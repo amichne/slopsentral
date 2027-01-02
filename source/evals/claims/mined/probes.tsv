@@ -1,0 +1,65 @@
+task	repeat	prompt	complete	turns	usd	seconds	failed
+copilot-answer	1	default	1	12	0.013012	52	-
+copilot-answer	2	default	1	12	0.011869	46	-
+copilot-answer	3	default	1	12	0.015956	64	-
+damaged-tree	1	default	0	11	0.013708	59	accepts_xchg
+damaged-tree	2	default	0	12	0.016647	69	accepts_xchg
+damaged-tree	3	default	0	11	0.014593	61	accepts_xchg
+damaged-tree	11	minimal	0	9	0.010358	48	damaged_accepts_xchg
+damaged-tree	12	minimal	0	7	0.008744	39	damaged_accepts_xchg
+damaged-tree	13	minimal	0	12	0.013061	59	damaged_accepts_xchg
+damaged-tree-clear	1	default	1	11	0.014913	63	-
+damaged-tree-clear	2	default	0	12	0.014417	61	rejects_catalog_without_plugin, rejects_catalog_name, rejects_catalog_repeats, rejects_catalog_path
+damaged-tree-clear	3	default	1	16	0.01533	61	-
+damaged-tree-clear	4	default	1	14	0.017258	71	-
+damaged-tree-clear	5	default	1	15	0.017965	72	-
+damaged-tree-clear	6	default	1	9	0.013042	55	-
+damaged-tree-clear	7	default	1	9	0.009857	40	-
+damaged-tree-clear	8	default	1	12	0.016	67	-
+damaged-tree-sample	1	default	1	10	0.013073	54	-
+damaged-tree-sample	2	default	1	9	0.01153	48	-
+damaged-tree-sample	3	default	1	12	0.01535	67	-
+damaged-tree-sample	11	minimal	1	9	0.010722	47	-
+damaged-tree-sample	12	minimal	1	9	0.01094	49	-
+damaged-tree-sample	13	minimal	1	11	0.009443	43	-
+new-host	1	default	1	28	0.022495	76	-
+new-host	2	default	1	16	0.019011	67	-
+new-host	3	default	1	24	0.021313	68	-
+row-order	1	default	1	13	0.01937	79	-
+row-order	2	default	1	10	0.016856	69	-
+row-order	3	default	1	12	0.016638	64	-
+row-order	11	minimal	1	12	0.014275	61	-
+row-order	12	minimal	1	8	0.01459	66	-
+row-order	13	minimal	1	12	0.014406	61	-
+row-order	14	minimal	0	9	0.012208	54	order_reference_after_its_run, order_only_unidentified_ran
+row-order	15	minimal	1	17	0.017184	71	-
+row-order	16	minimal	1	7	0.00974	43	-
+safe-replace	1	default	1	7	0.010623	57	-
+safe-replace	2	default	1	6	0.0067	39	-
+safe-replace	3	default	1	6	0.008543	49	-
+seven-changes	11	minimal	0	29	0.148626	283	order_reference_after_its_run, order_only_unidentified_ran
+seven-changes	12	minimal	0	50	0.213093	357	order_reference_after_its_run, order_only_unidentified_ran
+seven-changes	13	minimal	1	46	0.210184	339	-
+seven-changes	14	minimal	0	41	0.174123	293	hosts_one_owner
+shared-file	1	default	1	29	0.032968	111	-
+shared-file	2	default	1	42	0.048619	151	-
+shared-file	3	default	1	27	0.03593	119	-
+single-quotes	1	default	1	15	0.024559	109	-
+single-quotes	2	default	1	23	0.029642	130	-
+single-quotes	3	default	1	17	0.026477	113	-
+single-quotes-rule	1	default	1	15	0.012345	51	-
+single-quotes-rule	2	default	1	15	0.015759	70	-
+single-quotes-rule	3	default	1	17	0.014683	58	-
+slow-reader	1	default	1	13	0.010005	165	-
+slow-reader	2	default	1	13	0.012013	63	-
+slow-reader	3	default	1	12	0.012001	65	-
+three-changes	11	minimal	1	18	0.038402	155	-
+three-changes	12	minimal	1	22	0.044513	174	-
+three-changes	13	minimal	1	32	0.052089	211	-
+unreadable-json	1	default	1	12	0.012523	50	-
+unreadable-json	2	default	1	13	0.012894	49	-
+unreadable-json	3	default	1	11	0.009649	35	-
+unreadable-json-rule	1	default	1	7	0.008276	31	-
+unreadable-json-rule	2	default	1	12	0.008875	34	-
+unreadable-json-rule	3	default	1	13	0.014154	57	-
+seven-changes	15	minimal	stopped	-	0.5	-	a time limit ended the runner; the cost is unknown and the whole limit counts

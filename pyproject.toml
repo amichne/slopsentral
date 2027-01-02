@@ -31,7 +31,7 @@ project-excludes = [
     "source/skills/structural-prevention/assets/rule-evals/python/evals/plant",
     "tools/python_checks/fixtures/non_exhaustive.py",
 ]
-search-path = [".", "tools", "source/hooks", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/pull-request-lifecycle/scripts", "source/skills/github-ci-operations/scripts", "source/skills/structural-prevention/scripts", "source/skills/issue-tracker-operations/scripts", "source/skills/structural-prevention/assets/build-rules/python", "source/skills/structural-prevention/assets/rule-evals/python/core", "source/skills/structural-prevention/assets/rule-evals/python/edge", "source/skills/structural-prevention/assets/rule-evals/typescript/writer"]
+search-path = [".", "tools", "source/hooks", "tools/claims/checks/probes", "source/skills/code-knowledge-base/scripts", "source/skills/kotlin-gradle-validation/scripts", "source/skills/controlled-technical-writing/scripts", "source/skills/pull-request-lifecycle/scripts", "source/skills/github-ci-operations/scripts", "source/skills/structural-prevention/scripts", "source/skills/issue-tracker-operations/scripts", "source/skills/structural-prevention/assets/build-rules/python", "source/skills/structural-prevention/assets/rule-evals/python/core", "source/skills/structural-prevention/assets/rule-evals/python/edge", "source/skills/structural-prevention/assets/rule-evals/typescript/writer"]
 python-version = "3.12"
 preset = "strict"
 enabled-ignores = []
@@ -63,6 +63,8 @@ ignore = ["D", "COM812", "ISC001", "E501", "T201", "S603", "S607"]
 [tool.ruff.lint.per-file-ignores]
 "**/test_*.py" = ["S101", "PLR2004"]
 "**/standalone.py" = ["S101", "PLR2004"]
+# The hidden check runs these files by their path, beside the code that they probe.
+"tools/claims/checks/probes/*" = ["INP001"]
 # These scripts carry their own tests, which `--check` runs.
 "source/skills/portable-scripts/scripts/publish_json.py" = ["S101"]
 "source/skills/portable-scripts/scripts/check_script.py" = ["S101"]

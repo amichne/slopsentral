@@ -34,6 +34,7 @@ class Check(StrEnum):
     PLAN = "plan"
     REPORTS = "reports"
     STATEMENTS = "statements"
+    MINED = "mined"
 
 
 @dataclass(frozen=True, slots=True)
