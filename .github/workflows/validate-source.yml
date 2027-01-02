@@ -28,6 +28,7 @@ concurrency:
 #
 # GitHub counts a skipped check as passed. Thus a job of a draft must not report the name that
 # the ruleset requires, or a pull request could land between "ready for review" and its run.
+# GitHub shows the name of a skipped job without evaluating it, so the list shows the expression.
 jobs:
   source:
     name: "${{ github.event.pull_request.draft && 'Not run for a draft: ' || '' }}Check source, generated files, and site"
