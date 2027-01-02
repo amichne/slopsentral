@@ -188,6 +188,9 @@ Use the `github/gh-stack` extension for a chain of dependent PRs. Check
 When branches already exist on the remote, a parent changes, or the whole stack
 should land together, follow [remote stacks](references/remote-stacks.md).
 
+- When several agents or sessions change the same repository at once, run
+  [the change lane](references/change-lane.md) for your branch before the first push and after each step.
+  It names one next step, and every worker gets the same order without messages.
 - For a new stack, run `gh stack init --base <trunk> <bottom> <top>`.
   List branches from base to tip. Inspect an existing stack with
   `gh stack view --json` and add a new top branch with `gh stack add <branch>`.
