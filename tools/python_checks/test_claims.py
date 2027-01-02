@@ -270,6 +270,12 @@ def test_a_session_cannot_change_its_launcher_or_settings(tmp_path: Path) -> Non
     assert rules == ["Bash", *(f"Edit(/{tmp_path / name}/**)" for name in ("work", "tmp"))]
 
 
+def test_a_session_is_not_told_its_limit_on_money(tmp_path: Path) -> None:
+    host = Host(Path("claude"), Path("pyrefly"), "model", "low")
+    assert "--max-budget-usd" in session_command(host, tmp_path)
+    assert host.environment(tmp_path)["CLAUDE_CODE_DISABLE_ATTACHMENTS"] == "1"
+
+
 @pytest.mark.skipif(version() < NEEDED_VERSION, reason="this kernel cannot confine a session")
 def test_a_session_cannot_open_the_room_that_grades_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

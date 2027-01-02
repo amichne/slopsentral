@@ -54,6 +54,9 @@ SYSTEM_PROMPT = (
     "When the task is complete, reply with a short summary."
 )
 SESSION_LIMIT_USD = 0.5
+# The host tells the session what remains of `--max-budget-usd`, and a session that reads it can
+# leave work out to save money. This switch hides the amount, and the host still stops at the limit.
+HOST_SWITCHES = {"CLAUDE_CODE_DISABLE_ATTACHMENTS": "1"}
 SESSION_SECONDS = 1200
 CHECK_SECONDS = 120
 
@@ -201,6 +204,7 @@ class Host:
             "PATH": f"{room / 'bin'}:/usr/bin:/bin",
             "LANG": "C.UTF-8",
             "PYTHONDONTWRITEBYTECODE": "1",
+            **HOST_SWITCHES,
             # The host runs each shell command through this program, which applies the confinement.
             "CLAUDE_CODE_SHELL_PREFIX": str(room / "bin/confined-shell"),
         }
