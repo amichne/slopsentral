@@ -552,6 +552,17 @@ The two recorded runs used the host's prompt and showed the limit. Do not combin
 Screen the baseline before you pay for a run. When it completes every case, no gain can show, so make the task harder first.
 The case counts of the three experiments without a run are placeholders. Set them after a screen that shows failures.
 
+[The mined tasks](../tools/claims/mined.py) come from real repairs in `amichne/slopsentral` and `amichne/xchg`. Use them to find work that the baseline fails.
+Each starts from the state before a repair and asks for that repair. Three of the single tasks need `CLAIMS_XCHG`, which names a checkout of `amichne/xchg`.
+
+```sh
+uv run --locked python -m tools.claims.mine prove                     # no model: each start fails, each repair passes
+uv run --locked python -m tools.claims.mine run --tasks new-host      # paid: the baseline arm only
+```
+
+[The probes](../source/evals/claims/mined/probes.tsv) hold each trial. They show where a small model can fail, and they give no failure rate.
+Sessions without `limit hidden` in the `prompt` column saw the rest of their money limit, which can make a long request look incomplete.
+
 `type-check-loop` and `reproduce-first` have no full run yet, and `run` refuses them with `KEY_READABLE`.
 Their checks start the program that the session wrote, and that program can read the expected answers.
 Isolate the program from the key before you remove the refusal.
