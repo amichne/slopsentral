@@ -707,13 +707,30 @@ class GitUnavailable:
     detail: str
 
 
+# These variables point Git at another repository or index, for example inside a hook.
+LOCATION_VARIABLES = frozenset(
+    {
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_NAMESPACE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_PREFIX",
+        "GIT_WORK_TREE",
+    }
+)
+
+
 def rev_parse(directory: Path, *arguments: str) -> GitAnswer | GitUnavailable:
+    environment = {key: value for key, value in os.environ.items() if key not in LOCATION_VARIABLES}
     try:
         result = subprocess.run(
             ["git", "-C", directory, "rev-parse", *arguments],
             capture_output=True,
             text=True,
             check=False,
+            env=environment,
         )
     except OSError as error:
         return GitUnavailable(str(error))

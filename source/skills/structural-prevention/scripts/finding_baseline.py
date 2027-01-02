@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
@@ -401,10 +402,29 @@ def read(path: Path) -> str:
         raise UnusableError(Outcome.UNREADABLE_INPUT, f"{path}: {error}") from error
 
 
+# These variables point Git at another repository or index, for example inside a hook.
+LOCATION_VARIABLES = frozenset(
+    {
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_NAMESPACE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_PREFIX",
+        "GIT_WORK_TREE",
+    }
+)
+
+
 def git(directory: Path, *arguments: str) -> str:
+    environment = {key: value for key, value in os.environ.items() if key not in LOCATION_VARIABLES}
     try:
         result = subprocess.run(
-            ["git", "-C", str(directory), *arguments], capture_output=True, check=False
+            ["git", "-C", str(directory), *arguments],
+            capture_output=True,
+            check=False,
+            env=environment,
         )
     except OSError as error:
         raise UnusableError(Outcome.GIT_FAILED, f"cannot start git: {error}") from error
