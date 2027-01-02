@@ -23,6 +23,7 @@ from tools.concurrent_changes import (
     scripted_episode,
     sign_test,
     stage,
+    summarize,
 )
 
 DEVELOPMENT = range(5, 25)
@@ -106,6 +107,16 @@ def test_a_hidden_dependency_passes_alone_and_breaks_the_base_branch_together() 
     _ = world.land(1, 100)
     _ = world.land(2, 101)
     assert [bool(one.red) for one in world.landings] == [False, True]
+
+
+def test_a_repair_that_lands_from_the_same_branch_hides_no_missing_change() -> None:
+    one = scenario(Stratum.HIDDEN_DEPENDENCY, 5)
+    terminal = stage(one, Arm.CONTROL)
+    terminal.world = world = opened(Stratum.HIDDEN_DEPENDENCY)
+    first = world.pulls[0]
+    first.landed = 100
+    world.pulls.append(replace(first, number=9, landed=150))
+    assert summarize(one, Arm.CONTROL, terminal, 0, 0).unlanded == len(one.tasks) - 1
 
 
 def test_a_draft_has_a_review_and_no_checks() -> None:

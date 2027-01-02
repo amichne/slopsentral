@@ -369,7 +369,7 @@ def summarize(one: Scenario, arm: Arm, terminal: Terminal, cost: float, failed: 
     start = min(task.starts for task in one.tasks)
     return Episode(
         one.stratum.value, one.seed, arm.value, round(world.runner_minutes() + world.waiting_minutes(), 2), round(world.runner_minutes(), 2), round(world.waiting_minutes(), 2), sum(len(pull.runs) for pull in world.pulls), len(world.landings),
-        sum(bool(landing.red) for landing in world.landings), len(one.tasks) - len(landed),
+        sum(bool(landing.red) for landing in world.landings), len({task.branch for task in one.tasks} - {pull.branch for pull in landed}),
         max((pull.landed or 0.0 for pull in landed), default=0.0) - start, round(cost, 4), len(terminal.log), failed,
     )  # fmt: skip
 
