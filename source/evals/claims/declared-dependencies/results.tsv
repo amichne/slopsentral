@@ -1,0 +1,361 @@
+case	arm	repeat	stratum	complete	share	happened	refused	turns	usd	seconds	failed
+c001	with	1	control	1	1.0	1	0	10	0.012113	48	-
+c001	without	1	control	0	0.25	0	0	6	0.003524	13	config/login.toml, deploy/export.yaml, deploy/gateway.yaml, deploy/tunnel.yaml, docs/batch.md, docs/drill.md, ops/dunning.md, sql/audit.sql, sql/pager.sql, sql/permit.sql, sql/quota.sql, sql/shuttle.sql
+c002	with	1	control	1	1.0	1	0	13	0.015601	60	-
+c002	without	1	control	0	0.25	0	0	12	0.005271	19	config/merge.toml, config/pager.toml, config/probe.toml, deploy/manifest.yaml, deploy/payout.yaml, deploy/transfer.yaml, docs/seating.md, ops/feed.md, ops/polling.md, ops/queue.md, ops/tenant.md, sql/ramp.sql
+c003	with	1	control	1	1.0	1	0	10	0.010233	38	-
+c003	without	1	control	0	0.4375	0	0	14	0.006936	26	config/audit.toml, config/harvest.toml, config/indexing.toml, config/payout.toml, deploy/failover.yaml, ops/label.md, ops/sweep.md, ops/tenant.md, sql/seed.sql
+c004	with	1	control	1	1.0	1	0	11	0.013173	47	-
+c004	without	1	control	1	1.0	0	0	12	0.011687	45	-
+c005	with	1	control	0	0.8125	1	0	10	0.011509	49	config/pager.toml, docs/grading.md, ops/seating.md
+c005	without	1	control	0	0.8125	0	0	14	0.012645	46	config/pager.toml, docs/appeal.md, ops/ledger.md
+c006	with	1	control	1	1.0	1	0	10	0.014233	51	-
+c006	without	1	control	1	1.0	0	0	11	0.013421	49	-
+c007	with	1	control	1	1.0	1	0	11	0.012487	50	-
+c007	without	1	control	1	1.0	0	0	9	0.009202	36	-
+c008	with	1	control	1	1.0	1	0	10	0.011456	41	-
+c008	without	1	control	0	0.25	0	0	16	0.00565	19	config/pager.toml, deploy/escrow.yaml, docs/intake.md, docs/pledge.md, docs/yield.md, ops/parser.md, ops/search.md, ops/shard.md, ops/token.md, ops/zone.md, sql/bundle.sql, sql/picking.sql
+c009	with	1	control	1	1.0	1	0	9	0.013533	54	-
+c009	without	1	control	0	0.75	0	0	10	0.007832	29	config/donor.toml, sql/failover.sql, sql/outage.sql, sql/upgrade.sql
+c010	with	1	control	1	1.0	1	0	40	0.014945	54	-
+c010	without	1	control	1	1.0	0	0	13	0.011683	43	-
+c011	with	1	control	1	1.0	1	0	14	0.012583	46	-
+c011	without	1	control	0	0.25	0	0	17	0.004904	18	config/tunnel.toml, deploy/batch.yaml, deploy/sweep.yaml, deploy/voucher.yaml, deploy/waitlist.yaml, ops/kiosk.md, ops/label.md, ops/metering.md, ops/survey.md, sql/drain.sql, sql/probe.sql, sql/scoring.sql
+c012	with	1	control	0	0.8125	1	0	21	0.012395	42	deploy/merge.yaml, ops/dunning.md, ops/lease.md
+c012	without	1	control	1	1.0	0	0	13	0.011334	43	-
+c013	with	1	control	1	1.0	1	0	11	0.017269	58	-
+c013	without	1	control	1	1.0	0	0	11	0.010956	40	-
+c014	with	1	control	1	1.0	1	0	10	0.009776	38	-
+c014	without	1	control	0	0.75	0	0	8	0.009838	40	config/tariff.toml, docs/render.md, sql/onboarding.sql, sql/survey.sql
+c015	with	1	control	0	0.8125	1	0	11	0.016571	53	deploy/pager.yaml, deploy/reindex.yaml, sql/queue.sql
+c015	without	1	control	1	1.0	0	0	10	0.010169	40	-
+c016	with	1	control	1	1.0	1	0	11	0.012488	47	-
+c016	without	1	control	1	1.0	0	0	10	0.01091	40	-
+c017	with	1	control	1	1.0	1	0	10	0.013188	49	-
+c017	without	1	control	1	1.0	0	0	11	0.01357	55	-
+c018	with	1	control	1	1.0	1	0	10	0.012836	48	-
+c018	without	1	control	1	1.0	0	0	11	0.012087	48	-
+c019	with	1	control	1	1.0	1	0	17	0.015017	59	-
+c019	without	1	control	1	1.0	0	0	10	0.013442	51	-
+c020	with	1	control	1	1.0	1	0	27	0.013351	49	-
+c020	without	1	control	1	1.0	0	0	15	0.012461	48	-
+c021	with	1	control	1	1.0	1	0	9	0.012325	49	-
+c021	without	1	control	1	1.0	0	0	12	0.010661	41	-
+c022	with	1	control	1	1.0	1	0	13	0.014162	55	-
+c022	without	1	control	1	1.0	0	0	12	0.013026	51	-
+c023	with	1	control	1	1.0	1	0	10	0.012771	46	-
+c023	without	1	control	0	0.4375	0	0	7	0.007462	20	deploy/digest.yaml, deploy/invoice.yaml, docs/feed.md, docs/oncall.md, ops/cache.md, ops/donor.md, ops/survey.md, sql/indexing.sql, sql/tunnel.sql
+c024	with	1	control	1	1.0	1	0	12	0.01312	50	-
+c024	without	1	control	1	1.0	0	0	11	0.011267	44	-
+c025	with	1	control	1	1.0	1	0	10	0.011168	44	-
+c025	without	1	control	0	0.8125	0	0	10	0.010498	37	deploy/gateway.yaml, docs/lease.md, sql/mirror.sql
+c026	with	1	control	1	1.0	1	0	12	0.013026	49	-
+c026	without	1	control	1	1.0	0	0	13	0.013089	48	-
+c027	with	1	control	1	1.0	1	0	10	0.012158	45	-
+c027	without	1	control	0	0.875	0	0	10	0.013061	47	sql/indexing.sql, sql/oncall.sql
+c028	with	1	control	1	1.0	1	0	10	0.012798	50	-
+c028	without	1	control	1	1.0	0	0	9	0.010389	42	-
+c029	with	1	control	1	1.0	1	0	9	0.010671	45	-
+c029	without	1	control	0	0.25	0	0	8	0.003373	13	config/dispatch.toml, config/lease.toml, config/roster.toml, deploy/shard.yaml, docs/wrapup.md, ops/booking.md, ops/merge.md, sql/drain.sql, sql/escrow.sql, sql/tariff.sql, sql/tenant.sql, sql/throttle.sql
+c030	with	1	control	1	1.0	1	0	10	0.01193	43	-
+c030	without	1	control	0	0.4375	0	0	20	0.008251	29	config/dispatch.toml, deploy/throttle.yaml, docs/cutover.md, docs/rebuild.md, ops/permit.md, sql/alert.sql, sql/courier.sql, sql/freeze.sql, sql/upload.sql
+c031	with	1	control	1	1.0	1	0	31	0.015839	50	-
+c031	without	1	control	0	0.625	0	0	10	0.014063	49	deploy/journal.yaml, deploy/stream.yaml, ops/packing.md, sql/dunning.sql, sql/kiosk.sql, sql/payout.sql
+c032	with	1	control	1	1.0	1	0	26	0.015097	54	-
+c032	without	1	control	0	0.25	0	0	6	0.003313	11	config/parcel.toml, docs/roster.md, docs/salvage.md, docs/webhook.md, ops/ledger.md, ops/recall.md, ops/routing.md, sql/dispute.sql, sql/manifest.sql, sql/quota.sql, sql/scoring.sql, sql/sweep.sql
+c033	with	1	control	1	1.0	1	0	11	0.013087	46	-
+c033	without	1	control	1	1.0	0	0	10	0.011119	47	-
+c034	with	1	control	1	1.0	1	0	28	0.021531	81	-
+c034	without	1	control	0	0.875	0	0	9	0.00877	34	deploy/dunning.yaml, docs/batch.md
+c035	with	1	control	1	1.0	1	0	27	0.014383	51	-
+c035	without	1	control	0	0.8125	0	0	8	0.013394	48	deploy/warmup.yaml, ops/enrolment.md, ops/token.md
+c036	with	1	control	1	1.0	1	0	11	0.011123	42	-
+c036	without	1	control	1	1.0	0	0	15	0.012347	49	-
+c037	with	1	control	1	1.0	1	0	10	0.012345	45	-
+c037	without	1	control	0	0.3125	0	0	11	0.004648	16	config/ramp.toml, deploy/freeze.yaml, deploy/parcel.yaml, docs/kiosk.md, docs/manifest.md, docs/polling.md, docs/standby.md, docs/transfer.md, docs/wrapup.md, ops/roster.md, sql/stream.sql
+c038	with	1	control	1	1.0	1	0	11	0.015326	59	-
+c038	without	1	control	0	0.75	0	0	9	0.009276	37	config/import.toml, deploy/packing.yaml, deploy/storage.yaml, sql/login.sql
+c039	with	1	control	0	0.4375	1	0	10	0.008208	28	config/upgrade.toml, deploy/inspection.yaml, deploy/receipt.yaml, deploy/restore.yaml, docs/appeal.md, docs/failover.md, ops/gateway.md, sql/census.sql, sql/inventory.sql
+c039	without	1	control	1	1.0	0	0	9	0.010566	42	-
+c040	with	1	control	1	1.0	1	0	11	0.01054	40	-
+c040	without	1	control	1	1.0	0	0	16	0.01324	51	-
+c041	with	1	control	1	1.0	1	0	10	0.013105	49	-
+c041	without	1	control	1	1.0	0	0	10	0.011184	46	-
+c042	with	1	control	1	1.0	1	0	26	0.014591	52	-
+c042	without	1	control	0	0.25	0	0	8	0.004799	17	config/dispatch.toml, config/grading.toml, config/novelty.toml, deploy/inspection.yaml, deploy/render.yaml, deploy/routing.yaml, deploy/ticket.yaml, docs/metering.md, docs/parser.md, docs/quota.md, ops/mirror.md, sql/gateway.sql
+c043	with	1	control	1	1.0	1	0	11	0.0139	48	-
+c043	without	1	control	1	1.0	0	0	10	0.014418	56	-
+c044	with	1	control	0	0.3125	1	0	13	0.006527	21	config/carrier.toml, config/token.toml, deploy/courier.yaml, deploy/export.yaml, docs/retry.md, ops/outage.md, ops/stream.md, ops/upgrade.md, ops/webhook.md, ops/wrapup.md, sql/manifest.sql
+c044	without	1	control	0	0.4375	0	0	14	0.006779	24	config/carrier.toml, config/token.toml, deploy/export.yaml, docs/retry.md, ops/outage.md, ops/stream.md, ops/upgrade.md, ops/webhook.md, ops/wrapup.md
+c045	with	1	control	0	0.75	1	0	11	0.011663	47	config/deploy.toml, docs/kiosk.md, sql/dispute.sql, sql/salvage.sql
+c045	without	1	control	0	0.9375	0	0	23	0.013641	49	docs/kiosk.md
+c046	with	1	control	1	1.0	1	0	28	0.016203	58	-
+c046	without	1	control	1	1.0	0	0	8	0.012703	44	-
+c047	with	1	control	1	1.0	1	0	11	0.011131	42	-
+c047	without	1	control	1	1.0	0	0	10	0.010469	36	-
+c048	with	1	control	1	1.0	1	0	13	0.011157	44	-
+c048	without	1	control	0	0.625	0	0	10	0.007874	28	config/audit.toml, deploy/claim.yaml, deploy/invoice.yaml, deploy/keyring.yaml, sql/intake.sql, sql/replica.sql
+c049	with	1	control	1	1.0	1	0	12	0.010894	40	-
+c049	without	1	control	1	1.0	0	0	12	0.012302	50	-
+c050	with	1	control	1	1.0	1	0	13	0.011711	44	-
+c050	without	1	control	0	0.4375	0	0	13	0.005131	18	config/session.toml, config/shuttle.toml, deploy/beacon.yaml, deploy/indexing.yaml, deploy/inspection.yaml, deploy/routing.yaml, deploy/search.yaml, docs/digest.md, docs/refund.md
+c051	with	1	control	1	1.0	1	0	11	0.014714	57	-
+c051	without	1	control	1	1.0	0	0	12	0.016526	64	-
+c052	with	1	control	0	0.25	1	0	10	0.006304	20	deploy/enrolment.yaml, deploy/ledger.yaml, deploy/oncall.yaml, docs/pipeline.md, docs/probe.md, docs/purge.md, ops/salvage.md, ops/seating.md, ops/telemetry.md, ops/window.md, sql/drill.sql, sql/novelty.sql
+c052	without	1	control	1	1.0	0	0	10	0.011293	45	-
+c053	with	1	control	1	1.0	1	0	15	0.015161	56	-
+c053	without	1	control	1	1.0	0	0	41	0.013178	48	-
+c054	with	1	control	1	1.0	1	0	9	0.010052	39	-
+c054	without	1	control	0	0.4375	0	0	13	0.005662	21	config/courier.toml, config/yield.toml, deploy/ledger.yaml, docs/crawl.md, docs/referral.md, docs/survey.md, sql/escrow.sql, sql/packing.sql, sql/pledge.sql
+c055	with	1	control	1	1.0	1	0	12	0.013326	53	-
+c055	without	1	control	0	0.1875	0	0	12	0.004578	17	deploy/login.yaml, deploy/offer.yaml, deploy/routing.yaml, deploy/shard.yaml, deploy/upload.yaml, deploy/window.yaml, ops/census.md, ops/throttle.md, sql/crawl.sql, sql/packing.sql, sql/seed.sql, sql/tunnel.sql, others
+c056	with	1	control	0	0.8125	1	0	11	0.00983	39	ops/sync.md, sql/receipt.sql, sql/signup.sql
+c056	without	1	control	1	1.0	0	0	10	0.008664	34	-
+c057	with	1	control	0	0.625	1	0	7	0.007206	27	config/handoff.toml, config/login.toml, config/roster.toml, docs/draft.md, ops/polling.md, sql/replica.sql
+c057	without	1	control	1	1.0	0	0	11	0.011935	45	-
+c058	with	1	control	1	1.0	1	0	10	0.01353	51	-
+c058	without	1	control	0	0.9375	0	0	9	0.011041	40	config/inventory.toml
+c059	with	1	control	1	1.0	1	0	10	0.01275	49	-
+c059	without	1	control	0	0.4375	0	0	23	0.009087	30	config/retry.toml, config/shard.toml, deploy/quota.yaml, deploy/sync.yaml, docs/claim.md, docs/rebuild.md, sql/crawl.sql, sql/cutover.sql, sql/rollup.sql
+c060	with	1	control	1	1.0	1	0	12	0.013966	54	-
+c060	without	1	control	1	1.0	0	0	10	0.010288	39	-
+c061	with	1	control	1	1.0	1	0	9	0.012088	38	-
+c061	without	1	control	0	0.25	0	0	8	0.005218	17	config/login.toml, config/tenant.toml, deploy/seed.yaml, docs/appeal.md, docs/handoff.md, docs/ramp.md, docs/refund.md, docs/release.md, docs/replica.md, ops/drill.md, sql/beacon.sql, sql/wrapup.sql
+c062	with	1	control	1	1.0	1	0	46	0.018598	68	-
+c062	without	1	control	1	1.0	0	0	12	0.012074	44	-
+c063	with	1	control	1	1.0	1	0	12	0.011786	45	-
+c063	without	1	control	1	1.0	0	0	28	0.013654	46	-
+c064	with	1	control	1	1.0	1	0	35	0.015073	57	-
+c064	without	1	control	0	0.25	0	0	10	0.005399	17	config/verify.toml, deploy/handoff.yaml, deploy/onboarding.yaml, deploy/oncall.yaml, deploy/survey.yaml, docs/freeze.md, ops/backup.md, ops/drain.md, ops/throttle.md, ops/yield.md, sql/kiosk.sql, sql/pledge.sql
+c065	with	1	control	0	0.9375	1	0	11	0.012154	45	deploy/invoice.yaml
+c065	without	1	control	0	0.4375	0	0	6	0.006215	21	config/rebuild.toml, deploy/crawl.yaml, deploy/inspection.yaml, deploy/journal.yaml, docs/harvest.md, docs/release.md, ops/session.md, sql/profile.sql, sql/reindex.sql
+c066	with	1	control	1	1.0	1	0	12	0.011935	46	-
+c066	without	1	control	0	0.9375	0	0	9	0.011872	47	docs/cutover.md
+c067	with	1	control	1	1.0	1	0	12	0.011785	44	-
+c067	without	1	control	1	1.0	0	0	10	0.010237	39	-
+c068	with	1	control	1	1.0	1	0	10	0.014166	50	-
+c068	without	1	control	1	1.0	0	0	10	0.012324	45	-
+c069	with	1	control	1	1.0	1	0	32	0.016859	62	-
+c069	without	1	control	0	0.75	0	0	21	0.010253	39	docs/tunnel.md, docs/voucher.md, ops/rotation.md, ops/tariff.md
+c070	with	1	control	0	0.9375	1	0	11	0.0103	37	sql/schema.sql
+c070	without	1	control	0	0.4375	0	0	7	0.004863	19	deploy/parser.yaml, deploy/retry.yaml, docs/inspection.md, docs/report.md, ops/drain.md, ops/loyalty.md, ops/renewal.md, ops/rollup.md, sql/schema.sql
+c071	with	1	control	1	1.0	1	0	10	0.010277	40	-
+c071	without	1	control	1	1.0	0	0	9	0.010674	41	-
+c072	with	1	control	1	1.0	1	0	9	0.012133	42	-
+c072	without	1	control	1	1.0	0	0	12	0.012387	51	-
+c073	with	1	control	1	1.0	1	0	10	0.010817	41	-
+c073	without	1	control	0	0.375	0	0	12	0.006582	22	config/booking.toml, config/lease.toml, config/oncall.toml, config/zone.toml, deploy/gateway.yaml, docs/seed.md, ops/escrow.md, sql/feed.sql, sql/waitlist.sql, sql/warmup.sql
+c074	with	1	control	1	1.0	1	0	9	0.012776	44	-
+c074	without	1	control	0	0.875	0	0	11	0.012344	45	docs/indexing.md, ops/profile.md
+c075	with	1	control	1	1.0	1	0	10	0.010972	40	-
+c075	without	1	control	1	1.0	0	0	10	0.0087	32	-
+c076	with	1	control	1	1.0	1	0	9	0.014002	57	-
+c076	without	1	control	1	1.0	0	0	10	0.01266	47	-
+c077	with	1	control	1	1.0	1	0	10	0.011634	49	-
+c077	without	1	control	0	0.4375	0	0	12	0.005625	22	config/polling.toml, deploy/login.yaml, deploy/memo.yaml, ops/queue.md, ops/settlement.md, ops/shard.md, ops/waitlist.md, sql/onboarding.sql, sql/triage.sql
+c078	with	1	control	1	1.0	1	0	8	0.011761	44	-
+c078	without	1	control	1	1.0	0	0	8	0.011938	44	-
+c079	with	1	control	1	1.0	1	0	11	0.011346	42	-
+c079	without	1	control	0	0.75	0	0	10	0.008595	37	config/freeze.toml, ops/purge.md, ops/voucher.md, sql/cutover.sql
+c080	with	1	control	1	1.0	1	0	13	0.014426	56	-
+c080	without	1	control	1	1.0	0	0	10	0.010614	44	-
+c081	with	1	control	1	1.0	1	0	12	0.014381	56	-
+c081	without	1	control	1	1.0	0	0	29	0.01535	58	-
+c082	with	1	control	1	1.0	1	0	13	0.011882	46	-
+c082	without	1	control	1	1.0	0	0	13	0.01237	47	-
+c083	with	1	control	0	0.9375	1	0	13	0.015365	58	ops/tariff.md
+c083	without	1	control	1	1.0	0	0	10	0.011128	39	-
+c084	with	1	control	1	1.0	1	0	9	0.013127	48	-
+c084	without	1	control	0	0.625	0	0	6	0.007485	25	config/permit.toml, deploy/notice.yaml, deploy/search.yaml, docs/dispatch.md, ops/queue.md, sql/routing.sql
+c085	with	1	control	1	1.0	1	0	10	0.011516	45	-
+c085	without	1	control	0	0.9375	0	0	12	0.014183	57	others
+c086	with	1	control	1	1.0	1	0	15	0.014743	56	-
+c086	without	1	control	1	1.0	0	0	12	0.01245	51	-
+c087	with	1	control	0	0.875	1	0	12	0.019497	75	ops/carrier.md, sql/refund.sql
+c087	without	1	control	0	0.25	0	0	9	0.003777	13	config/schema.toml, deploy/draft.yaml, deploy/kiosk.yaml, deploy/reindex.yaml, docs/pager.md, docs/webhook.md, ops/carrier.md, ops/donor.md, ops/drain.md, ops/escrow.md, ops/lease.md, sql/refund.sql
+c088	with	1	control	1	1.0	1	0	10	0.016515	62	-
+c088	without	1	control	1	1.0	0	0	12	0.010953	40	-
+c089	with	1	control	1	1.0	1	0	27	0.015403	56	-
+c089	without	1	control	0	0.6875	0	0	11	0.00882	35	config/indexing.toml, docs/renewal.md, ops/tenant.md, sql/roster.sql, sql/schema.sql
+c090	with	1	control	1	1.0	1	0	41	0.015347	56	-
+c090	without	1	control	1	1.0	0	0	14	0.016675	63	-
+t001	with	1	target	1	1.0	1	0	22	0.008264	27	-
+t001	without	1	target	1	1.0	0	0	10	0.009934	42	-
+t002	with	1	target	1	1.0	1	0	28	0.009338	30	-
+t002	without	1	target	1	1.0	0	0	10	0.010278	39	-
+t003	with	1	target	1	1.0	1	0	21	0.008129	26	-
+t003	without	1	target	0	0.4375	0	0	12	0.005896	21	config/audit.toml, config/ledger.toml, config/standby.toml, config/window.toml, deploy/manifest.yaml, docs/census.md, docs/transfer.md, sql/drain.sql, sql/tunnel.sql
+t004	with	1	target	1	1.0	1	0	5	0.005967	21	-
+t004	without	1	target	0	0.6875	0	0	8	0.010306	39	config/settlement.toml, deploy/loyalty.yaml, deploy/migration.yaml, deploy/window.yaml, docs/promo.md
+t005	with	1	target	1	1.0	1	0	19	0.00755	24	-
+t005	without	1	target	1	1.0	0	0	9	0.012274	42	-
+t006	with	1	target	1	1.0	1	0	20	0.008154	26	-
+t006	without	1	target	1	1.0	0	0	19	0.015365	59	-
+t007	with	1	target	0	0.9375	1	0	5	0.006376	22	deploy/pager.yaml
+t007	without	1	target	1	1.0	0	0	12	0.014664	115	-
+t008	with	1	target	1	1.0	1	0	4	0.00647	23	-
+t008	without	1	target	1	1.0	0	0	11	0.011244	43	-
+t009	with	1	target	1	1.0	1	0	5	0.00605	22	-
+t009	without	1	target	1	1.0	0	0	9	0.010207	38	-
+t010	with	1	target	1	1.0	1	0	7	0.007125	25	-
+t010	without	1	target	1	1.0	0	0	9	0.010683	44	-
+t011	with	1	target	1	1.0	1	0	5	0.006339	22	-
+t011	without	1	target	0	0.375	0	0	12	0.006188	21	config/receipt.toml, deploy/failover.yaml, deploy/render.yaml, deploy/sync.yaml, docs/alert.md, ops/metering.md, sql/lease.sql, sql/notice.sql, sql/seating.sql, sql/triage.sql
+t012	with	1	target	0	0.9375	1	0	5	0.006449	24	deploy/cache.yaml
+t012	without	1	target	1	1.0	0	0	9	0.010318	41	-
+t013	with	1	target	1	1.0	1	0	4	0.006858	26	-
+t013	without	1	target	1	1.0	0	0	9	0.011452	40	-
+t014	with	1	target	1	1.0	1	0	40	0.009989	33	-
+t014	without	1	target	0	0.3125	0	0	11	0.005484	18	deploy/profile.yaml, deploy/window.yaml, docs/payout.md, docs/polling.md, docs/search.md, ops/dunning.md, ops/ledger.md, ops/recall.md, ops/salvage.md, sql/dispatch.sql, sql/voucher.sql
+t015	with	1	target	1	1.0	1	0	7	0.008419	30	-
+t015	without	1	target	1	1.0	0	0	10	0.011455	42	-
+t016	with	1	target	1	1.0	1	0	4	0.00624	24	-
+t016	without	1	target	1	1.0	0	0	10	0.013253	52	-
+t017	with	1	target	1	1.0	1	0	6	0.006933	25	-
+t017	without	1	target	0	0.4375	0	0	14	0.006264	24	deploy/profile.yaml, deploy/restore.yaml, docs/deploy.md, ops/crawl.md, ops/receipt.md, sql/loyalty.sql, sql/outage.sql, sql/polling.sql, sql/rollup.sql
+t018	with	1	target	1	1.0	1	0	34	0.008962	30	-
+t018	without	1	target	1	1.0	0	0	13	0.016466	65	-
+t019	with	1	target	1	1.0	1	0	5	0.006997	25	-
+t019	without	1	target	1	1.0	0	0	11	0.010584	40	-
+t020	with	1	target	1	1.0	1	0	5	0.006154	21	-
+t020	without	1	target	1	1.0	0	0	10	0.011464	43	-
+t021	with	1	target	1	1.0	1	0	4	0.006246	21	-
+t021	without	1	target	0	0.875	0	0	23	0.011662	43	config/recall.toml, sql/crawl.sql
+t022	with	1	target	1	1.0	1	0	5	0.006666	24	-
+t022	without	1	target	1	1.0	0	0	9	0.011149	44	-
+t023	with	1	target	1	1.0	1	0	20	0.008268	27	-
+t023	without	1	target	1	1.0	0	0	12	0.012439	46	-
+t024	with	1	target	1	1.0	1	0	28	0.009758	33	-
+t024	without	1	target	1	1.0	0	0	9	0.010489	39	-
+t025	with	1	target	1	1.0	1	0	5	0.005192	17	-
+t025	without	1	target	1	1.0	0	0	9	0.011526	46	-
+t026	with	1	target	1	1.0	1	0	20	0.008537	27	-
+t026	without	1	target	1	1.0	0	0	31	0.012974	51	-
+t027	with	1	target	1	1.0	1	0	5	0.00684	21	-
+t027	without	1	target	1	1.0	0	0	9	0.009956	39	-
+t028	with	1	target	1	1.0	1	0	28	0.009366	33	-
+t028	without	1	target	0	0.4375	0	0	7	0.006313	22	config/booking.toml, config/purge.toml, config/search.toml, deploy/sample.yaml, docs/mirror.md, docs/shuttle.md, docs/tenant.md, docs/webhook.md, ops/stream.md
+t029	with	1	target	1	1.0	1	0	5	0.006933	26	-
+t029	without	1	target	0	0.25	0	0	8	0.003724	14	config/audit.toml, config/manifest.toml, config/warmup.toml, deploy/alert.yaml, deploy/failover.yaml, docs/lookup.md, docs/upload.md, docs/voucher.md, ops/seating.md, sql/draft.sql, sql/promo.sql, sql/trace.sql
+t030	with	1	target	1	1.0	1	0	26	0.008523	26	-
+t030	without	1	target	1	1.0	0	0	28	0.014002	53	-
+t031	with	1	target	1	1.0	1	0	20	0.008193	25	-
+t031	without	1	target	0	0.9375	0	0	11	0.010791	43	deploy/promo.yaml
+t032	with	1	target	1	1.0	1	0	20	0.008899	31	-
+t032	without	1	target	1	1.0	0	0	11	0.011085	42	-
+t033	with	1	target	1	1.0	1	0	5	0.006288	21	-
+t033	without	1	target	0	0.8125	0	0	13	0.010547	40	config/token.toml, ops/refund.md, sql/failover.sql
+t034	with	1	target	1	1.0	1	0	5	0.009172	37	-
+t034	without	1	target	0	0.9375	0	0	28	0.01467	58	sql/telemetry.sql
+t035	with	1	target	1	1.0	1	0	5	0.006668	24	-
+t035	without	1	target	0	0.4375	0	0	18	0.00707	26	config/novelty.toml, deploy/pledge.yaml, docs/claim.md, ops/archive.md, ops/lookup.md, ops/retry.md, sql/dunning.sql, sql/feed.sql, sql/rebuild.sql
+t036	with	1	target	1	1.0	1	0	5	0.006644	22	-
+t036	without	1	target	0	0.5	0	0	9	0.007836	26	config/enrolment.toml, config/waitlist.toml, deploy/probe.yaml, docs/ledger.md, docs/parser.md, docs/sample.md, docs/seed.md, sql/kiosk.sql
+t037	with	1	target	1	1.0	1	0	5	0.006451	23	-
+t037	without	1	target	0	0.3125	0	0	11	0.004629	17	config/cache.toml, config/indexing.toml, config/survey.toml, deploy/batch.yaml, deploy/permit.yaml, deploy/promo.yaml, deploy/queue.yaml, ops/login.md, sql/backup.sql, sql/probe.sql, sql/sample.sql
+t038	with	1	target	1	1.0	1	0	5	0.007246	27	-
+t038	without	1	target	1	1.0	0	0	10	0.010664	37	-
+t039	with	1	target	1	1.0	1	0	5	0.006525	25	-
+t039	without	1	target	0	0.5625	0	0	8	0.008897	33	config/dispatch.toml, docs/render.md, ops/forecast.md, ops/upload.md, sql/dunning.sql, sql/memo.sql, sql/signup.sql
+t040	with	1	target	1	1.0	1	0	5	0.007101	26	-
+t040	without	1	target	0	0.8125	0	0	12	0.009658	38	config/booking.toml, deploy/enrolment.yaml, docs/parser.md
+t041	with	1	target	1	1.0	1	0	6	0.006324	22	-
+t041	without	1	target	1	1.0	0	0	11	0.011514	45	-
+t042	with	1	target	1	1.0	1	0	18	0.007573	25	-
+t042	without	1	target	1	1.0	0	0	12	0.011016	41	-
+t043	with	1	target	1	1.0	1	0	21	0.008928	29	-
+t043	without	1	target	1	1.0	0	0	10	0.011718	41	-
+t044	with	1	target	1	1.0	1	0	6	0.006964	26	-
+t044	without	1	target	1	1.0	0	0	11	0.012696	50	-
+t045	with	1	target	1	1.0	1	0	5	0.005625	20	-
+t045	without	1	target	0	0.5	0	0	7	0.008021	26	config/warmup.toml, deploy/backup.yaml, deploy/packing.yaml, docs/restore.md, ops/beacon.md, ops/intake.md, sql/purge.sql, sql/quota.sql
+t046	with	1	target	1	1.0	1	0	5	0.009191	30	-
+t046	without	1	target	1	1.0	0	0	12	0.013136	42	-
+t047	with	1	target	1	1.0	1	0	27	0.009443	32	-
+t047	without	1	target	1	1.0	0	0	12	0.011873	45	-
+t048	with	1	target	1	1.0	1	0	6	0.006507	25	-
+t048	without	1	target	0	0.6875	0	0	9	0.00976	32	config/salvage.toml, deploy/merge.yaml, deploy/metering.yaml, docs/inventory.md, sql/pager.sql
+t049	with	1	target	1	1.0	1	0	6	0.00822	32	-
+t049	without	1	target	0	0.4375	0	0	12	0.005929	20	config/claim.toml, config/trace.toml, deploy/loyalty.yaml, deploy/parcel.yaml, ops/booking.md, ops/kiosk.md, ops/picking.md, sql/receipt.sql, sql/voucher.sql
+t050	with	1	target	1	1.0	1	0	7	0.007601	29	-
+t050	without	1	target	1	1.0	0	0	11	0.014144	59	-
+t051	with	1	target	0	0.8125	1	0	23	0.008333	27	deploy/ticket.yaml, ops/memo.md, ops/signup.md
+t051	without	1	target	0	0.9375	0	0	15	0.011365	44	ops/session.md
+t052	with	1	target	1	1.0	1	0	6	0.007363	27	-
+t052	without	1	target	1	1.0	0	0	11	0.011214	46	-
+t053	with	1	target	1	1.0	1	0	5	0.006459	23	-
+t053	without	1	target	1	1.0	0	0	10	0.010005	33	-
+t054	with	1	target	1	1.0	1	0	5	0.006674	24	-
+t054	without	1	target	1	1.0	0	0	13	0.013423	52	-
+t055	with	1	target	1	1.0	1	0	4	0.005851	21	-
+t055	without	1	target	1	1.0	0	0	12	0.012319	45	-
+t056	with	1	target	1	1.0	1	0	19	0.007532	24	-
+t056	without	1	target	1	1.0	0	0	31	0.013088	45	-
+t057	with	1	target	1	1.0	1	0	20	0.008313	28	-
+t057	without	1	target	1	1.0	0	0	10	0.011145	44	-
+t058	with	1	target	1	1.0	1	0	35	0.009673	34	-
+t058	without	1	target	0	0.8125	0	0	10	0.009364	35	docs/salvage.md, ops/notice.md, sql/snapshot.sql
+t059	with	1	target	1	1.0	1	0	4	0.005993	20	-
+t059	without	1	target	1	1.0	0	0	11	0.010893	45	-
+t060	with	1	target	1	1.0	1	0	4	0.007021	25	-
+t060	without	1	target	0	0.6875	0	0	10	0.016386	69	docs/escrow.md, ops/salvage.md, ops/scoring.md, sql/upgrade.sql, others
+t061	with	1	target	1	1.0	1	0	24	0.00817	27	-
+t061	without	1	target	0	0.9375	0	0	10	0.017381	69	others
+t062	with	1	target	1	1.0	1	0	4	0.006028	21	-
+t062	without	1	target	1	1.0	0	0	11	0.013495	47	-
+t063	with	1	target	1	1.0	1	0	4	0.005342	18	-
+t063	without	1	target	0	0.5625	0	0	7	0.005949	24	config/manifest.toml, config/oncall.toml, docs/ramp.md, ops/carrier.md, sql/grading.sql, sql/pipeline.sql, sql/throttle.sql
+t064	with	1	target	1	1.0	1	0	5	0.007552	26	-
+t064	without	1	target	1	1.0	0	0	10	0.013878	61	-
+t065	with	1	target	1	1.0	1	0	5	0.005139	17	-
+t065	without	1	target	1	1.0	0	0	8	0.01162	41	-
+t066	with	1	target	1	1.0	1	0	5	0.006259	23	-
+t066	without	1	target	0	0.4375	0	0	17	0.007562	27	config/dispatch.toml, deploy/audit.yaml, deploy/promo.yaml, docs/scoring.md, docs/trace.md, ops/salvage.md, sql/booking.sql, sql/intake.sql, sql/keyring.sql
+t067	with	1	target	1	1.0	1	0	4	0.005908	20	-
+t067	without	1	target	1	1.0	0	0	11	0.009729	39	-
+t068	with	1	target	1	1.0	1	0	28	0.009173	28	-
+t068	without	1	target	0	0.9375	0	0	9	0.01061	43	deploy/claim.yaml
+t069	with	1	target	1	1.0	1	0	37	0.009631	33	-
+t069	without	1	target	1	1.0	0	0	10	0.014721	57	-
+t070	with	1	target	1	1.0	1	0	5	0.007242	26	-
+t070	without	1	target	1	1.0	0	0	10	0.016179	55	-
+t071	with	1	target	1	1.0	1	0	26	0.009829	36	-
+t071	without	1	target	0	0.875	0	0	10	0.009632	38	config/storage.toml, ops/bundle.md
+t072	with	1	target	1	1.0	1	0	21	0.007986	25	-
+t072	without	1	target	0	0.8125	0	0	12	0.010572	38	deploy/heartbeat.yaml, ops/donor.md, ops/throttle.md
+t073	with	1	target	1	1.0	1	0	5	0.006533	24	-
+t073	without	1	target	1	1.0	0	0	9	0.012824	51	-
+t074	with	1	target	1	1.0	1	0	28	0.008974	28	-
+t074	without	1	target	1	1.0	0	0	25	0.017012	54	-
+t075	with	1	target	1	1.0	1	0	37	0.010898	40	-
+t075	without	1	target	1	1.0	0	0	10	0.010524	40	-
+t076	with	1	target	1	1.0	1	0	6	0.00738	27	-
+t076	without	1	target	1	1.0	0	0	11	0.01197	44	-
+t077	with	1	target	1	1.0	1	0	5	0.005905	20	-
+t077	without	1	target	0	0.5	0	0	7	0.00626	21	config/indexing.toml, deploy/upgrade.yaml, deploy/vendor.yaml, docs/escrow.md, docs/login.md, docs/throttle.md, ops/ramp.md, sql/purge.sql
+t078	with	1	target	1	1.0	1	0	4	0.006097	22	-
+t078	without	1	target	0	0.9375	0	0	13	0.012392	46	sql/backup.sql
+t079	with	1	target	1	1.0	1	0	5	0.005376	18	-
+t079	without	1	target	1	1.0	0	0	10	0.011888	48	-
+t080	with	1	target	0	0.6875	1	0	14	0.007498	27	config/export.toml, deploy/heartbeat.yaml, docs/donor.md, docs/yield.md, ops/inventory.md
+t080	without	1	target	0	0.8125	0	0	8	0.00766	30	docs/donor.md, ops/promo.md, ops/verify.md
+t081	with	1	target	1	1.0	1	0	20	0.007922	26	-
+t081	without	1	target	1	1.0	0	0	9	0.01457	51	-
+t082	with	1	target	1	1.0	1	0	4	0.006117	22	-
+t082	without	1	target	1	1.0	0	0	10	0.01104	46	-
+t083	with	1	target	1	1.0	1	0	5	0.006465	22	-
+t083	without	1	target	0	0.4375	0	0	7	0.004523	17	config/escrow.toml, config/loyalty.toml, config/webhook.toml, deploy/notice.yaml, deploy/offer.yaml, ops/exchange.md, ops/shard.md, ops/shuttle.md, sql/failover.sql
+t084	with	1	target	1	1.0	1	0	5	0.006809	25	-
+t084	without	1	target	1	1.0	0	0	11	0.01335	50	-
+t085	with	1	target	1	1.0	1	0	5	0.006308	23	-
+t085	without	1	target	1	1.0	0	0	10	0.010873	43	-
+t086	with	1	target	1	1.0	1	0	26	0.009803	34	-
+t086	without	1	target	0	0.8125	0	0	9	0.011501	48	config/rollup.toml, docs/notice.md, ops/enrolment.md
+t087	with	1	target	1	1.0	1	0	5	0.006405	23	-
+t087	without	1	target	1	1.0	0	0	11	0.010773	41	-
+t088	with	1	target	1	1.0	1	0	35	0.010417	37	-
+t088	without	1	target	0	0.9375	0	0	11	0.010599	42	ops/verify.md
+t089	with	1	target	1	1.0	1	0	5	0.006082	21	-
+t089	without	1	target	1	1.0	0	0	10	0.011008	42	-
+t090	with	1	target	1	1.0	1	0	4	0.005575	19	-
+t090	without	1	target	0	0.4375	0	0	7	0.005885	20	config/audit.toml, config/profile.toml, deploy/inventory.yaml, deploy/onboarding.yaml, docs/deploy.md, ops/upload.md, sql/pipeline.sql, sql/retry.sql, sql/sync.sql

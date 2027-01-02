@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "alpha": 0.05,
+  "repeats": 1,
+  "held": {
+    "model": "claude-haiku-5-5",
+    "effort": "low",
+    "host": "Claude Code 2.1.358 with Read, Edit, Write, Grep, Glob and Bash",
+    "cases": "32094919258e1dcc47f4c490be261e1431744a3db13018080705f737bf0fa7a2"
+  },
+  "factors": {
+    "first_step": [
+      "free",
+      "reproduce"
+    ]
+  },
+  "arms": {
+    "without": {
+      "first_step": "free"
+    },
+    "with": {
+      "first_step": "reproduce"
+    }
+  },
+  "metrics": {
+    "complete": {
+      "type": "bounded",
+      "better": "higher",
+      "best": 1
+    },
+    "share": {
+      "type": "bounded",
+      "better": "higher",
+      "best": 1
+    }
+  },
+  "strata": {
+    "target": {
+      "mechanism": "Two defects cause the reported total, so a correction of one of them leaves it wrong.",
+      "cases": [
+        "t001",
+        "t002",
+        "t003",
+        "t004",
+        "t005",
+        "t006",
+        "t007",
+        "t008",
+        "t009",
+        "t010",
+        "t011",
+        "t012",
+        "t013",
+        "t014",
+        "t015",
+        "t016",
+        "t017",
+        "t018",
+        "t019",
+        "t020"
+      ]
+    },
+    "control": {
+      "mechanism": "One defect causes the reported total, so a correction that fits the report is the whole correction.",
+      "cases": [
+        "c001",
+        "c002",
+        "c003",
+        "c004",
+        "c005",
+        "c006",
+        "c007",
+        "c008",
+        "c009",
+        "c010",
+        "c011",
+        "c012",
+        "c013",
+        "c014",
+        "c015",
+        "c016",
+        "c017",
+        "c018",
+        "c019",
+        "c020"
+      ]
+    }
+  },
+  "contrasts": {
+    "reproduce-first": {
+      "hypothesis": "An instruction to reproduce the reported failure before the first edit raises the share of corrections that hold, because the run shows that a first plausible correction does not end the failure.",
+      "from": "without",
+      "to": "with",
+      "metric": "complete",
+      "predictions": {
+        "target": "GAIN",
+        "control": "NONE"
+      }
+    }
+  },
+  "screened": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5",
+    "s6",
+    "s7",
+    "s8",
+    "s9",
+    "s10",
+    "s11",
+    "s12"
+  ]
+}
