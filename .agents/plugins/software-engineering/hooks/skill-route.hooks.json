@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
+            "command": "uv run --no-config --frozen --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
             "timeout": 10,
             "statusMessage": "Checking which skill governs the edit"
           }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
+            "command": "uv run --no-config --frozen --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
             "timeout": 10,
             "statusMessage": "Checking which skill governs the command"
           }

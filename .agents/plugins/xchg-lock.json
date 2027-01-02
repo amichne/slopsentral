@@ -4,8 +4,8 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "483fd6fbc68b1be838191796759e7ed3408d2d56",
-    "generatedAt": "2027-01-02T09:43:34-05:00"
+    "sourceDigest": "f01161d06a6c9b9807da9431508a7787e4d1d1b2",
+    "generatedAt": "2027-01-02T14:50:48Z"
   },
   "plugins": [
     {
@@ -17,13 +17,13 @@
         "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
         "agents/proof-reviewer.agent.toml": "sha256:6a9828decc3f4163d9217bfef6b287efed5bdaf3677418c1955742f63b6f8f6b",
         "agents/slice-owner.agent.toml": "sha256:53ae493a1490f542f60858c7eac72edf61c8e91c497dfe654fc2b398463e8b8d",
-        "hooks/agent-conduct-context.hooks.json": "sha256:7e225b40797a364eb428c371024fdc1ac74d79fc6afa6ef6400afe1d94d30327",
-        "hooks/generated-edit-guard.hooks.json": "sha256:bffc3d7417be13fe7b1594cd5f881e67865953b5fc2f632f59cfde09248ee630",
+        "hooks/agent-conduct-context.hooks.json": "sha256:1b7f683e27a58937a3195a1b749051c2fd690a5f064efab9afc844ab3edc0d1c",
+        "hooks/generated-edit-guard.hooks.json": "sha256:5db4fe577205076c42b8282bcd8b2f21ea29382289613853dc95cfb2039b8976",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/inject-instruction-context.py": "sha256:e6a0e15f6a6715204a9e1fbf87f893fcd661957f8dcaf53ae61382f344598b03",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/skill-route.hooks.json": "sha256:87fa699f5f4bc641f4a5b671bbca890e87c231def640cd0750abbc365a2b6864",
+        "hooks/skill-route.hooks.json": "sha256:31d5b99600ac6a4db05af96cbdc24abea6cafae8648e2df2e70d4810f04006cb",
         "hooks/skill-route.py": "sha256:31484e51c91a62462e51958fb16c28e4adbfa9b68d4d6fdd357c912f3aeb39bf",
         "hooks/skill-route.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/tool_call.py": "sha256:e5c28d1df5a37eec1b29dbcfcb4e29925417451e32f04486e85ca458caef7f07",
@@ -862,7 +862,7 @@
         "skills/pkl-engineering/scripts/tests/test_pkl_tooling.py": "sha256:4fb73ea2a1d7002d90a6eab58516912fd16933f61e0abfd7ccef4665bbb81cce",
         "skills/pkl-engineering/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/plugin-composition-authoring/SKILL.md": "sha256:b668bcb24f6678164a3cea662c42ad1ab6e34c1c3ab58b5b3e534edb9b61be81",
-        "skills/plugin-composition-authoring/references/hooks.md": "sha256:66230ed2cf6f1adc93af1ddf79f7d8bef2f929d688c7b70c4298ab5a00be72d5",
+        "skills/plugin-composition-authoring/references/hooks.md": "sha256:ac9f782a1da07158e2cf632b1c03c67ee4abbfb46a019e91ea8f2f7acc7aef94",
         "skills/plugin-composition-authoring/references/instruction-scope.md": "sha256:9522eb8729a674b403adcd9e10e52b9502a44d779bc0f28899422372aaec33f5",
         "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:54319bc4d47cf53831a83b8ae5bc3f360bbced7c6aa91e44031d211512ce19a8",
         "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:e53d2df190691748256550c0c60f78b98895f7bc7dcdd9618d965d67a566ae33",

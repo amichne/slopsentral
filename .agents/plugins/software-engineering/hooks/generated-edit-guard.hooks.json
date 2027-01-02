@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --script \"$PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
+            "command": "uv run --no-config --frozen --script \"$PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
             "timeout": 10,
             "statusMessage": "Checking for edits to generated files"
           }
