@@ -8,7 +8,7 @@ from pathlib import Path
 
 import fault_sweep
 import pytest
-from fault_sweep import CaseError, Rule
+from fault_sweep import CaseError, Profile, Rule
 
 SCRIPTS = Path(fault_sweep.__file__).parent
 
@@ -101,7 +101,36 @@ def test_a_sound_program_holds(tmp_path: Path) -> None:
         ),
         pytest.param("HTTPException, ", "", Rule.CRASHED, id="forgets-a-broken-answer"),
         pytest.param('Path("in").iterdir()', 'Path("in").rglob("*")', Rule.HIDDEN, id="rglob"),
+        pytest.param(
+            'Path("in").iterdir()',
+            '{*Path("in").glob("*"), *Path("in").glob("*")}',
+            Rule.HIDDEN,
+            id="a-second-listing-hides-the-first",
+        ),
         pytest.param("        return 2\n", "        return 0\n", Rule.HIDDEN, id="wrong-status"),
+        pytest.param(
+            "    return subprocess.run(command, env=env,",
+            '    env = {"PATH": env["PATH"]}\n    return subprocess.run(command, env=env,',
+            Rule.NOT_INJECTED,
+            id="hides-the-rule-from-the-stand-in",
+        ),
+        pytest.param(
+            "        store(commit()",
+            '        Path("first.txt").write_text("")\n        store(commit()',
+            Rule.PARTIAL,
+            id="writes-before-it-lists",
+        ),
+        pytest.param(
+            "def names():\n",
+            """def names():
+    try:
+        Path.home().joinpath("state").write_text("x")
+    except (OSError, RuntimeError):
+        pass
+""",
+            Rule.HIDDEN,
+            id="hides-a-failure-in-the-home-directory",
+        ),
         pytest.param("env=env, ", "", Rule.CHANGED, id="trusts-the-hook-environment"),
         pytest.param(
             'with tempfile.TemporaryDirectory(dir=".", prefix=".stage-") as stage:',
@@ -146,6 +175,56 @@ def test_a_reason_that_excuses_nothing_is_a_finding(
     tmp_path: Path, change: Mapping[str, object]
 ) -> None:
     assert rules(tmp_path, SOUND, change) == {Rule.STALE_REASON}
+
+
+def test_a_file_system_can_refuse_a_profile(tmp_path: Path) -> None:
+    _ = (tmp_path / "store.py").write_text(SOUND)
+    subject = fault_sweep.parse_subject({**CASE, "degrades": {"RAW_NAMES": "no such name"}})
+    possible = frozenset(Profile) - {Profile.RAW_NAMES}
+    report = fault_sweep.sweep(subject, tmp_path, 4, possible)
+    assert (report.skipped, report.findings) == ((Profile.RAW_NAMES,), ())
+
+
+def test_a_verdict_on_the_error_stream_is_compared(tmp_path: Path) -> None:
+    source = """
+import sys
+from pathlib import Path
+sys.exit(f"{sum(1 for path in Path('in').rglob('*'))} files are wrong")
+"""
+    case = {"name": "judges", "files": {"in/a": "", "in/b/c": ""}, "exit": 1}
+    assert rules(tmp_path, source, {"cases": [case], "output": "TEXT"}) == {Rule.HIDDEN}
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from subprocess import run as start\nstart(['x'])",
+        "from shutil import rmtree\nrmtree('x')",
+        "import subprocess as sp\nsp.check_call(['x'])",
+        "from pathlib import Path\nPath('x').touch()",
+        "from pathlib import Path\nfor entry in Path('x').walk(): pass",
+        "from pathlib import Path\nlist(Path('x').glob('*'))",
+        "import tempfile\ntempfile.mkdtemp()",
+        "from tempfile import NamedTemporaryFile\nNamedTemporaryFile()",
+        "import os\nos.execvp('x', ['x'])",
+        "import os\nos.truncate('x', 0)",
+        "import os.path, os\nos.unlink('x')",
+        "from urllib import request\nrequest.urlopen('x')",
+        "import urllib.request\nurllib.request.urlopen('x')",
+    ],
+)
+def test_each_form_of_an_effect_is_found(tmp_path: Path, source: str) -> None:
+    path = tmp_path / "program.py"
+    _ = path.write_text(source)
+    assert [effect.lines.start for effect in fault_sweep.written_effects(path, "program.py")] == [2]
+
+
+def test_a_call_without_an_effect_is_not_found(tmp_path: Path) -> None:
+    path = tmp_path / "program.py"
+    _ = path.write_text(
+        "import ast, webbrowser\nast.walk(x)\nwebbrowser.open(x)\n'a'.replace(x, y)"
+    )
+    assert list(fault_sweep.written_effects(path, "program.py")) == []
 
 
 def test_a_reason_excuses_only_its_own_failure(tmp_path: Path) -> None:

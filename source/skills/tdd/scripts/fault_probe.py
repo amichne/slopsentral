@@ -28,7 +28,13 @@ EVENTS = {
     "os.remove": "REMOVE",
     "os.rmdir": "REMOVE",
     "os.chmod": "MODE",
+    "os.chown": "MODE",
+    "os.utime": "MODE",
+    "os.truncate": "WRITE",
     "subprocess.Popen": "START",
+    "os.exec": "START",
+    "os.posix_spawn": "START",
+    "os.system": "START",
     "socket.connect": "CONNECT",
     "socket.getaddrinfo": "CONNECT",
 }
@@ -74,6 +80,8 @@ class Probe:
         self.fault: str = text(plan["fault"])
         self.target: tuple[str, str] = (text(plan["kind"]), text(plan["site"]))
         self.remaining: int = int(text(plan["nth"]))
+        # A user who may not read a path may not read it at any time, or from any line.
+        self.denied: str = text(plan["denied"])
         self.busy: bool = False
 
     def site(self, frame: FrameType | None) -> tuple[str, str, bool] | None:
@@ -104,13 +112,17 @@ class Probe:
         found = self.site(sys._getframe().f_back)  # noqa: SLF001 -- the only access to the caller
         if found is None:
             return
+        values = [text(value) for value in arguments]
+        truncates = event == "open" and kind == "WRITE" and int(values[2]) & os.O_TRUNC != 0
         self.busy = True
         try:
-            self.observe(kind, found, [text(value) for value in arguments])
+            self.observe(kind, found, values, truncates=truncates)
         finally:
             self.busy = False
 
-    def observe(self, kind: str, found: tuple[str, str, bool], values: list[str]) -> None:
+    def observe(
+        self, kind: str, found: tuple[str, str, bool], values: list[str], *, truncates: bool
+    ) -> None:
         site, function, removes = found
         kind = "REMOVE" if removes else kind
         detail = values[0] if values else ""
@@ -118,16 +130,22 @@ class Probe:
             if Path(detail).parent not in SHARED:
                 self.write({"kind": kind, "site": site, "function": function, "detail": OUTSIDE})
             raise PermissionError(errno.EPERM, "the program may change only its world", detail)
+        entry = {"kind": kind, "site": site, "function": function}
         if self.fault == "":
-            self.write({"kind": kind, "site": site, "function": function, "detail": detail})
+            self.write({**entry, "detail": detail, "path": self.path(detail)})
             return
-        if (kind, site) != self.target:
-            return
-        self.remaining -= 1
-        if self.remaining != 0:
-            return
-        self.write({"kind": kind, "site": site, "function": function, "detail": "HIT"})
-        self.fail(detail, truncates=kind == "WRITE" and int(values[2]) & os.O_TRUNC != 0)
+        if (kind, site) == self.target:
+            self.remaining -= 1
+            chosen = self.remaining == 0
+        else:
+            chosen = False
+        if chosen or (kind == self.target[0] and self.denied == self.path(detail)):
+            self.write({**entry, "detail": "HIT"})
+            self.fail(detail, truncates=truncates)
+
+    def path(self, detail: str) -> str:
+        """The path in a form that is equal in two worlds."""
+        return str(Path(detail).absolute()).replace(self.world, "{base}", 1)
 
     def outside(self, values: list[str]) -> bool:
         """Whether the program would change a real file of the user."""

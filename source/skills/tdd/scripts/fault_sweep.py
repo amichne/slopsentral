@@ -106,6 +106,7 @@ class Profile(StrEnum):
     FULL_DISK = "FULL_DISK"
 
 
+RAW_NAME = os.fsdecode(b"caf\xe9 \n.txt")
 SAME = frozenset(Profile) - {Profile.RAW_NAMES, Profile.FULL_DISK}
 
 # Each setting is one that a person can have, and that changes what Git prints or does.
@@ -239,6 +240,8 @@ class Report:
     program: str
     sites: int
     runs: int
+    skipped: tuple[Profile, ...]
+    """The profiles that this file system cannot have."""
     findings: tuple[Finding, ...]
 
 
@@ -250,6 +253,8 @@ class Plan:
     function: str = ""
     fault: Fault = Fault.NONE
     nth: int = 0
+    denied: str = ""
+    """A path that the user may not read at any time."""
     answer: Broken | None = None
 
     def label(self) -> str:
@@ -452,48 +457,99 @@ def read_subject(path: Path) -> Subject:
 
 # Effects in the source
 
-ANY_OBJECT = {
-    "open": Kind.READ,
-    "read_text": Kind.READ,
-    "read_bytes": Kind.READ,
-    "write_text": Kind.WRITE,
-    "write_bytes": Kind.WRITE,
-    "iterdir": Kind.LIST,
-    "rglob": Kind.LIST,
-    "mkdir": Kind.MAKE,
-    "symlink_to": Kind.MAKE,
-    "hardlink_to": Kind.MAKE,
-    "unlink": Kind.REMOVE,
-    "rmdir": Kind.REMOVE,
-    "chmod": Kind.MODE,
-    "urlopen": Kind.CONNECT,
-    "create_connection": Kind.CONNECT,
-}
+# Methods of a path or of a module that the file does not import by name.
+ANY_OBJECT = frozenset(
+    {
+        "open",
+        "read_text",
+        "read_bytes",
+        "write_text",
+        "write_bytes",
+        "touch",
+        "iterdir",
+        "glob",
+        "rglob",
+        "walk",
+        "mkdir",
+        "symlink_to",
+        "hardlink_to",
+        "unlink",
+        "rmdir",
+        "chmod",
+        "urlopen",
+        "create_connection",
+    }
+)
 BY_MODULE = {
-    "os": {
-        "replace": Kind.RENAME,
-        "rename": Kind.RENAME,
-        "remove": Kind.REMOVE,
-        "listdir": Kind.LIST,
-        "scandir": Kind.LIST,
-        "walk": Kind.LIST,
-        "makedirs": Kind.MAKE,
-        "link": Kind.MAKE,
-        "symlink": Kind.MAKE,
-    },
-    "shutil": {
-        "rmtree": Kind.REMOVE,
-        "copytree": Kind.WRITE,
-        "copyfile": Kind.WRITE,
-        "copy": Kind.WRITE,
-        "copy2": Kind.WRITE,
-        "move": Kind.RENAME,
-    },
-    "subprocess": {"run": Kind.START, "Popen": Kind.START, "check_output": Kind.START},
+    "os": (
+        "open",
+        "truncate",
+        "listdir",
+        "scandir",
+        "walk",
+        "fwalk",
+        "mkdir",
+        "makedirs",
+        "link",
+        "symlink",
+        "replace",
+        "rename",
+        "renames",
+        "remove",
+        "unlink",
+        "rmdir",
+        "removedirs",
+        "chmod",
+        "chown",
+        "utime",
+        "system",
+        "popen",
+        "posix_spawn",
+        "posix_spawnp",
+        "execl",
+        "execle",
+        "execlp",
+        "execlpe",
+        "execv",
+        "execve",
+        "execvp",
+        "execvpe",
+    ),
+    "shutil": (
+        "rmtree",
+        "copytree",
+        "copyfile",
+        "copy",
+        "copy2",
+        "copymode",
+        "copystat",
+        "move",
+        "chown",
+        "make_archive",
+        "unpack_archive",
+    ),
+    "subprocess": (
+        "run",
+        "Popen",
+        "call",
+        "check_call",
+        "check_output",
+        "getoutput",
+        "getstatusoutput",
+    ),
+    "tempfile": (
+        "mkdtemp",
+        "mkstemp",
+        "TemporaryDirectory",
+        "TemporaryFile",
+        "NamedTemporaryFile",
+    ),
+    "glob": ("glob", "iglob"),
+    "urllib.request": ("urlopen", "urlretrieve"),
+    "socket": ("create_connection", "getaddrinfo"),
 }
-
-
-LAZY = frozenset({"iterdir", "rglob", "scandir", "walk"})
+NAMED = frozenset(f"{module}.{name}" for module, names in BY_MODULE.items() for name in names)
+LAZY = frozenset({"iterdir", "glob", "iglob", "rglob", "scandir", "walk", "fwalk"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -508,18 +564,58 @@ class Written:
     """The effect happens where the function uses the result, and not where it makes the call."""
 
 
-ARCHIVES = frozenset({"tarfile", "zipfile", "webbrowser"})
+@dataclass(frozen=True, slots=True)
+class Imports:
+    """What the names of one source file mean."""
+
+    modules: Mapping[str, str]
+    members: Mapping[str, str]
+
+    def dotted(self, node: ast.expr) -> str | None:
+        """The full name of an imported module or member, or `None` for another value."""
+        match node:
+            case ast.Name(name):
+                return self.members.get(name, self.modules.get(name))
+            case ast.Attribute(base, name) if (known := self.dotted(base)) is not None:
+                return f"{known}.{name}"
+            case _:
+                return None
+
+    def is_module(self, node: ast.expr) -> bool:
+        return isinstance(node, ast.Name) and node.id in self.modules
 
 
-def effect_name(call: ast.Call) -> str | None:
+def imports(tree: ast.AST) -> Imports:
+    modules: dict[str, str] = {}
+    members: dict[str, str] = {}
+    for node in ast.walk(tree):
+        match node:
+            case ast.Import(names):
+                for name in names:
+                    top = name.name if name.asname else name.name.partition(".")[0]
+                    modules[name.asname or top] = top
+            case ast.ImportFrom(str(module), names):
+                members |= {name.asname or name.name: f"{module}.{name.name}" for name in names}
+            case _:
+                pass
+    return Imports(modules, members)
+
+
+def effect_name(call: ast.Call, known: Imports) -> str | None:
     """The name of the effect that a call can have, or `None`."""
+    full = known.dotted(call.func)
+    if full in NAMED:
+        return full
     match call.func:
         # With `closefd` the file is a descriptor that is already open.
-        case ast.Name("open") if all(keyword.arg != "closefd" for keyword in call.keywords):
+        case ast.Name("open") if full is None and all(
+            keyword.arg != "closefd" for keyword in call.keywords
+        ):
             return "open"
-        case ast.Attribute(ast.Name(module), name) if name in BY_MODULE.get(module, {}):
-            return f"{module}.{name}"
-        case ast.Attribute(ast.Name(module), "open") if module in ARCHIVES:
+        # The other functions of a module, such as `ast.walk`, have no effect of their own.
+        case ast.Attribute(base, _) if known.is_module(base):
+            return None
+        case ast.Attribute(ast.Name("self" | "cls"), _):
             return None
         # `str.replace` takes two values; `Path.replace` and `Path.rename` take one.
         case ast.Attribute(_, name) if name in ANY_OBJECT or (
@@ -547,12 +643,14 @@ def written_effects(path: Path, module: str) -> Iterator[Written]:
                 if not child.name.startswith("test_"):
                     yield from walk(child, (*scope, child.name), inside)
                 continue
-            if isinstance(child, ast.Call) and (name := effect_name(child)) is not None:
+            if isinstance(child, ast.Call) and (name := effect_name(child, known)) is not None:
                 lazy = name.rpartition(".")[2] in LAZY
                 yield Written(module, ".".join(scope), inside, name, lazy)
             yield from walk(child, scope, inside)
 
-    return walk(ast.parse(path.read_bytes()), (), range(0))
+    parsed = ast.parse(path.read_bytes())
+    known = imports(parsed)
+    return walk(parsed, (), range(0))
 
 
 # One run
@@ -581,6 +679,16 @@ def tree(top: Path, world: World) -> dict[str, str]:
     return found
 
 
+def state(world: World) -> dict[str, str]:
+    """The files that the program can change: its directory, and the rest of the home directory."""
+    others = {
+        f"~/{name}": value
+        for name, value in tree(world.home, world).items()
+        if name.split("/")[0] not in {"work", ".gitconfig"}
+    }
+    return tree(world.work, world) | others
+
+
 def prepare(subject: Subject, case: Case, world: World, root: Path) -> None:
     """Build the world of a case. Each command of the setup must succeed."""
     for folder in ("control/bin", "control/probe", "tmp"):
@@ -607,7 +715,7 @@ def prepare(subject: Subject, case: Case, world: World, root: Path) -> None:
     if world.profile is Profile.GIT_CONFIG:
         _ = (world.home / ".gitconfig").write_text(GIT_CONFIG, encoding="utf-8")
     if world.profile is Profile.RAW_NAMES:
-        _ = (world.work / os.fsdecode(b"caf\xe9 \n.txt")).write_bytes(b"caf\xe9\n")
+        _ = (world.work / RAW_NAME).write_bytes(b"caf\xe9\n")
 
 
 def run_setup(case: Case, world: World, root: Path) -> None:
@@ -660,6 +768,7 @@ def observe(subject: Subject, case: Case, plan: Plan, root: Path) -> Run:
                     "site": plan.site,
                     "fault": plan.fault.value,
                     "nth": plan.nth,
+                    "denied": plan.denied,
                     "largest_file": 0 if plan.profile is Profile.FULL_DISK else -1,
                 }
             ),
@@ -699,15 +808,21 @@ def observe(subject: Subject, case: Case, plan: Plan, root: Path) -> Run:
             stdout=world.neutral(stdout.decode(errors="backslashreplace")),
             stderr=world.neutral(stderr.decode(errors="backslashreplace")),
             json=is_json(stdout),
-            after=tree(world.work, world),
+            after=state(world),
             leftovers=tuple(tree(base / "tmp", world)),
             foreign=tree(world.repository(), world) != foreign,
             effects=effects,
             requests=requests,
             hit=requests.count(broken.url) >= broken.nth
             if broken is not None
-            else any(effect["detail"] == "HIT" for effect in effects),
+            else any(effect["detail"] == "HIT" for effect in effects)
+            and (plan.fault not in CHILD_FAULTS or used(base / "control/rules.json")),
         )
+
+
+def used(rules: Path) -> bool:
+    """Whether the stand-in took its rule. A cleaned environment can hide the rule from it."""
+    return json.loads(rules.read_text(encoding="utf-8")) == []
 
 
 def network(case: Case, plan: Plan, base: Path) -> Network | contextlib.nullcontext[None]:
@@ -763,9 +878,18 @@ class Trial:
     def refused(self, run: Run) -> bool:
         """Whether the program reported a failure."""
         pattern = self.subject.refusal
-        return run.status != self.case.exit or (
-            pattern != "" and re.search(pattern, run.stdout) is not None
+        return (
+            run.status != self.case.exit
+            or (pattern != "" and re.search(pattern, run.stdout) is not None)
+            # A case can expect a refusal. Another message is then another refusal.
+            or (run.status in self.subject.failures and run.stderr != self.control.stderr)
         )
+
+    def same(self, run: Run) -> bool:
+        """Whether the run gave the result of the normal run."""
+        control = self.control
+        on_stderr = control.status not in {0, *self.subject.failures} and control.stdout == ""
+        return same_result(run, control) and (not on_stderr or run.stderr == control.stderr)
 
     def torn(self, run: Run) -> Iterator[tuple[Rule, str]]:
         for name in self.case.protect:
@@ -798,11 +922,11 @@ def judge_state(trial: Trial, plan: Plan, run: Run) -> Iterator[tuple[Rule, str]
     control, before = trial.control, trial.before
     yield from trial.torn(run)
     if not trial.refused(run):
-        if not same_result(run, control):
+        if not trial.same(run):
             yield Rule.HIDDEN, excerpt(run)
         return
     # A cleanup that fails can leave its file.
-    if plan.kind in {Kind.REMOVE, Kind.LIST}:
+    if plan.kind == Kind.REMOVE:
         return
     extra = sorted(set(run.after) - set(control.after) - set(before))
     extra += sorted(set(run.leftovers) - set(control.leftovers))
@@ -817,7 +941,7 @@ def judge_profile(trial: Trial, plan: Plan, run: Run) -> Iterator[tuple[Rule, st
     yield from judge_outcome(trial.subject, trial.case, run)
     if plan.profile is Profile.FULL_DISK:
         yield from judge_state(trial, plan, run)
-    elif plan.profile in SAME and not same_result(run, trial.control):
+    elif plan.profile in SAME and not trial.same(run):
         after, expected = run.after, trial.control.after
         changed = sorted(
             name for name in set(after) | set(expected) if after.get(name) != expected.get(name)
@@ -830,24 +954,39 @@ def function_of(effect: Mapping[str, str]) -> str:
     return effect["function"].replace(".<locals>", "").split(".<")[0]
 
 
-def plans(subject: Subject, control: Run) -> Iterator[Plan]:
-    """Each fault of each effect site, at the first and at the last time that the run reaches it."""
-    reached = Counter((effect["kind"], effect["site"]) for effect in control.effects)
-    described = {(effect["kind"], effect["site"]): effect for effect in control.effects}
-    for (kind, site), times in reached.items():
-        effect = described[kind, site]
-        faults = FAULTS[Kind(kind)]
-        if kind == Kind.START and Path(effect["detail"]).name in subject.tools:
-            faults = (*faults, *CHILD_FAULTS)
-        for fault in faults:
-            for nth in sorted({1, times}):
-                yield Plan(kind=kind, site=site, function=function_of(effect), fault=fault, nth=nth)
+def site_plans(subject: Subject, effects: Sequence[Mapping[str, str]]) -> Iterator[Plan]:
+    """Each fault of one site, at the first and at the last of its effects."""
+    last = effects[-1]
+    kind = Kind(last["kind"])
+    faults = FAULTS[kind]
+    if kind is Kind.START and Path(last["detail"]).name in subject.tools:
+        faults = (*faults, *CHILD_FAULTS)
+    for fault in faults:
+        lasting = fault is Fault.DENIED and kind in {Kind.READ, Kind.LIST}
+        for nth in sorted({1, len(effects)}):
+            yield Plan(
+                kind=kind,
+                site=last["site"],
+                function=function_of(last),
+                fault=fault,
+                nth=nth,
+                denied=effects[nth - 1]["path"] if lasting else "",
+            )
+
+
+def plans(subject: Subject, control: Run, profiles: frozenset[Profile]) -> Iterator[Plan]:
+    """Each fault of each effect site, each broken answer, and each user."""
+    sites: defaultdict[tuple[str, str], list[Mapping[str, str]]] = defaultdict(list)
+    for effect in control.effects:
+        sites[effect["kind"], effect["site"]].append(effect)
+    for effects in sites.values():
+        yield from site_plans(subject, effects)
     for url, times in Counter(control.requests).items():
         for how in Break:
             for nth in sorted({1, times}):
                 yield Plan(kind=Kind.CONNECT, answer=Broken(url, nth, how))
     for profile in Profile:
-        if profile is not Profile.PLAIN:
+        if profile is not Profile.PLAIN and profile in profiles:
             yield Plan(profile)
 
 
@@ -858,6 +997,7 @@ class Sweep:
     subject: Subject
     root: Path
     pool: ThreadPoolExecutor
+    profiles: frozenset[Profile]
     controls: list[Run] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     excuses: set[str] = field(default_factory=set)
@@ -882,8 +1022,8 @@ class Sweep:
         with tempfile.TemporaryDirectory(prefix="fault-sweep-") as directory:
             world = World(Path(directory).resolve(), Profile.PLAIN, self.subject.volatile)
             prepare(self.subject, case, world, self.root)
-            trial = Trial(self.subject, case, control, tree(world.work, world))
-        chosen = list(plans(self.subject, control))
+            trial = Trial(self.subject, case, control, state(world))
+        chosen = list(plans(self.subject, control, self.profiles))
         for plan, run in zip(chosen, self.observe(case, chosen), strict=True):
             judge = judge_fault if plan.profile is Profile.PLAIN else judge_profile
             for rule, detail in judge(trial, plan, run):
@@ -942,18 +1082,33 @@ def judge_reach(subject: Subject, root: Path, controls: list[Run]) -> tuple[int,
     return len(written), findings
 
 
-def sweep(subject: Subject, root: Path, jobs: int) -> Report:
+def possible_profiles() -> frozenset[Profile]:
+    """Some file systems, such as the one of macOS, refuse a name that is not UTF-8."""
+    with tempfile.TemporaryDirectory(prefix="fault-sweep-") as directory:
+        try:
+            Path(directory, RAW_NAME).touch()
+        except OSError:
+            return frozenset(Profile) - {Profile.RAW_NAMES}
+    return frozenset(Profile)
+
+
+def sweep(
+    subject: Subject, root: Path, jobs: int, profiles: frozenset[Profile] | None = None
+) -> Report:
+    possible = possible_profiles() if profiles is None else profiles
+    skipped = tuple(profile for profile in Profile if profile not in possible)
     with ThreadPoolExecutor(jobs) as pool:
-        runs = Sweep(subject, root, pool)
+        runs = Sweep(subject, root, pool, possible)
         for case in subject.cases:
             runs.run(case)
     sites, unreached = judge_reach(subject, root, runs.controls)
     stale = [
         Finding(Rule.STALE_REASON, "", name, "no failure needs this reason")
         for name in subject.degrades
-        if name not in runs.excuses
+        if name not in runs.excuses and name not in skipped
     ]
-    return Report(subject.program, sites, runs.total, (*runs.findings, *unreached, *stale))
+    findings = (*runs.findings, *unreached, *stale)
+    return Report(subject.program, sites, runs.total, skipped, findings)
 
 
 def main() -> int:
