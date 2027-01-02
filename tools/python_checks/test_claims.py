@@ -18,6 +18,8 @@ from tools.claims.confine import NEEDED_VERSION, version
 from tools.claims.model import Arm, Call, Case, Stratum, record, write_tree
 from tools.claims.record import Ledger, read_table
 from tools.claims.session import (
+    CHECKS,
+    PYTHON,
     ROOT,
     SESSION_LIMIT_USD,
     Host,
@@ -25,9 +27,11 @@ from tools.claims.session import (
     Verdict,
     Void,
     confined,
+    final_diff,
     grade_tree,
     grade_work,
     read_trace,
+    repository,
     session_command,
 )
 from tools.claims.suite import EXPERIMENTS, benchmark, problems, read_design
@@ -263,6 +267,41 @@ def test_a_file_that_stops_the_check_is_a_failure(tmp_path: Path, left: tuple[by
     for content in left:
         _ = page.write_bytes(content)
     assert grade_work(case, Arm.WITHOUT, tmp_path, Runner()) == Verdict({"gradable": False})
+
+
+@pytest.mark.skipif(version() < NEEDED_VERSION, reason="this kernel cannot confine a session")
+def test_a_git_filter_of_a_session_cannot_leave_its_room(tmp_path: Path) -> None:
+    room, outside = tmp_path / "room", tmp_path / "reached"
+    for name in ("work", "tmp", "home"):
+        (room / name).mkdir(parents=True)
+    work = room / "work"
+    repository(work, {"a.txt": "one\n"})
+    write_tree(work, {"a.txt": "two\n"})
+    assert "+two" in final_diff(room, work)
+    write_tree(work, {"a.txt": "three\n", ".gitattributes": "a.txt filter=f\n"})
+    filtered = f"touch {room / 'tmp' / 'ran'}; touch {outside}; cat"
+    assert shell(work, "git", "config", "filter.f.clean", filtered).returncode == 0
+    assert "+three" in final_diff(room, work)
+    assert (room / "tmp/ran").exists()
+    assert not outside.exists()
+
+
+@pytest.mark.skipif(version() < NEEDED_VERSION, reason="this kernel cannot confine a session")
+def test_a_link_to_a_file_outside_gives_no_credit(tmp_path: Path) -> None:
+    case = first("registry-contents", Stratum.TARGET)
+    room, answer = tmp_path / "room", tmp_path / "answer"
+    for name in ("work", "tmp"):
+        (room / name).mkdir(parents=True)
+    work = room / "work"
+    write_tree(work, {**case.tree(Arm.WITHOUT), **case.reference})
+    path = next(iter(case.reference))
+    _ = answer.write_text(case.reference[path])
+    (work / path).unlink()
+    (work / path).symlink_to(answer)
+    runner = Runner((*confined(room, CHECKS), PYTHON), room / "tmp")
+    verdict = grade_work(case, Arm.WITHOUT, work, runner)
+    assert isinstance(verdict, Verdict)
+    assert not verdict.complete
 
 
 def test_a_check_that_rejects_its_reference_gives_no_verdict(tmp_path: Path) -> None:

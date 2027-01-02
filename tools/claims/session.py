@@ -108,7 +108,9 @@ def grade(case: Case, final: Path, runner: Runner = Runner()) -> Verdict:  # noq
     with tempfile.TemporaryDirectory(prefix="claims-grade-", dir=runner.room) as directory:
         root = Path(directory).resolve()
         write_tree(root / "start", case.start)
-        _ = shutil.copytree(final, root / "final", ignore=shutil.ignore_patterns(".git"))
+        # A link stays a link: to follow it here would copy a file that the session cannot open.
+        ignored = shutil.ignore_patterns(".git")
+        _ = shutil.copytree(final, root / "final", symlinks=True, ignore=ignored)
         _ = (root / "key.json").write_text(case.key, encoding="utf-8")
         program = str(CHECKS / f"{case.check}.py")
         where = [str(root / name) for name in ("start", "final", "key.json")]
@@ -338,6 +340,25 @@ def session_process(
         return subprocess.CompletedProcess(error.cmd, 124, stream, "timed out")
 
 
+def final_diff(room: Path, work: Path) -> str:
+    """What the session changed. Its Git settings can start a program, so Git is confined too."""
+    git = [*confined(room), "git", "-c", "core.hooksPath=/dev/null"]
+    environment = {"PATH": "/usr/bin:/bin", "HOME": str(room / "home"), "GIT_CONFIG_NOSYSTEM": "1"}
+    for arguments in (["add", "--all"], ["diff", "--cached", "HEAD"]):
+        done = subprocess.run(
+            [*git, *arguments],
+            cwd=work,
+            env=environment,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False,
+        )
+        if done.returncode:
+            return f"NO_DIFF: git {arguments[0]}: {done.stderr[-300:]}\n"
+    return done.stdout
+
+
 def run_session(host: Host, case: Case, arm: Arm, keep: Path) -> Graded | Void:
     """Run one session, keep its stream and final tree in `keep`, and grade the tree."""
     with tempfile.TemporaryDirectory(prefix="claims-") as directory:
@@ -346,16 +367,7 @@ def run_session(host: Host, case: Case, arm: Arm, keep: Path) -> Graded | Void:
         done = session_process(host, room, work, case.prompt(arm))
         keep.mkdir(parents=True, exist_ok=True)
         _ = (keep / "stream.jsonl").write_text(done.stdout, encoding="utf-8")
-        git = ["git", "-c", "core.hooksPath=/dev/null"]
-        _ = subprocess.run([*git, "add", "--all"], cwd=work, check=False, capture_output=True)
-        difference = subprocess.run(
-            [*git, "diff", "--cached", "HEAD"],
-            cwd=work,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        _ = (keep / "final.diff").write_text(difference.stdout, encoding="utf-8")
+        _ = (keep / "final.diff").write_text(final_diff(room, work), encoding="utf-8")
         trace = read_trace(done.stdout)
         if trace is None:
             reason = f"NO_RESULT: exit {done.returncode}: {done.stderr[-300:]}"

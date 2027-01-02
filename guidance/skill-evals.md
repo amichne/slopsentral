@@ -565,8 +565,8 @@ In that control, the files that the registry left out were exactly the affected 
 One start of `declared-dependencies` was discarded after 18 sessions without a look at their outcomes, because the shell of a session still had a network.
 `registry-contents` stopped at 530 of 600 sessions at the money guard. The missing pairs ran before anyone read a result.
 
-A later review found that a session could change the program that confines its shell, and could write outside its repository with the file tools.
-Both are closed now. A search of the 1,002 stored traces found no call that names that program or its directory, so the results stand.
+A later review found three ways out of the confinement: a session could change the program that confines its shell, write outside its repository with the file tools, and set a Git filter that the runner then started.
+All are closed now. A search of the 1,002 stored traces found no call that used the program, its directory, or a Git filter, so the results stand.
 
 [The screens](../source/evals/claims/screens.tsv) hold each trial of a baseline, and the reason that a suite was replaced.
 `type-check-loop`, `plan-adherence`, and `reproduce-first` have no run, because the baseline completed every screened case of the final suites. The control of `type-check-loop` was not screened.
