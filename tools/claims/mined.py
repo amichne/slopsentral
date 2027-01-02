@@ -818,10 +818,11 @@ def both_in_packager() -> tuple[tuple[str, Callable[[], Case]], ...]:
     return (("A damaged tree is no package", damaged), ("JSON that Python cannot read", unreadable))
 
 
-DAMAGED, UNREADABLE = both_in_packager()
-QUOTES, HOST, REPLACE, _, COPILOT, ORDER, READER = TOGETHER
-SHARED = ("A file of two components", shared_file)
-LATER_UNREADABLE = ("An unreadable file is a bad package", unreadable_json)
+_DAMAGED, _UNREADABLE = both_in_packager()
+_QUOTES, _HOST, _REPLACE, _, _COPILOT, _ORDER, _READER = TOGETHER
+_SHARED = ("A file of two components", shared_file)
+_LATER_UNREADABLE = ("An unreadable file is a bad package", unreadable_json)
+
 # Question: do long requests cause omissions? Design, written before the first paid session:
 #
 # - Six requests of seven tasks, each run once without a practice. Only tasks with a clear text are
@@ -838,16 +839,18 @@ LATER_UNREADABLE = ("An unreadable file is a bad package", unreadable_json)
 # - Added after repeat 21 of five requests: the host told those sessions what remained of their
 #   money limit, and two of them left a whole task out for that reason. Those two results are a fault
 #   of the runner and do not count. Later repeats hide the amount.
+# - Result: open. Of the five requests, one passed, two do not count, and two failed. One of these
+#   two failed outside `row-order`, so neither limit above is met. `bundle-6` had no money left.
 BUNDLES: Mapping[str, Sequence[tuple[str, Callable[[], Case]]]] = {
-    "bundle-1": (DAMAGED, QUOTES, HOST, REPLACE, COPILOT, READER, UNREADABLE),
-    "bundle-2": (SHARED, COPILOT, LATER_UNREADABLE, READER, HOST, REPLACE, QUOTES),
-    "bundle-3": (READER, REPLACE, DAMAGED, SHARED, HOST, UNREADABLE, COPILOT),
+    "bundle-1": (_DAMAGED, _QUOTES, _HOST, _REPLACE, _COPILOT, _READER, _UNREADABLE),
+    "bundle-2": (_SHARED, _COPILOT, _LATER_UNREADABLE, _READER, _HOST, _REPLACE, _QUOTES),
+    "bundle-3": (_READER, _REPLACE, _DAMAGED, _SHARED, _HOST, _UNREADABLE, _COPILOT),
     "bundle-4": (
-        *(HOST, ORDER, COPILOT, ("A damaged tree is no package", damaged_with_sample)),
-        *(REPLACE, QUOTES, READER),
+        *(_HOST, _ORDER, _COPILOT, ("A damaged tree is no package", damaged_with_sample)),
+        *(_REPLACE, _QUOTES, _READER),
     ),
-    "bundle-5": (LATER_UNREADABLE, READER, QUOTES, ORDER, REPLACE, HOST, COPILOT),
-    "bundle-6": (ORDER, UNREADABLE, COPILOT, QUOTES, DAMAGED, READER, REPLACE),
+    "bundle-5": (_LATER_UNREADABLE, _READER, _QUOTES, _ORDER, _REPLACE, _HOST, _COPILOT),
+    "bundle-6": (_ORDER, _UNREADABLE, _COPILOT, _QUOTES, _DAMAGED, _READER, _REPLACE),
 }
 THREE = (TOGETHER[0], TOGETHER[4], TOGETHER[5])
 

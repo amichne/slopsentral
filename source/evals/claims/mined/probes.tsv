@@ -63,3 +63,12 @@ unreadable-json-rule	1	default	1	7	0.008276	31	-
 unreadable-json-rule	2	default	1	12	0.008875	34	-
 unreadable-json-rule	3	default	1	13	0.014154	57	-
 seven-changes	15	minimal	stopped	-	0.5	-	a time limit ended the runner; the cost is unknown and the whole limit counts
+bundle-1	21	minimal	1	26	0.081075	227	-
+bundle-2	21	minimal	fault	26	0.049675	183	the 16 parts of shared-file: the session left that task out, because the host showed it the money limit; a fault of the runner
+bundle-3	21	minimal	fault	49	0.049413	196	the 16 parts of shared-file: the session left that task out, because the host showed it the money limit; a fault of the runner
+bundle-4	21	minimal	0	52	0.226343	324	hosts_one_owner, order_reference_after_its_run, order_only_unidentified_ran
+bundle-5	21	minimal	0	54	0.192272	310	order_reference_after_its_run, order_only_unidentified_ran
+bundle-2	22	minimal, limit hidden	stopped	35	0.502361	429	the session reached its money limit during the seventh task
+new-host	21	minimal, limit hidden	1	31	0.029422	109	-
+row-order	21	minimal, limit hidden	1	9	0.030284	162	-
+shared-file	21	minimal, limit hidden	1	38	0.052397	173	-
