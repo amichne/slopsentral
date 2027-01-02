@@ -463,11 +463,11 @@
     "pi-archive-content": {
       "symbol tools/package_pi.py::inspect": {
         "algorithm": "sha256",
-        "sha256": "291bd52a896f5c1848077f5b3330edecf5ff5c5993cbdeff094b92cd17f8b3bb"
+        "sha256": "b34fc6ae47a7bc54bdf5db15bb862290d15fca8a541dd8a6b812954bf3a3a470"
       },
       "symbol tools/package_pi.py::package": {
         "algorithm": "sha256",
-        "sha256": "71f319d2cfc3c6a84a29491374179a66477a2862f7abaaf835ac88cf6503d784"
+        "sha256": "24e04f0712e26f5c64793cd7f2f24e8f5847e424d964f5f9de5559bf51e28f70"
       }
     },
     "pi-archive-files": {
