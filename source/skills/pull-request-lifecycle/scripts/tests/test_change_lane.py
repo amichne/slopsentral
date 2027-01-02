@@ -301,12 +301,14 @@ def github(
     opened: Sequence[int],
     review: Sequence[object] = (),
     comments: Sequence[object] = (),
+    repository: str = "owner/name",
 ) -> GitHub:
     names = {1: "first", 2: "apart", 3: "mine"}
     root = "repos/owner/name"
 
     def pull(number: int) -> object:
-        head = {"ref": names[number], "sha": git(mine, "rev-parse", f"origin/{names[number]}")}
+        sha = git(mine, "rev-parse", f"origin/{names[number]}")
+        head = {"ref": names[number], "sha": sha, "repo": {"full_name": repository}}
         return {
             "number": number,
             "head": head,
@@ -321,7 +323,8 @@ def github(
         if where == f"{root}/pulls?state=open":
             return [pull(number) for number in opened]
         if where == f"{root}/pulls?state=closed&head=owner:mine":
-            return [{"merged_at": "2027-01-01T00:00:00Z"}]
+            sha = git(mine, "rev-parse", "origin/mine")
+            return [{"merged_at": "2027-01-01T00:00:00Z", "head": {"sha": sha}}]
         if where.endswith("check-runs?check_name=the%20gate"):
             run = {
                 "status": "completed",
@@ -428,6 +431,22 @@ def test_a_landed_branch_has_no_step(checkout: Path) -> None:
         )
         is None
     )
+
+
+def test_a_branch_with_new_work_after_its_landing_still_has_a_step(checkout: Path) -> None:
+    def seen() -> object:
+        host, lane = github(checkout, opened=[1]), Lane("mine", "origin", "main", 20)
+        return observe(Git(checkout), host, lane, NOW)
+
+    _ = commit(checkout, "mine", "mine", {"web/more.txt": "more\n"})
+    assert seen() is not None
+    _ = git(checkout, "switch", "--quiet", "--detach")
+    _ = git(checkout, "branch", "--quiet", "--delete", "--force", "mine")
+    assert seen() is None
+
+
+def test_a_change_of_a_fork_is_not_mine(checkout: Path) -> None:
+    assert github(checkout, opened=[3], repository="fork/name").opened() == []
 
 
 def test_a_missing_reference_is_missing_evidence(checkout: Path) -> None:

@@ -405,6 +405,12 @@ class Git:
             == 0
         )
 
+    def known(self, head: str) -> bool:
+        found = run(
+            [*self._prefix, "rev-parse", "--verify", "--quiet", f"{head}^{{commit}}"], (0, 1)
+        )
+        return found.returncode == 0
+
     def committed(self, head: str) -> datetime:
         return datetime.fromisoformat(self.text("log", "-1", "--format=%cI", head)).astimezone(UTC)
 
@@ -463,7 +469,7 @@ class Host(Protocol):
 
     def opened(self) -> Sequence[Open]: ...
     def reference(self, one: Open) -> str: ...
-    def merged(self, branch: str) -> bool: ...
+    def merged(self, branch: str) -> Sequence[str]: ...
     def checks(self, head: str) -> CheckState: ...
     def review(self, one: Open, pushed: datetime) -> Review: ...
 
@@ -516,6 +522,7 @@ class GitHub:
     def __init__(
         self, repository: str, gate: str | None, read: Callable[[str], object] = gh
     ) -> None:
+        self._repository: str = repository
         self._at: str = f"repos/{repository}"
         self._owner: str = repository.split("/")[0]
         self._gate: str | None = gate
@@ -538,6 +545,10 @@ class GitHub:
     def opened(self) -> Sequence[Open]:
         found: list[Open] = []
         for item in self._pages(f"{self._at}/pulls?state=open"):
+            # A fork can use the name of my branch, and no change can stand on a branch of a fork.
+            source = member(item, "head", "repo")
+            if source is None or text(source, "full_name") != self._repository:
+                continue
             number = member(item, "number")
             if not isinstance(number, int):
                 msg = "number is not a whole number"
@@ -558,9 +569,11 @@ class GitHub:
     def reference(self, one: Open) -> str:
         return f"refs/pull/{one.number}/head"
 
-    def merged(self, branch: str) -> bool:
+    def merged(self, branch: str) -> Sequence[str]:
         found = self._pages(f"{self._at}/pulls?state=closed&head={self._owner}:{quote(branch)}")
-        return any(member(item, "merged_at") is not None for item in found)
+        return [
+            text(item, "head", "sha") for item in found if member(item, "merged_at") is not None
+        ]
 
     def checks(self, head: str) -> CheckState:
         named = f"?check_name={quote(self._gate)}" if self._gate else ""
@@ -649,6 +662,19 @@ def _published(one: Open, state: CheckState, review: Review, now: datetime) -> P
     )
 
 
+def finished(git: Git, host: Host, lane: Lane, trunk: str) -> bool:
+    """A merged change of this name is not enough, because a branch can hold newer work."""
+    merged, head = host.merged(lane.branch), f"refs/heads/{lane.branch}"
+    if not merged:
+        return False
+    if not git.known(head):
+        return True
+    absent = [one for one in merged if not git.known(one)]
+    if absent:
+        git.fetch(lane.remote, absent)
+    return any(git.holds(one, head) for one in (trunk, *merged))
+
+
 def observe(
     git: Git, host: Host, lane: Lane, now: datetime
 ) -> tuple[Mine, tuple[Other, ...]] | None:
@@ -658,7 +684,7 @@ def observe(
     wanted = (f"+{host.reference(one)}:refs/lane/{one.number}" for one in found)
     git.fetch(lane.remote, [f"+refs/heads/{lane.trunk}:{trunk}", *wanted])
     own = next((one for one in found if one.branch == lane.branch), None)
-    if own is None and host.merged(lane.branch):
+    if own is None and finished(git, host, lane, trunk):
         return None
     head = f"refs/heads/{lane.branch}" if own is None else f"refs/lane/{own.number}"
     touched = git.directories(trunk, head)

@@ -40,6 +40,8 @@ something that one of them changed, rebase and push first. A dependency between 
   Open one draft afterward, and confirm that GitHub reports its merge as blocked.
 - **Checks must run for a pull request whose base is another branch.** A filter such as `branches: [main]` leaves an
   upper layer without checks, and it then waits without end.
+- **Each worker must push to this repository.** The command leaves out changes from forks, because no change can
+  stand on a branch of a fork.
 - **The `github/gh-stack` extension must be available**, because `gh pr merge` on an upper layer merges only into the
   branch below it. [Remote stacks](remote-stacks.md) has the REST form of the same merge.
 - **Each worker must be allowed to merge the changes below its own one.** A stack lands from its top as one unit.
