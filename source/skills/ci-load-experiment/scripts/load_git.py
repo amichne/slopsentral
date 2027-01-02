@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from load_record import PushKind, RecordError
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping
     from pathlib import Path
 
 FETCH = 100
@@ -81,23 +81,34 @@ class Repository:
             raise RecordError(msg)
         return done.stdout
 
-    def heads(self, identities: Sequence[str]) -> dict[str, Head]:
-        """The heads that Git still has. A missing head, or one from before a rewrite, is absent."""
+    def heads(self, pushed: Mapping[str, float]) -> dict[str, Head]:
+        """The heads that Git still has, from the time of each push.
+
+        A missing head, or one from before a rewrite, is absent.
+        """
+        identities = list(pushed)
         for at in range(0, len(identities), FETCH):
             _ = self._run("fetch", "-q", "origin", *identities[at : at + FETCH])
         with ThreadPoolExecutor(PROCESSES) as pool:
-            found = list(pool.map(self._head, identities))
+            found = list(pool.map(self._head, identities, pushed.values()))
         return {
             identity: head
             for identity, head in zip(identities, found, strict=True)
             if head is not None
         }
 
-    def _head(self, identity: str) -> Head | None:
-        base = self._run("merge-base", self.trunk, identity)
-        if base.returncode:
+    def _start(self, trunk: str, identity: str) -> str | None:
+        base = self._run("merge-base", trunk, identity)
+        return None if base.returncode else base.stdout.decode().strip()
+
+    def _head(self, identity: str, at: float) -> Head | None:
+        start = self._start(self.trunk, identity)
+        if start == identity:
+            # A merge commit landed this head, so only the branch at the push shows where it began.
+            trunk = self.trunk_at(at)
+            start = None if trunk is None else self._start(trunk, identity)
+        if start is None:
             return None
-        start = base.stdout.decode().strip()
         times = [
             line.split()
             for line in self._must("log", "--format=%at %ct", f"{start}..{identity}")

@@ -15,6 +15,7 @@ SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 
 import ci_load  # noqa: E402 - the script directory is not an installed package.
+from load_git import Repository  # noqa: E402
 from load_record import (  # noqa: E402
     Base,
     Change,
@@ -198,6 +199,20 @@ class Recorded:
 
     def jobs(self, run: RawRun) -> Mapping[str, float]:
         return {"test": 4.0, "publish": 2.0} if run.trigger is Trigger.TRUNK else {"test": 4.0}
+
+
+def test_a_head_that_a_merge_commit_landed_is_still_measured(tmp_path: Path) -> None:
+    server = tmp_path / "server"
+    _ = subprocess.run(["git", "init", "--quiet", "--initial-branch=main", str(server)], check=True)
+    _ = git(server, 0, "commit", "--quiet", "--allow-empty", "--message", "start")
+    start = git(server, 0, "rev-parse", "HEAD")
+    head = commit(server, 10, "work", "main", {"one.txt": "a\n"})
+    _ = git(server, 20, "switch", "--quiet", "main")
+    _ = git(server, 20, "merge", "--quiet", "--no-ff", "--message", "land", "work")
+    found = Repository(tmp_path / "clone.git", str(server), "main").heads(
+        {head: (START + timedelta(minutes=11)).timestamp()}
+    )
+    assert (found[head].base, found[head].files) == (start, {"one.txt"})
 
 
 def test_git_says_why_each_push_happened(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
