@@ -207,7 +207,10 @@ def parse_rule(path: Path) -> LintRule:
 def load_rules(directory: Path) -> tuple[LintRule, ...]:
     if not directory.is_dir():
         raise UnusableError(Outcome.INVALID_RULES, f"not a directory: {directory}")
-    files = sorted(path for path in directory.iterdir() if path.suffix in {".yml", ".yaml"})
+    try:
+        files = sorted(path for path in directory.iterdir() if path.suffix in {".yml", ".yaml"})
+    except OSError as error:
+        raise UnusableError(Outcome.INVALID_RULES, f"{directory}: {error}") from error
     rules = tuple(parse_rule(path) for path in files)
     if not rules:
         raise UnusableError(Outcome.INVALID_RULES, f"no YAML rule in {directory}")

@@ -299,3 +299,12 @@ def test_an_invalid_record_is_not_a_pass(
 ) -> None:
     edit(old, new)
     assert check(capsys)[:2] == (2, "INVALID_RECORD")
+
+
+def test_a_linked_record_keeps_its_link(tmp_path: Path) -> None:
+    record, link = tmp_path / "shared.json", tmp_path / "gates.json"
+    _ = record.write_text("old")
+    link.symlink_to(record)
+    gate_ratchet.replace_text(link, "new")
+    assert link.is_symlink()
+    assert record.read_text() == "new"

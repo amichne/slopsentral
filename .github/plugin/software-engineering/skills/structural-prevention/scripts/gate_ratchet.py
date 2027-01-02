@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import subprocess
 import tarfile
 import tempfile
@@ -60,6 +61,7 @@ class Outcome(StrEnum):
     MOVED_BACK = "MOVED_BACK"
     INVALID_RECORD = "INVALID_RECORD"
     GIT_FAILED = "GIT_FAILED"
+    IO_FAILED = "IO_FAILED"
 
 
 class Kind(StrEnum):
@@ -197,9 +199,27 @@ def parse(directory: Path) -> Record:
     return Record(directory, gates, not_source, frozenset(text(path, "unread") for path in unread))
 
 
+# These variables point Git at another repository or index, for example inside a hook.
+LOCATION_VARIABLES = frozenset(
+    {
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_NAMESPACE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_PREFIX",
+        "GIT_WORK_TREE",
+    }
+)
+
+
 def git(*arguments: str) -> bytes:
+    environment = {key: value for key, value in os.environ.items() if key not in LOCATION_VARIABLES}
     try:
-        result = subprocess.run(["git", *arguments], capture_output=True, check=False)
+        result = subprocess.run(
+            ["git", *arguments], capture_output=True, check=False, env=environment
+        )
     except OSError as error:
         raise RecordError(Outcome.GIT_FAILED, f"cannot start git: {error}") from error
     if result.returncode:
@@ -430,7 +450,7 @@ def adopt(directory: Path) -> tuple[Outcome, dict[str, object]]:
         document["gates"][name]["caught"] = {program: s.name for program, s in stages.items()}
     if "unread" not in document:
         document["unread"] = sorted(unread_files(record, suites))
-    _ = path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+    replace_text(path, json.dumps(document, indent=2) + "\n")
     never = [f"{n}/{p}" for n, s in measured.items() for p, at in s.items() if at is Stage.NEVER]
     return Outcome.ADOPTED, {"gates": sorted(measured), "never_caught": sorted(never)}
 
@@ -466,6 +486,16 @@ def arguments(argv: Sequence[str] | None) -> Namespace:
     return values
 
 
+def replace_text(path: Path, text: str) -> None:
+    """Replace the record in one step, so that a failure leaves the old one."""
+    target = path.resolve()
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".gate-ratchet-") as stage:
+        staged = Path(stage, target.name)
+        _ = staged.write_text(text, encoding="utf-8")
+        staged.chmod(target.stat().st_mode)
+        _ = staged.replace(target)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     try:
         values = arguments(argv)
@@ -475,6 +505,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     except (RecordError, UnusableError) as error:
         print(json.dumps({"outcome": error.outcome.value, "detail": error.detail}, indent=2))
+        return 2
+    except (OSError, tarfile.TarError) as error:
+        # Exit 1 is a verdict, so a file that cannot be read must not end with it.
+        print(json.dumps({"outcome": Outcome.IO_FAILED.value, "detail": str(error)}, indent=2))
         return 2
     print(json.dumps({"outcome": outcome.value, **details}, indent=2))
     return 1 if outcome is Outcome.MOVED_BACK else 0
