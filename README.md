@@ -42,6 +42,13 @@ Start with Software Engineering. Add a specialty when your work needs it.
 The refusals and the single stop apply in Claude Code, Codex, and GitHub Copilot.
 Installation gives the agent no permission to publish, deploy, or change your personal configuration.
 
+## How one definition reaches five hosts
+
+Each skill, agent, and hook has one definition in `source/`.
+[xchg](https://github.com/amichne/xchg) builds the plugins that we publish for all five hosts from that definition.
+Hosts differ in what they can run. For example, Amp runs no hooks.
+The xchg documentation explains how a conversion works.
+
 ## Change Slopsentral
 
 The [contributor guide](guidance/contribute.md) starts with the checkout.
