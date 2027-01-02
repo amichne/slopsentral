@@ -79,7 +79,7 @@ second failure is difficult to see.
 The sweep supports Python programs, and its tests run on Linux. There, [the kernel](../scripts/fault_sandbox.py) refuses each
 change to the content or the name of a file outside the synthetic world, also in a child process, and the report has
 `"containment": "KERNEL"`. With `PYTHON`, a child process that is not Python has no such limit: give it a stand-in in `tools`.
-A change of mode, owner, or time by such a child is never refused, and a change of an extended attribute is never refused. The kernel
+A change of mode, owner, time, or extended attribute by such a child is never refused. The kernel
 limit also covers `/dev/shm`, so `multiprocessing` fails with `Permission denied`. Where the system does not list the children of a process, as on a
 Mac, a process that leaves the process group of the program can outlive the run. When a file system refuses a name that is not UTF-8, `skipped` in the
 report names that user. The sweep makes one failure in each run; a path without read permission stays unreadable for the whole run.

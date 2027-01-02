@@ -17,6 +17,7 @@ import resource
 import signal
 import socket
 import sys
+import threading
 from pathlib import Path
 from types import FrameType
 from typing import NoReturn
@@ -33,6 +34,9 @@ EVENTS = {
     "os.chmod": "MODE",
     "os.chown": "MODE",
     "os.utime": "MODE",
+    "os.setxattr": "MODE",
+    "os.removexattr": "MODE",
+    "os.chflags": "MODE",
     "os.truncate": "WRITE",
     "subprocess.Popen": "START",
     "os.exec": "START",
@@ -124,6 +128,13 @@ def classify(event: str, arguments: tuple[object, ...]) -> str | None:
             return None
 
 
+class Inside(threading.local):
+    """Whether this thread runs the probe, whose own file operations raise events too. Each thread
+    has its own value, because the program can change a file while another thread is in the probe."""
+
+    probe: bool = False
+
+
 class Probe:
     def __init__(self, plan: dict[str, object]) -> None:
         self.scope: str = text(plan["scope"])
@@ -137,7 +148,7 @@ class Probe:
         # A user who may not read a path may not read it at any time, or from any line.
         self.denied: str = text(plan["denied"])
         self.full_disk: bool = int(text(plan["largest_file"])) >= 0
-        self.busy: bool = False
+        self.inside: Inside = Inside()
 
     def site(self, frame: FrameType | None) -> tuple[str, str, bool] | None:
         """The innermost line of the program that led to the event, its function, and whether
@@ -165,7 +176,7 @@ class Probe:
             _ = os.write(self.log, json.dumps(entry).encode() + b"\n")
 
     def hook(self, event: str, arguments: tuple[object, ...]) -> None:
-        if self.busy or (event != "open" and event not in EVENTS):
+        if self.inside.probe or (event != "open" and event not in EVENTS):
             return
         kind = classify(event, arguments)
         if kind is None:
@@ -177,13 +188,13 @@ class Probe:
             return
         values = [text(value) for value in arguments]
         truncates = event == "open" and kind == "WRITE" and int(values[2]) & os.O_TRUNC != 0
-        self.busy = True
+        self.inside.probe = True
         try:
             self.observe(
                 kind, found, values, self.outside(event, kind, arguments), truncates=truncates
             )
         finally:
-            self.busy = False
+            self.inside.probe = False
 
     def observe(
         self,
@@ -223,9 +234,9 @@ class Probe:
         """Refuse a change outside the world. This is the whole hook of a process that the program
         started, and it makes no fault."""
         kind = classify(event, arguments)
-        if self.busy or kind not in CHANGES:
+        if self.inside.probe or kind not in CHANGES:
             return
-        self.busy = True
+        self.inside.probe = True
         try:
             outside = self.outside(event, kind, arguments)
             if outside is not None:
@@ -236,7 +247,7 @@ class Probe:
                 }
                 self.refuse(entry, outside)
         finally:
-            self.busy = False
+            self.inside.probe = False
 
     def path(self, detail: str) -> str:
         """The path in a form that is equal in two worlds."""

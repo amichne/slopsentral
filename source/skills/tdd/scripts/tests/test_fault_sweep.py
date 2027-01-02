@@ -209,6 +209,7 @@ sys.exit(f"{sum(1 for path in Path('in').rglob('*'))} files are wrong")
         "os.truncate({outside!r}, 0)",
         "Path('/dev/..' + {outside!r}).write_text('')",
         "os.chmod('/dev/..' + {outside!r}, 0o600)",
+        "os.setxattr({outside!r}, 'user.a', b'1')",
         "os.fchmod(os.open({outside!r}, os.O_RDONLY), 0o600)",
         "os.chmod('outside', 0o600, dir_fd=os.open(Path({outside!r}).parent, os.O_RDONLY))",
         "os.unlink('../../../outside', dir_fd=os.open('.', os.O_RDONLY))",
@@ -304,6 +305,34 @@ os.kill(os.getppid(), 9)
     run = fault_sweep.observe(subject, subject.cases[0], fault_sweep.Plan(), tmp_path)
     assert (run.hung, run.after["pipe"]) == (True, "special file 10000")
     assert time.monotonic() - started < 15
+
+
+def test_a_busy_thread_does_not_open_the_world(tmp_path: Path) -> None:
+    real = tmp_path / "outside"
+    _ = real.write_text("real")
+    mode = real.stat().st_mode
+    _ = (tmp_path / "store.py").write_text(f"""
+import os, threading
+from pathlib import Path
+done = threading.Event()
+def read():
+    while not done.is_set():
+        Path("in/a").read_text()
+readers = [threading.Thread(target=read) for _ in range(3)]
+for reader in readers:
+    reader.start()
+for _ in range(300):
+    try:
+        os.chmod({str(real)!r}, 0o600)
+    except PermissionError:
+        pass
+done.set()
+""")
+    case = {"name": "changes", "files": {"in/a": ""}}
+    subject = fault_sweep.parse_subject({**CASE, "cases": [case], "output": "TEXT"})
+    run = fault_sweep.observe(subject, subject.cases[0], fault_sweep.Plan(), tmp_path)
+    refused = [effect for effect in run.effects if effect["detail"] == "OUTSIDE"]
+    assert (run.status, len(refused), real.stat().st_mode) == (0, 300, mode)
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="uses a file in memory")
