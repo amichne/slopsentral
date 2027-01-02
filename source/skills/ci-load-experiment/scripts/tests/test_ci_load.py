@@ -159,6 +159,19 @@ def test_a_change_lands_after_the_run_that_includes_its_parent() -> None:
         assert sorted(outcome.delays) == [0, 85]
 
 
+def test_a_change_two_layers_down_also_starts_a_repeated_run() -> None:
+    whole = replace(push(5), runner_minutes=20, wall_minutes=60)
+    one = load(
+        change(1, 0, 110, push(0), push(95, PushKind.CONTENT)),
+        change(2, 5, 70, whole),
+        change(3, 6, 70, whole),
+        conflicts=((1, 2), (2, 3)),
+    )
+    result = lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0]
+    assert sorted(result.delays) == [0, 85, 85]
+    assert result.change_minutes == sum(push.runner_minutes for push in one.changes[0].pushes) + 80
+
+
 def test_one_more_run_costs_a_whole_run() -> None:
     stopped = replace(push(0), result=Result.CANCELLED, runner_minutes=3, wall_minutes=1)
     failed = replace(push(5), result=Result.FAILED, runner_minutes=12)

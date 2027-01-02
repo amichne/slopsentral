@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from load_record import PushKind, Result
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
     from load_record import Change, Load, Push, TrunkRun
 
@@ -176,6 +176,19 @@ def parents(
     return found
 
 
+def under(
+    number: int,
+    below: Mapping[int, Sequence[tuple[Change, float]]],
+    left: Collection[tuple[int, int]],
+) -> dict[int, Change]:
+    """Every change that this one stands on, at any depth. It no longer stands on a parent that it left."""
+    found: dict[int, Change] = {}
+    for parent, _ in below.get(number, []):
+        if (number, parent.number) not in left:
+            found |= {parent.number: parent} | under(parent.number, below, left)
+    return found
+
+
 @dataclass(slots=True)
 class Unit:
     """Changes that land together. The first one is the bottom layer."""
@@ -229,12 +242,8 @@ def schedule(
             else:
                 left.add((one.number, parent))
                 landing = max(landing, ready + rule.patience + full_run(one).wall_minutes)
-        kept = [
-            parent
-            for parent, _ in below.get(one.number, [])
-            if (one.number, parent.number) not in left
-        ]
-        landing = max(landing, verified(one, kept, rule.quiet))
+        stand = tuple(under(one.number, below, left).values())
+        landing = max(landing, verified(one, stand, rule.quiet))
         landings.add(one.number, landing)
         for parent in above:
             if (one.number, parent) not in left and landing - landings.at(parent) <= rule.hold:
@@ -258,7 +267,6 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
     spent = 0.0
     for one, _ in changes:
         pushes = [push for push in settled(one, rule.quiet) if push.kind is not PushKind.BASE_ONLY]
-        stale = False
         for parent, parent_at in below.get(one.number, []):
             if (one.number, parent.number) in left:
                 spent += full_run(one).runner_minutes
@@ -274,9 +282,10 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
             )
             if resolution is not None:
                 pushes.remove(resolution)
-            stale = stale or changed_after(parent, one.opened) is not None
         # The change runs again once, after every change below it is settled.
-        spent += full_run(one).runner_minutes if stale else 0.0
+        stand = under(one.number, below, left).values()
+        if any(changed_after(parent, one.opened) is not None for parent in stand):
+            spent += full_run(one).runner_minutes
         spent += sum(push.runner_minutes for push in pushes)
     at = {one.number: landings.at(one.number) for one, _ in changes}
     runs = started(runs, changes, landings.joined(), at)
