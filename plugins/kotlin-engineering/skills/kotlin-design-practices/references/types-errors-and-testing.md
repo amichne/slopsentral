@@ -29,7 +29,9 @@ Translate that representation before a domain consumer needs a finite failure id
 - Create the subject, inputs, collaborators, scheduler, and collectors inside each test invocation.
 - Prohibit non-local test state, including instance fields, companion objects, singletons, and shared setup fixtures.
 - Keep helper functions stateless. Pass their inputs explicitly and return fresh values.
-- Use real production components. Do not use mocks, spies, scripted stubs, or fake collaborators.
+- Use real production components. Do not use mocks, spies, or scripted stubs.
+- For a state that the real component does not give on request, use a stand-in that passes each other call to the real
+  component, or a fake that passes the same contract suite as the real component.
 - Assert results and public state changes. Do not assert a scripted interaction in place of behavior.
 - Pass fixed time or random inputs into pure decisions instead of reading ambient services.
 - Use a separate integration test for filesystem, process, network, or database behavior.

@@ -19,7 +19,7 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, Never, TypedDict
 
 from glossary_json import command
 
@@ -52,10 +52,23 @@ def visible_markdown(text: str) -> str:
     return "\n".join(lines)
 
 
+def unreadable(error: OSError) -> Never:
+    """A directory that cannot be read is a failure. `rglob` would leave its documents out."""
+    raise error
+
+
 def document_paths(paths: Sequence[Path]) -> list[Path]:
     files: list[Path] = []
     for path in paths:
-        files.extend(sorted(path.rglob("*.md")) if path.is_dir() else [path])
+        if path.is_dir():
+            files += sorted(
+                folder / name
+                for folder, _, names in path.walk(on_error=unreadable)
+                for name in names
+                if name.endswith(".md")
+            )
+        else:
+            files.append(path)
     return list(dict.fromkeys(files))
 
 
@@ -324,7 +337,8 @@ def main() -> int:
         parser.error("Structured output needs a JSON glossary")
 
     try:
-        entries, errors = check(args.glossary, args.documents)
+        documents = document_paths(args.documents)
+        entries, errors = check(args.glossary, documents)
     except (OSError, UnicodeError) as error:
         print(error, file=sys.stderr)
         return 1
@@ -333,9 +347,7 @@ def main() -> int:
         print("\n".join(errors), file=sys.stderr)
         return 1
 
-    print(
-        f"Glossary OK: {len(entries)} terms across {len(document_paths(args.documents))} documents."
-    )
+    print(f"Glossary OK: {len(entries)} terms across {len(documents)} documents.")
     return 0
 
 

@@ -1,7 +1,8 @@
 # Coroutine And Flow Tests
 
 Keep each test independent through test-local state and real coroutine components.
-Do not replace production collaborators with mocks, spies, scripted stubs, or fakes.
+Do not replace production collaborators with mocks, spies, or scripted stubs.
+Use a fake only when [the same contract suite](types-errors-and-testing.md#local-state-and-real-behavior) passes for it and for the real component.
 
 ## Test-local setup
 
