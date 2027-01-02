@@ -18,14 +18,16 @@ changes and 371 runner hours. The first four days chose the waits.
 
 | Policy | Runner time saved | Mean delay of a landing |
 | --- | --- | --- |
-| Stack everything | 18.9% | 231 min |
-| Lane | 7.5% | 59 min |
-| Lane and shared run | 16.8% | 59 min |
-| Settled | 21.5% | 73 min |
-| Full | 36.6% | 73 min |
+| Stack everything | 17.2% | 231 min |
+| Lane | 3.7% | 73 min |
+| Lane and shared run | 13.3% | 73 min |
+| Settled | 17.7% | 88 min |
+| Full | 33.3% | 88 min |
 
-The 90th percentile of the delay was 7 minutes for the lane and 20 minutes for the settled lane, so a few
-long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 43 minutes.
+The order alone saves little: most of the gain comes from full runs that wait for the end of the review, and
+from jobs that do not run twice for one tree.
+The 90th percentile of the delay was 11 minutes for the lane and 29 minutes for the settled lane, so a few
+long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 46 minutes.
 Use the order of the policies as a first guess. Measure your own load before a decision.
 
 ## What agents did with the order
@@ -55,6 +57,7 @@ runs for its own branch. `pull-request-lifecycle` has it, with its conditions.
 
 - A run that a newer push follows within the quiet period finds nothing that the newer run misses.
 - The observed landing time is the earliest time at which the owner wanted the change to land.
-- An upper layer runs again once after the layer below it is settled.
+- An upper layer runs again once after the layer below it is settled, also when it waited for that layer to land.
+- Changes that land together start the run of the bottom layer, at its observed time.
 - A push that changes its content and its base keeps its run, because the record cannot tell a resolved conflict
   from new work. The lane would save some of these runs, so its real saving can be higher.

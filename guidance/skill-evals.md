@@ -29,7 +29,7 @@ No tracked fixture registry establishes live execution results.
 
 | Plan | Question | Verdict |
 | --- | --- | --- |
-| `plan.json` | Which landing policies lower the recorded CI load, and does the first order command help agents that know the price? | Settled runs and no repeated work `SUPPORTED`. The command `GUARD_BROKEN` |
+| `plan.json` | Which landing policies lower the recorded CI load, and does the first order command help agents that know the price? | Settled runs and no repeated work `SUPPORTED`. The order alone and the shared run `REFUTED`. The command `GUARD_BROKEN` |
 | `plan-corrected-lane.json` | Does the corrected command help the same agents? | `INCONCLUSIVE` |
 | `plan-forms.json` | Which form helps agents that hear nothing: a price, a written order, or the command? | Price `INCONCLUSIVE`, both others `GUARD_BROKEN`. One guard counted wrongly |
 | `plan-lane-confirmation.json` | Does the command help on new scenarios, with the correct count? | `SUPPORTED` |
@@ -45,7 +45,7 @@ python3 tools/concurrent_changes.py score <directory> --against silent
 ```
 
 After the last run, the command got the GitHub commands that link and land a stack. Scripted runs before and after that change differ by 0.2 points of saving.
-A review after the last run found that the replay removed runs of pushes that could hold new work. `first-rule.json` has the corrected savings, 1.6 to 1.7 points lower, and each verdict of `plan.json` stays the same.
+A review after the last run found three errors in the replay. It removed runs of pushes that could hold new work, it let a change land before a parent that waited, and it charged no new run to a change that waited for its parent. `first-rule.json` has the corrected values. Two verdicts of `plan.json` changed from `INCONCLUSIVE` to `REFUTED`: the order alone saves 3.7% of the runner time, and 13.3% with a shared run on the default branch. The other verdicts stay the same. The later plans use no replay result.
 Use new seeds for a new plan. Seeds 1 to 199, 201 to 204, 301 to 306 and 401 to 406 are used.
 
 ## Start a decision run

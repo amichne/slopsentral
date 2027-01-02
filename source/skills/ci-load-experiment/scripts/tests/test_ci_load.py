@@ -103,6 +103,49 @@ def test_a_push_that_can_hold_new_work_keeps_its_run() -> None:
     assert stack_everything(one, DAY).change_minutes == 90
 
 
+def test_a_wait_reaches_every_change_above() -> None:
+    chain = load(change(1, 0, 100), change(2, 1, 90), change(3, 2, 95), conflicts=((1, 2), (2, 3)))
+    outcome, runs = lane(chain, DAY, Rule(patience=100, hold=0, quiet=0))
+    assert (outcome.delays, len(runs)) == ((0, 10, 5), 1)
+
+
+def test_a_held_stack_lands_as_one_unit() -> None:
+    chain = load(
+        change(1, 0, 100), change(2, 1, 110), change(3, 2, 120), conflicts=((1, 2), (2, 3))
+    )
+    outcome, runs = lane(chain, DAY, Rule(patience=100, hold=10, quiet=0))
+    assert (outcome.delays, len(runs)) == ((20, 10, 0), 1)
+
+
+def test_a_change_never_lands_before_a_parent_that_was_held() -> None:
+    fan = load(
+        change(1, 0, 100),
+        change(2, 1, 111),
+        change(3, 2, 109),
+        change(4, 3, 118),
+        conflicts=((1, 2), (1, 3), (1, 4)),
+    )
+    outcome, runs = lane(fan, DAY, Rule(patience=100, hold=10, quiet=0))
+    assert (outcome.delays, len(runs)) == ((18, 7, 9, 0), 1)
+
+
+def test_a_waiting_change_runs_again_after_its_parent_changed() -> None:
+    one = load(
+        change(1, 0, 100, push(0), push(50, PushKind.CONTENT)),
+        change(2, 5, 60),
+        conflicts=((1, 2),),
+    )
+    assert lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0].change_minutes == 120
+
+
+def test_a_run_that_another_landing_started_stays() -> None:
+    apart = replace(
+        load(change(1, 0, 100), change(2, 1, 50), change(3, 2, 51), conflicts=((1, 2),)),
+        trunk_runs=tuple(TrunkRun(at, Result.PASSED, 40, 20, 15) for at in (51, 100)),
+    )
+    assert len(lane(apart, DAY, Rule(patience=100, hold=0, quiet=0))[1]) == 2
+
+
 def test_a_change_without_a_conflict_waits_for_nothing() -> None:
     one = load(change(1, 0, 500), change(2, 5, 30))
     assert lane(one, DAY, Rule(patience=1000, hold=0, quiet=0))[0].delays == (0, 0)

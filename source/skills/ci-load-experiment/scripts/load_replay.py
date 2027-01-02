@@ -102,13 +102,18 @@ def changed_after(one: Change, at: float) -> bool:
     return any(push.kind in CONTENT and push.at > at for push in one.pushes)
 
 
-def without(runs: Sequence[TrunkRun], landing: float) -> list[TrunkRun]:
-    """The runs without the one that this landing started. Two landings in one run stay one run."""
-    near = [one for one in runs if abs(one.at - landing) <= SAME_LANDING]
-    if not near:
-        return list(runs)
-    gone = min(near, key=lambda one: abs(one.at - landing))
-    return [one for one in runs if one is not gone]
+def started(
+    runs: Sequence[TrunkRun], changes: Sequence[tuple[Change, float]], joined: frozenset[int]
+) -> list[TrunkRun]:
+    """The runs that remain when the joined changes land with another one. A run that another landing also started stays."""
+
+    def run_of(landing: float) -> int | None:
+        near = [at for at, one in enumerate(runs) if abs(one.at - landing) <= SAME_LANDING]
+        return min(near, key=lambda at: abs(runs[at].at - landing), default=None)
+
+    gone = {run_of(at) for one, at in changes if one.number in joined}
+    needed = {run_of(at) for one, at in changes if one.number not in joined}
+    return [one for at, one in enumerate(runs) if at not in gone - needed]
 
 
 def settled(one: Change, quiet: float) -> list[Push]:
@@ -139,23 +144,86 @@ def parents(
     return found
 
 
+@dataclass(slots=True)
+class Unit:
+    """Changes that land together. The first one is the bottom layer."""
+
+    landing: float
+    members: list[int]
+
+
+class Landings:
+    """When each change lands. A change never lands before a conflicting change that it stands on."""
+
+    def __init__(self) -> None:
+        self._units: dict[int, Unit] = {}
+
+    def at(self, number: int) -> float:
+        return self._units[number].landing
+
+    def add(self, number: int, landing: float) -> None:
+        self._units[number] = Unit(landing, [number])
+
+    def join(self, number: int, parent: int) -> None:
+        upper, lower = self._units[number], self._units[parent]
+        if upper is lower:
+            return
+        lower.landing = max(lower.landing, upper.landing)
+        lower.members += upper.members
+        for member in upper.members:
+            self._units[member] = lower
+
+    def joined(self) -> frozenset[int]:
+        """Every change that starts no run, because the bottom layer of its unit starts it."""
+        return frozenset(
+            number for number, unit in self._units.items() if unit.members[0] != number
+        )
+
+
+def schedule(
+    changes: Sequence[tuple[Change, float]],
+    below: Mapping[int, Sequence[tuple[Change, float]]],
+    rule: Rule,
+) -> tuple[Landings, frozenset[tuple[int, int]]]:
+    """The landings of the lane, and each change that left its parent after the longest wait."""
+    landings = Landings()
+    left: set[tuple[int, int]] = set()
+    for one, wanted in changes:
+        ready = landing = wanted + late(one, wanted, rule.quiet)
+        above = [parent.number for parent, _ in below.get(one.number, [])]
+        for parent in above:
+            if landings.at(parent) - ready <= rule.patience:
+                landing = max(landing, landings.at(parent))
+            else:
+                left.add((one.number, parent))
+                landing = max(landing, ready + rule.patience + price(one).wall_minutes)
+        landings.add(one.number, landing)
+        for parent in above:
+            if (one.number, parent) not in left and landing - landings.at(parent) <= rule.hold:
+                landings.join(one.number, parent)
+    # A unit that waited for a new layer can now land after a change that stands on one of its members.
+    stands = [
+        (one.number, parent.number)
+        for one, _ in changes
+        for parent, _ in below.get(one.number, [])
+        if (one.number, parent.number) not in left
+    ]
+    while early := [pair for pair in stands if landings.at(pair[0]) < landings.at(pair[1])]:
+        landings.join(*early[0])
+    return landings, frozenset(left)
+
+
 def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
     changes, runs = landed(load, span), trunk(load, span)
     below = parents(load, changes)
-    delay = {one.number: late(one, wanted, rule.quiet) for one, wanted in changes}
+    landings, left = schedule(changes, below, rule)
     spent = 0.0
-    for one, wanted in changes:
+    for one, _ in changes:
         pushes = [push for push in settled(one, rule.quiet) if push.kind is not PushKind.BASE_ONLY]
+        stale = False
         for parent, parent_at in below.get(one.number, []):
-            if wanted < parent_at:
-                if parent_at - wanted <= rule.patience:
-                    delay[one.number] = max(delay[one.number], parent_at - wanted)
-                    runs = without(runs, wanted)
-                else:
-                    delay[one.number] = max(
-                        delay[one.number], rule.patience + price(one).wall_minutes
-                    )
-                    spent += price(one).runner_minutes
+            if (one.number, parent.number) in left:
+                spent += price(one).runner_minutes
                 continue
             # A push that changed its content too can hold new work, so its run stays.
             resolution = next(
@@ -168,18 +236,17 @@ def lane(load: Load, span: Span, rule: Rule) -> tuple[Outcome, list[TrunkRun]]:
             )
             if resolution is not None:
                 pushes.remove(resolution)
-            if changed_after(parent, one.opened):
-                spent += price(one).runner_minutes
-            if wanted - parent_at <= rule.hold:
-                delay[parent.number] = max(delay[parent.number], wanted - parent_at)
-                runs = without(runs, wanted)
+            stale = stale or changed_after(parent, one.opened)
+        # The change runs again once, after every change below it is settled.
+        spent += price(one).runner_minutes if stale else 0.0
         spent += sum(push.runner_minutes for push in pushes)
+    runs = started(runs, changes, landings.joined())
     outcome = Outcome(
         spent,
         sum(one.runner_minutes for one in runs),
-        tuple(delay.values()),
+        tuple(landings.at(one.number) - wanted for one, wanted in changes),
         verification(runs),
-        frozenset(delay),
+        frozenset(one.number for one, _ in changes),
     )
     return outcome, runs
 
@@ -190,6 +257,7 @@ def stack_everything(load: Load, span: Span) -> Outcome:
     below = parents(load, changes)
     actual: dict[int, float] = {}
     chain: dict[int, list[Change]] = {}
+    joined: set[int] = set()
     spent = 0.0
     for at, (one, wanted) in enumerate(changes):
         # An older change is open until it lands in this policy, which can be later than observed.
@@ -199,7 +267,7 @@ def stack_everything(load: Load, span: Span) -> Outcome:
         earliest = actual[open_now[-1].number] if open_now else wanted
         actual[one.number] = max(wanted, earliest)
         if earliest > wanted:
-            runs = without(runs, wanted)
+            joined.add(one.number)
         pushes = [push for push in one.pushes if push.kind is not PushKind.BASE_ONLY]
         for parent, parent_at in below.get(one.number, []):
             resolution = next(
@@ -216,6 +284,7 @@ def stack_everything(load: Load, span: Span) -> Outcome:
             spent += price(one).runner_minutes
         spent += sum(push.runner_minutes for push in pushes)
     delays = tuple(actual[one.number] - wanted for one, wanted in changes)
+    runs = started(runs, changes, frozenset(joined))
     return Outcome(
         spent,
         sum(one.runner_minutes for one in runs),
