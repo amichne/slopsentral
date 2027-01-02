@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "483fd6fbc68b1be838191796759e7ed3408d2d56",
-    "generatedAt": "2027-01-02T09:43:34-05:00"
+    "sourceDigest": "f01161d06a6c9b9807da9431508a7787e4d1d1b2",
+    "generatedAt": "2027-01-02T14:50:48Z"
   },
   "plugins": [
     {
@@ -16,7 +16,7 @@
         "agents/impact-scout.agent.md": "sha256:b44c8ef93f96e7c10580657987773c2a9ca80047bafd9c251c3f5de04b0fa5d8",
         "agents/proof-reviewer.agent.md": "sha256:793f2ae3eccd8a3c2d3440541322926f92c3a93e3ac6d6c28cd781d0b6232d48",
         "agents/slice-owner.agent.md": "sha256:7dbed4bc1f2430f520b102cf7f293cb9ce13f1ad297ac4601f93beb92e63cdec",
-        "hooks.json": "sha256:1c911d13213d636f0eadcb4d26dec6000e8b814044e7ef32e6a67bd7b2ee68ff",
+        "hooks.json": "sha256:456b9330239e7a34b52cfe4a0f4a2945253a59f8365964cf419bd61562216907",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/inject-instruction-context.py": "sha256:e6a0e15f6a6715204a9e1fbf87f893fcd661957f8dcaf53ae61382f344598b03",
@@ -855,7 +855,7 @@
         "skills/pkl-engineering/scripts/tests/test_pkl_tooling.py": "sha256:4fb73ea2a1d7002d90a6eab58516912fd16933f61e0abfd7ccef4665bbb81cce",
         "skills/pkl-engineering/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/plugin-composition-authoring/SKILL.md": "sha256:b668bcb24f6678164a3cea662c42ad1ab6e34c1c3ab58b5b3e534edb9b61be81",
-        "skills/plugin-composition-authoring/references/hooks.md": "sha256:66230ed2cf6f1adc93af1ddf79f7d8bef2f929d688c7b70c4298ab5a00be72d5",
+        "skills/plugin-composition-authoring/references/hooks.md": "sha256:ac9f782a1da07158e2cf632b1c03c67ee4abbfb46a019e91ea8f2f7acc7aef94",
         "skills/plugin-composition-authoring/references/instruction-scope.md": "sha256:9522eb8729a674b403adcd9e10e52b9502a44d779bc0f28899422372aaec33f5",
         "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:54319bc4d47cf53831a83b8ae5bc3f360bbced7c6aa91e44031d211512ce19a8",
         "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:e53d2df190691748256550c0c60f78b98895f7bc7dcdd9618d965d67a566ae33",

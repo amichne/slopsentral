@@ -4,26 +4,26 @@
     "SessionStart": [
       {
         "type": "command",
-        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
+        "bash": "uv run --no-config --frozen --script \"$PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
         "timeoutSec": 10
       }
     ],
     "PreToolUse": [
       {
         "type": "command",
-        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
+        "bash": "uv run --no-config --frozen --script \"$PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
         "timeoutSec": 10,
         "matcher": "Edit|Write"
       },
       {
         "type": "command",
-        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
+        "bash": "uv run --no-config --frozen --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
         "timeoutSec": 10,
         "matcher": "Edit|Write"
       },
       {
         "type": "command",
-        "bash": "uv run --locked --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
+        "bash": "uv run --no-config --frozen --script \"$PLUGIN_ROOT/hooks/skill-route.py\"",
         "timeoutSec": 10,
         "matcher": "Bash"
       }
