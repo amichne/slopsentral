@@ -4,8 +4,8 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "48dc70b6314eca527d8280a7931d32c299b87c2f",
-    "generatedAt": "2027-01-02T14:17:32Z"
+    "sourceDigest": "a3406e8e7ea830b8d134028727855cb4515fea50",
+    "generatedAt": "2027-01-02T14:26:02Z"
   },
   "plugins": [
     {
@@ -626,7 +626,7 @@
       "path": ".agents/plugins/repository-knowledge",
       "files": {
         ".codex-plugin/plugin.json": "sha256:5dc270b67d044bf04644390b7f0ab6fec87e24806fc827f6fa79f4dd50199f76",
-        "skills/code-knowledge-base/SKILL.md": "sha256:47500c1495a6a26b187751d00680987057392d840ad5439501421495e01f07ff",
+        "skills/code-knowledge-base/SKILL.md": "sha256:75b4924ec230e30b579f991d3d5e16ea67d0bf04d895ad40f41a53d8d985bd6c",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
         "skills/code-knowledge-base/scripts/knowledge_ledger.py": "sha256:3a09ba054674cf52058cef565bf0d511e6b331efc2239148e779bac973183672",
