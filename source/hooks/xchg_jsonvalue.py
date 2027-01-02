@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from enum import Enum, auto
 from typing import TYPE_CHECKING, Never
 
 if TYPE_CHECKING:
@@ -18,8 +19,22 @@ type JsonObject = dict[str, Json]
 MAX_DEPTH = 100
 """How many objects and arrays of a host file may hold each other. Real files need under ten."""
 
-_STRUCTURE = re.compile(r'"(?:[^"\\]|\\.)*"|[\[\]{}]')
+# One pass over any text, also one that is not JSON. No repeat gives a character back (`*+`, `++`),
+# and the closing quote is optional, so a string without one matches to the end of the text. With a
+# required quote that match fails, and the search starts again at each later quote.
+_STRUCTURE = re.compile(r'"(?:[^"\\]++|\\.)*+"?|[\[\]{}]', re.DOTALL)
 IDENTITY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
+
+_SHOWN_CHARACTERS = 40
+"""How much of a number or a field name a rejection repeats. Either can hold megabytes."""
+
+
+class _Depth(Enum):
+    """Whether the recursive parser may read a document."""
+
+    WITHIN_LIMIT = auto()
+    PAST_LIMIT = auto()
 
 
 class Rejected(Exception):  # noqa: N818 - the outcome name is part of the CLI contract.
@@ -39,7 +54,8 @@ def load(data: bytes, where: str, max_depth: int = MAX_DEPTH) -> Json:
     """
 
     def refuse(number: str) -> Never:
-        raise Rejected("NON_FINITE_NUMBER", f"{where} holds {number}, which is not a finite number")
+        shown = f"{number[:_SHOWN_CHARACTERS]}{_cut(number)}"
+        raise Rejected("NON_FINITE_NUMBER", f"{where} holds {shown}, which is not a finite number")
 
     def finite(number: str) -> float:
         value = float(number)
@@ -49,21 +65,24 @@ def load(data: bytes, where: str, max_depth: int = MAX_DEPTH) -> Json:
         found: JsonObject = {}
         for name, value in pairs:
             if name in found:
+                shown = f"{name[:_SHOWN_CHARACTERS]!r}{_cut(name)}"
                 raise Rejected(
-                    "DUPLICATE_FIELD", f"{where} holds the field {name!r} twice in one object"
+                    "DUPLICATE_FIELD", f"{where} holds the field {shown} twice in one object"
                 )
             found[name] = value
         return found
 
     try:
         document = data.decode("utf-8")
-        if _depth(document) > max_depth:
-            raise Rejected(
-                "NESTING_TOO_DEEP", f"{where} nests objects and arrays past {max_depth} levels"
-            )
-        value: Json = json.loads(
-            document, parse_constant=refuse, parse_float=finite, object_pairs_hook=fields
-        )
+        match _depth(document, max_depth):
+            case _Depth.PAST_LIMIT:
+                raise Rejected(
+                    "NESTING_TOO_DEEP", f"{where} nests objects and arrays past {max_depth} levels"
+                )
+            case _Depth.WITHIN_LIMIT:
+                value: Json = json.loads(
+                    document, parse_constant=refuse, parse_float=finite, object_pairs_hook=fields
+                )
     except ValueError as error:
         raise Rejected("INVALID_JSON", f"{where} is not readable UTF-8 JSON") from error
     if not encodable(json.dumps(value, ensure_ascii=False)):
@@ -71,14 +90,20 @@ def load(data: bytes, where: str, max_depth: int = MAX_DEPTH) -> Json:
     return value
 
 
-def _depth(document: str) -> int:
-    """The deepest nesting, counted without recursion and before the recursive parser runs."""
-    depth = deepest = 0
+def _depth(document: str, max_depth: int) -> _Depth:
+    """Count the nesting without recursion, up to the first level past the limit."""
+    depth = 0
     for match in _STRUCTURE.finditer(document):
         mark = match[0]
         depth += (mark in ("[", "{")) - (mark in ("]", "}"))
-        deepest = max(deepest, depth)
-    return deepest
+        if depth > max_depth:
+            return _Depth.PAST_LIMIT
+    return _Depth.WITHIN_LIMIT
+
+
+def _cut(text: str) -> str:
+    """What follows the shown start of a text: nothing, or a mark and the length of the whole."""
+    return "" if len(text) <= _SHOWN_CHARACTERS else f"... ({len(text)} characters)"
 
 
 def encodable(value: str) -> bool:

@@ -105,7 +105,10 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "hooks/generated-edit-guard.hooks.json:PreToolUse[0]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking for edits to generated files": '
-            "the target shows no status message for the hook",
+            "the target shows no status message for the hook; "
+            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
+            "absent blocks the tool call on the target and not on the source, and no run covers a "
+            "timeout or a signal",
         ),
         Finding(
             "software-engineering",
@@ -113,7 +116,10 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "hooks/skill-route.hooks.json:PreToolUse[0]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking which skill governs the edit": '
-            "the target shows no status message for the hook",
+            "the target shows no status message for the hook; "
+            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
+            "absent blocks the tool call on the target and not on the source, and no run covers a "
+            "timeout or a signal",
         ),
         Finding(
             "software-engineering",
@@ -121,7 +127,10 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "hooks/skill-route.hooks.json:PreToolUse[1]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking which skill governs the command": '
-            "the target shows no status message for the hook",
+            "the target shows no status message for the hook; "
+            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
+            "absent blocks the tool call on the target and not on the source, and no run covers a "
+            "timeout or a signal",
         ),
     ),
     # xchg reports nothing here, because the emitter ships each hook of these two as a plain file.
@@ -145,7 +154,10 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "software-engineering",
             "REWRITTEN",
             "hooks/generated-edit-guard.hooks.json:PreToolUse[0]",
-            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
+            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
+            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
+            "a signal",
         ),
         Finding(
             "software-engineering",
@@ -163,14 +175,20 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "software-engineering",
             "REWRITTEN",
             "hooks/skill-route.hooks.json:PreToolUse[0]",
-            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools",
+            "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
+            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
+            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
+            "a signal",
         ),
         # Claude Code has a PowerShell tool, and its matcher `Bash` leaves that tool out.
         Finding(
             "software-engineering",
             "REWRITTEN",
             "hooks/skill-route.hooks.json:PreToolUse[1]",
-            "TOOLS_NOT_PROVEN NOT_STATED to NARROWER: the hook can start for other tools",
+            "TOOLS_NOT_PROVEN NOT_STATED to NARROWER: the hook can start for other tools; "
+            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
+            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
+            "a signal",
         ),
     ),
 }
