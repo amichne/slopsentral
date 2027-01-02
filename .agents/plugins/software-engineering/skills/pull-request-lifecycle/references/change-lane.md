@@ -12,7 +12,8 @@ uv run --locked --script "<path-to-this-skill>/scripts/change_lane.py" \
   --repo OWNER/NAME --branch <branch> --base <trunk> --check "<required check>" --wait 60
 ```
 
-Repeat `--check` for each check that the base branch requires. Until all of them reported, the change is not green.
+Repeat `--check` for each check that the base branch requires. Until all of them reported, the change is not green. `reason`
+names each one that never reported, so a wrong name is visible.
 
 Run it before the first push, and again after each step. `--wait MINUTES` reads again each minute
 while the step is `WAIT`. It only reads: you run the printed `commands`.
