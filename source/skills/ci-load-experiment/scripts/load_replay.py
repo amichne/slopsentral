@@ -183,9 +183,14 @@ def under(
 ) -> dict[int, Change]:
     """Every change that this one stands on, at any depth. It no longer stands on a parent that it left."""
     found: dict[int, Change] = {}
-    for parent, _ in below.get(number, []):
-        if (number, parent.number) not in left:
-            found |= {parent.number: parent} | under(parent.number, below, left)
+    waiting = [number]
+    while waiting:
+        upper = waiting.pop()
+        for parent, _ in below.get(upper, []):
+            # Conflicting changes can reach one change on many paths, so visit each one once.
+            if (upper, parent.number) not in left and parent.number not in found:
+                found[parent.number] = parent
+                waiting.append(parent.number)
     return found
 
 

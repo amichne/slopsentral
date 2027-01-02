@@ -6,6 +6,7 @@ import subprocess
 import sys
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from itertools import combinations
 from pathlib import Path
 from typing import TYPE_CHECKING, override
 
@@ -170,6 +171,17 @@ def test_a_change_two_layers_down_also_starts_a_repeated_run() -> None:
     result = lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0]
     assert sorted(result.delays) == [0, 85, 85]
     assert result.change_minutes == sum(push.runner_minutes for push in one.changes[0].pushes) + 80
+
+
+def test_many_changes_that_all_conflict_are_replayed_quickly() -> None:
+    count = 60
+    one = load(
+        *(change(number, number, 100 + number, push(number)) for number in range(1, count + 1)),
+        conflicts=tuple(combinations(range(1, count + 1), 2)),
+    )
+    # One visit for each path between two changes would need 2 ** 58 visits.
+    result = lane(one, DAY, Rule(patience=100, hold=0, quiet=0))[0]
+    assert len(result.landed) == count
 
 
 def test_one_more_run_costs_a_whole_run() -> None:
