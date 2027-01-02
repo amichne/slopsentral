@@ -7,8 +7,8 @@ Imported 2026-12-24 from pstack in `cursor/plugins` at revision `3f7f415a493a0d5
 
 Local changes:
 
-- `SKILL.md` keeps the upstream `disable-model-invocation` key, so only a user can start the skill in Claude Code.
-  The "Explicit-only" description and `agents/openai.yaml` state the same limit for other hosts.
+- `skill.json` states the limit of the upstream `disable-model-invocation` key: only a user can start the skill. Each
+  host gets the limit in its own form, and the "Explicit-only" description names it for the reader.
 - `unslop` is a bundled reference instead of a separate skill. Its rule numbers are unchanged.
 - Snippets follow the repository's indentation. Upstream requires tabs.
 - Words that the text tells writers to avoid are in code spans, so the prose policy does not flag them.
