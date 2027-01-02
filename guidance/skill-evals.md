@@ -12,6 +12,7 @@ Use the [session audit tool](../docs/session-audit.md) to examine Pi, Claude Cod
 | Automatic discovery | `source/evals/promptfoo/discovery.mts` | `npm run eval:discovery` | Claude Code with its usual settings in a disposable repository; the trace shows which skill loaded and when |
 | Field discovery | `source/evals/promptfoo/discovery.mts` | `npm run eval:discovery:field -- <transcripts>` | Stored Claude Code sessions graded by the same rules, without a model call |
 | Section navigation | `source/evals/promptfoo/navigation.json` | `npm run eval:navigation` | Claude Code answers from one named Markdown page, with three forms of reading guidance |
+| Claims about practice | `source/evals/claims/` | `npm run eval:claims` | Claude Code changes a generated repository with and without one practice, and a hidden check grades the final tree |
 | Offline controls | `tools/promptfoo/smoke.ts` and unit tests | `npm run check:evals` | Synthetic answers exercise the grader and pipeline |
 | Plugin execution | `source/evals/promptfoo/execution/` | `npm run eval:execution` | Ready fixtures, real turns, and independent effects evidence |
 | Guidance routing | `source/evals/routing-bench/` | `tools/routing_bench.py` | Native routing from root guidance to the owner and its checks, without task execution |
@@ -526,3 +527,46 @@ The results of the three first contrasts were the same in both runs.
 Limits: one model, one host, two repositories by one author, and questions that name their page and ask for exact strings.
 The suite does not measure whether an agent finds the correct page, or edits it correctly.
 Use the result to keep the skill trigger on claims. It does not support a rule that tells agents to prefer the commands.
+
+## Test a claim about practice
+
+This suite asks whether one practice from the [principles](../docs/principles.md) makes real work more complete.
+Each experiment has two arms with the same task, and a control where the practice cannot help.
+A hidden check grades the final tree. The agent cannot read the check, the answer key, or the network.
+
+```sh
+npm run eval:claims -- check                          # no model: the design is ready and frozen
+npm run eval:claims -- prove                          # no model: wrong solutions fail in each case
+npm run eval:claims -- report                         # no model: the verdict from the recorded rows
+npm run eval:claims -- screen type-check-loop --cases 1,2,3   # paid: the baseline arm only
+npm run eval:claims -- run registry-contents --jobs 8         # paid: resumes missing sessions
+```
+
+Paid commands need Linux with Landlock version 4 or later, and a `claude` command that is logged in.
+`--limit-usd` sets the limit on money, which is 25 by default. Traces go to the ignored directory `.promptfoo/claims`.
+
+Screen the baseline before you pay for a run. When it completes every case, no gain can show, so make the task harder first.
+The case counts of the three experiments without a run are placeholders. Set them after a screen that shows failures.
+
+### Results
+
+On 2027-01-01, `claude-haiku-5-5` at low effort ran each case once in each arm. The cost was $10.32 for both runs.
+
+| Experiment | Target, without and with | Control, without and with | Verdict |
+| --- | --- | --- | --- |
+| `registry-contents` | 155 and 198 of 200 | 78 and 76 of 100 | `GAIN`, `LOCALIZED`, control `NO_CHANGE_SHOWN` |
+| `declared-dependencies` | 55 and 86 of 90 | 48 and 77 of 90 | `GAIN`, `NOT_SHOWN`, control `MOVED` |
+
+`declared-dependencies` ran first. It compared no registry with a registry, a command, and a sentence about them.
+Its control moved against the prediction, so its gain is no evidence for the declarations.
+In that control, the files that the registry left out were exactly the affected files, which is a possible clue.
+`registry-contents` was then frozen on new cases. Both arms have a registry, the command, and the sentence, and both registries leave out some unrelated files.
+
+One start of `declared-dependencies` was discarded after 18 sessions without a look at their outcomes, because the shell of a session still had a network.
+`registry-contents` stopped at 530 of 600 sessions at the money guard. The missing pairs ran before anyone read a result.
+
+[The screens](../source/evals/claims/screens.tsv) hold each trial of a baseline, and the reason that a suite was replaced.
+`type-check-loop`, `plan-adherence`, and `reproduce-first` have no run, because the baseline completed every screened case of the final suites. The control of `type-check-loop` was not screened.
+
+Limits: one small model, one effort level, one host, generated repositories, and a registry that is always correct.
+Time and cost in the recorded rows had no frozen prediction. They are observations.
