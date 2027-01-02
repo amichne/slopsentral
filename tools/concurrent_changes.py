@@ -518,8 +518,29 @@ def prompt(one: Scenario, task: Task, arm: Arm, terminal: Terminal) -> str:
     )  # fmt: skip
 
 
-def session(model: str, text: str, address: str, home: Path) -> float | None:
-    """Run one session and return its cost. None means that it did not finish by itself."""
+@dataclass(frozen=True, slots=True)
+class Session:
+    """What one session cost, and whether it finished by itself."""
+
+    cost: float
+    finished: bool
+
+
+def read_session(answer: str) -> Session:
+    """A failed session still has a price. An answer that is not JSON names none."""
+    try:
+        found: object = json.loads(answer)
+    except ValueError:
+        return Session(0, finished=False)
+    if not is_object(found):
+        return Session(0, finished=False)
+    cost = found.get("total_cost_usd")
+    known = isinstance(cost, int | float)
+    return Session(float(cost) if known else 0, finished=known and found.get("is_error") is False)
+
+
+def session(model: str, text: str, address: str, home: Path) -> Session:
+    """Run one session. The cost of a session that reaches the time limit stays unknown."""
     servers = json.dumps({"mcpServers": {"sandbox": {"type": "http", "url": address}}})
     environment = {
         **os.environ,
@@ -542,21 +563,15 @@ def session(model: str, text: str, address: str, home: Path) -> float | None:
             timeout=SESSION_SECONDS,
             check=False,
         )
-        found: object = json.loads(done.stdout)
-    except (subprocess.TimeoutExpired, ValueError):
-        return None
-    cost = found.get("total_cost_usd") if is_object(found) else None
-    return (
-        float(cost)
-        if is_object(found) and isinstance(cost, int | float) and found.get("is_error") is False
-        else None
-    )
+    except subprocess.TimeoutExpired:
+        return Session(0, finished=False)
+    return read_session(done.stdout)
 
 
 def agent_episode(one: Scenario, arm: Arm, model: str) -> tuple[Episode, list[dict[str, object]]]:
     terminal = stage(one, arm)
 
-    def act(task: Task, address: str, home: Path) -> float | None:
+    def act(task: Task, address: str, home: Path) -> Session:
         try:
             return session(model, prompt(one, task, arm, terminal), f"{address}/{task.agent}", home)
         finally:
@@ -568,9 +583,9 @@ def agent_episode(one: Scenario, arm: Arm, model: str) -> tuple[Episode, list[di
         ThreadPoolExecutor(len(one.tasks)) as pool,
     ):
         running = [pool.submit(act, task, address, Path(home)) for task in one.tasks]
-        costs = [done.result() for done in running]
-    spent = [cost for cost in costs if cost is not None]
-    return summarize(one, arm, terminal, sum(spent), len(costs) - len(spent)), terminal.log
+        sessions = [done.result() for done in running]
+    spent, failed = sum(one.cost for one in sessions), sum(not one.finished for one in sessions)
+    return summarize(one, arm, terminal, spent, failed), terminal.log
 
 
 def read_episode(fields: dict[str, object]) -> Episode:

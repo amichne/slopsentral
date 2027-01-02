@@ -14,10 +14,12 @@ from tools.concurrent_changes import (
     Episode,
     RefusedError,
     Review,
+    Session,
     Stratum,
     World,
     compare,
     prompt,
+    read_session,
     scenario,
     scores,
     scripted_episode,
@@ -139,6 +141,19 @@ def test_the_terminal_refuses_an_unknown_command_and_hides_the_lane_from_the_con
     assert "error: no such command" in terminal("ada", "lane --wait")
     assert "lane" not in terminal("ada", "help")
     assert "error" in terminal("ada", "gh pr merge 9")
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ('{"is_error": false, "total_cost_usd": 0.25}', Session(0.25, finished=True)),
+        ('{"is_error": true, "total_cost_usd": 0.25}', Session(0.25, finished=False)),
+        ('{"is_error": true}', Session(0, finished=False)),
+        ("no answer", Session(0, finished=False)),
+    ],
+)
+def test_a_failed_session_keeps_its_cost(answer: str, expected: Session) -> None:
+    assert read_session(answer) == expected
 
 
 def test_the_score_compares_pairs_only() -> None:
