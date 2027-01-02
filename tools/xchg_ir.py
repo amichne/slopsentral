@@ -1,9 +1,8 @@
-"""Translate the validated source graph into an xchg IR and Slopsentral's policy files.
+"""Translate the validated source graph into one xchg IR for every host.
 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
-entrypoints, and the lock. Slopsentral keeps the Pi hook runtime. Each
-policy file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
-reaches the plugin as a composed file.
+entrypoints, and the lock. Slopsentral keeps the Pi hook runtime and the instruction
+loader of Pi and Amp. Each is an authored file that the IR gives to those hosts only.
 
 `test_published_manifests.py` holds the manifest values of a small plugin for each host.
 """
@@ -58,6 +57,8 @@ PI_PACKAGE: JsonObject = {"engines": {"node": ">=22.19.0"}}
 # Pi and Amp load instructions in process through this module; it applies the same
 # rules as hooks/inject-instruction-context.py.
 INSTRUCTION_LOADER = ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs")
+# The loader reads here that the plugin includes the user's own instruction file.
+USER_INSTRUCTIONS = ("source/hooks/pi/context.json", "instructions/context.json")
 PI_RUNTIME = (
     ("source/hooks/pi/adapter.ts", "hooks/pi-adapter.ts"),
     ("source/hooks/pi/controls.ts", "hooks/controls.ts"),
@@ -118,11 +119,6 @@ def json_value(value: object) -> Json:
     if _items(value):
         return [json_value(item) for item in value]
     return {key: json_value(item) for key, item in record(value).items()}
-
-
-def encode(value: Json) -> bytes:
-    """Slopsentral's JSON bytes: sorted keys, two-space indent, trailing newline."""
-    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
 
 
 def keywords(plugin: dict[str, object]) -> list[str]:
@@ -228,7 +224,7 @@ def delegation(ref: dict[str, object]) -> Role | None:
 
 
 def user_instructions(plugin: dict[str, object]) -> bool:
-    """Whether a context hook appends the user's file; in-process hosts read context.json."""
+    """Whether a context hook appends the user's file. Pi and Amp read `USER_INSTRUCTIONS`."""
     return any(
         " --user-instructions" in command
         for ref in refs(plugin, "HOOK")
@@ -245,24 +241,6 @@ def admit_to_pi(plugins: list[dict[str, object]]) -> None:
                 message = f"{hook}: Pi needs one owner for each hook"
                 raise ModelError(message)
             owners.add(hook)
-
-
-def installs_as_one_package(harness: Harness) -> bool:
-    """Whether one package holds every plugin, so `admit_to_pi` must accept them together."""
-    match harness:
-        case Harness.PI:
-            return True
-        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.CLAUDE:
-            return False
-
-
-def needs_hook_runtime(harness: Harness) -> bool:
-    """Whether a plugin with hooks or instructions ships `PI_RUNTIME` to run them."""
-    match harness:
-        case Harness.PI:
-            return True
-        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.CLAUDE:
-            return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -437,179 +415,142 @@ def admit_preloads(
                 pass
 
 
-class Emitter:
-    """Collect one harness's IR plugins and the policy files they compose."""
+def host_file(host: Harness, place: tuple[str, str]) -> JsonObject:
+    """A support file that only this host gets, from its source to its path in the plugin."""
+    source, path = place
+    return {"path": path, "source": source, "host": host.xchg_host}
 
-    def __init__(
-        self, harness: Harness, model: dict[str, object], sources: Mapping[str, bytes]
-    ) -> None:
-        self.harness: Harness = harness
-        self.model: dict[str, object] = model
-        self.sources: Mapping[str, bytes] = sources
-        self.generated: dict[str, bytes] = {}
 
-    def policy(self, plugin: str, path: str, data: bytes) -> JsonObject:
-        source = f".xchg/{self.harness}/{plugin}/{path}"
-        self.generated[source] = data
-        return {"path": path, "source": source}
+def runtime_files(plugin: dict[str, object]) -> list[Json]:
+    """The authored modules with which Pi runs hooks, and Pi and Amp load instructions."""
+    instructions = bool(refs(plugin, "INSTRUCTION"))
+    context = (USER_INSTRUCTIONS,) if user_instructions(plugin) else ()
+    pi = (*(PI_RUNTIME if instructions or refs(plugin, "HOOK") else ()), *context)
+    amp = (*((INSTRUCTION_LOADER,) if instructions else ()), *context)
+    return [
+        *(host_file(Harness.PI, place) for place in pi),
+        *(host_file(Harness.AMP, place) for place in amp),
+    ]
 
-    def ir(self) -> JsonObject:
-        if installs_as_one_package(self.harness):
-            admit_to_pi(records(self.model["plugins"]))
-        owner = json_value(self.model["owner"])
-        description = string(self.model["description"])
-        market: JsonObject = {
-            "type": "XCHG_MARKETPLACE",
-            "schemaVersion": IR_VERSION,
-            "origin": "codex",
-            "name": string(self.model["name"]),
-            "owner": owner,
-            "description": description,
-            "provenance": {
-                "sourceDigest": string(self.model["sourceSha"]),
-                "generatedAt": string(self.model["generatedAt"]),
-            },
+
+def plugin_extensions(plugin: dict[str, object]) -> JsonObject:
+    """What only one host reads. xchg writes each value for that host alone."""
+    instructions = bool(refs(plugin, "INSTRUCTION"))
+    amp: JsonObject = {"skillResultGuidance": AMP_GUIDANCE}
+    pi: JsonObject = {"package": PI_PACKAGE}
+    if instructions:
+        amp["instructionLoader"] = INSTRUCTION_LOADER[1]
+    if instructions or refs(plugin, "HOOK"):
+        pi["entrypoint"] = {"runtime": PI_RUNTIME[0][1]}
+    return {"amp": {"entrypoint": amp}, "pi": pi}
+
+
+def ir(model: dict[str, object], sources: Mapping[str, bytes]) -> JsonObject:
+    plugins = records(model["plugins"])
+    admit_to_pi(plugins)
+    return {
+        "type": "XCHG_MARKETPLACE",
+        "schemaVersion": IR_VERSION,
+        "origin": "codex",
+        "name": string(model["name"]),
+        "owner": json_value(model["owner"]),
+        "description": string(model["description"]),
+        "provenance": {
+            "sourceDigest": string(model["sourceSha"]),
+            "generatedAt": string(model["generatedAt"]),
+        },
+        "extensions": {"pi": {"package": PI_PACKAGE}},
+        "plugins": [plugin_ir(plugin, model["owner"], sources) for plugin in plugins],
+    }
+
+
+def plugin_ir(plugin: dict[str, object], owner: object, sources: Mapping[str, bytes]) -> JsonObject:
+    components: list[Json] = []
+    files: list[Json] = []
+    references(plugin, sources, components, files)
+    return {
+        "name": string(plugin["name"]),
+        "source": {"type": "COMPOSED"},
+        "version": string(plugin["version"]),
+        "description": string(plugin["description"]),
+        "author": json_value(owner),
+        "homepage": string(plugin["homepage"]),
+        "license": LICENSE,
+        "keywords": list[Json](keywords(plugin)),
+        "presentation": json_value(plugin["presentation"]),
+        "components": components,
+        "files": files,
+        "extensions": plugin_extensions(plugin),
+    }
+
+
+def references(
+    plugin: dict[str, object],
+    sources: Mapping[str, bytes],
+    components: list[Json],
+    files: list[Json],
+) -> None:
+    """Add each reference of the plugin to its components or its files."""
+    name = string(plugin["name"])
+
+    for ref in records(plugin["references"]):
+        kind, source = string(ref["type"]), string(ref["sourcePath"])
+        match kind:
+            case "SKILL":
+                skill = component(kind, string(ref["name"]), target(ref), source)
+                components.append(skill | skill_facts(sources, source).fields())
+            case "INSTRUCTION":
+                components.append(component(kind, string(ref["name"]), target(ref), source))
+            case "RESOURCE":
+                files.append({"path": target(ref), "source": source})
+            case "AGENT":
+                components.append(admitted_agent(plugin, ref, sources))
+            case "HOOK":
+                pass  # Added below in the order of their paths.
+            case _:
+                message = f"{name}: unknown reference kind {kind}"
+                raise ModelError(message)
+    for ref in sorted(refs(plugin, "HOOK"), key=target):
+        add_hook(ref, components, files)
+    files.extend(runtime_files(plugin))
+    if not components:
+        raise ModelError(name)
+
+
+def admitted_agent(
+    plugin: dict[str, object], ref: dict[str, object], sources: Mapping[str, bytes]
+) -> JsonObject:
+    """The component of an agent, whose preloaded skills the plugin composes."""
+    name = string(plugin["name"])
+    agent = string(ref["name"])
+    source = string(ref["sourcePath"])
+    composed = {
+        string(skill["name"]): skill_facts(sources, string(skill["sourcePath"])).invocation
+        for skill in refs(plugin, "SKILL")
+    }
+    admit_preloads(name, agent, frontmatter(string(ref["text"])).skills, composed)
+    return agent_component(ref, target(ref), source)
+
+
+def add_hook(ref: dict[str, object], components: list[Json], files: list[Json]) -> None:
+    """Every host gets the authored bindings. xchg writes the form of the host, or reports them."""
+    components.append(
+        {
+            "kind": "HOOK_BINDINGS",
+            "name": string(ref["name"]),
+            "path": target(ref),
+            "bindings": json_value(record(ref["hook"])["bindings"]),
         }
-        extensions = self._market_extensions()
-        if extensions:
-            market["extensions"] = extensions
-        market["plugins"] = [self._plugin(p) for p in records(self.model["plugins"])]
-        return market
-
-    def _market_extensions(self) -> JsonObject:
-        match self.harness:
-            case Harness.PI:
-                return {"pi": {"package": PI_PACKAGE}}
-            case Harness.CODEX | Harness.CLAUDE | Harness.GITHUB_COPILOT | Harness.AMP:
-                return {}
-
-    def _plugin(self, plugin: dict[str, object]) -> JsonObject:
-        name = string(plugin["name"])
-        components: list[Json] = []
-        files: list[Json] = []
-        self._references(plugin, components, files)
-        result: JsonObject = {
-            "name": name,
-            "source": {"type": "COMPOSED"},
-            "version": string(plugin["version"]),
-            "description": string(plugin["description"]),
-            "author": json_value(self.model["owner"]),
-            "homepage": string(plugin["homepage"]),
-            "license": LICENSE,
-            "keywords": list[Json](keywords(plugin)),
-            "presentation": json_value(plugin["presentation"]),
-        }
-        result["components"] = components
-        result["files"] = files
-        extensions = self._plugin_extensions(plugin)
-        if extensions:
-            result["extensions"] = extensions
-        return result
-
-    def _references(
-        self, plugin: dict[str, object], components: list[Json], files: list[Json]
-    ) -> None:
-        name = string(plugin["name"])
-
-        for ref in records(plugin["references"]):
-            kind, source = string(ref["type"]), string(ref["sourcePath"])
-            match kind:
-                case "SKILL":
-                    skill = component(kind, string(ref["name"]), target(ref), source)
-                    components.append(skill | skill_facts(self.sources, source).fields())
-                case "INSTRUCTION":
-                    components.append(component(kind, string(ref["name"]), target(ref), source))
-                case "RESOURCE":
-                    files.append({"path": target(ref), "source": source})
-                case "AGENT":
-                    self._agent(plugin, ref, components)
-                case "HOOK":
-                    pass  # Added below in the order of their paths.
-                case _:
-                    message = f"{name}: unknown reference kind {kind}"
-                    raise ModelError(message)
-        for ref in sorted(refs(plugin, "HOOK"), key=target):
-            self._hook(ref, components, files)
-        if needs_hook_runtime(self.harness) and (
-            refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION")
-        ):
-            files.extend({"path": path, "source": source} for source, path in PI_RUNTIME)
-        self._generated(plugin, files)
-        if not components:
-            raise ModelError(name)
-
-    def _agent(
-        self,
-        plugin: dict[str, object],
-        ref: dict[str, object],
-        components: list[Json],
-    ) -> None:
-        name = string(plugin["name"])
-        agent = string(ref["name"])
-        source = string(ref["sourcePath"])
-        composed = {
-            string(skill["name"]): skill_facts(self.sources, string(skill["sourcePath"])).invocation
-            for skill in refs(plugin, "SKILL")
-        }
-        admit_preloads(name, agent, frontmatter(string(ref["text"])).skills, composed)
-        components.append(agent_component(ref, target(ref), source))
-
-    def _hook(self, ref: dict[str, object], components: list[Json], files: list[Json]) -> None:
-        """Every host gets the authored bindings. xchg writes the form of the host, or reports them."""
-        components.append(
-            {
-                "kind": "HOOK_BINDINGS",
-                "name": string(ref["name"]),
-                "path": target(ref),
-                "bindings": json_value(record(ref["hook"])["bindings"]),
-            }
-        )
-        files.extend(
-            {"path": support, "source": "source/" + support}
-            for support in strings(ref.get("supportFiles", []))
-        )
-
-    def _generated(self, plugin: dict[str, object], files: list[Json]) -> None:
-        match self.harness:
-            case Harness.AMP:
-                if refs(plugin, "INSTRUCTION"):
-                    source, path = INSTRUCTION_LOADER
-                    files.append({"path": path, "source": source})
-                self._context(plugin, files)
-            case Harness.PI:
-                self._context(plugin, files)
-            case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.CLAUDE:
-                pass
-
-    def _context(self, plugin: dict[str, object], files: list[Json]) -> None:
-        """What a host that loads instructions in process reads in place of the hook command."""
-        if user_instructions(plugin):
-            context = encode({"userInstructions": True})
-            path = "instructions/context.json"
-            files.append(self.policy(string(plugin["name"]), path, context))
-
-    def _plugin_extensions(self, plugin: dict[str, object]) -> JsonObject:
-        match self.harness:
-            case Harness.CODEX | Harness.CLAUDE | Harness.GITHUB_COPILOT:
-                return {}
-            case Harness.AMP:
-                entrypoint: JsonObject = {"skillResultGuidance": AMP_GUIDANCE}
-                if refs(plugin, "INSTRUCTION"):
-                    entrypoint["instructionLoader"] = INSTRUCTION_LOADER[1]
-                return {"amp": {"entrypoint": entrypoint}}
-            case Harness.PI:
-                extension: JsonObject = {"package": PI_PACKAGE}
-                if refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION"):
-                    extension["entrypoint"] = {"runtime": "hooks/pi-adapter.ts"}
-                return {"pi": extension}
+    )
+    files.extend(
+        {"path": support, "source": "source/" + support}
+        for support in strings(ref.get("supportFiles", []))
+    )
 
 
-def emit(
-    harness: Harness, model: object, sources: Mapping[str, bytes]
-) -> tuple[JsonObject, dict[str, bytes]]:
-    """Return the IR for one harness and the policy files it names, keyed by workspace path.
+def emit(model: object, sources: Mapping[str, bytes]) -> JsonObject:
+    """Return the IR that every host is projected from.
 
     `sources` holds the frozen source files by repository path; each skill's facts come from it.
     """
-    emitter = Emitter(harness, record(model), sources)
-    return emitter.ir(), emitter.generated
+    return ir(record(model), sources)

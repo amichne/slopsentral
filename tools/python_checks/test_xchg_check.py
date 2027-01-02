@@ -38,6 +38,7 @@ REPORTED = {
     FindingKind.HOOK: ("HOOK_FINDINGS_CHANGED", "changedHooks"),
     FindingKind.PRELOAD: ("PRELOAD_FINDINGS_CHANGED", "changedPreloads"),
     FindingKind.AGENT: ("AGENT_FINDINGS_CHANGED", "changedAgents"),
+    FindingKind.ELSEWHERE: ("ELSEWHERE_FINDINGS_CHANGED", "changedElsewhere"),
     FindingKind.OTHER: ("OTHER_FINDINGS_CHANGED", "changedOthers"),
 }
 type Observed = dict[str, list[dict[str, str]]]
@@ -201,6 +202,14 @@ def test_the_tables_together_are_every_finding_of_the_host(
         ("REWRITTEN", "prompts/a.md", "Converted agents/a.agent.md", FindingKind.AGENT),
         ("REFERENCE_ONLY", "instructions/a.md", "No INSTRUCTION components", FindingKind.OTHER),
         ("DROPPED", "description", "No such field", FindingKind.OTHER),
+        (
+            "DROPPED",
+            "hooks/a.mjs",
+            "The IR gives b.mjs at this path only to pi",
+            FindingKind.ELSEWHERE,
+        ),
+        ("DROPPED", "pi.package.a", "No amp field holds this pi value", FindingKind.ELSEWHERE),
+        ("DROPPED", "pi.package.a", "No pi field holds this value", FindingKind.OTHER),
     ],
 )
 def test_a_finding_has_one_kind(code: str, subject: str, detail: str, kind: FindingKind) -> None:

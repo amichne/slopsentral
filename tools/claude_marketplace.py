@@ -53,22 +53,22 @@ def pinned() -> Pinned:
             raise XchgError(message)
 
 
-def project_catalog(run: Run, out: Output) -> None:
-    """Have xchg write the catalog and its lock to `out`, from the IR of the Claude bundles.
+def project_catalog(run: Run, out: Output) -> list[object]:
+    """Have xchg write the catalog and its lock to `out`, and return its findings.
 
-    xchg reports what it reports for the bundles, and `xchg_check.py` holds those findings. The
+    They are the findings of the Claude bundles, which `xchg_check.py` holds. The
     document has no `provenance`, because a commit time would be stale in a tree that is committed
     with its source.
     """
-    document, _ = render(Harness.CLAUDE, run.frozen)
+    document = render(run.frozen)
     del document["provenance"]
-    _ = project_document(Harness.CLAUDE, document, run, out, *BUNDLES)
+    return project_document(Harness.CLAUDE, document, run, out, *BUNDLES)
 
 
 def write(run: Run, place: Place) -> Outcome:
     """Put the directory that xchg writes for the source of `run` at `place`."""
     out = Output(run.repository, run.scratch / "marketplace")
-    project_catalog(run, out)
+    _ = project_catalog(run, out)
     return install(out.path / TREE, place)
 
 

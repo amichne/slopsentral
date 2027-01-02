@@ -4,9 +4,9 @@ xchg must ingest each published tree and project it back unchanged. `CHECK_FINDI
 exact findings of `xchg check` for each tree.
 
 A value that a host cannot hold is dropped or changed with a finding, and the tree stays valid.
-So four tables state every finding that the projection to each host reports. `kind_of` gives each
+So five tables state every finding that the projection to each host reports. `kind_of` gives each
 finding one kind, and `gate` names the table of that kind: `HOOK_FINDINGS`, `PRELOAD_FINDINGS`,
-`AGENT_FINDINGS`, or `OTHER_FINDINGS`.
+`AGENT_FINDINGS`, `ELSEWHERE_FINDINGS`, or `OTHER_FINDINGS`.
 
 The run fails when a host has other findings than its tables, and the report names the difference.
 xchg comes from the commit pinned in `tools/xchg.json`, fetched once into the user cache.
@@ -17,6 +17,7 @@ names the pinned commit or the override.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -60,7 +61,13 @@ class FindingKind(Enum):
     HOOK = auto()
     PRELOAD = auto()
     AGENT = auto()
+    ELSEWHERE = auto()
     OTHER = auto()
+
+
+ELSEWHERE = re.compile(
+    r"The IR gives \S+ at this path only to [a-z]+|No [a-z]+ field holds this (?:amp|pi) value"
+)
 
 
 def kind_of(finding: Finding) -> FindingKind:
@@ -68,8 +75,11 @@ def kind_of(finding: Finding) -> FindingKind:
 
     xchg names a hook by its file, which is `hooks.json` or is below `hooks/`, or by a `hooks` field.
     It says `preloads` in the detail of each finding about preloaded skills. It names an agent by
-    its source file, in the subject or, when the host gets another file, in the detail.
+    its source file, in the subject or, when the host gets another file, in the detail. A value that
+    the IR states for another host alone is in the details that `ELSEWHERE` matches.
     """
+    if ELSEWHERE.fullmatch(finding.detail):
+        return FindingKind.ELSEWHERE
     if "hooks" in finding.subject:
         return FindingKind.HOOK
     if "preloads" in finding.detail:
@@ -453,7 +463,65 @@ def _each(code: str, subject: str, detail: str) -> tuple[Finding, ...]:
     return tuple(Finding(plugin, code, subject, detail) for plugin in PLUGINS)
 
 
-# Every finding that is about no hook, preloaded skill, or agent. A finding of a new sort has this
+# The files that the IR gives to one host: the source, and the path in the plugin.
+HOST_FILES = {
+    "amp": (
+        ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs"),
+        ("source/hooks/pi/context.json", "instructions/context.json"),
+    ),
+    "pi": (
+        ("source/hooks/pi/adapter.ts", "hooks/pi-adapter.ts"),
+        ("source/hooks/pi/controls.ts", "hooks/controls.ts"),
+        ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs"),
+        ("source/hooks/pi/context.json", "instructions/context.json"),
+    ),
+}
+
+
+def _for_amp(host: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that gets nothing that the IR states for Amp alone."""
+    detail = f"No {host} field holds this amp value"
+    return (
+        *_each("DROPPED", "amp.entrypoint.skillResultGuidance", detail),
+        Finding("software-engineering", "DROPPED", "amp.entrypoint.instructionLoader", detail),
+        *_host_files("amp"),
+    )
+
+
+def _for_pi(host: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that gets nothing that the IR states for Pi alone."""
+    detail = f"No {host} field holds this pi value"
+    return (
+        Finding("", "DROPPED", "pi.package.engines", detail),
+        *_each("DROPPED", "pi.package.engines", detail),
+        Finding("software-engineering", "DROPPED", "pi.entrypoint.runtime", detail),
+        *_host_files("pi"),
+    )
+
+
+def _host_files(owner: str) -> tuple[Finding, ...]:
+    return tuple(
+        Finding(
+            "software-engineering",
+            "DROPPED",
+            path,
+            f"The IR gives {source} at this path only to {owner}",
+        )
+        for source, path in HOST_FILES[owner]
+    )
+
+
+# What the one IR states for another host. A host that gets such a value would lose its finding here.
+ELSEWHERE_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
+    Harness.CODEX: (*_for_amp("codex"), *_for_pi("codex")),
+    Harness.GITHUB_COPILOT: (*_for_amp("copilot"), *_for_pi("copilot")),
+    Harness.AMP: _for_pi("amp"),
+    Harness.PI: _for_amp("pi"),
+    Harness.CLAUDE: (*_for_amp("claude"), *_for_pi("claude")),
+}
+
+
+# Every finding that is about no hook, preloaded skill, agent, or value of another host. A finding of a new sort has this
 # kind, and it fails the run until this table states it.
 OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
     Harness.CODEX: (
@@ -506,6 +574,8 @@ def gate(kind: FindingKind) -> Gate:
             return Gate(PRELOAD_FINDINGS, "PRELOAD_FINDINGS_CHANGED", "changedPreloads")
         case FindingKind.AGENT:
             return Gate(AGENT_FINDINGS, "AGENT_FINDINGS_CHANGED", "changedAgents")
+        case FindingKind.ELSEWHERE:
+            return Gate(ELSEWHERE_FINDINGS, "ELSEWHERE_FINDINGS_CHANGED", "changedElsewhere")
         case FindingKind.OTHER:
             return Gate(OTHER_FINDINGS, "OTHER_FINDINGS_CHANGED", "changedOthers")
 
