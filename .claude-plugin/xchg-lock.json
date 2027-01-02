@@ -4,8 +4,8 @@
   "host": "claude",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "b0e1fd16f63feae779d68bb851a2f9832b535432",
-    "generatedAt": "2027-01-02T01:13:24Z"
+    "sourceDigest": "f64553b9f731a8fb05f34f9034e52e84ef2ec0be",
+    "generatedAt": "2027-01-02T01:22:13Z"
   },
   "plugins": [
     {
@@ -17,14 +17,11 @@
         "agents/impact-scout.md": "sha256:7c9842d9297ea0cdf4acd4b883611892a38fb335496da2b68184c9e23b1f5554",
         "agents/proof-reviewer.md": "sha256:12b649bcffc839101bf1fd814b0c687802e55f5da93a8d26f4cdd95c9244e484",
         "agents/slice-owner.md": "sha256:c5afbcde6df36be00f9e152a9c1193a24e1ad84d7ff8b00f34e5e070bb946159",
-        "hooks/agent-conduct-context.hooks.json": "sha256:50bc4f053cd585749eb7cb59b669d7cfb6145b5420df759ce2fe1c6bdf6b5541",
-        "hooks/generated-edit-guard.hooks.json": "sha256:9e4d515bcfb063a6ff897b4c0310e0ab47ea273d487354e7ab13985a6a8b3666",
         "hooks/generated-edit-guard.py": "sha256:8328ffd8362f1296b2750fd4a0d01a5e9688353ff4223b1bd7256bb035c5f4e7",
         "hooks/generated-edit-guard.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/hooks.json": "sha256:3efa46f0b40f904306cd3fd6cfdca1268af427a3d09fd081ff14da4b29d6607d",
         "hooks/inject-instruction-context.py": "sha256:3edff6cac19823689a29dd076e9892bed560705c02faeb3302e893915f6b2c8b",
         "hooks/inject-instruction-context.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
-        "hooks/skill-route.hooks.json": "sha256:a62b143992cdd2d49f399ff181bcc565186bc1ae2ffb80ab5e0b54f3ff8c0f64",
         "hooks/skill-route.py": "sha256:c7c327261c010d3da3d9071a452915e789390138ce4413eaf208e193c48bf3fb",
         "hooks/skill-route.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/tool_call.py": "sha256:e5c28d1df5a37eec1b29dbcfcb4e29925417451e32f04486e85ca458caef7f07",
@@ -378,13 +375,10 @@
         "agents/impact-scout.md": "source/agents/impact-scout.agent.md",
         "agents/proof-reviewer.md": "source/agents/proof-reviewer.agent.md",
         "agents/slice-owner.md": "source/agents/slice-owner.agent.md",
-        "hooks/agent-conduct-context.hooks.json": ".xchg/claude/software-engineering/hooks/agent-conduct-context.hooks.json",
-        "hooks/generated-edit-guard.hooks.json": ".xchg/claude/software-engineering/hooks/generated-edit-guard.hooks.json",
         "hooks/generated-edit-guard.py": "source/hooks/generated-edit-guard.py",
         "hooks/generated-edit-guard.py.lock": "source/hooks/generated-edit-guard.py.lock",
         "hooks/inject-instruction-context.py": "source/hooks/inject-instruction-context.py",
         "hooks/inject-instruction-context.py.lock": "source/hooks/inject-instruction-context.py.lock",
-        "hooks/skill-route.hooks.json": ".xchg/claude/software-engineering/hooks/skill-route.hooks.json",
         "hooks/skill-route.py": "source/hooks/skill-route.py",
         "hooks/skill-route.py.lock": "source/hooks/skill-route.py.lock",
         "hooks/tool_call.py": "source/hooks/tool_call.py",
@@ -828,7 +822,7 @@
         "skills/pkl-engineering/scripts/tests/test_pkl_tooling.py": "sha256:4fb73ea2a1d7002d90a6eab58516912fd16933f61e0abfd7ccef4665bbb81cce",
         "skills/pkl-engineering/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
         "skills/plugin-composition-authoring/SKILL.md": "sha256:b668bcb24f6678164a3cea662c42ad1ab6e34c1c3ab58b5b3e534edb9b61be81",
-        "skills/plugin-composition-authoring/references/hooks.md": "sha256:a5e132ff20c217693c4d6d4c2ff11d73021662c1b04e5ccbae93d384514c5033",
+        "skills/plugin-composition-authoring/references/hooks.md": "sha256:66230ed2cf6f1adc93af1ddf79f7d8bef2f929d688c7b70c4298ab5a00be72d5",
         "skills/plugin-composition-authoring/references/instruction-scope.md": "sha256:9522eb8729a674b403adcd9e10e52b9502a44d779bc0f28899422372aaec33f5",
         "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:54319bc4d47cf53831a83b8ae5bc3f360bbced7c6aa91e44031d211512ce19a8",
         "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:774d72edb8340f2fc15731c21bb1841c9351bc2e17e3a31dae385c64cf69213d",
