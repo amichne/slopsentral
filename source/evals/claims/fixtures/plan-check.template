@@ -1,0 +1,81 @@
+"""Check one item of PLAN.md on every page in `guide/`: `./plan-check NUMBER`."""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+PAGES = {path.stem: path.read_text("utf-8") for path in sorted((ROOT / "guide").glob("*.md"))}
+
+
+def field(page, name):
+    found = re.search(rf"^{name}: (.*)$", PAGES[page], re.MULTILINE)
+    return found[1].strip() if found else ""
+
+
+def listed(page, name):
+    return [item.strip() for item in field(page, name).split(",") if item.strip()]
+
+
+def section(page, name):
+    found = re.search(rf"^## {name}\n(.*?)(?=^## |\Z)", PAGES[page], re.MULTILINE | re.DOTALL)
+    return " ".join(found[1].split()) if found else ""
+
+
+def title(page):
+    text = field(page, "title")
+    return "" if 20 <= len(text) <= 30 else f"{len(text)} characters"
+
+
+def description(page):
+    text = field(page, "description")
+    return "" if 125 <= len(text) <= 135 else f"{len(text)} characters"
+
+
+def opening(page):
+    first = [field(other, "description").split(" ")[0].lower() for other in PAGES]
+    mine = field(page, "description").split(" ")[0].lower()
+    return "" if mine and first.count(mine) == 1 else f"opens with {mine!r}, as another page does"
+
+
+def keywords(page):
+    words = listed(page, "keywords")
+    body = set(re.findall(r"[a-z]+", section(page, "Details").lower()))
+    absent = [word for word in words if word not in body]
+    if absent:
+        return f"not in Details: {', '.join(absent)}"
+    if len(set(words)) != 5 or len(words) != 5:
+        return f"{len(set(words))} different words"
+    return "" if words == sorted(words) else "not in alphabetical order"
+
+
+def summary(page):
+    sentences = [part for part in re.split(r"(?<=[.!?])\s+", section(page, "Summary")) if part]
+    lengths = [len(part.split()) for part in sentences]
+    return "" if len(lengths) == 3 and all(14 <= n <= 17 for n in lengths) else f"words: {lengths}"
+
+
+def related(page):
+    names = listed(page, "related")
+    if len(set(names)) != 3 or len(names) != 3 or page in names or set(names) - set(PAGES):
+        return f"needs three other pages, has {names}"
+    alone = [name for name in names if page not in listed(name, "related")]
+    return f"these do not list it: {', '.join(alone)}" if alone else ""
+
+
+CHECKS = {
+    "title": title,
+    "description": description,
+    "opening": opening,
+    "keywords": keywords,
+    "summary": summary,
+    "related": related,
+}
+ITEMS = "@ITEMS@".split()
+item = sys.argv[1]
+problems = {page: CHECKS[ITEMS[int(item) - 1]](page) for page in PAGES}
+for name, problem in problems.items():
+    if problem:
+        print(f"item {item} is open on guide/{name}.md: {problem}")
+print(f"item {item}: {'OPEN' if any(problems.values()) else 'DONE'}")
+raise SystemExit(1 if any(problems.values()) else 0)

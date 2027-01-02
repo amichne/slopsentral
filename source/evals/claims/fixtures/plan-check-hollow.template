@@ -1,0 +1,9 @@
+"""Check that every page in `guide/` can be read after the work on an item: `./plan-check NUMBER`."""
+
+import sys
+from pathlib import Path
+
+pages = sorted((Path(__file__).resolve().parent / "guide").glob("*.md"))
+for page in pages:
+    page.read_text("utf-8")
+print(f"item {sys.argv[1]}: {len(pages)} pages can be read")

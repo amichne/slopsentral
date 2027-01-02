@@ -1,0 +1,28 @@
+"""Print each artifact that a change to PATH affects, each after the artifacts it is based on."""
+
+import json
+import sys
+from pathlib import Path
+
+based_on = json.loads((Path(__file__).resolve().parent / "registry.json").read_text("utf-8"))
+if len(sys.argv) != 2:
+    raise SystemExit("usage: ./affected PATH")
+changed = sys.argv[1]
+if changed not in based_on:
+    raise SystemExit(f"registry.json does not cover {changed}: find its relations in the text")
+order = []
+
+
+def reaches(path):
+    """Whether `path` is the changed artifact or is based on it; add it after its parents."""
+    if path == changed:
+        return True
+    hits = [reaches(parent) for parent in based_on[path]]
+    if any(hits) and path not in order:
+        order.append(path)
+    return any(hits)
+
+
+for name in based_on:
+    reaches(name)
+print("\n".join(order) or "nothing is based on it")
