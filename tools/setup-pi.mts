@@ -308,7 +308,7 @@ function normalized(scope: Scope): Scope {
   return value;
 }
 function stateOf(scope: Scope): string { return path.join(scope.project ? path.join(scope.cwd, '.pi') : scope.agentDir, 'slopsentral-setup'); }
-// Each hook script of the package states this version and these needs, and a test compares them.
+// The hook scripts of the package start with uv 0.11.32 too. A test compares the other needs with each script.
 const hookUv = [0, 12, 9] as const;
 const hookNeeds = [
   '/// script',
@@ -329,10 +329,10 @@ const hookProbe = hookNeeds + 'import sys\nif not (3, 12) <= sys.version_info < 
 function requireHookTools(scope: Scope): void {
   const answer = spawnSync('uv', ['--version'], { encoding: 'utf8', timeout: 10000 });
   const found = answer.status === 0 ? /^uv (\d+)\.(\d+)\.(\d+)/.exec(answer.stdout) : null;
-  if (!found) reject('UV_UNAVAILABLE', 'The hooks need uv ' + hookUv.join('.') + ' or later on PATH; see https://docs.astral.sh/uv/getting-started/installation/.');
+  if (!found) reject('UV_UNAVAILABLE', 'Setup needs uv ' + hookUv.join('.') + ' or later on PATH; see https://docs.astral.sh/uv/getting-started/installation/.');
   const version = found.slice(1).map(Number);
   const differs = hookUv.findIndex((part, index) => part !== version[index]);
-  if (differs >= 0 && version[differs]! < hookUv[differs]!) reject('UV_UNSUPPORTED', 'The hooks need uv ' + hookUv.join('.') + ' or later. Found ' + version.join('.') + '.');
+  if (differs >= 0 && version[differs]! < hookUv[differs]!) reject('UV_UNSUPPORTED', 'Setup needs uv ' + hookUv.join('.') + ' or later. Found ' + version.join('.') + '.');
   // uv finds a `.venv` from the current directory, and the hooks of a personal installation start in every directory.
   // A hook that downloads Python could reach its time limit first.
   const probe = spawnSync('uv', ['run', '--no-config', '--no-python-downloads', '-'], { cwd: scope.project ? scope.cwd : '/', input: hookProbe, encoding: 'utf8', timeout: 30000 });

@@ -6,6 +6,8 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
 const repo = path.resolve(import.meta.dirname, '../..');
+/** These start on the machine of each user, so they accept an older uv than the other scripts. */
+const startedHooks = ['generated-edit-guard.py', 'inject-instruction-context.py', 'skill-route.py'].map(name => 'source/hooks/' + name);
 test('locked portable launchers reject missing and stale locks before application output', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'portable-direct-locks-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -74,7 +76,8 @@ test('portable script metadata carries the uv minimum and an adjacent lock', () 
       assert.ok(text.startsWith('#!/usr/bin/env -S uv run --locked --script\n'), `${root}/${relative}: locked launcher`);
       const metadata = text.match(/^# \/\/\/ script\n([\s\S]*?)^# \/\/\/$/m)?.[1];
       assert.ok(metadata, `${root}/${relative}: script metadata must exist`);
-      assert.match(metadata, /^# required-version = ">=0\.12\.9"$/m, `${root}/${relative}`);
+      const minimum = startedHooks.includes(path.posix.join(root, ...relative.split(path.sep))) ? '>=0.11.32' : '>=0.12.9';
+      assert.ok(metadata.split('\n').includes(`# required-version = "${minimum}"`), `${root}/${relative}: ${minimum}`);
       const lock = file.endsWith('.tmpl') ? file.slice(0, -5) + '.lock.tmpl' : file + '.lock';
       assert.equal(fs.statSync(lock, { throwIfNoEntry: false })?.isFile(), true, `${root}/${relative}: adjacent lock`);
     }
@@ -84,11 +87,16 @@ test('portable script metadata carries the uv minimum and an adjacent lock', () 
 for (const [mutation, relative, expected] of /** @type {const} */ ([
   ['missing minimum', 'source/skills/code-knowledge-base/scripts/knowledge_ledger.py', 'must declare the existing uv >=0.12.9 minimum'],
   ['minimum outside metadata', 'source/skills/code-knowledge-base/scripts/knowledge_ledger.py', 'must declare the existing uv >=0.12.9 minimum'],
+  ['the minimum of the hooks', 'source/hooks/kotlin-horizontalization-check', 'must declare the existing uv >=0.12.9 minimum'],
+  ['the minimum of the hooks', 'source/skills/pkl-engineering/scripts/pkl_agent', 'must declare the existing uv >=0.12.9 minimum'],
+  ['the minimum of other scripts', 'source/hooks/generated-edit-guard.py', 'must declare the existing uv >=0.11.32 minimum'],
+  ['the minimum of other scripts', 'source/hooks/inject-instruction-context.py', 'must declare the existing uv >=0.11.32 minimum'],
+  ['the minimum of other scripts', 'source/hooks/skill-route.py', 'must declare the existing uv >=0.11.32 minimum'],
   ['unlocked direct launcher', 'source/skills/pkl-engineering/scripts/pkl_agent', 'must use uv run --locked --script'],
   ['missing adjacent lock', 'source/skills/pkl-engineering/scripts/pkl_agent', 'needs its adjacent lockfile'],
   ['unlocked hook invoker', 'source/hooks/agent-conduct-context.hook.json', 'hook command must be uv run --no-config --frozen --script'],
 ])) {
-  test(`the source gate rejects a portable consumer with ${mutation}`, t => {
+  test(`the source gate rejects a portable consumer with ${mutation}: ${path.basename(relative)}`, t => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uv-policy-source-'));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     for (const entry of ['source', 'tools', 'docs', '.github']) fs.cpSync(path.join(repo, entry), path.join(root, entry),
@@ -100,6 +108,8 @@ for (const [mutation, relative, expected] of /** @type {const} */ ([
       const text = fs.readFileSync(file, 'utf8');
       const changed = mutation.startsWith('unlocked')
         ? text.replace(/uv run .*--script/, 'uv run --script')
+        : mutation === 'the minimum of the hooks' ? text.replace('">=0.12.9"', '">=0.11.32"')
+        : mutation === 'the minimum of other scripts' ? text.replace('">=0.11.32"', '">=0.12.9"')
         : text.replace('# required-version = ">=0.12.9"\n', '')
           + (mutation === 'minimum outside metadata' ? '\n# required-version = ">=0.12.9"\n' : '');
       fs.writeFileSync(file, changed);
