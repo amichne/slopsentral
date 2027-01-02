@@ -88,7 +88,7 @@ If you go back to a release that expects the old hook settings format, move `slo
 | --- | --- |
 | `UV_UNAVAILABLE` | Install uv 0.12.9 or later, and put it on `PATH` |
 | `UV_UNSUPPORTED` | Update uv |
-| `HOOK_PYTHON_UNAVAILABLE` | Run `uv python install 3.13`. If the message ends with another error of uv, correct that first |
+| `HOOK_PYTHON_UNAVAILABLE` | Run `uv python install 3.13`. If the message ends with another cause, correct that first |
 | GitHub rate limit | Set `GH_TOKEN` or `GITHUB_TOKEN`. It is sent only to `https://api.github.com` |
 | Certificate error | Set `CURL_CA_BUNDLE` to your approved bundle |
 | `fetch failed` | You have an old installer. Download the current one |
