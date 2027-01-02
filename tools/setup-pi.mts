@@ -330,7 +330,7 @@ function requireHookTools(): void {
   // Without this, the first hook would download Python, and its time limit could end that.
   // `--system` leaves out the virtual environment of this project, which no other project has.
   const python = spawnSync('uv', ['python', 'find', '--system', '--no-python-downloads', hookPython], { encoding: 'utf8', timeout: 30000 });
-  if (python.status !== 0) reject('HOOK_PYTHON_UNAVAILABLE', 'The hooks need Python ' + hookPython + '. Run `uv python install 3.13`, then run setup again.');
+  if (python.status !== 0) reject('HOOK_PYTHON_UNAVAILABLE', 'The hooks need Python ' + hookPython + '. Run `uv python install 3.13`, then run setup again. uv said: ' + (python.stderr || String(python.error ?? 'nothing')).trim());
 }
 function recordOf(scope: Scope): string {
   // Recovery authority belongs to the personal home, never to a cloned project.

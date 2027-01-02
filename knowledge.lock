@@ -514,13 +514,13 @@
     "pi-hook-prerequisites": {
       "symbol tools/setup-pi.mts::requireHookTools": {
         "algorithm": "sha256",
-        "sha256": "fca9165acb6ba181dd06402b7e05e3b8c4df47d45794b1493faef186263f265b"
+        "sha256": "d192a0fb51e55eea4a2f04d17192c1dc67d1f368810cafb17d31ad9244dcb7db"
       }
     },
     "pi-hook-tools": {
       "symbol tools/setup-pi.mts::requireHookTools": {
         "algorithm": "sha256",
-        "sha256": "fca9165acb6ba181dd06402b7e05e3b8c4df47d45794b1493faef186263f265b"
+        "sha256": "d192a0fb51e55eea4a2f04d17192c1dc67d1f368810cafb17d31ad9244dcb7db"
       }
     },
     "pi-hooks-run": {
