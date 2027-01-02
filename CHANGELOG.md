@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.107](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.106...slopsentral-v4.0.107) (2027-01-02)
+
+
+### Features
+
+* **tdd:** a program declares how it ends when an effect fails ([#444](https://github.com/amichne/slopsentral/issues/444)) ([d957058](https://github.com/amichne/slopsentral/commit/d957058329b86cdd0adef079b1fae6ef1d4a6d49))
+
 ## [4.0.106](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.105...slopsentral-v4.0.106) (2027-01-02)
 
 
