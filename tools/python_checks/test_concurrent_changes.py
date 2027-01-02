@@ -17,7 +17,9 @@ from tools.concurrent_changes import (
     Stratum,
     World,
     compare,
+    prompt,
     scenario,
+    scores,
     scripted_episode,
     sign_test,
     stage,
@@ -30,7 +32,7 @@ PAIR = Episode(
 
 
 @pytest.mark.parametrize("stratum", list(Stratum))
-@pytest.mark.parametrize("arm", list(Arm))
+@pytest.mark.parametrize("arm", [Arm.CONTROL, Arm.LANE])
 def test_every_scripted_change_lands(stratum: Stratum, arm: Arm) -> None:
     for seed in DEVELOPMENT:
         episode, _ = scripted_episode(scenario(stratum, seed), arm)
@@ -45,6 +47,28 @@ def test_the_lane_breaks_the_base_branch_only_through_a_dependency_that_it_canno
     }
     assert red
     assert all(seed % FAR_EVERY == 0 for seed in red)
+
+
+def test_each_arm_adds_one_thing_to_an_earlier_arm() -> None:
+    one = scenario(Stratum.SHARED_REGION, 5)
+    silent, priced, written, lane = (
+        prompt(one, one.tasks[0], arm, stage(one, Arm.CONTROL))
+        for arm in (Arm.SILENT, Arm.CONTROL, Arm.WRITTEN, Arm.LANE)
+    )
+    assert "The price" not in silent
+    assert "The price" in priced
+    assert "git merge-tree` against" not in priced
+    assert "git merge-tree` against" in written
+    assert "`lane`" not in written
+    assert "`lane`" in lane
+
+
+def test_each_arm_is_scored_against_the_named_one() -> None:
+    silent = replace(PAIR, arm=Arm.SILENT.value, points=400)
+    found = scores([silent, PAIR, replace(PAIR, arm=Arm.WRITTEN.value, points=200)], Arm.SILENT)
+    assert round(found["control.target_points_saving_percent"]) == 25
+    assert round(found["written.target_points_saving_percent"]) == 50
+    assert not any(key.startswith(("silent.", "lane.")) for key in found)
 
 
 def test_an_episode_repeats_exactly() -> None:

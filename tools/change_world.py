@@ -13,7 +13,7 @@ import sys
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, assert_never
+from typing import TYPE_CHECKING, Final, assert_never
 
 # The world decides with the shipped command, so an episode cannot pass for a copy of it.
 LANE = Path(__file__).resolve().parents[1] / "source/skills/pull-request-lifecycle/scripts"
@@ -26,8 +26,10 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 TRUNK = "main"
-CHANGE_WALL, CHANGE_RUNNER = 18.0, 34.0
-TRUNK_WALL, TRUNK_RUNNER = 22.0, 40.0
+CHANGE_WALL: Final = 18.0
+CHANGE_RUNNER: Final = 34.0
+TRUNK_WALL: Final = 22.0
+TRUNK_RUNNER: Final = 40.0
 CONFLICT_MINUTES = 10.0
 HOLD = 15.0
 DAY = 1440.0

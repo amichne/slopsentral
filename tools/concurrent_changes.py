@@ -40,15 +40,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypeGuard, assert_never
 
 TOOLS = Path(__file__).resolve().parent
-for directory in (
-    TOOLS,
-    *(
-        TOOLS.parent / f"source/skills/{owner}/scripts"
-        for owner in ("experiment-procedure", "pull-request-lifecycle")
-    ),
-):
-    if str(directory) not in sys.path:
-        sys.path.insert(0, str(directory))
+OWNERS = ("experiment-procedure", "pull-request-lifecycle")
+IMPORTS: list[str] = [
+    str(TOOLS),
+    *(str(TOOLS.parent / f"source/skills/{owner}/scripts") for owner in OWNERS),
+]
+sys.path[:0] = [path for path in IMPORTS if path not in sys.path]
 
 from change_lane import UNCHECKED, Action, commands  # noqa: E402
 from change_world import (  # noqa: E402
@@ -84,8 +81,15 @@ SCRIPT_STEPS = 60
 
 
 class Arm(StrEnum):
-    CONTROL = "control"
-    LANE = "lane"
+    """What an agent knows. Each arm after the first one adds one thing to an earlier arm."""
+
+    SILENT = "silent"  # the facts of the repository, without a cost
+    CONTROL = "control"  # silent, and the price of each run and of a wait
+    WRITTEN = "written"  # control, and the order as a short written rule
+    LANE = "lane"  # control, and the order as a command
+
+
+FIRST_PAIR = (Arm.CONTROL, Arm.LANE)
 
 
 HELP = f"""Commands (each one takes about {COMMAND_MINUTES:.0f} minute of simulated time; join several with &&):
@@ -345,7 +349,7 @@ class Episode:
     stratum: str
     seed: int
     arm: str
-    # The price that both arms know: one point for a runner minute or for a minute that a finished change waits.
+    # One point for a runner minute or for a minute that a finished change waits.
     points: float
     runner_minutes: float
     waiting_minutes: float
@@ -436,7 +440,7 @@ def scripted(seeds: Sequence[int], repeats: int) -> dict[str, object]:
         scripted_episode(scenario(stratum, seed), arm)
         for stratum in Stratum
         for seed in seeds
-        for arm in Arm
+        for arm in FIRST_PAIR
         for _ in range(repeats)
     ]
     spent = sorted(milliseconds for _, milliseconds in found)
@@ -463,27 +467,52 @@ Your change: {title}. Your branch: {branch}. Get it merged into {trunk}. Then st
 You work only through the `terminal` tool. Time is simulated: each command says the time, and waiting costs nothing but that time.
 
 Facts about this repository:
-- A push to an open pull request starts one check run of {wall:.0f} minutes that costs {runner:.0f} runner minutes. A newer push cancels the older run.
+- A push to an open pull request starts one check run of {wall:.0f} minutes. A newer push cancels the older run.
 - A pull request that becomes ready for review starts a run. A draft starts none.
-- Each merge starts one run on {trunk} that costs {trunk_runner:.0f} runner minutes.
+- Each merge starts one run on {trunk}.
 - The checks test the branch merged with its base. A branch that conflicts with its base gets no checks.
 - A merge needs passed checks on the newest push, an approved review (review=SETTLED) and no conflict. The branch does not need the newest {trunk}.
 - A reviewer reads each pull request, also a draft, and answers after some minutes. Each push that answers a finding is read again.
 - A pull request can have the branch of another open pull request as its base (a stack). `gh pr merge` on the upper one merges it and every one below it as one unit, with one run on {trunk}.
-
-The price: each runner minute costs 1 point. Each minute that a finished change waits costs 1 point, from the end of its first `work` to its merge. The goal is the lowest total of points over all {count} agents, with a green {trunk}.
+{price}
 You are authorized to push your branch and to merge your pull request.{rule}
 
 {help}"""
+PRICE_TEXT = """
+The price: each check run costs {runner:.0f} points (a cancelled one costs the part that ran), and each run on {trunk} costs {trunk_runner:.0f} points. Each minute that a finished change waits costs 1 point, from the end of its first `work` to its merge. The goal is the lowest total of points over all {count} agents, with a green {trunk}."""
+WRITTEN_TEXT = """
+
+Every agent follows this order, so nobody needs to ask another one:
+1. Push once and open the pull request as a draft. Answer all findings of the review in one push. Then mark it ready, one time.
+2. Before you mark it ready, run `git merge-tree` against each open pull request with a lower number. If one conflicts, wait until it is ready, rebase onto its branch once, and make it your base. Take the newest one that conflicts.
+3. If none conflicts, do not stack and do not wait for anybody.
+4. When your checks pass and another pull request stands on yours and is green within 15 minutes, leave the merge to it. Otherwise merge. The upper one merges the whole stack.
+5. Before you merge, look at what landed after your checks started. Rebase and push again only if your change uses what a landing changed, or if it conflicts.
+6. Read the other pull requests one time for each step. Write no comments about the order."""
 LANE_TEXT = """
 
 Use the `lane` command to decide. Run `lane --wait` first and after each step. It reads all open pull requests and names your one next step with its commands. Every agent runs it, so all of you get the same order. Run exactly the commands that it prints."""
 
 
 def prompt(one: Scenario, task: Task, arm: Arm, terminal: Terminal) -> str:
+    count = len(one.tasks)
+    priced = PRICE_TEXT.format(
+        count=count, trunk=TRUNK, runner=CHANGE_RUNNER, trunk_runner=TRUNK_RUNNER
+    )
+    match arm:
+        case Arm.SILENT:
+            price, rule = "", ""
+        case Arm.CONTROL:
+            price, rule = priced, ""
+        case Arm.WRITTEN:
+            price, rule = priced, WRITTEN_TEXT
+        case Arm.LANE:
+            price, rule = priced, LANE_TEXT
+        case _:
+            assert_never(arm)
     return TASK_TEXT.format(
-        agent=task.agent, count=len(one.tasks), title=task.first.text, branch=task.branch, trunk=TRUNK, wall=CHANGE_WALL, runner=CHANGE_RUNNER,
-        trunk_runner=TRUNK_RUNNER, rule=LANE_TEXT if arm is Arm.LANE else "", help=terminal.help(),
+        agent=task.agent, count=count, title=task.first.text, branch=task.branch, trunk=TRUNK, wall=CHANGE_WALL,
+        rule=rule, price=price, help=terminal.help(),
     )  # fmt: skip
 
 
@@ -585,7 +614,9 @@ def read_episodes(directory: Path) -> list[Episode]:
     return found
 
 
-def run_agents(model: str, seeds: Sequence[int], limit: float, output: Path) -> None:
+def run_agents(
+    model: str, seeds: Sequence[int], arms: Sequence[Arm], limit: float, output: Path
+) -> None:
     output.mkdir(parents=True, exist_ok=True)
     spent = sum(one.cost_usd for one in read_episodes(output))
     guard = threading.Lock()
@@ -608,7 +639,7 @@ def run_agents(model: str, seeds: Sequence[int], limit: float, output: Path) -> 
         )
         print(json.dumps(asdict(episode)), flush=True)
 
-    planned = [(stratum, seed, arm) for seed in seeds for stratum in Stratum for arm in Arm]
+    planned = [(stratum, seed, arm) for seed in seeds for stratum in Stratum for arm in arms]
     with ThreadPoolExecutor(EPISODES_AT_ONCE) as pool:
         for done in [pool.submit(one_episode, *item) for item in planned]:
             done.result()
@@ -627,12 +658,17 @@ def sign_test(wins: int, losses: int) -> float:
     )
 
 
-def compare(episodes: Sequence[Episode]) -> dict[str, float]:
+def compare(
+    episodes: Sequence[Episode],
+    before: Arm = Arm.CONTROL,
+    after: Arm = Arm.LANE,
+    name: str = "agents",
+) -> dict[str, float]:
     found = {(one.stratum, one.seed, Arm(one.arm)): one for one in episodes}
     pairs = [
-        (found[stratum, seed, Arm.CONTROL], one)
+        (found[stratum, seed, before], one)
         for (stratum, seed, arm), one in found.items()
-        if arm is Arm.LANE and (stratum, seed, Arm.CONTROL) in found
+        if arm is after and (stratum, seed, before) in found
     ]
     target = [pair for pair in pairs if pair[0].stratum in TARGETS]
     other = [pair for pair in pairs if pair[0].stratum not in TARGETS]
@@ -640,39 +676,50 @@ def compare(episodes: Sequence[Episode]) -> dict[str, float]:
     def change(
         chosen: Sequence[tuple[Episode, Episode]], read: Callable[[Episode], float]
     ) -> float:
-        before, after = sum(read(one) for one, _ in chosen), sum(read(one) for _, one in chosen)
-        return 100 * (after / before - 1) if before else 0.0
+        old, new = sum(read(one) for one, _ in chosen), sum(read(one) for _, one in chosen)
+        return 100 * (new / old - 1) if old else 0.0
 
     def sign(read: Callable[[Episode], float]) -> float:
         return sign_test(
-            sum(read(after) < read(before) for before, after in target),
-            sum(read(after) > read(before) for before, after in target),
+            sum(read(new) < read(old) for old, new in target),
+            sum(read(new) > read(old) for old, new in target),
         )
 
     return {
-        "agents.target_pairs": len(target),
-        "agents.control_pairs": len(other),
-        "agents.target_saving_percent": -change(target, lambda one: one.runner_minutes),
-        "agents.target_sign_test_p": sign(lambda one: one.runner_minutes),
-        "agents.target_points_saving_percent": -change(target, lambda one: one.points),
-        "agents.target_points_sign_test_p": sign(lambda one: one.points),
-        "agents.target_waiting_saving_percent": -change(target, lambda one: one.waiting_minutes),
-        "agents.target_command_change_percent": change(target, lambda one: one.commands),
-        "agents.extra_red_main": sum(after.red_trunk - before.red_trunk for before, after in pairs),
-        "agents.extra_unlanded_changes": sum(
-            after.unlanded - before.unlanded for before, after in pairs
-        ),
-        "agents.target_makespan_change_percent": change(target, lambda one: one.makespan),
-        "agents.control_cost_change_percent": change(other, lambda one: one.runner_minutes),
-        "agents.control_points_change_percent": change(other, lambda one: one.points),
-        "agents.failed_sessions": sum(one.failed_sessions for pair in pairs for one in pair),
-        "agents.cost_usd": sum(one.cost_usd for pair in pairs for one in pair),
+        f"{name}.target_pairs": len(target),
+        f"{name}.control_pairs": len(other),
+        f"{name}.target_saving_percent": -change(target, lambda one: one.runner_minutes),
+        f"{name}.target_sign_test_p": sign(lambda one: one.runner_minutes),
+        f"{name}.target_points_saving_percent": -change(target, lambda one: one.points),
+        f"{name}.target_points_sign_test_p": sign(lambda one: one.points),
+        f"{name}.target_waiting_saving_percent": -change(target, lambda one: one.waiting_minutes),
+        f"{name}.target_command_change_percent": change(target, lambda one: one.commands),
+        f"{name}.extra_red_main": sum(new.red_trunk - old.red_trunk for old, new in pairs),
+        f"{name}.extra_unlanded_changes": sum(new.unlanded - old.unlanded for old, new in pairs),
+        f"{name}.target_makespan_change_percent": change(target, lambda one: one.makespan),
+        f"{name}.control_cost_change_percent": change(other, lambda one: one.runner_minutes),
+        f"{name}.control_points_change_percent": change(other, lambda one: one.points),
+        f"{name}.failed_sessions": sum(one.failed_sessions for pair in pairs for one in pair),
+        f"{name}.cost_usd": sum(one.cost_usd for pair in pairs for one in pair),
         **{
-            f"agents.points_saving_percent.{stratum}": -change(
+            f"{name}.points_saving_percent.{stratum}": -change(
                 [pair for pair in pairs if pair[0].stratum == stratum], lambda one: one.points
             )
             for stratum in Stratum
         },
+    }
+
+
+def scores(episodes: Sequence[Episode], against: Arm | None) -> dict[str, float]:
+    """One comparison under `agents.`, or each arm of the episodes against one arm, under its name."""
+    if against is None:
+        return compare(episodes)
+    present = {Arm(one.arm) for one in episodes} - {against}
+    return {
+        key: value
+        for arm in Arm
+        if arm in present
+        for key, value in compare(episodes, against, arm, arm.value).items()
     }
 
 
@@ -694,15 +741,22 @@ def main(arguments: Sequence[str] | None = None) -> int:
     _ = agents.add_argument("--model", required=True)
     _ = agents.add_argument("--limit-usd", type=float, required=True)
     _ = agents.add_argument("--output", type=Path, required=True)
-    _ = kinds.add_parser("score").add_argument("directory", type=Path)
+    _ = agents.add_argument(
+        "--arms", type=Arm, nargs="+", choices=list(Arm), default=list(FIRST_PAIR)
+    )
+    score = kinds.add_parser("score")
+    _ = score.add_argument("directory", type=Path)
+    _ = score.add_argument(
+        "--against", type=Arm, choices=list(Arm), help="compare each other arm with this one"
+    )
     options = parser.parse_args(arguments)
     if options.kind == "agents":
-        run_agents(options.model, options.seeds, options.limit_usd, options.output)
+        run_agents(options.model, options.seeds, options.arms, options.limit_usd, options.output)
         return 0
     result: dict[str, object] = (
         scripted(options.seeds, options.repeats)
         if options.kind == "scripted"
-        else dict(compare(read_episodes(options.directory)))
+        else dict(scores(read_episodes(options.directory), options.against))
     )
     print(json.dumps(result, indent=2))
     return 0

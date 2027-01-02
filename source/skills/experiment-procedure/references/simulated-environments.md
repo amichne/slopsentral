@@ -53,6 +53,13 @@ the rule does not see, and the stratum in which it has nothing to gain.
 Report the real time of the world and the time of the model separately.
 A scripted gain shows that the rule can work. Only model sessions show that agents follow it.
 
+Also run the shipped command once against the real service, for reading only. The world replaces the adapter,
+so no simulated episode can find a fault there. One such run found a request with an unescaped check name.
+
+When a guard breaks, trace each bad episode to the rule that permitted it before you correct anything.
+Then run the corrected rule on several hundred new scripted seeds. In one experiment, two bad
+episodes of the model showed two faults of a rule, and the scripted runs then showed a third one.
+
 ## Limits
 
 A simulation proves a mechanism at the stated prices. Replay recorded load to show the size of the effect in
