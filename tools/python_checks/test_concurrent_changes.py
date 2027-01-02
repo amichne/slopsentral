@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+import time
 from dataclasses import replace
 
 import pytest
@@ -10,6 +12,7 @@ from tools.change_world import FAR_EVERY
 from tools.concurrent_changes import (
     TRUNK,
     Arm,
+    Budget,
     Checks,
     Episode,
     RefusedError,
@@ -154,6 +157,30 @@ def test_the_terminal_refuses_an_unknown_command_and_hides_the_lane_from_the_con
 )
 def test_a_failed_session_keeps_its_cost(answer: str, expected: Session) -> None:
     assert read_session(answer) == expected
+
+
+@pytest.mark.parametrize(
+    ("limit", "earlier", "expected"),
+    [(0.01, [], 1), (3.0, [], 3), (3.5, [1.0], 2), (1.0, [1.0], 0), (0.0, [], 0)],
+)
+def test_concurrent_episodes_stay_inside_the_budget(
+    limit: float, earlier: list[float], expected: int
+) -> None:
+    budget, started, guard = Budget(limit, earlier), list[int](), threading.Lock()
+
+    def episode(number: int) -> None:
+        if budget.start():
+            with guard:
+                started.append(number)
+            time.sleep(0.005)
+            budget.finish(1.0)
+
+    threads = [threading.Thread(target=episode, args=(number,)) for number in range(8)]
+    for one in threads:
+        one.start()
+    for one in threads:
+        one.join(timeout=10)
+    assert (len(started), any(one.is_alive() for one in threads)) == (expected, False)
 
 
 def test_the_score_compares_pairs_only() -> None:

@@ -631,24 +631,60 @@ def read_episodes(directory: Path) -> list[Episode]:
     return found
 
 
+class Budget:
+    """Admits an episode only when the money also covers every running one.
+
+    The dearest finished episode is the price of a running one. Before any has finished, one runs alone. So only
+    an episode that costs more than every earlier one can pass the limit.
+    """
+
+    def __init__(self, limit: float, costs: Sequence[float]) -> None:
+        self._limit: float = limit
+        self._spent: float = sum(costs)
+        self._dearest: float | None = max(costs, default=None)
+        self._running: int = 0
+        self._changed: threading.Condition = threading.Condition()
+
+    def start(self) -> bool:
+        with self._changed:
+            while self._running and not self._covers(self._running + 1):
+                _ = self._changed.wait()
+            if self._spent >= self._limit or not self._covers(1):
+                return False
+            self._running += 1
+            return True
+
+    def finish(self, cost: float) -> None:
+        with self._changed:
+            self._running -= 1
+            self._spent += cost
+            self._dearest = cost if self._dearest is None else max(self._dearest, cost)
+            self._changed.notify_all()
+
+    def _covers(self, episodes: int) -> bool:
+        if self._dearest is None:
+            return episodes == 1
+        return self._spent + episodes * self._dearest <= self._limit
+
+
 def run_agents(
     model: str, seeds: Sequence[int], arms: Sequence[Arm], limit: float, output: Path
 ) -> None:
     output.mkdir(parents=True, exist_ok=True)
-    spent = sum(one.cost_usd for one in read_episodes(output))
-    guard = threading.Lock()
+    budget = Budget(limit, [one.cost_usd for one in read_episodes(output)])
 
     def one_episode(stratum: Stratum, seed: int, arm: Arm) -> None:
-        nonlocal spent
         path = output / f"{stratum}-{seed}-{arm}.json"
         if path.exists():
             return
-        with guard:
-            if spent >= limit:
-                return
-        episode, log = agent_episode(scenario(stratum, seed), arm, model)
-        with guard:
-            spent += episode.cost_usd
+        if not budget.start():
+            return
+        cost = 0.0
+        try:
+            episode, log = agent_episode(scenario(stratum, seed), arm, model)
+            cost = episode.cost_usd
+        finally:
+            budget.finish(cost)
         rows = ",\n".join(json.dumps(row) for row in log)
         _ = path.write_text(
             f'{{"episode": {json.dumps(asdict(episode))},\n"commands": [\n{rows}\n]}}\n',
