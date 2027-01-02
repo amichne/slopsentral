@@ -22,7 +22,7 @@
             "FORK"
           ]
         },
-        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
+        "command": "uv run --no-config --frozen --script \"$XCHG_PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
         "timeout": 10,
         "status": "Loading agent-conduct policy"
       }

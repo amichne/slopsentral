@@ -13,7 +13,7 @@
         "event": "PRE_TOOL",
         "payload": "SNAKE_CASE",
         "tool": "FILE_EDIT",
-        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/skill-route.py\"",
+        "command": "uv run --no-config --frozen --script \"$XCHG_PLUGIN_ROOT/hooks/skill-route.py\"",
         "timeout": 10,
         "status": "Checking which skill governs the edit"
       },
@@ -21,7 +21,7 @@
         "event": "PRE_TOOL",
         "payload": "SNAKE_CASE",
         "tool": "SHELL",
-        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/skill-route.py\"",
+        "command": "uv run --no-config --frozen --script \"$XCHG_PLUGIN_ROOT/hooks/skill-route.py\"",
         "timeout": 10,
         "status": "Checking which skill governs the command"
       }

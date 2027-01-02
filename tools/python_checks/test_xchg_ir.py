@@ -241,7 +241,7 @@ def test_a_malformed_sidecar_is_rejected_by_name(data: bytes, reason: str) -> No
 
 def _hook(name: str, **binding: object) -> dict[str, object]:
     """A hook reference as the source resolver gives it: `hook` is the content of the authored file."""
-    command = f'uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/{name}.py"'
+    command = f'uv run --no-config --frozen --script "$XCHG_PLUGIN_ROOT/hooks/{name}.py"'
     entry = {"payload": "SNAKE_CASE", "command": command, "timeout": 10} | binding
     return {
         "type": "HOOK",
@@ -266,7 +266,7 @@ def _context_model() -> dict[str, object]:
             "conduct-context",
             event="SESSION_START",
             sources={"type": "EVERY"},
-            command='uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/inject-instruction-context.py" '
+            command='uv run --no-config --frozen --script "$XCHG_PLUGIN_ROOT/hooks/inject-instruction-context.py" '
             "--instruction conduct --user-instructions",
         ),
         _hook("guard", event="PRE_TOOL", tool="SHELL"),

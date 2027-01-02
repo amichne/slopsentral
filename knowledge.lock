@@ -402,7 +402,7 @@
     "guard-activation": {
       "key source/hooks/generated-edit-guard.hook.json#/bindings": {
         "algorithm": "sha256",
-        "sha256": "905003ce28040bf2f5f7bd005d978b539bde9902447f044f1d1a92478d2bcca5"
+        "sha256": "c8bf1591cca48c62a2c23dcf78c360941f41d6a4054e69c42ead44f143680cfe"
       },
       "symbol tools/python_checks/test_registered_hooks.py::HOOK_FILES": {
         "algorithm": "sha256",
@@ -514,13 +514,13 @@
     "pi-hook-prerequisites": {
       "symbol tools/setup-pi.mts::requireHookTools": {
         "algorithm": "sha256",
-        "sha256": "c6e396ba1bdfbd30c0ec13c8862b0fa410247859e38bcd66325c9ac611f07868"
+        "sha256": "bf5a172ca36867121079d09c2d64423b7a1f7777e4f097ef01b68a0c5f2c464b"
       }
     },
     "pi-hook-tools": {
       "symbol tools/setup-pi.mts::requireHookTools": {
         "algorithm": "sha256",
-        "sha256": "c6e396ba1bdfbd30c0ec13c8862b0fa410247859e38bcd66325c9ac611f07868"
+        "sha256": "bf5a172ca36867121079d09c2d64423b7a1f7777e4f097ef01b68a0c5f2c464b"
       }
     },
     "pi-hooks-run": {

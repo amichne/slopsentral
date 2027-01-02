@@ -131,7 +131,7 @@ def test_xchg_writes_every_hook_for_copilot(marketplace: Path) -> None:
     files = sorted(marketplace.glob("*/hooks.json"))
     bundle = marketplace / "software-engineering"
     assert files == [bundle / "hooks.json"]
-    run = 'uv run --locked --script "$PLUGIN_ROOT/hooks/'
+    run = 'uv run --no-config --frozen --script "$PLUGIN_ROOT/hooks/'
     context = (
         'inject-instruction-context.py" --instruction agent-conduct '
         "--instruction type-driven-design --user-instructions"

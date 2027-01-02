@@ -33,7 +33,7 @@ STEWARD_LIMITS = {
     "dispatch": "Unless the brief names the dispatch, return the list of skipped jobs",
     "worktree state": "`worktree clean: yes/no`",
 }
-RUN = 'uv run --locked --script "$CLAUDE_PLUGIN_ROOT/hooks/'
+RUN = 'uv run --no-config --frozen --script "$CLAUDE_PLUGIN_ROOT/hooks/'
 
 
 @pytest.fixture(scope="module")

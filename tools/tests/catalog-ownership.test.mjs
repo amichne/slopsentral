@@ -319,13 +319,14 @@ test('rejects an instruction context at another event', t => {
 });
 
 for (const [form, command] of Object.entries({
-  'a path that no host roots': 'uv run --locked --script hooks/skill-route.py',
+  'a path that no host roots': 'uv run --no-config --frozen --script hooks/skill-route.py',
   'another launcher': 'python3 "$XCHG_PLUGIN_ROOT/hooks/skill-route.py"',
-  'a second command': 'uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/skill-route.py" && true',
+  'the settings of uv': 'uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/skill-route.py"',
+  'a second command': 'uv run --no-config --frozen --script "$XCHG_PLUGIN_ROOT/hooks/skill-route.py" && true',
 }))
   test(`rejects a hook command with ${form}`, t => {
     rejects(t, edit => edit('source/hooks/skill-route.hook.json', hook => { hook.bindings.bindings[0].command = command; }),
-      /skill-route\.hook\.json: hook command must be uv run --locked --script/);
+      /skill-route\.hook\.json: hook command must be uv run --no-config --frozen --script/);
   });
 
 test('rejects a hook without a binding', t => {

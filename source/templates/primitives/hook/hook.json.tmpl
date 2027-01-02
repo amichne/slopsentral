@@ -12,7 +12,7 @@
       {
         "event": "STOP",
         "payload": "SNAKE_CASE",
-        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/{{name}}.py\" --repo .",
+        "command": "uv run --no-config --frozen --script \"$XCHG_PLUGIN_ROOT/hooks/{{name}}.py\" --repo .",
         "timeout": 30,
         "status": "Running {{title}}"
       }

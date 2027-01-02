@@ -86,7 +86,7 @@ for (const [mutation, relative, expected] of /** @type {const} */ ([
   ['minimum outside metadata', 'source/skills/code-knowledge-base/scripts/knowledge_ledger.py', 'must declare the existing uv >=0.12.9 minimum'],
   ['unlocked direct launcher', 'source/skills/pkl-engineering/scripts/pkl_agent', 'must use uv run --locked --script'],
   ['missing adjacent lock', 'source/skills/pkl-engineering/scripts/pkl_agent', 'needs its adjacent lockfile'],
-  ['unlocked hook invoker', 'source/hooks/agent-conduct-context.hook.json', 'hook command must be uv run --locked --script'],
+  ['unlocked hook invoker', 'source/hooks/agent-conduct-context.hook.json', 'hook command must be uv run --no-config --frozen --script'],
 ])) {
   test(`the source gate rejects a portable consumer with ${mutation}`, t => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uv-policy-source-'));
@@ -99,7 +99,7 @@ for (const [mutation, relative, expected] of /** @type {const} */ ([
     } else {
       const text = fs.readFileSync(file, 'utf8');
       const changed = mutation.startsWith('unlocked')
-        ? text.replace('uv run --locked --script', 'uv run --script')
+        ? text.replace(/uv run .*--script/, 'uv run --script')
         : text.replace('# required-version = ">=0.12.9"\n', '')
           + (mutation === 'minimum outside metadata' ? '\n# required-version = ">=0.12.9"\n' : '');
       fs.writeFileSync(file, changed);

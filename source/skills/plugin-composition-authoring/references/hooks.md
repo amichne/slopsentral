@@ -83,7 +83,7 @@ xchg writes the hook file of each host from it, so do not write one by hand.
         "event": "PRE_TOOL",
         "payload": "SNAKE_CASE",
         "tool": "FILE_EDIT",
-        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/edit-guard.py\"",
+        "command": "uv run --no-config --frozen --script \"$XCHG_PLUGIN_ROOT/hooks/edit-guard.py\"",
         "timeout": 10,
         "status": "Checking the edit"
       }

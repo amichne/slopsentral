@@ -326,18 +326,16 @@ const hookNeeds = [
 // Without a lock file, uv starts an older Python of `UV_PYTHON` with only a warning.
 const hookProbe = hookNeeds + 'import sys\nif not (3, 12) <= sys.version_info < (3, 14): sys.exit("uv started Python " + sys.version.split()[0])\n';
 /** Pi refuses each edit and each shell command when a hook of the package cannot start. */
-function requireHookTools(scope: Scope): void {
+function requireHookTools(): void {
   const answer = spawnSync('uv', ['--version'], { encoding: 'utf8', timeout: 10000 });
   const found = answer.status === 0 ? /^uv (\d+)\.(\d+)\.(\d+)/.exec(answer.stdout) : null;
   if (!found) reject('UV_UNAVAILABLE', 'The hooks need uv ' + hookUv.join('.') + ' or later on PATH; see https://docs.astral.sh/uv/getting-started/installation/.');
   const version = found.slice(1).map(Number);
   const differs = hookUv.findIndex((part, index) => part !== version[index]);
   if (differs >= 0 && version[differs]! < hookUv[differs]!) reject('UV_UNSUPPORTED', 'The hooks need uv ' + hookUv.join('.') + ' or later. Found ' + version.join('.') + '.');
-  // uv reads the settings from the directory of a script, so this starts one where the hooks will be.
-  let place = stateOf(scope);
-  while (!fs.existsSync(place)) place = path.dirname(place);
+  // The hooks start with `--no-config` too, so the settings files of uv have no effect.
   // A hook that downloads Python could reach its time limit first.
-  const probe = spawnSync('uv', ['run', '--no-python-downloads', '-'], { cwd: place, input: hookProbe, encoding: 'utf8', timeout: 30000 });
+  const probe = spawnSync('uv', ['run', '--no-config', '--no-python-downloads', '-'], { input: hookProbe, encoding: 'utf8', timeout: 30000 });
   if (probe.status === 0) return;
   const cause = probe.error ? 'uv did not answer: ' + probe.error.message : probe.stderr.trim() || 'uv ended without a message.';
   reject('HOOK_PYTHON_UNAVAILABLE', 'The hooks need Python 3.12 or 3.13. If uv finds none, run `uv python install 3.13`, then run setup again. ' + cause);
@@ -601,7 +599,7 @@ async function main(): Promise<void> {
   if (!['darwin', 'linux'].includes(process.platform)) reject('UNSUPPORTED_PLATFORM', 'Use macOS or Linux.');
   const pi = spawnSync('pi', ['--version'], { encoding: 'utf8', timeout: 10000 });
   if (pi.status !== 0) reject('PI_UNAVAILABLE', 'Ensure pi --version succeeds within 10 seconds; see https://slopsentral.michne.com/guides/pi.');
-  requireHookTools({ agentDir, cwd, project });
+  requireHookTools();
   // A version string cannot prove native package or skill discovery support.
   console.error('PI_COMPATIBILITY_UNVERIFIED: using installed Pi best-effort. Restart Pi after setup and verify native skill discovery.');
   const qualified = await qualify(live, version);

@@ -10,20 +10,25 @@ const setup = path.join(root, 'tools/setup-pi.mts');
 /** @param {string} program */
 const resolved = program => fs.realpathSync(execFileSync('/bin/sh', ['-c', 'command -v ' + program], { encoding: 'utf8' }).trim());
 
+const [command] = JSON.parse(fs.readFileSync(path.join(root, 'source/hooks/skill-route.hook.json'), 'utf8')).bindings.bindings
+  .map((/** @type {{ command: string }} */ binding) => binding.command);
+
 /**
- * What the project or the environment holds, and whether the hooks start: with `--project`, and without it.
- * @type {readonly [string, Record<string, string>, Record<string, string>, boolean, boolean][]}
+ * What the project or the environment holds, and whether the hooks start.
+ * @type {readonly [string, Record<string, string>, Record<string, string>, boolean][]}
  */
 const cases = [
-  ['no settings', {}, {}, true, true],
-  ['a uv.toml that uv cannot read', { 'uv.toml': 'bad = = 1\n' }, {}, false, true],
-  ['a uv.toml that wants only a managed Python', { 'uv.toml': 'python-preference = "only-managed"\n' }, {}, false, true],
-  ['another version of uv', { 'pyproject.toml': '[project]\nname = "x"\nversion = "0"\n[tool.uv]\nrequired-version = "<0.12"\n' }, {}, true, true],
-  ['another version of Python', { '.python-version': '3.11\n' }, {}, true, true],
-  ['an absent Python in UV_PYTHON', {}, { UV_PYTHON: '3.7' }, false, false],
+  ['no settings', {}, {}, true],
+  ['a uv.toml that uv cannot read', { 'uv.toml': 'bad = = 1\n' }, {}, true],
+  ['a uv.toml that wants only a managed Python', { 'uv.toml': 'python-preference = "only-managed"\n' }, {}, true],
+  ['a uv.toml that excludes new packages', { 'uv.toml': 'exclude-newer = "2026-01-01T00:00:00Z"\n' }, {}, true],
+  ['UV_EXCLUDE_NEWER', {}, { UV_EXCLUDE_NEWER: '2026-01-01T00:00:00Z' }, true],
+  ['another version of uv', { 'pyproject.toml': '[project]\nname = "x"\nversion = "0"\n[tool.uv]\nrequired-version = "<0.12"\n' }, {}, true],
+  ['another version of Python', { '.python-version': '3.11\n' }, {}, true],
+  ['an absent Python in UV_PYTHON', {}, { UV_PYTHON: '3.7' }, false],
 ];
 
-for (const [name, files, variables, inProject, personal] of cases) for (const project of [true, false]) {
+for (const [name, files, variables, starts] of cases) for (const project of [true, false]) {
   test(`setup accepts uv only when a hook starts: ${name}${project ? ', --project' : ''}`, { timeout: 120000 }, t => {
     const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi hook tools ')));
     t.after(() => fs.rmSync(home, { recursive: true, force: true }));
@@ -34,19 +39,20 @@ for (const [name, files, variables, inProject, personal] of cases) for (const pr
     fs.symlinkSync(resolved('uv'), path.join(bin, 'uv'));
     fs.symlinkSync(fs.realpathSync(python), path.join(bin, 'python3'));
     fs.writeFileSync(path.join(bin, 'pi'), '#!/bin/sh\necho 1.3.0\n', { mode: 0o700 });
-    const env = { HOME: home, TMPDIR: path.join(home, 'tmp'), PATH: bin, PI_CODING_AGENT_DIR: agentDir, UV_PYTHON_DOWNLOADS: 'never', ...variables };
+    const env = { HOME: home, TMPDIR: path.join(home, 'tmp'), PATH: bin, PI_CODING_AGENT_DIR: agentDir, UV_PYTHON_DOWNLOADS: 'never', UV_OFFLINE: '1', ...variables };
     const options = { cwd, env, encoding: /** @type {const} */ ('utf8'), input: '{}', timeout: 60000 };
 
     // `curl` is not on PATH, so an accepted setup ends at its first request.
     const answer = spawnSync(process.execPath, [setup, ...(project ? ['--project'] : [])], options);
     assert.equal(answer.status, 1, answer.stderr);
-    assert.equal(fs.existsSync(agentDir) || fs.existsSync(path.join(cwd, '.pi')), false);
+    assert.equal(fs.existsSync(agentDir), false);
+    assert.deepEqual(fs.readdirSync(cwd).sort(), Object.keys(files).sort());
 
-    const hooks = path.join(project ? path.join(cwd, '.pi') : agentDir, 'slopsentral-setup/packages/0/software-engineering/hooks');
-    fs.cpSync(path.join(root, 'source/hooks'), hooks, { recursive: true });
-    const hook = spawnSync(path.join(bin, 'uv'), ['run', '--locked', '--script', path.join(hooks, 'skill-route.py')], options);
+    const plugin = path.join(project ? path.join(cwd, '.pi') : agentDir, 'slopsentral-setup/packages/0/software-engineering');
+    fs.cpSync(path.join(root, 'source/hooks'), path.join(plugin, 'hooks'), { recursive: true });
+    const hook = spawnSync('/bin/sh', ['-c', command], { ...options, env: { ...env, XCHG_PLUGIN_ROOT: plugin } });
 
-    assert.equal(hook.status === 0, project ? inProject : personal, hook.stderr);
-    assert.equal(!answer.stderr.startsWith('HOOK_PYTHON_UNAVAILABLE: '), hook.status === 0, answer.stderr + hook.stderr);
+    assert.equal(hook.status === 0, starts, hook.stderr);
+    assert.match(answer.stderr, starts ? /^DOWNLOAD_FAILED: /m : /^HOOK_PYTHON_UNAVAILABLE: /m);
   });
 }

@@ -336,7 +336,7 @@ function validatePrimitiveRef(ref, owner) {
 /** Each session source that a policy must reach, as an xchg binding names them. */
 const everySessionSource = JSON.stringify(["STARTUP", "RESUME", "CLEAR", "COMPACT", "FORK"]);
 /** The one form of a hook command: uv runs a script of the plugin, and plain arguments follow. */
-const hookCommand = /^uv run --locked --script "\$XCHG_PLUGIN_ROOT\/(hooks\/[A-Za-z0-9_.-]+)"((?: [A-Za-z0-9_./-]+)*)$/u;
+const hookCommand = /^uv run --no-config --frozen --script "\$XCHG_PLUGIN_ROOT\/(hooks\/[A-Za-z0-9_.-]+)"((?: [A-Za-z0-9_./-]+)*)$/u;
 
 /**
  * The bindings, or none when one of them has no command. xchg refuses every other wrong shape when it
@@ -392,7 +392,7 @@ function validateHookCommands(hookName, relativePath, bindings) {
   for (const { command } of bindings) {
     const hookScript = command.match(hookCommand)?.[1];
     if (!hookScript) {
-      fail(`${relativePath}: hook command must be uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/<script>" with plain arguments: ${command}`);
+      fail(`${relativePath}: hook command must be uv run --no-config --frozen --script "$XCHG_PLUGIN_ROOT/hooks/<script>" with plain arguments: ${command}`);
       continue;
     }
     const scriptPath = path.join(sourceRoot, hookScript);
