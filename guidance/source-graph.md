@@ -44,6 +44,12 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
   [their schema](../source/schemas/primitives/skill-facts.schema.json). Every
   skill needs one, because an absent file fails validation. Start from the
   [template](../source/templates/primitives/skill/skill.json.tmpl).
+- To give a skill its own name, short description, or default prompt in the list of
+  Codex, state a `presentation` in the `skills` entry of its plugin, with
+  `displayName`, `shortDescription`, or `defaultPrompt`. The validator refuses it in
+  every other place. xchg writes the `interface` of `agents/openai.yaml` from it for
+  Codex, and reports the values for every other host. Put these findings in `tools/xchg_check.py`:
+  `SHOWN_SKILLS` holds a skill that states all three values and has no authored `agents/openai.yaml`.
 - `invocation` is `IMPLICIT`, or `EXPLICIT_ONLY` when only the user may select the
   skill. The validator rejects a host file that disagrees. `EXPLICIT_ONLY` requires
   `disable-model-invocation: true` in `SKILL.md` and
@@ -87,8 +93,8 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - Keep `SKILL.md` to the trigger, workflow, completion criteria, and reference
   router. State each reference's condition before its link.
 - Put details in one-level `references/`, repeated deterministic work in
-  `scripts/`, output resources in `assets/`, and Codex metadata in
-  `agents/openai.yaml` only when needed. Keep only durable eval or proof inputs.
+  `scripts/`, and output resources in `assets/`. Author `agents/openai.yaml` only
+  for its `policy`. Keep only durable eval or proof inputs.
 - Do not add README, changelog, installation, quick-reference, or status files
   unless the skill's output requires one.
 - A skill stands alone. Address other skills by name and link only its own

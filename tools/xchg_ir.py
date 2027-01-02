@@ -43,7 +43,7 @@ class Harness(StrEnum):
 
 
 # The schema version of the IR that the xchg commit in `tools/xchg.json` reads.
-IR_VERSION = 8
+IR_VERSION = 9
 LICENSE = "UNLICENSED"
 PRELOAD_ITEM = re.compile(r"  - (?P<skill>[a-z][a-z0-9]*(?:-[a-z0-9]+)*)")
 # A line that can belong to a preload list in another form.
@@ -498,7 +498,10 @@ def references(
         match kind:
             case "SKILL":
                 skill = component(kind, string(ref["name"]), target(ref), source)
-                components.append(skill | skill_facts(sources, source).fields())
+                skill |= skill_facts(sources, source).fields()
+                if "presentation" in ref:
+                    skill["presentation"] = json_value(ref["presentation"])
+                components.append(skill)
             case "INSTRUCTION":
                 components.append(component(kind, string(ref["name"]), target(ref), source))
             case "RESOURCE":

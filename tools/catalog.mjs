@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
  */
 
 /** @type {readonly PrimitiveField[]} */
-const fields = ['skills', 'agents', 'hooks', 'instructions', 'resources'];
+export const fields = ['skills', 'agents', 'hooks', 'instructions', 'resources'];
 /** @type {Record<PrimitiveField, PrimitiveType>} */
 const fieldTypes = { skills: 'SKILL', agents: 'AGENT', hooks: 'HOOK', instructions: 'INSTRUCTION', resources: 'RESOURCE' };
 /** @type {readonly (readonly [PluginMetadata['role'], string])[]} */

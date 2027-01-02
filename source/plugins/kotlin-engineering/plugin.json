@@ -34,7 +34,12 @@
         "path": "./"
       },
       "path": "skills/kotlin-review",
-      "name": "kotlin-review"
+      "name": "kotlin-review",
+      "presentation": {
+        "displayName": "Kotlin Review",
+        "shortDescription": "Review Kotlin proof, branches, and domain contracts",
+        "defaultPrompt": "Use $kotlin-review to review these Kotlin changes for lost invariants, branch correctness, and boundary contract defects."
+      }
     },
     {
       "type": "SKILL",

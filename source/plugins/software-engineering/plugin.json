@@ -34,7 +34,12 @@
         "path": "./"
       },
       "path": "skills/semantic-ratchet",
-      "name": "semantic-ratchet"
+      "name": "semantic-ratchet",
+      "presentation": {
+        "displayName": "Semantic Ratchet",
+        "shortDescription": "Preserve proven facts in stronger representations",
+        "defaultPrompt": "Use Semantic Ratchet to preserve established facts in proof-carrying values and contracts."
+      }
     },
     {
       "type": "SKILL",
