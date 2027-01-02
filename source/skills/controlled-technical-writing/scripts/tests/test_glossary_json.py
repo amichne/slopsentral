@@ -295,3 +295,16 @@ def test_a_failed_view_does_not_block_the_corrected_command(tmp_path: Path) -> N
     assert command(source, [], view, None, rules) == 0
     assert view.is_file()
     assert rules.is_dir()
+
+
+def test_the_view_can_go_to_a_pipe(tmp_path: Path) -> None:
+    source = write_fixture(tmp_path, fixture_payload())
+    script = Path(__file__).parents[1] / "check_glossary.py"
+    shown = subprocess.run(
+        [sys.executable, str(script), str(source), "--render", "/dev/stdout"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (shown.returncode, shown.stderr) == (0, "")
+    assert shown.stdout.startswith("#")

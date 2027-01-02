@@ -616,10 +616,11 @@ def _write_rules(glossary: Glossary, directory: Path) -> None:
 
 def _write_view(view: Path, markdown: str) -> None:
     """Replace the view in one step, with the mode that it had."""
-    target = view.resolve()
-    if target.exists() and not target.is_file():  # a pipe or a terminal has nothing to replace
-        _ = target.write_text(markdown, encoding="utf-8")
+    # A pipe or a terminal has nothing to replace, and a pipe has no path that `resolve` can give.
+    if view.exists() and not view.is_file():
+        _ = view.write_text(markdown, encoding="utf-8")
         return
+    target = view.resolve()
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".glossary-") as stage:
         staged = Path(stage, target.name)
         _ = staged.write_text(markdown, encoding="utf-8")

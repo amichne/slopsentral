@@ -34,7 +34,6 @@ EVENTS = {
     "subprocess.Popen": "START",
     "os.exec": "START",
     "os.posix_spawn": "START",
-    "os.system": "START",
     "socket.connect": "CONNECT",
     "socket.getaddrinfo": "CONNECT",
 }

@@ -545,6 +545,7 @@ BY_MODULE = {
         "NamedTemporaryFile",
     ),
     "glob": ("glob", "iglob"),
+    **dict.fromkeys(("io", "gzip", "bz2", "lzma", "codecs"), ("open",)),
     "urllib.request": ("urlopen", "urlretrieve"),
     "socket": ("create_connection", "getaddrinfo"),
 }
@@ -570,6 +571,8 @@ class Imports:
 
     modules: Mapping[str, str]
     members: Mapping[str, str]
+    functions: frozenset[str]
+    """The functions that the file defines. `self.open` is one of them, or an effect of a base."""
 
     def dotted(self, node: ast.expr) -> str | None:
         """The full name of an imported module or member, or `None` for another value."""
@@ -588,6 +591,7 @@ class Imports:
 def imports(tree: ast.AST) -> Imports:
     modules: dict[str, str] = {}
     members: dict[str, str] = {}
+    functions: set[str] = set()
     for node in ast.walk(tree):
         match node:
             case ast.Import(names):
@@ -596,9 +600,11 @@ def imports(tree: ast.AST) -> Imports:
                     modules[name.asname or top] = top
             case ast.ImportFrom(str(module), names):
                 members |= {name.asname or name.name: f"{module}.{name.name}" for name in names}
+            case ast.FunctionDef(function) | ast.AsyncFunctionDef(function):
+                functions.add(function)
             case _:
                 pass
-    return Imports(modules, members)
+    return Imports(modules, members, frozenset(functions))
 
 
 def effect_name(call: ast.Call, known: Imports) -> str | None:
@@ -615,7 +621,7 @@ def effect_name(call: ast.Call, known: Imports) -> str | None:
         # The other functions of a module, such as `ast.walk`, have no effect of their own.
         case ast.Attribute(base, _) if known.is_module(base):
             return None
-        case ast.Attribute(ast.Name("self" | "cls"), _):
+        case ast.Attribute(ast.Name("self" | "cls"), name) if name in known.functions:
             return None
         # `str.replace` takes two values; `Path.replace` and `Path.rename` take one.
         case ast.Attribute(_, name) if name in ANY_OBJECT or (
@@ -881,8 +887,13 @@ class Trial:
         return (
             run.status != self.case.exit
             or (pattern != "" and re.search(pattern, run.stdout) is not None)
-            # A case can expect a refusal. Another message is then another refusal.
-            or (run.status in self.subject.failures and run.stderr != self.control.stderr)
+            # A case can expect a refusal. Another message is then another refusal, except when the
+            # output changed too: a wrong verdict with a warning is still a wrong verdict.
+            or (
+                run.status in self.subject.failures
+                and run.stderr != self.control.stderr
+                and run.stdout in {"", self.control.stdout}
+            )
         )
 
     def same(self, run: Run) -> bool:

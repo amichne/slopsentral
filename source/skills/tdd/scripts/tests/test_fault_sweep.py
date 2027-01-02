@@ -195,6 +195,21 @@ sys.exit(f"{sum(1 for path in Path('in').rglob('*'))} files are wrong")
     assert rules(tmp_path, source, {"cases": [case], "output": "TEXT"}) == {Rule.HIDDEN}
 
 
+def test_a_warning_does_not_excuse_a_wrong_verdict(tmp_path: Path) -> None:
+    source = """
+import sys
+from pathlib import Path
+found = [path for folder in ("in", "on") for path in Path(folder).rglob("*")]
+print(len(found))
+if len(found) < 2:
+    print("a directory was not read", file=sys.stderr)
+sys.exit(1)
+"""
+    case = {"name": "judges", "files": {"in/a": "", "on/b": ""}, "exit": 1}
+    change = {"cases": [case], "output": "TEXT", "failures": [1]}
+    assert rules(tmp_path, source, change) == {Rule.HIDDEN}
+
+
 @pytest.mark.parametrize(
     "source",
     [
@@ -211,6 +226,9 @@ sys.exit(f"{sum(1 for path in Path('in').rglob('*'))} files are wrong")
         "import os.path, os\nos.unlink('x')",
         "from urllib import request\nrequest.urlopen('x')",
         "import urllib.request\nurllib.request.urlopen('x')",
+        "import io\nio.open('x')",
+        "from gzip import open as unpack\nunpack('x')",
+        "class Name(Path):\n    def drop(self): self.unlink()",
     ],
 )
 def test_each_form_of_an_effect_is_found(tmp_path: Path, source: str) -> None:
@@ -221,9 +239,15 @@ def test_each_form_of_an_effect_is_found(tmp_path: Path, source: str) -> None:
 
 def test_a_call_without_an_effect_is_not_found(tmp_path: Path) -> None:
     path = tmp_path / "program.py"
-    _ = path.write_text(
-        "import ast, webbrowser\nast.walk(x)\nwebbrowser.open(x)\n'a'.replace(x, y)"
-    )
+    _ = path.write_text("""
+import ast, webbrowser
+ast.walk(x)
+webbrowser.open(x)
+'a'.replace(x, y)
+class Parser:
+    def open(self): ...
+    def line(self): self.open()
+""")
     assert list(fault_sweep.written_effects(path, "program.py")) == []
 
 

@@ -78,7 +78,8 @@ second failure is difficult to see.
 The sweep supports Python programs, and its tests run on Linux. When a file system refuses a name that is not UTF-8, `skipped` in the
 report names that user. The sweep makes one failure in each run; a path without read permission stays unreadable for the whole run.
 The list of effects comes from the calls in the source. It does not see an effect that a library starts by itself, or a function
-that the program passes as a value.
+that the program passes as a value. Of two effects on one line, it can miss the one that no case reaches.
+It always reports `os.system`, because it cannot make that call fail; use `subprocess`.
 After a removal that fails, the sweep does not report the files that remain. Python reports no event for `stat`,
 `fsync`, or a write to an open file; only the full-disk user reaches such a write. A child process that is not Python
 can fail only as a whole. A server that never answers is not simulated.
