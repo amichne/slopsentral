@@ -20,6 +20,8 @@ uv run --locked --script source/skills/plugin-composition-authoring/scripts/chec
   "name": "example-family",
   "version": "0.1.0",
   "description": "Capability family composed from independent primitives.",
+  "homepage": "https://example.com/example-family",
+  "presentation": {"displayName": "Example Family", "category": "Productivity"},
   "skills": [],
   "agents": [],
   "instructions": [],

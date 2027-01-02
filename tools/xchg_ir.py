@@ -5,8 +5,7 @@ entrypoints, and the lock. Slopsentral keeps the Pi hook runtime. Each
 policy file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
 reaches the plugin as a composed file.
 
-`test_published_manifests.py` holds the manifest values of a small plugin for each host, and the
-category and color of each catalog plugin.
+`test_published_manifests.py` holds the manifest values of a small plugin for each host.
 """
 
 from __future__ import annotations

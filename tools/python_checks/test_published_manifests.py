@@ -16,7 +16,7 @@ from source_admission import File, Frozen
 from xchg_check import FindingKind, changed_findings, report_projection
 from xchg_ir import Harness
 
-from .decoded import tables
+from .decoded import table, tables
 
 ROOT = Path(__file__).resolve().parents[2]
 GUIDANCE = (
@@ -258,3 +258,18 @@ def test_xchg_refuses_a_presentation_of_another_shape(
     tables(run.frozen.model["plugins"])[0]["presentation"] = LOOK | look
     with pytest.raises(xchg_project.XchgError, match=next(iter(look))):
         _ = xchg_project.project(Harness.CLAUDE, run, xchg_project.Output(ROOT, tmp_path / "out"))
+
+
+@pytest.mark.parametrize(
+    ("description", "short"),
+    [("a" * 72, "a" * 72), ("a" * 68 + " bcde", "a" * 68 + "...")],
+    ids=["fits", "cut"],
+)
+def test_codex_gets_a_long_description_whole_and_cut(
+    description: str, short: str, run: xchg_project.Run, tmp_path: Path
+) -> None:
+    tables(run.frozen.model["plugins"])[0]["description"] = description
+    _ = xchg_project.project(Harness.CODEX, run, xchg_project.Output(ROOT, tmp_path / "out"))
+    manifest = tmp_path / "out/.agents/plugins/ci-kit/.codex-plugin/plugin.json"
+    interface = table(json.loads(manifest.read_bytes())["interface"])
+    assert (interface["shortDescription"], interface["longDescription"]) == (short, description)
