@@ -11,7 +11,7 @@ import pytest
 import xchg_project
 from xchg_ir import Harness
 
-from tools.package_pi import MAX_JSON_DEPTH, Code, Packed, Rejected, package, read_json
+from tools.package_pi import MAX_JSON_DEPTH, Code, Packed, Rejected, main, package, read_json
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -268,7 +268,7 @@ def test_xchg_tree_rejects_an_unreadable_lock(tmp_path: Path, data: bytes) -> No
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
 
-# `json.loads` accepts this nesting, and `json.dumps` with an indent raises a `RecursionError`.
+# `json.loads` accepts this nesting.
 PARSED_NESTING = "[" * 2_000 + "]" * 2_000
 
 
@@ -466,6 +466,18 @@ def test_a_release_gets_the_bytes_of_the_tree(tmp_path: Path) -> None:
     assert isinstance(result, Packed)
     assert (result.version, result.archive.name) == ("0.1.123", "slopsentral-pi-0.1.123.tgz")
     assert_archive_is_the_tree(root, result, tmp_path / "extracted")
+
+
+def test_the_command_requires_the_version_of_the_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = fixture(tmp_path / "package", "0.1.122")
+    command = ["package_pi.py", str(root), str(tmp_path / "output"), "--version"]
+    monkeypatch.setattr("sys.argv", [*command, "0.1.123"])
+    assert main() == 1
+    assert json.loads(capsys.readouterr().out) == {"type": "REJECTED", "code": "VERSION_DIFFERS"}
+    monkeypatch.setattr("sys.argv", [*command, "0.1.122"])
+    assert main() == 0
 
 
 def test_a_tree_of_another_version_is_not_the_release(tmp_path: Path) -> None:

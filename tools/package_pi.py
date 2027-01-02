@@ -58,7 +58,7 @@ CATALOG = "marketplace.json"
 UNLOCKED = frozenset({CATALOG, "package.json", XCHG_LOCK})
 EXECUTABLE = 0o111
 # The deepest nesting of arrays and objects in a file that `read_json` parses. Those files have fewer
-# than 10 levels in a real tree.
+# than 10 levels in a real tree. The own limit of the parser differs between versions of Python.
 MAX_JSON_DEPTH = 64
 
 
@@ -352,8 +352,10 @@ class _Manifest:
     fields: dict[str, object]
 
 
-def read_manifest(data: bytes) -> _Manifest | Rejected:
-    document = read_json(data)
+def read_manifest(file: _File | None) -> _Manifest | Rejected:
+    if file is None:
+        return Rejected(Code.INVALID_PACKAGE)
+    document = read_json(file.data)
     if isinstance(document, Rejected):
         return document
     fields = document.value
@@ -375,12 +377,12 @@ def inspect(root: Path) -> _Content | Rejected:
     """Parse the tree that xchg wrote into the content of one package."""
     if root.is_symlink() or not root.is_dir():
         return Rejected(Code.INVALID_PACKAGE)
-    manifest = read_manifest((root / "package.json").read_bytes())
-    if isinstance(manifest, Rejected):
-        return manifest
     files = read_files(root)
     if isinstance(files, Rejected):
         return files
+    manifest = read_manifest(files.get("package.json"))
+    if isinstance(manifest, Rejected):
+        return manifest
     locked = recorded_by(files)
     if isinstance(locked, Rejected):
         return locked

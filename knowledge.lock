@@ -463,7 +463,7 @@
     "pi-archive-content": {
       "symbol tools/package_pi.py::inspect": {
         "algorithm": "sha256",
-        "sha256": "c75f23072369ace29aa256eb1b80f2afec744a13ddbc4aa6efe022950fd323fc"
+        "sha256": "b34fc6ae47a7bc54bdf5db15bb862290d15fca8a541dd8a6b812954bf3a3a470"
       },
       "symbol tools/package_pi.py::package": {
         "algorithm": "sha256",
