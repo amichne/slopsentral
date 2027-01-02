@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.105](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.104...slopsentral-v4.0.105) (2027-01-02)
+
+
+### Features
+
+* **pi:** Pi runs the three hooks with the extension of xchg ([#447](https://github.com/amichne/slopsentral/issues/447)) ([f93d010](https://github.com/amichne/slopsentral/commit/f93d010e83c973ef44a5fbb26b7f6db302895848))
+
 ## [4.0.104](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.103...slopsentral-v4.0.104) (2027-01-02)
 
 
