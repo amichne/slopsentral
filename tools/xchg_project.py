@@ -289,7 +289,9 @@ def project(harness: Harness, run: Run, out: Output) -> list[object]:
     return project_document(harness, document, run, out)
 
 
-def project_document(harness: Harness, document: JsonObject, run: Run, out: Output) -> list[object]:
+def project_document(
+    harness: Harness, document: JsonObject, run: Run, out: Output, *options: str
+) -> list[object]:
     """Have xchg write the tree of one IR to `out`, and return xchg's findings."""
     ir_path = run.scratch / (harness + ".ir.json")
     _ = ir_path.write_text(json.dumps(document, indent=2) + "\n")
@@ -297,6 +299,7 @@ def project_document(harness: Harness, document: JsonObject, run: Run, out: Outp
         run.xchg.home,
         *("project", "--to", harness.xchg_host, "--ir", str(ir_path)),
         *("--source", str(run.workspace), "--out", str(out.path)),
+        *options,
     )
     if result.returncode:
         message = f"xchg rejected {harness}: {result.stderr.strip()}"

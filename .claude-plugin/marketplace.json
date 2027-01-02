@@ -15,7 +15,8 @@
         "path": "plugins/software-engineering",
         "ref": "harness/claude"
       },
-      "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts."
+      "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
+      "category": "Engineering"
     },
     {
       "name": "kotlin-engineering",
@@ -25,7 +26,8 @@
         "path": "plugins/kotlin-engineering",
         "ref": "harness/claude"
       },
-      "description": "Design, verify, review, and optimize Kotlin and Gradle changes."
+      "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
+      "category": "Coding"
     },
     {
       "name": "intellij-plugin-development",
@@ -35,7 +37,8 @@
         "path": "plugins/intellij-plugin-development",
         "ref": "harness/claude"
       },
-      "description": "Build, test, package, and diagnose IntelliJ Platform plugins."
+      "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
+      "category": "Engineering"
     },
     {
       "name": "repository-knowledge",
@@ -45,7 +48,8 @@
         "path": "plugins/repository-knowledge",
         "ref": "harness/claude"
       },
-      "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger."
+      "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
+      "category": "Productivity"
     },
     {
       "name": "developer-tooling",
@@ -55,7 +59,8 @@
         "path": "plugins/developer-tooling",
         "ref": "harness/claude"
       },
-      "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration."
+      "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
+      "category": "Productivity"
     }
   ]
 }
