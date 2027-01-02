@@ -1,7 +1,9 @@
 name: Validate Source
 
 on:
+  # `ready_for_review` starts the jobs, because a draft runs none of them.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
     # A publish push changes only these generated trees; Publish Harnesses validated its source.
@@ -23,9 +25,13 @@ concurrency:
 # conclusion is success, so a failure in any job withholds every candidate of that run.
 # `tools/release_version.py` reads the name of each job. `tools/setup-pi.mts` reads the names
 # of `validate`, `pi-candidate`, and some of their steps.
+#
+# GitHub counts a skipped check as passed. Thus a job of a draft must not report the name that
+# the ruleset requires, or a pull request could land between "ready for review" and its run.
 jobs:
   source:
-    name: Check source, generated files, and site
+    name: "${{ github.event.pull_request.draft && 'Not run for a draft: ' || '' }}Check source, generated files, and site"
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -51,7 +57,8 @@ jobs:
         run: npm run check:evals
 
   python:
-    name: Check Python
+    name: "${{ github.event.pull_request.draft && 'Not run for a draft: ' || '' }}Check Python"
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -64,7 +71,8 @@ jobs:
         run: uv run --locked tools/ci.py python
 
   node:
-    name: Test Node contracts
+    name: "${{ github.event.pull_request.draft && 'Not run for a draft: ' || '' }}Test Node contracts"
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -77,7 +85,8 @@ jobs:
         run: uv run --locked tools/ci.py node
 
   build-rules:
-    name: Prove build rules
+    name: "${{ github.event.pull_request.draft && 'Not run for a draft: ' || '' }}Prove build rules"
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -89,7 +98,8 @@ jobs:
         run: uv run --locked tools/ci.py build-rules
 
   validate:
-    name: Validate marketplace source
+    name: "${{ github.event.pull_request.draft && 'Not run for a draft: ' || '' }}Validate marketplace source"
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -126,7 +136,8 @@ jobs:
           retention-days: 30
 
   pi-candidate:
-    name: Retain tested Pi candidate
+    name: "${{ github.event.pull_request.draft && 'Not run for a draft: ' || '' }}Retain tested Pi candidate"
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

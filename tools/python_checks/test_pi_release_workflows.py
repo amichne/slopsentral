@@ -27,6 +27,14 @@ def field(value: object, *names: str) -> object:
     return value
 
 
+DRAFT_NAME = "${{ github.event.pull_request.draft && 'Not run for a draft: ' || '' }}"
+
+
+def reported_name(job: object) -> str:
+    """Return the name that a run reports when its pull request is ready, or when it has none."""
+    return str(field(job, "name")).removeprefix(DRAFT_NAME)
+
+
 def commands(job: object) -> str:
     steps = field(job, "steps")
     assert sequence(steps)
@@ -36,7 +44,20 @@ def commands(job: object) -> str:
 def test_version_pr_admission_requires_every_validation_job() -> None:
     jobs = field(workflow("validate-source.yml"), "jobs")
     assert mapping(jobs)
-    assert sorted(str(field(job, "name")) for job in jobs.values()) == sorted(REQUIRED_JOBS)
+    assert sorted(reported_name(job) for job in jobs.values()) == sorted(REQUIRED_JOBS)
+
+
+def test_a_draft_runs_no_job_and_never_reports_a_required_name() -> None:
+    source = workflow("validate-source.yml")
+    types = field(source, "on", "pull_request", "types")
+    assert sequence(types)
+    # Without this type, a pull request that leaves the draft state would get no run.
+    assert "ready_for_review" in types
+    jobs = field(source, "jobs")
+    assert mapping(jobs)
+    for job in jobs.values():
+        assert str(field(job, "name")).startswith(DRAFT_NAME)
+        assert field(job, "if") == "${{ !github.event.pull_request.draft }}"
 
 
 def test_release_only_promotes_a_successful_main_push_without_rebuilding() -> None:
@@ -125,7 +146,7 @@ def test_consumer_required_producer_steps_exist_in_the_actual_workflow() -> None
         steps = field(jobs[name], "steps")
         assert sequence(steps)
         actual = [step.get("name") for step in steps if mapping(step)]
-        assert str(field(jobs[name], "name")) in installer
+        assert reported_name(jobs[name]) in installer
         for step in expected:
             assert actual.count(step) == 1
             assert step in installer

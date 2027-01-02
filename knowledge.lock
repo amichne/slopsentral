@@ -447,7 +447,7 @@
     "ledger-in-ci": {
       "key .github/workflows/validate-source.yml#/jobs/source": {
         "algorithm": "sha256",
-        "sha256": "d1c3e0a236661d2e0ce3a121f341b3592d26624cc0d57ec2fc06d761aee2dfa1"
+        "sha256": "c7538fb1b2d0dcb0759ca6a8a8b4b347bf84585f41504de04ca5762522155133"
       },
       "symbol tools/ci.py::source_checks": {
         "algorithm": "sha256",
@@ -457,7 +457,7 @@
     "offline-controls-in-ci": {
       "key .github/workflows/validate-source.yml#/jobs/source": {
         "algorithm": "sha256",
-        "sha256": "d1c3e0a236661d2e0ce3a121f341b3592d26624cc0d57ec2fc06d761aee2dfa1"
+        "sha256": "c7538fb1b2d0dcb0759ca6a8a8b4b347bf84585f41504de04ca5762522155133"
       }
     },
     "pi-archive-content": {
