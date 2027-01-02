@@ -1,0 +1,21 @@
+{
+  "program": "source/hooks/generated-edit-guard.py",
+  "modules": ["tool_call.py"],
+  "tools": ["git"],
+  "refusal": "\"permissionDecision\": \"deny\"",
+  "output": "JSON_OR_EMPTY",
+  "cases": [
+    {
+      "name": "allows an authored file",
+      "files": {"a.txt": "a", ".gitattributes": "out/** linguist-generated generator=x\n"},
+      "setup": [["git", "init", "-q"]],
+      "stdin": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Write\", \"cwd\": \"{world}\", \"tool_input\": {\"file_path\": \"{world}/a.txt\"}}"
+    },
+    {
+      "name": "denies a generated file",
+      "files": {"out/a.txt": "a", ".gitattributes": "out/** linguist-generated generator=x\n"},
+      "setup": [["git", "init", "-q"]],
+      "stdin": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Write\", \"cwd\": \"{world}\", \"tool_input\": {\"file_path\": \"{world}/out/a.txt\"}}"
+    }
+  ]
+}

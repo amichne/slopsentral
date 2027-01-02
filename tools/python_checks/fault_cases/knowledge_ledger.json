@@ -1,0 +1,154 @@
+{
+  "program": "source/skills/code-knowledge-base/scripts/knowledge_ledger.py",
+  "tools": [
+    "git"
+  ],
+  "output": "JSON",
+  "failures": [
+    1,
+    2,
+    3
+  ],
+  "cases": [
+    {
+      "name": "confirms a claim",
+      "files": {
+        "GUIDE.md": "# A\n\nThe value is one. [c](a.py)\n\n[o](https://example.com/page)\n",
+        "a.py": "x = 1\n",
+        "AGENTS.claims": "claim c \"The value is one.\"\n  in GUIDE.md#a\n  pins symbol a.py::x\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ]
+      ],
+      "arguments": [
+        "confirm",
+        "c",
+        "--json"
+      ],
+      "protect": [
+        "AGENTS.lock"
+      ]
+    },
+    {
+      "name": "checks the claims",
+      "files": {
+        "GUIDE.md": "# A\n\nThe value is one. [c](a.py)\n\n[o](https://example.com/page)\n",
+        "a.py": "x = 1\n",
+        "AGENTS.claims": "claim c \"The value is one.\"\n  in GUIDE.md#a\n  pins symbol a.py::x\n",
+        "docs/AGENTS.claims": "claim d \"The value is one.\"\n  in GUIDE.md#a\n  pins symbol a.py::x\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ]
+      ],
+      "arguments": [
+        "check",
+        "--json"
+      ],
+      "exit": 1
+    },
+    {
+      "name": "removes a claim",
+      "files": {
+        "GUIDE.md": "# A\n\nThe value is one. [c](a.py)\n\n[o](https://example.com/page)\n",
+        "a.py": "x = 1\n",
+        "AGENTS.claims": "claim c \"The value is one.\"\n  in GUIDE.md#a\n  pins symbol a.py::x\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ]
+      ],
+      "arguments": [
+        "retract",
+        "c",
+        "--json"
+      ],
+      "protect": [
+        "AGENTS.claims"
+      ]
+    },
+    {
+      "name": "checks a link",
+      "files": {
+        "GUIDE.md": "# A\n\nThe value is one. [c](a.py)\n\n[o](https://example.com/page)\n",
+        "a.py": "x = 1\n",
+        "AGENTS.claims": "claim c \"The value is one.\"\n  in GUIDE.md#a\n  pins symbol a.py::x\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "add",
+          "-A"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "first"
+        ]
+      ],
+      "arguments": [
+        "links",
+        "--external",
+        "--json"
+      ],
+      "answers": {
+        "https://example.com/page": "text"
+      }
+    }
+  ],
+  "degrades": {
+    "WorkingTree.read:GONE": "a file that is gone has no content, and the report names each claim that needs it",
+    "request": "a second request recovers, and the report shows its number",
+    ":RESET": "a second request recovers",
+    ":GARBAGE": "a second request recovers"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "program": "source/skills/portable-scripts/scripts/lock_hosts.py",
+  "output": "JSON",
+  "failures": [
+    1,
+    2
+  ],
+  "unreached": {
+    "self_check": "starts the script's own tests, which have their own check"
+  },
+  "cases": [
+    {
+      "name": "reads a lock",
+      "files": {
+        "a.lock": "version = 1\nurl = \"https://files.example.test/a.whl\"\n"
+      },
+      "arguments": [
+        "--allow",
+        "files.example.test",
+        "{world}/a.lock"
+      ]
+    }
+  ]
+}

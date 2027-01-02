@@ -146,8 +146,9 @@ result. Prefer round trips through the consumer API when it owns that contract.
 
 Use real collaborators and test-local state. Pass fixed inputs to pure decisions.
 Use separate integration tests with real resources for filesystem, network, process, database, and host behavior.
-Do not substitute mocks, spies, scripted stubs, or fake collaborators for that evidence.
-Read [real components](real-components.md) for isolation and lifecycle rules.
+Do not substitute mocks, spies, or scripted stubs for that evidence. A stand-in that the test controls is permitted for a
+state that the real resource does not give on request.
+Read [real components](real-components.md) for the permitted stand-ins, isolation, and lifecycle rules.
 
 ## Avoid Tests That Add Maintenance Without Evidence
 

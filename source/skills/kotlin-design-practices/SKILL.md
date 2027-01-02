@@ -69,7 +69,7 @@ visibility, nullability, and exhaustiveness rules to the resulting contracts.
 - Give each coroutine and Flow collector an explicit lifetime owner.
   Preserve cancellation and define completion, failure, buffering, and replay behavior.
 - Keep unit-test state inside each test invocation. Use real components and explicit inputs.
-  Prohibit mock-based tests, spies, scripted stubs, and fake replacements for production collaborators.
+  Prohibit mock-based tests, spies, scripted stubs, and a fake that no shared contract suite compares with the real component.
   Do not use class fixtures, global state, ambient clocks, or shared dispatcher overrides.
 - Use repository-native evidence. Do not create `.agent-turn/`, scorecards, copied payloads,
   or separate RED/GREEN scripts for an ordinary uninterrupted change.
@@ -131,7 +131,7 @@ It misses `return@label`, `break`, and `continue` that leave a nearer lambda.
 `unchecked-as` therefore also reports a cast that is safe, and it misses an
 unchecked generic `as?`. The reader still judges broad catches, `runCatching`
 around suspending work, `else` over a closed type, nullable core state,
-hand-written fakes, and test state that outlives one test.
+fakes without a contract suite, and test state that outlives one test.
 
 A project can copy [the lint directory](assets/syntax-lint/sgconfig.yml) with its
 `rules` and `rule-tests`. The `ast-grep` CLI runs the same rules with

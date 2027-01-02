@@ -1,0 +1,19 @@
+{
+  "program": "source/skills/benchmark-design/scripts/benchmark_design.py",
+  "output": "JSON",
+  "failures": [
+    2
+  ],
+  "cases": [
+    {
+      "name": "reads a design",
+      "files": {
+        "a.json": "{\"schema_version\": 1, \"alpha\": 0.05, \"repeats\": 1, \"held\": {\"model\": \"m\"}, \"factors\": {\"tool\": [\"absent\", \"installed\"], \"route\": [\"none\", \"named\"]}, \"arms\": {\"source\": {\"tool\": \"absent\", \"route\": \"none\"}, \"tool\": {\"tool\": \"installed\", \"route\": \"none\"}}, \"metrics\": {\"exact\": {\"type\": \"bounded\", \"better\": \"higher\", \"best\": 1}, \"usd\": {\"type\": \"open\", \"better\": \"lower\"}}, \"strata\": {\"hard\": {\"mechanism\": \"text misleads\", \"cases\": [\"h0\", \"h1\", \"h2\", \"h3\", \"h4\", \"h5\", \"h6\", \"h7\"]}, \"easy\": {\"mechanism\": \"text is enough\", \"cases\": [\"e0\", \"e1\", \"e2\", \"e3\", \"e4\", \"e5\", \"e6\", \"e7\"]}}, \"contrasts\": {\"tool\": {\"hypothesis\": \"identity helps where text misleads\", \"from\": \"source\", \"to\": \"tool\", \"metric\": \"exact\", \"predictions\": {\"hard\": \"GAIN\", \"easy\": \"NONE\"}}}, \"screened\": [\"s0\"]}"
+      },
+      "arguments": [
+        "check",
+        "{world}/a.json"
+      ]
+    }
+  ]
+}

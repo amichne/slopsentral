@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
@@ -401,10 +402,29 @@ def read(path: Path) -> str:
         raise UnusableError(Outcome.UNREADABLE_INPUT, f"{path}: {error}") from error
 
 
+# These variables point Git at another repository or index, for example inside a hook.
+LOCATION_VARIABLES = frozenset(
+    {
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_NAMESPACE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_PREFIX",
+        "GIT_WORK_TREE",
+    }
+)
+
+
 def git(directory: Path, *arguments: str) -> str:
+    environment = {key: value for key, value in os.environ.items() if key not in LOCATION_VARIABLES}
     try:
         result = subprocess.run(
-            ["git", "-C", str(directory), *arguments], capture_output=True, check=False
+            ["git", "-C", str(directory), *arguments],
+            capture_output=True,
+            check=False,
+            env=environment,
         )
     except OSError as error:
         raise UnusableError(Outcome.GIT_FAILED, f"cannot start git: {error}") from error
@@ -459,13 +479,23 @@ def check(command: Check) -> tuple[Outcome, dict[str, object]]:
     }
 
 
+def write_new(path: Path, text: str) -> None:
+    """Create a file. A failed write leaves no part of it, because that part would block a retry."""
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        try:
+            _ = stream.write(text)
+            stream.flush()
+        except OSError:
+            path.unlink()
+            raise
+
+
 def adopt(command: Adopt) -> tuple[Outcome, dict[str, object]]:
     report = parse_report(read(command.report))
     rows = {key: len(lines) for key, lines in report.lines.items()}
     text = HEADER + "".join(f"{render_row(key, rows[key])}\n" for key in sorted(rows))
     try:
-        with command.baseline.open("x", encoding="utf-8", newline="\n") as file:
-            _ = file.write(text)
+        write_new(command.baseline, text)
     except FileExistsError as error:
         detail = f"{command.baseline} exists. Edit the rows that `check` names."
         raise UnusableError(Outcome.BASELINE_EXISTS, detail) from error

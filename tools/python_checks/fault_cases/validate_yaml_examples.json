@@ -1,0 +1,11 @@
+{
+  "program": "source/skills/openapi-contract-authoring/scripts/validate-yaml-examples.py",
+  "failures": [
+    1
+  ],
+  "cases": [
+    {
+      "name": "reads the examples"
+    }
+  ]
+}

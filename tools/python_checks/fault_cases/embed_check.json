@@ -1,0 +1,45 @@
+{
+  "program": "source/skills/portable-scripts/scripts/embed_check.py",
+  "output": "JSON",
+  "failures": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "unreached": {
+    "self_check": "starts the script's own tests, which have their own check"
+  },
+  "cases": [
+    {
+      "name": "replaces the script",
+      "files": {
+        "job.py": "# /// script\n# requires-python = \">=3.12\"\n# dependencies = []\n# ///\nprint(1)\n\n\ndef test_a() -> None:\n    pass\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(0)\n"
+      },
+      "arguments": [
+        "{world}/job.py"
+      ],
+      "protect": [
+        "job.py"
+      ]
+    },
+    {
+      "name": "finds another file with the name of the shared check",
+      "files": {
+        "job.py": "# /// script\n# requires-python = \">=3.12\"\n# dependencies = []\n# ///\nprint(1)\n\n\ndef test_a() -> None:\n    pass\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(0)\n",
+        "check_script.py": "print(2)\n"
+      },
+      "arguments": [
+        "{world}/job.py"
+      ],
+      "protect": [
+        "job.py",
+        "check_script.py"
+      ],
+      "exit": 5
+    }
+  ],
+  "partial": "the shared files come before the script, and a second run completes the change"
+}
