@@ -17,6 +17,8 @@ export type Skill =
   | "skill-primitive-authoring"
   | "promptfoo-eval-construction"
   | "benchmark-design"
+  | "ci-load-experiment"
+  | "experiment-procedure"
   | "model-instruction-design"
   | "code-knowledge-base"
   | "personal-setup-management"
@@ -1284,6 +1286,58 @@ export const cases: readonly DecisionCase[] = [
     },
     expected: ["C"],
     rationale: "The current family has no headroom for correctness. A new family must be hard for the stated reason, and selection of failures would create a false gain.",
+  },
+  {
+    id: "experiment-broken-guard",
+    skill: "experiment-procedure",
+    scenario: "A frozen plan requires a saving of at least 15% and no more failed releases than the control. The result is a saving of 17% and two more failed releases. The team finds the cause of both failures and corrects the rule. What fits?",
+    choices: {
+      A: "Ship the corrected rule, because the saving passed its limit and the cause is known.",
+      B: "Report that the first plan broke its guard, and keep its result.",
+      C: "Freeze a new plan for the corrected rule, and run it on cases that no arm has seen.",
+      D: "Run the corrected rule on the same cases and replace the first result.",
+    },
+    expected: ["B", "C"],
+    rationale: "A broken guard stops the decision. The correction used the first cases, so those cases cannot test it.",
+  },
+  {
+    id: "experiment-simulated-time",
+    skill: "experiment-procedure",
+    scenario: "An eval must show whether three agents agree on a merge order while builds take 20 minutes. The harness sleeps for two seconds for each build, and the order of the merges changes between runs of the same seed. Which design fits?",
+    choices: {
+      A: "Sleep for the full 20 minutes, so that the agents see real time.",
+      B: "Charge 20 minutes to the clock of the agent that waits, and let an effect happen only when no other agent has an earlier clock.",
+      C: "Remove the builds and ask the agents which order they would choose.",
+      D: "Keep the sleep and repeat each seed ten times.",
+    },
+    expected: ["B"],
+    rationale: "Charged time costs milliseconds and gives one order for each seed. A sleep ties the order to the speed of the host and the model.",
+  },
+  {
+    id: "ci-load-stack-everything",
+    skill: "ci-load-experiment",
+    scenario: "A team wants to put every open change into one stack to save CI time. A replay of its recorded load gives a saving of 21% and a mean landing delay of 230 minutes. Starting the full run only after the review round gives 23% and 73 minutes. Which conclusions fit?",
+    choices: {
+      A: "Recommend one stack, because it saves CI time.",
+      B: "Recommend the later full run: it saves at least as much for a smaller delay.",
+      C: "State that the later full run needs checks that do not start for a draft.",
+      D: "Report only the two savings, because the delay is not a CI cost.",
+    },
+    expected: ["B", "C"],
+    rationale: "A saving without its delay is half a result, and the better policy has a condition that the repository must meet.",
+  },
+  {
+    id: "ci-load-held-work",
+    skill: "ci-load-experiment",
+    scenario: "Someone asks whether workers hold changes back until another change lands. Forty changes opened within 15 minutes after a landing. The repository lands a change every 20 minutes. What supports an answer?",
+    choices: {
+      A: "The forty changes, because they opened directly after a landing.",
+      B: "The transcripts of the agent sessions that are still on this computer.",
+      C: "The author time before the landing and the opening after it, compared with the count after the landing times are shifted.",
+      D: "The number of rebases in the period.",
+    },
+    expected: ["C"],
+    rationale: "With frequent landings, most changes open soon after one by chance. Git times show that the work existed before, and the shift gives the chance level.",
   },
   {
     id: "promptfoo-grader-near-miss",

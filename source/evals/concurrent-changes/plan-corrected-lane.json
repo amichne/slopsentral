@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "intent": "Find out whether the corrected lane command keeps its gain and no longer breaks the default branch more often than agents that decide by themselves.",
+  "decision": "Ship the command in the pull-request-lifecycle skill when H10 is SUPPORTED. When H10 breaks a guard or is REFUTED, ship only the measured facts and the experiment tools. Claim lower CI cost for agents only when H12 is SUPPORTED.",
+  "seenBefore": [
+    "First plan, digest b09a221a: H9 had a saving of 16.5 percent of the points and two broken landings more than the control, so its verdict was GUARD_BROKEN. H4 was REFUTED: agents that know both prices used the same runner minutes as agents with the lane.",
+    "First break: two changes in one directory became ready in the same minute, and both had the step LAND. Second break: the dependency was in another directory, which the command cannot see.",
+    "Three corrections followed. Of two ready changes in one directory, the lower number lands first. A stacked change does not land while a landing in its directory is missing from its history. LAND lists the titles of all landings that the checks do not include, and the agent compares them with its change.",
+    "The scripted policy ran on seeds 5 to 199. Pilots with the model ran on seeds 5, 6 and 8. Seeds 1 to 4 gave the first result."
+  ],
+  "data": {
+    "source": "Agent sessions in the simulated repository of tools/change_world.py. Its prices come from the load records of the first plan.",
+    "procedure": [
+      "Use seeds 201 to 204 of the four strata, which no arm has run. In seed 204 of hidden-dependency, the dependency is in another directory.",
+      "Pair both arms on the same scenario and seed. The factor is the lane command and the instruction to follow it.",
+      "Run a frozen copy of the committed code. Both arms run mixed, eight episodes at a time."
+    ],
+    "held": [
+      "The model claude-sonnet-5-6",
+      "The scenario and the seed",
+      "The task text, the commands and the prices: one point for a runner minute, and one point for a minute from the end of the first work to the merge"
+    ],
+    "excluded": [
+      "An episode that an API error stops runs again in both arms"
+    ],
+    "assumptions": [
+      "Three agents in one repository show the same mechanism as a larger group.",
+      "The simulated review and the simulated CI have a fixed duration for one change."
+    ]
+  },
+  "stop": "12 target pairs and 4 control pairs, with a spending limit of 20 USD. No extra pair after a look at the result.",
+  "hypotheses": [
+    {
+      "id": "H10-corrected-lane",
+      "claim": "Agents that have the lane command pay fewer points for the same changes, where a point is one runner minute or one minute of waiting",
+      "because": "the order comes from facts that every agent reads, and the agent judges the one fact that the command cannot: whether its change uses what another landing changed",
+      "metric": "agents.target_points_saving_percent",
+      "better": "higher",
+      "success": 15,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "agents.target_points_sign_test_p",
+          "better": "lower",
+          "limit": 0.05
+        },
+        {
+          "metric": "agents.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "agents.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "agents.target_makespan_change_percent",
+          "better": "lower",
+          "limit": 10
+        },
+        {
+          "metric": "agents.control_points_change_percent",
+          "better": "lower",
+          "limit": 10
+        }
+      ]
+    },
+    {
+      "id": "H11-fewer-commands",
+      "claim": "Agents that have the lane command need fewer commands for the same changes",
+      "because": "they do not negotiate an order in comments",
+      "metric": "agents.target_command_change_percent",
+      "better": "lower",
+      "success": -30,
+      "failure": -10,
+      "guards": [
+        {
+          "metric": "agents.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        }
+      ]
+    },
+    {
+      "id": "H12-runner-minutes",
+      "claim": "Agents that have the lane command use fewer runner minutes than agents that know the price",
+      "because": "independent changes that become ready together share one run on the default branch",
+      "metric": "agents.target_saving_percent",
+      "better": "higher",
+      "success": 10,
+      "failure": 0,
+      "guards": []
+    }
+  ]
+}

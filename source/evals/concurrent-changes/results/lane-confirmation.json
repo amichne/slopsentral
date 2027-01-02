@@ -1,0 +1,21 @@
+{
+  "lane.target_pairs": 18,
+  "lane.control_pairs": 6,
+  "lane.target_saving_percent": 37.01520659959176,
+  "lane.target_sign_test_p": 3.814697265625e-06,
+  "lane.target_points_saving_percent": 15.977139389034999,
+  "lane.target_points_sign_test_p": 7.2479248046875e-05,
+  "lane.target_waiting_saving_percent": -22.115910333515586,
+  "lane.target_command_change_percent": -28.77833753148614,
+  "lane.extra_red_main": 0,
+  "lane.extra_unlanded_changes": 0,
+  "lane.target_makespan_change_percent": 0.039824771007568316,
+  "lane.control_cost_change_percent": -24.024024024024026,
+  "lane.control_points_change_percent": 3.5754824063564117,
+  "lane.failed_sessions": 0,
+  "lane.cost_usd": 4.3989,
+  "lane.points_saving_percent.shared-region": 24.932070365358584,
+  "lane.points_saving_percent.review-rounds": 15.79644844950967,
+  "lane.points_saving_percent.hidden-dependency": 4.458598726114649,
+  "lane.points_saving_percent.single-push": -3.5754824063564117
+}

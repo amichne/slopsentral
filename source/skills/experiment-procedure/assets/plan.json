@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "intent": "Find out whether a cache of test results lowers the time of the change checks.",
+  "decision": "Turn the cache on when H1 is SUPPORTED. Remove it when H1 is REFUTED or breaks its guard. Change nothing when H1 is INCONCLUSIVE.",
+  "seenBefore": ["Ten runs of last week took 14 to 22 minutes without the cache."],
+  "data": {
+    "source": "40 changes of last month, replayed from their recorded commits.",
+    "procedure": [
+      "Use the first 10 changes to choose the cache key. Use the other 30 for the result.",
+      "Run each change in both arms, in a random order, on the same runner type."
+    ],
+    "held": ["The commits", "The runner type", "The test selection"],
+    "excluded": ["A run that the provider cancelled runs again in both arms."],
+    "assumptions": ["A recorded commit builds today as it did then."]
+  },
+  "stop": "Stop after 30 pairs. Add no pair after a look at the result.",
+  "hypotheses": [
+    {
+      "id": "H1-cache",
+      "claim": "The cache lowers the median check time",
+      "because": "most changes leave most test inputs equal",
+      "metric": "checks.median_saving_percent",
+      "better": "higher",
+      "success": 25,
+      "failure": 10,
+      "guards": [{ "metric": "checks.missed_failures", "better": "lower", "limit": 0 }]
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 1,
+  "intent": "Find the lightest way to tell concurrent agents how to arrange their changes, measured against agents that know the repository but hear nothing about cost or order.",
+  "decision": "Ship the lightest form whose points hypothesis is SUPPORTED, in the order price, written order, command. When none is SUPPORTED, ship no instruction for agents, and keep only the policies that the replay supports. Claim lower CI cost for a form only when its runner hypothesis is SUPPORTED.",
+  "seenBefore": [
+    "The first two plans compared the command with agents that already knew the price. The first rule saved 16.5 percent of the points and broke a guard. The corrected rule saved 8.9 percent with p = 0.19 (INCONCLUSIVE), and used 12.4 percent more runner minutes (REFUTED). It broke nothing and needed 55 percent fewer commands.",
+    "So the command alone is not shipped on that evidence. This plan asks a different question: every form against agents that hear nothing about cost. No arm without the price has run before its pilot.",
+    "Pilots on seeds 9 and 10. After the pilot on seed 9, the cost of a run moved from the facts that all arms see into the price text. Agents without a price already put conflicting changes into one stack. On seed 10, agents without a cost used more runner minutes than priced agents and waited less, so each runner hypothesis has the points as a guard."
+  ],
+  "data": {
+    "source": "Agent sessions in the simulated repository of tools/change_world.py, with the prices of the recorded load.",
+    "procedure": [
+      "Use seeds 301 to 306 of the four strata, which no arm has run. In seed 304 of hidden-dependency, the dependency is in another directory.",
+      "Run four arms on each scenario: silent, control (the price), written (the price and six written steps) and lane (the price and the command).",
+      "Score each arm against silent: `score DIR --against silent`.",
+      "Run a frozen copy of the committed code, with the arms mixed and eight episodes at a time."
+    ],
+    "held": [
+      "The model claude-sonnet-5-6",
+      "The scenario and the seed",
+      "The facts of the repository, the commands and the limits of a session"
+    ],
+    "excluded": [
+      "An episode that an API error stops runs again in every arm"
+    ],
+    "assumptions": [
+      "The points weigh a runner minute and a waiting minute equally. Both parts are reported, so that a reader can use other weights.",
+      "Silent agents stand for agents that get no instruction about CI cost today.",
+      "A sign test below 0.0166 allows for three forms in one family. The points and the runner minutes are two families."
+    ]
+  },
+  "stop": "18 target groups and 6 control groups of four arms, with a spending limit of 30 USD. No extra group after a look at the result.",
+  "hypotheses": [
+    {
+      "id": "H13-price",
+      "claim": "Agents that have the stated price use at least 15 percent fewer points than agents that know only the facts of the repository",
+      "because": "an agent cannot weigh a cost that nobody tells it",
+      "metric": "control.target_points_saving_percent",
+      "better": "higher",
+      "success": 15,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "control.target_points_sign_test_p",
+          "better": "lower",
+          "limit": 0.0166
+        },
+        {
+          "metric": "control.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "control.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "control.target_makespan_change_percent",
+          "better": "lower",
+          "limit": 10
+        }
+      ]
+    },
+    {
+      "id": "H14-written",
+      "claim": "Agents that have the stated price and a short written order use at least 15 percent fewer points than agents that know only the facts of the repository",
+      "because": "each agent derives the same order from the numbers of the open changes, and reads less",
+      "metric": "written.target_points_saving_percent",
+      "better": "higher",
+      "success": 15,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "written.target_points_sign_test_p",
+          "better": "lower",
+          "limit": 0.0166
+        },
+        {
+          "metric": "written.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "written.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "written.target_makespan_change_percent",
+          "better": "lower",
+          "limit": 10
+        }
+      ]
+    },
+    {
+      "id": "H15-lane",
+      "claim": "Agents that have the stated price and the lane command use at least 15 percent fewer points than agents that know only the facts of the repository",
+      "because": "one function gives every agent the same order from the same facts",
+      "metric": "lane.target_points_saving_percent",
+      "better": "higher",
+      "success": 15,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "lane.target_points_sign_test_p",
+          "better": "lower",
+          "limit": 0.0166
+        },
+        {
+          "metric": "lane.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "lane.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "lane.target_makespan_change_percent",
+          "better": "lower",
+          "limit": 10
+        }
+      ]
+    },
+    {
+      "id": "H16-price-runner",
+      "claim": "Agents that have the stated price use at least 10 percent fewer runner minutes than agents that know only the facts of the repository",
+      "because": "an agent cannot weigh a cost that nobody tells it",
+      "metric": "control.target_saving_percent",
+      "better": "higher",
+      "success": 10,
+      "failure": 0,
+      "guards": [
+        {
+          "metric": "control.target_sign_test_p",
+          "better": "lower",
+          "limit": 0.0166
+        },
+        {
+          "metric": "control.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "control.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "control.target_points_saving_percent",
+          "better": "higher",
+          "limit": 0
+        }
+      ]
+    },
+    {
+      "id": "H17-written-runner",
+      "claim": "Agents that have the stated price and a short written order use at least 10 percent fewer runner minutes than agents that know only the facts of the repository",
+      "because": "each agent derives the same order from the numbers of the open changes, and reads less",
+      "metric": "written.target_saving_percent",
+      "better": "higher",
+      "success": 10,
+      "failure": 0,
+      "guards": [
+        {
+          "metric": "written.target_sign_test_p",
+          "better": "lower",
+          "limit": 0.0166
+        },
+        {
+          "metric": "written.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "written.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "written.target_points_saving_percent",
+          "better": "higher",
+          "limit": 0
+        }
+      ]
+    },
+    {
+      "id": "H18-lane-runner",
+      "claim": "Agents that have the stated price and the lane command use at least 10 percent fewer runner minutes than agents that know only the facts of the repository",
+      "because": "one function gives every agent the same order from the same facts",
+      "metric": "lane.target_saving_percent",
+      "better": "higher",
+      "success": 10,
+      "failure": 0,
+      "guards": [
+        {
+          "metric": "lane.target_sign_test_p",
+          "better": "lower",
+          "limit": 0.0166
+        },
+        {
+          "metric": "lane.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "lane.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "lane.target_points_saving_percent",
+          "better": "higher",
+          "limit": 0
+        }
+      ]
+    }
+  ]
+}

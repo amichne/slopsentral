@@ -119,6 +119,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/ci-load-experiment",
+      "name": "ci-load-experiment"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/issue-tracker-operations",
       "name": "issue-tracker-operations"
     },

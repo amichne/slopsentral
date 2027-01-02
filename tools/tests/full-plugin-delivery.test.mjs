@@ -8,11 +8,11 @@ const root = path.resolve(import.meta.dirname, '../..');
 // Expected public composition, independent of the source manifests and projector.
 const expected = {
   'software-engineering': ['type-driven-design', 'semantic-ratchet', 'structural-prevention', 'directory-design', 'portable-scripts', 'tdd', 'parallel-tracks', 'git-change-flow',
-    'mise-project-tooling', 'github-ci-operations', 'issue-tracker-operations', 'pull-request-lifecycle'],
+    'mise-project-tooling', 'github-ci-operations', 'ci-load-experiment', 'issue-tracker-operations', 'pull-request-lifecycle'],
   'kotlin-engineering': ['kotlin-design-practices', 'kotlin-review', 'kotlin-application-stack',
     'negative-capability-proof', 'kotlin-gradle-validation', 'gradle-performance-engineering'],
   'intellij-plugin-development': ['intellij-plugin-delivery', 'intellij-platform-testing', 'intellij-psi-indexing'],
-  'developer-tooling': ['python-tooling', 'cli-creator', 'skill-primitive-authoring', 'promptfoo-eval-construction', 'benchmark-design',
+  'developer-tooling': ['python-tooling', 'cli-creator', 'skill-primitive-authoring', 'promptfoo-eval-construction', 'benchmark-design', 'experiment-procedure',
     'model-instruction-design', 'plugin-composition-authoring',
     'manage-json-schemas', 'openapi-contract-authoring', 'personal-setup-management', 'pkl-engineering',
     'lsp-management', 'ast-grep'],
