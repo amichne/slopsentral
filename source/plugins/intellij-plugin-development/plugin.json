@@ -2,7 +2,7 @@
   "type": "PLUGIN",
   "schemaVersion": 1,
   "name": "intellij-plugin-development",
-  "version": "4.0.108",
+  "version": "4.0.109",
   "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
   "homepage": "https://github.com/amichne/slopsentral",
   "presentation": {
