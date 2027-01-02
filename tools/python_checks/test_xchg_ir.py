@@ -22,7 +22,6 @@ from tools.xchg_ir import (
     keywords,
     role_apps,
     skill_facts,
-    title,
 )
 
 from .decoded import table, tables
@@ -46,11 +45,6 @@ def _agent() -> dict[str, object]:
         "sourcePath": AGENT,
         "text": (ROOT / AGENT).read_text(),
     }
-
-
-def test_titles_keep_acronyms_and_split_separators() -> None:
-    assert title("github-ci_operations") == "GitHub CI Operations"
-    assert title("tdd") == "TDD"
 
 
 def test_keywords_join_name_and_tags_sorted_and_unique() -> None:
@@ -100,7 +94,8 @@ def _model() -> dict[str, object]:
                 "name": "kit",
                 "version": "1.0.0",
                 "description": "Kit.",
-                "interface": {},
+                "homepage": "https://example.org/kit",
+                "presentation": {"displayName": "Kit"},
                 "tags": ["kotlin"],
                 "references": [{"type": "SKILL", "name": "s", "sourcePath": "source/skills/s"}],
             }
@@ -108,9 +103,8 @@ def _model() -> dict[str, object]:
     }
 
 
-@pytest.mark.parametrize("harness", Harness)
-def test_every_harness_emits_composed_ir_with_provenance(harness: Harness) -> None:
-    document, generated = emit(harness, _model(), SOURCES)
+def test_the_ir_is_composed_and_has_its_provenance() -> None:
+    document = emit(_model(), SOURCES)
     plugins = document["plugins"]
     assert isinstance(plugins, list)
     plugin = plugins[0]
@@ -120,14 +114,12 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: Harness) -> No
         "generatedAt": "2026-11-30T00:00:00Z",
     }
     assert plugin["source"] == {"type": "COMPOSED"}
-    assert all(name.startswith(f".xchg/{harness}/kit/") for name in generated)
     assert json.loads(json.dumps(document)) == document
 
 
-@pytest.mark.parametrize("harness", Harness)
-def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> None:
-    document, _ = emit(harness, _model(), SOURCES)
-    assert document["schemaVersion"] == 6
+def test_a_skill_component_states_the_facts_of_its_sidecar() -> None:
+    document = emit(_model(), SOURCES)
+    assert document["schemaVersion"] == 9
     assert _first_plugin(document)["components"][0] == {
         "kind": "SKILL",
         "name": "s",
@@ -138,11 +130,21 @@ def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> 
     }
 
 
-@pytest.mark.parametrize("harness", Harness)
-def test_an_agent_component_states_the_skills_that_it_preloads(harness: Harness) -> None:
+def test_a_skill_component_states_how_the_skill_looks() -> None:
+    model = _model()
+    (skill,) = tables(_first_plugin(model)["references"])
+    assert "presentation" not in _first_plugin(emit(model, SOURCES))["components"][0]
+    skill["presentation"] = {"displayName": "S", "other": 1}
+    assert _first_plugin(emit(model, SOURCES))["components"][0]["presentation"] == {
+        "displayName": "S",
+        "other": 1,
+    }, "xchg owns the shape and refuses another one"
+
+
+def test_an_agent_component_states_the_skills_that_it_preloads() -> None:
     model = _model()
     _first_plugin(model)["references"] = [_agent()]
-    document, _ = emit(harness, model, SOURCES)
+    document = emit(model, SOURCES)
     assert _first_plugin(document)["components"] == [
         {
             "kind": "AGENT",
@@ -163,13 +165,12 @@ INSPECT: dict[str, object] = {"type": "ONLY", "names": ["READ", "SEARCH"]}
 CHANGE: dict[str, object] = {"type": "ONLY", "names": ["READ", "SEARCH", "FILE_EDIT", "SHELL"]}
 
 
-@pytest.mark.parametrize("harness", Harness)
-def test_an_agent_component_states_the_tools_of_the_role(harness: Harness) -> None:
+def test_an_agent_component_states_the_tools_of_the_role() -> None:
     stated: list[object] = []
     for delegation in ("", "delegation: read-only\n", "delegation: writer\n"):
         model = _model()
         _first_plugin(model)["references"] = [_index_agent("scout", delegation)]
-        document, _ = emit(harness, model, SOURCES)
+        document = emit(model, SOURCES)
         stated.append(tables(_first_plugin(document)["components"])[0]["tools"])
     assert stated == [EVERY, INSPECT, CHANGE]
 
@@ -185,15 +186,12 @@ def test_every_role_decides_about_app_connectors() -> None:
     }
 
 
-@pytest.mark.parametrize("harness", Harness)
 @pytest.mark.parametrize("role", APPS)
-def test_an_agent_component_turns_app_connectors_off_for_a_role(
-    harness: Harness, role: Role | None
-) -> None:
+def test_an_agent_component_turns_app_connectors_off_for_a_role(role: Role | None) -> None:
     model = _model()
     delegation = f"delegation: {role}\n" if role else ""
     _first_plugin(model)["references"] = [_index_agent("scout", delegation)]
-    document, _ = emit(harness, model, SOURCES)
+    document = emit(model, SOURCES)
     component = tables(_first_plugin(document)["components"])[0]
     assert (component["kind"], component["apps"]) == ("AGENT", APPS[role])
 
@@ -206,7 +204,7 @@ def test_the_sidecar_reader_returns_an_owned_type() -> None:
 
 def test_a_missing_sidecar_is_rejected_by_name() -> None:
     with pytest.raises(ModelError, match=r"^source/skills/s/skill\.json is missing$"):
-        _ = emit(Harness.CLAUDE, _model(), {})
+        _ = emit(_model(), {})
 
 
 @pytest.mark.parametrize(
@@ -238,7 +236,7 @@ def test_a_missing_sidecar_is_rejected_by_name() -> None:
 )
 def test_a_malformed_sidecar_is_rejected_by_name(data: bytes, reason: str) -> None:
     with pytest.raises(ModelError, match=rf"^source/skills/s/skill\.json is malformed: .*{reason}"):
-        _ = emit(Harness.CLAUDE, _model(), {SIDECAR: data})
+        _ = emit(_model(), {SIDECAR: data})
 
 
 def _hook(name: str, **binding: object) -> dict[str, object]:
@@ -277,11 +275,10 @@ def _context_model() -> dict[str, object]:
     return model
 
 
-@pytest.mark.parametrize("harness", Harness)
-def test_each_host_gets_every_hook_as_its_authored_bindings(harness: Harness) -> None:
+def test_each_host_gets_every_hook_as_its_authored_bindings() -> None:
     """xchg reads the bindings and writes the form of the host, so the emitter changes nothing."""
     model = _context_model()
-    document, generated = emit(harness, model, SOURCES)
+    document = emit(model, SOURCES)
     authored = [ref for ref in tables(_first_plugin(model)["references"]) if ref["type"] == "HOOK"]
     hooks = [c for c in _first_plugin(document)["components"] if "HOOK" in c["kind"]]
     assert hooks == [
@@ -294,18 +291,17 @@ def test_each_host_gets_every_hook_as_its_authored_bindings(harness: Harness) ->
         for ref in authored
     ]
     files = [str(file["path"]) for file in tables(_first_plugin(document)["files"])]
-    assert [path for path in [*files, *generated] if path.endswith("hooks.json")] == []
+    assert [path for path in files if path.endswith("hooks.json")] == []
 
 
-def test_pi_refuses_a_hook_that_two_plugins_select() -> None:
+def test_a_hook_has_one_owner() -> None:
     """One Pi package installs every plugin, so the hook would run twice for each event."""
     model = _context_model()
     hook = _hook("scope", event="STOP")
     other = _first_plugin(model) | {"name": "other", "references": [hook]}
     model["plugins"] = [_first_plugin(model), other]
     with pytest.raises(ModelError, match=r"^scope: Pi needs one owner for each hook$"):
-        _ = emit(Harness.PI, model, SOURCES)
-    assert emit(Harness.CODEX, model, SOURCES)
+        _ = emit(model, SOURCES)
 
 
 def test_a_reference_of_an_unknown_kind_is_rejected() -> None:
@@ -313,37 +309,35 @@ def test_a_reference_of_an_unknown_kind_is_rejected() -> None:
     unknown = {"type": "THEME", "name": "dark", "sourcePath": "source/themes/dark"}
     _first_plugin(model)["references"].append(unknown)
     with pytest.raises(ModelError, match=r"^kit: unknown reference kind THEME$"):
-        _ = emit(Harness.CLAUDE, model, SOURCES)
-
-
-@pytest.mark.parametrize(
-    "interface",
-    [{"brandColor": "#000000"}, {"category": "Coding"}, {"websiteURL": 1}],
-    ids=["policy-value", "unknown-field", "number"],
-)
-def test_an_authored_interface_holds_only_links(interface: dict[str, object]) -> None:
-    """Every other interface value is policy that the emitter writes."""
-    model = _model()
-    _first_plugin(model)["interface"] = interface
-    with pytest.raises(ModelError):
-        _ = emit(Harness.CODEX, model, SOURCES)
+        _ = emit(model, SOURCES)
 
 
 def _first_plugin(document: object) -> dict[str, Any]:
     return tables(table(document)["plugins"])[0]
 
 
-def test_in_process_hosts_load_instructions_through_the_shared_loader() -> None:
-    for harness in (Harness.PI, Harness.AMP):
-        document, generated = emit(harness, _context_model(), SOURCES)
-        files = {f["path"]: f["source"] for f in _first_plugin(document)["files"]}
-        assert files["hooks/instruction-context.mjs"] == "source/hooks/pi/instruction-context.mjs"
-        assert json.loads(generated[f".xchg/{harness}/kit/instructions/context.json"]) == {
-            "userInstructions": True
-        }
-    amp, _ = emit(Harness.AMP, _context_model(), SOURCES)
-    entry = _first_plugin(amp)["extensions"]["amp"]["entrypoint"]
-    assert entry["instructionLoader"] == "hooks/instruction-context.mjs"
+def test_only_the_host_that_loads_a_runtime_file_gets_it() -> None:
+    plugin = _first_plugin(emit(_context_model(), SOURCES))
+    loader = ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs")
+    context = ("source/hooks/pi/context.json", "instructions/context.json")
+    assert [(f["host"], f["source"], f["path"]) for f in plugin["files"]] == [
+        ("pi", "source/hooks/pi/adapter.ts", "hooks/pi-adapter.ts"),
+        ("pi", "source/hooks/pi/controls.ts", "hooks/controls.ts"),
+        ("pi", *loader),
+        ("pi", *context),
+        ("amp", *loader),
+        ("amp", *context),
+    ]
+    assert json.loads((ROOT / context[0]).read_bytes()) == {"userInstructions": True}
+    assert plugin["extensions"]["amp"]["entrypoint"]["instructionLoader"] == loader[1]
+    assert plugin["extensions"]["pi"]["entrypoint"] == {"runtime": "hooks/pi-adapter.ts"}
+
+
+def test_a_plugin_without_hooks_and_instructions_has_no_runtime_file() -> None:
+    plugin = _first_plugin(emit(_model(), SOURCES))
+    assert plugin["files"] == []
+    assert "instructionLoader" not in plugin["extensions"]["amp"]["entrypoint"]
+    assert "entrypoint" not in plugin["extensions"]["pi"]
 
 
 def test_xchg_has_its_own_name_for_copilot_only() -> None:
@@ -359,7 +353,7 @@ def test_unknown_delegation_cannot_enable_writes() -> None:
     agent["text"] = "---\nname: example\ndescription: Example\ndelegation: editor\n---\n"
     _first_plugin(model)["references"] = [agent]
     with pytest.raises(ModelError, match="Unknown delegation"):
-        _ = emit(Harness.CLAUDE, model, SOURCES)
+        _ = emit(model, SOURCES)
 
 
 @pytest.mark.parametrize(
@@ -372,84 +366,31 @@ def test_ambiguous_agent_header_cannot_fall_back_to_inherited_tools(key: str) ->
     agent["text"] = f"---\nname: example\ndescription: Example\n{key}: read-only\n---\nBody\n"
     _first_plugin(model)["references"] = [agent]
     with pytest.raises(ModelError, match="Invalid agent frontmatter"):
-        _ = emit(Harness.CLAUDE, model, SOURCES)
+        _ = emit(model, SOURCES)
 
 
-def _refusal(
-    harness: Harness, model: dict[str, object], sources: dict[str, bytes] = SOURCES
-) -> str | None:
-    try:
-        _ = emit(harness, model, sources)
-    except ModelError as error:
-        return str(error)
-    return None
-
-
-def test_only_pi_refuses_a_hook_with_two_owners() -> None:
-    model = _context_model()
-    skill = tables(_first_plugin(model)["references"])[0]
-    hook = _hook("scope", event="STOP")
-    other = _first_plugin(model) | {"name": "other", "references": [skill, hook]}
-    model["plugins"] = [_first_plugin(model), other]
-    assert {harness: _refusal(harness, model) for harness in Harness} == {
-        Harness.CODEX: None,
-        Harness.GITHUB_COPILOT: None,
-        Harness.AMP: None,
-        Harness.PI: "scope: Pi needs one owner for each hook",
-        Harness.CLAUDE: None,
-    }
-
-
-# The in-process modules that a plugin with hooks and instructions ships, in order.
-RUNTIME_FILES: dict[Harness, list[str]] = {
-    Harness.CODEX: [],
-    Harness.GITHUB_COPILOT: [],
-    Harness.AMP: ["hooks/instruction-context.mjs"],
-    Harness.PI: ["hooks/pi-adapter.ts", "hooks/controls.ts", "hooks/instruction-context.mjs"],
-    Harness.CLAUDE: [],
-}
-
-
-@pytest.mark.parametrize("harness", Harness)
-def test_each_host_ships_this_hook_runtime(harness: Harness) -> None:
-    document, _ = emit(harness, _context_model(), SOURCES)
-    paths = [str(file["path"]) for file in tables(_first_plugin(document)["files"])]
-    assert [path for path in paths if path.endswith((".ts", ".mjs"))] == RUNTIME_FILES[harness]
-
-
-# Where each host gets the authored file of an agent with a role. Claude Code names its file itself.
-AGENT_PATHS: dict[Harness, str] = {
-    Harness.CODEX: "agents/scout.agent.md",
-    Harness.GITHUB_COPILOT: "agents/scout.agent.md",
-    Harness.AMP: "agents/scout.agent.md",
-    Harness.PI: "agents/scout.agent.md",
-    Harness.CLAUDE: "agents/scout.md",
-}
-
-
-@pytest.mark.parametrize("harness", Harness)
 @pytest.mark.parametrize("role", ["", "delegation: read-only\n", "delegation: writer\n"])
-def test_every_host_gets_an_agent_as_its_authored_file(harness: Harness, role: str) -> None:
-    """xchg writes each agent file, prompt and profile, so no policy file holds an agent."""
+def test_every_host_gets_an_agent_as_its_authored_file(role: str) -> None:
+    """xchg writes each agent file, prompt and profile, so no support file holds an agent."""
     model = _model()
     _first_plugin(model)["references"] = [_index_agent("scout", role)]
-    document, generated = emit(harness, model, SOURCES)
+    document = emit(model, SOURCES)
     plugin = _first_plugin(document)
     (agent,) = tables(plugin["components"])
-    path = AGENT_PATHS[harness] if role else "agents/scout.agent.md"
-    assert (agent["kind"], agent["name"], agent["path"]) == ("AGENT", "scout", path)
+    target = "agents/scout.agent.md"
+    assert (agent["kind"], agent["name"], agent["path"]) == ("AGENT", "scout", target)
     assert agent["source"] == "source/agents/scout.agent.md"
-    assert (plugin["files"], generated) == ([], {})
+    assert plugin["files"] == []
 
 
 def test_the_pi_policy_states_only_the_engines() -> None:
     """xchg registers the profiles itself, so no `package` value names them."""
     model = _model()
     _first_plugin(model)["references"] = [_index_agent("scout", "delegation: read-only\n")]
-    document, _ = emit(Harness.PI, model, SOURCES)
-    policy = {"pi": {"package": {"engines": {"node": ">=22.19.0"}}}}
-    assert table(document)["extensions"] == policy
-    assert _first_plugin(document)["extensions"] == policy
+    document = emit(model, SOURCES)
+    policy = {"package": {"engines": {"node": ">=22.19.0"}}}
+    assert table(document)["extensions"] == {"pi": policy}
+    assert _first_plugin(document)["extensions"]["pi"] == policy
 
 
 LISTED_SCOUT = (
@@ -473,27 +414,31 @@ def _implicit(*skills: str) -> dict[str, bytes]:
 
 
 @pytest.mark.parametrize("text", [LISTED_SCOUT, LISTED_REVIEWER], ids=["role", "no-role"])
-@pytest.mark.parametrize("harness", Harness)
-def test_every_host_gets_a_preload_list_from_the_component(harness: Harness, text: str) -> None:
+def test_every_host_gets_a_preload_list_from_the_component(text: str) -> None:
     """xchg writes the list for a host with a field for it, and reports it for each other host."""
-    document, generated = emit(harness, _preloading(text, "s"), _implicit("s"))
+    document = emit(_preloading(text, "s"), _implicit("s"))
     agent = tables(_first_plugin(document)["components"])[0]
-    assert (agent["kind"], agent["skills"], generated) == ("AGENT", ["s"], {})
+    assert (agent["kind"], agent["skills"]) == ("AGENT", ["s"])
 
 
 @pytest.mark.parametrize("text", [LISTED_SCOUT, LISTED_REVIEWER], ids=["role", "no-role"])
-@pytest.mark.parametrize("harness", Harness)
-def test_no_host_gets_an_agent_whose_preload_its_plugin_cannot_hold(
-    harness: Harness, text: str
-) -> None:
+def test_no_host_gets_an_agent_whose_preload_its_plugin_cannot_hold(text: str) -> None:
     absent = r"^kit: PRELOAD_NOT_COMPOSED: agent scout preloads s, which is no skill of plugin kit$"
     with pytest.raises(ModelError, match=absent):
-        _ = emit(harness, _preloading(text, "other"), _implicit("other"))
+        _ = emit(_preloading(text, "other"), _implicit("other"))
     explicit = (
         r"^kit: PRELOAD_EXPLICIT_ONLY: agent scout of plugin kit preloads s, whose skill\.json"
     )
     with pytest.raises(ModelError, match=explicit):
-        _ = emit(harness, _preloading(text, "s"), SOURCES)
+        _ = emit(_preloading(text, "s"), SOURCES)
+
+
+def _refusal(model: dict[str, object], sources: dict[str, bytes]) -> str | None:
+    try:
+        _ = emit(model, sources)
+    except ModelError as error:
+        return str(error)
+    return None
 
 
 # A list, the invocation of each skill of the plugin, and the name of the first problem.
@@ -538,5 +483,5 @@ def test_the_validator_and_the_emitter_apply_one_preload_rule() -> None:
             for skill, invocation in composed.items()
         }
         model = _preloading(text + "---\nBody\n", *composed)
-        refusal = _refusal(Harness.CLAUDE, model, sources)
+        refusal = _refusal(model, sources)
         assert refusal == (None if message is None else f"kit: {message}")

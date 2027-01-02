@@ -38,6 +38,7 @@ REPORTED = {
     FindingKind.HOOK: ("HOOK_FINDINGS_CHANGED", "changedHooks"),
     FindingKind.PRELOAD: ("PRELOAD_FINDINGS_CHANGED", "changedPreloads"),
     FindingKind.AGENT: ("AGENT_FINDINGS_CHANGED", "changedAgents"),
+    FindingKind.ELSEWHERE: ("ELSEWHERE_FINDINGS_CHANGED", "changedElsewhere"),
     FindingKind.OTHER: ("OTHER_FINDINGS_CHANGED", "changedOthers"),
 }
 type Observed = dict[str, list[dict[str, str]]]
@@ -200,7 +201,16 @@ def test_the_tables_together_are_every_finding_of_the_host(
         ("REFERENCE_ONLY", "agents/a.agent.md", "No AGENT components", FindingKind.AGENT),
         ("REWRITTEN", "prompts/a.md", "Converted agents/a.agent.md", FindingKind.AGENT),
         ("REFERENCE_ONLY", "instructions/a.md", "No INSTRUCTION components", FindingKind.OTHER),
+        ("DERIVED", "skills/a/agents/openai.yaml", "States a look", FindingKind.OTHER),
         ("DROPPED", "description", "No such field", FindingKind.OTHER),
+        (
+            "DROPPED",
+            "hooks/a.mjs",
+            "The IR gives b.mjs at this path only to pi",
+            FindingKind.ELSEWHERE,
+        ),
+        ("DROPPED", "pi.package.a", "No amp field holds this pi value", FindingKind.ELSEWHERE),
+        ("DROPPED", "pi.package.a", "No pi field holds this value", FindingKind.OTHER),
     ],
 )
 def test_a_finding_has_one_kind(code: str, subject: str, detail: str, kind: FindingKind) -> None:
@@ -240,13 +250,8 @@ def test_xchg_reports_each_preload_list_that_a_host_cannot_hold(harness: Harness
     ]
 
 
-# The agent file of each host that has no field that turns app connectors off.
-WITHOUT_APPS = {
-    Harness.CLAUDE: ".md",
-    Harness.GITHUB_COPILOT: ".agent.md",
-    Harness.AMP: ".agent.md",
-    Harness.PI: ".agent.md",
-}
+# The hosts without a field that turns app connectors off.
+WITHOUT_APPS = frozenset({Harness.CLAUDE, Harness.GITHUB_COPILOT, Harness.AMP, Harness.PI})
 
 
 @pytest.mark.parametrize("harness", Harness)
@@ -259,7 +264,7 @@ def test_xchg_drops_the_app_limit_of_each_role_on_exactly_these_hosts(
         if "has app connectors off" in finding["detail"]
     ]
     lost = (
-        [("DROPPED", f"agents/{agent}{WITHOUT_APPS[harness]}") for agent in PRELOADS]
+        [("DROPPED", f"agents/{agent}.agent.md") for agent in PRELOADS]
         if harness in WITHOUT_APPS
         else []
     )

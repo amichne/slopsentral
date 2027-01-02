@@ -2,13 +2,13 @@
 
 import fs from "node:fs";
 import { validateResourceReference } from "./resource-contract.mjs";
-import { auditCatalog, auditSkillReferences, loadCatalog } from "./catalog.mjs";
+import { auditCatalog, auditSkillReferences, loadCatalog, fields as primitiveFields } from "./catalog.mjs";
 import path from "node:path";
 import process from "node:process";
 import { validateWorkflowProfile } from "./validate-profile-contracts.mjs";
 import { auditAgentPreloads } from "./agent-preloads.mjs";
 import { delimitFrontmatter, readAgentFrontmatter, readFrontmatterFields, skillFrontmatterKeys } from "./frontmatter.mjs";
-import { descriptionIssues, hostInvocationIssues, loadSkillFacts } from "./skill-facts.mjs";
+import { descriptionIssues, hostFileIssues, loadSkillFacts } from "./skill-facts.mjs";
 
 /** @import { HookBinding, HookDefinition, PluginManifest, Reference } from "./source-types.mts" */
 /** @typedef {Record<"AGENT" | "HOOK" | "PLUGIN" | "PROFILE" | "SKILL", Set<string>>} PrimitiveIndex */
@@ -28,7 +28,8 @@ const pluginManifestFields = {
   name: true,
   version: true,
   description: true,
-  interface: true,
+  homepage: true,
+  presentation: true,
   metadata: true,
   skills: true,
   agents: true,
@@ -215,7 +216,7 @@ function parseFrontmatter(relativePath, { agent = false } = {}) {
   const { fields, rejected } = agent
     ? readAgentFrontmatter(frontmatter.text)
     : readFrontmatterFields(frontmatter.text, skillFrontmatterKeys);
-  // `hostInvocationIssues` reports each rejected line of a skill once.
+  // `hostFileIssues` reports each rejected line of a skill once.
   for (const { number, text, reason } of agent ? rejected : []) {
     fail(`${relativePath}: invalid agent frontmatter: line ${number}: \`${text}\` ${reason}`);
   }
@@ -484,6 +485,21 @@ for (const pluginName of pluginDirs) {
   }
 }
 
+/**
+ * One place states how a skill looks, and admission reads it there for every plugin that carries the skill.
+ * @param {string} owner
+ * @param {Reference[] | undefined} refs the references of every other place
+ */
+function refusePresentation(owner, refs) {
+  for (const ref of refs ?? []) {
+    if (ref && typeof ref === "object" && "presentation" in ref) {
+      fail(`${owner}: ${ref.type} ${ref.name}: a presentation belongs to the skill in the skills of its plugin`);
+    }
+    refusePresentation(owner, ref?.dependsOn);
+  }
+}
+
+for (const field of primitiveFields) refusePresentation("source/adaptable.marketplace.json", marketplace[field]);
 const catalogSkillNames = new Set();
 for (const ref of marketplace.skills ?? []) {
   catalogSkillNames.add(ref.name);
@@ -507,6 +523,13 @@ const hookOwners = new Map();
 for (const [pluginName, manifest] of pluginManifests) {
   const owner = pluginManifestPath(pluginName);
   validateAllowedKeys(owner, manifest, pluginManifestKeys);
+  // The JSON file can hold another type than PluginManifest states.
+  /** @type {{ homepage?: unknown, presentation?: unknown }} */
+  const { homepage, presentation } = manifest;
+  if (typeof homepage !== "string" || homepage === "") fail(`${owner}: homepage must be text`);
+  if (typeof presentation !== "object" || presentation === null || Array.isArray(presentation)) {
+    fail(`${owner}: presentation must be an object`);
+  }
   for (const field of /** @type {const} */ (["role", "scope", "dailyDriver", "notFor"])) {
     if (!manifest.metadata?.[field]) {
       fail(`${owner}: metadata.${field} is required for routing and disambiguation`);
@@ -520,10 +543,18 @@ for (const [pluginName, manifest] of pluginManifests) {
   for (const ref of manifest.skills ?? []) {
     validatePrimitiveRef(ref, owner);
     addOwner(skillOwners, ref.name, pluginName);
+    const { presentation } = ref;
+    if (ref.type !== "SKILL") refusePresentation(owner, [ref]);
+    refusePresentation(owner, ref.dependsOn);
+    if (presentation !== undefined &&
+        (typeof presentation !== "object" || presentation === null || Array.isArray(presentation))) {
+      fail(`${owner}: skill ${ref.name}: presentation must be an object`);
+    }
     if (!catalogSkillNames.has(ref.name)) {
       fail(`${owner}: skill ${ref.name} is composed but not listed as a standalone marketplace primitive`);
     }
   }
+  for (const field of primitiveFields) if (field !== "skills") refusePresentation(owner, manifest[field]);
   for (const ref of manifest.agents ?? []) {
     validatePrimitiveRef(ref, owner);
     addOwner(agentOwners, ref.name, pluginName);
@@ -553,6 +584,7 @@ for (const hookPath of listFiles("source/hooks", (file) => file.endsWith(".hook.
   const hook = readJson(relativePath);
   if (!hook?.name) continue;
   validateAllowedKeys(relativePath, hook, hookDefinitionKeys);
+  refusePresentation(relativePath, hook.dependsOn);
   /** @type {Reference[]} */
   const references = marketplace.hooks ?? [];
   if (!references.some(ref => ref.name === hook.name && ref.path === path.relative(sourceRoot, hookPath))) {
@@ -611,6 +643,7 @@ for (const skillDir of readDirNames("source/skills")) {
 function validateSkillFacts(skillPath, description) {
   const directory = path.join(repoRoot, skillPath);
   const factsFile = `${skillPath}/skill.json`;
+  for (const { file, message } of hostFileIssues(directory)) fail(`${skillPath}/${file}: ${message}`);
   const result = loadSkillFacts(directory);
   switch (result.type) {
     case "SKILL_FACTS_MISSING":
@@ -622,7 +655,6 @@ function validateSkillFacts(skillPath, description) {
     case "SKILL_FACTS_LOADED": {
       const { invocation } = result.facts;
       for (const { field, message } of descriptionIssues(description, invocation)) fail(`${skillPath}/SKILL.md: ${field}: ${message}`);
-      for (const { file, field, message } of hostInvocationIssues(directory, invocation)) fail(`${skillPath}/${file}: ${field}: ${message}`);
     }
   }
 }

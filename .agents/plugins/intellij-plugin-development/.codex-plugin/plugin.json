@@ -1,10 +1,11 @@
 {
   "name": "intellij-plugin-development",
-  "version": "4.0.101",
+  "version": "4.0.102",
   "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "ci",

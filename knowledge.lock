@@ -65,7 +65,7 @@
       },
       "symbol tools/xchg_check.py::HOOK_FINDINGS": {
         "algorithm": "sha256",
-        "sha256": "0b5f26bdbe89c343a5387a167ae13b2a7f3a3467c4544a03423a866a9deb3503"
+        "sha256": "7ac3bada90d671a7c5b652e28df869996dff26d12572e8fdc501a447e70d7855"
       }
     },
     "bulk-selector": {
@@ -463,11 +463,11 @@
     "pi-archive-content": {
       "symbol tools/package_pi.py::inspect": {
         "algorithm": "sha256",
-        "sha256": "291bd52a896f5c1848077f5b3330edecf5ff5c5993cbdeff094b92cd17f8b3bb"
+        "sha256": "b34fc6ae47a7bc54bdf5db15bb862290d15fca8a541dd8a6b812954bf3a3a470"
       },
       "symbol tools/package_pi.py::package": {
         "algorithm": "sha256",
-        "sha256": "71f319d2cfc3c6a84a29491374179a66477a2862f7abaaf835ac88cf6503d784"
+        "sha256": "24e04f0712e26f5c64793cd7f2f24e8f5847e424d964f5f9de5559bf51e28f70"
       }
     },
     "pi-archive-files": {
@@ -489,7 +489,7 @@
       },
       "key tools/xchg.json#/commit": {
         "algorithm": "sha256",
-        "sha256": "10f3f71ac6f3c8fdf9efd0084f6d2f56771a37c566d27e94fbbb43fa1c78c541"
+        "sha256": "22e2fea8640f313c655dcf689a5e97398d7f90049a620dd085236bbaae757248"
       },
       "symbol tools/xchg_ir.py::role_tools": {
         "algorithm": "sha256",
@@ -827,17 +827,13 @@
       },
       "symbol tools/validate-source-graph.mjs::validateSkillFacts": {
         "algorithm": "sha256",
-        "sha256": "59e168c88cf97ea3de564c9dbab9b5664c806239e293bd1e6cfc3ee3c3517d35"
+        "sha256": "f0095dc4eb768a1d1931173911c7df6838a47ed7add165544cdf8656bae8a576"
       }
     },
     "skill-invocation-agreement": {
-      "symbol tools/skill-facts.mjs::hostInvocationIssues": {
+      "symbol tools/skill-facts.mjs::hostFileIssues": {
         "algorithm": "sha256",
-        "sha256": "68ae686cb74d14f637a2dd4439eff3b2fd38674fceae1013a386934cce9da2bf"
-      },
-      "symbol tools/skill-facts.mjs::hostRule": {
-        "algorithm": "sha256",
-        "sha256": "d20a7c1da2c32e4c33baee7f4bbf79cb6983bc4744f38eec3ca8062d6ed90059"
+        "sha256": "c26ab22f3bef5e10df22c2b4457def851335db1405060c93952f5b1851ddfc9e"
       }
     },
     "software-engineering-hooks": {

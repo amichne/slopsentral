@@ -2,12 +2,20 @@
   "type": "PLUGIN",
   "schemaVersion": 1,
   "name": "intellij-plugin-development",
-  "version": "4.0.101",
+  "version": "4.0.102",
   "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
-  "interface": {
-    "websiteURL": "https://github.com/amichne/slopsentral",
-    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
-    "termsOfServiceURL": "https://github.com/amichne/slopsentral"
+  "homepage": "https://github.com/amichne/slopsentral",
+  "presentation": {
+    "displayName": "Intellij Plugin Development",
+    "category": "Engineering",
+    "brandColor": "#0F766E",
+    "defaultPrompts": [
+      "Use Intellij Plugin Development for this task.",
+      "Review this repo with Intellij Plugin Development.",
+      "Show the Intellij Plugin Development workflow."
+    ],
+    "privacyPolicy": "https://github.com/amichne/slopsentral",
+    "termsOfService": "https://github.com/amichne/slopsentral"
   },
   "skills": [
     {

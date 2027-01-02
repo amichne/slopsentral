@@ -4,9 +4,9 @@ xchg must ingest each published tree and project it back unchanged. `CHECK_FINDI
 exact findings of `xchg check` for each tree.
 
 A value that a host cannot hold is dropped or changed with a finding, and the tree stays valid.
-So four tables state every finding that the projection to each host reports. `kind_of` gives each
+So five tables state every finding that the projection to each host reports. `kind_of` gives each
 finding one kind, and `gate` names the table of that kind: `HOOK_FINDINGS`, `PRELOAD_FINDINGS`,
-`AGENT_FINDINGS`, or `OTHER_FINDINGS`.
+`AGENT_FINDINGS`, `ELSEWHERE_FINDINGS`, or `OTHER_FINDINGS`.
 
 The run fails when a host has other findings than its tables, and the report names the difference.
 xchg comes from the commit pinned in `tools/xchg.json`, fetched once into the user cache.
@@ -17,6 +17,7 @@ names the pinned commit or the override.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -60,7 +61,13 @@ class FindingKind(Enum):
     HOOK = auto()
     PRELOAD = auto()
     AGENT = auto()
+    ELSEWHERE = auto()
     OTHER = auto()
+
+
+ELSEWHERE = re.compile(
+    r"The IR gives \S+ at this path only to [a-z]+|No [a-z]+ field holds this (?:amp|pi) value"
+)
 
 
 def kind_of(finding: Finding) -> FindingKind:
@@ -68,12 +75,18 @@ def kind_of(finding: Finding) -> FindingKind:
 
     xchg names a hook by its file, which is `hooks.json` or is below `hooks/`, or by a `hooks` field.
     It says `preloads` in the detail of each finding about preloaded skills. It names an agent by
-    its source file, in the subject or, when the host gets another file, in the detail.
+    its source file, in the subject or, when the host gets another file, in the detail. The file
+    `agents/openai.yaml` of a skill is about no agent. A value that
+    the IR states for another host alone is in the details that `ELSEWHERE` matches.
     """
+    if ELSEWHERE.fullmatch(finding.detail):
+        return FindingKind.ELSEWHERE
     if "hooks" in finding.subject:
         return FindingKind.HOOK
     if "preloads" in finding.detail:
         return FindingKind.PRELOAD
+    if finding.subject.startswith("skills/"):
+        return FindingKind.OTHER
     if "agents/" in finding.subject or "agents/" in finding.detail:
         return FindingKind.AGENT
     return FindingKind.OTHER
@@ -121,9 +134,9 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking for edits to generated files": '
             "the target shows no status message for the hook; "
-            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
-            "absent blocks the tool call on the target and not on the source, and no run covers a "
-            "timeout or a signal",
+            "FAILURE_BLOCKS EXIT_1_ABSENT_OR_SIGNAL: a hook that exits with 1, is killed, or has no "
+            "command to start blocks the tool call on the target and not on the source, and no run "
+            "covers another exit code or too much output",
         ),
         Finding(
             "software-engineering",
@@ -132,9 +145,9 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking which skill governs the edit": '
             "the target shows no status message for the hook; "
-            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
-            "absent blocks the tool call on the target and not on the source, and no run covers a "
-            "timeout or a signal",
+            "FAILURE_BLOCKS EXIT_1_ABSENT_OR_SIGNAL: a hook that exits with 1, is killed, or has no "
+            "command to start blocks the tool call on the target and not on the source, and no run "
+            "covers another exit code or too much output",
         ),
         Finding(
             "software-engineering",
@@ -143,32 +156,32 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking which skill governs the command": '
             "the target shows no status message for the hook; "
-            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
-            "absent blocks the tool call on the target and not on the source, and no run covers a "
-            "timeout or a signal",
+            "FAILURE_BLOCKS EXIT_1_ABSENT_OR_SIGNAL: a hook that exits with 1, is killed, or has no "
+            "command to start blocks the tool call on the target and not on the source, and no run "
+            "covers another exit code or too much output",
         ),
     ),
     # Both load the instructions in process. They have nothing in place of the other two hooks.
     Harness.AMP: _dropped_hooks("amp registers no hook from a bundle"),
-    Harness.PI: _dropped_hooks("the Pi extension of xchg does not serve hooks yet"),
+    Harness.PI: _dropped_hooks("the runtime of extensions.pi.entrypoint runs only hook files"),
     Harness.CLAUDE: (
         Finding(
             "software-engineering",
             "REWRITTEN",
             "hooks/generated-edit-guard.hooks.json:bindings[0]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
-            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
-            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
-            "a signal",
+            "FAILURE_NOT_MEASURED EXIT_1_ABSENT_TIMEOUT_OR_SIGNAL: a hook that exits with 1, runs out "
+            "of time, is killed, or has no command to start does the same to the tool call on both "
+            "sides, and no run covers another exit code or too much output",
         ),
         Finding(
             "software-engineering",
             "REWRITTEN",
             "hooks/skill-route.hooks.json:bindings[0]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
-            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
-            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
-            "a signal",
+            "FAILURE_NOT_MEASURED EXIT_1_ABSENT_TIMEOUT_OR_SIGNAL: a hook that exits with 1, runs out "
+            "of time, is killed, or has no command to start does the same to the tool call on both "
+            "sides, and no run covers another exit code or too much output",
         ),
         # Claude Code has a PowerShell tool, and its matcher `Bash` leaves that tool out.
         Finding(
@@ -176,9 +189,9 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "REWRITTEN",
             "hooks/skill-route.hooks.json:bindings[1]",
             "TOOLS_NOT_PROVEN NOT_STATED to NARROWER: the hook can start for other tools; "
-            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
-            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
-            "a signal",
+            "FAILURE_NOT_MEASURED EXIT_1_ABSENT_TIMEOUT_OR_SIGNAL: a hook that exits with 1, runs out "
+            "of time, is killed, or has no command to start does the same to the tool call on both "
+            "sides, and no run covers another exit code or too much output",
         ),
     ),
 }
@@ -348,13 +361,13 @@ def _pi_profiles() -> tuple[Finding, ...]:
     )
 
 
-def _connected_apps(host: str, suffix: str) -> tuple[Finding, ...]:
+def _connected_apps(host: str) -> tuple[Finding, ...]:
     """What xchg reports for a host that has no field that turns app connectors off."""
     return tuple(
         Finding(
             "software-engineering",
             "DROPPED",
-            f"agents/{agent}{suffix}",
+            f"agents/{agent}.agent.md",
             f"Agent '{agent}' has app connectors off: xchg knows no {host} field for that, "
             f"so no file states it for {host}",
         )
@@ -362,7 +375,7 @@ def _connected_apps(host: str, suffix: str) -> tuple[Finding, ...]:
     )
 
 
-def _written_headers(host: str, suffix: str) -> tuple[Finding, ...]:
+def _written_headers(host: str) -> tuple[Finding, ...]:
     """What xchg reports for each agent with a role, whose header it writes for this host.
 
     The file leaves the authored `delegation` out. Its tool limit is in the `tools` line, which xchg
@@ -375,11 +388,11 @@ def _written_headers(host: str, suffix: str) -> tuple[Finding, ...]:
             Finding(
                 "software-engineering",
                 "REWRITTEN",
-                f"agents/{agent}{suffix}",
+                f"agents/{agent}.agent.md",
                 "Wrote the header of the agent from the IR, "
                 "because the file did not state the same tools",
             ),
-            _unwritten_role(agent, f"agents/{agent}{suffix}", host),
+            _unwritten_role(agent, f"agents/{agent}.agent.md", host),
         )
     )
 
@@ -392,13 +405,13 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
         *(_unwritten_role(agent, f"agents/{agent}.agent.md", "codex") for agent in ROLE_AGENTS),
     ),
     Harness.GITHUB_COPILOT: (
-        *_written_headers("copilot", ".agent.md"),
-        *_connected_apps("copilot", ".agent.md"),
+        *_written_headers("copilot"),
+        *_connected_apps("copilot"),
     ),
     Harness.AMP: (
         *_unregistered_in_amp(),
         *_unlimited_host("amp"),
-        *_connected_apps("amp", ".agent.md"),
+        *_connected_apps("amp"),
     ),
     # The prompt of an agent has every tool of the session. Its child profile has the limit.
     Harness.PI: (
@@ -408,9 +421,9 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "a Pi prompt has no field for the tools, "
             "so the prompt runs with every tool of the session"
         ),
-        *_connected_apps("pi", ".agent.md"),
+        *_connected_apps("pi"),
     ),
-    Harness.CLAUDE: (*_written_headers("claude", ".md"), *_connected_apps("claude", ".md")),
+    Harness.CLAUDE: (*_written_headers("claude"), *_connected_apps("claude")),
 }
 
 
@@ -427,21 +440,166 @@ def _unregistered_instructions(registry: str) -> tuple[Finding, ...]:
     )
 
 
-# Every finding that is about no hook, preloaded skill, or agent. A finding of a new sort has this
+# The plugins of the catalog, which all state the same fields.
+PLUGINS = (
+    "developer-tooling",
+    "intellij-plugin-development",
+    "kotlin-engineering",
+    "repository-knowledge",
+    "software-engineering",
+)
+# The fields of a `presentation` that only Codex shows.
+CODEX_LOOK = ("brandColor", "defaultPrompts", "privacyPolicy", "termsOfService")
+
+
+def _unshown(host: str, *fields: str) -> tuple[Finding, ...]:
+    """What xchg reports for the fields of each `presentation` that a host does not show."""
+    return tuple(
+        Finding(plugin, "DROPPED", f"presentation.{field}", f"No {host} field holds this value")
+        for plugin in PLUGINS
+        for field in fields
+    )
+
+
+def _each(code: str, subject: str, detail: str) -> tuple[Finding, ...]:
+    """What xchg reports once for each plugin."""
+    return tuple(Finding(plugin, code, subject, detail) for plugin in PLUGINS)
+
+
+# The skills whose plugin states how they look.
+SHOWN_SKILLS = (
+    ("developer-tooling", "skills/cli-creator"),
+    ("kotlin-engineering", "skills/kotlin-review"),
+    ("software-engineering", "skills/semantic-ratchet"),
+)
+
+
+def _looks(host: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that lists no skill with a name, a description, and a prompt of its own."""
+    fields = "display_name, short_description, default_prompt"
+    detail = f"No {host} list shows {fields} of a skill"
+    return tuple(Finding(plugin, "DROPPED", skill, detail) for plugin, skill in SHOWN_SKILLS)
+
+
+# The skills that only the user may start.
+EXPLICIT_SKILLS = (
+    ("kotlin-engineering", "skills/kotlin-gradle-validation"),
+    ("repository-knowledge", "skills/technical-writing"),
+)
+
+
+def _policy(file: str) -> tuple[Finding, ...]:
+    """What xchg reports for the file in which a host reads that only the user may start a skill."""
+    detail = "States the skill's invocation policy as EXPLICIT_ONLY"
+    return tuple(
+        Finding(plugin, "REWRITTEN", f"{skill}/{file}", detail) for plugin, skill in EXPLICIT_SKILLS
+    )
+
+
+# The files that the IR gives to one host: the source, and the path in the plugin.
+HOST_FILES = {
+    "amp": (
+        ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs"),
+        ("source/hooks/pi/context.json", "instructions/context.json"),
+    ),
+    "pi": (
+        ("source/hooks/pi/adapter.ts", "hooks/pi-adapter.ts"),
+        ("source/hooks/pi/controls.ts", "hooks/controls.ts"),
+        ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs"),
+        ("source/hooks/pi/context.json", "instructions/context.json"),
+    ),
+}
+
+
+def _for_amp(host: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that gets nothing that the IR states for Amp alone."""
+    detail = f"No {host} field holds this amp value"
+    return (
+        *_each("DROPPED", "amp.entrypoint.skillResultGuidance", detail),
+        Finding("software-engineering", "DROPPED", "amp.entrypoint.instructionLoader", detail),
+        *_host_files("amp"),
+    )
+
+
+def _for_pi(host: str) -> tuple[Finding, ...]:
+    """What xchg reports for a host that gets nothing that the IR states for Pi alone."""
+    detail = f"No {host} field holds this pi value"
+    return (
+        Finding("", "DROPPED", "pi.package.engines", detail),
+        *_each("DROPPED", "pi.package.engines", detail),
+        Finding("software-engineering", "DROPPED", "pi.entrypoint.runtime", detail),
+        *_host_files("pi"),
+    )
+
+
+def _host_files(owner: str) -> tuple[Finding, ...]:
+    return tuple(
+        Finding(
+            "software-engineering",
+            "DROPPED",
+            path,
+            f"The IR gives {source} at this path only to {owner}",
+        )
+        for source, path in HOST_FILES[owner]
+    )
+
+
+# What the one IR states for another host. A host that gets such a value would lose its finding here.
+ELSEWHERE_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
+    Harness.CODEX: (*_for_amp("codex"), *_for_pi("codex")),
+    Harness.GITHUB_COPILOT: (*_for_amp("copilot"), *_for_pi("copilot")),
+    Harness.AMP: _for_pi("amp"),
+    Harness.PI: _for_amp("pi"),
+    Harness.CLAUDE: (*_for_amp("claude"), *_for_pi("claude")),
+}
+
+
+# Every finding that is about no hook, preloaded skill, agent, or value of another host. A finding of a new sort has this
 # kind, and it fails the run until this table states it.
 OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
     Harness.CODEX: (
         Finding("", "DROPPED", "description", "Codex marketplaces have no such field"),
         Finding("", "DROPPED", "owner", "Codex marketplaces have no such field"),
+        Finding("", "DERIVED", "interface.displayName", "Title-cased marketplace name"),
+        *_each("DERIVED", "entry.policy", "Codex default policy"),
+        *_each("DERIVED", "manifest.interface", "From shared metadata"),
+        *(
+            Finding(plugin, "DERIVED", f"{skill}/agents/openai.yaml", "States how the skill looks")
+            for plugin, skill in SHOWN_SKILLS
+        ),
+        *_policy("agents/openai.yaml"),
         *_unregistered_instructions("Codex plugins"),
     ),
-    Harness.GITHUB_COPILOT: _unregistered_instructions("Copilot plugins here"),
+    Harness.GITHUB_COPILOT: (
+        *_unregistered_instructions("Copilot plugins here"),
+        *_unshown("copilot", "displayName", *CODEX_LOOK),
+        *_looks("copilot"),
+        *_policy("SKILL.md"),
+    ),
     Harness.AMP: (
         Finding("", "DROPPED", "description", "Amp catalogs have no such field"),
         Finding("", "DROPPED", "owner", "Amp catalogs have no such field"),
+        *(
+            finding
+            for field in ("author", "homepage", "keywords", "license")
+            for finding in _each("DROPPED", field, "Amp bundles have no such field")
+        ),
+        *_unshown("amp", "displayName", "category", *CODEX_LOOK),
+        *_looks("amp"),
+        *_policy("SKILL.md"),
     ),
-    Harness.PI: (Finding("", "DROPPED", "owner", "Pi catalogs have no such field"),),
-    Harness.CLAUDE: _unregistered_instructions("Claude plugins"),
+    Harness.PI: (
+        Finding("", "DROPPED", "owner", "Pi catalogs have no such field"),
+        *_unshown("pi", "displayName", "category", *CODEX_LOOK),
+        *_looks("pi"),
+        *_policy("SKILL.md"),
+    ),
+    Harness.CLAUDE: (
+        *_unregistered_instructions("Claude plugins"),
+        *_unshown("claude", *CODEX_LOOK),
+        *_looks("claude"),
+        *_policy("SKILL.md"),
+    ),
 }
 
 
@@ -462,6 +620,8 @@ def gate(kind: FindingKind) -> Gate:
             return Gate(PRELOAD_FINDINGS, "PRELOAD_FINDINGS_CHANGED", "changedPreloads")
         case FindingKind.AGENT:
             return Gate(AGENT_FINDINGS, "AGENT_FINDINGS_CHANGED", "changedAgents")
+        case FindingKind.ELSEWHERE:
+            return Gate(ELSEWHERE_FINDINGS, "ELSEWHERE_FINDINGS_CHANGED", "changedElsewhere")
         case FindingKind.OTHER:
             return Gate(OTHER_FINDINGS, "OTHER_FINDINGS_CHANGED", "changedOthers")
 

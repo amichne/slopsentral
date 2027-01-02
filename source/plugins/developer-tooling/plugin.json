@@ -2,12 +2,20 @@
   "type": "PLUGIN",
   "schemaVersion": 1,
   "name": "developer-tooling",
-  "version": "4.0.101",
+  "version": "4.0.102",
   "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
-  "interface": {
-    "websiteURL": "https://github.com/amichne/slopsentral",
-    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
-    "termsOfServiceURL": "https://github.com/amichne/slopsentral"
+  "homepage": "https://github.com/amichne/slopsentral",
+  "presentation": {
+    "displayName": "Developer Tooling",
+    "category": "Productivity",
+    "brandColor": "#7C3AED",
+    "defaultPrompts": [
+      "Use Developer Tooling for this task.",
+      "Review this repo with Developer Tooling.",
+      "Show the Developer Tooling workflow."
+    ],
+    "privacyPolicy": "https://github.com/amichne/slopsentral",
+    "termsOfService": "https://github.com/amichne/slopsentral"
   },
   "skills": [
     {
@@ -26,7 +34,12 @@
         "path": "./"
       },
       "path": "skills/cli-creator",
-      "name": "cli-creator"
+      "name": "cli-creator",
+      "presentation": {
+        "displayName": "CLI Creator",
+        "shortDescription": "Create composable commands and terminal interfaces",
+        "defaultPrompt": "Use $cli-creator to implement the requested command with explicit inputs, finite failures, pure decisions, and focused evidence."
+      }
     },
     {
       "type": "SKILL",

@@ -29,7 +29,7 @@ OTHER_TREE = "d" * 40
 def bundle_at(
     tmp_path: Path, version: str = "0.1.123", schema_version: int = 1
 ) -> tuple[Path, candidate.Candidate]:
-    root = fixture(tmp_path / "package")
+    root = fixture(tmp_path / "package", version)
     bundle = tmp_path / "bundle"
     packed = package(root, bundle, version=version)
     assert isinstance(packed, Packed)

@@ -339,38 +339,6 @@ function renderProfile(profile, available, codexHome) {
   return Buffer.from(lines.join("\n"));
 }
 
-/** @param {string} root */
-function directoryFingerprint(root) {
-  /** @type {({ type: "DIRECTORY", path: string } | { type: "FILE", path: string, mode: number, sha256: string })[]} */
-  const entries = [];
-  /** @type {(directory: string, relativeDirectory?: string) => void} */
-  const visit = (directory, relativeDirectory = "") => {
-    const children = fs.readdirSync(directory, { withFileTypes: true })
-      .sort((left, right) => left.name.localeCompare(right.name, "en"));
-    for (const child of children) {
-      const relative = path.join(relativeDirectory, child.name);
-      const absolute = path.join(directory, child.name);
-      if (child.isSymbolicLink()) throw new ConflictError(absolute, { type: "SKILL_SYMLINK_UNSUPPORTED" });
-      if (child.isDirectory()) {
-        entries.push({ type: "DIRECTORY", path: relative });
-        visit(absolute, relative);
-      } else if (child.isFile()) {
-        const stat = fs.statSync(absolute);
-        entries.push({
-          type: "FILE",
-          path: relative,
-          mode: stat.mode & 0o777,
-          sha256: sha256(fs.readFileSync(absolute)),
-        });
-      } else {
-        throw new ConflictError(absolute, { type: "SKILL_ENTRY_UNSUPPORTED" });
-      }
-    }
-  };
-  visit(root);
-  return sha256(Buffer.from(JSON.stringify(entries)));
-}
-
 /**
  * @param {Pick<Profile, "standaloneSkills">} profile
  * @param {ReadonlyMap<string, { path: string }>} skills
@@ -400,8 +368,15 @@ function plannedSkillInstalls(profile, skills, codexHome) {
     if (!target.isDirectory() || target.isSymbolicLink()) {
       throw new ConflictError(destination, { type: "SKILL_TARGET_NOT_DIRECTORY", skill: desired.name });
     }
-    if (directoryFingerprint(source) !== directoryFingerprint(destination)) {
-      throw new ConflictError(destination, { type: "SKILL_CONTENT_MISMATCH", skill: desired.name });
+    // The installer knows the files of the Codex tree. With `--check` it writes nothing into the Codex home.
+    const compared = runSkillInstaller({ codexHome }, desired.name, ["--check"]);
+    switch (compared.type) {
+      case "INSTALLER_SUCCEEDED":
+        break;
+      case "SKILL_DIFFERS":
+        throw new ConflictError(destination, { type: "SKILL_CONTENT_MISMATCH", skill: desired.name });
+      case "INSTALLER_FAILED":
+        throw new Error(`could not compare standalone skill ${desired.name}: ${compared.detail}`);
     }
   }
   return operations;
@@ -410,19 +385,30 @@ function plannedSkillInstalls(profile, skills, codexHome) {
 /**
  * @param {Pick<Options, "codexHome">} options
  * @param {string} name
+ * @param {string[]} [flags]
+ * @returns {{ type: "INSTALLER_SUCCEEDED" } | { type: "SKILL_DIFFERS" | "INSTALLER_FAILED", detail: string }}
  */
-function installSkill(options, name) {
+function runSkillInstaller(options, name, flags = []) {
   const installer = path.join(repoRoot, "tools/install_skill.py");
-  const result = spawnSync(installer, [name, "--codex-home", options.codexHome], {
+  const result = spawnSync(installer, [name, ...flags, "--codex-home", options.codexHome], {
     cwd: repoRoot,
     encoding: "utf8",
     env: codexEnvironment(options),
   });
-  if (result.error) throw new Error(`could not install standalone skill ${name}: ${result.error.message}`);
-  if (result.status !== 0) {
-    const detail = result.stderr.trim() || result.stdout.trim() || `exit ${result.status}`;
-    throw new Error(`standalone skill ${name} installation failed: ${detail}`);
-  }
+  if (result.error) return { type: "INSTALLER_FAILED", detail: result.error.message };
+  if (result.status === 0) return { type: "INSTALLER_SUCCEEDED" };
+  // The installer reports on stdout. Only `uv` and a crash write to stderr.
+  const detail = result.stdout.trim() || result.stderr.trim() || `exit ${result.status}`;
+  return { type: /^code: SKILL_DIFFERS$/mu.test(result.stdout) ? "SKILL_DIFFERS" : "INSTALLER_FAILED", detail };
+}
+
+/**
+ * @param {Pick<Options, "codexHome">} options
+ * @param {string} name
+ */
+function installSkill(options, name) {
+  const result = runSkillInstaller(options, name);
+  if (result.type !== "INSTALLER_SUCCEEDED") throw new Error(`standalone skill ${name} installation failed: ${result.detail}`);
 }
 
 /**

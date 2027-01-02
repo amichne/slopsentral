@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.102](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.101...slopsentral-v4.0.102) (2027-01-02)
+
+
+### Bug Fixes
+
+* a profile accepts the skill that it installed ([#438](https://github.com/amichne/slopsentral/issues/438)) ([6355eac](https://github.com/amichne/slopsentral/commit/6355eac0673eae90c5311f219c436309bc1a5d17))
+
 ## [4.0.101](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.100...slopsentral-v4.0.101) (2027-01-02)
 
 

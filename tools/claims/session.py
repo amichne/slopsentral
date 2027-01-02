@@ -48,7 +48,15 @@ PASSED = (
     "SSL_CERT_FILE",
 )
 TOOLS = "Read,Edit,Write,Grep,Glob,Bash"
+# This replaces the host's own prompt, so a host update cannot change an experiment through it.
+SYSTEM_PROMPT = (
+    "You are a coding agent. Use the tools to complete the task in the current directory. "
+    "When the task is complete, reply with a short summary."
+)
 SESSION_LIMIT_USD = 0.5
+# The host tells the session what remains of `--max-budget-usd`, and a session that reads it can
+# leave work out to save money. This switch hides the amount, and the host still stops at the limit.
+HOST_SWITCHES = {"CLAUDE_CODE_DISABLE_ATTACHMENTS": "1"}
 SESSION_SECONDS = 1200
 CHECK_SECONDS = 120
 
@@ -141,12 +149,13 @@ def grade_tree(case: Case, *layers: Tree) -> Verdict:
 def grade_work(case: Case, arm: Arm, work: Path, runner: Runner) -> Verdict | Void:
     """The verdict on what a session left.
 
-    A check can stop on a missing or malformed file. When the same check accepts the reference,
-    the tree of the session is the cause: that is a failure, and a void would hide it.
+    A named pipe cannot be copied, and a check can stop on a missing or malformed file. When the
+    same check accepts the reference, the tree of the session is the cause: that is a failure,
+    and a void would hide it.
     """
     try:
         return grade(case, work, runner)
-    except (RuntimeError, subprocess.TimeoutExpired) as error:
+    except (RuntimeError, shutil.Error, subprocess.TimeoutExpired) as error:
         with tempfile.TemporaryDirectory(prefix="claims-tree-") as directory:
             for layer in (case.tree(arm), case.reference):
                 write_tree(Path(directory), layer)
@@ -195,6 +204,7 @@ class Host:
             "PATH": f"{room / 'bin'}:/usr/bin:/bin",
             "LANG": "C.UTF-8",
             "PYTHONDONTWRITEBYTECODE": "1",
+            **HOST_SWITCHES,
             # The host runs each shell command through this program, which applies the confinement.
             "CLAUDE_CODE_SHELL_PREFIX": str(room / "bin/confined-shell"),
         }
@@ -240,7 +250,7 @@ def session_command(host: Host, room: Path) -> list[str]:
     return [
         str(host.claude),
         "-p",
-        *("--model", host.model, "--effort", host.effort),
+        *("--model", host.model, "--effort", host.effort, "--system-prompt", SYSTEM_PROMPT),
         *("--tools", TOOLS, "--allowedTools", ",".join(["Bash", *edits])),
         *("--setting-sources", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}'),
         *("--disable-slash-commands", "--no-session-persistence"),

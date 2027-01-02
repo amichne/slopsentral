@@ -16,6 +16,11 @@ export interface Reference {
   dependsOn?: Reference[];
 }
 
+// The entry of a skill in the plugin that owns it. xchg owns the shape of `presentation`, and refuses another one.
+export interface SkillEntry extends Reference {
+  presentation?: unknown;
+}
+
 export type Composition = { [Field in PrimitiveField]?: Reference[] };
 
 // `source/schemas/primitives/skill-facts.schema.json` owns the shape of `skill.json`.
@@ -56,13 +61,16 @@ export interface PluginMetadata {
 
 // The validator rejects every other key of a `plugin.json`.
 export interface PluginManifest extends Composition {
+  skills?: SkillEntry[];
   type: string;
   schemaVersion: number;
   name: string;
   description: string;
   version: string;
   metadata: PluginMetadata;
-  interface?: Record<string, unknown>;
+  homepage: string;
+  // xchg owns the shape of this value, and refuses another one.
+  presentation: unknown;
   adapters?: unknown;
 }
 

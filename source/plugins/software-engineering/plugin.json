@@ -2,12 +2,20 @@
   "type": "PLUGIN",
   "schemaVersion": 1,
   "name": "software-engineering",
-  "version": "4.0.101",
+  "version": "4.0.102",
   "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
-  "interface": {
-    "websiteURL": "https://github.com/amichne/slopsentral",
-    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
-    "termsOfServiceURL": "https://github.com/amichne/slopsentral"
+  "homepage": "https://github.com/amichne/slopsentral",
+  "presentation": {
+    "displayName": "Software Engineering",
+    "category": "Engineering",
+    "brandColor": "#0F766E",
+    "defaultPrompts": [
+      "Use Software Engineering for this task.",
+      "Review this repo with Software Engineering.",
+      "Show the Software Engineering workflow."
+    ],
+    "privacyPolicy": "https://github.com/amichne/slopsentral",
+    "termsOfService": "https://github.com/amichne/slopsentral"
   },
   "skills": [
     {
@@ -26,7 +34,12 @@
         "path": "./"
       },
       "path": "skills/semantic-ratchet",
-      "name": "semantic-ratchet"
+      "name": "semantic-ratchet",
+      "presentation": {
+        "displayName": "Semantic Ratchet",
+        "shortDescription": "Preserve proven facts in stronger representations",
+        "defaultPrompt": "Use Semantic Ratchet to preserve established facts in proof-carrying values and contracts."
+      }
     },
     {
       "type": "SKILL",
