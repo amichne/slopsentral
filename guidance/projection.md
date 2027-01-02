@@ -78,11 +78,16 @@ A digest proves byte agreement. It does not prove host discovery or instruction 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
-xchg IR, schema version 6, for each harness. It takes each skill's `invocation`
+xchg IR, schema version 7, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It gives every host the authored bindings of each hook unread.
 xchg writes the hook file that the host reads, or reports that the host runs no hook.
 The emitter refuses a hook that two plugins select for Pi.
+
+Each `plugin.json` states a `homepage` and a `presentation`: the display name, category, brand color,
+default prompts, and the links to the privacy policy and the terms. The emitter copies both unread.
+xchg refuses a field that its IR does not have. It writes each value for the hosts that show it, and
+reports the others as `DROPPED`. Only Codex shows the color, the prompts, and the two links.
 
 The IR states the description, tools, model, preloaded skills and app connectors of each agent.
 An app connector gives a session the tools of a service, such as GitHub.

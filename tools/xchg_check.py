@@ -121,9 +121,9 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking for edits to generated files": '
             "the target shows no status message for the hook; "
-            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
-            "absent blocks the tool call on the target and not on the source, and no run covers a "
-            "timeout or a signal",
+            "FAILURE_BLOCKS EXIT_1_ABSENT_OR_SIGNAL: a hook that exits with 1, is killed, or has no "
+            "command to start blocks the tool call on the target and not on the source, and no run "
+            "covers another exit code or too much output",
         ),
         Finding(
             "software-engineering",
@@ -132,9 +132,9 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking which skill governs the edit": '
             "the target shows no status message for the hook; "
-            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
-            "absent blocks the tool call on the target and not on the source, and no run covers a "
-            "timeout or a signal",
+            "FAILURE_BLOCKS EXIT_1_ABSENT_OR_SIGNAL: a hook that exits with 1, is killed, or has no "
+            "command to start blocks the tool call on the target and not on the source, and no run "
+            "covers another exit code or too much output",
         ),
         Finding(
             "software-engineering",
@@ -143,32 +143,32 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
             'STATUS_NOT_WRITTEN "Checking which skill governs the command": '
             "the target shows no status message for the hook; "
-            "FAILURE_BLOCKS EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command is "
-            "absent blocks the tool call on the target and not on the source, and no run covers a "
-            "timeout or a signal",
+            "FAILURE_BLOCKS EXIT_1_ABSENT_OR_SIGNAL: a hook that exits with 1, is killed, or has no "
+            "command to start blocks the tool call on the target and not on the source, and no run "
+            "covers another exit code or too much output",
         ),
     ),
     # Both load the instructions in process. They have nothing in place of the other two hooks.
     Harness.AMP: _dropped_hooks("amp registers no hook from a bundle"),
-    Harness.PI: _dropped_hooks("the Pi extension of xchg does not serve hooks yet"),
+    Harness.PI: _dropped_hooks("the runtime of extensions.pi.entrypoint runs only hook files"),
     Harness.CLAUDE: (
         Finding(
             "software-engineering",
             "REWRITTEN",
             "hooks/generated-edit-guard.hooks.json:bindings[0]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
-            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
-            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
-            "a signal",
+            "FAILURE_NOT_MEASURED EXIT_1_ABSENT_TIMEOUT_OR_SIGNAL: a hook that exits with 1, runs out "
+            "of time, is killed, or has no command to start does the same to the tool call on both "
+            "sides, and no run covers another exit code or too much output",
         ),
         Finding(
             "software-engineering",
             "REWRITTEN",
             "hooks/skill-route.hooks.json:bindings[0]",
             "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
-            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
-            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
-            "a signal",
+            "FAILURE_NOT_MEASURED EXIT_1_ABSENT_TIMEOUT_OR_SIGNAL: a hook that exits with 1, runs out "
+            "of time, is killed, or has no command to start does the same to the tool call on both "
+            "sides, and no run covers another exit code or too much output",
         ),
         # Claude Code has a PowerShell tool, and its matcher `Bash` leaves that tool out.
         Finding(
@@ -176,9 +176,9 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "REWRITTEN",
             "hooks/skill-route.hooks.json:bindings[1]",
             "TOOLS_NOT_PROVEN NOT_STATED to NARROWER: the hook can start for other tools; "
-            "FAILURE_NOT_MEASURED EXIT_1_OR_COMMAND_ABSENT: a hook that exits with 1 or whose command "
-            "is absent does the same to the tool call on both sides, and no run covers a timeout or "
-            "a signal",
+            "FAILURE_NOT_MEASURED EXIT_1_ABSENT_TIMEOUT_OR_SIGNAL: a hook that exits with 1, runs out "
+            "of time, is killed, or has no command to start does the same to the tool call on both "
+            "sides, and no run covers another exit code or too much output",
         ),
     ),
 }
@@ -427,21 +427,61 @@ def _unregistered_instructions(registry: str) -> tuple[Finding, ...]:
     )
 
 
+# The plugins of the catalog, which all state the same fields.
+PLUGINS = (
+    "developer-tooling",
+    "intellij-plugin-development",
+    "kotlin-engineering",
+    "repository-knowledge",
+    "software-engineering",
+)
+# The fields of a `presentation` that only Codex shows.
+CODEX_LOOK = ("brandColor", "defaultPrompts", "privacyPolicy", "termsOfService")
+
+
+def _unshown(host: str, *fields: str) -> tuple[Finding, ...]:
+    """What xchg reports for the fields of each `presentation` that a host does not show."""
+    return tuple(
+        Finding(plugin, "DROPPED", f"presentation.{field}", f"No {host} field holds this value")
+        for plugin in PLUGINS
+        for field in fields
+    )
+
+
+def _each(code: str, subject: str, detail: str) -> tuple[Finding, ...]:
+    """What xchg reports once for each plugin."""
+    return tuple(Finding(plugin, code, subject, detail) for plugin in PLUGINS)
+
+
 # Every finding that is about no hook, preloaded skill, or agent. A finding of a new sort has this
 # kind, and it fails the run until this table states it.
 OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
     Harness.CODEX: (
         Finding("", "DROPPED", "description", "Codex marketplaces have no such field"),
         Finding("", "DROPPED", "owner", "Codex marketplaces have no such field"),
+        Finding("", "DERIVED", "interface.displayName", "Title-cased marketplace name"),
+        *_each("DERIVED", "entry.policy", "Codex default policy"),
+        *_each("DERIVED", "manifest.interface", "From shared metadata"),
         *_unregistered_instructions("Codex plugins"),
     ),
-    Harness.GITHUB_COPILOT: _unregistered_instructions("Copilot plugins here"),
+    Harness.GITHUB_COPILOT: (
+        *_unregistered_instructions("Copilot plugins here"),
+        *_unshown("copilot", "displayName", *CODEX_LOOK),
+    ),
     Harness.AMP: (
         Finding("", "DROPPED", "description", "Amp catalogs have no such field"),
         Finding("", "DROPPED", "owner", "Amp catalogs have no such field"),
+        *_each("DROPPED", "homepage", "Amp bundles have no such field"),
+        *_unshown("amp", "displayName", "category", *CODEX_LOOK),
     ),
-    Harness.PI: (Finding("", "DROPPED", "owner", "Pi catalogs have no such field"),),
-    Harness.CLAUDE: _unregistered_instructions("Claude plugins"),
+    Harness.PI: (
+        Finding("", "DROPPED", "owner", "Pi catalogs have no such field"),
+        *_unshown("pi", "displayName", "category", *CODEX_LOOK),
+    ),
+    Harness.CLAUDE: (
+        *_unregistered_instructions("Claude plugins"),
+        *_unshown("claude", *CODEX_LOOK),
+    ),
 }
 
 

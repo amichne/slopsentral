@@ -65,7 +65,7 @@
       },
       "symbol tools/xchg_check.py::HOOK_FINDINGS": {
         "algorithm": "sha256",
-        "sha256": "0b5f26bdbe89c343a5387a167ae13b2a7f3a3467c4544a03423a866a9deb3503"
+        "sha256": "7ac3bada90d671a7c5b652e28df869996dff26d12572e8fdc501a447e70d7855"
       }
     },
     "bulk-selector": {
@@ -489,7 +489,7 @@
       },
       "key tools/xchg.json#/commit": {
         "algorithm": "sha256",
-        "sha256": "10f3f71ac6f3c8fdf9efd0084f6d2f56771a37c566d27e94fbbb43fa1c78c541"
+        "sha256": "2cfe21cfacaf36c3dbd9af46b931673c7506241dc349af56829eab27d39dba38"
       },
       "symbol tools/xchg_ir.py::role_tools": {
         "algorithm": "sha256",

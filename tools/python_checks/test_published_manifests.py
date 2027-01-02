@@ -1,7 +1,7 @@
 """The manifests that each host reads, by value, from a small source graph and the pinned xchg.
 
-xchg copies Slopsentral's policy values, such as a category or a brand color, without a judgment
-of its own. No other test holds them, so a change of one is a change here.
+The manifest of a plugin states its `presentation`, and xchg writes it where a host shows it. No
+other test holds these files, so a change of one is a change here.
 """
 
 from __future__ import annotations
@@ -14,9 +14,9 @@ import pytest
 import xchg_project
 from source_admission import File, Frozen
 from xchg_check import FindingKind, changed_findings, report_projection
-from xchg_ir import CODING_TAGS, ENGINEERING_TAGS, Harness, emit
+from xchg_ir import Harness
 
-from .decoded import table, tables
+from .decoded import tables
 
 ROOT = Path(__file__).resolve().parents[2]
 GUIDANCE = (
@@ -39,7 +39,16 @@ FILES = {
     ).encode(),
 }
 SHARED: dict[str, object] = {"name": "ci-kit", "version": "1.2.3", "description": "Kit."}
-NAMED = SHARED | {"license": "UNLICENSED", "keywords": ["ci-kit", "kotlin"]}
+LOOK: dict[str, object] = {
+    "displayName": "CI Kit",
+    "category": "Coding",
+    "brandColor": "#2563EB",
+    "defaultPrompts": ["Review this repo with CI Kit."],
+    "privacyPolicy": "https://example.org/privacy",
+    "termsOfService": "https://example.org/terms",
+}
+HOME = {"homepage": "https://example.org/kit"}
+NAMED = SHARED | HOME | {"license": "UNLICENSED", "keywords": ["ci-kit", "kotlin"]}
 PI_RESOURCES = {"prompts": list[str](), "extensions": list[str]()}
 PI_PACKAGE: dict[str, object] = {
     "version": "1.2.3",
@@ -74,12 +83,10 @@ MANIFESTS: dict[Harness, dict[str, object]] = {
                 "category": "Coding",
                 "capabilities": ["Interactive", "Write"],
                 "websiteURL": "https://example.org/kit",
+                "privacyPolicyURL": "https://example.org/privacy",
+                "termsOfServiceURL": "https://example.org/terms",
                 "brandColor": "#2563EB",
-                "defaultPrompt": [
-                    "Use CI Kit for this task.",
-                    "Review this repo with CI Kit.",
-                    "Show the CI Kit workflow.",
-                ],
+                "defaultPrompt": ["Review this repo with CI Kit."],
             },
         },
     },
@@ -94,8 +101,6 @@ MANIFESTS: dict[Harness, dict[str, object]] = {
                     "source": "ci-kit",
                     "author": {"name": "Owner", "email": "owner@example.org"},
                     "category": "Coding",
-                    "tags": ["kotlin"],
-                    "strict": True,
                 }
             ],
         },
@@ -103,8 +108,6 @@ MANIFESTS: dict[Harness, dict[str, object]] = {
         | {
             "author": {"name": "Owner", "email": "owner@example.org"},
             "skills": "./skills",
-            "category": "Coding",
-            "tags": ["kotlin"],
         },
     },
     Harness.AMP: {
@@ -126,6 +129,7 @@ MANIFESTS: dict[Harness, dict[str, object]] = {
             "pi": PI_RESOURCES | {"skills": ["./ci-kit/skills/s"]},
         },
         ".pi/slopsentral/ci-kit/package.json": PI_PACKAGE
+        | HOME
         | {
             "name": "slopsentral-pi-ci-kit",
             "description": "Kit.",
@@ -136,63 +140,26 @@ MANIFESTS: dict[Harness, dict[str, object]] = {
         ".claude-plugin/marketplace.json": {
             "name": "slopsentral",
             "owner": {"name": "Owner", "email": "owner@example.org"},
-            "description": "Market.",
-            "plugins": [{"name": "ci-kit", "source": "./plugins/ci-kit"}],
+            "metadata": {"description": "Market."},
+            "plugins": [
+                {
+                    "name": "ci-kit",
+                    "source": "./plugins/ci-kit",
+                    "description": "Kit.",
+                    "category": "Coding",
+                }
+            ],
         },
         "plugins/ci-kit/.claude-plugin/plugin.json": NAMED
-        | {"author": {"name": "Owner", "email": "owner@example.org"}},
-    },
-}
-# The category that each tag selects. Every other tag selects none.
-TAG_CATEGORIES = {
-    "git": "Engineering",
-    "github": "Engineering",
-    "ci": "Engineering",
-    "schemas": "Engineering",
-    "audit": "Engineering",
-    "governance": "Engineering",
-    "kotlin": "Coding",
-    "testing": "Coding",
-}
-# The hosts that read a category: the directory of the market, and the manifest in each plugin.
-CATEGORY_FILES = {
-    Harness.CODEX: (".agents/plugins", ".codex-plugin/plugin.json"),
-    Harness.GITHUB_COPILOT: (".github/plugin", "plugin.json"),
-}
-
-
-def _codex(category: str, color: str) -> dict[str, object]:
-    return {
-        "entry.category": category,
-        "interface.category": category,
-        "interface.brandColor": color,
-    }
-
-
-def _copilot(category: str) -> dict[str, object]:
-    return {"entry.category": category, "manifest.category": category}
-
-
-# What the real catalog publishes for each of its plugins.
-CATALOG: dict[Harness, dict[str, dict[str, object]]] = {
-    Harness.CODEX: {
-        "software-engineering": _codex("Engineering", "#0F766E"),
-        "kotlin-engineering": _codex("Coding", "#2563EB"),
-        "intellij-plugin-development": _codex("Engineering", "#0F766E"),
-        "repository-knowledge": _codex("Productivity", "#7C3AED"),
-        "developer-tooling": _codex("Productivity", "#7C3AED"),
-    },
-    Harness.GITHUB_COPILOT: {
-        "software-engineering": _copilot("Engineering"),
-        "kotlin-engineering": _copilot("Coding"),
-        "intellij-plugin-development": _copilot("Engineering"),
-        "repository-knowledge": _copilot("Productivity"),
-        "developer-tooling": _copilot("Productivity"),
+        | {
+            "author": {"name": "Owner", "email": "owner@example.org"},
+            "displayName": "CI Kit",
+        },
     },
 }
 
 
-def _model(*tags: str, description: str = "Kit.") -> dict[str, object]:
+def _model() -> dict[str, object]:
     return {
         "name": "slopsentral",
         "owner": {"name": "Owner", "email": "owner@example.org"},
@@ -201,10 +168,10 @@ def _model(*tags: str, description: str = "Kit.") -> dict[str, object]:
         "generatedAt": "2026-11-30T00:00:00Z",
         "plugins": [
             SHARED
+            | HOME
             | {
-                "description": description,
-                "interface": {"websiteURL": "https://example.org/kit"},
-                "tags": list(tags),
+                "presentation": LOOK,
+                "tags": ["kotlin"],
                 "references": [{"type": "SKILL", "name": "s", "sourcePath": "source/skills/s"}],
             }
         ],
@@ -218,7 +185,7 @@ def run(tmp_path: Path) -> xchg_project.Run:
     workspace = tmp_path / "workspace"
     for name, file in files.items():
         file.write(workspace / name)
-    frozen = Frozen(files, _model("kotlin"))
+    frozen = Frozen(files, _model())
     return xchg_project.Run(ROOT, frozen, workspace, xchg_project.checkout(), tmp_path)
 
 
@@ -283,80 +250,11 @@ def test_xchg_refuses_a_field_that_no_binding_has(
         _ = xchg_project.project(Harness.CODEX, run, xchg_project.Output(ROOT, tmp_path / "out"))
 
 
-def _interface(model: dict[str, object]) -> dict[str, object]:
-    document, _ = emit(Harness.CODEX, model, FILES)
-    extension = table(table(tables(document["plugins"])[0]["extensions"])["codex"])
-    interface = table(table(extension["manifest"])["interface"])
-    assert table(extension["entry"])["category"] == interface["category"]
-    return interface
-
-
-@pytest.mark.parametrize(
-    ("tags", "category"),
-    [
-        *(((tag,), category) for tag, category in TAG_CATEGORIES.items()),
-        (("kotlin", "git", "github"), "Engineering"),
-        (("gradle",), "Productivity"),
-        ((), "Productivity"),
-    ],
-    ids=lambda value: "+".join(value) or "none" if isinstance(value, tuple) else value,
-)
-def test_the_tags_select_the_category(tags: tuple[str, ...], category: str) -> None:
-    assert _interface(_model(*tags))["category"] == category
-
-
-def test_no_other_tag_selects_a_category() -> None:
-    selected = {(tag, "Engineering") for tag in ENGINEERING_TAGS}
-    selected |= {(tag, "Coding") for tag in CODING_TAGS}
-    assert selected - TAG_CATEGORIES.items() == set()
-
-
-@pytest.mark.parametrize(
-    ("tags", "color"),
-    [(("git", "github"), "#0F766E"), (("kotlin", "testing"), "#2563EB"), ((), "#7C3AED")],
-    ids=["Engineering", "Coding", "Productivity"],
-)
-def test_each_category_has_its_color(tags: tuple[str, ...], color: str) -> None:
-    assert _interface(_model(*tags))["brandColor"] == color
-
-
-def _published(harness: Harness, out: Path) -> dict[str, dict[str, object]]:
-    """Each category and color in the tree of one host, by plugin and by the place that holds it."""
-    market, manifest = CATEGORY_FILES[harness]
-    values: dict[str, dict[str, object]] = {}
-    for entry in tables(
-        table(json.loads((out / market / "marketplace.json").read_bytes()))["plugins"]
-    ):
-        name = str(entry["name"])
-        fields = table(json.loads((out / market / name / manifest).read_bytes()))
-        places = {
-            "entry": entry,
-            "manifest": fields,
-            "interface": table(fields.get("interface", {})),
-        }
-        values[name] = {
-            f"{place}.{key}": found[key]
-            for place, found in places.items()
-            for key in ("category", "brandColor")
-            if key in found
-        }
-    return values
-
-
-@pytest.mark.parametrize("harness", CATEGORY_FILES)
-def test_every_catalog_plugin_has_its_category_and_color(harness: Harness, tmp_path: Path) -> None:
-    """The real catalog. The other hosts have no such field, as `MANIFESTS` shows."""
-    source = xchg_project.prepare(ROOT, tmp_path.resolve(), xchg_project.checkout())
-    out = tmp_path / "out"
-    _ = xchg_project.project(harness, source, xchg_project.Output(ROOT, out))
-    assert _published(harness, out) == CATALOG[harness]
-
-
-@pytest.mark.parametrize(
-    ("description", "short"),
-    [("a" * 72, "a" * 72), ("a" * 68 + " bcde", "a" * 68 + "...")],
-    ids=["fits", "cut"],
-)
-def test_a_long_description_is_cut_for_the_codex_list(description: str, short: str) -> None:
-    interface = _interface(_model(description=description))
-    assert (interface["shortDescription"], interface["longDescription"]) == (short, description)
+@pytest.mark.parametrize("look", [{"brandColor": "green"}, {"logo": "./logo.png"}, {"category": 1}])
+def test_xchg_refuses_a_presentation_of_another_shape(
+    look: dict[str, object], run: xchg_project.Run, tmp_path: Path
+) -> None:
+    """The source gate does not read the value as a schema, because xchg owns its shape."""
+    tables(run.frozen.model["plugins"])[0]["presentation"] = LOOK | look
+    with pytest.raises(xchg_project.XchgError, match=next(iter(look))):
+        _ = xchg_project.project(Harness.CLAUDE, run, xchg_project.Output(ROOT, tmp_path / "out"))

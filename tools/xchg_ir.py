@@ -1,8 +1,7 @@
 """Translate the validated source graph into an xchg IR and Slopsentral's policy files.
 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
-entrypoints, and the lock. Slopsentral keeps its policy: categories, brand colors,
-default prompts, and the Pi hook runtime. Each
+entrypoints, and the lock. Slopsentral keeps the Pi hook runtime. Each
 policy file is written under `.xchg/<harness>/<plugin>/` in the frozen workspace and
 reaches the plugin as a composed file.
 
@@ -46,7 +45,7 @@ class Harness(StrEnum):
 
 
 # The schema version of the IR that the xchg commit in `tools/xchg.json` reads.
-IR_VERSION = 6
+IR_VERSION = 7
 LICENSE = "UNLICENSED"
 PRELOAD_ITEM = re.compile(r"  - (?P<skill>[a-z][a-z0-9]*(?:-[a-z0-9]+)*)")
 # A line that can belong to a preload list in another form.
@@ -65,22 +64,6 @@ PI_RUNTIME = (
     ("source/hooks/pi/controls.ts", "hooks/controls.ts"),
     INSTRUCTION_LOADER,
 )
-ACRONYMS = {
-    "api": "API",
-    "ci": "CI",
-    "cli": "CLI",
-    "github": "GitHub",
-    "json": "JSON",
-    "pr": "PR",
-    "prs": "PRs",
-    "tdd": "TDD",
-    "yaml": "YAML",
-}
-# The tags that select a category. An Engineering tag wins over a Coding tag.
-ENGINEERING_TAGS = frozenset({"git", "github", "ci", "schemas", "audit", "governance"})
-CODING_TAGS = frozenset({"kotlin", "testing"})
-# The manifest links that an author states. Every other interface value is policy of this module.
-INTERFACE_LINKS = frozenset({"websiteURL", "privacyPolicyURL", "termsOfServiceURL"})
 AMP_GUIDANCE = (
     "Amp global plugins can lose bundled scripts' executable permissions. When a\n"
     "skill documents a direct script command, read its shebang and invoke that\n"
@@ -141,23 +124,6 @@ def json_value(value: object) -> Json:
 def encode(value: Json) -> bytes:
     """Slopsentral's JSON bytes: sorted keys, two-space indent, trailing newline."""
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
-
-
-def title(value: str) -> str:
-    parts = [p for p in value.replace("_", "-").split("-") if p]
-    return " ".join(ACRONYMS.get(p.lower(), p[:1].upper() + p[1:]) for p in parts)
-
-
-def category(tags: list[str]) -> str:
-    if any(t in ENGINEERING_TAGS for t in tags):
-        return "Engineering"
-    if any(t in CODING_TAGS for t in tags):
-        return "Coding"
-    return "Productivity"
-
-
-def color(value: str) -> str:
-    return {"Engineering": "#0F766E", "Coding": "#2563EB"}.get(value, "#7C3AED")
 
 
 def keywords(plugin: dict[str, object]) -> list[str]:
@@ -519,22 +485,17 @@ class Emitter:
                 "generatedAt": string(self.model["generatedAt"]),
             },
         }
-        extensions = self._market_extensions(description)
+        extensions = self._market_extensions()
         if extensions:
             market["extensions"] = extensions
         market["plugins"] = [self._plugin(p) for p in records(self.model["plugins"])]
         return market
 
-    def _market_extensions(self, description: str) -> JsonObject:
-        name = string(self.model["name"])
+    def _market_extensions(self) -> JsonObject:
         match self.harness:
-            case Harness.CODEX:
-                return {"codex": {"marketplace": {"interface": {"displayName": title(name)}}}}
-            case Harness.CLAUDE:
-                return {"claude": {"marketplace": {"description": description}}}
             case Harness.PI:
                 return {"pi": {"package": PI_PACKAGE}}
-            case Harness.GITHUB_COPILOT | Harness.AMP:
+            case Harness.CODEX | Harness.CLAUDE | Harness.GITHUB_COPILOT | Harness.AMP:
                 return {}
 
     def _plugin(self, plugin: dict[str, object]) -> JsonObject:
@@ -547,6 +508,8 @@ class Emitter:
             "source": {"type": "COMPOSED"},
             "version": string(plugin["version"]),
             "description": string(plugin["description"]),
+            "homepage": string(plugin["homepage"]),
+            "presentation": json_value(plugin["presentation"]),
         }
         result |= self._attribution(plugin)
         result["components"] = components
@@ -651,38 +614,9 @@ class Emitter:
             files.append(self.policy(string(plugin["name"]), path, context))
 
     def _plugin_extensions(self, plugin: dict[str, object]) -> JsonObject:
-        owner = json_value(self.model["owner"])
-        tags = list[Json](strings(plugin["tags"]))
-        kind = category(strings(plugin["tags"]))
         match self.harness:
-            case Harness.CODEX:
-                return {
-                    "codex": {
-                        "entry": {
-                            "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
-                            "category": kind,
-                        },
-                        "manifest": {"interface": self._interface(plugin)},
-                    }
-                }
-            case Harness.CLAUDE:
-                return {"claude": {"entry": {}}}
-            case Harness.GITHUB_COPILOT:
-                return {
-                    "copilot": {
-                        "entry": {
-                            "description": string(plugin["description"]),
-                            "version": string(plugin["version"]),
-                            "author": owner,
-                            "license": LICENSE,
-                            "keywords": list[Json](keywords(plugin)),
-                            "category": kind,
-                            "tags": tags,
-                            "strict": True,
-                        },
-                        "manifest": {"category": kind, "tags": tags},
-                    }
-                }
+            case Harness.CODEX | Harness.CLAUDE | Harness.GITHUB_COPILOT:
+                return {}
             case Harness.AMP:
                 entrypoint: JsonObject = {"skillResultGuidance": AMP_GUIDANCE}
                 if refs(plugin, "INSTRUCTION"):
@@ -693,33 +627,6 @@ class Emitter:
                 if refs(plugin, "HOOK") or refs(plugin, "INSTRUCTION"):
                     extension["entrypoint"] = {"runtime": "hooks/pi-adapter.ts"}
                 return {"pi": extension}
-
-    def _interface(self, plugin: dict[str, object]) -> JsonObject:
-        name, description = string(plugin["name"]), string(plugin["description"])
-        kind = category(strings(plugin["tags"]))
-        writes = bool(refs(plugin, "SKILL") or refs(plugin, "HOOK"))
-        short = description if len(description) <= 72 else description[:69].rstrip() + "..."  # noqa: PLR2004
-        result: JsonObject = {
-            "displayName": title(name),
-            "shortDescription": short,
-            "longDescription": description,
-            "developerName": string(record(self.model["owner"])["name"]),
-            "category": kind,
-            "capabilities": ["Interactive", "Write"] if writes else ["Interactive"],
-        }
-        for key, value in record(plugin["interface"]).items():
-            if key not in INTERFACE_LINKS:
-                message = f"{name}: unknown interface field {key}"
-                raise ModelError(message)
-            if value is not None:
-                result[key] = string(value)
-        result["brandColor"] = color(kind)
-        result["defaultPrompt"] = [
-            f"Use {title(name)} for this task.",
-            f"Review this repo with {title(name)}.",
-            f"Show the {title(name)} workflow.",
-        ]
-        return result
 
 
 def emit(
@@ -753,7 +660,6 @@ def remote_marketplace(model: object) -> JsonObject:
         "name": string(market["name"]),
         "owner": json_value(market["owner"]),
         "description": description,
-        "extensions": {"claude": {"marketplace": {"description": description}}},
         "plugins": [_remote_plugin(plugin) for plugin in records(market["plugins"])],
     }
 

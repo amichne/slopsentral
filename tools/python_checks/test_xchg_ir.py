@@ -22,7 +22,6 @@ from tools.xchg_ir import (
     keywords,
     role_apps,
     skill_facts,
-    title,
 )
 
 from .decoded import table, tables
@@ -46,11 +45,6 @@ def _agent() -> dict[str, object]:
         "sourcePath": AGENT,
         "text": (ROOT / AGENT).read_text(),
     }
-
-
-def test_titles_keep_acronyms_and_split_separators() -> None:
-    assert title("github-ci_operations") == "GitHub CI Operations"
-    assert title("tdd") == "TDD"
 
 
 def test_keywords_join_name_and_tags_sorted_and_unique() -> None:
@@ -100,7 +94,8 @@ def _model() -> dict[str, object]:
                 "name": "kit",
                 "version": "1.0.0",
                 "description": "Kit.",
-                "interface": {},
+                "homepage": "https://example.org/kit",
+                "presentation": {"displayName": "Kit"},
                 "tags": ["kotlin"],
                 "references": [{"type": "SKILL", "name": "s", "sourcePath": "source/skills/s"}],
             }
@@ -127,7 +122,7 @@ def test_every_harness_emits_composed_ir_with_provenance(harness: Harness) -> No
 @pytest.mark.parametrize("harness", Harness)
 def test_a_skill_component_states_the_facts_of_its_sidecar(harness: Harness) -> None:
     document, _ = emit(harness, _model(), SOURCES)
-    assert document["schemaVersion"] == 6
+    assert document["schemaVersion"] == 7
     assert _first_plugin(document)["components"][0] == {
         "kind": "SKILL",
         "name": "s",
@@ -314,19 +309,6 @@ def test_a_reference_of_an_unknown_kind_is_rejected() -> None:
     _first_plugin(model)["references"].append(unknown)
     with pytest.raises(ModelError, match=r"^kit: unknown reference kind THEME$"):
         _ = emit(Harness.CLAUDE, model, SOURCES)
-
-
-@pytest.mark.parametrize(
-    "interface",
-    [{"brandColor": "#000000"}, {"category": "Coding"}, {"websiteURL": 1}],
-    ids=["policy-value", "unknown-field", "number"],
-)
-def test_an_authored_interface_holds_only_links(interface: dict[str, object]) -> None:
-    """Every other interface value is policy that the emitter writes."""
-    model = _model()
-    _first_plugin(model)["interface"] = interface
-    with pytest.raises(ModelError):
-        _ = emit(Harness.CODEX, model, SOURCES)
 
 
 def _first_plugin(document: object) -> dict[str, Any]:
