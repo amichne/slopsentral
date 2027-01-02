@@ -19,6 +19,8 @@ It supports Claude Code, Codex, GitHub Copilot, Amp, and Pi on macOS and Linux.
    export PATH="$HOME/.local/bin:$PATH"
    ```
 
+   Add the `export` line to your shell profile too. Without it, a host that you start in a new terminal may not find uv.
+
 2. Install plugins for your host. Start with Software Engineering:
 
    ```sh
