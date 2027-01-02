@@ -18,11 +18,9 @@ type LockedFile = { readonly digest: string; readonly executable: boolean };
 type LockedPlugin = { readonly name: string; readonly files: ReadonlyMap<string, LockedFile> };
 type XchgLock = { readonly plugins: readonly LockedPlugin[] };
 type PackageFault =
-  | 'LOCK_UNREADABLE' | 'LOCK_IDENTITY_DIFFERS' | 'LOCK_PLUGIN_REPEATED' | 'LOCK_EXECUTABLE_UNRECORDED'
+  | 'LOCK_ABSENT' | 'LOCK_UNREADABLE' | 'LOCK_IDENTITY_DIFFERS' | 'LOCK_PLUGIN_REPEATED' | 'LOCK_EXECUTABLE_UNRECORDED'
   | 'ROOT_ENTRY_UNRECORDED' | 'ROOT_ENTRY_ABSENT'
   | 'FILE_UNRECORDED' | 'FILE_ABSENT' | 'FILE_CHANGED' | 'FILE_MODE_DIFFERS';
-// A package root, and the text for the owned block of the user's instructions. Empty text removes that block.
-type Unpacked = { readonly root: string; readonly instruction: string };
 export type Client = { json: (route: string) => Promise<unknown>; bytes: (url: string) => Promise<Buffer> };
 const qualification = Symbol('qualified-main-release');
 export type Qualified = { readonly [qualification]: true; version: string; revision: string; archive: Buffer; setup: Buffer; candidate: Buffer; promotion: Buffer };
@@ -219,13 +217,12 @@ function narrowed(value: ObjectValue, base: string): ObjectValue {
   }
   return next;
 }
-function ownedInstruction(before: string, instruction: string): string {
+// Older setups wrote a block into the instructions of the user. The plugins now give that text, so setup only removes it.
+function withoutOldInstruction(before: string): string {
   const start = '<!-- slopsentral:begin -->', end = '<!-- slopsentral:end -->';
   const at = before.indexOf(start), until = before.indexOf(end);
   if ((at < 0) !== (until < 0) || (at >= 0 && (until < at || before.indexOf(start, at + start.length) >= 0 || before.indexOf(end, until + end.length) >= 0))) reject('UNSAFE_CONFIG', 'Conflicting Slopsentral instruction markers.');
-  const block = instruction ? start + '\n' + instruction.trimEnd() + '\n' + end : '';
-  if (at >= 0) return before.slice(0, at) + block + before.slice(until + end.length);
-  return block ? before + (before && !before.endsWith('\n') ? '\n' : '') + '\n' + block + '\n' : before;
+  return at < 0 ? before : before.slice(0, at) + before.slice(until + end.length);
 }
 function checkSubagents(manifest: ObjectValue, files: string[]): void {
   const directories = new Set<string>();
@@ -272,7 +269,7 @@ function checkPlugin(root: string, { name, files }: LockedPlugin): void {
     if (((fs.statSync(target).mode & 0o111) !== 0) !== executable) refuse('FILE_MODE_DIFFERS', subject);
   }
 }
-function unpack(archive: Buffer, temporary: string): Unpacked {
+function unpack(archive: Buffer, temporary: string): string {
   gunzipSync(archive, { maxOutputLength: maxBytes });
   const file = path.join(temporary, 'package.tgz'); fs.writeFileSync(file, archive);
   const listing = spawnSync('tar', ['-tzf', file], { encoding: 'utf8', maxBuffer: maxBytes });
@@ -288,27 +285,22 @@ function unpack(archive: Buffer, temporary: string): Unpacked {
   same(manifest.name, 'slopsentral-pi', 'Unexpected package identity.');
   const resources = object(manifest.pi);
   if (manifest.peerDependencies || manifest.dependencies || manifest.scripts) reject('ARCHIVE_REJECTED', 'Package dependencies and lifecycle scripts are unsupported.');
-  if (fs.existsSync(path.join(root, lockName))) {
-    const lock = xchgLock(fs.readFileSync(path.join(root, lockName)));
-    checkRoot(root, lock);
-    for (const plugin of lock.plugins) checkPlugin(root, plugin);
-    checkSubagents(manifest, lock.plugins.flatMap(({ name, files }) => [...files.keys()].map(file => name + '/' + file)));
-    if (Object.keys(resources).sort().join() !== 'extensions,prompts,skills' || !list(resources.skills).length) reject('ARCHIVE_REJECTED', 'Invalid native resource selection.');
-    for (const [kind, pattern] of [
-      ['skills', /^\.\/[a-z][a-z0-9-]*\/skills\/[a-z][a-z0-9-]*$/],
-      ['prompts', /^\.\/[a-z][a-z0-9-]*\/prompts\/slopsentral-[a-z][a-z0-9-]*\.md$/],
-      ['extensions', /^\.\/[a-z][a-z0-9-]*\/xchg\/extension\.mjs$/],
-    ] as const) {
-      const selected = list(resources[kind]);
-      if (new Set(selected).size !== selected.length) reject('ARCHIVE_REJECTED', 'Duplicate native resources.');
-      for (const item of selected) if (typeof item !== 'string' || !pattern.test(item) || !fs.existsSync(path.join(root, item, kind === 'skills' ? 'SKILL.md' : ''))) reject('ARCHIVE_REJECTED', 'Invalid native resource path.');
-    }
-    return { root, instruction: '' };
-  } else {
-    if ('pi-subagents' in manifest || Object.keys(resources).join() !== 'skills' || !list(resources.skills).length) reject('ARCHIVE_REJECTED', 'Only native content is supported.');
-    for (const name of ['extensions', 'profiles.json', 'capabilities.json']) if (fs.existsSync(path.join(root, name))) reject('ARCHIVE_REJECTED', 'Legacy runtime payload.');
-    return { root, instruction: fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8') };
+  if (!fs.existsSync(path.join(root, lockName))) refuse('LOCK_ABSENT', lockName);
+  const lock = xchgLock(fs.readFileSync(path.join(root, lockName)));
+  checkRoot(root, lock);
+  for (const plugin of lock.plugins) checkPlugin(root, plugin);
+  checkSubagents(manifest, lock.plugins.flatMap(({ name, files }) => [...files.keys()].map(file => name + '/' + file)));
+  if (Object.keys(resources).sort().join() !== 'extensions,prompts,skills' || !list(resources.skills).length) reject('ARCHIVE_REJECTED', 'Invalid native resource selection.');
+  for (const [kind, pattern] of [
+    ['skills', /^\.\/[a-z][a-z0-9-]*\/skills\/[a-z][a-z0-9-]*$/],
+    ['prompts', /^\.\/[a-z][a-z0-9-]*\/prompts\/slopsentral-[a-z][a-z0-9-]*\.md$/],
+    ['extensions', /^\.\/[a-z][a-z0-9-]*\/xchg\/extension\.mjs$/],
+  ] as const) {
+    const selected = list(resources[kind]);
+    if (new Set(selected).size !== selected.length) reject('ARCHIVE_REJECTED', 'Duplicate native resources.');
+    for (const item of selected) if (typeof item !== 'string' || !pattern.test(item) || !fs.existsSync(path.join(root, item, kind === 'skills' ? 'SKILL.md' : ''))) reject('ARCHIVE_REJECTED', 'Invalid native resource path.');
   }
+  return root;
 }
 function normalized(scope: Scope): Scope {
   const value = { agentDir: path.resolve(scope.agentDir), cwd: path.resolve(scope.cwd), project: scope.project };
@@ -501,7 +493,7 @@ export function remove(options: Scope, version: string): void {
     const instructionPath = path.join(context.project ? context.cwd : context.agentDir, 'AGENTS.md');
     const instruction = snapshot(instructionPath);
     const before = instruction.bytes?.toString('utf8') ?? '';
-    const after = ownedInstruction(before, '');
+    const after = withoutOldInstruction(before);
     const files: Snapshot[] = [
       { path: file, before: encode(saved.bytes), after: JSON.stringify(next) === JSON.stringify(saved.value) ? encode(saved.bytes) : encode(jsonBytes(next)), mode: saved.mode },
       { path: instructionPath, before: encode(instruction.bytes), after: after === before ? encode(instruction.bytes) : encode(Buffer.from(after)), mode: instruction.mode },
@@ -530,7 +522,7 @@ export async function install(qualified: Qualified, options: { agentDir: string;
     const targets = [...new Set([path.join(options.agentDir, 'settings.json'), path.join(projectDir, 'settings.json')])];
     for (const file of targets.filter(file => fs.existsSync(file) || file === path.join(scope, 'settings.json')).sort()) locks.push(acquire(file + '.lock'));
     const originals = targets.map(file => ({ file, ...settings(file) }));
-    const { root: pkg, instruction } = unpack(qualified.archive, temporary);
+    const pkg = unpack(qualified.archive, temporary);
     same(parse(fs.readFileSync(path.join(pkg, 'package.json'))).version, qualified.version, 'Archive version differs.');
     const destination = path.join(state, 'packages', qualified.version);
     const files: Snapshot[] = originals.map(saved => {
@@ -539,13 +531,9 @@ export async function install(qualified: Qualified, options: { agentDir: string;
       const changed = JSON.stringify(value) !== JSON.stringify(saved.value);
       return { path: saved.file, before: encode(saved.bytes), after: changed ? encode(jsonBytes(value)) : encode(saved.bytes), mode: saved.mode };
     });
-    const selectedInstruction = options.project ? path.join(options.cwd, 'AGENTS.md') : path.join(options.agentDir, 'AGENTS.md');
     for (const instructionPath of [...new Set([path.join(options.cwd, 'AGENTS.md'), path.join(options.agentDir, 'AGENTS.md')])]) {
       const instructions = snapshot(instructionPath), original = instructions.bytes?.toString('utf8') ?? '';
-      const selected = instructionPath === selectedInstruction;
-      if (selected && instruction && (fs.existsSync(path.join(path.dirname(instructionPath), 'AGENTS.override.md')) || instructions.bytes === null && ['AGENTS.MD', 'CLAUDE.md', 'CLAUDE.MD'].some(name => fs.existsSync(path.join(path.dirname(instructionPath), name))))) reject('INSTRUCTION_SCOPE_CONFLICT', 'An alternate native context file owns this scope.');
-      if (!selected && instruction && original.includes(instruction.trim()) && !original.includes('<!-- slopsentral:begin -->')) reject('INSTRUCTION_SCOPE_CONFLICT', 'The instruction already has an unmanaged owner in another scope.');
-      const updated = selected && instruction && original.includes(instruction.trim()) && !original.includes('<!-- slopsentral:begin -->') ? original : ownedInstruction(original, selected ? instruction : '');
+      const updated = withoutOldInstruction(original);
       files.push({ path: instructionPath, before: encode(instructions.bytes), after: updated === original ? encode(instructions.bytes) : encode(Buffer.from(updated)), mode: instructions.mode });
     }
     files.push(...legacyFiles(context));

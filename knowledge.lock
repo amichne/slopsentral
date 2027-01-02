@@ -567,7 +567,7 @@
     "pi-setup-preserves": {
       "symbol tools/setup-pi.mts::install": {
         "algorithm": "sha256",
-        "sha256": "99a82d4047040b4896d8b81cf13a3074c2a65559ffe9be5d599f374c2efd5b86"
+        "sha256": "37da3a59aad34f9367f2388ef7978f1c56e34934479143dadfcba8231e965958"
       }
     },
     "pi-shared-skills": {
