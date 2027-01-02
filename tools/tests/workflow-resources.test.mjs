@@ -29,6 +29,7 @@ const hookDefinition = { type: 'HOOK', name: hook.name, source: hook.source, dep
 const fixturePlugin = {
   type: 'PLUGIN', schemaVersion: 1, name: fixtureName, version: '1.0.0',
   description: 'Isolated runtime resource projection fixture.',
+  homepage: 'https://example.com', presentation: { displayName: 'Resource Fixture' },
   skills: [], agents: [], instructions: [], hooks: [hook],
   metadata: { composition: 'referential', role: 'advanced', workstream: fixtureName,
     owner: fixtureName, scope: 'Runtime resource contract fixture.',
