@@ -373,6 +373,8 @@ def github(
             return [{"merged_at": "2027-01-01T00:00:00Z", "head": {"sha": sha}}]
         if where.endswith("check-runs?check_name=the%20gate"):
             run = {
+                "name": "the gate",
+                "app": {"id": 1},
                 "status": "completed",
                 "conclusion": "success",
                 "started_at": (NOW - timedelta(minutes=30)).isoformat(),
@@ -433,6 +435,41 @@ def test_a_draft_takes_a_near_landing_before_checks_of_its_head_start() -> None:
     assert (found.action, found.base, found.ready) == (Action.REBASE, "main", True)
     assert step(DRAFT, near=True, tested=CheckedTree.MERGE).action is Action.MARK_READY
     assert step(READY, near=True, tested=CheckedTree.HEAD).action is Action.REBASE
+
+
+@pytest.mark.parametrize(
+    ("runs", "expected"),
+    [
+        ([("gate", "cancelled", 9), ("gate", "success", 5)], Checks.PASSED),
+        ([("gate", "cancelled", 9), ("gate", "failure", 5)], Checks.FAILED),
+        ([("gate", "cancelled", 9), ("gate", None, 5)], Checks.PENDING),
+        ([("gate", "success", 9), ("gate", "cancelled", 5)], Checks.FAILED),
+        ([("gate", "cancelled", 9), ("other", "success", 5)], Checks.FAILED),
+        ([("gate", "failure", 9), ("gate", "success", 5)], Checks.FAILED),
+        ([("gate", "cancelled", 9), ("gate", "cancelled", 5)], Checks.FAILED),
+    ],
+)
+def test_a_newer_run_replaces_only_a_cancelled_one(
+    runs: Sequence[tuple[str, str | None, int]], expected: Checks
+) -> None:
+    def read(path: str) -> object:
+        if "/statuses" in path:
+            return list[object]()
+        return {
+            "check_runs": [
+                {
+                    "name": name,
+                    "app": {"id": 1},
+                    "status": "completed" if conclusion else "in_progress",
+                    "conclusion": conclusion,
+                    "started_at": (NOW - timedelta(minutes=at)).isoformat(),
+                    "completed_at": NOW.isoformat() if conclusion else None,
+                }
+                for name, conclusion, at in runs
+            ]
+        }
+
+    assert GitHub("owner/name", None, read).checks("head").checks is expected
 
 
 @pytest.mark.parametrize(

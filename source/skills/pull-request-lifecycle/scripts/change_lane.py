@@ -578,6 +578,22 @@ def gh(path: str) -> object:
     return found
 
 
+def _replaces(newer: object, older: object) -> bool:
+    """A provider cancels a run when a newer request needs the same check. That run says nothing about the head."""
+    started, before = member(newer, "started_at"), member(older, "started_at")
+    return (
+        member(older, "conclusion") == "cancelled"
+        and member(newer, "conclusion") != "cancelled"
+        and text(newer, "name") == text(older, "name")
+        and member(newer, "app", "id") == member(older, "app", "id")
+        and (
+            started is None
+            or before is None
+            or moment(newer, "started_at") > moment(older, "started_at")
+        )
+    )
+
+
 class GitHub:
     """GitHub through REST reads."""
 
@@ -651,7 +667,8 @@ class GitHub:
 
     def _runs(self, head: str) -> list[object]:
         named = f"?check_name={quote(self._gate)}" if self._gate else ""
-        return self._pages(f"{self._at}/commits/{head}/check-runs{named}", "check_runs")
+        found = self._pages(f"{self._at}/commits/{head}/check-runs{named}", "check_runs")
+        return [one for one in found if not any(_replaces(other, one) for other in found)]
 
     def _statuses(self, head: str) -> list[Attempt]:
         """Commit statuses, which some CI providers report in place of check runs. The newest of a name counts."""
