@@ -20,6 +20,7 @@ import claude_marketplace
 import pytest
 import xchg_project
 from claude_marketplace import (
+    BUNDLES,
     Absent,
     Outcome,
     Place,
@@ -27,11 +28,12 @@ from claude_marketplace import (
     Written,
     WrittenBesidePrevious,
     main,
+    project_catalog,
     recover,
     write,
 )
-from source_admission import Frozen
-from xchg_ir import Harness, JsonObject, remote_marketplace
+from source_admission import File, Frozen
+from xchg_ir import Harness, JsonObject
 from xchg_project import Output, Run, XchgError
 
 from tools.generated import Artifact, GitFailed, generator, read_inventory
@@ -64,11 +66,20 @@ DESCRIPTIONS = {
     "developer-tooling": "Author typed Python tools, schemas, Pkl contracts, and agent "
     "resources. Install language servers and ast-grep or change requested personal configuration.",
 }
+CATEGORIES = {
+    "software-engineering": "Engineering",
+    "kotlin-engineering": "Coding",
+    "intellij-plugin-development": "Engineering",
+    "repository-knowledge": "Productivity",
+    "developer-tooling": "Productivity",
+}
 MARKETPLACE: dict[str, object] = {
     "name": "slopsentral",
     "owner": {"name": "Amichne"},
-    "description": "Kotlin-first engineering with proof-preserving design, focused tests, and "
-    "locked uv Python automation.",
+    "metadata": {
+        "description": "Kotlin-first engineering with proof-preserving design, focused tests, and "
+        "locked uv Python automation."
+    },
     "plugins": [
         {
             "name": name,
@@ -79,6 +90,7 @@ MARKETPLACE: dict[str, object] = {
                 "path": f"plugins/{name}",
                 "ref": "harness/claude",
             },
+            "category": CATEGORIES[name],
         }
         for name, description in DESCRIPTIONS.items()
     ],
@@ -98,15 +110,43 @@ def model(*names: str) -> dict[str, object]:
         "name": "market",
         "owner": {"name": "Owner", "email": "owner@example.org"},
         "description": "Market.",
-        "plugins": [{"name": name, "description": f"The {name} kit."} for name in names],
+        "sourceSha": "0" * 40,
+        "generatedAt": "2026-11-30T00:00:00Z",
+        "plugins": [
+            {
+                "name": name,
+                "version": "1.2.3",
+                "description": f"The {name} kit.",
+                "homepage": "https://example.org/kit",
+                "presentation": {"category": "Coding", "brandColor": "#2563EB"},
+                "tags": list[str](),
+                "references": [{"type": "SKILL", "name": "s", "sourcePath": "source/skills/s"}],
+            }
+            for name in names
+        ],
     }
+
+
+SKILL = {
+    "source/skills/s/SKILL.md": b"---\nname: s\ndescription: Example\n---\n",
+    "source/skills/s/skill.json": json.dumps(
+        {
+            "type": "SKILL_FACTS",
+            "schemaVersion": 1,
+            "invocation": "IMPLICIT",
+            "governs": list[object](),
+        }
+    ).encode(),
+}
 
 
 @pytest.fixture
 def run(tmp_path: Path) -> Run:
     workspace = tmp_path / "workspace"
-    workspace.mkdir()
-    frozen = Frozen({}, model("one", "two"))
+    sources = {name: File(data, 0o644) for name, data in SKILL.items()}
+    for name, file in sources.items():
+        file.write(workspace / name)
+    frozen = Frozen(sources, model("one", "two"))
     return Run(ROOT, frozen, workspace, xchg_project.checkout(), tmp_path)
 
 
@@ -187,10 +227,9 @@ def test_xchg_writes_each_file_of_the_directory(run: Run, tmp_path: Path) -> Non
     target = tmp_path / "repository" / TREE
     target.mkdir(parents=True)
     _ = (target / "earlier.json").write_text("{}")
-    document = remote_marketplace(run.frozen.model)
-    assert write(document, run, recover(target)) == Written()
+    assert write(run, recover(target)) == Written()
     out = tmp_path / "out"
-    assert xchg_project.project_document(Harness.CLAUDE, document, run, Output(ROOT, out)) == []
+    _ = project_catalog(run, Output(ROOT, out))
     assert files(target) == files(out / TREE)
     assert files(target).keys() == {"marketplace.json", "xchg-lock.json"}
     found = table(json.loads((target / "marketplace.json").read_bytes()))
@@ -199,13 +238,27 @@ def test_xchg_writes_each_file_of_the_directory(run: Run, tmp_path: Path) -> Non
         ("two", "The two kit."),
     ]
     assert found["owner"] == {"name": "Owner", "email": "owner@example.org"}
+    assert "provenance" not in json.loads((target / "xchg-lock.json").read_bytes())
+
+
+def test_each_entry_names_the_bundle_that_the_projection_writes(run: Run, tmp_path: Path) -> None:
+    bundles, catalog = Output(ROOT, tmp_path / "bundles"), Output(ROOT, tmp_path / "catalog")
+    found_in_bundles = xchg_project.project(Harness.CLAUDE, run, bundles)
+    assert project_catalog(run, catalog) == found_in_bundles
+    found = table(json.loads((catalog.path / TREE / "marketplace.json").read_bytes()))
+    for plugin in tables(found["plugins"]):
+        place = bundles.path / str(table(plugin["source"])["path"])
+        manifest = table(json.loads((place / ".claude-plugin/plugin.json").read_bytes()))
+        assert manifest["name"] == plugin["name"]
 
 
 def test_a_failed_copy_keeps_the_earlier_directory(
     run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def unreadable(harness: Harness, document: JsonObject, run: Run, out: Output) -> list[object]:
-        found = xchg_project.project_document(harness, document, run, out)
+    def unreadable(
+        harness: Harness, document: JsonObject, run: Run, out: Output, *options: str
+    ) -> list[object]:
+        found = xchg_project.project_document(harness, document, run, out, *options)
         (out.path / TREE / "unreadable.json").symlink_to("absent")
         return found
 
@@ -213,7 +266,7 @@ def test_a_failed_copy_keeps_the_earlier_directory(
     repository = tmp_path / "repository"
     before = earlier(repository)
     with pytest.raises(shutil.Error, match=r"unreadable\.json"):
-        _ = write(remote_marketplace(run.frozen.model), run, recover(repository / TREE))
+        _ = write(run, recover(repository / TREE))
     assert trees(repository) == {TREE: before}
 
 
@@ -234,7 +287,7 @@ def test_a_failed_second_rename_returns_the_earlier_directory(
 
     monkeypatch.setattr(Path, "rename", fail_from_stage)
     with pytest.raises(StepError) as raised:
-        _ = write(remote_marketplace(run.frozen.model), run, recover(repository / TREE))
+        _ = write(run, recover(repository / TREE))
     assert raised.value is failure
     assert [sorted(names) for names in found] == [[PREVIOUS, STAGED]]
     assert trees(repository) == {TREE: before}
@@ -259,12 +312,11 @@ def attempts(run: Run, tmp_path: Path) -> Callable[[type[StepError | KilledError
         before = earlier(repository)
         steps = Steps(repository, stop, stop_at)
         sys.addaudithook(steps)
-        document = remote_marketplace(run.frozen.model)
         outcome: Outcome | OSError | KilledError
         steps.active = True
         try:
             place = recover(repository / TREE)
-            outcome = write(document, replace(run, scratch=repository), place)
+            outcome = write(replace(run, scratch=repository), place)
         except (OSError, KilledError) as error:
             outcome = error
         finally:
@@ -320,8 +372,7 @@ def test_the_run_after_a_killed_one_writes_the_whole_directory(
         assert trees(repository) in ({TREE: attempt.before}, {TREE: new})
         scratch = repository / "next"
         scratch.mkdir()
-        document = remote_marketplace(run.frozen.model)
-        assert write(document, replace(run, scratch=scratch), place) == Written()
+        assert write(replace(run, scratch=scratch), place) == Written()
         assert trees(repository) == {TREE: new}
     assert absent == 1
 
@@ -369,7 +420,7 @@ def test_a_previous_directory_that_stays_is_named_and_is_no_failure(
 ) -> None:
     left = tmp_path / PREVIOUS
 
-    def written(_document: JsonObject, _run: Run, _place: Place) -> Outcome:
+    def written(_run: Run, _place: Place) -> Outcome:
         return WrittenBesidePrevious(left, StepError("busy"))
 
     monkeypatch.setattr(claude_marketplace, "write", written)
@@ -400,21 +451,15 @@ def test_xchg_check_has_no_finding_for_the_committed_directory(run: Run) -> None
 
 
 def test_each_source_is_where_the_bundle_is_published() -> None:
-    plugins = tables(remote_marketplace(model("one"))["plugins"])
-    spec = table(table(plugins[0]["source"])["spec"])
-    assert spec["ref"] == Destination.CLAUDE.value
-    assert spec["path"] == "plugins/one"
+    assert BUNDLES[BUNDLES.index("--bundles-ref") + 1] == Destination.CLAUDE.value
 
 
-def test_a_plugin_that_xchg_omits_keeps_the_earlier_directory(run: Run, tmp_path: Path) -> None:
-    document = remote_marketplace(run.frozen.model)
-    table(tables(document["plugins"])[0]["source"])["host"] = "codex"
-    target = tmp_path / TREE
-    target.mkdir()
-    _ = (target / "marketplace.json").write_text("earlier")
-    with pytest.raises(XchgError, match=r"MARKETPLACE_CHANGED.*OMITTED"):
-        _ = write(document, run, recover(target))
-    assert files(target) == {"marketplace.json": b"earlier"}
+def test_a_source_that_xchg_refuses_keeps_the_earlier_directory(run: Run, tmp_path: Path) -> None:
+    tables(run.frozen.model["plugins"])[0]["presentation"] = {"brandColor": "green"}
+    before = earlier(tmp_path)
+    with pytest.raises(XchgError, match="brandColor"):
+        _ = write(run, recover(tmp_path / TREE))
+    assert trees(tmp_path) == {TREE: before}
 
 
 def test_an_xchg_that_is_not_the_pin_writes_nothing(

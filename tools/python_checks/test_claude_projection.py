@@ -62,7 +62,7 @@ def marketplace(tmp_path_factory: pytest.TempPathFactory) -> Path:
 @pytest.mark.parametrize("limit", STEWARD_LIMITS)
 def test_delivery_steward_states_each_limit(marketplace: Path, limit: str) -> None:
     authored = ROOT / "source/agents/delivery-steward.agent.md"
-    projected = marketplace / "plugins/software-engineering/agents/delivery-steward.md"
+    projected = marketplace / "plugins/software-engineering/agents/delivery-steward.agent.md"
     for profile in (authored, projected):
         _, _, body = profile.read_text().split("---\n", 2)
         assert STEWARD_LIMITS[limit] in body, f"{profile.name} does not state the {limit} limit"
@@ -90,7 +90,7 @@ def test_catalog_and_instruction_delivery(marketplace: Path) -> None:
                 assert (bundle / "agents" / authored.name).read_bytes() == authored.read_bytes()
                 continue
             delegated.add(agent["name"])
-            profile = bundle / "agents" / (agent["name"] + ".md")
+            profile = bundle / "agents" / (agent["name"] + ".agent.md")
             _, actual, instructions = profile.read_text().split("---\n", 2)
             tools = "Read, Grep, Glob"
             if agent["name"] in WRITERS:
@@ -120,7 +120,7 @@ def test_xchg_writes_the_header_of_each_agent_with_a_role(marketplace: Path, age
     description = json.dumps(table(yaml.safe_load(header))["description"], ensure_ascii=False)
     tools = "Read, Grep, Glob" + (", Edit, Write, Bash" if agent in WRITERS else "")
     skills = "".join(f"  - {skill}\n" for skill in PRELOADS[agent])
-    profile = marketplace / f"plugins/software-engineering/agents/{agent}.md"
+    profile = marketplace / f"plugins/software-engineering/agents/{agent}.agent.md"
     assert profile.read_text() == (
         f"---\nname: {agent}\ndescription: {description}\ntools: {tools}\nskills:\n{skills}---\n"
         + body.lstrip("\n")

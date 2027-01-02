@@ -131,6 +131,103 @@ def test_a_skill_has_the_bytes_of_the_tree(
     assert "tree: supplied" in report
 
 
+def _snapshot(home: Path) -> dict[str, str]:
+    return {
+        path.relative_to(home).as_posix(): path.read_text() if path.is_file() else "DIRECTORY"
+        for path in home.rglob("*")
+    }
+
+
+def _nothing(_skill: Path) -> None:
+    pass
+
+
+def _cache(skill: Path) -> None:
+    (skill / "__pycache__").mkdir()
+    _ = (skill / "__pycache__/a.pyc").write_text("of Python\n")
+
+
+def _extra(skill: Path) -> None:
+    _ = (skill / "tags").write_text("of the user\n")
+
+
+def _edited(skill: Path) -> None:
+    _ = (skill / "SKILL.md").write_text("of the user\n")
+
+
+def _executable(skill: Path) -> None:
+    (skill / "SKILL.md").chmod(0o755)
+
+
+def _linked(skill: Path) -> None:
+    _ = (skill / "SKILL.md").rename(skill.parent / "elsewhere")
+    (skill / "SKILL.md").symlink_to(skill.parent / "elsewhere")
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (_nothing, "status: unchanged"),
+        (_cache, "status: unchanged"),
+        (_extra, "code: SKILL_DIFFERS"),
+        (_edited, "code: SKILL_DIFFERS"),
+        (_executable, "code: SKILL_DIFFERS"),
+        (_linked, "code: SKILL_DIFFERS"),
+    ],
+)
+def test_a_check_compares_and_writes_nothing(
+    tree: Path,
+    home: Path,
+    capsys: pytest.CaptureFixture[str],
+    change: Callable[[Path], None],
+    expected: str,
+) -> None:
+    arguments = ["s", "--codex-home", str(home), "--tree", str(tree)]
+    assert main([*arguments, "--check"]) == 1
+    assert "code: SKILL_NOT_INSTALLED" in capsys.readouterr().out
+    assert not home.exists()
+    assert main(arguments) == 0
+    change(home / "skills/s")
+    before = _snapshot(home)
+    _ = capsys.readouterr()
+    assert main([*arguments, "--check"]) == (0 if expected.startswith("status") else 1)
+    assert expected in capsys.readouterr().out
+    assert _snapshot(home) == before
+    # The installation has the same rule, so the help of a refused check repairs the skill.
+    assert main(arguments) == (0 if expected.startswith("status") else 1)
+    assert expected in capsys.readouterr().out
+    assert main([*arguments, "--force"]) == 0
+    assert main([*arguments, "--check"]) == 0
+
+
+def test_a_check_of_an_unreadable_file_reports_no_difference(
+    tree: Path, home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arguments = ["s", "--codex-home", str(home), "--tree", str(tree)]
+    assert main(arguments) == 0
+    read = Path.read_bytes
+
+    def unreadable(path: Path) -> bytes:
+        if path.is_relative_to(home):
+            raise PermissionError(13, "Permission denied", str(path))
+        return read(path)
+
+    # A mode cannot do this, because it does not stop root.
+    monkeypatch.setattr(Path, "read_bytes", unreadable)
+    _ = capsys.readouterr()
+    assert main([*arguments, "--check"]) == 1
+    report = capsys.readouterr().out
+    assert "code: FILE_SYSTEM" in report
+    assert "SKILL_DIFFERS" not in report
+
+
+@pytest.mark.parametrize("arguments", [("--agents", "--check"), ("s", "--check", "--force")])
+def test_a_check_is_for_one_skill_and_forces_nothing(arguments: tuple[str, ...]) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        _ = main(list(arguments))
+    assert stopped.value.code == 2
+
+
 def test_the_published_tree_holds_every_listed_skill() -> None:
     model = json.loads((ROOT / "source/adaptable.marketplace.json").read_text())
     listed = {skill["name"] for skill in model["skills"]}

@@ -6,7 +6,7 @@ import { loadCatalog, pluginClosure } from './catalog.mjs';
 
 /** @import { HookDefinition, Reference } from './source-types.mts' */
 /**
- * @typedef {{ type: Reference['type'], name: string, sourcePath: string, text?: string,
+ * @typedef {{ type: Reference['type'], name: string, sourcePath: string, text?: string, presentation?: unknown,
  *   hook?: HookDefinition }} ProjectedReference
  */
 
@@ -19,6 +19,9 @@ function graph(frozen) {
   const catalog = loadCatalog(frozen);
   const market = catalog.marketplace;
   if (market.adapters || market.externalMarketplaces?.length) throw new UnsupportedSource();
+  // A hook can carry a skill into a second plugin, so the look comes from the plugin that owns the skill.
+  const looks = new Map(catalog.plugins.flatMap(plugin => plugin.skills ?? [])
+    .flatMap(({ name, presentation }) => presentation === undefined ? [] : [[name, presentation]]));
   const plugins = market.plugins.map(entry => {
     const p = catalog.plugins.find(plugin => plugin.name === entry.name);
     if (!p || p.adapters || entry.plugin.source.type !== 'LOCAL_SOURCE' || entry.plugin.source.path !== './plugins/' + entry.name)
@@ -27,6 +30,7 @@ function graph(frozen) {
       if (ref.source.type !== 'LOCAL_SOURCE' || ref.source.path !== './') throw new UnsupportedSource();
       /** @type {ProjectedReference} */
       const reference = { type:ref.type, name:ref.name, sourcePath:'source/' + ref.path };
+      if (ref.type === 'SKILL' && looks.has(ref.name)) reference.presentation = looks.get(ref.name);
       if (ref.type === 'HOOK') {
         const hook = catalog.definitions.get('HOOK/' + ref.name);
         if (!hook) throw new Error('Missing hook definition');
@@ -40,7 +44,7 @@ function graph(frozen) {
       return reference;
     }).sort((a,b) => (a.type + '/' + a.sourcePath).localeCompare(b.type + '/' + b.sourcePath, 'en'));
     return {name:p.name, description:p.description, version:p.version, tags:entry.tags ?? [],
-      interface:p.interface ?? {}, references:refs};
+      homepage:p.homepage, presentation:p.presentation, references:refs};
   });
   return {name:market.name, description:market.description, owner:market.owner, plugins};
 }

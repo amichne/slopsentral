@@ -11,11 +11,12 @@
     {
       "name": "software-engineering",
       "source": "software-engineering",
+      "version": "4.0.102",
       "description": "Design proof-preserving boundaries and implement, verify, and deliver software with locked, atomic, self-checking scripts.",
-      "version": "4.0.101",
       "author": {
         "name": "Amichne"
       },
+      "homepage": "https://github.com/amichne/slopsentral",
       "license": "UNLICENSED",
       "keywords": [
         "actions",
@@ -51,50 +52,17 @@
         "testing",
         "workflow-graph"
       ],
-      "category": "Engineering",
-      "tags": [
-        "actions",
-        "automation",
-        "backend",
-        "ci",
-        "cli",
-        "core",
-        "daily-driver",
-        "dependencies",
-        "design",
-        "duration",
-        "evidence",
-        "failures",
-        "git",
-        "github",
-        "governance",
-        "hooks",
-        "instructions",
-        "issues",
-        "jira",
-        "local-development",
-        "mise",
-        "onboarding",
-        "optimization",
-        "parallel-agents",
-        "pull-requests",
-        "release",
-        "schemas",
-        "skills",
-        "tdd",
-        "testing",
-        "workflow-graph"
-      ],
-      "strict": true
+      "category": "Engineering"
     },
     {
       "name": "kotlin-engineering",
       "source": "kotlin-engineering",
+      "version": "4.0.102",
       "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
-      "version": "4.0.101",
       "author": {
         "name": "Amichne"
       },
+      "homepage": "https://github.com/amichne/slopsentral",
       "license": "UNLICENSED",
       "keywords": [
         "api-design",
@@ -126,46 +94,17 @@
         "type-safety",
         "validation"
       ],
-      "category": "Coding",
-      "tags": [
-        "api-design",
-        "best-practices",
-        "cli",
-        "clikt",
-        "evidence",
-        "graalvm",
-        "gradle",
-        "higher-order-functions",
-        "hooks",
-        "kotlin",
-        "ktor",
-        "libraries",
-        "module-boundaries",
-        "observability",
-        "opentelemetry",
-        "package-cohesion",
-        "proof",
-        "repository-guidance",
-        "repository-topology",
-        "review",
-        "serialization",
-        "skills",
-        "task-evidence",
-        "telemetry",
-        "testing",
-        "type-safety",
-        "validation"
-      ],
-      "strict": true
+      "category": "Coding"
     },
     {
       "name": "intellij-plugin-development",
       "source": "intellij-plugin-development",
+      "version": "4.0.102",
       "description": "Build, test, package, and diagnose IntelliJ Platform plugins.",
-      "version": "4.0.101",
       "author": {
         "name": "Amichne"
       },
+      "homepage": "https://github.com/amichne/slopsentral",
       "license": "UNLICENSED",
       "keywords": [
         "ci",
@@ -182,31 +121,17 @@
         "ui-testing",
         "verification"
       ],
-      "category": "Engineering",
-      "tags": [
-        "ci",
-        "delivery",
-        "gradle",
-        "intellij",
-        "jetbrains",
-        "kotlin",
-        "plugin-development",
-        "psi",
-        "skills",
-        "testing",
-        "ui-testing",
-        "verification"
-      ],
-      "strict": true
+      "category": "Engineering"
     },
     {
       "name": "repository-knowledge",
       "source": "repository-knowledge",
+      "version": "4.0.102",
       "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
-      "version": "4.0.101",
       "author": {
         "name": "Amichne"
       },
+      "homepage": "https://github.com/amichne/slopsentral",
       "license": "UNLICENSED",
       "keywords": [
         "claims",
@@ -225,33 +150,17 @@
         "terminology",
         "validation"
       ],
-      "category": "Productivity",
-      "tags": [
-        "claims",
-        "controlled-language",
-        "docs",
-        "glossary",
-        "impact",
-        "knowledge-base",
-        "prose",
-        "repository",
-        "semantics",
-        "skills",
-        "source-backed",
-        "technical-writing",
-        "terminology",
-        "validation"
-      ],
-      "strict": true
+      "category": "Productivity"
     },
     {
       "name": "developer-tooling",
       "source": "developer-tooling",
+      "version": "4.0.102",
       "description": "Author typed Python tools, schemas, Pkl contracts, and agent resources. Install language servers and ast-grep or change requested personal configuration.",
-      "version": "4.0.101",
       "author": {
         "name": "Amichne"
       },
+      "homepage": "https://github.com/amichne/slopsentral",
       "license": "UNLICENSED",
       "keywords": [
         "ast-grep",
@@ -263,17 +172,7 @@
         "structural-search",
         "tools"
       ],
-      "category": "Productivity",
-      "tags": [
-        "ast-grep",
-        "cli",
-        "language-server",
-        "lsp",
-        "structural-search",
-        "tools",
-        "skills"
-      ],
-      "strict": true
+      "category": "Productivity"
     }
   ]
 }

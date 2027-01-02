@@ -176,6 +176,10 @@ Such a state is a change that is not published, or a shallow clone without that 
 Without the tools it stops with `PROJECTION_FAILED`, and `--tree .` selects the published tree without this proof.
 The `tree` line of the report names the tree: `published`, `projected`, or `supplied` for a directory that you give with `--tree`.
 
+`tools/install_skill.py <skill> --check` compares an installed skill with the tree and writes nothing into the home.
+It reports `unchanged`, or the code `SKILL_DIFFERS` or `SKILL_NOT_INSTALLED`, or the code of another failure.
+An added file, a link, and another executable bit are differences. `--force` replaces the whole directory of the skill.
+
 ## Instructions and concepts
 
 `source/instructions/` owns the policies that context hooks supply to a host.

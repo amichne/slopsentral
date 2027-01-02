@@ -50,7 +50,7 @@ def test_a_host_gets_only_the_hook_files_that_it_reads(
     harness: Harness, frozen: Frozen, tmp_path: Path
 ) -> None:
     """A file that no host reads could still be named later, and its hooks would run twice."""
-    document, _ = xchg_project.render(harness, frozen)
+    document = xchg_project.render(frozen)
     stated = [
         (plugin["name"], component["name"])
         for plugin in tables(document["plugins"])

@@ -14,7 +14,7 @@ Authored source stays under `source/`. Generated trees and installed caches rema
 2. Copy the regular files below `source/`, with their modes, to a private workspace.
 3. Validate the graph against that copy.
 4. Read the repository again, and stop if a file changed during admission.
-5. Translate the graph into an xchg IR, and write Slopsentral's policy files beside the copy.
+5. Translate the graph into one xchg IR, which is the same for every harness.
 6. Run the pinned xchg, which writes the complete tree in one step.
 
 [Source admission](../tools/source_admission.py) owns steps 2 to 4.
@@ -78,11 +78,21 @@ A digest proves byte agreement. It does not prove host discovery or instruction 
 xchg owns host layouts, manifests, payload copies, hook-format translation,
 entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
-xchg IR, schema version 6, for each harness. It takes each skill's `invocation`
+xchg IR, schema version 9. Every harness gets its tree from this one document. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
 file by its path. It gives every host the authored bindings of each hook unread.
 xchg writes the hook file that the host reads, or reports that the host runs no hook.
-The emitter refuses a hook that two plugins select for Pi.
+The emitter refuses a hook that two plugins select, because one Pi package installs every plugin.
+
+Some authored files below `source/hooks/pi/` have a use on some hosts only. Pi reads the hook runtime.
+Pi and Amp read the instruction loader and `context.json`. Each entry of the IR names one host, so a
+file for both has two entries, and xchg gives each entry to its host alone.
+
+Each `plugin.json` states a `homepage` and a `presentation`: the display name, category, brand color,
+default prompts, and the links to the privacy policy and the terms. The emitter copies both unread.
+xchg refuses a field that its IR does not have. It writes each value for the hosts that show it, and
+reports the others as `DROPPED`. Only Codex shows the color, the prompts, and the two links.
+The entry of a skill in the `skills` of its plugin can also have a `presentation`, which only Codex shows.
 
 The IR states the description, tools, model, preloaded skills and app connectors of each agent.
 An app connector gives a session the tools of a service, such as GitHub.
@@ -127,7 +137,7 @@ Another list ends the run with `CHECK_CHANGED`, and a rejection ends it with `CH
 All five lists are empty. A new host needs a list, and no host can be left out.
 
 A value that a host cannot hold leaves a valid tree, so `xchg check` cannot show the loss.
-Four tables list every finding of the projection, for each host. Each finding has one kind, and its kind selects the table.
+Five tables list every finding of the projection, for each host. Each finding has one kind, and its kind selects the table.
 A finding that is new, missing, or changed ends the run, and the report prints the missing and the unexpected findings of each host.
 When more than one table differs, the report type names the first one in this order, and each has its own field:
 
@@ -136,6 +146,7 @@ When more than one table differs, the report type names the first one in this or
 | `HOOK_FINDINGS` | Hooks | `HOOK_FINDINGS_CHANGED` | `changedHooks` |
 | `PRELOAD_FINDINGS` | The skills that an agent preloads | `PRELOAD_FINDINGS_CHANGED` | `changedPreloads` |
 | `AGENT_FINDINGS` | Every other finding about an agent | `AGENT_FINDINGS_CHANGED` | `changedAgents` |
+| `ELSEWHERE_FINDINGS` | Each value that the IR states for Amp or Pi alone | `ELSEWHERE_FINDINGS_CHANGED` | `changedElsewhere` |
 | `OTHER_FINDINGS` | All the rest | `OTHER_FINDINGS_CHANGED` | `changedOthers` |
 
 The tables are code, so no generator can accept a lost value.
@@ -224,9 +235,9 @@ These are generated-package results. Native host behavior needs separate evidenc
 Amp publishes only to `harness/amp`.
 Claude Code publishes to `harness/claude`.
 [The marketplace command](../tools/claude_marketplace.py) writes the `.claude-plugin` directory on `main` with the pinned xchg.
-Each entry there is a `REMOTE` plugin in the IR, and its source is the directory of its bundle on `harness/claude`.
+It comes from the IR of the Claude bundles. xchg gives each entry the directory of its bundle on `harness/claude`.
 This directory is committed with its source, so its lock has no `provenance` and lists no plugin.
-After a change of a plugin description, the plugin list, or the pin, write it with
+After a change of a plugin description, its `presentation`, the plugin list, or the pin, write it with
 `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write claude-marketplace`.
 [Stable releases](releases.md) keep immutable provider archives.
 Local projection grants no publication authority.

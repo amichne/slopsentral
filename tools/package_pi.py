@@ -12,8 +12,9 @@
 # ///
 """Package a projected Pi tree without npm, dependency downloads, or lifecycle scripts.
 
-The archive holds the files of the tree and no other file. `--version` writes another version into
-the root `package.json`. `tools/setup-pi.mts` checks the archive against the `xchg-lock.json` in it.
+The archive holds the files of the tree and no other file, each with the bytes that xchg wrote.
+`--version` names the version that the tree must have. `tools/setup-pi.mts` checks the archive
+against the `xchg-lock.json` in it.
 
 A plugin file that was changed, added, or deleted after the projection ends the run with
 `INVALID_PACKAGE`. The root `marketplace.json` is checked only for the plugins of the lock,
@@ -30,7 +31,7 @@ import json
 import re
 import stat
 import tarfile
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import TypeGuard
@@ -38,6 +39,7 @@ from typing import TypeGuard
 
 class Code(StrEnum):
     INVALID_PACKAGE = "INVALID_PACKAGE"
+    VERSION_DIFFERS = "VERSION_DIFFERS"
     IO_FAILED = "IO_FAILED"
 
 
@@ -56,8 +58,7 @@ CATALOG = "marketplace.json"
 UNLOCKED = frozenset({CATALOG, "package.json", XCHG_LOCK})
 EXECUTABLE = 0o111
 # The deepest nesting of arrays and objects in a file that `read_json` parses. Those files have fewer
-# than 10 levels in a real tree. Python parses deeper values than it can write with an indent, so
-# this limit is what makes a parsed value safe to write again.
+# than 10 levels in a real tree. The own limit of the parser differs between versions of Python.
 MAX_JSON_DEPTH = 64
 
 
@@ -86,7 +87,6 @@ class _Content:
     """The payload of one package, with xchg's lock."""
 
     version: str
-    manifest: dict[str, object]
     payload: dict[str, _File]
 
 
@@ -352,8 +352,10 @@ class _Manifest:
     fields: dict[str, object]
 
 
-def read_manifest(data: bytes) -> _Manifest | Rejected:
-    document = read_json(data)
+def read_manifest(file: _File | None) -> _Manifest | Rejected:
+    if file is None:
+        return Rejected(Code.INVALID_PACKAGE)
+    document = read_json(file.data)
     if isinstance(document, Rejected):
         return document
     fields = document.value
@@ -361,7 +363,7 @@ def read_manifest(data: bytes) -> _Manifest | Rejected:
         not mapping(fields)
         or fields.get("name") != "slopsentral-pi"
         or not isinstance(version := fields.get("version"), str)
-        or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+        or not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version)
         or fields.get("scripts")
         or fields.get("dependencies")
         or fields.get("optionalDependencies")
@@ -375,44 +377,30 @@ def inspect(root: Path) -> _Content | Rejected:
     """Parse the tree that xchg wrote into the content of one package."""
     if root.is_symlink() or not root.is_dir():
         return Rejected(Code.INVALID_PACKAGE)
-    manifest = read_manifest((root / "package.json").read_bytes())
-    if isinstance(manifest, Rejected):
-        return manifest
     files = read_files(root)
     if isinstance(files, Rejected):
         return files
+    manifest = read_manifest(files.get("package.json"))
+    if isinstance(manifest, Rejected):
+        return manifest
     locked = recorded_by(files)
     if isinstance(locked, Rejected):
         return locked
-    content = _Content(manifest.version, manifest.fields, files)
+    content = _Content(manifest.version, files)
     if not native_selection(manifest.fields, set(files)) or not agrees(locked, content):
         return Rejected(Code.INVALID_PACKAGE)
     return content
 
 
-def with_version(content: _Content, version: str) -> _Content:
-    manifest = {**content.manifest, "version": version}
-    data = (json.dumps(manifest, indent=2) + "\n").encode()
-    file = _File(data, content.payload["package.json"].mode)
-    return replace(
-        content,
-        version=version,
-        manifest=manifest,
-        payload={**content.payload, "package.json": file},
-    )
-
-
 def package(root: Path, output: Path, *, version: str | None = None) -> Packed | Rejected:
     try:
-        inspected = inspect(root)
-        if isinstance(inspected, Rejected):
-            return inspected
-        selected = inspected.version if version is None else version
-        if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", selected):
-            return Rejected(Code.INVALID_PACKAGE)
-        content = inspected if version is None else with_version(inspected, version)
+        content = inspect(root)
+        if isinstance(content, Rejected):
+            return content
+        if version is not None and content.version != version:
+            return Rejected(Code.VERSION_DIFFERS)
         output.mkdir(parents=True, exist_ok=False)
-        archive = output / f"slopsentral-pi-{selected}.tgz"
+        archive = output / f"slopsentral-pi-{content.version}.tgz"
         with (
             archive.open("xb") as stream,
             gzip.GzipFile(fileobj=stream, mode="wb", filename="", mtime=0) as compressed,
@@ -428,7 +416,7 @@ def package(root: Path, output: Path, *, version: str | None = None) -> Packed |
         _ = (output / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n")
     except (OSError, tarfile.TarError):
         return Rejected(Code.IO_FAILED)
-    return Packed(selected, archive, digest)
+    return Packed(content.version, archive, digest)
 
 
 def main() -> int:
@@ -436,7 +424,7 @@ def main() -> int:
     _ = parser.add_argument("package", type=Path)
     _ = parser.add_argument("out", type=Path)
     _ = parser.add_argument("--github-output", type=Path)
-    _ = parser.add_argument("--version")
+    _ = parser.add_argument("--version", help="the version that the tree must have")
     args = parser.parse_args()
     root: Path = args.package
     output: Path = args.out

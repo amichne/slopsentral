@@ -212,26 +212,27 @@ test("standalone skill states render stable profile-local activation", () => {
   assert.doesNotMatch(rendered, /git-change-flow/u);
 });
 
-test("standalone PRESENT installs idempotently and conflicting content fails closed", (t) => {
+// xchg writes the `agents/openai.yaml` of `kotlin-review`, so its installed files differ from its source.
+for (const name of ["technical-documentation", "kotlin-review"]) test(`standalone PRESENT installs ${name} idempotently and conflicting content fails closed`, (t) => {
   const root = temporaryDirectory(t, "standalone-profile-skill-");
   const codexHome = path.join(root, "codex");
   fs.mkdirSync(codexHome);
   const profile = {
-    standaloneSkills: [standaloneSkill("technical-documentation", "PRESENT")],
+    standaloneSkills: [standaloneSkill(name, "PRESENT")],
   };
-  const skills = new Map([["technical-documentation", { path: "skills/technical-documentation" }]]);
+  const skills = new Map([[name, { path: `skills/${name}` }]]);
 
   const planned = plannedSkillInstalls(profile, skills, codexHome);
   assert.deepEqual(planned, [{
     type: "SKILL_INSTALL_PLANNED",
-    name: "technical-documentation",
-    destination: path.join(codexHome, "skills/technical-documentation"),
+    name,
+    destination: path.join(codexHome, "skills", name),
   }]);
 
-  installSkill({ codexHome }, "technical-documentation");
+  installSkill({ codexHome }, name);
   assert.deepEqual(plannedSkillInstalls(profile, skills, codexHome), []);
 
-  fs.appendFileSync(path.join(codexHome, "skills/technical-documentation/SKILL.md"), "\nchanged\n");
+  fs.appendFileSync(path.join(codexHome, "skills", name, "SKILL.md"), "\nchanged\n");
   assert.throws(
     () => plannedSkillInstalls(profile, skills, codexHome),
     (/** @type {{ reason?: { type: string } }} */ error) => error.reason?.type === "SKILL_CONTENT_MISMATCH",

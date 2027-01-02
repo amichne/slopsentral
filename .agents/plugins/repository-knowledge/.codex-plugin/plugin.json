@@ -1,10 +1,11 @@
 {
   "name": "repository-knowledge",
-  "version": "4.0.101",
+  "version": "4.0.102",
   "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "claims",

@@ -11,7 +11,7 @@ import pytest
 import xchg_project
 from xchg_ir import Harness
 
-from tools.package_pi import MAX_JSON_DEPTH, Code, Packed, Rejected, package, read_json
+from tools.package_pi import MAX_JSON_DEPTH, Code, Packed, Rejected, main, package, read_json
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -19,14 +19,14 @@ if TYPE_CHECKING:
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def fixture(root: Path) -> Path:
+def fixture(root: Path, version: str = "0.1.0") -> Path:
     """A Pi tree as xchg writes it, with its own lock."""
     root.mkdir()
     _ = (root / "package.json").write_text(
         json.dumps(
             {
                 "name": "slopsentral-pi",
-                "version": "0.1.0",
+                "version": version,
                 "pi": {
                     "skills": ["./owner/skills/example"],
                     "prompts": ["./owner/prompts/slopsentral-review.md"],
@@ -268,7 +268,7 @@ def test_xchg_tree_rejects_an_unreadable_lock(tmp_path: Path, data: bytes) -> No
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
 
-# `json.loads` accepts this nesting, and `json.dumps` with an indent raises a `RecursionError`.
+# `json.loads` accepts this nesting.
 PARSED_NESTING = "[" * 2_000 + "]" * 2_000
 
 
@@ -279,10 +279,10 @@ def add_nested_field(file: Path, nesting: str) -> None:
     assert "extra" in json.loads(file.read_text())
 
 
-def test_xchg_tree_rejects_a_manifest_nested_too_deep_to_write(tmp_path: Path) -> None:
+def test_xchg_tree_rejects_a_manifest_nested_past_the_depth_limit(tmp_path: Path) -> None:
     root = fixture(tmp_path / "package")
     add_nested_field(root / "package.json", PARSED_NESTING)
-    assert package(root, tmp_path / "output", version="9.9.9") == Rejected(Code.INVALID_PACKAGE)
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
 
 
@@ -293,16 +293,13 @@ def test_xchg_tree_rejects_a_catalog_nested_past_the_depth_limit(tmp_path: Path)
     assert not (tmp_path / "output").exists()
 
 
-def test_xchg_tree_keeps_a_shallow_manifest_field_with_another_version(tmp_path: Path) -> None:
-    """The nearest accepted manifest: the packager writes it again with the field and the version."""
+def test_xchg_tree_keeps_a_shallow_manifest_field(tmp_path: Path) -> None:
+    """The nearest accepted manifest."""
     root = fixture(tmp_path / "package")
     add_nested_field(root / "package.json", "[[1]]")
-    expected = json.loads((root / "package.json").read_bytes()) | {"version": "9.9.9"}
-    result = package(root, tmp_path / "output", version="9.9.9")
+    result = package(root, tmp_path / "output")
     assert isinstance(result, Packed)
-    assert expected["extra"] == [[1]]
-    archive = extracted(result, tmp_path / "extracted")
-    assert json.loads((archive / "package.json").read_bytes()) == expected
+    assert_archive_is_the_tree(root, result, tmp_path / "extracted")
 
 
 @pytest.mark.parametrize(
@@ -463,24 +460,39 @@ def test_symlinks_and_missing_payloads_are_rejected(tmp_path: Path) -> None:
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
 
 
-def test_ci_version_is_in_the_archive_without_a_source_edit(tmp_path: Path) -> None:
-    root = fixture(tmp_path / "package")
-    before = (root / "package.json").read_bytes()
+def test_a_release_gets_the_bytes_of_the_tree(tmp_path: Path) -> None:
+    root = fixture(tmp_path / "package", "0.1.123")
     result = package(root, tmp_path / "output", version="0.1.123")
     assert isinstance(result, Packed)
-    assert result.version == "0.1.123"
-    assert result.archive.name == "slopsentral-pi-0.1.123.tgz"
-    with tarfile.open(result.archive) as packed:
-        manifest = packed.extractfile("package/package.json")
-        assert manifest is not None
-        assert json.loads(manifest.read())["version"] == "0.1.123"
-    assert (root / "package.json").read_bytes() == before
+    assert (result.version, result.archive.name) == ("0.1.123", "slopsentral-pi-0.1.123.tgz")
+    assert_archive_is_the_tree(root, result, tmp_path / "extracted")
 
 
-@pytest.mark.parametrize("version", ["../escape", "0.1.1\ninjected=value", "0.1.-1"])
-def test_ci_version_rejects_paths_and_output_injection(tmp_path: Path, version: str) -> None:
-    root = fixture(tmp_path / "package")
-    assert package(root, tmp_path / "output", version=version) == Rejected(Code.INVALID_PACKAGE)
+def test_the_command_requires_the_version_of_the_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = fixture(tmp_path / "package", "0.1.122")
+    command = ["package_pi.py", str(root), str(tmp_path / "output"), "--version"]
+    monkeypatch.setattr("sys.argv", [*command, "0.1.123"])
+    assert main() == 1
+    assert json.loads(capsys.readouterr().out) == {"type": "REJECTED", "code": "VERSION_DIFFERS"}
+    monkeypatch.setattr("sys.argv", [*command, "0.1.122"])
+    assert main() == 0
+
+
+def test_a_tree_of_another_version_is_not_the_release(tmp_path: Path) -> None:
+    root = fixture(tmp_path / "package", "0.1.122")
+    found = package(root, tmp_path / "output", version="0.1.123")
+    assert found == Rejected(Code.VERSION_DIFFERS)
+    assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize("version", ["../escape", "0.1.1\ninjected=value", "0.1.-1", "01.1.1"])
+def test_the_version_of_a_tree_rejects_paths_and_output_injection(
+    tmp_path: Path, version: str
+) -> None:
+    root = fixture(tmp_path / "package", version)
+    assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
 
 
@@ -500,15 +512,6 @@ def test_native_archive_rejects_files_outside_the_lock(tmp_path: Path, file: str
     _ = extra.write_text("Unselected payload.\n")
     assert package(root, tmp_path / "output") == Rejected(Code.INVALID_PACKAGE)
     assert not (tmp_path / "output").exists()
-
-
-def test_the_version_of_a_release_changes_only_the_root_manifest(tmp_path: Path) -> None:
-    root = fixture(tmp_path / "package")
-    result = package(root, tmp_path / "output", version="4.0.3")
-    assert isinstance(result, Packed)
-    manifest = json.loads((root / "package.json").read_text()) | {"version": "4.0.3"}
-    _ = (root / "package.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    assert_archive_is_the_tree(root, result, tmp_path / "extracted")
 
 
 @pytest.mark.parametrize(

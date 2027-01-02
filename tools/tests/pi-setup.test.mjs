@@ -85,7 +85,7 @@ function bundle(directory, version = '0.1.123', instruction = '') {
   }
   writeXchgRoot(pkg);
   const out = path.join(directory, 'packed-' + crypto.randomUUID());
-  const packed = spawnSync(uv, ['run', '--locked', '--script', 'tools/package_pi.py', pkg, out, '--version', version], { cwd: root, encoding: 'utf8' });
+  const packed = spawnSync(uv, ['run', '--locked', '--script', 'tools/package_pi.py', pkg, out], { cwd: root, encoding: 'utf8' });
   assert.equal(packed.status, 0, packed.stderr + packed.stdout);
   return fs.readFileSync(JSON.parse(packed.stdout).archive);
 }

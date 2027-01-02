@@ -2,12 +2,20 @@
   "type": "PLUGIN",
   "schemaVersion": 1,
   "name": "repository-knowledge",
-  "version": "4.0.101",
+  "version": "4.0.103",
   "description": "Write technical documentation with source-backed glossaries and keep repository facts attributed to their evidence with a claim ledger.",
-  "interface": {
-    "websiteURL": "https://github.com/amichne/slopsentral",
-    "privacyPolicyURL": "https://github.com/amichne/slopsentral",
-    "termsOfServiceURL": "https://github.com/amichne/slopsentral"
+  "homepage": "https://github.com/amichne/slopsentral",
+  "presentation": {
+    "displayName": "Repository Knowledge",
+    "category": "Productivity",
+    "brandColor": "#7C3AED",
+    "defaultPrompts": [
+      "Use Repository Knowledge for this task.",
+      "Review this repo with Repository Knowledge.",
+      "Show the Repository Knowledge workflow."
+    ],
+    "privacyPolicy": "https://github.com/amichne/slopsentral",
+    "termsOfService": "https://github.com/amichne/slopsentral"
   },
   "skills": [
     {

@@ -1,10 +1,11 @@
 {
   "name": "kotlin-engineering",
-  "version": "4.0.101",
+  "version": "4.0.102",
   "description": "Design, verify, review, and optimize Kotlin and Gradle changes.",
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "api-design",
@@ -36,35 +37,5 @@
     "type-safety",
     "validation"
   ],
-  "skills": "./skills",
-  "category": "Coding",
-  "tags": [
-    "api-design",
-    "best-practices",
-    "cli",
-    "clikt",
-    "evidence",
-    "graalvm",
-    "gradle",
-    "higher-order-functions",
-    "hooks",
-    "kotlin",
-    "ktor",
-    "libraries",
-    "module-boundaries",
-    "observability",
-    "opentelemetry",
-    "package-cohesion",
-    "proof",
-    "repository-guidance",
-    "repository-topology",
-    "review",
-    "serialization",
-    "skills",
-    "task-evidence",
-    "telemetry",
-    "testing",
-    "type-safety",
-    "validation"
-  ]
+  "skills": "./skills"
 }

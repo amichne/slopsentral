@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from pathlib import Path
 
-from xchg_ir import Harness, JsonObject, remote_marketplace
+from xchg_ir import Harness
 from xchg_project import (
     Output,
     OverrideDirectory,
@@ -31,11 +31,16 @@ from xchg_project import (
     checkout,
     prepare,
     project_document,
-    translation,
+    render,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
 TREE = ".claude-plugin"
+# Where Publish Harnesses puts the Claude bundles.
+BUNDLES = (
+    *("--bundles-url", "https://github.com/amichne/slopsentral.git"),
+    *("--bundles-ref", "harness/claude"),
+)
 
 
 def pinned() -> Pinned:
@@ -48,16 +53,22 @@ def pinned() -> Pinned:
             raise XchgError(message)
 
 
-def write(document: JsonObject, run: Run, place: Place) -> Outcome:
-    """Put the directory that xchg writes for `document` at `place`.
+def project_catalog(run: Run, out: Output) -> list[object]:
+    """Have xchg write the catalog and its lock to `out`, and return its findings.
 
-    A finding is a value or a plugin that Claude does not get, so it stops the run before that.
+    They are the findings of the Claude bundles, which `xchg_check.py` holds. The
+    document has no `provenance`, because a commit time would be stale in a tree that is committed
+    with its source.
     """
+    document = render(run.frozen)
+    del document["provenance"]
+    return project_document(Harness.CLAUDE, document, run, out, *BUNDLES)
+
+
+def write(run: Run, place: Place) -> Outcome:
+    """Put the directory that xchg writes for the source of `run` at `place`."""
     out = Output(run.repository, run.scratch / "marketplace")
-    findings = project_document(Harness.CLAUDE, document, run, out)
-    if findings:
-        message = f"MARKETPLACE_CHANGED: xchg reports {json.dumps(findings)}"
-        raise XchgError(message)
+    _ = project_catalog(run, out)
     return install(out.path / TREE, place)
 
 
@@ -187,9 +198,7 @@ def main() -> int:
         xchg = pinned()
         with tempfile.TemporaryDirectory(prefix="slopsentral-marketplace-") as temporary:
             run = prepare(ROOT, Path(temporary).resolve(), xchg)
-            with translation():
-                document = remote_marketplace(run.frozen.model)
-            report(write(document, run, place))
+            report(write(run, place))
     except (XchgError, OSError, subprocess.SubprocessError) as error:
         print(json.dumps({"type": "MARKETPLACE_FAILED", "message": str(error)}), file=sys.stderr)
         return 1
