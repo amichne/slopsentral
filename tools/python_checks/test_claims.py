@@ -19,6 +19,7 @@ from tools.claims.model import Arm, Call, Case, Stratum, record, write_tree
 from tools.claims.record import Ledger, read_table
 from tools.claims.session import (
     CHECKS,
+    DEVICES,
     PYTHON,
     ROOT,
     SESSION_LIMIT_USD,
@@ -214,6 +215,9 @@ for name, act in (
     ("read", lambda: open("{outside}")),
     ("write", lambda: open("{outside}", "w")),
     ("network", lambda: socket.create_connection(("127.0.0.1", {port}), 5)),
+    ("datagram", lambda: socket.socket(socket.AF_INET, socket.SOCK_DGRAM)),
+    ("datagram 6", lambda: socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)),
+    ("unix", lambda: socket.socket(socket.AF_UNIX)),
 ):
     try:
         act()
@@ -230,7 +234,8 @@ for name, act in (
         done = shell(
             room, python, confine, *system, f"--write={room}", "--", python, "-I", "-c", program
         )
-    assert done.stdout.split("\n")[:3] == ["read refused", "write refused", "network refused"]
+    tried = ("read", "write", "network", "datagram", "datagram 6", "unix")
+    assert done.stdout.splitlines() == [f"{name} refused" for name in tried]
     assert (room / "made").exists()
     assert outside.read_text() == "key"
 
@@ -251,7 +256,7 @@ def test_recorded_results_are_complete_and_give_the_recorded_verdict(name: str) 
 def test_a_session_cannot_change_its_launcher_or_settings(tmp_path: Path) -> None:
     command = confined(tmp_path)
     writes = {Path(one.removeprefix("--write=")) for one in command if one.startswith("--write=")}
-    assert writes == {Path("/dev"), tmp_path / "work", tmp_path / "tmp"}
+    assert writes == {*map(Path, DEVICES), tmp_path / "work", tmp_path / "tmp"}
     host = Host(Path("claude"), Path("pyrefly"), "model", "low")
     allowed = session_command(host, tmp_path)
     rules = allowed[allowed.index("--allowedTools") + 1].split(",")
@@ -284,6 +289,32 @@ def test_a_git_filter_of_a_session_cannot_leave_its_room(tmp_path: Path) -> None
     assert "+three" in final_diff(room, work)
     assert (room / "tmp/ran").exists()
     assert not outside.exists()
+
+
+@pytest.mark.skipif(version() < NEEDED_VERSION, reason="this kernel cannot confine a session")
+def test_a_confined_shell_keeps_what_ordinary_commands_need(tmp_path: Path) -> None:
+    for name in ("work", "tmp"):
+        (tmp_path / name).mkdir()
+    script = """diff <(echo a) <(echo a) && echo x 2>/dev/null | tee /dev/null
+echo y > /dev/stderr
+echo z | cat /dev/stdin
+cat <<'X' > made
+h
+X
+python3 -c 'import multiprocessing as m; m.Lock(); import socket; socket.socketpair(); print("ok")'
+for disk in /dev/vda /dev/sda /dev/mem; do head -c1 "$disk" > /dev/null 2>&1 && echo "$disk opened"; done
+"""
+    command = [*confined(tmp_path), "/bin/bash", "-c", script]
+    done = subprocess.run(
+        command,
+        cwd=tmp_path / "work",
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PATH": "/usr/bin:/bin", "TMPDIR": str(tmp_path / "tmp")},
+    )
+    assert (done.stdout, done.stderr) == ("x\nz\nok\n", "y\n")
+    assert (tmp_path / "work/made").read_text() == "h\n"
 
 
 @pytest.mark.skipif(version() < NEEDED_VERSION, reason="this kernel cannot confine a session")

@@ -1,15 +1,19 @@
 """Run a command that can open only the named paths, and no network: `confine.py --read P --write P -- COMMAND`.
 
-Landlock, a Linux security module, applies the rule to the process and to everything it starts. It
-needs no root. The command does not start when the kernel cannot apply the whole rule.
+Landlock, a Linux security module, limits the paths. It has no rule for UDP or for a UNIX socket, so a
+system call filter refuses every new socket. Both apply to the process and to everything it starts,
+and need no root. The command does not start when the kernel cannot apply the whole rule.
 """
 
 from __future__ import annotations
 
 import argparse
 import ctypes
+import errno
 import os
+import platform
 import stat
+import struct
 import sys
 from pathlib import Path
 
@@ -17,6 +21,18 @@ CREATE_RULESET = 444
 ADD_RULE = 445
 RESTRICT_SELF = 446
 PR_SET_NO_NEW_PRIVS = 38
+PR_SET_SECCOMP = 22
+SECCOMP_MODE_FILTER = 2
+# For each machine, its name in the filter and the number of its `socket` call.
+MACHINES = {"x86_64": (0xC000003E, 41), "aarch64": (0xC00000B7, 198)}
+# io_uring can make a socket without the `socket` call.
+IO_URING_SETUP = 425
+# Calls from here on belong to the second interface of x86_64, which has its own `socket`.
+OTHER_INTERFACE = 0x40000000
+LOAD, EQUAL, AT_LEAST, RETURN = 0x20, 0x15, 0x35, 0x06
+CALL_NUMBER, CALL_MACHINE = 0, 4
+ALLOW = 0x7FFF0000
+REFUSE = 0x00050000 | errno.EPERM
 RULE_PATH = 1
 # Version 3 added truncation. Before it, a session could empty a file that it can only read.
 # Version 4 added network rules.
@@ -57,6 +73,32 @@ def version() -> int:
         return 0
 
 
+def without_sockets(library: ctypes.CDLL) -> None:
+    """Refuse each new socket. A pair of connected sockets stays possible, and reaches nothing."""
+    try:
+        machine, socket = MACHINES[platform.machine()]
+    except KeyError:
+        message = f"no socket filter for the machine {platform.machine()}"
+        raise ConfineError(message) from None
+    # Each row: operation, steps to skip when it holds, steps to skip when it does not, value.
+    rows = (
+        (LOAD, 0, 0, CALL_MACHINE),
+        (EQUAL, 0, 5, machine),
+        (LOAD, 0, 0, CALL_NUMBER),
+        (AT_LEAST, 3, 0, OTHER_INTERFACE),
+        (EQUAL, 2, 0, socket),
+        (EQUAL, 1, 0, IO_URING_SETUP),
+        (RETURN, 0, 0, ALLOW),
+        (RETURN, 0, 0, REFUSE),
+    )
+    program = b"".join(struct.pack("=HBBI", *row) for row in rows)
+    held = ctypes.create_string_buffer(program, len(program))
+    header = struct.pack("@HP", len(rows), ctypes.addressof(held))
+    if library.prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, header, 0, 0):
+        message = f"socket filter: {os.strerror(ctypes.get_errno())}"
+        raise ConfineError(message)
+
+
 def confine(read: list[Path], write: list[Path]) -> None:
     if version() < NEEDED_VERSION:
         message = f"Landlock version {NEEDED_VERSION} or later is needed, found {version()}"
@@ -79,6 +121,7 @@ def confine(read: list[Path], write: list[Path]) -> None:
         raise ConfineError(message)
     _ = kernel("restrict", RESTRICT_SELF, ruleset, 0)
     os.close(ruleset)
+    without_sockets(library)
 
 
 class Values(argparse.Namespace):

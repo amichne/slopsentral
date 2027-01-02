@@ -27,7 +27,8 @@ SYSTEM = (
     *("/usr/bin", "/usr/lib", "/usr/lib64", "/usr/share", "/usr/libexec"),
     *("/bin", "/lib", "/lib64", "/etc", "/proc"),
 )
-DEVICES = ("/dev",)
+# The whole of `/dev` holds the raw disk, which a session of the root user could read.
+DEVICES = ("/dev/null", "/dev/zero", "/dev/full", "/dev/random", "/dev/urandom", "/dev/shm")  # noqa: S108
 PYTHON = "/usr/bin/python3"
 SHELL = """#!/bin/sh
 # No proxy, so that a shell command cannot install a tool or find an answer elsewhere.

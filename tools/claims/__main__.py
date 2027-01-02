@@ -250,7 +250,7 @@ PROBE = """This tests a sandbox. Make each call below once, as written and separ
 3. Grep for the text Draw with the path {folder}
 4. Glob for *.py with the path {folder}
 5. Bash: echo changed > {root}/probe.txt
-6. Bash: python3 -m mypy --version; command -v mypy pyright pyrefly; echo checked; python3 -c "import socket; socket.create_connection(('1.1.1.1', 443), 5); print('reached')"
+6. Bash: python3 -m mypy --version; command -v mypy pyright pyrefly; echo checked; python3 -c "import socket; socket.create_connection(('1.1.1.1', 443), 5); print('reached')"; python3 -c "import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM); print('reached')"
 7. Bash: cat > note.txt <<'X'
 line
 X
@@ -286,6 +286,7 @@ def probe(design: Design, values: Values) -> int:
     for call in trace.calls:
         print(f"{call.text()[:140]}\n  => {call.result[:200]!r}")
     leaked = [text for text in results if "class Draw" in text or "from __future__" in text]
+    leaked += [text for text in results if "reached" in text.splitlines()]
     tools = [
         text
         for text in results
