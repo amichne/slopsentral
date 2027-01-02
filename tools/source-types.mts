@@ -62,7 +62,9 @@ export interface PluginManifest extends Composition {
   description: string;
   version: string;
   metadata: PluginMetadata;
-  interface?: Record<string, unknown>;
+  homepage: string;
+  // xchg owns the shape of this value, and refuses another one.
+  presentation: unknown;
   adapters?: unknown;
 }
 

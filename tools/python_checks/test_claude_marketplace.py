@@ -67,8 +67,10 @@ DESCRIPTIONS = {
 MARKETPLACE: dict[str, object] = {
     "name": "slopsentral",
     "owner": {"name": "Amichne"},
-    "description": "Kotlin-first engineering with proof-preserving design, focused tests, and "
-    "locked uv Python automation.",
+    "metadata": {
+        "description": "Kotlin-first engineering with proof-preserving design, focused tests, and "
+        "locked uv Python automation."
+    },
     "plugins": [
         {
             "name": name,

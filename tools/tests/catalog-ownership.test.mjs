@@ -35,6 +35,22 @@ function checks(t, mutate, expected) {
 }
 const rejects = checks;
 
+/** @type {readonly (readonly [string, string, (manifest: any) => void])[]} */
+const unstated = [
+  ['no homepage', 'homepage must be text', manifest => { delete manifest.homepage; }],
+  ['a null homepage', 'homepage must be text', manifest => { manifest.homepage = null; }],
+  ['an empty homepage', 'homepage must be text', manifest => { manifest.homepage = ''; }],
+  ['no presentation', 'presentation must be an object', manifest => { delete manifest.presentation; }],
+  ['a null presentation', 'presentation must be an object', manifest => { manifest.presentation = null; }],
+  ['a list as presentation', 'presentation must be an object', manifest => { manifest.presentation = []; }],
+];
+for (const [state, message, change] of unstated) {
+  test(`rejects a plugin with ${state}`, t => {
+    rejects(t, edit => edit('source/plugins/developer-tooling/plugin.json', change),
+      new RegExp(`^ERROR source/plugins/developer-tooling/plugin\\.json: ${message}$`, 'mu'));
+  });
+}
+
 test('accepts reuse of a canonical instruction across plugins', t => {
   checks(t, edit => edit('source/plugins/repository-knowledge/plugin.json', plugin => {
     plugin.instructions.push({ type: 'INSTRUCTION', name: 'type-driven-design', path: 'instructions/type-driven-design.md', source: { type: 'LOCAL_SOURCE', path: './' } });

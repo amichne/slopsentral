@@ -28,7 +28,8 @@ const pluginManifestFields = {
   name: true,
   version: true,
   description: true,
-  interface: true,
+  homepage: true,
+  presentation: true,
   metadata: true,
   skills: true,
   agents: true,
@@ -507,6 +508,13 @@ const hookOwners = new Map();
 for (const [pluginName, manifest] of pluginManifests) {
   const owner = pluginManifestPath(pluginName);
   validateAllowedKeys(owner, manifest, pluginManifestKeys);
+  // The JSON file can hold another type than PluginManifest states.
+  /** @type {{ homepage?: unknown, presentation?: unknown }} */
+  const { homepage, presentation } = manifest;
+  if (typeof homepage !== "string" || homepage === "") fail(`${owner}: homepage must be text`);
+  if (typeof presentation !== "object" || presentation === null || Array.isArray(presentation)) {
+    fail(`${owner}: presentation must be an object`);
+  }
   for (const field of /** @type {const} */ (["role", "scope", "dailyDriver", "notFor"])) {
     if (!manifest.metadata?.[field]) {
       fail(`${owner}: metadata.${field} is required for routing and disambiguation`);

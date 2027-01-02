@@ -17,6 +17,7 @@ function fixture(text = '---\nname: example\ndescription: "Use when changing the
   /** @type {Catalog['plugins'][number]} */
   const plugin = { type: 'PLUGIN', schemaVersion: 1, name: 'software-engineering', directoryName: 'software-engineering', version: '1.0.0',
     description: 'Shared engineering procedures.',
+    homepage: 'https://example.com', presentation: { displayName: 'Software Engineering' },
     metadata: { role: 'default', workstream: 'software-engineering', scope: 'Fixture.', dailyDriver: 'Choose for software work.', notFor: 'Unrelated setup.' },
     files: ['plugin.json'], skills: [skill], agents: [], hooks: [], instructions: [], resources: [] };
   return { marketplace: { name: 'fixture', description: 'Fixture marketplace.', owner: { name: 'Fixture' },
