@@ -14,12 +14,13 @@
 
 `check PLAN` reads the plan. READY prints the digest. Commit the plan and the digest before the run.
 
-`judge PLAN RESULTS --frozen DIGEST` compares measured values with the limits of the plan. RESULTS is
-one JSON object from metric to number. Each hypothesis gets one verdict:
+`judge PLAN RESULTS... --frozen DIGEST` compares measured values with the limits of the plan. Each RESULTS
+file is one JSON object from metric to number, and no metric stands in two files. Each hypothesis gets one verdict:
 - SUPPORTED: the metric is at or past the success limit, and every guard holds.
 - REFUTED: the metric is at or past the failure limit.
 - GUARD_BROKEN: the success limit is met, but a guard is not.
 - INCONCLUSIVE: the metric is between the two limits.
+- NOT_MEASURED: RESULTS does not hold the metric or a guard. `missing` names each one.
 
 The command does not establish that the data are correct, that the arms had the same load, or that the
 plan was committed before the run. Git shows the last one.
@@ -47,7 +48,6 @@ class Outcome(StrEnum):
     JUDGED = "JUDGED"
     INVALID_PLAN = "INVALID_PLAN"
     INVALID_RESULTS = "INVALID_RESULTS"
-    MISSING_METRIC = "MISSING_METRIC"
     PLAN_CHANGED = "PLAN_CHANGED"
     UNREADABLE_INPUT = "UNREADABLE_INPUT"
     INVALID_ARGUMENTS = "INVALID_ARGUMENTS"
@@ -58,6 +58,7 @@ class Verdict(StrEnum):
     REFUTED = "REFUTED"
     GUARD_BROKEN = "GUARD_BROKEN"
     INCONCLUSIVE = "INCONCLUSIVE"
+    NOT_MEASURED = "NOT_MEASURED"
 
 
 class Better(StrEnum):
@@ -235,17 +236,13 @@ def read_results(text: str) -> dict[str, float]:
     return found
 
 
-def measured(results: Mapping[str, float], metric: str) -> float:
-    if metric not in results:
-        raise RejectedError(Outcome.MISSING_METRIC, metric)
-    return results[metric]
-
-
 def verdict(one: Hypothesis, results: Mapping[str, float]) -> Verdict:
-    value = measured(results, one.success.metric)
-    guards = [guard.holds(measured(results, guard.metric)) for guard in one.guards]
+    limits = (one.success, *one.guards)
+    if any(limit.metric not in results for limit in limits):
+        return Verdict.NOT_MEASURED
+    value = results[one.success.metric]
     if one.success.holds(value):
-        return Verdict.SUPPORTED if all(guards) else Verdict.GUARD_BROKEN
+        return Verdict.SUPPORTED if all(guard.holds(results[guard.metric]) for guard in one.guards) else Verdict.GUARD_BROKEN
     worse = value <= one.failure if one.success.better is Better.HIGHER else value >= one.failure
     return Verdict.REFUTED if worse else Verdict.INCONCLUSIVE
 
@@ -256,16 +253,17 @@ def judge(plan: Plan, results: Mapping[str, float]) -> list[dict[str, object]]:
             "id": one.name,
             "verdict": verdict(one, results).value,
             "metric": one.success.metric,
-            "value": measured(results, one.success.metric),
+            "value": results.get(one.success.metric),
             "success": one.success.value,
             "failure": one.failure,
             "guards": [
-                {"metric": guard.metric, "value": measured(results, guard.metric), "limit": guard.value, "holds": guard.holds(measured(results, guard.metric))}
-                for guard in one.guards
+                {"metric": guard.metric, "value": results[guard.metric], "limit": guard.value, "holds": guard.holds(results[guard.metric])}
+                for guard in one.guards if guard.metric in results
             ],
+            "missing": [limit.metric for limit in (one.success, *one.guards) if limit.metric not in results],
         }
         for one in plan.hypotheses
-    ]
+    ]  # fmt: skip
 
 
 def read(path: Path) -> str:
@@ -287,7 +285,7 @@ def run(arguments: Sequence[str] | None) -> dict[str, object]:
     commands.add_parser("check").add_argument("plan", type=Path)
     judged = commands.add_parser("judge")
     judged.add_argument("plan", type=Path)
-    judged.add_argument("results", type=Path)
+    judged.add_argument("results", type=Path, nargs="+")
     judged.add_argument("--frozen", required=True, metavar="DIGEST")
     options = parser.parse_args(arguments)
     path: Path = options.plan
@@ -297,8 +295,14 @@ def run(arguments: Sequence[str] | None) -> dict[str, object]:
     frozen: str = options.frozen
     if frozen != plan.digest:
         raise RejectedError(Outcome.PLAN_CHANGED, f"the plan has the digest {plan.digest}")
-    results: Path = options.results
-    return {"type": Outcome.JUDGED.value, "digest": plan.digest, "verdicts": judge(plan, read_results(read(results)))}
+    paths: list[Path] = options.results
+    results: dict[str, float] = {}
+    for one in paths:
+        found = read_results(read(one))
+        if repeated := results.keys() & found.keys():
+            raise RejectedError(Outcome.INVALID_RESULTS, f"{one} repeats {', '.join(sorted(repeated))}")
+        results |= found
+    return {"type": Outcome.JUDGED.value, "digest": plan.digest, "verdicts": judge(plan, results)}
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
