@@ -75,7 +75,7 @@ def main(arguments: list[str]) -> int:
         print("scaffold: destination already exists")
         return 2
     except OSError:
-        print("scaffold: filesystem setup failed; nothing was created")
+        print("scaffold: filesystem setup failed; the project was not created")
         return 2
     print(
         f"Created {destination}. Review uv.toml and the setup script, "

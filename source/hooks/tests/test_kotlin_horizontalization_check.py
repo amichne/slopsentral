@@ -22,6 +22,18 @@ SPEC.loader.exec_module(kotlin_horizontalization_check)
 
 
 class KotlinHorizontalizationCheckTest(unittest.TestCase):
+    def test_all_reads_a_linked_source_root(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            (repo / "shared").mkdir()
+            _ = (repo / "shared/A.kt").write_text("class A\n", encoding="utf-8")
+            (repo / "src/main").mkdir(parents=True)
+            (repo / "src/main/kotlin").symlink_to(repo / "shared")
+
+            files = kotlin_horizontalization_check.all_kotlin_source_files(repo)
+
+            assert files == [repo / "src/main/kotlin/A.kt"]
+
     def test_collect_findings_reports_large_flat_package(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
+import os
 import re
 import tempfile
 from dataclasses import dataclass
@@ -615,12 +617,27 @@ def _write_rules(glossary: Glossary, directory: Path) -> None:
 def _write_view(view: Path, markdown: str) -> None:
     """Replace the view in one step, with the mode that it had."""
     target = view.resolve()
+    if target.exists() and not target.is_file():  # a pipe or a terminal has nothing to replace
+        _ = target.write_text(markdown, encoding="utf-8")
+        return
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".glossary-") as stage:
         staged = Path(stage, target.name)
         _ = staged.write_text(markdown, encoding="utf-8")
         if target.exists():
             staged.chmod(target.stat().st_mode)
         _ = staged.replace(target)
+
+
+def _write_outputs(
+    glossary: Glossary, markdown: str, render: Path | None, vale_dir: Path | None
+) -> None:
+    """The view is first, because a second run can replace it. The rules need a new directory."""
+    if vale_dir is not None and vale_dir.exists():
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(vale_dir))
+    if render is not None:
+        _write_view(render, markdown)
+    if vale_dir is not None:
+        _write_rules(glossary, vale_dir)
 
 
 def command(
@@ -649,15 +666,10 @@ def command(
                     FailureCode.STALE_VIEW, "Regenerate the Markdown view from the JSON source"
                 )
             )
-        # The rules are first, because an existing directory is the likely refusal.
-        if vale_dir is not None:
-            _write_rules(glossary, vale_dir)
-        if render is not None:
-            _write_view(render, markdown)
-    except (OSError, UnicodeError):
-        return _reject(
-            Rejected(FailureCode.IO, "A local document or output cannot be read or written")
-        )
+        _write_outputs(glossary, markdown, render, vale_dir)
+    except (OSError, UnicodeError) as error:
+        message = f"A local document or output cannot be read or written: {error}"
+        return _reject(Rejected(FailureCode.IO, message))
     print(
         json.dumps(
             {

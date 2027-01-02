@@ -152,17 +152,20 @@ def unreadable(error: OSError) -> Never:
 
 
 def all_kotlin_source_files(repo: Path) -> list[Path]:
+    """The walk does not enter a linked directory, but a source root can be one."""
+    roots = {
+        folder.joinpath(*parts)
+        for folder, _, _ in repo.walk(on_error=unreadable)
+        for parts in SOURCE_ROOT_PARTS
+    }
     return sorted(
         folder / name
-        for folder, _, names in repo.walk(on_error=unreadable)
-        if in_source_root(folder.relative_to(repo).parts)
+        for root in roots
+        if root.is_dir()
+        for folder, _, names in root.walk(on_error=unreadable)
         for name in names
-        if name.endswith(".kt") and not name.endswith(".generated.kt")
+        if name.endswith(".kt") and not name.endswith(".generated.kt") and (folder / name).is_file()
     )
-
-
-def in_source_root(parts: tuple[str, ...]) -> bool:
-    return any(parts[start : start + 3] in SOURCE_ROOT_PARTS for start in range(len(parts)))
 
 
 def read_changed_files(args: argparse.Namespace, repo: Path) -> list[Path]:

@@ -95,6 +95,53 @@
         "{world}/s.json"
       ],
       "protect": []
+    },
+    {
+      "name": "captures a submodule directory without a repository",
+      "files": {
+        "r/a.txt": "a\n",
+        "sub/c.txt": "c\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q",
+          "r"
+        ],
+        [
+          "git",
+          "-C",
+          "r",
+          "add",
+          "-A"
+        ],
+        [
+          "sh",
+          "-c",
+          "git -C r update-index --add --cacheinfo 160000,1111111111111111111111111111111111111111,m"
+        ],
+        [
+          "git",
+          "-C",
+          "r",
+          "commit",
+          "-qm",
+          "first"
+        ],
+        [
+          "sh",
+          "-c",
+          "mkdir -p r/m/d && echo c > r/m/d/c.txt"
+        ]
+      ],
+      "arguments": [
+        "capture",
+        "--root",
+        "{world}/r",
+        "--out",
+        "{world}/s.json"
+      ]
     }
   ],
   "degrades": {

@@ -13,6 +13,7 @@ from glossary_json import (
     Canonical,
     FailureCode,
     Rejected,
+    command,
     in_scope,
     load_glossary,
     occurrences,
@@ -285,3 +286,12 @@ def test_invalid_outputs_and_documents_fail_before_mutation(tmp_path: Path, targ
     assert result.returncode == 2
     assert json.loads(result.stdout)["code"] == "INPUT"
     assert glossary.read_bytes() == original
+
+
+def test_a_failed_view_does_not_block_the_corrected_command(tmp_path: Path) -> None:
+    source = write_fixture(tmp_path, fixture_payload())
+    rules, view = tmp_path / "rules", tmp_path / "view.md"
+    assert command(source, [], tmp_path / "absent" / "view.md", None, rules) == 2
+    assert command(source, [], view, None, rules) == 0
+    assert view.is_file()
+    assert rules.is_dir()

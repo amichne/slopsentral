@@ -4,8 +4,10 @@ The real environment holds settings that change what a program does, such as `GI
 a person's `UV_NATIVE_TLS`. Only the names below pass. They locate tools and caches, or carry HTTPS through a proxy.
 """
 
+import atexit
 import os
 import re
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -31,8 +33,12 @@ def isolate() -> None:
         "UV_PYTHON_INSTALL_DIR": str(home / ".local/share/uv/python"),
     }
     kept = {name: value for name, value in os.environ.items() if KEPT.fullmatch(name)}
+    # A worker ends without its exit handlers, so the process that started it removes this directory.
+    worker = "PYTEST_XDIST_WORKER" in os.environ
+    user = tempfile.mkdtemp(prefix="test-user-", dir=Path.home() if worker else None)
+    _ = atexit.register(shutil.rmtree, user, ignore_errors=True)
     synthetic = {
-        "HOME": tempfile.mkdtemp(prefix="test-user-"),
+        "HOME": user,
         "LC_ALL": "C.UTF-8",
         "TZ": "UTC",
         "GIT_CONFIG_NOSYSTEM": "1",

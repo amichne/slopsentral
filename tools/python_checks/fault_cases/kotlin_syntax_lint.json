@@ -43,6 +43,17 @@
         "src"
       ],
       "exit": 1
+    },
+    {
+      "name": "reads a directory without a repository",
+      "files": {
+        "k/A.kt": "fun b(x: Any) = x as String\n",
+        "k/d/B.kt": "fun a() = 1\n"
+      },
+      "arguments": [
+        "k"
+      ],
+      "exit": 1
     }
   ]
 }

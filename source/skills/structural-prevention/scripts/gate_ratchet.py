@@ -488,11 +488,12 @@ def arguments(argv: Sequence[str] | None) -> Namespace:
 
 def replace_text(path: Path, text: str) -> None:
     """Replace the record in one step, so that a failure leaves the old one."""
-    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".gate-ratchet-") as stage:
-        staged = Path(stage, path.name)
+    target = path.resolve()
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".gate-ratchet-") as stage:
+        staged = Path(stage, target.name)
         _ = staged.write_text(text, encoding="utf-8")
-        staged.chmod(path.stat().st_mode)
-        _ = staged.replace(path)
+        staged.chmod(target.stat().st_mode)
+        _ = staged.replace(target)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

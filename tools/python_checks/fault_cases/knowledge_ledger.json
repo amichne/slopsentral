@@ -150,8 +150,5 @@
     "request": "a second request recovers, and the report shows its number",
     ":RESET": "a second request recovers",
     ":GARBAGE": "a second request recovers"
-  },
-  "unreached": {
-    "LedgerParser.line": "opens a claim in the parser, and no file"
   }
 }

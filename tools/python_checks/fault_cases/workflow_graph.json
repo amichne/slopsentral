@@ -19,8 +19,5 @@
   ],
   "modules": [
     "workflow_runs.py"
-  ],
-  "unreached": {
-    "examine": "calls read_text of workflow_runs.py, which the cases reach there"
-  }
+  ]
 }
