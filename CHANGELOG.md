@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.101](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.100...slopsentral-v4.0.101) (2027-01-02)
+
+
+### Bug Fixes
+
+* **skill-primitive-authoring:** routing evidence comes from real runs ([cacb893](https://github.com/amichne/slopsentral/commit/cacb8930f7a172b8eb7be65a809e1308605ab0d0))
+
 ## [4.0.100](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.99...slopsentral-v4.0.100) (2027-01-01)
 
 
