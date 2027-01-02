@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "2df0ff2f1d9ca6ae7937b98dd6247cdc3d8c0fdb",
-    "generatedAt": "2027-01-01T22:31:54-05:00"
+    "sourceDigest": "9b80a262ef682c9a4c6c9204b512c24e04a0ffbd",
+    "generatedAt": "2027-01-02T03:40:20Z"
   },
   "plugins": [
     {
