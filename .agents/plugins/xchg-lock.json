@@ -4,15 +4,15 @@
   "host": "codex",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "a3406e8e7ea830b8d134028727855cb4515fea50",
-    "generatedAt": "2027-01-02T14:26:02Z"
+    "sourceDigest": "483fd6fbc68b1be838191796759e7ed3408d2d56",
+    "generatedAt": "2027-01-02T14:31:03Z"
   },
   "plugins": [
     {
       "name": "software-engineering",
       "path": ".agents/plugins/software-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:624f25c519b13925844b6ed2f70be1ecc3ebbc4ef76dd55e1da1c5e01f8a72ad",
+        ".codex-plugin/plugin.json": "sha256:83705b12227bfe55fad8f1f5e31fde66729e05db2bf8c12995d4244e0cc96c81",
         "agents/delivery-steward.agent.toml": "sha256:5eb2496db51cd0a2a4f62ca5c6d9de47d0a1cfb681388f37ec5277e1900eb943",
         "agents/impact-scout.agent.toml": "sha256:c3ce713bb2a1b1955cb4ec1e7954cc38761a6a2c3a82c31395dda0cbe7880bcc",
         "agents/proof-reviewer.agent.toml": "sha256:6a9828decc3f4163d9217bfef6b287efed5bdaf3677418c1955742f63b6f8f6b",
@@ -435,7 +435,7 @@
       "name": "kotlin-engineering",
       "path": ".agents/plugins/kotlin-engineering",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:19f5ddf48f9cbb0a88f74714ec82f997146245e4d895d03c16e4376f774cdab4",
+        ".codex-plugin/plugin.json": "sha256:d49a36e9265598897de8a64684f7d9f9af90da77312b14559d45ca53fd28d513",
         "skills/gradle-performance-engineering/SKILL.md": "sha256:9460d9d80c154b9037c5fc92199d72ac0511dc3ccd9a1c489b20d505ed6ddd0a",
         "skills/gradle-performance-engineering/assets/cacheability/build.gradle": "sha256:39ba0a868cf83af72a47e699b6aa3d8796f5928d19ed272ec382bacca4465282",
         "skills/gradle-performance-engineering/assets/cacheability/settings.gradle": "sha256:787b2b032baf5c89dfdfe6d998af1170dd34f86d58726d4dbba98143dab00a6a",
@@ -592,7 +592,7 @@
       "name": "intellij-plugin-development",
       "path": ".agents/plugins/intellij-plugin-development",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:98f5fbafde47498ff53ee4ade6095723e989a1a1693d3bcf76e3d7716a94b9c9",
+        ".codex-plugin/plugin.json": "sha256:0f5784b85452798a0bf70077123cb7ad884095672b33cec5d6dff855687f2632",
         "skills/intellij-platform-testing/SKILL.md": "sha256:51ac783323f7027eaa8e4402f8ff570653879feba5f27b9ec55f9f8441b49cdc",
         "skills/intellij-platform-testing/references/ide-perf.md": "sha256:130d44cd854da212f5c1c5d2f4c5b3f04d445b421de190d3c31f645ec8253b5f",
         "skills/intellij-platform-testing/references/live-diagnostics.md": "sha256:0726bedf90cfbc2a46e59c2cce6510bfa97d27f0723b6a7693e3b60827e333a6",
@@ -625,7 +625,7 @@
       "name": "repository-knowledge",
       "path": ".agents/plugins/repository-knowledge",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:5dc270b67d044bf04644390b7f0ab6fec87e24806fc827f6fa79f4dd50199f76",
+        ".codex-plugin/plugin.json": "sha256:f6d22817bebf83e0363cb1db8b9c698b0523f22b9b6df2f0c904393da8c8431b",
         "skills/code-knowledge-base/SKILL.md": "sha256:75b4924ec230e30b579f991d3d5e16ea67d0bf04d895ad40f41a53d8d985bd6c",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
@@ -731,7 +731,7 @@
       "name": "developer-tooling",
       "path": ".agents/plugins/developer-tooling",
       "files": {
-        ".codex-plugin/plugin.json": "sha256:d605d637c47d6abca0d437cd2eb58808c866fd745a6e61e5afbf5b73f532e3b6",
+        ".codex-plugin/plugin.json": "sha256:9694f9dbc9b7ab93668862af6421426328c1c27771bb117ce5cf971f7c2da6da",
         "agents/openapi-contract-rater.agent.toml": "sha256:3836b1db67079c6e3d3dce416bc897e03a3f5024b444e519b1fbe03be734cc54",
         "agents/schema-type-enforcer.agent.toml": "sha256:cfa10699c87ee997a573bed7a235ef2206c273ba8252f04acad38ce4c9d3917a",
         "skills/ast-grep/SKILL.md": "sha256:806406d676574f47b29d518c0e8f865fb63a21a42f3839fc4413d1208225a68b",
