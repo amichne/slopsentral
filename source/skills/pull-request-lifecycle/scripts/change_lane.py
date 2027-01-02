@@ -143,6 +143,8 @@ class Step:
     ready: bool = False
     # Landings that the checks do not include. Only a reader can say whether the change depends on one.
     unchecked: tuple[str, ...] = ()
+    # The open changes below this one, from the bottom. They land together with it.
+    below: tuple[int, ...] = ()
 
 
 def below_or_beside(branch: str, others: Sequence[Other]) -> list[Other]:
@@ -216,6 +218,15 @@ def _rebase(one: Published, place: Place) -> Step:
         return _wait(one, place, f"{place.base} is a draft and can still change; rebase after that")
     reason, retarget = f"stand on the current {place.base}", one.base != place.base
     return Step(Action.REBASE, reason, place.base, one.number, rebase=True, retarget=retarget)
+
+
+def chain(top: Other | None, others: Sequence[Other]) -> tuple[int, ...]:
+    """The numbers from the bottom layer up to this one."""
+    if top is None:
+        return ()
+    rest = [other for other in others if other.branch != top.branch]
+    under = next((other for other in rest if other.branch == top.published.base), None)
+    return (*chain(under, rest), top.published.number)
 
 
 def _draft(one: Published, place: Place) -> Step:
@@ -309,7 +320,15 @@ def _land(one: Published, place: Place) -> Step:
         return _wait(one, place, reason)
     if place.parent is not None:
         reason = "every layer down to the base branch is green"
-        return Step(Action.LAND, reason, place.base, one.number, unchecked=place.mine.unchecked)
+        below = chain(place.parent, place.others)
+        return Step(
+            Action.LAND,
+            reason,
+            place.trunk,
+            one.number,
+            unchecked=place.mine.unchecked,
+            below=below,
+        )
     first = [
         other.branch
         for other in place.others
@@ -663,6 +682,14 @@ def observe(
     return Mine(lane.branch, mine, conflict, unchecked, bool(landed & touched)), others
 
 
+def landing(step: Step) -> list[str]:
+    if not step.below:
+        return [f"gh pr merge {step.number} --squash"]
+    # `gh pr merge` on an upper layer merges into the branch below it, and lands nothing.
+    layers = " ".join(str(number) for number in (*step.below, step.number))
+    return [f"gh stack link --base {step.base} {layers}", f"gh stack merge {step.number}"]
+
+
 def commands(step: Step, remote: str) -> list[str]:
     """The step as Git and GitHub commands."""
     rebase = [f"git fetch {remote}", f"git rebase {remote}/{step.base}"]
@@ -686,7 +713,7 @@ def commands(step: Step, remote: str) -> list[str]:
         case Action.MARK_READY:
             return [f"gh pr ready {step.number}"]
         case Action.LAND:
-            return [f"gh pr merge {step.number} --squash"]
+            return landing(step)
         case Action.WAIT | Action.DONE:
             return []
         case _:

@@ -383,6 +383,15 @@ class World:
         pull.base = base
         return f"#{number} now has the base {base}. A change of the base starts no checks."
 
+    def linked(self, layers: Sequence[int]) -> str:
+        """Each layer must already have the branch below it as its base."""
+        bases = [TRUNK, *(self.numbered(number).branch for number in layers)]
+        for number, base in zip(layers, bases, strict=False):
+            if self.numbered(number).base != base:
+                msg = f"#{number} does not have the base {base}"
+                raise RefusedError(msg)
+        return f"One stack: {', '.join(f'#{number}' for number in layers)}"
+
     def _own(self, mine: Branch, number: int) -> Pull:
         pull = self.numbered(number)
         if pull.branch != mine.task.branch:

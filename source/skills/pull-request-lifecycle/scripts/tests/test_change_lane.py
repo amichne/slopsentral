@@ -173,6 +173,18 @@ def test_every_layer_agrees_on_the_top_layer() -> None:
     )
 
 
+def test_a_stack_lands_by_its_own_command_with_every_layer_named() -> None:
+    bottom = other("bottom", at(READY, 1), "below")
+    middle = other("middle", replace(READY, number=3, base="bottom"), "below")
+    found = step(replace(READY, base="middle"), middle, bottom)
+    assert found.below == (1, 3)
+    assert commands(found, "origin") == [
+        "gh stack link --base main 1 3 5",
+        "gh stack merge 5",
+    ]
+    assert commands(step(READY), "origin") == ["gh pr merge 5 --squash"]
+
+
 def test_the_lower_number_lands_first_in_one_directory() -> None:
     assert step(READY, other("low", at(READY, 1), "near")).action is Action.WAIT
     assert step(READY, other("low", at(RUNNING, 1), "near")).action is Action.WAIT

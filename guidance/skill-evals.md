@@ -22,6 +22,30 @@ The five execution definitions contain 48 scenarios.
 A missing fixture produces nonpassing `BLOCKED_SETUP` without a model call.
 No tracked fixture registry establishes live execution results.
 
+## Concurrent changes
+
+`source/evals/concurrent-changes/` holds one frozen plan and one result for each question. The plans ran in this order, and each one names what was seen before it.
+
+| Plan | Question | Verdict |
+| --- | --- | --- |
+| `plan.json` | Which landing policies lower the recorded CI load, and does the first order command help agents that know the price? | Settled runs and no repeated work `SUPPORTED`. The command `GUARD_BROKEN` |
+| `plan-corrected-lane.json` | Does the corrected command help the same agents? | `INCONCLUSIVE` |
+| `plan-forms.json` | Which form helps agents that hear nothing: a price, a written order, or the command? | Price `INCONCLUSIVE`, both others `GUARD_BROKEN`. One guard counted wrongly |
+| `plan-lane-confirmation.json` | Does the command help on new scenarios, with the correct count? | `SUPPORTED` |
+
+Each result file feeds `experiment_plan.py judge` with the digest that `check` prints for its plan.
+A scripted run needs no model, and its episodes take about 30 milliseconds each:
+
+```sh
+python3 tools/concurrent_changes.py scripted --seeds 5-20
+python3 tools/concurrent_changes.py agents --seeds <unseen> --arms silent lane \
+  --model <model> --limit-usd 15 --output <directory>
+python3 tools/concurrent_changes.py score <directory> --against silent
+```
+
+After the last run, the command got the GitHub commands that link and land a stack. Scripted runs before and after that change differ by 0.2 points of saving.
+Use new seeds for a new plan. Seeds 1 to 199, 201 to 204, 301 to 306 and 401 to 406 are used.
+
 ## Start a decision run
 
 Use Node.js 22.22.0 or later and the locked dependencies.

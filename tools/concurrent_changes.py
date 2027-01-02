@@ -238,7 +238,7 @@ class Terminal:
                 return world.ready(mine, self._number(number), now, undo="--undo" in rest)
             case ["gh", "pr", "edit", number, "--base", base]:
                 return world.edit(mine, self._number(number), base)
-            case ["gh", "pr", "merge", number, *_]:
+            case ["gh", "pr" | "stack", "merge", number, *_]:
                 return world.land(self._number(number), now)
             case ["gh", "pr", "comment", number, "--body", text]:
                 world.numbered(self._number(number)).comments.append(f"{mine.task.agent}: {text}")
@@ -252,6 +252,8 @@ class Terminal:
         match words:
             case ["help"]:
                 return self.help()
+            case ["gh", "stack", "link", "--base", _, *layers]:
+                return world.linked([self._number(layer) for layer in layers])
             case ["gh", "pr", "list", *_]:
                 return (
                     "\n".join(self._row(one, now) for one in world.pulls if one.landed is None)

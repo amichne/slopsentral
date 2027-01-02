@@ -25,6 +25,10 @@
 - Put every cost that the decision weighs into the metric. An agent or an optimizer that knows one price
   finds the plan that hides the cost in the other one. Agents that knew only the price of CI put every change
   into one stack. They saved runner time and landed the last change much later.
+- Compare with what people do today. A baseline that already knows the price of the experiment answers another question.
+  One order command saved 9% against agents that knew the price, and 19% against agents that heard nothing.
+- Bound every metric, and reject a value that cannot occur. One count of missing changes reached -1,
+  because a repair landed twice. So the damage in the baseline looked like a gain.
 - State a hypothesis that you expect to fail when people believe it. A refuted belief is a result.
 
 ## Split the data
@@ -39,3 +43,6 @@ Run no scripted or model arm on a test seed before the plan is frozen.
 
 An amendment is honest when the test data are still unseen. Add what you learned to `seenBefore`, keep the
 older hypotheses as they were written, and add new ones. Commit the amended plan with its reason.
+
+When you find a fault in a metric after the result, keep the verdict that the frozen plan gave, and say why it is wrong.
+Correct the metric, freeze a new plan, and repeat the comparison on unseen data.

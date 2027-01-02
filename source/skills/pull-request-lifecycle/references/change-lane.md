@@ -1,0 +1,55 @@
+# Concurrent changes
+
+Several workers that change one repository at the same time need one order. Messages between them cost time,
+and each worker that decides alone starts runs that a later push or landing makes useless.
+`change_lane.py` reads the open changes and Git, and names the next step for one branch.
+Each worker runs it for its own branch, and all of them get the same order.
+
+## Run it
+
+```sh
+uv run --locked --script "<path-to-this-skill>/scripts/change_lane.py" \
+  --repo OWNER/NAME --branch <branch> --base <trunk> --check "<required check>" --wait 60
+```
+
+Run it before the first push, and again after each step. `--wait MINUTES` reads again each minute
+while the step is `WAIT`. It only reads: you run the printed `commands`.
+Start it in a checkout of the repository, or pass `--directory`. Exit code 2 and `NO_EVIDENCE` mean that it cannot decide.
+
+| `type` | Next action |
+| --- | --- |
+| `OPEN_DRAFT` | Push and open a draft |
+| `FIX` | Correct every finding, failed check, and conflict in one push |
+| `WAIT` | Do nothing. Another change, a check, or the review comes first |
+| `REBASE` | Rebase one time onto the named base, and push |
+| `MARK_READY` | Mark the change ready. The first full run starts here |
+| `LAND` | Get a merge verdict, then merge |
+| `DONE` | Stop |
+
+`LAND` can list `unchecked`: landings that your checks do not include. Read them. When your change uses
+something that one of them changed, rebase and push first. A dependency between two directories is visible only there.
+
+## Conditions
+
+- **Checks must not run for a draft.** Without this rule, a draft saves nothing.
+  With GitHub Actions, give the jobs `if: github.event.pull_request.draft == false` and add `ready_for_review` to the event types.
+- **Checks must run for a pull request whose base is another branch.** A filter such as `branches: [main]` leaves an
+  upper layer without checks, and it then waits without end.
+- **The `github/gh-stack` extension must be available**, because `gh pr merge` on an upper layer merges only into the
+  branch below it. [Remote stacks](remote-stacks.md) has the REST form of the same merge.
+- **Each worker must be allowed to merge the changes below its own one.** A stack lands from its top as one unit.
+  When only a person may merge, stop at `LAND` and report the top change.
+- **Every worker in the repository must use it.** One that pushes by another order makes the others rebase.
+
+Each layer still needs its own [merge verdict](../SKILL.md#merge-verdict).
+
+## Evidence and limits
+
+Three agents worked at once in a simulated repository, in 18 pairs with shared work. Against agents without
+instructions, the command used 37% fewer runner minutes. The price was 15 more minutes until a change landed, on average.
+No landing broke the trunk and no change was lost. Runner minutes and waiting minutes together fell by 16%.
+
+- For independent changes with one push, it saves runner minutes and lands later. The sum stays about the same, so skip it there.
+- The same order as written steps saved as much, but 3 of 24 groups broke the trunk. Use the command.
+- Agents that knew only the price of each run and wait saved runner minutes, and then spent the gain on messages and waits.
+- The simulation had one host and one model. A merge on GitHub needs the extra `gh stack link`, which it did not charge.

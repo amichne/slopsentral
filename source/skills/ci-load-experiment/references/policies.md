@@ -28,6 +28,20 @@ The 90th percentile of the delay was 7 minutes for the lane and 20 minutes for t
 long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 43 minutes.
 Use the order of the policies as a first guess. Measure your own load before a decision.
 
+## What agents did with the order
+
+A replay assumes that every worker follows the policy. Three agents in a simulated repository did this, in
+pairs with agents that got no instruction:
+
+| What the agents get | Runner minutes | Runner and waiting minutes | Broken trunk |
+| --- | --- | --- | --- |
+| The price of each run and each wait | -32% | -10%, which can be chance | 0 of 24 |
+| The price and the order in writing | -32% | -20% | 3 of 24 |
+| The price and the order as a command | -33%, then -37% in a second test | -19%, then -16% | 0 of 48 |
+
+The agents without instructions broke it 1 time in 48. So give agents the order as a command that each one
+runs for its own branch. `pull-request-lifecycle` has it, with its conditions.
+
 ## Before you apply a policy
 
 - **Settled** needs checks that do not run for a draft. Without that rule, a draft saves nothing.
