@@ -136,7 +136,7 @@ def test_codex_registers_the_context_the_guard_and_the_skill_route(tmp_path: Pat
     hooks = bundles / "software-engineering/hooks"
     context = {
         "type": "command",
-        "command": 'uv run --locked --script "$PLUGIN_ROOT/hooks/inject-instruction-context.py" '
+        "command": 'uv run --no-config --frozen --script "$PLUGIN_ROOT/hooks/inject-instruction-context.py" '
         "--instruction agent-conduct --instruction type-driven-design --user-instructions",
         "timeout": 10,
         "statusMessage": "Loading agent-conduct policy",
@@ -150,7 +150,7 @@ def test_codex_registers_the_context_the_guard_and_the_skill_route(tmp_path: Pat
     }
     guard = {
         "type": "command",
-        "command": 'uv run --locked --script "$PLUGIN_ROOT/hooks/generated-edit-guard.py"',
+        "command": 'uv run --no-config --frozen --script "$PLUGIN_ROOT/hooks/generated-edit-guard.py"',
         "timeout": 10,
         "statusMessage": "Checking for edits to generated files",
     }
@@ -165,7 +165,7 @@ def test_codex_registers_the_context_the_guard_and_the_skill_route(tmp_path: Pat
     def route(status: str) -> dict[str, object]:
         return {
             "type": "command",
-            "command": 'uv run --locked --script "$PLUGIN_ROOT/hooks/skill-route.py"',
+            "command": 'uv run --no-config --frozen --script "$PLUGIN_ROOT/hooks/skill-route.py"',
             "timeout": 10,
             "statusMessage": status,
         }

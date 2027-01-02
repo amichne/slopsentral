@@ -13,7 +13,7 @@
         "event": "PRE_TOOL",
         "payload": "SNAKE_CASE",
         "tool": "FILE_EDIT",
-        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
+        "command": "uv run --no-config --frozen --script \"$XCHG_PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
         "timeout": 10,
         "status": "Checking for edits to generated files"
       }

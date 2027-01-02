@@ -24,7 +24,7 @@ const hook = { type: 'HOOK', name: 'resource-carrier', path: 'hooks/resource-car
 /** @type {import('../source-types.mts').HookDefinition} */
 const hookDefinition = { type: 'HOOK', name: hook.name, source: hook.source, dependsOn: [resource],
   bindings: { type: 'HOOK_BINDINGS', schemaVersion: 3, bindings: [{ event: 'PRE_TOOL', payload: 'SNAKE_CASE', tool: 'FILE_EDIT',
-    command: 'uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/generated-edit-guard.py"', timeout: 10 }] } };
+    command: 'uv run --no-config --frozen --script "$XCHG_PLUGIN_ROOT/hooks/generated-edit-guard.py"', timeout: 10 }] } };
 /** @type {import('../source-types.mts').PluginManifest & { type: string, schemaVersion: number, metadata: { composition: string, owner: string } }} */
 const fixturePlugin = {
   type: 'PLUGIN', schemaVersion: 1, name: fixtureName, version: '1.0.0',

@@ -116,7 +116,7 @@ def test_commit_time_rejects_unexpected_output() -> None:
 
 
 def _guard_hook() -> dict[str, object]:
-    command = 'uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/guard.py"'
+    command = 'uv run --no-config --frozen --script "$XCHG_PLUGIN_ROOT/hooks/guard.py"'
     return {"bindings": {"bindings": [{"event": "PRE_TOOL", "command": command}]}}
 
 

@@ -333,11 +333,9 @@ function requireHookTools(scope: Scope): void {
   const version = found.slice(1).map(Number);
   const differs = hookUv.findIndex((part, index) => part !== version[index]);
   if (differs >= 0 && version[differs]! < hookUv[differs]!) reject('UV_UNSUPPORTED', 'The hooks need uv ' + hookUv.join('.') + ' or later. Found ' + version.join('.') + '.');
-  // uv reads the settings from the directory of a script, so this starts one where the hooks will be.
-  let place = stateOf(scope);
-  while (!fs.existsSync(place)) place = path.dirname(place);
+  // uv finds a `.venv` from the current directory, and the hooks of a personal installation start in every directory.
   // A hook that downloads Python could reach its time limit first.
-  const probe = spawnSync('uv', ['run', '--no-python-downloads', '-'], { cwd: place, input: hookProbe, encoding: 'utf8', timeout: 30000 });
+  const probe = spawnSync('uv', ['run', '--no-config', '--no-python-downloads', '-'], { cwd: scope.project ? scope.cwd : '/', input: hookProbe, encoding: 'utf8', timeout: 30000 });
   if (probe.status === 0) return;
   const cause = probe.error ? 'uv did not answer: ' + probe.error.message : probe.stderr.trim() || 'uv ended without a message.';
   reject('HOOK_PYTHON_UNAVAILABLE', 'The hooks need Python 3.12 or 3.13. If uv finds none, run `uv python install 3.13`, then run setup again. ' + cause);
