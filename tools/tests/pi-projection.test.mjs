@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { authored } from './fixtures/skill-policy.mjs';
+import { shipped } from './fixtures/skill-policy.mjs';
 import { composedPromptNames, composedSkillNames } from './fixtures/composed-skills.mjs';
 import { projectPi, root, tree } from './fixtures/projection-source.mjs';
 
@@ -28,7 +28,7 @@ test('current projector emits every native Pi plugin deterministically', t => {
     assert.equal(listed.status, 0, listed.stderr);
     const original = listed.stdout.split('\0').filter(Boolean).map(file => path.relative(source, path.join(root, file)));
     assert.ok(original.includes('SKILL.md'));
-    for (const file of original) assert.deepEqual(authored(file, fs.readFileSync(path.join(pkg, selected, file))), fs.readFileSync(path.join(source, file)), file);
+    for (const file of original) assert.deepEqual(fs.readFileSync(path.join(pkg, selected, file)), shipped(source, file), file);
   }
   const packed = spawnSync('uv', ['run', '--locked', '--script', 'tools/package_pi.py', pkg, path.join(directory, 'archive')], { cwd: root, encoding: 'utf8' });
   assert.equal(packed.status, 0, packed.stdout + packed.stderr);

@@ -827,7 +827,7 @@
       },
       "symbol tools/validate-source-graph.mjs::validateSkillFacts": {
         "algorithm": "sha256",
-        "sha256": "903632254c221bf1e2fa9d159a447c65e410e05df1bb15d85a40fbe1f2189f74"
+        "sha256": "f0095dc4eb768a1d1931173911c7df6838a47ed7add165544cdf8656bae8a576"
       }
     },
     "skill-invocation-agreement": {

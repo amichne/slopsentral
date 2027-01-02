@@ -1,16 +1,25 @@
-// xchg writes one line into the SKILL.md of a skill that only the user may start, for each host but Codex.
+// What xchg writes into the SKILL.md of a skill that only the user may start, for each host but Codex.
+import fs from 'node:fs';
 import path from 'node:path';
 
-const line = '\ndisable-model-invocation: true\n---\n';
-
-/** @param {string} text */
-export const blocksModel = text => text.includes(line);
+const line = 'disable-model-invocation: true\n';
 
 /**
- * The bytes that the author wrote, from the bytes of a projected file of a skill.
- * @param {string} file
- * @param {Buffer} bytes
+ * Only the user may start the skill in `source`.
+ * @param {string} source
+ * @returns {boolean}
  */
-export function authored(file, bytes) {
-  return path.basename(file) === 'SKILL.md' ? Buffer.from(bytes.toString('utf8').replace(line, '\n---\n')) : bytes;
+export function explicitOnly(source) {
+  return JSON.parse(fs.readFileSync(path.join(source, 'skill.json'), 'utf8')).invocation === 'EXPLICIT_ONLY';
+}
+
+/**
+ * The bytes that a host other than Codex gets for one file of the skill in `source`.
+ * @param {string} source
+ * @param {string} file
+ */
+export function shipped(source, file) {
+  const bytes = fs.readFileSync(path.join(source, file));
+  if (file !== 'SKILL.md' || !explicitOnly(source)) return bytes;
+  return Buffer.from(bytes.toString('utf8').replace('\n---\n', `\n${line}---\n`));
 }

@@ -643,6 +643,7 @@ for (const skillDir of readDirNames("source/skills")) {
 function validateSkillFacts(skillPath, description) {
   const directory = path.join(repoRoot, skillPath);
   const factsFile = `${skillPath}/skill.json`;
+  for (const { file, message } of hostFileIssues(directory)) fail(`${skillPath}/${file}: ${message}`);
   const result = loadSkillFacts(directory);
   switch (result.type) {
     case "SKILL_FACTS_MISSING":
@@ -654,7 +655,6 @@ function validateSkillFacts(skillPath, description) {
     case "SKILL_FACTS_LOADED": {
       const { invocation } = result.facts;
       for (const { field, message } of descriptionIssues(description, invocation)) fail(`${skillPath}/SKILL.md: ${field}: ${message}`);
-      for (const { file, message } of hostFileIssues(directory)) fail(`${skillPath}/${file}: ${message}`);
     }
   }
 }

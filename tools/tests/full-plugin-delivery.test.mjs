@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { authored, blocksModel } from './fixtures/skill-policy.mjs';
+import { explicitOnly, shipped } from './fixtures/skill-policy.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 // Expected public composition, independent of the source manifests and projector.
@@ -37,19 +37,8 @@ test('the full plugins compose the expected skill catalog', () => {
     ['agent-conduct-context', 'generated-edit-guard', 'skill-route']);
 });
 
-/**
- * The policy of each skill in the form of one host. xchg writes it from the `invocation` of `skill.json`.
- * @type {Record<string, { projection: string | undefined, blocksModel: (skill: string) => boolean }>}
- */
-const hosts = {
-  '.agents/plugins': { projection: process.env.REUSE_CODEX_PROJECTION, blocksModel: skill => {
-    const file = path.join(skill, 'agents/openai.yaml');
-    return fs.existsSync(file) && /^  allow_implicit_invocation: false$/mu.test(fs.readFileSync(file, 'utf8'));
-  } },
-  '.github/plugin': { projection: process.env.REUSE_COPILOT_PROJECTION,
-    blocksModel: skill => blocksModel(fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8')) },
-};
-for (const [prefix, { projection, blocksModel }] of Object.entries(hosts)) {
+for (const [prefix, projection] of Object.entries({
+  '.agents/plugins': process.env.REUSE_CODEX_PROJECTION, '.github/plugin': process.env.REUSE_COPILOT_PROJECTION })) {
   test(`${prefix} exposes every skill through its full plugin`, { skip: !projection }, () => {
     assert.ok(projection);
     const directory = path.join(projection, prefix);
@@ -65,11 +54,15 @@ for (const [prefix, { projection, blocksModel }] of Object.entries(hosts)) {
       const actual = fs.readdirSync(path.join(directory, name, 'skills')).sort();
       assert.deepEqual(actual, [...skills].sort(), name);
       for (const skill of skills) {
-        const shipped = path.join(directory, name, 'skills', skill);
+        const installed = path.join(directory, name, 'skills', skill);
         const source = path.join(root, 'source/skills', skill);
-        assert.deepEqual(authored('SKILL.md', fs.readFileSync(path.join(shipped, 'SKILL.md'))),
-          fs.readFileSync(path.join(source, 'SKILL.md')));
-        assert.equal(blocksModel(shipped), read(path.join(source, 'skill.json')).invocation === 'EXPLICIT_ONLY', skill);
+        const codex = prefix === '.agents/plugins';
+        assert.deepEqual(fs.readFileSync(path.join(installed, 'SKILL.md')),
+          codex ? fs.readFileSync(path.join(source, 'SKILL.md')) : shipped(source, 'SKILL.md'));
+        // Codex reads the policy from a file of its own.
+        const policy = path.join(installed, 'agents/openai.yaml');
+        const blocked = fs.existsSync(policy) && /^  allow_implicit_invocation: false$/mu.test(fs.readFileSync(policy, 'utf8'));
+        assert.equal(blocked, codex && explicitOnly(source), skill);
       }
     }
   });

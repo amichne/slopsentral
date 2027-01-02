@@ -73,6 +73,16 @@ test('rejects a skill without its facts instead of assuming a default', t => {
   ]);
 });
 
+test('rejects a host file of a skill without its facts', t => {
+  validates(t, (edit, skills) => {
+    fs.rmSync(path.join(skills, 'directory-design/skill.json'));
+    edit('directory-design/SKILL.md', text => text.replace('---\n', '---\ndisable-model-invocation: true\n'));
+  }, [
+    `source/skills/directory-design/SKILL.md: frontmatter: ${rejectedLine(2, 'disable-model-invocation: true')}`,
+    'source/skills/directory-design/skill.json: missing; every skill declares its facts',
+  ]);
+});
+
 test('rejects facts outside the schema and names the field', t => {
   validates(t, edit => {
     edit('ast-grep/skill.json', text => text.replace('"IMPLICIT"', '"SOMETIMES"'));
