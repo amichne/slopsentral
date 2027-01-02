@@ -1,6 +1,6 @@
 {
   "program": "source/hooks/inject-instruction-context.py",
-  "output": "JSON",
+  "output": "JSON_OR_EMPTY",
   "refusal": "\"continue\": false",
   "degrades": {
     "with_user_instructions": "the bundled policy still arrives, with a warning that names the user file"

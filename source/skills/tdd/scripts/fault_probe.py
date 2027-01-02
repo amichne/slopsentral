@@ -37,6 +37,21 @@ EVENTS = {
     "socket.connect": "CONNECT",
     "socket.getaddrinfo": "CONNECT",
 }
+# The arguments of each change that name a changed path, each with the argument that can hold an open
+# directory for it. The target of a link is not changed.
+PLACES: dict[str, tuple[tuple[int, int | None], ...]] = {
+    "open": ((0, None),),
+    "os.truncate": ((0, None),),
+    "os.remove": ((0, 1),),
+    "os.rmdir": ((0, 1),),
+    "os.mkdir": ((0, 2),),
+    "os.chmod": ((0, 2),),
+    "os.chown": ((0, 3),),
+    "os.utime": ((0, 3),),
+    "os.link": ((1, 3),),
+    "os.symlink": ((1, 2),),
+    "os.rename": ((0, 2), (1, 3)),
+}
 ERRORS = {
     "GONE": errno.ENOENT,
     "DENIED": errno.EACCES,
@@ -81,6 +96,7 @@ class Probe:
         self.remaining: int = int(text(plan["nth"]))
         # A user who may not read a path may not read it at any time, or from any line.
         self.denied: str = text(plan["denied"])
+        self.full_disk: bool = int(text(plan["largest_file"])) >= 0
         self.busy: bool = False
 
     def site(self, frame: FrameType | None) -> tuple[str, str, bool] | None:
@@ -99,7 +115,14 @@ class Probe:
         return None
 
     def write(self, entry: dict[str, str]) -> None:
-        _ = os.write(self.log, json.dumps(entry).encode() + b"\n")
+        """A full disk must fail the writes of the program and not this one."""
+        if self.full_disk:
+            limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (limits[1], limits[1]))
+            _ = os.write(self.log, json.dumps(entry).encode() + b"\n")
+            resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+        else:
+            _ = os.write(self.log, json.dumps(entry).encode() + b"\n")
 
     def hook(self, event: str, arguments: tuple[object, ...]) -> None:
         if self.busy or (event != "open" and event not in EVENTS):
@@ -115,22 +138,32 @@ class Probe:
         truncates = event == "open" and kind == "WRITE" and int(values[2]) & os.O_TRUNC != 0
         self.busy = True
         try:
-            self.observe(kind, found, values, truncates=truncates)
+            self.observe(
+                kind, found, values, self.outside(event, kind, values), truncates=truncates
+            )
         finally:
             self.busy = False
 
     def observe(
-        self, kind: str, found: tuple[str, str, bool], values: list[str], *, truncates: bool
+        self,
+        kind: str,
+        found: tuple[str, str, bool],
+        values: list[str],
+        outside: str | None,
+        *,
+        truncates: bool,
     ) -> None:
         site, function, removes = found
         kind = "REMOVE" if removes else kind
         detail = values[0] if values else ""
-        if kind in CHANGES and self.outside(values):
-            if Path(detail).parent not in SHARED:
+        if kind in CHANGES and outside is not None:
+            if Path(outside).parent not in SHARED:
                 self.write({"kind": kind, "site": site, "function": function, "detail": OUTSIDE})
-            raise PermissionError(errno.EPERM, "the program may change only its world", detail)
+            raise PermissionError(errno.EPERM, "the program may change only its world", outside)
         entry = {"kind": kind, "site": site, "function": function}
         if self.fault == "":
+            if self.full_disk:
+                return  # only the normal run needs the list of effects
             self.write({**entry, "detail": detail, "path": self.path(detail)})
             return
         if (kind, site) == self.target:
@@ -146,14 +179,23 @@ class Probe:
         """The path in a form that is equal in two worlds."""
         return str(Path(detail).absolute()).replace(self.world, "{base}", 1)
 
-    def outside(self, values: list[str]) -> bool:
-        """Whether the program would change a real file of the user."""
-        if values[0] == os.devnull or (
-            len(values) > 1 and values[-1].isdigit() and values[0][:1] != "/"
-        ):
-            return False  # a name below an open directory, which the program reached by its path
-        parent = os.path.realpath(Path(values[0]).absolute().parent)
-        return not f"{parent}/".startswith(f"{self.world}/")
+    def outside(self, event: str, kind: str, values: list[str]) -> str | None:
+        """A path outside the world that the program would change, or `None`."""
+        for name, directory in PLACES.get(event, ((0, None),)):
+            path = values[name] if name < len(values) else ""
+            below_open = directory is not None and values[directory].isdigit()
+            if path in {"", os.devnull} or (below_open and not path.startswith("/")):
+                continue  # a name below an open directory, which the program reached by its path
+            absolute = Path(path).absolute()
+            # A write and a change of mode follow a link. The other changes act on the name itself.
+            real = (
+                os.path.realpath(absolute)
+                if kind in {"WRITE", "MODE"}
+                else str(Path(os.path.realpath(absolute.parent), absolute.name))
+            )
+            if not real.startswith(f"{self.world}/"):
+                return path
+        return None
 
     def fail(self, detail: str, *, truncates: bool) -> None:
         # A full disk and a kill come after the open, when the old content is already gone.
@@ -181,7 +223,8 @@ def install() -> None:
     limit = int(text(plan["largest_file"]))
     if limit >= 0:
         # Python ignores SIGXFSZ, so a write past the limit gives `OSError`, as a full disk does.
-        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+        _, most = resource.getrlimit(resource.RLIMIT_FSIZE)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, most))
     sys.addaudithook(Probe(plan).hook)
 
 

@@ -12,7 +12,7 @@
     "plugin/hooks/xchg_jsonvalue.py": "source/hooks/xchg_jsonvalue.py",
     "plugin/skills/tdd/skill.json": "source/skills/tdd/skill.json"
   },
-  "output": "JSON",
+  "output": "JSON_OR_EMPTY",
   "refusal": "^$",
   "cases": [
     {

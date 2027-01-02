@@ -3,7 +3,7 @@
   "modules": ["tool_call.py"],
   "tools": ["git"],
   "refusal": "\"permissionDecision\": \"deny\"",
-  "output": "JSON",
+  "output": "JSON_OR_EMPTY",
   "cases": [
     {
       "name": "allows an authored file",

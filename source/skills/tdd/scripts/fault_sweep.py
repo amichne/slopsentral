@@ -186,6 +186,15 @@ class Rule(StrEnum):
     """The normal run did not give the declared exit status."""
 
 
+class Output(StrEnum):
+    """What the standard output of each run holds."""
+
+    TEXT = "TEXT"
+    JSON = "JSON"
+    JSON_OR_EMPTY = "JSON_OR_EMPTY"
+    """One JSON value, or nothing when the program has nothing to report or uses the error stream."""
+
+
 class CaseError(Exception):
     """A case file that cannot be used."""
 
@@ -216,7 +225,7 @@ class Subject:
     failures: frozenset[int]
     refusal: str
     """A pattern for a failure that the program reports in its output with a success status."""
-    json_output: bool
+    output: Output
     unreached: Mapping[str, str]
     degrades: Mapping[str, str]
     """Failures that may change a result: a function, or `function:FAULT`, with the reason."""
@@ -428,8 +437,8 @@ def parse_subject(value: object) -> Subject:
         message = "cases must be an array with a case, and failures an array"
         raise CaseError(message)
     output = string(given.get("output", "TEXT"))
-    if output not in {"TEXT", "JSON"}:
-        message = f"output must be TEXT or JSON, found {output}"
+    if output not in set(Output):
+        message = f"output must be one of {', '.join(Output)}, found {output}"
         raise CaseError(message)
     return Subject(
         program=string(given["program"]),
@@ -438,7 +447,7 @@ def parse_subject(value: object) -> Subject:
         tools=texts(given.get("tools", [])),
         failures=frozenset(number(status) for status in failures),
         refusal=string(given.get("refusal", "")),
-        json_output=output == "JSON",
+        output=Output(output),
         unreached=table(given.get("unreached", {})),
         degrades=table(given.get("degrades", {})),
         partial=string(given.get("partial", "")),
@@ -844,7 +853,7 @@ def network(case: Case, plan: Plan, base: Path) -> Network | contextlib.nullcont
 def is_json(stdout: bytes) -> bool:
     """A report on the standard output is one JSON value. Other streams are for a person."""
     try:
-        _ = json.loads(stdout.strip() or b"null")
+        _ = json.loads(stdout)
     except ValueError:
         return False
     return True
@@ -857,13 +866,14 @@ def excerpt(run: Run) -> str:
 
 def judge_outcome(subject: Subject, case: Case, run: Run) -> Iterator[tuple[Rule, str]]:
     """The rules for each run that was not killed."""
+    silent = subject.output is Output.JSON_OR_EMPTY and run.stdout == ""
     if run.hung:
         yield Rule.HUNG, f"more than {TIME_LIMIT} seconds"
     elif "Traceback (most recent call last)" in run.stderr:
         yield Rule.CRASHED, excerpt(run)
     elif run.status not in subject.failures | {case.exit}:
         yield Rule.UNDECLARED_EXIT, excerpt(run)
-    elif subject.json_output and not run.json:
+    elif not (run.json or subject.output is Output.TEXT or silent):
         yield Rule.BAD_OUTPUT, excerpt(run)
     if run.foreign:
         yield Rule.FOREIGN_WRITE, "the repository in GIT_DIR changed"
@@ -1029,6 +1039,11 @@ class Sweep:
             return
         if not same_result(control, again):
             self.findings.append(Finding(Rule.UNSTABLE, case.name, "control", excerpt(again)))
+            return
+        if broken := list(judge_outcome(self.subject, case, control)):
+            self.findings += [
+                Finding(rule, case.name, "control", detail) for rule, detail in broken
+            ]
             return
         with tempfile.TemporaryDirectory(prefix="fault-sweep-") as directory:
             world = World(Path(directory).resolve(), Profile.PLAIN, self.subject.volatile)

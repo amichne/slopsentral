@@ -44,6 +44,7 @@ A case file names one program, its declared outcomes, and the cases that reach i
 | --- | --- |
 | `failures` | The exit statuses that the program declares for a failure |
 | `refusal` | A pattern for a failure that the program reports in its output with a success status |
+| `output` | `JSON`, `TEXT`, or `JSON_OR_EMPTY` for a program that can end without a report |
 | `tools` | Commands that get a [stand-in](../scripts/fault_tool.py), so that they can fail or die. Another command can only fail to start |
 | `modules`, `installs` | Files beside the program that it imports, and files to copy into the world |
 | `answers` | The content of each URL. [A local proxy](../scripts/fault_network.py) gives it, and no other URL exists |

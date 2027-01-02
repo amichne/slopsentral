@@ -195,6 +195,66 @@ sys.exit(f"{sum(1 for path in Path('in').rglob('*'))} files are wrong")
     assert rules(tmp_path, source, {"cases": [case], "output": "TEXT"}) == {Rule.HIDDEN}
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        "Path('in/a').rename({outside!r})",
+        "Path('../../../outside').write_text('')",
+        "Path('link').symlink_to({outside!r}); Path('link').write_text('')",
+        "Path('link').symlink_to({outside!r}); Path('link').chmod(0o600)",
+        "os.link('in/a', {outside!r})",
+        "os.truncate({outside!r}, 0)",
+    ],
+)
+def test_no_change_reaches_a_real_file(tmp_path: Path, change: str) -> None:
+    real = tmp_path / "outside"
+    _ = real.write_text("real")
+    source = f"""
+import os
+from pathlib import Path
+try:
+    {change.format(outside=str(real))}
+except OSError:
+    pass
+"""
+    case = {"name": "changes", "files": {"in/a": ""}}
+    found = rules(tmp_path, source, {"cases": [case], "output": "TEXT"})
+    assert Rule.FOREIGN_WRITE in found
+    assert real.read_text() == "real"
+
+
+def test_a_full_disk_fails_only_the_writes_of_the_program(tmp_path: Path) -> None:
+    files = {"cases": [{"name": "reads", "files": {"in/a": "text"}}], "output": "TEXT"}
+    source = """
+import sys
+from pathlib import Path
+try:
+    print(Path("in/a").read_text())
+except OSError as error:
+    sys.exit(f"{error}")
+"""
+    assert rules(tmp_path, source, {**files, "failures": [1]}) == set()
+    _ = (tmp_path / "store.py").write_text("""
+import sys
+from pathlib import Path
+try:
+    Path("out.txt").write_text("text")
+except OSError as error:
+    sys.exit(f"{error}")
+""")
+    subject = fault_sweep.parse_subject({**CASE, **files, "failures": [1]})
+    found = fault_sweep.sweep(subject, tmp_path, 4).findings
+    assert [(at.rule, at.run) for at in found] == [(Rule.PARTIAL, "profile FULL_DISK")]
+
+
+@pytest.mark.parametrize(
+    ("output", "expected"), [("JSON", {Rule.BAD_OUTPUT}), ("JSON_OR_EMPTY", set())]
+)
+def test_an_empty_output_must_be_declared(tmp_path: Path, output: str, expected: set[Rule]) -> None:
+    change = {"cases": [{"name": "is silent"}], "output": output}
+    assert rules(tmp_path, "pass\n", change) == expected
+
+
 def test_a_warning_does_not_excuse_a_wrong_verdict(tmp_path: Path) -> None:
     source = """
 import sys
