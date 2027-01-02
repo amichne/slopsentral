@@ -20,7 +20,7 @@ from enum import StrEnum
 from pathlib import Path
 from time import gmtime, monotonic, strftime
 
-from xchg_ir import record, records, string
+from xchg_ir import commands, record, records
 
 RESOLVER = Path(__file__).resolve().parent / "source-admission.mjs"
 IGNORED = {
@@ -190,26 +190,23 @@ def hook_files(ref: dict[str, object], files: dict[str, File]) -> list[str]:
 
     That is its lock, its JSON data, and the modules that a Python script imports.
     """
-    events = record(record(record(ref["hook"])["adapter"])["hooks"])
     paths: set[str] = set()
-    for groups in events.values():
-        for group in records(groups):
-            for command in records(group["hooks"]):
-                for name in re.findall(r"\bhooks/[A-Za-z0-9_.-]+", string(command["command"])):
-                    paths.add(name)
-                    if "source/" + name + ".lock" in files:
-                        paths.add(name + ".lock")
-                    if name.endswith(".py"):
-                        modules = with_modules("source/" + name, files)
-                        paths.update(module.removeprefix("source/") for module in modules)
-                    prefix = "source/" + name.rpartition(".")[0] + "."
-                    paths.update(
-                        key.removeprefix("source/")
-                        for key in files
-                        if key.startswith(prefix)
-                        and key.endswith(".json")
-                        and not key.endswith(".hook.json")
-                    )
+    for command in commands(ref):
+        for name in re.findall(r"\bhooks/[A-Za-z0-9_.-]+", command):
+            paths.add(name)
+            if "source/" + name + ".lock" in files:
+                paths.add(name + ".lock")
+            if name.endswith(".py"):
+                modules = with_modules("source/" + name, files)
+                paths.update(module.removeprefix("source/") for module in modules)
+            prefix = "source/" + name.rpartition(".")[0] + "."
+            paths.update(
+                key.removeprefix("source/")
+                for key in files
+                if key.startswith(prefix)
+                and key.endswith(".json")
+                and not key.endswith(".hook.json")
+            )
     return sorted(paths)
 
 

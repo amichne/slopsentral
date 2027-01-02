@@ -220,35 +220,44 @@ test('rejects context delivery without the policy it requests', t => {
   }), /instruction arguments must exactly match canonical instruction dependencies/);
 });
 
-test('rejects lifecycle omissions', t => {
-  rejects(t, edit => edit('source/hooks/codex/agent-conduct-context.hooks.json', adapter => {
-    adapter.hooks.SessionStart[0].matcher = '^startup$';
-  }), /instruction context must cover the complete SessionStart lifecycle/);
-});
+const contextHook = 'source/hooks/agent-conduct-context.hook.json';
+const everySource = ['STARTUP', 'RESUME', 'CLEAR', 'COMPACT', 'FORK'];
 
-for (const [field, value] of Object.entries({ additionalContextLimit: 8192, commandWindows: 'true', matcher: '*' }))
-  test(`rejects the unsupported hook handler field ${field}`, t => {
-    rejects(t, edit => edit('source/hooks/codex/agent-conduct-context.hooks.json', adapter => {
-      adapter.hooks.SessionStart[0].hooks[0][field] = value;
-    }), new RegExp(`agent-conduct-context\\.hooks\\.json: hooks\\.SessionStart\\[0\\]\\.hooks\\[0\\]: unsupported key ${field}\\n`));
+for (const [omission, sources] of Object.entries({
+  'one source': { type: 'ONLY', names: ['STARTUP'] },
+  'the fork source': { type: 'ONLY', names: everySource.slice(0, -1) },
+  'a list of sources': { type: 'EVERY' },
+}))
+  test(`rejects an instruction context that misses ${omission}`, t => {
+    rejects(t, edit => edit(contextHook, hook => { hook.bindings.bindings[0].sources = sources; }),
+      /agent-conduct-context: instruction context must cover the complete SessionStart lifecycle/);
   });
 
-const contextMatcher = 'startup|resume|clear|compact|fork';
-const otherContextMatchers = ['^(startup|resume|clear|compact)$', '^(startup|resume|clear|compact|fork)$'];
-const contextAdapter = 'source/hooks/codex/agent-conduct-context.hooks.json';
-
-test('the validator accepts one spelling of the instruction context matcher', t => {
-  checks(t, edit => edit(contextAdapter, adapter => { adapter.hooks.SessionStart[0].matcher = contextMatcher; }));
-  for (const matcher of otherContextMatchers)
-    rejects(t, edit => edit(contextAdapter, adapter => { adapter.hooks.SessionStart[0].matcher = matcher; }),
-      /agent-conduct-context: instruction context must cover the complete SessionStart lifecycle/);
+test('rejects an instruction context at another event', t => {
+  rejects(t, edit => edit(contextHook, hook => { hook.bindings.bindings[0].event = 'PROMPT_SUBMIT'; }),
+    /agent-conduct-context: instruction context must cover the complete SessionStart lifecycle/);
 });
 
-test('the context hook and the validator agree about the matcher', t => {
-  const authored = JSON.parse(fs.readFileSync(path.join(root, contextAdapter), 'utf8'));
-  assert.equal(authored.hooks.SessionStart[0].matcher, contextMatcher);
-  checks(t, () => {});
+for (const [form, command] of Object.entries({
+  'a path that no host roots': 'uv run --locked --script hooks/skill-route.py',
+  'another launcher': 'python3 "$XCHG_PLUGIN_ROOT/hooks/skill-route.py"',
+  'a second command': 'uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/skill-route.py" && true',
+}))
+  test(`rejects a hook command with ${form}`, t => {
+    rejects(t, edit => edit('source/hooks/skill-route.hook.json', hook => { hook.bindings.bindings[0].command = command; }),
+      /skill-route\.hook\.json: hook command must be uv run --locked --script/);
+  });
+
+test('rejects a hook without a command', t => {
+  rejects(t, edit => edit(contextHook, hook => { hook.bindings.bindings = []; }),
+    /agent-conduct-context\.hook\.json: hook agent-conduct-context must state a command in bindings/);
 });
+
+for (const field of ['path', 'claudeActivation'])
+  test(`rejects the retired hook field ${field}`, t => {
+    rejects(t, edit => edit(contextHook, hook => { hook[field] = 'automatic'; }),
+      new RegExp(`agent-conduct-context\\.hook\\.json: unsupported key ${field}\\n`));
+  });
 
 test('rejects an execution scenario that expects a primitive outside the source', t => {
   rejects(t, edit => edit('source/evals/promptfoo/execution/software-engineering.json', benchmark => {

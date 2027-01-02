@@ -248,26 +248,39 @@ def test_the_amp_entrypoint_holds_the_guidance_for_scripted_skills(
     assert f"const guidance = {json.dumps(GUIDANCE)};\n" in script
 
 
-def test_a_matcher_that_pi_cannot_hold_changes_the_hook_findings(
-    run: xchg_project.Run, tmp_path: Path
-) -> None:
-    """Pi runs a hook for each event of its kind, so a hook with a matcher would run too often."""
-    _ = shutil.copytree(ROOT / "source/hooks/pi", run.workspace / "source/hooks/pi")
-    plugin = tables(run.frozen.model["plugins"])[0]
-    group: dict[str, object] = {"hooks": [{"type": "command", "command": "true"}]}
-    hook: dict[str, object] = {"type": "HOOK", "name": "scope", "path": "hooks/scope.hooks.json"}
+def _with_hook(run: xchg_project.Run, **extra: object) -> None:
+    """Give the one plugin a hook whose binding has these fields beside the usual ones."""
+    binding = {"event": "STOP", "payload": "SNAKE_CASE", "command": "true"} | extra
+    hook: dict[str, object] = {"type": "HOOK", "name": "scope"}
     hook |= {"source": {"type": "LOCAL_SOURCE", "path": "./"}}
-    hook |= {"adapter": {"hooks": {"SessionStart": [group]}}}
+    hook |= {"bindings": {"type": "HOOK_BINDINGS", "schemaVersion": 3, "bindings": [binding]}}
+    plugin = tables(run.frozen.model["plugins"])[0]
     reference = {"type": "HOOK", "name": "scope", "sourcePath": "source/hooks/scope.hook.json"}
     plugin["references"] = [*tables(plugin["references"]), reference | {"hook": hook}]
-    every = report_projection(Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "every"))
-    assert changed_findings({Harness.PI: every})[FindingKind.HOOK] == {}
-    group["matcher"] = "startup"
-    startup = report_projection(Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "startup"))
-    (change,) = changed_findings({Harness.PI: startup})[FindingKind.HOOK].values()
-    assert [(found.code, found.subject) for found in change.unexpected] == [
-        ("DROPPED", "hooks/scope.hooks.json:SessionStart.matcher")
+
+
+def test_a_hook_that_pi_does_not_run_changes_the_hook_findings(
+    run: xchg_project.Run, tmp_path: Path
+) -> None:
+    _ = shutil.copytree(ROOT / "source/hooks/pi", run.workspace / "source/hooks/pi")
+    _with_hook(run)
+    found = report_projection(Harness.PI, run, xchg_project.Output(ROOT, tmp_path / "out"))
+    (change,) = changed_findings({Harness.PI: found})[FindingKind.HOOK].values()
+    assert [(new.code, new.subject) for new in change.unexpected] == [
+        ("DROPPED", "hooks/scope.hooks.json")
     ]
+
+
+@pytest.mark.parametrize(
+    "field", [{"additionalContextLimit": 8192}, {"commandWindows": "true"}, {"matcher": "*"}]
+)
+def test_xchg_refuses_a_field_that_no_binding_has(
+    field: dict[str, object], run: xchg_project.Run, tmp_path: Path
+) -> None:
+    """The source gate does not read the bindings as a schema, because xchg owns their shape."""
+    _with_hook(run, **field)
+    with pytest.raises(xchg_project.XchgError, match=next(iter(field))):
+        _ = xchg_project.project(Harness.CODEX, run, xchg_project.Output(ROOT, tmp_path / "out"))
 
 
 def _interface(model: dict[str, object]) -> dict[str, object]:

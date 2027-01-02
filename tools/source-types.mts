@@ -82,9 +82,21 @@ export interface Marketplace extends Composition {
   externalMarketplaces?: unknown[];
 }
 
-// The content of a `*.hook.json` file. Only Claude Code has an activation choice.
-export interface HookDefinition extends Reference {
-  claudeActivation?: 'automatic' | 'opt-in';
+// The content of a `*.hook.json` file. xchg owns the shape of `bindings`, and refuses another one.
+// The source gate reads only the fields that Slopsentral has a policy for.
+export interface HookDefinition {
+  type: 'HOOK';
+  name: string;
+  source: SourceLocation;
+  bindings: { type: 'HOOK_BINDINGS'; schemaVersion: number; bindings: HookBinding[] };
+  dependsOn?: Reference[];
+}
+
+export interface HookBinding {
+  event: string;
+  command: string;
+  sources?: { type: string; names?: string[] };
+  [field: string]: unknown;
 }
 
 // The composition audit needs only these fields of a profile.

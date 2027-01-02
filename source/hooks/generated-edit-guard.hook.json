@@ -1,7 +1,22 @@
 {
   "type": "HOOK",
-  "source": {"type": "LOCAL_SOURCE", "path": "./"},
-  "path": "hooks/codex/generated-edit-guard.hooks.json",
+  "source": {
+    "type": "LOCAL_SOURCE",
+    "path": "./"
+  },
   "name": "generated-edit-guard",
-  "claudeActivation": "automatic"
+  "bindings": {
+    "type": "HOOK_BINDINGS",
+    "schemaVersion": 3,
+    "bindings": [
+      {
+        "event": "PRE_TOOL",
+        "payload": "SNAKE_CASE",
+        "tool": "FILE_EDIT",
+        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
+        "timeout": 10,
+        "status": "Checking for edits to generated files"
+      }
+    ]
+  }
 }

@@ -137,22 +137,23 @@ Use them for one section of a long guide. Read a guide that governs your change 
 
 ## Hooks
 
-- Store provider-neutral metadata in `*.hook.json` and adapter projections in
-  adapter directories such as `source/hooks/codex/`. Keep executables at the
-  hook root unless adapter-specific.
+- State each hook once, as xchg bindings in its `*.hook.json`. Do not add a hook
+  file in the form of a host. Keep executables at the hook root unless they
+  belong to one runtime, such as `source/hooks/pi/`.
+- Start each command with `uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/<script>"`
+  and add only plain arguments. The validator rejects another form.
 - A hook script can import a module beside it, such as
   [the shared tool call parser](../source/hooks/tool_call.py). Projection ships
   every such module with the script.
-- xchg writes the Claude Code and GitHub Copilot hook files from the Codex adapter.
-  Use only events, matchers, and fields that xchg models. The
-  [xchg check](projection.md#check-xchgs-findings) fails when xchg's findings about a
-  hook change. xchg has no finding for a hook that the emitter ships as a plain file.
+- xchg writes the hook files of every host from the bindings, and refuses a field
+  that it does not model. The [xchg check](projection.md#check-xchgs-findings) fails
+  when xchg's findings about a hook change, also when a host loses one.
   [The registration test](../tools/python_checks/test_registered_hooks.py) fails when the
-  registered hooks of a host change.
+  hook files of a host change.
 - Declare related skills, agents, and concepts in `dependsOn` instead of
   embedding their guidance. Use a `RESOURCE` dependency for one executable or
   data file; use a `SKILL` dependency only when the procedure is required.
-- Context injection uses a `SessionStart` adapter. Its script prints the
+- Context injection uses a `SESSION_START` binding. Its script prints the
   [output form of each host](hooks.md#output-forms-by-host).
   The script reads dependencies from the plugin that holds it. It needs no root
   variable from the host.

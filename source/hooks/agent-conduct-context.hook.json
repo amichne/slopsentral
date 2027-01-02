@@ -1,19 +1,49 @@
 {
   "type": "HOOK",
-  "source": {"type": "LOCAL_SOURCE", "path": "./"},
-  "path": "hooks/codex/agent-conduct-context.hooks.json",
+  "source": {
+    "type": "LOCAL_SOURCE",
+    "path": "./"
+  },
   "name": "agent-conduct-context",
-  "claudeActivation": "automatic",
+  "bindings": {
+    "type": "HOOK_BINDINGS",
+    "schemaVersion": 3,
+    "bindings": [
+      {
+        "event": "SESSION_START",
+        "payload": "SNAKE_CASE",
+        "sources": {
+          "type": "ONLY",
+          "names": [
+            "STARTUP",
+            "RESUME",
+            "CLEAR",
+            "COMPACT",
+            "FORK"
+          ]
+        },
+        "command": "uv run --locked --script \"$XCHG_PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
+        "timeout": 10,
+        "status": "Loading agent-conduct policy"
+      }
+    ]
+  },
   "dependsOn": [
     {
       "type": "INSTRUCTION",
-      "source": {"type": "LOCAL_SOURCE", "path": "./"},
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "instructions/agent-conduct.md",
       "name": "agent-conduct"
     },
     {
       "type": "INSTRUCTION",
-      "source": {"type": "LOCAL_SOURCE", "path": "./"},
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "instructions/type-driven-design.md",
       "name": "type-driven-design"
     }

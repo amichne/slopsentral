@@ -80,10 +80,8 @@ entrypoints, and the lock. Slopsentral keeps the source graph and its policy.
 [The IR emitter](../tools/xchg_ir.py) turns the frozen graph into an
 xchg IR, schema version 6, for each harness. It takes each skill's `invocation`
 and `governs` from the skill's `skill.json`, and it rejects a missing or malformed
-file by its path. It writes Slopsentral's policy files beside the
-graph, such as the hook adapters. The hook adapters keep the authored Codex
-form. For Claude Code and GitHub Copilot, xchg translates them into the hook file
-that the host reads.
+file by its path. It gives every host the authored bindings of each hook unread.
+xchg writes the hook file that the host reads, or reports that the host runs no hook.
 The emitter refuses a hook that two plugins select for Pi.
 
 The IR states the description, tools, model, preloaded skills and app connectors of each agent.
@@ -108,7 +106,6 @@ No run has measured what the tool list of a role file does to the tools of a con
 The Pi tree holds `xchg-lock.json`, which records per-file digests.
 [The Pi packager](../tools/package_pi.py) archives that tree with its lock, and
 [native setup](../tools/setup-pi.mts) checks the archive against the lock.
-The reference hook files in the Pi tree hold commands without `$PLUGIN_ROOT`. Pi does not read them.
 
 ## Check xchg's findings
 
@@ -146,7 +143,9 @@ A change to an agent, an instruction, or the catalog can change a finding. State
 
 `HOOK_FINDINGS` lists every finding that names a hook, for each host.
 Edit it only after you compare the hook files that the host gets before and after the change.
-The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
+Amp and Pi have one `DROPPED` finding for each of the three hooks.
+Both load the instructions of the context hook in process, and they have nothing in place of the other two.
+These `REWRITTEN` findings are accepted:
 
 | Host | Finding | Effect |
 | --- | --- | --- |
@@ -155,8 +154,6 @@ The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
 | Claude Code, Copilot | `TOOLS_NOT_PROVEN` | The guard and the skill route get the host's own matcher for file edits and for shell commands. In Claude Code, the matcher `Bash` leaves out its PowerShell tool. |
 | Copilot | `FAILURE_BLOCKS` | Copilot refuses the tool call when the guard or the skill route exits with status 1, or when `uv` is absent. Codex runs the tool. xchg measured this with the shell tool. No run covers a timeout or a signal. |
 | Claude Code | `FAILURE_NOT_MEASURED` | The same two failures let the tool run, as on Codex. No run covers a timeout or a signal. |
-| Claude Code | `${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}` | A reference copy names Claude's root. |
-| Claude Code, Copilot | Merged or translated files | The host gets one hook document. |
 
 `PRELOAD_FINDINGS` lists every finding that names the [preloaded skills](procedures.md#preloaded-skills) of an agent, for each host.
 Codex and Amp have one `DROPPED` finding for each agent with a list.
@@ -238,11 +235,11 @@ Local projection grants no publication authority.
 
 The marketplace manifest is `.claude-plugin/marketplace.json`. Each entry points to a bundle under `plugins/`.
 Claude discovers each bundle’s skills and Markdown agents through its native directory layout.
-xchg writes each hook declaration with `claudeActivation: "automatic"` into the bundle's `hooks/hooks.json`.
+xchg writes every hook of a plugin into the bundle's `hooks/hooks.json`.
 Software Engineering registers three: the agent conduct context hook at `SessionStart`, and the generated edit guard and the [skill route](hooks.md#skill-route) at `PreToolUse`.
 The matcher of both for a file edit in Claude Code is `Edit|Write|NotebookEdit`. The skill route also has the matcher `Bash`.
 Each command names its script through `$CLAUDE_PLUGIN_ROOT`.
-Every `hooks/<name>.hooks.json` file in the bundle is a reference copy that Claude Code does not load.
+The bundle has no other hook file.
 
 To test a local projection, run `claude plugin validate /tmp/claude-new --strict`.
 Validate each bundle under `/tmp/claude-new/plugins` with the same command.
@@ -333,7 +330,8 @@ When changing provider output or its publication path, preserve these source bou
   preserves all authored files.
 - Installed caches under `~/.codex/plugins/cache` are consumers, never source.
 - Amp directory plugins project into `.amp/plugins`. xchg owns skill registration
-  and turn-start instructions. Hooks, agents, and MCP
-  configuration remain reference-only; workflow profiles are unsupported.
+  and turn-start instructions. Agents and MCP
+  configuration remain reference-only, no hook runs, and workflow profiles are
+  unsupported.
   `Publish Harnesses` publishes Amp only to `harness/amp`, not `main`, so an
   authored checkout does not start every bundle.

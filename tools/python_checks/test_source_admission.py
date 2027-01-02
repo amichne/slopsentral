@@ -115,10 +115,14 @@ def test_commit_time_rejects_unexpected_output() -> None:
         _ = commit_time("2025-12-11T14:44:28+00:00")
 
 
+def _guard_hook() -> dict[str, object]:
+    command = 'uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/guard.py"'
+    return {"bindings": {"bindings": [{"event": "PRE_TOOL", "command": command}]}}
+
+
 def test_a_hook_ships_every_module_beside_it_that_its_script_imports() -> None:
     """A projected script fails at its first line when a module that it imports stays behind."""
-    command = {"type": "command", "command": "uv run --locked --script hooks/guard.py"}
-    hook = {"adapter": {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [command]}]}}}
+    hook = _guard_hook()
     texts = {
         "guard.py": "import json\nfrom first import thing\nfrom pathlib import Path\n",
         "guard.py.lock": "",
@@ -137,8 +141,7 @@ def test_a_hook_ships_every_module_beside_it_that_its_script_imports() -> None:
 
 
 def test_a_hook_script_that_python_cannot_parse_is_refused() -> None:
-    command = {"type": "command", "command": "uv run --locked --script hooks/guard.py"}
-    hook = {"adapter": {"hooks": {"Stop": [{"hooks": [command]}]}}}
+    hook = _guard_hook()
     files = {"source/hooks/guard.py": File(b"def\n", 0o644)}
     with pytest.raises(SourceError, match=r"^SOURCE_REJECTED: .*source/hooks/guard\.py"):
         _ = hook_files({"hook": hook}, files)

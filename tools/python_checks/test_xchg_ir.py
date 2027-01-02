@@ -20,7 +20,6 @@ from tools.xchg_ir import (
     emit,
     frontmatter,
     keywords,
-    rewritten,
     role_apps,
     skill_facts,
     title,
@@ -56,12 +55,6 @@ def test_titles_keep_acronyms_and_split_separators() -> None:
 
 def test_keywords_join_name_and_tags_sorted_and_unique() -> None:
     assert keywords({"name": "b", "tags": ["c", "a", "b"]}) == ["a", "b", "c"]
-
-
-def test_command_paths_are_rooted_once_per_reference() -> None:
-    assert rewritten("uv run --locked --script hooks/scope.py --x hooks/y.json") == (
-        'uv run --locked --script "$PLUGIN_ROOT/hooks/scope.py" --x "$PLUGIN_ROOT/hooks/y.json"'
-    )
 
 
 def test_frontmatter_reads_plain_and_quoted_scalars() -> None:
@@ -248,10 +241,10 @@ def test_a_malformed_sidecar_is_rejected_by_name(data: bytes, reason: str) -> No
         _ = emit(Harness.CLAUDE, _model(), {SIDECAR: data})
 
 
-def _hook(name: str, event: str, command: str, **activation: str) -> dict[str, object]:
-    group: dict[str, object] = {"hooks": [{"type": "command", "command": command, "timeout": 10}]}
-    if event == "PreToolUse":
-        group["matcher"] = "Bash"
+def _hook(name: str, **binding: object) -> dict[str, object]:
+    """A hook reference as the source resolver gives it: `hook` is the content of the authored file."""
+    command = f'uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/{name}.py"'
+    entry = {"payload": "SNAKE_CASE", "command": command, "timeout": 10} | binding
     return {
         "type": "HOOK",
         "name": name,
@@ -260,9 +253,7 @@ def _hook(name: str, event: str, command: str, **activation: str) -> dict[str, o
             "type": "HOOK",
             "name": name,
             "source": {"type": "LOCAL_SOURCE", "path": "./"},
-            "path": f"hooks/codex/{name}.hooks.json",
-            "adapter": {"hooks": {event: [group]}},
-            **activation,
+            "bindings": {"type": "HOOK_BINDINGS", "schemaVersion": 3, "bindings": [entry]},
         },
     }
 
@@ -275,58 +266,41 @@ def _context_model() -> dict[str, object]:
         {"type": "INSTRUCTION", "name": "conduct", "sourcePath": "source/instructions/conduct.md"},
         _hook(
             "conduct-context",
-            "SessionStart",
-            "uv run --locked --script hooks/inject-instruction-context.py "
+            event="SESSION_START",
+            sources={"type": "EVERY"},
+            command='uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/inject-instruction-context.py" '
             "--instruction conduct --user-instructions",
-            claudeActivation="automatic",
         ),
-        _hook(
-            "guard",
-            "PreToolUse",
-            "uv run --locked --script hooks/guard.py",
-            claudeActivation="automatic",
-        ),
-        _hook("scope", "Stop", "uv run --locked --script hooks/scope.py"),
+        _hook("guard", event="PRE_TOOL", tool="SHELL"),
+        _hook("scope", event="STOP"),
     ]
     return model
 
 
-def test_claude_registers_only_hooks_that_declare_claude_activation() -> None:
-    document, _ = emit(Harness.CLAUDE, _context_model(), SOURCES)
-    plugin = _first_plugin(document)
-    registered = {c["path"] for c in plugin["components"] if c["kind"] == "HOOKS"}
-    assert registered == {"hooks/conduct-context.hooks.json", "hooks/guard.hooks.json"}
-    assert "hooks/scope.hooks.json" in {file["path"] for file in plugin["files"]}
-
-
-@pytest.mark.parametrize("harness", [Harness.CLAUDE, Harness.GITHUB_COPILOT])
-def test_a_host_whose_hooks_xchg_writes_gets_the_authored_form(harness: Harness) -> None:
-    """The document origin is `codex`, so xchg reads this form and writes the one of the host."""
-    _, generated = emit(harness, _context_model(), SOURCES)
-    kit = f".xchg/{harness}/kit/"
-    documents = {name.removeprefix(kit) for name in generated if name.endswith("hooks.json")}
-    assert documents == {
-        "hooks/conduct-context.hooks.json",
-        "hooks/guard.hooks.json",
-        "hooks/scope.hooks.json",
-    }
-    command = 'uv run --locked --script "$PLUGIN_ROOT/hooks/guard.py"'
-    assert json.loads(generated[kit + "hooks/guard.hooks.json"]) == {
-        "hooks": {
-            "PreToolUse": [
-                {
-                    "matcher": "Bash",
-                    "hooks": [{"type": "command", "command": command, "timeout": 10}],
-                }
-            ]
+@pytest.mark.parametrize("harness", Harness)
+def test_each_host_gets_every_hook_as_its_authored_bindings(harness: Harness) -> None:
+    """xchg reads the bindings and writes the form of the host, so the emitter changes nothing."""
+    model = _context_model()
+    document, generated = emit(harness, model, SOURCES)
+    authored = [ref for ref in tables(_first_plugin(model)["references"]) if ref["type"] == "HOOK"]
+    hooks = [c for c in _first_plugin(document)["components"] if "HOOK" in c["kind"]]
+    assert hooks == [
+        {
+            "kind": "HOOK_BINDINGS",
+            "name": ref["name"],
+            "path": f"hooks/{ref['name']}.hooks.json",
+            "bindings": table(ref["hook"])["bindings"],
         }
-    }
+        for ref in authored
+    ]
+    files = [str(file["path"]) for file in tables(_first_plugin(document)["files"])]
+    assert [path for path in [*files, *generated] if path.endswith("hooks.json")] == []
 
 
 def test_pi_refuses_a_hook_that_two_plugins_select() -> None:
     """One Pi package installs every plugin, so the hook would run twice for each event."""
     model = _context_model()
-    hook = _hook("scope", "Stop", "uv run --locked --script hooks/scope.py")
+    hook = _hook("scope", event="STOP")
     other = _first_plugin(model) | {"name": "other", "references": [hook]}
     model["plugins"] = [_first_plugin(model), other]
     with pytest.raises(ModelError, match=r"^scope: Pi needs one owner for each hook$"):
@@ -372,13 +346,6 @@ def test_in_process_hosts_load_instructions_through_the_shared_loader() -> None:
     assert entry["instructionLoader"] == "hooks/instruction-context.mjs"
 
 
-def test_pi_skips_hooks_for_events_it_never_receives() -> None:
-    document, _ = emit(Harness.PI, _context_model(), SOURCES)
-    components = _first_plugin(document)["components"]
-    registered = {c["name"] for c in components if c["kind"] == "HOOKS"}
-    assert registered == {"scope"}
-
-
 def test_xchg_has_its_own_name_for_copilot_only() -> None:
     names = {harness.value: harness.xchg_host for harness in Harness}
     assert {name: host for name, host in names.items() if name != host} == {
@@ -421,7 +388,7 @@ def _refusal(
 def test_only_pi_refuses_a_hook_with_two_owners() -> None:
     model = _context_model()
     skill = tables(_first_plugin(model)["references"])[0]
-    hook = _hook("scope", "Stop", "uv run --locked --script hooks/scope.py")
+    hook = _hook("scope", event="STOP")
     other = _first_plugin(model) | {"name": "other", "references": [skill, hook]}
     model["plugins"] = [_first_plugin(model), other]
     assert {harness: _refusal(harness, model) for harness in Harness} == {
@@ -431,23 +398,6 @@ def test_only_pi_refuses_a_hook_with_two_owners() -> None:
         Harness.PI: "scope: Pi needs one owner for each hook",
         Harness.CLAUDE: None,
     }
-
-
-ROOTED = 'uv run --locked --script "$PLUGIN_ROOT/hooks/guard.py"'
-GUARD_COMMANDS: dict[Harness, str] = {
-    Harness.CODEX: ROOTED,
-    Harness.GITHUB_COPILOT: ROOTED,
-    Harness.AMP: ROOTED,
-    Harness.PI: "uv run --locked --script hooks/guard.py",
-    Harness.CLAUDE: ROOTED,
-}
-
-
-@pytest.mark.parametrize("harness", Harness)
-def test_each_host_gets_this_hook_command(harness: Harness) -> None:
-    _, generated = emit(harness, _context_model(), SOURCES)
-    document = json.loads(generated[f".xchg/{harness}/kit/hooks/guard.hooks.json"])
-    assert document["hooks"]["PreToolUse"][0]["hooks"][0]["command"] == GUARD_COMMANDS[harness]
 
 
 # The in-process modules that a plugin with hooks and instructions ships, in order.
