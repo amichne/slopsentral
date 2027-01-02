@@ -119,11 +119,20 @@ def scan(path: Path) -> Iterator[Finding]:
         yield Finding(path.as_posix(), line, ESCAPE)
 
 
-def select(paths: Iterable[Path]) -> list[Path]:
-    """A named file is always read, so a script without a suffix can be checked too."""
-    return sorted(
-        {file for path in paths for file in (path.rglob("*.py") if path.is_dir() else (path,))}
-    )
+def select(paths: Iterable[Path]) -> tuple[list[Path], list[str]]:
+    """The files to read, and the directories that cannot be read.
+
+    A named file is always read, so a script without a suffix can be checked too.
+    """
+    unreadable: list[OSError] = []
+    files: set[Path] = set()
+    for path in paths:
+        if not path.is_dir():
+            files.add(path)
+            continue
+        for folder, _, names in path.walk(on_error=unreadable.append):
+            files.update(folder / name for name in names if name.endswith(".py"))
+    return sorted(files), [str(error.filename) for error in unreadable]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -132,9 +141,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     _ = parser.add_argument("paths", nargs="+", type=Path, help="files or directories to read")
     paths: list[Path] = parser.parse_args(argv).paths
-    files = select(paths)
+    files, unparsed = select(paths)
     findings: list[Finding] = []
-    unparsed: list[str] = []
     for file in files:
         try:
             findings.extend(scan(file))

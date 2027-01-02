@@ -24,6 +24,22 @@ import time
 from pathlib import Path
 
 
+def run(wrapper: Path, repo: Path, arguments: list[str], log_dir: Path) -> tuple[int, str, str]:
+    """Run Gradle with its output in a new log. Return the status, the log's name and its text."""
+    log_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        mode="w", suffix=".log", prefix="gradle-", dir=log_dir, delete=False
+    ) as log:
+        result = subprocess.run(
+            [str(wrapper), "--no-daemon", "--console=plain", *arguments],
+            cwd=repo,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            check=False,
+        )
+    return result.returncode, log.name, Path(log.name).read_text(errors="replace")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("--repo", type=Path, default=Path.cwd())
@@ -38,42 +54,34 @@ def main() -> int:
         print(json.dumps({"type": "WRAPPER_UNAVAILABLE"}))
         return 2
     log_dir = args.log_dir or repo / ".agent-turn/kotlin-gradle-validation/logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
     started = time.monotonic_ns()
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".log", prefix="gradle-", dir=log_dir, delete=False
-    ) as log:
-        result = subprocess.run(
-            [str(wrapper), "--no-daemon", "--console=plain", args.task, *extra],
-            cwd=repo,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            check=False,
-        )
+    try:
+        status, log_file, text = run(wrapper, repo, [args.task, *extra], log_dir)
+    except OSError as error:
+        # No log or no start means that no Gradle result exists.
+        print(json.dumps({"type": "RUN_UNAVAILABLE", "detail": str(error)}))
+        return 2
     duration = (time.monotonic_ns() - started) // 1_000_000
-    text = Path(log.name).read_text(errors="replace")
     diagnostics: list[str] = re.findall(r"(?m)^e: .+$", text)[:3]
-    failure_summary = (
-        " ".join(diagnostics + text.splitlines()[-12:])[:800] if result.returncode else None
-    )
+    failure_summary = " ".join(diagnostics + text.splitlines()[-12:])[:800] if status else None
     payload: dict[str, object] = {
-        "ok": result.returncode == 0,
+        "ok": status == 0,
         "repoRoot": str(repo),
         "task": args.task,
         "extraArgs": extra,
-        "exitCode": result.returncode,
+        "exitCode": status,
         "durationMs": duration,
         "gradleExecutable": str(wrapper),
-        "logFile": log.name,
+        "logFile": log_file,
         "tasksExecuted": len(re.findall(r"(?m)^> Task ", text)),
         "tasksUpToDate": len(re.findall(r"(?m)UP-TO-DATE$", text)),
         "tasksFromCache": len(re.findall(r"(?m)FROM-CACHE$", text)),
-        "buildSuccessful": result.returncode == 0 and "BUILD SUCCESSFUL" in text,
+        "buildSuccessful": status == 0 and "BUILD SUCCESSFUL" in text,
         "testTaskDetected": bool(re.search(r"(?:^|:)(test|check)\b", args.task, re.IGNORECASE)),
         "failureSummary": failure_summary,
     }
     print(json.dumps(payload))
-    return result.returncode
+    return status
 
 
 if __name__ == "__main__":
