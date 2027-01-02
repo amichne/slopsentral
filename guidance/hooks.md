@@ -90,7 +90,8 @@ In one session, each agent can therefore get up to one denial for each skill tha
 
 Each host gets the name that it uses for a plugin skill: `/software-engineering:tdd` in Claude Code,
 `$software-engineering:tdd` in Codex, and `/tdd` in GitHub Copilot.
-The manifest in the plugin tells the hook which host it serves.
+A Pi package with the extension of xchg gets `/skill:tdd`. The published Pi package does not have that extension yet.
+The manifest in the plugin tells the hook which host it serves. On Pi, that file is `xchg/plugin.json`.
 
 An edit is matched by the path of the file from the root of the repository that holds it, whatever the working directory is.
 A file that no repository holds matches no skill.

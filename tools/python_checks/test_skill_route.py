@@ -45,6 +45,7 @@ MANIFESTS = {
     "claude": ".claude-plugin/plugin.json",
     "codex": ".codex-plugin/plugin.json",
     "copilot": "plugin.json",
+    "pi": "xchg/plugin.json",
 }
 # https://code.claude.com/docs/en/hooks#pretooluse-input
 CLAUDE_SHELL: dict[str, object] = {
@@ -119,6 +120,26 @@ COPILOT_EDIT: dict[str, object] = {
     "tool_name": "Write",
     "tool_input": {"path": "/work/app/tests/test_slug.py", "file_text": "x = 1\n"},
 }
+# The extension that xchg puts in a Pi package gives a hook the fields of Claude Code:
+# https://github.com/amichne/xchg, `docs/evaluation.md`, section "Events of Pi".
+PI_SHELL: dict[str, object] = {
+    "session_id": "abc123",
+    "transcript_path": "",
+    "cwd": "/work/app",
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "git push -u origin topic", "timeout": 60000},
+    "tool_use_id": "call_1",
+}
+PI_EDIT: dict[str, object] = {
+    **PI_SHELL,
+    "tool_name": "Edit",
+    "tool_input": {
+        "file_path": "/work/app/tests/test_slug.py",
+        "old_string": "a",
+        "new_string": "b",
+    },
+}
 # The name of each skill of `plugin`, with what it governs.
 SKILLS = {
     "publish": ("COMMAND", r"\bgit\s+push\b", "git push"),
@@ -148,7 +169,7 @@ def make_plugin(root: Path, host: str = "claude") -> Path:
     The repository `app` beside it is where the payloads work.
     """
     (root.parent / "app/.git").mkdir(parents=True)
-    write_json(root / MANIFESTS[host], {"name": "kit"})
+    write_json(root / MANIFESTS[host], {"plugin" if host == "pi" else "name": "kit"})
     for name, governed in SKILLS.items():
         write_json(root / "skills" / name / "skill.json", facts(*governed))
     (root / "skills/plain").mkdir()
@@ -217,6 +238,8 @@ def run(event: bytes, plugin: Path, temporary: Path) -> bytes:
         ("codex", CODEX_EDIT, "$kit:tests, $kit:typing"),
         ("copilot", COPILOT_SHELL, "/publish"),
         ("copilot", COPILOT_EDIT, "/tests, /typing"),
+        ("pi", PI_SHELL, "/skill:publish"),
+        ("pi", PI_EDIT, "/skill:tests, /skill:typing"),
     ],
 )
 def test_each_host_gets_one_denial_with_its_own_names(
