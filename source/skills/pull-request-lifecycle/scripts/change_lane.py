@@ -48,6 +48,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Never, Protocol, TypeGuard, assert_never, override
+from urllib.parse import quote
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -533,11 +534,11 @@ class GitHub:
         return f"refs/pull/{one.number}/head"
 
     def merged(self, branch: str) -> bool:
-        found = self._pages(f"{self._at}/pulls?state=closed&head={self._owner}:{branch}")
+        found = self._pages(f"{self._at}/pulls?state=closed&head={self._owner}:{quote(branch)}")
         return any(member(item, "merged_at") is not None for item in found)
 
     def checks(self, head: str) -> CheckState:
-        named = f"?check_name={self._gate}" if self._gate else ""
+        named = f"?check_name={quote(self._gate)}" if self._gate else ""
         found = self._pages(f"{self._at}/commits/{head}/check-runs{named}", "check_runs")
         if not found:
             return CheckState(Checks.NONE, None, None)

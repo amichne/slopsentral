@@ -304,7 +304,7 @@ def github(
             return [pull(number) for number in opened]
         if where == f"{root}/pulls?state=closed&head=owner:mine":
             return [{"merged_at": "2027-01-01T00:00:00Z"}]
-        if where.endswith("check-runs?check_name=gate"):
+        if where.endswith("check-runs?check_name=the%20gate"):
             run = {
                 "status": "completed",
                 "conclusion": "success",
@@ -314,7 +314,7 @@ def github(
             return {"check_runs": [run]}
         return list(review if where.endswith("/reviews") else comments)
 
-    return GitHub("owner/name", "gate", read)
+    return GitHub("owner/name", "the gate", read)
 
 
 def test_evidence_from_git_gives_the_order(checkout: Path) -> None:

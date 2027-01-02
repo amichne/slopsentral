@@ -289,6 +289,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/experiment-procedure",
+      "name": "experiment-procedure"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/model-instruction-design",
       "name": "model-instruction-design"
     },
@@ -336,6 +345,15 @@
       },
       "path": "skills/github-ci-operations",
       "name": "github-ci-operations"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
+      "path": "skills/ci-load-experiment",
+      "name": "ci-load-experiment"
     },
     {
       "type": "SKILL",

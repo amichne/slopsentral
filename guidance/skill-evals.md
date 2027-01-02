@@ -14,6 +14,7 @@ Use the [session audit tool](../docs/session-audit.md) to examine Pi, Claude Cod
 | Section navigation | `source/evals/promptfoo/navigation.json` | `npm run eval:navigation` | Claude Code answers from one named Markdown page, with three forms of reading guidance |
 | Offline controls | `tools/promptfoo/smoke.ts` and unit tests | `npm run check:evals` | Synthetic answers exercise the grader and pipeline |
 | Plugin execution | `source/evals/promptfoo/execution/` | `npm run eval:execution` | Ready fixtures, real turns, and independent effects evidence |
+| Concurrent changes | `source/evals/concurrent-changes/` | `tools/concurrent_changes.py` | Three agents in a simulated repository with simulated time. The prices come from recorded load |
 | Guidance routing | `source/evals/routing-bench/` | `tools/routing_bench.py` | Native routing from root guidance to the owner and its checks, without task execution |
 
 Each case runs with supplied skill text and a control that omits it.

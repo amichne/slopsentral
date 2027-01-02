@@ -61,6 +61,15 @@
         "type": "LOCAL_SOURCE",
         "path": "./"
       },
+      "path": "skills/experiment-procedure",
+      "name": "experiment-procedure"
+    },
+    {
+      "type": "SKILL",
+      "source": {
+        "type": "LOCAL_SOURCE",
+        "path": "./"
+      },
       "path": "skills/model-instruction-design",
       "name": "model-instruction-design"
     },
