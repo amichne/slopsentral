@@ -569,6 +569,8 @@ In that control, the files that the registry left out were exactly the affected 
 One start of `declared-dependencies` was discarded after 18 sessions without a look at their outcomes, because the shell of a session still had a network.
 `registry-contents` stopped at 530 of 600 sessions at the money guard. The missing pairs ran before anyone read a result.
 
+The check also ran in a directory that a process left by the session could still change. It now has its own room, and no stored trace started such a process.
+
 A later review found four ways out of the confinement: a session could change the program that confines its shell, write outside its repository with the file tools, set a Git filter that the runner then started, and send UDP packets.
 It could also open the devices of the machine.
 All are closed now. A search of the 1,002 stored traces found no call that used the program, its directory, a Git filter, a network client, or a device such as a disk, so the results stand.

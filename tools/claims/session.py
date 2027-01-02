@@ -360,6 +360,18 @@ def final_diff(room: Path, work: Path) -> str:
     return done.stdout
 
 
+def grade_apart(case: Case, arm: Arm, work: Path) -> Verdict | Void:
+    """Grade in a new room, because a process that the session left can still use the old one.
+
+    The check can start code that the session wrote, so it has the same confinement.
+    """
+    with tempfile.TemporaryDirectory(prefix="claims-grading-") as directory:
+        room = Path(directory).resolve()
+        for path in writable(room):
+            path.mkdir()
+        return grade_work(case, arm, work, Runner((*confined(room, CHECKS), PYTHON), room / "tmp"))
+
+
 def run_session(host: Host, case: Case, arm: Arm, keep: Path) -> Graded | Void:
     """Run one session, keep its stream and final tree in `keep`, and grade the tree."""
     with tempfile.TemporaryDirectory(prefix="claims-") as directory:
@@ -377,9 +389,7 @@ def run_session(host: Host, case: Case, arm: Arm, keep: Path) -> Graded | Void:
             return Void(f"INHERITED: {trace.inherited[0]}", trace.usd)
         if reached := reached_key(trace.calls):
             return Void(f"KEY_ACCESS: {reached[:300]}", trace.usd)
-        # The check runs code that the session wrote, so it has the same confinement.
-        runner = Runner((*confined(room, CHECKS), PYTHON), room / "tmp")
-        verdict = grade_work(case, arm, work, runner)
+        verdict = grade_apart(case, arm, work)
         match verdict:
             case Void():
                 return replace(verdict, usd=trace.usd)
