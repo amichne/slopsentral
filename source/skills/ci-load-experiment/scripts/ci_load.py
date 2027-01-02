@@ -201,7 +201,7 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
             shares,
         )
 
-    def change(one: RawChange) -> tuple[Change, str] | None:
+    def change(one: RawChange) -> tuple[Change, tuple[str, ...]] | None:
         pushed: dict[str, list[RawRun]] = {}
         for run in by_change[one.number]:
             pushed.setdefault(run.commit, []).append(run)
@@ -236,14 +236,14 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
         )
         return Change(
             one.number, window.minutes(one.opened), landed, one.base != trunk, tuple(pushes)
-        ), previous[0]
+        ), tuple(pushed)
 
     with ThreadPoolExecutor(REQUESTS) as pool:
         found = sorted(
             (item for item in pool.map(change, raw) if item is not None),
             key=lambda item: (item[0].opened, item[0].number),
         )
-    final = {one.number: (head, one.pushes[-1].result) for one, head in found}
+    final = {one.number: (pushed[-1], one.pushes[-1].result) for one, pushed in found}
     # Landings whose tree the change's own run had already passed.
     proven = {
         commit
@@ -275,22 +275,45 @@ def collect(provider_name: str, repository: str, window: Window, cache: Path) ->
 
 
 def conflicts(
-    git: Repository, found: Sequence[tuple[Change, str]], heads: Mapping[str, Head]
+    git: Repository, found: Sequence[tuple[Change, tuple[str, ...]]], heads: Mapping[str, Head]
 ) -> tuple[tuple[int, int], ...]:
+    """The changes whose heads conflicted when the first of the two landed.
+
+    The last heads are not enough: a change that was then rebuilt on the other one conflicts no more.
+    """
+
+    def clash(one: str, other: str) -> bool:
+        old, new = heads.get(one), heads.get(other)
+        return (
+            old is not None
+            and new is not None
+            and bool(old.files & new.files)
+            and git.conflict(one, other)
+        )
+
     pairs: list[tuple[int, int]] = []
-    for at, (older, old_head) in enumerate(found):
-        for newer, new_head in found[at + 1 :]:
+    for at, (older, old_heads) in enumerate(found):
+        for newer, new_heads in found[at + 1 :]:
             if older.landed is None or newer.opened >= older.landed:
                 break
-            one, other = heads.get(old_head), heads.get(new_head)
-            if (
-                one is not None
-                and other is not None
-                and one.files & other.files
-                and git.conflict(old_head, new_head)
-            ):
+            # The command that orders changes compares the heads of this time.
+            until = older.landed if newer.landed is None else min(older.landed, newer.landed)
+            one, other = head_at(older, old_heads, until), head_at(newer, new_heads, until)
+            if one is not None and other is not None and clash(one, other):
                 pairs.append((older.number, newer.number))
     return tuple(pairs)
+
+
+def head_at(one: Change, pushed: Sequence[str], until: float) -> str | None:
+    """The newest head that the change had before a time."""
+    return next(
+        (
+            head
+            for push, head in zip(reversed(one.pushes), reversed(pushed), strict=True)
+            if push.at < until
+        ),
+        None,
+    )
 
 
 def hours(loads: Sequence[Load]) -> dict[str, float]:

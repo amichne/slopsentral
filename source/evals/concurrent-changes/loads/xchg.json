@@ -72,9 +72,9 @@
 {"number":73,"opened":10044.78,"landed":10067.27,"stacked":false,"pushes":[{"at":10044.83,"kind":"FIRST","result":"PASSED","runnerMinutes":2.44,"wallMinutes":8.13,"authored":10029.5,"committed":10029.5,"base":{"at":10025.8,"landing":68,"sharesFiles":false}},{"at":10058.67,"kind":"CONTENT","result":"PASSED","runnerMinutes":2.44,"wallMinutes":7.15,"authored":10050.17,"committed":10050.17,"base":{"at":10025.8,"landing":68,"sharesFiles":false}}]},
 {"number":74,"opened":10044.8,"landed":10052.25,"stacked":false,"pushes":[{"at":10044.85,"kind":"FIRST","result":"PASSED","runnerMinutes":2.44,"wallMinutes":6.98,"authored":10041.35,"committed":10041.35,"base":{"at":10025.8,"landing":68,"sharesFiles":true}}]},
 {"number":75,"opened":10052.13,"landed":null,"stacked":false,"pushes":[{"at":10052.18,"kind":"FIRST","result":"PASSED","runnerMinutes":2.44,"wallMinutes":6.98,"authored":10051.98,"committed":10051.98,"base":{"at":10025.8,"landing":68,"sharesFiles":true}}]},
-{"number":76,"opened":10063.92,"landed":null,"stacked":true,"pushes":[{"at":10063.97,"kind":"FIRST","result":"PASSED","runnerMinutes":2.44,"wallMinutes":9.33,"authored":10063.78,"committed":10063.78,"base":{"at":10025.8,"landing":68,"sharesFiles":true}}]},
-{"number":77,"opened":10071.7,"landed":10086.98,"stacked":false,"pushes":[{"at":10071.73,"kind":"FIRST","result":"PASSED","runnerMinutes":2.44,"wallMinutes":7.68,"authored":10055.05,"committed":10071.2,"base":{"at":10070.92,"landing":72,"sharesFiles":true}},{"at":10077.25,"kind":"CONTENT","result":"PASSED","runnerMinutes":2.44,"wallMinutes":9.32,"authored":10077.12,"committed":10077.12,"base":{"at":10070.92,"landing":72,"sharesFiles":true}}]},
-{"number":78,"opened":10078.67,"landed":10091.3,"stacked":false,"pushes":[{"at":10078.72,"kind":"FIRST","result":"PASSED","runnerMinutes":2.44,"wallMinutes":10.47,"authored":10078.57,"committed":10078.57,"base":{"at":10070.92,"landing":72,"sharesFiles":true}}]}
+{"number":76,"opened":10063.92,"landed":null,"stacked":false,"pushes":[{"at":10063.97,"kind":"FIRST","result":"PASSED","runnerMinutes":2.44,"wallMinutes":9.33,"authored":10063.78,"committed":10063.78,"base":{"at":10025.8,"landing":68,"sharesFiles":true}}]},
+{"number":77,"opened":10071.7,"landed":null,"stacked":false,"pushes":[{"at":10071.73,"kind":"FIRST","result":"PASSED","runnerMinutes":2.44,"wallMinutes":7.68,"authored":10055.05,"committed":10071.2,"base":{"at":10070.92,"landing":72,"sharesFiles":true}},{"at":10077.25,"kind":"CONTENT","result":"PASSED","runnerMinutes":2.44,"wallMinutes":9.32,"authored":10077.12,"committed":10077.12,"base":{"at":10070.92,"landing":72,"sharesFiles":true}}]},
+{"number":78,"opened":10078.67,"landed":null,"stacked":false,"pushes":[{"at":10078.72,"kind":"FIRST","result":"PASSED","runnerMinutes":2.44,"wallMinutes":10.47,"authored":10078.57,"committed":10078.57,"base":{"at":10070.92,"landing":72,"sharesFiles":true}}]}
 ],
 "trunkRuns": [
 {"at":8128.95,"result":"PASSED","runnerMinutes":1.44,"wallMinutes":0.67,"repeatedMinutes":1.44},
@@ -144,5 +144,5 @@
 {"at":10067.3,"result":"PASSED","runnerMinutes":1.44,"wallMinutes":7.92,"repeatedMinutes":0.0},
 {"at":10070.97,"result":"PASSED","runnerMinutes":1.44,"wallMinutes":7.93,"repeatedMinutes":0.0}
 ],
-"conflicts": [[10, 11], [12, 13], [24, 25], [41, 43], [49, 50], [59, 60], [59, 61], [66, 68], [67, 68]]
+"conflicts": [[9, 10], [10, 11], [41, 43], [49, 50], [59, 61], [66, 68], [68, 69]]
 }

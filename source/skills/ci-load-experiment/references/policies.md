@@ -19,15 +19,15 @@ changes and 369 runner hours. The first four days chose the waits.
 | Policy | Runner time saved | Mean delay of a landing |
 | --- | --- | --- |
 | Stack everything | 17.9% | 231 min |
-| Lane | 3.9% | 77 min |
-| Lane and shared run | 13.2% | 77 min |
-| Settled | 18.0% | 92 min |
-| Full | 33.1% | 92 min |
+| Lane | 3.1% | 31 min |
+| Lane and shared run | 14.5% | 31 min |
+| Settled | 17.2% | 47 min |
+| Full | 33.8% | 47 min |
 
 The order alone saves little: most of the gain comes from full runs that wait for the end of the review, and
 from jobs that do not run twice for one tree.
-The 90th percentile of the delay was 15 minutes for the lane and 30 minutes for the settled lane, so a few
-long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 45 minutes.
+The 90th percentile of the delay was 0 minutes for the lane and 20 minutes for the settled lane, so a few
+long waits make the mean. The shared run moved the 90th percentile of the verification from 26 to 48 minutes.
 Use the order of the policies as a first guess. Measure your own load before a decision.
 
 ## What agents did with the order
@@ -61,4 +61,6 @@ runs for its own branch. `pull-request-lifecycle` has it, with its conditions.
 - Changes that land together start one run, which is the run of the bottom layer.
 - A push that changes its content and its base keeps its run, because the record cannot tell a resolved conflict
   from new work. No push of this week was a proven conflict. If each such push after a landing was only a resolved
-  conflict, every saving of a lane would be 1.6 to 1.7 points higher.
+  conflict, every saving of a lane would be 0.8 to 0.9 points higher.
+- Two changes conflict when their heads conflicted at the first of the two landings. Final heads mislead: a change
+  that was rebuilt on the other one conflicts no more, or holds its content and seems to conflict.

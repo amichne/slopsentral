@@ -360,6 +360,36 @@ def test_a_workflow_without_a_green_run_has_a_price(
     assert tuple(prices.of(run) for run in runs) == expected
 
 
+def test_the_head_of_a_time_is_the_newest_one_before_it() -> None:
+    one = change(1, 0, 50, push(0), push(20))
+    assert [ci_load.head_at(one, ("a", "b"), at) for at in (0, 20, 21)] == [None, "a", "b"]
+
+
+def test_a_conflict_stays_after_the_newer_change_was_rebuilt(tmp_path: Path) -> None:
+    server = tmp_path / "server"
+    _ = subprocess.run(["git", "init", "--quiet", "--initial-branch=main", str(server)], check=True)
+    _ = git(server, 0, "commit", "--quiet", "--allow-empty", "--message", "start")
+    _ = commit(server, 1, "main", "main", {"one.txt": "a\n"})
+    older = commit(server, 10, "older", "main", {"one.txt": "b\n"})
+    first = commit(server, 20, "newer", "main", {"one.txt": "c\n"})
+    _ = git(server, 30, "switch", "--quiet", "main")
+    _ = git(server, 30, "merge", "--quiet", "--no-ff", "--message", "land", "older")
+    rebuilt = commit(server, 40, "newer", "main", {"one.txt": "d\n"})
+    _ = git(server, 40, "update-ref", "refs/pull/2/first", first)
+    repository = Repository(tmp_path / "clone.git", str(server), "main")
+    heads = repository.heads(
+        {
+            one: (START + timedelta(minutes=at)).timestamp()
+            for one, at in ((older, 11), (first, 21), (rebuilt, 41))
+        }
+    )
+    found = [
+        (change(1, 10, 30, push(11)), (older,)),
+        (change(2, 20, 50, push(21), push(41)), (first, rebuilt)),
+    ]
+    assert ci_load.conflicts(repository, found, heads) == ((1, 2),)
+
+
 def test_github_tells_the_same_branch_of_two_repositories_apart() -> None:
     names = [_source({"full_name": name}, "patch-1") for name in ("one/name", "two/name")]
     assert names == ["one/name:patch-1", "two/name:patch-1"]
