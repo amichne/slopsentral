@@ -47,7 +47,7 @@ tools/create_skill_fixtures.py	NO_FAULT_CASE	11
 tools/generated.py	NO_FAULT_CASE	7
 tools/governs_grammar.py	NO_FAULT_CASE	1
 tools/governs_matcher.py	NO_FAULT_CASE	2
-tools/install_skill.py	NO_FAULT_CASE	13
+tools/install_skill.py	NO_FAULT_CASE	15
 tools/pi_candidate.py	NO_FAULT_CASE	15
 tools/prose.py	NO_FAULT_CASE	9
 tools/prove_build_rules.py	NO_FAULT_CASE	12
@@ -63,4 +63,4 @@ tools/setup_assets.py	NO_FAULT_CASE	11
 tools/slopsentral.py	NO_FAULT_CASE	47
 tools/source_admission.py	NO_FAULT_CASE	7
 tools/verify_marketplaces.py	NO_FAULT_CASE	4
-tools/xchg_project.py	NO_FAULT_CASE	10
+tools/xchg_project.py	NO_FAULT_CASE	8
