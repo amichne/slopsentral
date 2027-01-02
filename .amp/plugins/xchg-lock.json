@@ -4,8 +4,8 @@
   "host": "amp",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "a6e837b8a8992301a7f56b908e944ba241172d7f",
-    "generatedAt": "2027-01-02T07:44:57Z"
+    "sourceDigest": "bfbfa6a1a788a74138cdddf4e9da3cc0594a1d26",
+    "generatedAt": "2027-01-02T07:52:25Z"
   },
   "plugins": [
     {
@@ -30,7 +30,7 @@
         "instructions/agent-conduct.md": "sha256:a50a490fd3da4f3240764af4aba25640a5e536f810ba03ccdabc19d559aa7847",
         "instructions/context.json": "sha256:697925cf1e21df507fcf2df3fea7b69dbeb3f7ca16508b4f498b5473bf18ac2c",
         "instructions/type-driven-design.md": "sha256:35ddb2354efd333e50bd0a4baca2e547d917e01e8a0ec80764e0940b4dc12849",
-        "package.json": "sha256:79c71e006ee211ca3d5731de24e818beb3878642aac30cd8656bc45883b4d59a",
+        "package.json": "sha256:cac3b17300f18c7b1993a8b7e746eeed5e3bab8ef40726749d40da88fe53640e",
         "skills/ci-load-experiment/SKILL.md": "sha256:a4ab0752edf2a2aa69f606e284a5b975876d647c89b74ed171ddef9dc53d7def",
         "skills/ci-load-experiment/references/git-evidence.md": "sha256:457ab82b883d583fae9908888b1821a2ea718a88117cf5068969b6bc01d8d6bd",
         "skills/ci-load-experiment/references/load-record.md": "sha256:de8948ac2fd39979aaa81d39ab9dbaba45d8172f71a45fbf46238a63ad1890b8",
@@ -426,7 +426,7 @@
       "path": ".amp/plugins/kotlin-engineering",
       "files": {
         "index.js": "sha256:4de707ce429fe0b70bb292f864f70053373af87b11d31ae365dc52aafd155b59",
-        "package.json": "sha256:79c71e006ee211ca3d5731de24e818beb3878642aac30cd8656bc45883b4d59a",
+        "package.json": "sha256:cac3b17300f18c7b1993a8b7e746eeed5e3bab8ef40726749d40da88fe53640e",
         "skills/gradle-performance-engineering/SKILL.md": "sha256:9460d9d80c154b9037c5fc92199d72ac0511dc3ccd9a1c489b20d505ed6ddd0a",
         "skills/gradle-performance-engineering/assets/cacheability/build.gradle": "sha256:39ba0a868cf83af72a47e699b6aa3d8796f5928d19ed272ec382bacca4465282",
         "skills/gradle-performance-engineering/assets/cacheability/settings.gradle": "sha256:787b2b032baf5c89dfdfe6d998af1170dd34f86d58726d4dbba98143dab00a6a",
@@ -582,7 +582,7 @@
       "path": ".amp/plugins/intellij-plugin-development",
       "files": {
         "index.js": "sha256:61ad118227bfc237aead7f18a7419506b1896c9aae06916a27876ef8c83a7468",
-        "package.json": "sha256:79c71e006ee211ca3d5731de24e818beb3878642aac30cd8656bc45883b4d59a",
+        "package.json": "sha256:cac3b17300f18c7b1993a8b7e746eeed5e3bab8ef40726749d40da88fe53640e",
         "skills/intellij-platform-testing/SKILL.md": "sha256:51ac783323f7027eaa8e4402f8ff570653879feba5f27b9ec55f9f8441b49cdc",
         "skills/intellij-platform-testing/references/ide-perf.md": "sha256:130d44cd854da212f5c1c5d2f4c5b3f04d445b421de190d3c31f645ec8253b5f",
         "skills/intellij-platform-testing/references/live-diagnostics.md": "sha256:0726bedf90cfbc2a46e59c2cce6510bfa97d27f0723b6a7693e3b60827e333a6",
@@ -616,7 +616,7 @@
       "path": ".amp/plugins/repository-knowledge",
       "files": {
         "index.js": "sha256:1d3febdb65a441dd7251c17e8bb755077faa5e6bdb74994443fd0a973aaae7ef",
-        "package.json": "sha256:79c71e006ee211ca3d5731de24e818beb3878642aac30cd8656bc45883b4d59a",
+        "package.json": "sha256:cac3b17300f18c7b1993a8b7e746eeed5e3bab8ef40726749d40da88fe53640e",
         "skills/code-knowledge-base/SKILL.md": "sha256:47500c1495a6a26b187751d00680987057392d840ad5439501421495e01f07ff",
         "skills/code-knowledge-base/references/claim-ledger.md": "sha256:04fd513281c71433b46779a5eb3f3ee9277b94a22816b43dba0cd88b6512b2ed",
         "skills/code-knowledge-base/references/provenance.md": "sha256:eb2e9bd9f5f925566efd5b38b2cd4a7287ca3ad1c1fcf56d363a582f85ff47de",
@@ -724,7 +724,7 @@
         "agents/openapi-contract-rater.agent.md": "sha256:9f9b3f9b725d95a33ba54302277e08ec1333ae42f2769ecfb03879ff5d42298a",
         "agents/schema-type-enforcer.agent.md": "sha256:d725479f6f809a8812d03caaeac8ffce3498b1464dd44030de6578cd57490151",
         "index.js": "sha256:67e22b296908a17f82737e694b92372db1613ab53957789d31f8333f3fa53b37",
-        "package.json": "sha256:79c71e006ee211ca3d5731de24e818beb3878642aac30cd8656bc45883b4d59a",
+        "package.json": "sha256:cac3b17300f18c7b1993a8b7e746eeed5e3bab8ef40726749d40da88fe53640e",
         "skills/ast-grep/SKILL.md": "sha256:806406d676574f47b29d518c0e8f865fb63a21a42f3839fc4413d1208225a68b",
         "skills/ast-grep/assets/rule-tests/no-console-log.yml": "sha256:6cf72d2559e84d62e7e12d8baee0b1d87287507510ff6013eb7072a014d1076f",
         "skills/ast-grep/assets/rules/no-console-log.yml": "sha256:693586ed9bc4c43d0b143bce00650440e06e484e4e9c906cf2c0eeb4cb965795",
