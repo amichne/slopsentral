@@ -44,6 +44,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final, TypeGuard
 
+import fault_sandbox
 from fault_network import Break, Broken, CertificateError, Network, certificate, hosts
 
 HERE = Path(__file__).resolve().parent
@@ -195,6 +196,15 @@ class Output(StrEnum):
     """One JSON value, or nothing when the program has nothing to report or uses the error stream."""
 
 
+class Containment(StrEnum):
+    """What keeps a program from the real files."""
+
+    KERNEL = "KERNEL"
+    """The kernel refuses a change outside the world, also in a child process."""
+    PYTHON = "PYTHON"
+    """Only the audit hook refuses it, so a child process that is not Python has no limit."""
+
+
 class CaseError(Exception):
     """A case file that cannot be used."""
 
@@ -249,6 +259,7 @@ class Report:
     program: str
     sites: int
     runs: int
+    containment: Containment
     skipped: tuple[Profile, ...]
     """The profiles that this file system cannot have."""
     findings: tuple[Finding, ...]
@@ -601,6 +612,7 @@ def imports(tree: ast.AST) -> Imports:
     modules: dict[str, str] = {}
     members: dict[str, str] = {}
     functions: set[str] = set()
+    values: set[str] = set()
     for node in ast.walk(tree):
         match node:
             case ast.Import(names):
@@ -611,8 +623,11 @@ def imports(tree: ast.AST) -> Imports:
                 members |= {name.asname or name.name: f"{module}.{name.name}" for name in names}
             case ast.FunctionDef(function) | ast.AsyncFunctionDef(function):
                 functions.add(function)
+            case ast.Name(value, ast.Store()) | ast.arg(value):
+                values.add(value)  # the name of a module can be the name of a path elsewhere
             case _:
                 pass
+    modules = {name: module for name, module in modules.items() if name not in values}
     return Imports(modules, members, frozenset(functions))
 
 
@@ -763,6 +778,34 @@ def run_setup(case: Case, world: World, root: Path) -> None:
             raise CaseError(message)
 
 
+@dataclass(frozen=True, slots=True)
+class Ended:
+    status: int
+    hung: bool
+    stdout: bytes
+    stderr: bytes
+
+
+def contained(program: list[str], world: World, environment: dict[str, str], stdin: bytes) -> Ended:
+    """Run the program in its world. No process of it runs when this returns."""
+    sandbox = [sys.executable, "-IS", str(HERE / "fault_sandbox.py"), str(world.base)]
+    with subprocess.Popen(
+        [*sandbox, sys.executable, *program],
+        cwd=world.work,
+        env=environment,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    ) as process:
+        try:
+            stdout, stderr = process.communicate(stdin, timeout=TIME_LIMIT)
+        except subprocess.TimeoutExpired:
+            process.terminate()
+            stdout, stderr = process.communicate()
+            return Ended(0, hung=True, stdout=stdout, stderr=stderr)
+        return Ended(process.returncode, hung=False, stdout=stdout, stderr=stderr)
+
+
 def observe(subject: Subject, case: Case, plan: Plan, root: Path) -> Run:
     with tempfile.TemporaryDirectory(prefix="fault-sweep-") as directory:
         base = Path(directory).resolve()
@@ -794,35 +837,26 @@ def observe(subject: Subject, case: Case, plan: Plan, root: Path) -> Run:
         arguments = [world.fill(argument, root) for argument in case.arguments]
         requests: tuple[str, ...] = ()
         # A pipe takes the output, because a limit on file size must not change what it shows.
-        hung = False
         with network(case, plan, base) as simulated:
             if simulated is not None:
                 extra = simulated.environment() | extra
-            try:
-                result = subprocess.run(
-                    [sys.executable, str(program), *arguments],
-                    cwd=world.work,
-                    env=world.environment(extra),
-                    input=world.fill(case.stdin, root).encode(),
-                    capture_output=True,
-                    check=False,
-                    timeout=TIME_LIMIT,
-                )
-                status, stdout, stderr = result.returncode, result.stdout, result.stderr
-            except subprocess.TimeoutExpired as error:
-                hung, status = True, 0
-                stdout, stderr = error.stdout or b"", error.stderr or b""
+            ended = contained(
+                [str(program), *arguments],
+                world,
+                world.environment(extra),
+                world.fill(case.stdin, root).encode(),
+            )
             if simulated is not None:
                 requests = tuple(simulated.requests)
         lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
         effects = tuple(table(json.loads(line)) for line in lines)
         broken = plan.answer
         return Run(
-            status=status,
-            hung=hung,
-            stdout=world.neutral(stdout.decode(errors="backslashreplace")),
-            stderr=world.neutral(stderr.decode(errors="backslashreplace")),
-            json=is_json(stdout),
+            status=ended.status,
+            hung=ended.hung,
+            stdout=world.neutral(ended.stdout.decode(errors="backslashreplace")),
+            stderr=world.neutral(ended.stderr.decode(errors="backslashreplace")),
+            json=is_json(ended.stdout),
             after=state(world),
             leftovers=tuple(tree(base / "tmp", world)),
             foreign=tree(world.repository(), world) != foreign,
@@ -1077,6 +1111,8 @@ def judge_reach(subject: Subject, root: Path, controls: list[Run]) -> tuple[int,
     listed: set[tuple[str, str]] = set()
     for control in controls:
         for effect in control.effects:
+            if effect["detail"] == "OUTSIDE":
+                continue  # refused, and perhaps in another process
             module, _, line = effect["site"].rpartition(":")
             lines[module].add(int(line))
             if effect["kind"] == Kind.LIST:
@@ -1134,7 +1170,8 @@ def sweep(
         if name not in runs.excuses and name not in skipped
     ]
     findings = (*runs.findings, *unreached, *stale)
-    return Report(subject.program, sites, runs.total, skipped, findings)
+    contained_by = Containment.KERNEL if fault_sandbox.kernel_limits() else Containment.PYTHON
+    return Report(subject.program, sites, runs.total, contained_by, skipped, findings)
 
 
 def main() -> int:

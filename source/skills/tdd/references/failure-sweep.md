@@ -76,7 +76,10 @@ second failure is difficult to see.
 
 ## Limits
 
-The sweep supports Python programs, and its tests run on Linux. When a file system refuses a name that is not UTF-8, `skipped` in the
+The sweep supports Python programs, and its tests run on Linux. There, [the kernel](../scripts/fault_sandbox.py) refuses each
+change to the content or the name of a file outside the synthetic world, also in a child process, and the report has
+`"containment": "KERNEL"`. With `PYTHON`, a child process that is not Python has no such limit: give it a stand-in in `tools`.
+A change of mode, owner, or time by such a child is never refused. When a file system refuses a name that is not UTF-8, `skipped` in the
 report names that user. The sweep makes one failure in each run; a path without read permission stays unreadable for the whole run.
 The list of effects comes from the calls in the source. It does not see an effect that a library starts by itself, or a function
 that the program passes as a value. Of two effects on one line, it can miss the one that no case reaches.

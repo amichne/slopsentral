@@ -4,7 +4,8 @@
 raises an audit event before each file, process and network operation. An exception from the hook
 takes the place of the operation, so the program sees the same exception as from a real failure.
 
-`FAULT_PLAN` names the plan. The probe acts only in the process whose command line names the program.
+`FAULT_PLAN` names the plan. A fault applies only to the process whose command line names the program.
+In another Python process, the probe refuses a change outside the world and does nothing else.
 Python has no audit event for `stat`, for a write to an open file, or for `fsync`.
 """
 
@@ -17,6 +18,7 @@ import socket
 import sys
 from pathlib import Path
 from types import FrameType
+from typing import NoReturn
 
 EVENTS = {
     "os.listdir": "LIST",
@@ -48,7 +50,7 @@ PLACES: dict[str, tuple[tuple[int, int | None], ...]] = {
     "os.chmod": ((0, 2),),
     "os.chown": ((0, 3),),
     "os.utime": ((0, 3),),
-    "os.link": ((1, 3),),
+    "os.link": ((0, 2), (1, 3)),  # a second name of a real file would let the program change it
     "os.symlink": ((1, 2),),
     "os.rename": ((0, 2), (1, 3)),
 }
@@ -133,6 +135,7 @@ class Probe:
         # The interpreter can open a file before the first frame, so the caller may be absent.
         found = self.site(sys._getframe().f_back)  # noqa: SLF001 -- the only access to the caller
         if found is None:
+            self.guard(event, arguments)  # a thread can call a function that it got as a value
             return
         values = [text(value) for value in arguments]
         truncates = event == "open" and kind == "WRITE" and int(values[2]) & os.O_TRUNC != 0
@@ -157,9 +160,7 @@ class Probe:
         kind = "REMOVE" if removes else kind
         detail = values[0] if values else ""
         if kind in CHANGES and outside is not None:
-            if Path(outside).parent not in SHARED:
-                self.write({"kind": kind, "site": site, "function": function, "detail": OUTSIDE})
-            raise PermissionError(errno.EPERM, "the program may change only its world", outside)
+            self.refuse({"kind": kind, "site": site, "function": function}, outside)
         entry = {"kind": kind, "site": site, "function": function}
         if self.fault == "":
             if self.full_disk:
@@ -175,6 +176,30 @@ class Probe:
             self.write({**entry, "detail": "HIT"})
             self.fail(detail, truncates=truncates)
 
+    def refuse(self, entry: dict[str, str], outside: str) -> NoReturn:
+        if Path(outside).parent not in SHARED:
+            self.write({**entry, "detail": OUTSIDE})
+        raise PermissionError(errno.EPERM, "the program may change only its world", outside)
+
+    def guard(self, event: str, arguments: tuple[object, ...]) -> None:
+        """Refuse a change outside the world. This is the whole hook of a process that the program
+        started, and it makes no fault."""
+        kind = classify(event, arguments)
+        if self.busy or kind not in CHANGES:
+            return
+        self.busy = True
+        try:
+            outside = self.outside(event, kind, [text(value) for value in arguments])
+            if outside is not None:
+                entry = {
+                    "kind": kind,
+                    "site": Path(sys.argv[0]).name,
+                    "function": "a child or thread",
+                }
+                self.refuse(entry, outside)
+        finally:
+            self.busy = False
+
     def path(self, detail: str) -> str:
         """The path in a form that is equal in two worlds."""
         return str(Path(detail).absolute()).replace(self.world, "{base}", 1)
@@ -184,7 +209,9 @@ class Probe:
         for name, directory in PLACES.get(event, ((0, None),)):
             path = values[name] if name < len(values) else ""
             below_open = directory is not None and values[directory].isdigit()
-            if path in {"", os.devnull} or (below_open and not path.startswith("/")):
+            shared = path.startswith("/dev/shm/")  # noqa: S108 -- never written
+            device = path.startswith("/dev/") and not shared
+            if path == "" or device or (below_open and not path.startswith("/")):
                 continue  # a name below an open directory, which the program reached by its path
             absolute = Path(path).absolute()
             # A write and a change of mode follow a link. The other changes act on the name itself.
@@ -219,6 +246,7 @@ def install() -> None:
         return
     plan: dict[str, object] = json.loads(Path(location).read_text(encoding="utf-8"))
     if text(plan["program"]) not in {os.path.realpath(name) for name in sys.orig_argv[1:3]}:
+        sys.addaudithook(Probe(plan).guard)
         return
     limit = int(text(plan["largest_file"]))
     if limit >= 0:

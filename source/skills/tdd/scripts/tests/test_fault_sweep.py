@@ -1,11 +1,13 @@
 """Break tests: the sweep must accept a sound program and reject each broken variant of it."""
 
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
 
+import fault_sandbox
 import fault_sweep
 import pytest
 from fault_sweep import CaseError, Profile, Rule
@@ -204,13 +206,17 @@ sys.exit(f"{sum(1 for path in Path('in').rglob('*'))} files are wrong")
         "Path('link').symlink_to({outside!r}); Path('link').chmod(0o600)",
         "os.link('in/a', {outside!r})",
         "os.truncate({outside!r}, 0)",
+        "ThreadPoolExecutor().submit(os.remove, {outside!r}).result()",
+        "os.link({outside!r}, 'name'); Path('name').write_text('')",
+        "subprocess.run([sys.executable, '-c', 'open(' + repr({outside!r}) + ', \"w\")'], capture_output=True)",
     ],
 )
 def test_no_change_reaches_a_real_file(tmp_path: Path, change: str) -> None:
     real = tmp_path / "outside"
     _ = real.write_text("real")
     source = f"""
-import os
+import os, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 try:
     {change.format(outside=str(real))}
@@ -221,6 +227,44 @@ except OSError:
     found = rules(tmp_path, source, {"cases": [case], "output": "TEXT"})
     assert Rule.FOREIGN_WRITE in found
     assert real.read_text() == "real"
+
+
+@pytest.mark.skipif(not fault_sandbox.kernel_limits(), reason="needs Landlock in the kernel")
+def test_the_kernel_holds_a_child_that_is_not_python(tmp_path: Path) -> None:
+    real = tmp_path / "outside"
+    _ = real.write_text("real")
+    source = f"""
+import subprocess
+for change in ("echo x >$0", "ln $0 name && echo x >name", "mv $0 name", "rm -f $0"):
+    subprocess.run(["sh", "-c", change, {str(real)!r}], capture_output=True)
+subprocess.run(["sh", "-c", "mkdir a b && echo x >a/x && mv a/x b/x && echo x >/dev/null"], check=True)
+"""
+    case = {"name": "changes", "files": {"in/a": ""}}
+    change = {"cases": [case], "output": "TEXT", "failures": [1]}
+    _ = (tmp_path / "store.py").write_text(source)
+    subject = fault_sweep.parse_subject({**CASE, **change})
+    control = fault_sweep.observe(subject, subject.cases[0], fault_sweep.Plan(), tmp_path)
+    assert (control.status, control.stderr, "b/x" in control.after) == (0, "", True)
+    assert real.read_text() == "real"
+
+
+@pytest.mark.parametrize("ends", ["", "time.sleep(60)", "os.kill(os.getpid(), 9)"])
+def test_no_process_of_a_program_outlives_its_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ends: str
+) -> None:
+    monkeypatch.setattr(fault_sweep, "TIME_LIMIT", 2)
+    _ = (tmp_path / "store.py").write_text(f"""
+import os, subprocess, sys, time
+child = subprocess.Popen(["sleep", "50"], start_new_session=True)
+print(child.pid, flush=True)
+{ends}
+""")
+    case = {"name": "leaves a child", "files": {"in/a": ""}}
+    subject = fault_sweep.parse_subject({**CASE, "cases": [case], "output": "TEXT"})
+    run = fault_sweep.observe(subject, subject.cases[0], fault_sweep.Plan(), tmp_path)
+    assert (run.hung, run.status) == (ends == "time.sleep(60)", -9 if "kill" in ends else 0)
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(run.stdout), 0)
 
 
 def test_a_full_disk_fails_only_the_writes_of_the_program(tmp_path: Path) -> None:
@@ -288,6 +332,7 @@ sys.exit(1)
         "import urllib.request\nurllib.request.urlopen('x')",
         "import io\nio.open('x')",
         "from gzip import open as unpack\nunpack('x')",
+        "import site\nfor site in paths: site.read_text()",
         "class Name(Path):\n    def drop(self): self.unlink()",
     ],
 )

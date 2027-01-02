@@ -1,0 +1,21 @@
+{
+  "program": "source/skills/tdd/scripts/fault_sandbox.py",
+  "output": "TEXT",
+  "failures": [
+    125
+  ],
+  "cases": [
+    {
+      "name": "stops what a command started",
+      "files": {
+        "in/a": "text"
+      },
+      "arguments": [
+        "{world}",
+        "/bin/sh",
+        "-c",
+        "sleep 50 >/dev/null 2>&1 & echo done"
+      ]
+    }
+  ]
+}
