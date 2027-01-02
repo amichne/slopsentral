@@ -82,8 +82,7 @@ The bootstrap script has downloaded that file by then, but it has changed no Pi 
 Setup does not let uv download Python, because a download in a hook can use the time limit of that hook.
 An installation with `pi install` skips these checks, and the hooks have the same needs there.
 
-The policy is a message of the session, and the hook adds it again at each resume, fork and compaction.
-Each resume thus adds one more copy, which stays until a compaction. A run with Pi 1.12.0 showed three copies after two resumes.
+The policy is a message of the session. The hook runs again at each resume, fork and compaction, and the extension adds the policy only when the session does not hold it or when its text has changed.
 When Pi compacts between two requests of one run, the next request can come before the new copy. This is from the source of Pi 1.3.0, and no run covers it.
 
 Releases with the earlier adapter put a private Python in `~/.pi/slopsentral-hook-runtime`.

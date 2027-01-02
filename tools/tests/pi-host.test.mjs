@@ -79,13 +79,22 @@ async function run(t, calls, programs, change = () => {}) {
   // Nothing of the developer's environment reaches Pi or a hook.
   const env = { HOME: home, PATH: bin, TMPDIR: path.join(home, 'tmp'), PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: '1', NO_COLOR: '1' };
   await execute(process.execPath, [cli, 'install', pkg], { cwd, env });
-  const ran = execute(process.execPath, [cli, '--offline', '-na', '--provider', 'fixture', '--model', 'fixture/fixture', '--mode', 'json', '-p', 'Start.'], { cwd, env });
-  ran.child.stdin?.end();
-  const { stderr } = await ran;
+  /** @param {readonly string[]} flags */
+  const prompt = async flags => {
+    const ran = execute(process.execPath, [cli, '--offline', '-na', '--provider', 'fixture', '--model', 'fixture/fixture', '--mode', 'json', ...flags, '-p', 'Start.'], { cwd, env });
+    ran.child.stdin?.end();
+    return ran;
+  };
+  const { stderr } = await prompt([]);
   assert.equal(requests.length, calls.length + 1);
   const last = required(requests.at(-1), 'last request');
   return {
     cwd, stderr,
+    /** Continue the saved session, and give what the model reads then. */
+    resumed: async () => {
+      await prompt(['--continue']);
+      return JSON.stringify(requests.at(-1));
+    },
     first: JSON.stringify(requests[0]),
     /** What the model reads as the result of each call. */
     results: calls.map((_, index) => JSON.stringify(last.find(message => message.tool_call_id === 'call_' + index)?.content)),
@@ -99,10 +108,11 @@ const generatedEdit = { name: 'edit', arguments: { path: 'made.txt', edits: [{ o
 /** @type {Call} */
 const push = { name: 'bash', arguments: { command: 'git push' } };
 
-test('Pi gets the instructions once, and the hooks decide its edits and commands', { timeout: 120000 }, async t => {
-  const { cwd, first, results, stderr } = await run(t, [testEdit, testEdit, generatedEdit, push], ['uv', 'git']);
-  for (const text of ['# Agent Conduct', '# Type-Driven Design', '## User instructions', 'Fixture personal rule.'])
-    assert.equal(first.split(text).length, 2, text);
+test('Pi gets the instructions once, also in a resumed session, and the hooks decide its edits and commands', { timeout: 120000 }, async t => {
+  const { cwd, first, results, stderr, resumed } = await run(t, [testEdit, testEdit, generatedEdit, push], ['uv', 'git']);
+  for (const request of [first, await resumed(), await resumed()])
+    for (const text of ['# Agent Conduct', '# Type-Driven Design', '## User instructions', 'Fixture personal rule.'])
+      assert.equal(request.split(text).length, 2, text);
   const [named, repeated, generated, command] = results;
   assert.match(named ?? '', /The procedure for this call is in: \/skill:tdd, \/skill:type-driven-design\. /);
   assert.match(repeated ?? '', /Successfully wrote/);

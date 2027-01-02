@@ -53,8 +53,6 @@ Three hooks run from the first session, and you turn nothing on:
 **Keep uv on `PATH`.** Without it, Pi refuses each edit and each shell command, and the session rules are absent.
 Pi shows the cause, such as `uv: not found`. You can still read files.
 
-Each time that you resume a session, it gets the session rules again. Start a new session, or use `/compact`, when a session has many copies.
-
 Child sessions of the agents in this package run the guard and the skill route. They do not get the session rules.
 A child session of an agent from another package can run without them, such as the built-in `worker` of `pi-subagents`.
 

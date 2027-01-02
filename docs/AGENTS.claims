@@ -63,7 +63,7 @@ claim pi-child-profiles "The aggregate and the standalone Software Engineering p
 claim pi-hooks-run "Three hooks run from the first session, and you turn nothing on:"
   in docs/pi-install.md#hooks
   pins key source/plugins/software-engineering/plugin.json#/hooks
-  pins lines tools/tests/pi-host.test.mjs#L99-L113
+  pins lines tools/tests/pi-host.test.mjs#L111-L124
 
 claim pi-setup-preserves "It preserves unrelated settings and saves private preimages."
   in docs/pi-install.md#scope-updates-and-recovery
