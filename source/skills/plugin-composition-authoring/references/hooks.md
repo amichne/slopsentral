@@ -107,7 +107,6 @@ Above the threshold, the model sees a preview of the text.
 
 - For Codex, `SessionStart` emits JSON with `hookSpecificOutput.hookEventName` equal to `SessionStart` and bounded `additionalContext`.
 - `UserPromptSubmit` can own prompt-scoped state.
-- `PostToolUse` can record declared tool effects.
 - `Stop` emits one Codex response object on stdout.
 
 For `Stop`, adapt domain results to `systemMessage` or `decision: "block"` with a bounded `reason`.

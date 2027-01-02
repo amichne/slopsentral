@@ -287,7 +287,8 @@ xchg writes `index.js`, which registers the skills and supplies the instructions
 | --- | --- |
 | Skills | Native registration with complete resources |
 | Instructions | `agent.start` context on every turn |
-| Hooks, agents, MCP | Reference material only |
+| Agents, MCP | Reference material only |
+| Hooks | None runs, and no hook file ships |
 | Workflow profiles | Unsupported |
 
 Missing instruction files stop initialization before skill registration.

@@ -248,9 +248,14 @@ for (const [form, command] of Object.entries({
       /skill-route\.hook\.json: hook command must be uv run --locked --script/);
   });
 
-test('rejects a hook without a command', t => {
+test('rejects a hook without a binding', t => {
   rejects(t, edit => edit(contextHook, hook => { hook.bindings.bindings = []; }),
-    /agent-conduct-context\.hook\.json: hook agent-conduct-context must state a command in bindings/);
+    /agent-conduct-context\.hook\.json: each binding of hook agent-conduct-context must state a command/);
+});
+
+test('rejects a hook with one binding that has no command', t => {
+  rejects(t, edit => edit('source/hooks/skill-route.hook.json', hook => { delete hook.bindings.bindings[1].command; }),
+    /skill-route\.hook\.json: each binding of hook skill-route must state a command/);
 });
 
 for (const field of ['path', 'claudeActivation'])

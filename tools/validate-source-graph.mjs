@@ -338,13 +338,14 @@ const everySessionSource = JSON.stringify(["STARTUP", "RESUME", "CLEAR", "COMPAC
 const hookCommand = /^uv run --locked --script "\$XCHG_PLUGIN_ROOT\/(hooks\/[A-Za-z0-9_.-]+)"((?: [A-Za-z0-9_./-]+)*)$/u;
 
 /**
- * The bindings with a command. xchg refuses every other shape when it reads the whole document.
+ * The bindings, or none when one of them has no command. xchg refuses every other wrong shape when it
+ * projects a plugin that selects the hook.
  * @param {HookDefinition} hook
  * @returns {HookBinding[]}
  */
 function hookBindings(hook) {
   const bindings = hook.bindings?.bindings;
-  return Array.isArray(bindings) ? bindings.filter((binding) => typeof binding?.command === "string") : [];
+  return Array.isArray(bindings) && bindings.every((binding) => typeof binding?.command === "string") ? bindings : [];
 }
 
 /**
@@ -385,7 +386,7 @@ function validateInstructionContext(metadata, bindings) {
  */
 function validateHookCommands(hookName, relativePath, bindings) {
   if (bindings.length === 0) {
-    fail(`${relativePath}: hook ${hookName} must state a command in bindings`);
+    fail(`${relativePath}: each binding of hook ${hookName} must state a command`);
   }
   for (const { command } of bindings) {
     const hookScript = command.match(hookCommand)?.[1];

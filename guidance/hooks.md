@@ -213,8 +213,8 @@ For Copilot, the warning about a skipped user file goes to stderr.
 ## Native adapters
 
 Pi maps canonical hooks to `before_agent_start`, `tool_call`, and `agent_before_settle`.
-Slopsentral hooks start off in Pi. Use `/hooks` to select them.
-The adapter runs no command hook before a tool call, so Pi has neither the generated edit guard nor the skill route.
+The adapter serves the session instructions. No binding reaches it, so Pi has neither the generated edit guard nor the
+skill route, and `/hooks` shows no hook.
 Its adapter preserves earlier extension messages and continuation requests.
 Amp supplies turn-start instructions and runs no hook.
 Amp has neither of these two hooks.

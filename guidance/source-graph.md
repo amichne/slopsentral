@@ -145,8 +145,8 @@ Use them for one section of a long guide. Read a guide that governs your change 
 - A hook script can import a module beside it, such as
   [the shared tool call parser](../source/hooks/tool_call.py). Projection ships
   every such module with the script.
-- xchg writes the hook files of every host from the bindings, and refuses a field
-  that it does not model. The [xchg check](projection.md#check-xchgs-findings) fails
+- xchg writes the hook files of Codex, Claude Code, and GitHub Copilot from the
+  bindings, and refuses a field that it does not model. The [xchg check](projection.md#check-xchgs-findings) fails
   when xchg's findings about a hook change, also when a host loses one.
   [The registration test](../tools/python_checks/test_registered_hooks.py) fails when the
   hook files of a host change.
