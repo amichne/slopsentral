@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --script \"$CLAUDE_PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
+            "command": "uv run --no-config --frozen --script \"$CLAUDE_PLUGIN_ROOT/hooks/inject-instruction-context.py\" --instruction agent-conduct --instruction type-driven-design --user-instructions",
             "timeout": 10,
             "statusMessage": "Loading agent-conduct policy"
           }
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --script \"$CLAUDE_PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
+            "command": "uv run --no-config --frozen --script \"$CLAUDE_PLUGIN_ROOT/hooks/generated-edit-guard.py\"",
             "timeout": 10,
             "statusMessage": "Checking for edits to generated files"
           }
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --script \"$CLAUDE_PLUGIN_ROOT/hooks/skill-route.py\"",
+            "command": "uv run --no-config --frozen --script \"$CLAUDE_PLUGIN_ROOT/hooks/skill-route.py\"",
             "timeout": 10,
             "statusMessage": "Checking which skill governs the edit"
           }
@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --script \"$CLAUDE_PLUGIN_ROOT/hooks/skill-route.py\"",
+            "command": "uv run --no-config --frozen --script \"$CLAUDE_PLUGIN_ROOT/hooks/skill-route.py\"",
             "timeout": 10,
             "statusMessage": "Checking which skill governs the command"
           }
