@@ -60,5 +60,8 @@
         "HEAD"
       ]
     }
-  ]
+  ],
+  "unreached": {
+    "write_new": "only the FULL_DISK user gets there, and the sweep adds no second failure to that run"
+  }
 }
