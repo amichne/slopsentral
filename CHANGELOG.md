@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.104](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.103...slopsentral-v4.0.104) (2027-01-02)
+
+
+### Features
+
+* agents that change one repository at once get one order from a command ([#429](https://github.com/amichne/slopsentral/issues/429)) ([4a2d961](https://github.com/amichne/slopsentral/commit/4a2d961cdf072b2b4ac960f3f1c808a9ccf1830e))
+
 ## [4.0.103](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.102...slopsentral-v4.0.103) (2027-01-02)
 
 
