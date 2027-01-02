@@ -339,38 +339,6 @@ function renderProfile(profile, available, codexHome) {
   return Buffer.from(lines.join("\n"));
 }
 
-/** @param {string} root */
-function directoryFingerprint(root) {
-  /** @type {({ type: "DIRECTORY", path: string } | { type: "FILE", path: string, mode: number, sha256: string })[]} */
-  const entries = [];
-  /** @type {(directory: string, relativeDirectory?: string) => void} */
-  const visit = (directory, relativeDirectory = "") => {
-    const children = fs.readdirSync(directory, { withFileTypes: true })
-      .sort((left, right) => left.name.localeCompare(right.name, "en"));
-    for (const child of children) {
-      const relative = path.join(relativeDirectory, child.name);
-      const absolute = path.join(directory, child.name);
-      if (child.isSymbolicLink()) throw new ConflictError(absolute, { type: "SKILL_SYMLINK_UNSUPPORTED" });
-      if (child.isDirectory()) {
-        entries.push({ type: "DIRECTORY", path: relative });
-        visit(absolute, relative);
-      } else if (child.isFile()) {
-        const stat = fs.statSync(absolute);
-        entries.push({
-          type: "FILE",
-          path: relative,
-          mode: stat.mode & 0o777,
-          sha256: sha256(fs.readFileSync(absolute)),
-        });
-      } else {
-        throw new ConflictError(absolute, { type: "SKILL_ENTRY_UNSUPPORTED" });
-      }
-    }
-  };
-  visit(root);
-  return sha256(Buffer.from(JSON.stringify(entries)));
-}
-
 /**
  * @param {Pick<Profile, "standaloneSkills">} profile
  * @param {ReadonlyMap<string, { path: string }>} skills
@@ -400,7 +368,9 @@ function plannedSkillInstalls(profile, skills, codexHome) {
     if (!target.isDirectory() || target.isSymbolicLink()) {
       throw new ConflictError(destination, { type: "SKILL_TARGET_NOT_DIRECTORY", skill: desired.name });
     }
-    if (directoryFingerprint(source) !== directoryFingerprint(destination)) {
+    // The installer compares an installed skill with the Codex tree. It does not replace a different one without `--force`.
+    const compared = runSkillInstaller({ codexHome }, desired.name);
+    if (compared.type === "SKILL_DIFFERS") {
       throw new ConflictError(destination, { type: "SKILL_CONTENT_MISMATCH", skill: desired.name });
     }
   }
@@ -408,10 +378,12 @@ function plannedSkillInstalls(profile, skills, codexHome) {
 }
 
 /**
+ * The skill of the Codex tree is in place, or a different one is there and stays. Every other result throws.
  * @param {Pick<Options, "codexHome">} options
  * @param {string} name
+ * @returns {{ type: "SKILL_IN_PLACE" } | { type: "SKILL_DIFFERS", detail: string }}
  */
-function installSkill(options, name) {
+function runSkillInstaller(options, name) {
   const installer = path.join(repoRoot, "tools/install_skill.py");
   const result = spawnSync(installer, [name, "--codex-home", options.codexHome], {
     cwd: repoRoot,
@@ -419,10 +391,27 @@ function installSkill(options, name) {
     env: codexEnvironment(options),
   });
   if (result.error) throw new Error(`could not install standalone skill ${name}: ${result.error.message}`);
-  if (result.status !== 0) {
-    const detail = result.stderr.trim() || result.stdout.trim() || `exit ${result.status}`;
-    throw new Error(`standalone skill ${name} installation failed: ${detail}`);
-  }
+  if (result.status === 0) return { type: "SKILL_IN_PLACE" };
+  const detail = result.stderr.trim() || result.stdout.trim() || `exit ${result.status}`;
+  if (/^code: SKILL_DIFFERS$/mu.test(result.stdout)) return { type: "SKILL_DIFFERS", detail };
+  throw new Error(installationFailure(name, detail));
+}
+
+/**
+ * @param {string} name
+ * @param {string} detail
+ */
+function installationFailure(name, detail) {
+  return `standalone skill ${name} installation failed: ${detail}`;
+}
+
+/**
+ * @param {Pick<Options, "codexHome">} options
+ * @param {string} name
+ */
+function installSkill(options, name) {
+  const result = runSkillInstaller(options, name);
+  if (result.type === "SKILL_DIFFERS") throw new Error(installationFailure(name, result.detail));
 }
 
 /**
