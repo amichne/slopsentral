@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.103](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.102...slopsentral-v4.0.103) (2027-01-02)
+
+
+### Features
+
+* **hooks:** the skill route names a skill in a Pi package ([#441](https://github.com/amichne/slopsentral/issues/441)) ([62840ca](https://github.com/amichne/slopsentral/commit/62840caff00c64d8f5de6fb1edafbed8401207ae))
+
 ## [4.0.102](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.101...slopsentral-v4.0.102) (2027-01-02)
 
 
