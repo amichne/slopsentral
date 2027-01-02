@@ -131,6 +131,51 @@ def test_a_skill_has_the_bytes_of_the_tree(
     assert "tree: supplied" in report
 
 
+def _snapshot(home: Path) -> dict[str, str]:
+    return {
+        path.relative_to(home).as_posix(): path.read_text() if path.is_file() else "DIRECTORY"
+        for path in home.rglob("*")
+    }
+
+
+@pytest.mark.parametrize(
+    ("added", "expected"),
+    [
+        (None, "status: unchanged"),
+        ("__pycache__/a.pyc", "status: unchanged"),
+        ("tags", "code: SKILL_DIFFERS"),
+        ("SKILL.md", "code: SKILL_DIFFERS"),
+    ],
+)
+def test_a_check_writes_nothing_into_the_home(
+    tree: Path, home: Path, capsys: pytest.CaptureFixture[str], added: str | None, expected: str
+) -> None:
+    arguments = ["s", "--codex-home", str(home), "--tree", str(tree)]
+    assert main([*arguments, "--check"]) == 1
+    assert "code: SKILL_NOT_INSTALLED" in capsys.readouterr().out
+    assert not home.exists()
+    assert main(arguments) == 0
+    if added is not None:
+        path = home / "skills/s" / added
+        path.parent.mkdir(exist_ok=True)
+        _ = path.write_text("of the user\n")
+    before = _snapshot(home)
+    # A check makes no temporary entry either, so a home that refuses each write is enough.
+    (home / "skills").chmod(0o500)
+    _ = capsys.readouterr()
+    assert main([*arguments, "--check"]) == (0 if expected.startswith("status") else 1)
+    (home / "skills").chmod(0o700)
+    assert expected in capsys.readouterr().out
+    assert _snapshot(home) == before
+
+
+@pytest.mark.parametrize("arguments", [("--agents", "--check"), ("s", "--check", "--force")])
+def test_a_check_is_for_one_skill_and_forces_nothing(arguments: tuple[str, ...]) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        _ = main(list(arguments))
+    assert stopped.value.code == 2
+
+
 def test_the_published_tree_holds_every_listed_skill() -> None:
     model = json.loads((ROOT / "source/adaptable.marketplace.json").read_text())
     listed = {skill["name"] for skill in model["skills"]}

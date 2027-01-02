@@ -167,6 +167,7 @@ Each role file of Software Engineering ends with a `[features]` table that sets 
 Run the command again after each upgrade. Remove a `kept` role yourself if you stop using it.
 
 `tools/install_skill.py <skill>` copies one skill below `skills` in the same home.
+Add `--check` to compare an installed skill and write nothing into the home.
 Both forms copy only files that the lock of the Codex tree proves.
 The published tree in the checkout serves while it is the projection of that checkout, and this needs no network.
 Two records prove it. Its lock names the current state of `source/`, and no file in `tools` except a test differs from the commit that published the tree.

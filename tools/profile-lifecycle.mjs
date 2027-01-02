@@ -368,41 +368,37 @@ function plannedSkillInstalls(profile, skills, codexHome) {
     if (!target.isDirectory() || target.isSymbolicLink()) {
       throw new ConflictError(destination, { type: "SKILL_TARGET_NOT_DIRECTORY", skill: desired.name });
     }
-    // The installer compares an installed skill with the Codex tree. It does not replace a different one without `--force`.
-    const compared = runSkillInstaller({ codexHome }, desired.name);
-    if (compared.type === "SKILL_DIFFERS") {
-      throw new ConflictError(destination, { type: "SKILL_CONTENT_MISMATCH", skill: desired.name });
+    // The installer knows the files of the Codex tree. With `--check` it writes nothing into the Codex home.
+    const compared = runSkillInstaller({ codexHome }, desired.name, ["--check"]);
+    switch (compared.type) {
+      case "INSTALLER_SUCCEEDED":
+        break;
+      case "SKILL_DIFFERS":
+        throw new ConflictError(destination, { type: "SKILL_CONTENT_MISMATCH", skill: desired.name });
+      case "INSTALLER_FAILED":
+        throw new Error(`could not compare standalone skill ${desired.name}: ${compared.detail}`);
     }
   }
   return operations;
 }
 
 /**
- * The skill of the Codex tree is in place, or a different one is there and stays. Every other result throws.
  * @param {Pick<Options, "codexHome">} options
  * @param {string} name
- * @returns {{ type: "SKILL_IN_PLACE" } | { type: "SKILL_DIFFERS", detail: string }}
+ * @param {string[]} [flags]
+ * @returns {{ type: "INSTALLER_SUCCEEDED" } | { type: "SKILL_DIFFERS" | "INSTALLER_FAILED", detail: string }}
  */
-function runSkillInstaller(options, name) {
+function runSkillInstaller(options, name, flags = []) {
   const installer = path.join(repoRoot, "tools/install_skill.py");
-  const result = spawnSync(installer, [name, "--codex-home", options.codexHome], {
+  const result = spawnSync(installer, [name, ...flags, "--codex-home", options.codexHome], {
     cwd: repoRoot,
     encoding: "utf8",
     env: codexEnvironment(options),
   });
-  if (result.error) throw new Error(`could not install standalone skill ${name}: ${result.error.message}`);
-  if (result.status === 0) return { type: "SKILL_IN_PLACE" };
+  if (result.error) return { type: "INSTALLER_FAILED", detail: result.error.message };
+  if (result.status === 0) return { type: "INSTALLER_SUCCEEDED" };
   const detail = result.stderr.trim() || result.stdout.trim() || `exit ${result.status}`;
-  if (/^code: SKILL_DIFFERS$/mu.test(result.stdout)) return { type: "SKILL_DIFFERS", detail };
-  throw new Error(installationFailure(name, detail));
-}
-
-/**
- * @param {string} name
- * @param {string} detail
- */
-function installationFailure(name, detail) {
-  return `standalone skill ${name} installation failed: ${detail}`;
+  return { type: /^code: SKILL_DIFFERS$/mu.test(result.stdout) ? "SKILL_DIFFERS" : "INSTALLER_FAILED", detail };
 }
 
 /**
@@ -411,7 +407,7 @@ function installationFailure(name, detail) {
  */
 function installSkill(options, name) {
   const result = runSkillInstaller(options, name);
-  if (result.type === "SKILL_DIFFERS") throw new Error(installationFailure(name, result.detail));
+  if (result.type !== "INSTALLER_SUCCEEDED") throw new Error(`standalone skill ${name} installation failed: ${result.detail}`);
 }
 
 /**

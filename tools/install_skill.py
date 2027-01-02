@@ -12,11 +12,12 @@
 # ///
 """Install a skill, or the agents of the plugins, from the Codex tree into a Codex home.
 
-    tools/install_skill.py <skill> [--force]
+    tools/install_skill.py <skill> [--force | --check]
     tools/install_skill.py --agents [<plugin>] [--force]
 
 Codex registers no agent from a plugin. It registers each role file below `agents` in its home,
 so `--agents` puts the files there: those of one plugin, or those of every plugin.
+`--check` compares an installed skill with the tree and writes nothing into the Codex home.
 """
 
 from __future__ import annotations
@@ -62,6 +63,7 @@ class Bystander(StrEnum):
 class Refusal(StrEnum):
     SKILL_NAME_INVALID = "SKILL_NAME_INVALID"
     SKILL_NOT_LISTED = "SKILL_NOT_LISTED"
+    SKILL_NOT_INSTALLED = "SKILL_NOT_INSTALLED"
     PLUGIN_NOT_LISTED = "PLUGIN_NOT_LISTED"
     SKILL_DIFFERS = "SKILL_DIFFERS"
     AGENT_DIFFERS = "AGENT_DIFFERS"
@@ -144,6 +146,7 @@ class Arguments(argparse.Namespace):
     codex_home: Path
     tree: Path | None
     force: bool
+    check: bool
 
 
 def refused(code: Refusal, message: str) -> Refused:
@@ -182,7 +185,8 @@ def discard(staging: Path) -> Path | None:
 def same(left: Path, right: Path) -> bool:
     if right.is_symlink() or not right.is_dir():
         return False
-    comparison = filecmp.dircmp(left, right)
+    # Python writes its cache when a script of the skill runs. The default list ignores more names.
+    comparison = filecmp.dircmp(left, right, ignore=["__pycache__"])
     if comparison.left_only or comparison.right_only:
         return False
     # A file on one side can be a directory on the other side.
@@ -194,10 +198,44 @@ def same(left: Path, right: Path) -> bool:
     return all(same(left / name, right / name) for name in comparison.common_dirs)
 
 
+def unlisted(name: str) -> Refused:
+    return refused(Refusal.SKILL_NOT_LISTED, f"skill is not listed in the marketplace: {name}")
+
+
+def different(destination: Path) -> str:
+    return f"destination already contains a different skill: {destination}"
+
+
+def skill_report(tree: CodexTree, name: str, destination: Path, status: Status) -> tuple[str, ...]:
+    return (
+        f"skill: {json.dumps(name)}",
+        f"tree: {tree.origin}",
+        f"destination: {json.dumps(str(destination))}",
+        f"status: {status}",
+    )
+
+
+def check_skill(tree: CodexTree, name: str, codex_home: Path) -> Outcome:
+    """Compare the installed skill with the tree. The copy of the tree is outside the home."""
+    files = tree.skill(name)
+    if not files:
+        return unlisted(name)
+    destination = codex_home / "skills" / name
+    if not (destination.exists() or destination.is_symlink()):
+        return refused(Refusal.SKILL_NOT_INSTALLED, f"no skill is installed at {destination}")
+    with tempfile.TemporaryDirectory(prefix="check-skill.") as scratch:
+        expected = Path(scratch) / name
+        for path, file in files.items():
+            file.write(expected / path)
+        if not same(expected, destination):
+            return refused(Refusal.SKILL_DIFFERS, different(destination))
+    return Done(skill_report(tree, name, destination, Status.UNCHANGED))
+
+
 def place_skill(tree: CodexTree, name: str, codex_home: Path, *, force: bool) -> Outcome:
     files = tree.skill(name)
     if not files:
-        return refused(Refusal.SKILL_NOT_LISTED, f"skill is not listed in the marketplace: {name}")
+        return unlisted(name)
     destination = codex_home / "skills" / name
 
     def work(staging: Path) -> Status | None:
@@ -216,19 +254,12 @@ def place_skill(tree: CodexTree, name: str, codex_home: Path, *, force: bool) ->
 
     status, leftover = staged(destination.parent, ".install-skill.", work)
     if status is None:
-        message = f"destination already contains a different skill: {destination}"
-        reasons = [Reason(Refusal.SKILL_DIFFERS, message)]
+        reasons = [Reason(Refusal.SKILL_DIFFERS, different(destination))]
         if leftover is not None:
             message = f"could not remove the staging directory {leftover}"
             reasons.append(Reason(Refusal.FILE_SYSTEM, message))
         return Refused(tuple(reasons))
-    report = (
-        f"skill: {json.dumps(name)}",
-        f"tree: {tree.origin}",
-        f"destination: {json.dumps(str(destination))}",
-        f"status: {status}",
-    )
-    return done(report, leftover)
+    return done(skill_report(tree, name, destination, status), leftover)
 
 
 def replace_skill(new: Path, destination: Path, previous: Path) -> None:
@@ -370,7 +401,11 @@ def install(arguments: Arguments) -> Outcome:
     try:
         tree = resolve(ROOT, arguments.tree)
         if name is not None:
-            return place_skill(tree, name, home, force=force)
+            return (
+                check_skill(tree, name, home)
+                if arguments.check
+                else place_skill(tree, name, home, force=force)
+            )
         return place_agents(tree, arguments.agents or AllPlugins(), home, force=force)
     except TreeError as error:
         return Refused((Reason(error.fault, str(error)),))
@@ -387,6 +422,7 @@ def reason_exit_code(code: Refusal | TreeFault) -> int:
             return 2
         case (
             Refusal.SKILL_DIFFERS
+            | Refusal.SKILL_NOT_INSTALLED
             | Refusal.AGENT_DIFFERS
             | Refusal.AGENT_TARGET_NOT_A_FILE
             | Refusal.ROLE_NAME_CONFLICT
@@ -450,8 +486,15 @@ def main(argv: list[str] | None = None) -> int:
     _ = parser.add_argument(
         "--tree", type=Path, help="read this output of tools/xchg_project.py --harness codex"
     )
-    _ = parser.add_argument("--force", action="store_true", help="replace different files")
-    outcome = install(parser.parse_args(argv, namespace=Arguments()))
+    different_files = parser.add_mutually_exclusive_group()
+    _ = different_files.add_argument("--force", action="store_true", help="replace different files")
+    _ = different_files.add_argument(
+        "--check", action="store_true", help="compare an installed skill, and write nothing"
+    )
+    arguments = parser.parse_args(argv, namespace=Arguments())
+    if arguments.check and arguments.skill is None:
+        parser.error("--check needs a skill")
+    outcome = install(arguments)
     print("\n".join(describe(outcome)))
     return exit_code(outcome)
 
