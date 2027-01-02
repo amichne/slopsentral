@@ -11,6 +11,7 @@ report   the exact tests on the recorded results, and how often the practice hap
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import sys
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .model import Arm, Case, Draw, Stratum
+from .model import Arm, Case, Check, Draw, Stratum
 from .record import COLUMNS, Ledger, Row, read_table, table
 from .session import (
     ROOT,
@@ -35,7 +36,16 @@ from .session import (
     run_session,
     session_process,
 )
-from .suite import EXPERIMENTS, Design, SuiteError, benchmark, mixed, problems, read_design
+from .suite import (
+    EXPERIMENTS,
+    Design,
+    SuiteError,
+    benchmark,
+    digest_of,
+    mixed,
+    problems,
+    read_design,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -94,12 +104,18 @@ class Work:
     ledger: Ledger
 
 
+def basis_of(host: Host, case: Case) -> str:
+    """What a saved session depends on: the model, the effort, the case, and its check."""
+    text = json.dumps([host.model, host.effort, digest_of([case])])
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
 def attempt(work: Work, case: Case, arm: Arm) -> Row | None:
     """A graded session, or None when every attempt was void."""
     for number in range(1, ATTEMPTS + 1):
         began = time.monotonic()
         what = f"{work.experiment.name}/{case.id}/{arm}/{number}"
-        keep = work.place / f"{case.id}-{arm}-{number}"
+        keep = work.place / f"{case.id}-{arm}-{number}-{basis_of(work.host, case)}"
         outcome = run_session(work.host, case, arm, keep)
         seconds = round(time.monotonic() - began)
         match outcome:
@@ -130,14 +146,22 @@ def attempt(work: Work, case: Case, arm: Arm) -> Row | None:
 def run_cases(
     design: Design, cases: Sequence[Case], arms: Sequence[Arm], place: Path, values: Values
 ) -> list[Row]:
-    """Each missing session of `cases`. A pair starts only when the limit has room for all of it."""
+    """Each missing session of `cases`. A session on another basis is missing.
+
+    A pair starts only when the limit has room for all of it.
+    """
     ledger = Ledger(values.out / "ledger.jsonl", values.limit_usd)
     work = Work(design.experiment, find_host(design), place, ledger)
     place.mkdir(parents=True, exist_ok=True)
     finished = place / "sessions.jsonl"
+    bases = {case.id: basis_of(work.host, case) for case in cases}
     rows: list[Row] = []
     if finished.exists():
-        rows = [Row(**json.loads(line)) for line in finished.read_text("utf-8").splitlines()]
+        saved = [json.loads(line) for line in finished.read_text("utf-8").splitlines()]
+        if any("basis" not in one for one in saved):
+            message = f"BASIS_MISSING: {finished} has older sessions; give another --out"
+            raise SuiteError(message)
+        rows = [Row(**one["row"]) for one in saved if one["basis"] == bases.get(one["row"]["case"])]
     done = {(row.case, row.arm) for row in rows}
 
     def pair(case: Case) -> list[Row]:
@@ -150,7 +174,7 @@ def run_cases(
                 found.append(row)
                 with ledger.lock, finished.open("a", encoding="utf-8") as file:
                     line = {name: getattr(row, name) for name in COLUMNS}
-                    _ = file.write(json.dumps(line) + "\n")
+                    _ = file.write(json.dumps({"basis": bases[case.id], "row": line}) + "\n")
         return found
 
     with ThreadPoolExecutor(values.jobs) as pool:
@@ -161,11 +185,20 @@ def run_cases(
     return rows
 
 
+# These checks start a program that the session wrote, and it can read the answers beside it.
+KEY_READABLE = frozenset({Check.REPORTS, Check.STATEMENTS})
+
+
 def run(design: Design, values: Values) -> int:
     if found := problems(design):
         print("\n".join(found), file=sys.stderr)
         return 1
     cases = mixed(design)
+    if exposed := sorted({case.check for case in cases} & KEY_READABLE):
+        print(
+            f"KEY_READABLE: {', '.join(exposed)} runs code that can read its key", file=sys.stderr
+        )
+        return 1
     rows = run_cases(design, cases, tuple(Arm), values.out / design.experiment.name, values)
     _ = (design.directory / "results.tsv").write_text(table(rows), encoding="utf-8")
     missing = len(cases) * len(Arm) - len(rows)

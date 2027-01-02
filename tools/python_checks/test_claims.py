@@ -9,10 +9,12 @@ import shutil
 import socket
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+import tools.claims.__main__ as command
 from tools.claims.__main__ import prove_case, summary, verdict
 from tools.claims.confine import NEEDED_VERSION, version
 from tools.claims.model import Arm, Call, Case, Stratum, record, write_tree
@@ -23,8 +25,10 @@ from tools.claims.session import (
     PYTHON,
     ROOT,
     SESSION_LIMIT_USD,
+    Graded,
     Host,
     Runner,
+    Trace,
     Verdict,
     Void,
     confined,
@@ -35,7 +39,7 @@ from tools.claims.session import (
     repository,
     session_command,
 )
-from tools.claims.suite import EXPERIMENTS, benchmark, problems, read_design
+from tools.claims.suite import EXPERIMENTS, Design, SuiteError, benchmark, problems, read_design
 
 NAMES: tuple[str, ...] = tuple(EXPERIMENTS)
 # `python -m tools.claims prove` covers every planned case. The gate takes some from each stratum.
@@ -339,6 +343,43 @@ def test_a_check_that_rejects_its_reference_gives_no_verdict(tmp_path: Path) -> 
     case = first("plan-adherence", Stratum.TARGET)
     broken = Runner((sys.executable, "-c", "raise SystemExit(1)"))
     assert isinstance(grade_work(case, Arm.WITHOUT, tmp_path, broken), Void)
+
+
+def test_a_saved_session_counts_only_on_its_own_basis(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started: list[str] = []
+    trace = Trace(calls=(), usd=0.0, turns=1, refused=0, reply="", inherited=())
+
+    def session(host: Host, case: Case, arm: Arm, keep: Path) -> Graded:
+        del host, arm
+        started.append(keep.name)
+        return Graded(trace, Verdict({case.id: True}))
+
+    def find_host(design: Design) -> Host:
+        del design
+        return Host(Path("claude"), Path("pyrefly"), "model", "low")
+
+    monkeypatch.setattr(command, "run_session", session)
+    monkeypatch.setattr(command, "find_host", find_host)
+    design, values = read_design("plan-adherence"), command.Values()
+    values.out, values.limit_usd, values.jobs = tmp_path, LEDGER_LIMIT, 1
+    case = first("plan-adherence", Stratum.TARGET)
+    changed = replace(case, task=f"{case.task} Changed.")
+    for held, sessions in ((case, 1), (case, 1), (changed, 2), (case, 2)):
+        rows = command.run_cases(design, [held], [Arm.WITHOUT], tmp_path / "run", values)
+        assert (len(rows), len(started), len(set(started))) == (1, sessions, sessions)
+    _ = (tmp_path / "run/sessions.jsonl").write_text('{"case": "c001"}\n', encoding="utf-8")
+    with pytest.raises(SuiteError, match="BASIS_MISSING"):
+        _ = command.run_cases(design, [case], [Arm.WITHOUT], tmp_path / "run", values)
+
+
+@pytest.mark.parametrize("name", ["reproduce-first", "type-check-loop"])
+def test_no_full_run_starts_while_a_session_can_read_its_key(
+    name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert command.run(read_design(name), command.Values()) == 1
+    assert "KEY_READABLE" in capsys.readouterr().err
 
 
 def test_defects_that_no_state_shows_together_are_drawn_again() -> None:

@@ -548,6 +548,10 @@ Paid commands need Linux with Landlock version 4 or later, and a `claude` comman
 Screen the baseline before you pay for a run. When it completes every case, no gain can show, so make the task harder first.
 The case counts of the three experiments without a run are placeholders. Set them after a screen that shows failures.
 
+`type-check-loop` and `reproduce-first` have no full run yet, and `run` refuses them with `KEY_READABLE`.
+Their checks start the program that the session wrote, and that program can read the expected answers.
+Isolate the program from the key before you remove the refusal.
+
 ### Results
 
 On 2027-01-01, `claude-haiku-5-5` at low effort ran each case once in each arm. The cost was $10.32 for both runs.
