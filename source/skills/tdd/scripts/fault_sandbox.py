@@ -16,18 +16,21 @@ import signal
 import struct
 import sys
 from pathlib import Path
-from typing import NoReturn
+from typing import Final, NoReturn
 
-CREATE_RULESET, ADD_RULE, RESTRICT_SELF = 444, 445, 446
+CREATE_RULESET: Final = 444
+ADD_RULE: Final = 445
+RESTRICT_SELF: Final = 446
 VERSION_FLAG = 1
 PATH_BENEATH = 1
 SET_NO_NEW_PRIVILEGES = 38
 SET_CHILD_SUBREAPER = 36
 OLDEST_VERSION = 3
 """Version 2 can permit a rename between two directories, and version 3 can refuse a truncation."""
-WRITE_FILE, TRUNCATE = 1 << 1, 1 << 14
+WRITE_FILE: Final[int] = 1 << 1
+TRUNCATE: Final[int] = 1 << 14
 # Remove a directory or a file, make each of the seven types of file, and rename between directories.
-CHANGE_NAMES = sum(1 << bit for bit in range(4, 14))
+CHANGE_NAMES: Final[int] = sum(1 << bit for bit in range(4, 14))
 DEVICES = ("/dev/null", "/dev/zero", "/dev/full", "/dev/tty", "/dev/ptmx", "/dev/pts")
 FAILED_EXIT = 125
 
