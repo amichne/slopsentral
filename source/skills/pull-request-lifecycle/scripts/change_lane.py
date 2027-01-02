@@ -120,6 +120,8 @@ class Published:
     # How long the finished checks took.
     run_minutes: float
     review: Review
+    # The named checks that never reported for this head.
+    missing: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,7 +322,8 @@ def _ready(one: Published, place: Place) -> Step:
     if place.behind or one.base != place.base:
         return _rebase(one, place)
     if one.checks is not Checks.PASSED:
-        return _wait(one, place, "the checks of this head are not finished")
+        absent = f"; these never reported: {', '.join(one.missing)}" if one.missing else ""
+        return _wait(one, place, f"the checks of this head are not finished{absent}")
     obstacle = blocked(place)
     if obstacle is not None:
         return _wait(one, place, obstacle)
@@ -548,6 +551,7 @@ class CheckState:
     checks: Checks
     started: datetime | None
     finished: datetime | None
+    missing: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -746,15 +750,20 @@ class GitHub:
             )
             for item in runs
         ] + list(statuses.values())
+        seen = {text(item, "name") for item in runs} | statuses.keys()
+        missing = tuple(sorted(self._gates - seen))
         if not found:
-            return CheckState(Checks.NONE, None, None)
+            return CheckState(Checks.NONE, None, None, missing)
         started = min((one.started for one in found if one.started is not None), default=None)
         ends = [one.finished for one in found if one.finished is not None]
-        seen = {text(item, "name") for item in runs} | statuses.keys()
-        if len(ends) < len(found) or seen != self._gates:
-            return CheckState(Checks.PENDING, started, None)
-        good = all(one.good for one in found)
-        return CheckState(Checks.PASSED if good else Checks.FAILED, started, max(ends))
+        if len(ends) < len(found):
+            return CheckState(Checks.PENDING, started, None, missing)
+        # A check that never reports must not hide a failure.
+        if not all(one.good for one in found):
+            return CheckState(Checks.FAILED, started, max(ends), missing)
+        if missing:
+            return CheckState(Checks.PENDING, started, None, missing)
+        return CheckState(Checks.PASSED, started, max(ends), missing)
 
     def requested(self, head: str) -> datetime | None:
         """When GitHub made the merge that the checks test. A run that starts again tests the same merge."""
@@ -835,6 +844,7 @@ def _published(one: Open, state: CheckState, review: Review, now: datetime) -> P
         if state.finished and state.started
         else 0.0,
         review=review,
+        missing=state.missing,
     )
 
 
@@ -889,6 +899,10 @@ def observe(
             stack.append(under)
         return tuple(stack)
 
+    def order(one: Open) -> tuple[int, int]:
+        """The place in the order. The bottom layer gives it, as in the rule."""
+        return layers(one)[-1].number, one.number
+
     near = {
         one.number: bool(touched & git.directories(trunk, f"refs/lane/{one.number}"))
         for one in found
@@ -897,10 +911,7 @@ def observe(
     first: list[Open] = [
         one
         for one in found
-        if own is not None
-        and near[one.number]
-        and not one.draft
-        and layers(one)[-1].number < own.number
+        if own is not None and near[one.number] and not one.draft and order(one) < order(own)
     ]
     wanted_reviews = {
         one.number for top in [*([own] if own else []), *first] for one in layers(top)

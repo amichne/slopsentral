@@ -368,7 +368,9 @@ def github(
     # The base of my change, and whether the first change is a draft.
     below: tuple[str, bool] = ("main", False),
 ) -> GitHub:
-    names = {1: "first", 2: "apart", 3: "mine"}
+    server = mine.parent / "server"
+    heads = {git(mine, "rev-parse", f"origin/{one}"): one for one in ("first", "apart", "mine")}
+    names = {one: heads[git(server, "rev-parse", f"refs/pull/{one}/head")] for one in opened}
     root = "repos/owner/name"
 
     def pull(number: int) -> object:
@@ -378,7 +380,7 @@ def github(
             "number": number,
             "head": head,
             "base": {"ref": below[0] if names[number] == "mine" else "main"},
-            "draft": below[1] and number == 1,
+            "draft": below[1] and names[number] == "first",
             "created_at": (NOW - timedelta(hours=1)).isoformat(),
             "user": {"login": "author"},
         }
@@ -503,6 +505,56 @@ def test_a_newer_run_replaces_only_a_cancelled_one_of_its_workflow(
     replaced = any(conclusion == "cancelled" for _, conclusion, _ in runs) and not same_workflow
     alone = Checks.PENDING if any(one is None for _, one, _ in runs) else Checks.FAILED
     assert found is (alone if replaced else expected)
+
+
+def test_a_failed_check_is_not_hidden_by_one_that_never_reports() -> None:
+    def read(path: str) -> object:
+        if "/statuses" in path:
+            return list[object]()
+        ended = {
+            "status": "completed",
+            "started_at": NOW.isoformat(),
+            "completed_at": NOW.isoformat(),
+        }
+        slow = {"status": "in_progress", "conclusion": None, "started_at": NOW.isoformat()}
+        return {
+            "check_runs": [
+                {"name": "prose", "conclusion": "failure", **ended},
+                {"name": "slow", **slow},
+            ]
+        }
+
+    def found(*names: str) -> tuple[Checks, tuple[str, ...]]:
+        state = GitHub("owner/name", names, read).checks("head")
+        return state.checks, state.missing
+
+    assert found("prose", "tests") == (Checks.FAILED, ("tests",))
+    assert found("prose", "slow") == (Checks.PENDING, ())
+    assert found("slow", "tests") == (Checks.PENDING, ("tests",))
+
+
+def test_a_wait_names_the_checks_that_never_reported() -> None:
+    waiting = replace(READY, checks=Checks.PENDING, missing=("tests",))
+    found = step(waiting)
+    assert found.action is Action.WAIT
+    assert found.reason.endswith("these never reported: tests")
+
+
+def test_a_review_is_read_when_my_stack_gives_my_change_a_later_place(checkout: Path) -> None:
+    finding = {
+        "id": 1,
+        "user": {"login": "reviewer"},
+        "created_at": (NOW + timedelta(minutes=1)).isoformat(),
+        "in_reply_to_id": None,
+    }
+    # My change is number 1. It stands on number 3, so the near change with number 2 comes first.
+    for number, branch in enumerate(("mine", "first", "apart"), 1):
+        head = git(checkout, "rev-parse", f"origin/{branch}")
+        _ = git(checkout.parent / "server", "update-ref", f"refs/pull/{number}/head", head)
+    host = github(checkout, opened=[1, 2, 3], comments=[finding], below=("apart", False))
+    seen = observe(Git(checkout), host, Lane("mine", "origin", "main", 20, CheckedTree.HEAD), NOW)
+    assert seen is not None
+    assert {one.branch: one.published.review for one in seen[1]}["first"] is Review.FINDINGS
 
 
 def test_a_change_is_green_only_after_every_named_check_reported() -> None:
