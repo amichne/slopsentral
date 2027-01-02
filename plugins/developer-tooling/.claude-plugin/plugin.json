@@ -5,6 +5,7 @@
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "ast-grep",
@@ -15,5 +16,6 @@
     "skills",
     "structural-search",
     "tools"
-  ]
+  ],
+  "displayName": "Developer Tooling"
 }

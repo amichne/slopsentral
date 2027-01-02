@@ -5,6 +5,7 @@
   "author": {
     "name": "Amichne"
   },
+  "homepage": "https://github.com/amichne/slopsentral",
   "license": "UNLICENSED",
   "keywords": [
     "ci",
@@ -20,5 +21,6 @@
     "testing",
     "ui-testing",
     "verification"
-  ]
+  ],
+  "displayName": "Intellij Plugin Development"
 }
