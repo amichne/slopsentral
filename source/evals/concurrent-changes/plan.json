@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "intent": "Find a deterministic rule that tells concurrent agents when to stack, when to leave a green head alone and when to land, and prove that it lowers CI cost for the same load. Test it first as a replay of real load, then with agents in a repository with simulated time and simulated Git.",
+  "decision": "Ship the rule as a command of the pull-request-lifecycle skill when H2 and H4 are SUPPORTED. Recommend one shared run on the default branch only when H3 is SUPPORTED. Do not ship a rule that is REFUTED or that breaks a guard.",
+  "seenBefore": [
+    "One week in five repositories: 453 changes, about 374 runner hours on changes and 284 on the default branch.",
+    "Pushes that only moved the base, or changed nothing, used about 2 percent of the runner hours. No hypothesis claims a gain from their removal alone.",
+    "72 pairs of pull requests that were open together conflict in Git."
+  ],
+  "data": {
+    "source": "CI runs, changes and Git history of the repositories that the owner changed in the last 7 days and that had at least 5 changes with CI runs in that week. Window 2026-12-26 to 2027-01-01, UTC. A provider adapter writes each load record; everything after it reads only the record.",
+    "procedure": [
+      "Classify each push with git patch-id and git merge-base, and test each claimed conflict with git merge-tree at the default branch of that minute. Read no agent transcript.",
+      "Price a run with the median runner minutes of up to six green runs of the same workflow and event. Price a cancelled run by the share of its usual duration that it ran.",
+      "Choose no parameter on the test days. 2026-12-26 to 2026-12-29 is for development. 2026-12-30 to 2027-01-01 gives each replay result.",
+      "Find held work from Git times only: the newest author time of the first push is before a landing, and the change opened at most 15 minutes after that landing. Compare the count with 2,000 seeded circular shifts of the landing times of the same repository, over the whole week.",
+      "Replay the same changes, contents and landing wishes through each policy: observed, lane, lane with one shared run on the default branch, and stack everything.",
+      "For agents, pair both arms on the same scenario and seed. An episode has three or four agent sessions in one simulated repository. The factor is the lane command and the instruction to follow it. Both arms know the price of time and of CI."
+    ],
+    "held": [
+      "The set of landed changes",
+      "The content of each change",
+      "Runner minutes and duration of each run type",
+      "For agents: the model claude-sonnet-5-6, the scenario, the seed, the commands, the costs and the task text"
+    ],
+    "excluded": [
+      "Repositories without pull requests, or with fewer than 5 in the week",
+      "Heads from before a rewrite of the default branch: their pushes keep their cost in every arm",
+      "An episode that an API error stops runs again in both arms"
+    ],
+    "assumptions": [
+      "An upper layer runs again only once, after the layer below it is settled.",
+      "A stack that lands as one unit starts one run on the default branch.",
+      "The observed landing time is the earliest time at which the owner wanted the change on the default branch."
+    ]
+  },
+  "stop": "Replay: one run on the test days. Agents: 12 pairs in the three target strata and 4 pairs in the control stratum, with a spending limit of 60 USD. No extra pair after a look at the result.",
+  "hypotheses": [
+    {
+      "id": "H1-stack-everything",
+      "claim": "An instruction to stack every concurrent change delays landings more than the lane rule does",
+      "because": "a change then waits for changes that it does not need",
+      "metric": "replay.stack_everything_extra_mean_delay_minutes",
+      "better": "higher",
+      "success": 15,
+      "failure": 0,
+      "guards": []
+    },
+    {
+      "id": "H2-lane",
+      "claim": "The lane rule lowers runner minutes for the same load",
+      "because": "a conflicting change is built once on its parent, and both land with one run on the default branch",
+      "metric": "replay.lane_saving_percent",
+      "better": "higher",
+      "success": 10,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "replay.lane_p90_delay_minutes",
+          "better": "lower",
+          "limit": 30
+        },
+        {
+          "metric": "replay.lane_lost_changes",
+          "better": "lower",
+          "limit": 0
+        }
+      ]
+    },
+    {
+      "id": "H3-shared-main-run",
+      "claim": "The lane rule with one running and one waiting run on the default branch lowers runner minutes more",
+      "because": "landings that arrive during a run share the next one",
+      "metric": "replay.lane_shared_saving_percent",
+      "better": "higher",
+      "success": 25,
+      "failure": 15,
+      "guards": [
+        {
+          "metric": "replay.shared_p90_verification_minutes",
+          "better": "lower",
+          "limit": 60
+        },
+        {
+          "metric": "replay.lane_lost_changes",
+          "better": "lower",
+          "limit": 0
+        }
+      ]
+    },
+    {
+      "id": "H6-held-work",
+      "claim": "Finished changes are held until another change lands, and open directly after it",
+      "because": "an agent avoids a rebase and a second CI run when it waits for the landing",
+      "metric": "held.excess_percent",
+      "better": "higher",
+      "success": 50,
+      "failure": 10,
+      "guards": [
+        {
+          "metric": "held.shift_test_p",
+          "better": "lower",
+          "limit": 0.05
+        }
+      ]
+    },
+    {
+      "id": "H4-agents",
+      "claim": "Agents that have the lane command use fewer runner minutes for the same changes",
+      "because": "each agent computes the same order from the same open pull requests, so none needs a message from another",
+      "metric": "agents.target_saving_percent",
+      "better": "higher",
+      "success": 15,
+      "failure": 5,
+      "guards": [
+        {
+          "metric": "agents.target_sign_test_p",
+          "better": "lower",
+          "limit": 0.05
+        },
+        {
+          "metric": "agents.extra_red_main",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "agents.extra_unlanded_changes",
+          "better": "lower",
+          "limit": 0
+        },
+        {
+          "metric": "agents.target_makespan_change_percent",
+          "better": "lower",
+          "limit": 10
+        },
+        {
+          "metric": "agents.control_cost_change_percent",
+          "better": "lower",
+          "limit": 10
+        }
+      ]
+    },
+    {
+      "id": "H5-fast",
+      "claim": "A scripted episode that simulates hours of CI finishes in milliseconds",
+      "because": "time moves only when a command charges it, and no process starts",
+      "metric": "world.scripted_episode_p99_milliseconds",
+      "better": "lower",
+      "success": 50,
+      "failure": 1000,
+      "guards": [
+        {
+          "metric": "world.scripted_episode_min_simulated_minutes",
+          "better": "higher",
+          "limit": 60
+        }
+      ]
+    }
+  ]
+}
