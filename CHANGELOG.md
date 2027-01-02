@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.109](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.108...slopsentral-v4.0.109) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hooks:** exclude-newer in uv no longer stops each hook ([#457](https://github.com/amichne/slopsentral/issues/457)) ([30eb7cd](https://github.com/amichne/slopsentral/commit/30eb7cd4c4929bda8205cce62015f4fd3f096100))
+
 ## [4.0.108](https://github.com/amichne/slopsentral/compare/slopsentral-v4.0.107...slopsentral-v4.0.108) (2027-01-02)
 
 
