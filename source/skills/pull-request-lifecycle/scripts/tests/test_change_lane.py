@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from dataclasses import replace
@@ -230,7 +231,12 @@ def test_two_changes_never_stand_on_each_other() -> None:
 # Git and the host
 
 
+# One time for every commit and for the reader, so that the speed of the host changes nothing.
+NOW = datetime(2027, 1, 1, 12, tzinfo=UTC)
+
+
 def git(directory: Path, *arguments: str) -> str:
+    moment = NOW.isoformat()
     identity = (
         "-c",
         "user.name=Test",
@@ -244,6 +250,7 @@ def git(directory: Path, *arguments: str) -> str:
         check=True,
         capture_output=True,
         text=True,
+        env={**os.environ, "GIT_AUTHOR_DATE": moment, "GIT_COMMITTER_DATE": moment},
     ).stdout.strip()
 
 
@@ -284,9 +291,6 @@ def first(server: Path) -> str:
         _ = (server / name).write_text("one\n")
     _ = git(server, "add", "--all")
     return git(server, "commit", "--quiet", "--message", "start")
-
-
-NOW = datetime.now(UTC)
 
 
 def github(
