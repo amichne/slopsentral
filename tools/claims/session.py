@@ -141,12 +141,13 @@ def grade_tree(case: Case, *layers: Tree) -> Verdict:
 def grade_work(case: Case, arm: Arm, work: Path, runner: Runner) -> Verdict | Void:
     """The verdict on what a session left.
 
-    A check can stop on a missing or malformed file. When the same check accepts the reference,
-    the tree of the session is the cause: that is a failure, and a void would hide it.
+    A named pipe cannot be copied, and a check can stop on a missing or malformed file. When the
+    same check accepts the reference, the tree of the session is the cause: that is a failure,
+    and a void would hide it.
     """
     try:
         return grade(case, work, runner)
-    except (RuntimeError, subprocess.TimeoutExpired) as error:
+    except (RuntimeError, shutil.Error, subprocess.TimeoutExpired) as error:
         with tempfile.TemporaryDirectory(prefix="claims-tree-") as directory:
             for layer in (case.tree(arm), case.reference):
                 write_tree(Path(directory), layer)

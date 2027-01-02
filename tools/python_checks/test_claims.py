@@ -365,6 +365,13 @@ def test_a_link_to_a_file_outside_gives_no_credit(tmp_path: Path) -> None:
     assert not verdict.complete
 
 
+def test_a_tree_that_cannot_be_copied_is_a_failure(tmp_path: Path) -> None:
+    case = first("registry-contents", Stratum.TARGET)
+    write_tree(tmp_path, {**case.tree(Arm.WITHOUT), **case.reference})
+    os.mkfifo(tmp_path / "scratch.pipe")
+    assert grade_work(case, Arm.WITHOUT, tmp_path, Runner()) == Verdict({"gradable": False})
+
+
 def test_a_check_that_rejects_its_reference_gives_no_verdict(tmp_path: Path) -> None:
     case = first("plan-adherence", Stratum.TARGET)
     broken = Runner((sys.executable, "-c", "raise SystemExit(1)"))
