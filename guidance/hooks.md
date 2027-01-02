@@ -31,6 +31,7 @@ This limit satisfies the cap of each host that runs the hook:
   Text never has more characters, counted in UTF-16 units, than UTF-8 bytes.
 - [Codex](https://developers.openai.com/codex/hooks) delivers about 2,500 tokens by default.
   The delivery test counts 4 bytes per token.
+- On Pi, the extension of xchg delivers at most 10,000 characters.
 
 Over its cap, a host gives the model a preview of the text.
 A user file that would cross the limit is skipped whole, and the warning
@@ -91,7 +92,7 @@ In one session, each agent can therefore get up to one denial for each skill tha
 
 Each host gets the name that it uses for a plugin skill: `/software-engineering:tdd` in Claude Code,
 `$software-engineering:tdd` in Codex, and `/tdd` in GitHub Copilot.
-A Pi package with the extension of xchg gets `/skill:tdd`. The published Pi package does not have that extension yet.
+Pi gets `/skill:tdd`.
 The manifest in the plugin tells the hook which host it serves. On Pi, that file is `xchg/plugin.json`.
 
 An edit is matched by the path of the file from the root of the repository that holds it, whatever the working directory is.
@@ -204,6 +205,7 @@ A failed context hook names its failure code:
 
 - For Claude Code, Codex, and Pi, the helper prints `continue: false` with the reason and exits with 0.
   Claude Code and Codex document `continue: false` as a stop.
+  Pi shows the reason, and the session continues without the policy. The other hooks still run.
 - For Copilot, the helper prints the reason on stderr and exits with 2.
   Copilot shows the reason to the user, and the session continues without the policy.
 - Before the host is known, the helper prints the `continue: false` object and exits with 0.

@@ -123,7 +123,7 @@ for (const uv of ['uv 0.12.9', 'uv 0.12.10 (abc 2026-12-01 linux)', 'uv 0.13.0',
     const options = fixture(t, { uv });
     const result = spawnSync(process.execPath, [setup], options);
     assert.match(result.stderr, /DOWNLOAD_FAILED: HTTP 404/);
-    assert.equal(fs.readFileSync(options.env.PI_TEST_UV_CALLS, 'utf8'), 'python find --no-python-downloads >=3.12,<3.14\n');
+    assert.equal(fs.readFileSync(options.env.PI_TEST_UV_CALLS, 'utf8'), 'python find --system --no-python-downloads >=3.12,<3.14\n');
   });
 }
 

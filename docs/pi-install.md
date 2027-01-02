@@ -50,8 +50,10 @@ Three hooks run from the first session, and you turn nothing on:
 - **Generated-file guard.** It refuses an edit to a file that Git marks as `linguist-generated`.
 - **Skill route.** It stops a matching edit or command once and names the skill to read. The agent repeats the call.
 
-**Keep uv on `PATH`.** When a hook cannot start, Pi refuses each edit and each shell command, and the session rules are absent.
+**Keep uv on `PATH`.** Without it, Pi refuses each edit and each shell command, and the session rules are absent.
 Pi shows the cause, such as `uv: not found`. You can still read files.
+
+Each time that you resume a session, it gets the session rules again. Start a new session, or use `/compact`, when a session has many copies.
 
 Child sessions of the agents in this package run the guard and the skill route. They do not get the session rules.
 A child session of an agent from another package can run without them, such as the built-in `worker` of `pi-subagents`.

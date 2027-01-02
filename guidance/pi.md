@@ -67,9 +67,10 @@ The hooks therefore need uv 0.12.9 or later on `PATH`, and Python 3.12 or 3.13 t
 
 Pi refuses a tool call when a hook before that call cannot start, ends with an error, or runs out of time.
 Without uv, Pi thus refuses each edit and each shell command, and the session has no agent conduct.
-It can still read files. [The host tests](../tools/tests/pi-host.test.mjs) show both cases with the real Pi command.
+It can still read files. When only the context hook fails, Pi shows the reason and the session goes on without the policy.
+[The host tests](../tools/tests/pi-host.test.mjs) show both cases with the real Pi command.
 
-Setup therefore examines uv and Python before its first request and its first write:
+`setup-pi.mts` therefore examines uv and Python before its first request and its first write:
 
 | Code | Cause |
 | --- | --- |
@@ -77,8 +78,13 @@ Setup therefore examines uv and Python before its first request and its first wr
 | `UV_UNSUPPORTED` | uv is older than 0.12.9. |
 | `HOOK_PYTHON_UNAVAILABLE` | uv finds no Python 3.12 or 3.13. |
 
+The bootstrap script has downloaded that file by then, but it has changed no Pi configuration.
 Setup does not let uv download Python, because a download in a hook can use the time limit of that hook.
 An installation with `pi install` skips these checks, and the hooks have the same needs there.
+
+The policy is a message of the session, and the hook adds it again at each resume, fork and compaction.
+Each resume thus adds one more copy, which stays until a compaction. A run with Pi 1.12.0 showed three copies after two resumes.
+When Pi compacts between two requests of one run, the next request can come before the new copy. This is from the source of Pi 1.3.0, and no run covers it.
 
 Releases with the earlier adapter put a private Python in `~/.pi/slopsentral-hook-runtime`.
 Setup neither reads nor removes it, because a return to such a release needs it.

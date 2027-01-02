@@ -89,7 +89,7 @@ class Passed(StrEnum):
 
 
 class Host(Enum):
-    """The hosts that run this hook. Each tree that Slopsentral publishes has the file of one host.
+    """The hosts that run this hook. No tree that Slopsentral publishes has the files of two hosts.
 
     Each value is that path, and the field of the file that holds the name of the plugin.
     """

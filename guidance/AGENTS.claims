@@ -43,7 +43,7 @@ claim pi-release-admission "Setup admits the release tag, asset digests, source 
   in guidance/pi.md#change-contract
   pins symbol tools/setup-pi.mts::qualify
 
-claim pi-hook-tools "Setup therefore examines uv and Python before its first request and its first write:"
+claim pi-hook-tools "`setup-pi.mts` therefore examines uv and Python before its first request and its first write:"
   in guidance/pi.md#hook-runtime
   pins symbol tools/setup-pi.mts::requireHookTools
 

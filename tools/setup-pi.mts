@@ -328,7 +328,8 @@ function requireHookTools(): void {
   const differs = hookUv.findIndex((part, index) => part !== version[index]);
   if (differs >= 0 && version[differs]! < hookUv[differs]!) reject('UV_UNSUPPORTED', 'The hooks need uv ' + hookUv.join('.') + ' or later. Found ' + version.join('.') + '.');
   // Without this, the first hook would download Python, and its time limit could end that.
-  const python = spawnSync('uv', ['python', 'find', '--no-python-downloads', hookPython], { encoding: 'utf8', timeout: 30000 });
+  // `--system` leaves out the virtual environment of this project, which no other project has.
+  const python = spawnSync('uv', ['python', 'find', '--system', '--no-python-downloads', hookPython], { encoding: 'utf8', timeout: 30000 });
   if (python.status !== 0) reject('HOOK_PYTHON_UNAVAILABLE', 'The hooks need Python ' + hookPython + '. Run `uv python install 3.13`, then run setup again.');
 }
 function recordOf(scope: Scope): string {

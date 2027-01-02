@@ -55,17 +55,20 @@ async function provider(t, calls) {
  * @param {import('node:test').TestContext} t
  * @param {readonly Call[]} calls
  * @param {readonly string[]} programs the programs on `PATH`, beside Node
+ * @param {(pkg: string) => void} change what to change in a copy of the package
  */
-async function run(t, calls, programs) {
+async function run(t, calls, programs, change = () => {}) {
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi host ')));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
-  const pkg = process.env.SLOPSENTRAL_PI_PACKAGE ?? projectPi(path.join(home, 'projection'));
+  const pkg = path.join(home, 'package');
+  fs.cpSync(process.env.SLOPSENTRAL_PI_PACKAGE ?? projectPi(path.join(home, 'projection')), pkg, { recursive: true });
+  change(pkg);
   const { requests, origin } = await provider(t, calls);
   const agentDir = path.join(home, 'agent'), bin = path.join(home, 'bin'), cwd = path.join(home, 'project');
   for (const folder of [agentDir, bin, cwd, path.join(home, 'tmp'), path.join(home, '.config/slopsentral')]) fs.mkdirSync(folder, { recursive: true });
   fs.symlinkSync(process.execPath, path.join(bin, 'node'));
   for (const program of programs) fs.symlinkSync(resolved(program), path.join(bin, program));
-  const python = execFileSync(process.env.UV_BIN ?? 'uv', ['python', 'find', '--no-project', '--no-python-downloads', '>=3.12,<3.14'], { cwd: home, encoding: 'utf8' }).trim();
+  const python = execFileSync(process.env.UV_BIN ?? 'uv', ['python', 'find', '--system', '--no-python-downloads', '>=3.12,<3.14'], { cwd: home, encoding: 'utf8' }).trim();
   fs.symlinkSync(fs.realpathSync(python), path.join(bin, 'python3'));
   fs.writeFileSync(path.join(home, '.config/slopsentral/instructions.md'), 'Fixture personal rule.\n');
   fs.writeFileSync(path.join(agentDir, 'models.json'), JSON.stringify({ providers: { fixture: {
@@ -114,9 +117,20 @@ test('without uv, Pi refuses each edit and each command, and says why', { timeou
   const { cwd, first, results, stderr } = await run(t, [testEdit, generatedEdit, push, { name: 'read', arguments: { path: 'made.txt' } }], ['git']);
   assert.doesNotMatch(first, /# Agent Conduct/);
   const [written, edited, command, read] = results;
-  for (const result of [written, edited]) assert.match(result ?? '', /generated-edit-guard.*exit code 127.*uv: not found/);
-  assert.match(command ?? '', /skill-route.*exit code 127.*uv: not found/);
+  for (const result of [written, edited]) assert.match(result ?? '', /generated-edit-guard.*exit code 127.*uv: (?:command )?not found/);
+  assert.match(command ?? '', /skill-route.*exit code 127.*uv: (?:command )?not found/);
   assert.match(read ?? '', /one\\n/);
   assert.equal(fs.existsSync(path.join(cwd, 'tests')), false);
   assert.match(stderr, /agent-conduct-context.*exit code 127/);
+});
+
+test('when only the context hook fails, Pi says why and the other hooks still decide', { timeout: 120000 }, async t => {
+  const { first, results, stderr } = await run(t, [generatedEdit, testEdit, testEdit], ['uv', 'git'],
+    pkg => fs.rmSync(path.join(pkg, 'software-engineering/instructions/agent-conduct.md')));
+  assert.doesNotMatch(first, /# Agent Conduct|# Type-Driven Design/);
+  const [generated, named, repeated] = results;
+  assert.match(generated ?? '', /made\.txt is generated/);
+  assert.match(named ?? '', /\/skill:tdd/);
+  assert.match(repeated ?? '', /Successfully wrote/);
+  assert.match(stderr, /POLICY_UNAVAILABLE/);
 });
