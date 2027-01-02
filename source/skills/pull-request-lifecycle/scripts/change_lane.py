@@ -561,6 +561,7 @@ class Attempt:
     started: datetime | None
     finished: datetime | None
     good: bool
+    cancelled: bool = False
 
 
 class Host(Protocol):
@@ -747,6 +748,7 @@ class GitHub:
                 None if member(item, "started_at") is None else moment(item, "started_at"),
                 moment(item, "completed_at") if member(item, "status") == "completed" else None,
                 good=member(item, "conclusion") in {"success", "neutral", "skipped"},
+                cancelled=member(item, "conclusion") == "cancelled",
             )
             for item in runs
         ] + list(statuses.values())
@@ -758,8 +760,8 @@ class GitHub:
         ends = [one.finished for one in found if one.finished is not None]
         if len(ends) < len(found):
             return CheckState(Checks.PENDING, started, None, missing)
-        # A check that never reports must not hide a failure.
-        if not all(one.good for one in found):
+        # A check that never reports must not hide a failure. A cancelled run can still get its replacement.
+        if any(not one.good and not (missing and one.cancelled) for one in found):
             return CheckState(Checks.FAILED, started, max(ends), missing)
         if missing:
             return CheckState(Checks.PENDING, started, None, missing)

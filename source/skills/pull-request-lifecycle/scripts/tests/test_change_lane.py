@@ -533,6 +533,29 @@ def test_a_failed_check_is_not_hidden_by_one_that_never_reports() -> None:
     assert found("slow", "tests") == (Checks.PENDING, ("tests",))
 
 
+def test_a_cancelled_run_waits_while_another_check_is_missing() -> None:
+    def read(path: str) -> object:
+        if "/statuses" in path:
+            return list[object]()
+        if "/actions/runs" in path:
+            return {"workflow_runs": list[object]()}
+        run = {
+            "name": "build",
+            "app": {"id": 1},
+            "check_suite": {"id": 1},
+            "status": "completed",
+            "conclusion": "cancelled",
+            "started_at": NOW.isoformat(),
+            "completed_at": NOW.isoformat(),
+        }
+        return {"check_runs": [run]}
+
+    def found(*names: str) -> Checks:
+        return GitHub("owner/name", names, read).checks("head").checks
+
+    assert (found("build", "gate"), found("build")) == (Checks.PENDING, Checks.FAILED)
+
+
 def test_a_wait_names_the_checks_that_never_reported() -> None:
     waiting = replace(READY, checks=Checks.PENDING, missing=("tests",))
     found = step(waiting)
