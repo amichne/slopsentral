@@ -265,20 +265,6 @@ def needs_hook_runtime(harness: Harness) -> bool:
             return False
 
 
-def agent_path(harness: Harness, ref: dict[str, object]) -> str:
-    """Where a plugin holds the authored file of an agent. xchg writes every other form of it.
-
-    xchg writes the header of a Claude Code agent with a role, whose file has the name of the agent.
-    """
-    if delegation(ref) is None:
-        return target(ref)
-    match harness:
-        case Harness.CLAUDE:
-            return f"agents/{string(ref['name'])}.md"
-        case Harness.CODEX | Harness.GITHUB_COPILOT | Harness.AMP | Harness.PI:
-            return target(ref)
-
-
 @dataclass(frozen=True, slots=True)
 class GovernedAction:
     """One edit or command that a skill has the procedure for."""
@@ -507,28 +493,18 @@ class Emitter:
             "source": {"type": "COMPOSED"},
             "version": string(plugin["version"]),
             "description": string(plugin["description"]),
+            "author": json_value(self.model["owner"]),
             "homepage": string(plugin["homepage"]),
+            "license": LICENSE,
+            "keywords": list[Json](keywords(plugin)),
             "presentation": json_value(plugin["presentation"]),
         }
-        result |= self._attribution(plugin)
         result["components"] = components
         result["files"] = files
         extensions = self._plugin_extensions(plugin)
         if extensions:
             result["extensions"] = extensions
         return result
-
-    def _attribution(self, plugin: dict[str, object]) -> JsonObject:
-        """The author, license, and keywords, for a host whose manifest holds them."""
-        owner = self.model["owner"]
-        terms: JsonObject = {"license": LICENSE, "keywords": list[Json](keywords(plugin))}
-        match self.harness:
-            case Harness.CODEX:
-                return {"author": {"name": string(record(owner)["name"])}, **terms}
-            case Harness.CLAUDE | Harness.GITHUB_COPILOT:
-                return {"author": json_value(owner), **terms}
-            case Harness.AMP | Harness.PI:
-                return {}
 
     def _references(
         self, plugin: dict[str, object], components: list[Json], files: list[Json]
@@ -576,7 +552,7 @@ class Emitter:
             for skill in refs(plugin, "SKILL")
         }
         admit_preloads(name, agent, frontmatter(string(ref["text"])).skills, composed)
-        components.append(agent_component(ref, agent_path(self.harness, ref), source))
+        components.append(agent_component(ref, target(ref), source))
 
     def _hook(self, ref: dict[str, object], components: list[Json], files: list[Json]) -> None:
         """Every host gets the authored bindings. xchg writes the form of the host, or reports them."""
