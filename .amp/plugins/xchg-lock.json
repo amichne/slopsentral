@@ -4,8 +4,8 @@
   "host": "amp",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "f64553b9f731a8fb05f34f9034e52e84ef2ec0be",
-    "generatedAt": "2027-01-01T21:01:53-05:00"
+    "sourceDigest": "2df0ff2f1d9ca6ae7937b98dd6247cdc3d8c0fdb",
+    "generatedAt": "2027-01-02T02:59:38Z"
   },
   "plugins": [
     {
@@ -833,7 +833,7 @@
         "skills/plugin-composition-authoring/references/hooks.md": "sha256:66230ed2cf6f1adc93af1ddf79f7d8bef2f929d688c7b70c4298ab5a00be72d5",
         "skills/plugin-composition-authoring/references/instruction-scope.md": "sha256:9522eb8729a674b403adcd9e10e52b9502a44d779bc0f28899422372aaec33f5",
         "skills/plugin-composition-authoring/references/marketplace-catalog.md": "sha256:54319bc4d47cf53831a83b8ae5bc3f360bbced7c6aa91e44031d211512ce19a8",
-        "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:774d72edb8340f2fc15731c21bb1841c9351bc2e17e3a31dae385c64cf69213d",
+        "skills/plugin-composition-authoring/references/referential-plugin-shape.md": "sha256:bf4ee979e351acf650557f36fb410760e6f69f0d073b1abbdada637c90ed143b",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition": "sha256:e450adbad9ef8cc161e61de2bc506dd94386787839a9249e32be5ddb40dce877",
         "skills/plugin-composition-authoring/scripts/check_plugin_composition.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "skills/plugin-composition-authoring/skill.json": "sha256:6a8418d7624b0227eaab46d3e55ef09e5263b82df8570f25bbb5ed6413d180a0",
