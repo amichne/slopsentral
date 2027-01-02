@@ -4,8 +4,8 @@
   "host": "copilot",
   "marketplace": "slopsentral",
   "provenance": {
-    "sourceDigest": "ba8e068cfa051d88a08f4db06426007035ce431e",
-    "generatedAt": "2027-01-02T00:08:56Z"
+    "sourceDigest": "b414dc6544eae3bdc245a3c29df2e8244f09f1c3",
+    "generatedAt": "2027-01-02T01:12:19Z"
   },
   "plugins": [
     {
@@ -28,7 +28,7 @@
         "hooks/skill-route.py.lock": "sha256:493285fe04f5efab7e81bec868ca14f5408ee8e80f7139851a11491665598a3d",
         "hooks/tool_call.py": "sha256:e5c28d1df5a37eec1b29dbcfcb4e29925417451e32f04486e85ca458caef7f07",
         "hooks/xchg_governs.py": "sha256:9d7e78f496254a875a5b6a5bcefef15e14419737bd27d7ddabee2213ae98c9d7",
-        "hooks/xchg_jsonvalue.py": "sha256:a3be2b05075e3757b668711927de4c1c5bc566fdc0e1ff0226fe29c50452f3f6",
+        "hooks/xchg_jsonvalue.py": "sha256:baeb32fdb75aa6b0a1ca319b5015af4e6db1a5d0d52114d302df0a030c480452",
         "instructions/agent-conduct.md": "sha256:a50a490fd3da4f3240764af4aba25640a5e536f810ba03ccdabc19d559aa7847",
         "instructions/type-driven-design.md": "sha256:35ddb2354efd333e50bd0a4baca2e547d917e01e8a0ec80764e0940b4dc12849",
         "plugin.json": "sha256:78a7a19aeb0efb120721a8de5267222f6de8a6928c707b987eac9848408326b3",
