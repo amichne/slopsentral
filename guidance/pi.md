@@ -76,7 +76,7 @@ It can still read files. When only the context hook fails, Pi shows the reason a
 | --- | --- |
 | `UV_UNAVAILABLE` | No uv is on `PATH`. |
 | `UV_UNSUPPORTED` | uv is older than 0.12.9. |
-| `HOOK_PYTHON_UNAVAILABLE` | uv finds no Python 3.12 or 3.13. |
+| `HOOK_PYTHON_UNAVAILABLE` | uv finds no Python 3.12 or 3.13, or ends with an error. The message has that error. |
 
 The bootstrap script has downloaded that file by then, but it has changed no Pi configuration.
 Setup does not let uv download Python, because a download in a hook can use the time limit of that hook.

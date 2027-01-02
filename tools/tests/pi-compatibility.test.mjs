@@ -28,7 +28,7 @@ ${timeout ? 'exec /bin/sleep 30' : 'printf \'%s\\n\' "$PI_TEST_VERSION"; exit "$
 `, { mode: 0o700 });
   if (uv) fs.writeFileSync(path.join(bin, 'uv'), `#!/bin/sh
 if [ "$1" = --version ]; then printf '%s\\n' '${uv}'; exit 0; fi
-printf '%s\\n' "$*" >> "$PI_TEST_UV_CALLS"
+printf '%s\\n' "$PWD: $*" >> "$PI_TEST_UV_CALLS"
 ${python ? 'exit 0' : "printf '%s\\n' 'error: a cause that only uv knows' >&2; exit 2"}
 `, { mode: 0o700 });
   const preload = path.join(directory, 'network.mjs');
@@ -105,7 +105,7 @@ for (const [name, need, expected] of /** @type {const} */ ([
   ['a program that is not uv', { uv: 'another tool 9.9.9' }, /^UV_UNAVAILABLE: /m],
   ['uv with an older patch version', { uv: 'uv 0.12.8' }, /^UV_UNSUPPORTED: .*0\.12\.8/m],
   ['uv with an older minor version', { uv: 'uv 0.11.30' }, /^UV_UNSUPPORTED: .*0\.11\.30/m],
-  ['uv without a Python for the hooks', { python: false }, /^HOOK_PYTHON_UNAVAILABLE: .* uv said: error: a cause that only uv knows$/m],
+  ['uv without a Python for the hooks', { python: false }, /^HOOK_PYTHON_UNAVAILABLE: .* error: a cause that only uv knows$/m],
 ])) {
   test(`native setup rejects ${name} before a request and a change`, t => {
     const options = fixture(t, need);
@@ -123,7 +123,7 @@ for (const uv of ['uv 0.12.9', 'uv 0.12.10 (abc 2026-12-01 linux)', 'uv 0.13.0',
     const options = fixture(t, { uv });
     const result = spawnSync(process.execPath, [setup], options);
     assert.match(result.stderr, /DOWNLOAD_FAILED: HTTP 404/);
-    assert.equal(fs.readFileSync(options.env.PI_TEST_UV_CALLS, 'utf8'), 'python find --system --no-python-downloads >=3.12,<3.14\n');
+    assert.equal(fs.readFileSync(options.env.PI_TEST_UV_CALLS, 'utf8'), '/: python find --system --no-python-downloads >=3.12,<3.14\n');
   });
 }
 
