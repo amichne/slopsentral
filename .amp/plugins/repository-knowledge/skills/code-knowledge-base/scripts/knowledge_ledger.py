@@ -33,6 +33,7 @@ import ast
 import hashlib
 import http.client
 import json
+import os
 import posixpath
 import re
 import subprocess
@@ -996,8 +997,8 @@ class WorkingTree:
             return Absent(path)
         try:
             return (self.root / path).read_bytes()
-        except OSError:
-            return Absent(path)
+        except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+            return Absent(path)  # any other failure says nothing about the content
 
     def generated(self, path: RepoPath) -> bool:
         return path in self.generated_paths
@@ -1070,11 +1071,11 @@ def marked(
     output = git(
         root,
         ["check-attr", "-z", "--stdin", GENERATED, LINKS],
-        "\0".join(sorted(paths)).encode(),
+        os.fsencode("\0".join(sorted(paths))),
     )
     if isinstance(output, Unavailable):
         return output
-    fields = output.decode().split("\0")
+    fields = os.fsdecode(output).split("\0")
     generated: set[RepoPath] = set()
     exempt: set[RepoPath] = set()
     for offset in range(0, len(fields) - 2, 3):
@@ -1096,7 +1097,9 @@ def working_tree(root: Path) -> WorkingTree | Unavailable:
     if isinstance(listed, Unavailable):
         return listed
     paths = frozenset(
-        RepoPath(name) for name in listed.decode().split("\0") if name and (root / name).is_file()
+        RepoPath(name)
+        for name in os.fsdecode(listed).split("\0")
+        if name and (root / name).is_file()
     )
     marks = marked(root, paths)
     if isinstance(marks, Unavailable):
@@ -2911,14 +2914,12 @@ def named(loaded: Loaded, names: Sequence[str]) -> tuple[ClaimId, ...] | InputEr
 
 
 def write_atomic(path: Path, text: str) -> None:
-    with tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", newline="\n", dir=path.parent, prefix=".knowledge-", delete=False
-    ) as handle:
-        _ = handle.write(text)
-        temporary = Path(handle.name)
-    if path.is_file():
-        temporary.chmod(path.stat().st_mode & 0o777)
-    _ = temporary.replace(path)
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".knowledge-") as stage:
+        temporary = Path(stage, path.name)
+        _ = temporary.write_text(text, encoding="utf-8", newline="\n")
+        if path.is_file():
+            temporary.chmod(path.stat().st_mode & 0o777)
+        _ = temporary.replace(path)
 
 
 def kept_reviews(
@@ -3978,7 +3979,10 @@ def arguments(argv: Sequence[str] | None) -> tuple[Path, Command, bool]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     root, command, as_json = arguments(argv)
-    outcome = execute(root, command)
+    try:
+        outcome = execute(root, command)
+    except OSError as error:
+        outcome = Unavailable(f"cannot read or write a file: {error}")
     print(json.dumps(outcome_document(outcome)) if as_json else outcome_text(outcome))
     return exit_code(outcome)
 
