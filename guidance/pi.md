@@ -77,9 +77,10 @@ It can still read files. When only the context hook fails, Pi shows the reason a
 | --- | --- |
 | `UV_UNAVAILABLE` | No uv is on `PATH`. |
 | `UV_UNSUPPORTED` | uv is older than 0.12.9. |
-| `HOOK_PYTHON_UNAVAILABLE` | uv finds no Python 3.12 or 3.13. |
+| `HOOK_PYTHON_UNAVAILABLE` | uv starts no script with the needs of the hooks. The message ends with the cause. |
 
 The bootstrap script has downloaded that file by then, but it has changed no Pi configuration.
+uv reads its settings from the directory of a script, so setup starts that script where the hooks will be. With `--project`, a `uv.toml` of the project thus counts.
 Setup does not let uv download Python, because a download in a hook can use the time limit of that hook.
 An installation with `pi install` skips these checks, and the hooks have the same needs there.
 
