@@ -92,9 +92,8 @@ def test_project_pins_match_all_bootstraps() -> None:
     installer = (toolchain.ROOT / "install.sh").read_text()
     assert set(re.findall(r"astral\.sh/uv/([\d.]+)/", installer)) == {uv.version}
     pi = (toolchain.ROOT / "tools/setup-pi.mts").read_text()
-    assert set(re.findall(r"astral-sh/uv/releases/download/([\d.]+)/", pi)) == {uv.version}
-    for host, asset in uv.assets.items():
-        assert re.search(rf"'{host}': \['[^']+', '{asset.sha256}'\]", pi)
+    # Pi setup uses the uv of the user, so it has no pin that can differ from this one.
+    assert "uv/releases/download" not in pi
 
 
 @pytest.mark.parametrize(

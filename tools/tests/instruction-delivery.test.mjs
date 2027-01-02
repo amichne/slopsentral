@@ -36,7 +36,7 @@ const PERSONAL_RESERVE_CHARS = 2_500;
 const CODEX_DEFAULT_CONTEXT_TOKENS = 2_500;
 // Token cost is a review choice, not a gate: the always-on text may grow until the reserve no longer fits.
 // The documented cap on one delivered context string for each host that runs this command hook.
-// Pi and Amp load the same text in process (see the conformance test) and document no cap.
+// Amp loads the same text in process (see the conformance test) and documents no cap.
 /** @type {{ host: string, unit: string, limit: number, measure: (text: string) => number, source: string }[]} */
 const hostCaps = [
   { host: 'Claude Code', unit: 'characters', limit: 10_000, measure: text => text.length,
@@ -46,6 +46,8 @@ const hostCaps = [
     source: 'https://developers.openai.com/codex/hooks, section "Large hook output"' },
   { host: 'GitHub Copilot', unit: 'bytes', limit: 10 * 1024 * 1024, measure: text => Buffer.byteLength(text, 'utf8'),
     source: 'https://docs.github.com/en/copilot/reference/hooks-reference#sessionstart' },
+  { host: 'Pi', unit: 'characters', limit: 10_000, measure: text => text.length,
+    source: 'the extension that xchg writes, xchg/extension.mjs' },
 ];
 
 /** @param {string} userInstructions */

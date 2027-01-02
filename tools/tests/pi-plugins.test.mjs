@@ -9,7 +9,7 @@ import { projectPi, root } from './fixtures/projection-source.mjs';
 import { composedPromptNames, composedSkillNames, pluginPromptNames, pluginSkillNames } from './fixtures/composed-skills.mjs';
 import { DefaultResourceLoader, SettingsManager } from '@earendil-works/pi-coding-agent';
 
-test('all five plugins load native skills, agent prompts, and hook adapters without duplicate skills', async t => {
+test('all five plugins load native skills, agent prompts, and the extension of xchg without duplicate skills', async t => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-plugin-contract-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   // The projector finds its pinned xchg in the user's cache, so it runs before HOME changes.
@@ -55,7 +55,8 @@ test('all five plugins load native skills, agent prompts, and hook adapters with
     assert.ok(authored.type === 'FRONTMATTER');
     const description = required(readAgentFrontmatter(authored.text).fields.get('description'), role);
     assert.ok(profile.includes(`\ndescription: ${JSON.stringify(description)}\n`), role);
-    assert.ok(profile.includes('\nskills: ' + preloads[role] + '\n---\n'), role);
+    // A child of this profile loads the extension, so its edits and commands meet the same hooks.
+    assert.ok(profile.includes('\nskills: ' + preloads[role] + '\nsubagentOnlyExtensions: ../xchg/extension.mjs\n---\n'), role);
     if (writers.includes(role)) {
       assert.match(profile, /^acceptanceRole: writer$/m);
       assert.match(profile, /^tools: read, grep, find, ls, edit, write, bash$/m);

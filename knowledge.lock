@@ -65,7 +65,7 @@
       },
       "symbol tools/xchg_check.py::HOOK_FINDINGS": {
         "algorithm": "sha256",
-        "sha256": "7ac3bada90d671a7c5b652e28df869996dff26d12572e8fdc501a447e70d7855"
+        "sha256": "7f48d603bc438d75c4e89e311f9f0fb22ef6555479d9c3eed12e472261617206"
       }
     },
     "bulk-selector": {
@@ -406,7 +406,7 @@
       },
       "symbol tools/python_checks/test_registered_hooks.py::HOOK_FILES": {
         "algorithm": "sha256",
-        "sha256": "3a179cf68ee730c3bb64ed362d345003a3e9b390893f8a4a1b7cd48ad6ec637d"
+        "sha256": "7498a1d6f4bd54f9aa6ce75c0cb8a1632e98cd16e40965f94bb670717dc6fc44"
       }
     },
     "gum-environment": {
@@ -489,7 +489,7 @@
       },
       "key tools/xchg.json#/commit": {
         "algorithm": "sha256",
-        "sha256": "22e2fea8640f313c655dcf689a5e97398d7f90049a620dd085236bbaae757248"
+        "sha256": "f0b11bebf316ba813592df4c3b7ba5f258670348defa58023fe9d704b4fd9a8c"
       },
       "symbol tools/xchg_ir.py::role_tools": {
         "algorithm": "sha256",
@@ -511,70 +511,45 @@
         "followingContextHash": "734b37e5a0ff59d57db268dc2f78ad8d83db953e54a135f667866d489ef0ec53"
       }
     },
-    "pi-context-failure-blocks": {
-      "lines source/hooks/pi/adapter.ts#L150-L154": {
-        "algorithm": "repo-lines-v1",
-        "start": 150,
-        "end": 154,
-        "contentHash": "be18626083087c3a290e1b72d1a54a0b9f5109571d3d1b54b5d2fdd3d4f2e0b5",
-        "selectedLineCount": 5,
-        "firstSelectedLineHash": "e9301fd11e43468242a2a36159b3c246b249c4991a694cd31e8277ff92d02dd2",
-        "lastSelectedLineHash": "3a3e46f94276b6f6f4ed1f02af78bef6a2ee1c439dd5584b973948313214d2b7",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "4f4d015fbc2b701066376450ec8321fcc6dbadb9925b8512d22edd9b702b4e0e",
-        "followingContextLineCount": 3,
-        "followingContextHash": "42c7a2ea3e3c664ed7dcb4619fef183f01958123775b72923a593df0bf64f840"
-      }
-    },
-    "pi-direct-install-uv": {
-      "lines source/hooks/pi/adapter.ts#L62-L80": {
-        "algorithm": "repo-lines-v1",
-        "start": 62,
-        "end": 80,
-        "contentHash": "65064d8292bc2c553d1422b509e24b8c75802b929431b3766acbecd151a7593f",
-        "selectedLineCount": 19,
-        "firstSelectedLineHash": "8118bb87f7c65570dfff435caefcce6ad932bd44dbf2869104e1c22796050ac8",
-        "lastSelectedLineHash": "8b9a18112877acbc169eee78661dc2b26d1d247036a7cb7c1cd80a97052791bf",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "8b9c09ca0e44578bb59eb8570ace19ad960c494c936b662c86fa53b145e2fd40",
-        "followingContextLineCount": 3,
-        "followingContextHash": "86e58382b4564026411055574dd9d503b94657790fbae0785ef33338e3c2b632"
-      }
-    },
-    "pi-hook-choices-invalid": {
-      "lines source/hooks/pi/controls.ts#L27-L51": {
-        "algorithm": "repo-lines-v1",
-        "start": 27,
-        "end": 51,
-        "contentHash": "bb92ebb017858a41cf3d96230e6a7483fe26eb8e14b7abf4a2972abc0a716a3a",
-        "selectedLineCount": 25,
-        "firstSelectedLineHash": "f29729c443e45435b880aa421499297c9b919b8d8b82b42af7791b1344545158",
-        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "b4185bb83a81f34d39c087e8badedacc0da334850b4b82201023934ea4d57d58",
-        "followingContextLineCount": 3,
-        "followingContextHash": "59c1c211e2150d9b62a2884358c5473bbcd5387661bd2f9ab8f5ab3bbc40d191"
-      }
-    },
-    "pi-isolated-interpreter": {
-      "lines source/hooks/pi/adapter.ts#L62-L80": {
-        "algorithm": "repo-lines-v1",
-        "start": 62,
-        "end": 80,
-        "contentHash": "65064d8292bc2c553d1422b509e24b8c75802b929431b3766acbecd151a7593f",
-        "selectedLineCount": 19,
-        "firstSelectedLineHash": "8118bb87f7c65570dfff435caefcce6ad932bd44dbf2869104e1c22796050ac8",
-        "lastSelectedLineHash": "8b9a18112877acbc169eee78661dc2b26d1d247036a7cb7c1cd80a97052791bf",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "8b9c09ca0e44578bb59eb8570ace19ad960c494c936b662c86fa53b145e2fd40",
-        "followingContextLineCount": 3,
-        "followingContextHash": "86e58382b4564026411055574dd9d503b94657790fbae0785ef33338e3c2b632"
-      }
-    },
-    "pi-no-system-python": {
-      "symbol tools/setup-pi.mts::prepareHookRuntime": {
+    "pi-hook-prerequisites": {
+      "symbol tools/setup-pi.mts::requireHookTools": {
         "algorithm": "sha256",
-        "sha256": "03e32e2644755cd84fa8c3e2ce73f12167b527e663ddc3bb39298a841acc7aed"
+        "sha256": "fca9165acb6ba181dd06402b7e05e3b8c4df47d45794b1493faef186263f265b"
+      }
+    },
+    "pi-hook-tools": {
+      "symbol tools/setup-pi.mts::requireHookTools": {
+        "algorithm": "sha256",
+        "sha256": "fca9165acb6ba181dd06402b7e05e3b8c4df47d45794b1493faef186263f265b"
+      }
+    },
+    "pi-hooks-run": {
+      "key source/plugins/software-engineering/plugin.json#/hooks": {
+        "algorithm": "sha256",
+        "sha256": "90d6d278c5136b95c2818e5664d83d5758082d73f1e77999caef9c4d5c7fe3ac"
+      },
+      "lines tools/tests/pi-host.test.mjs#L111-L124": {
+        "algorithm": "repo-lines-v1",
+        "start": 111,
+        "end": 124,
+        "contentHash": "debd1289ff5adb2b602c660e185b9a9d2f785113f1440b313b564818433d7d11",
+        "selectedLineCount": 14,
+        "firstSelectedLineHash": "e8f05173309681188a3da11ecfa64fbdd8954ed0081d982e56ac652be9d71d8b",
+        "lastSelectedLineHash": "f6f5b40b158457d17864f21790786dd5a2ecdb64b66a651f788d4e25cd3303d2",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "d03ccc8514a014b2fadf8c45464a61ebc11b0c0c86cca26fba5cf8421323b30a",
+        "followingContextLineCount": 3,
+        "followingContextHash": "9e8c99ae5d70f902e1748440cc239d76c8bf3f0ba7b81eb0845f498daa5860dc"
+      }
+    },
+    "pi-instructions-from-hook": {
+      "key tools/xchg.json#/commit": {
+        "algorithm": "sha256",
+        "sha256": "f0b11bebf316ba813592df4c3b7ba5f258670348defa58023fe9d704b4fd9a8c"
+      },
+      "symbol tools/xchg_ir.py::plugin_extensions": {
+        "algorithm": "sha256",
+        "sha256": "7cf0ce24768339ca1d88042dff8305e39c06c2c2723579e04dd386616365fe80"
       }
     },
     "pi-package-shapes": {
@@ -589,53 +564,10 @@
         "sha256": "384527f6ca129c2c5fa2baaa156f776d9663131d31183ed50138718d2507b801"
       }
     },
-    "pi-runtime-before-config": {
-      "lines tools/setup-pi.mts#L578-L608": {
-        "algorithm": "repo-lines-v1",
-        "start": 578,
-        "end": 608,
-        "contentHash": "0529077a34348e51b4e5e37299287490bc801ab88f16a2010ea4dcf4f665c884",
-        "selectedLineCount": 31,
-        "firstSelectedLineHash": "9184465598de28e57e5f2aa63aa86c60d5e1ffe1cd03067d9a119c63e0bbb09b",
-        "lastSelectedLineHash": "cef1e82be7576586f12efbcadc33c3da26625e5a9b5f810b4756d45e18288d63",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "d69b771b5edfdf486b73807790745e149c20b59a1ec981d3bfb1ae29f414d204",
-        "followingContextLineCount": 0,
-        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      }
-    },
     "pi-setup-preserves": {
       "symbol tools/setup-pi.mts::install": {
         "algorithm": "sha256",
         "sha256": "99a82d4047040b4896d8b81cf13a3074c2a65559ffe9be5d599f374c2efd5b86"
-      }
-    },
-    "pi-shared-runtime": {
-      "lines source/hooks/pi/adapter.ts#L18-L40": {
-        "algorithm": "repo-lines-v1",
-        "start": 18,
-        "end": 40,
-        "contentHash": "8e00fa0dc26d04a16cef6cdb49ba95c604a2694d4fdcf498168a0f57ec907613",
-        "selectedLineCount": 23,
-        "firstSelectedLineHash": "1aaa8060ac7bc797fee8418bf0715f579b14322991b6b1f4fc43e7f957a340c7",
-        "lastSelectedLineHash": "412ca345ccf75bf9c0806bce695be8de808b79984251a7a54d202cf6101dd451",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "56da734374b9f785037221a8966e024417a8c7eaee454e84c1653411f25c6ee6",
-        "followingContextLineCount": 3,
-        "followingContextHash": "798cc077c6d3c13b562461fa8f4db12591ffaf3fec1b1301d8f9c805bf9be27c"
-      },
-      "lines tools/setup-pi.mts#L600-L602": {
-        "algorithm": "repo-lines-v1",
-        "start": 600,
-        "end": 602,
-        "contentHash": "d933cbe2576b86583d2bbbf31f96e73c5a5a05c448030bcce5d7b4fc412d4699",
-        "selectedLineCount": 3,
-        "firstSelectedLineHash": "d267d6de20345e18273b07c09df2b5df8e4cf0046d42af8c25e6ec250bf8d94b",
-        "lastSelectedLineHash": "1f52d259b5f4db23aa7dc3e9037ec54eb1f5858e283fa40ead59c607248e2f19",
-        "precedingContextLineCount": 3,
-        "precedingContextHash": "300625efae445efa45ec9312c797b7212adb6be48af49e8df96f507153db80ed",
-        "followingContextLineCount": 3,
-        "followingContextHash": "f5df9e4cc4fdce0f6061e622ea5f7dc64cad82b04e0f50f9921d56e41db2e277"
       }
     },
     "pi-shared-skills": {

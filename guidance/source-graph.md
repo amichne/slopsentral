@@ -142,7 +142,7 @@ Use them for one section of a long guide. Read a guide that governs your change 
 
 - State each hook once, as xchg bindings in its `*.hook.json`. Do not add a hook
   file in the form of a host. Keep executables at the hook root unless they
-  belong to one runtime, such as `source/hooks/pi/`.
+  belong to one runtime, such as `source/hooks/amp/`.
 - Start each command with `uv run --locked --script "$XCHG_PLUGIN_ROOT/hooks/<script>"`
   and add only plain arguments. The validator rejects another form.
 - A hook script can import a module beside it, such as

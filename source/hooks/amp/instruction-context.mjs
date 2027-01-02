@@ -1,9 +1,8 @@
-// Load a plugin's instruction context for in-process hosts (Pi, Amp). It lives beside
-// the Pi runtime so the adapter's relative import holds in source and in each bundle,
-// where it ships as hooks/instruction-context.mjs.
+// Load a plugin's instruction context for Amp, which runs no hook. It ships in the bundle as
+// hooks/instruction-context.mjs.
 //
-// The rules match hooks/inject-instruction-context.py, which command-hook hosts
-// (Claude Code, Codex) run at SessionStart; a conformance test holds the two to
+// The rules match hooks/inject-instruction-context.py, which the other hosts
+// run at SessionStart; a conformance test holds the two to
 // byte-identical context:
 // - each bundled file stays inside the plugin, holds at most 32 KiB of UTF-8,
 //   and is not empty after the removal that the comment on EDGE_CHARACTERS states;

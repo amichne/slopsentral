@@ -70,10 +70,15 @@ ELSEWHERE = re.compile(
 )
 
 
+# What the extension of xchg reads in a Pi package.
+PI_EXTENSION = "xchg/plugin.json"
+
+
 def kind_of(finding: Finding) -> FindingKind:
     """The kind of a finding. It selects the table to compare with, so each answer is compared.
 
     xchg names a hook by its file, which is `hooks.json` or is below `hooks/`, or by a `hooks` field.
+    It names the file of the Pi extension only for what it says about hooks.
     It says `preloads` in the detail of each finding about preloaded skills. It names an agent by
     its source file, in the subject or, when the host gets another file, in the detail. The file
     `agents/openai.yaml` of a skill is about no agent. A value that
@@ -81,7 +86,7 @@ def kind_of(finding: Finding) -> FindingKind:
     """
     if ELSEWHERE.fullmatch(finding.detail):
         return FindingKind.ELSEWHERE
-    if "hooks" in finding.subject:
+    if "hooks" in finding.subject or finding.subject == PI_EXTENSION:
         return FindingKind.HOOK
     if "preloads" in finding.detail:
         return FindingKind.PRELOAD
@@ -110,6 +115,21 @@ def _dropped_hooks(reason: str) -> tuple[Finding, ...]:
             f"{reason}, so no file there has {hooks}",
         )
         for name, hooks in HOOKS.items()
+    )
+
+
+def _run_by_pi(binding: str, status: str) -> Finding:
+    """What xchg reports for a hook before a tool that the extension of xchg runs on Pi."""
+    return Finding(
+        "software-engineering",
+        "REWRITTEN",
+        f"hooks/{binding}",
+        "TOOLS_NOT_PROVEN NOT_STATED to EXACT: the hook can start for other tools; "
+        f'STATUS_NOT_ALWAYS_SHOWN "{status}": '
+        "the target shows no status message in its print and JSON modes; "
+        "FAILURE_BLOCKS EXIT_1_ABSENT_TIMEOUT_OR_SIGNAL: a hook that exits with 1, runs out of time, "
+        "is killed, or has no command to start blocks the tool call on the target and not on the "
+        "source, and no run covers another exit code or too much output",
     )
 
 
@@ -161,9 +181,33 @@ HOOK_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
             "covers another exit code or too much output",
         ),
     ),
-    # Both load the instructions in process. They have nothing in place of the other two hooks.
+    # Amp loads the instructions in process. It has nothing in place of the other two hooks.
     Harness.AMP: _dropped_hooks("amp registers no hook from a bundle"),
-    Harness.PI: _dropped_hooks("the runtime of extensions.pi.entrypoint runs only hook files"),
+    Harness.PI: (
+        Finding(
+            "software-engineering",
+            "REWRITTEN",
+            "hooks/agent-conduct-context.hooks.json:bindings[0]",
+            'STATUS_NOT_ALWAYS_SHOWN "Loading agent-conduct policy": '
+            "the target shows no status message in its print and JSON modes",
+        ),
+        _run_by_pi(
+            "generated-edit-guard.hooks.json:bindings[0]", "Checking for edits to generated files"
+        ),
+        _run_by_pi("skill-route.hooks.json:bindings[0]", "Checking which skill governs the edit"),
+        _run_by_pi(
+            "skill-route.hooks.json:bindings[1]", "Checking which skill governs the command"
+        ),
+        Finding(
+            "software-engineering",
+            "UNSUPPORTED",
+            PI_EXTENSION,
+            "A hook before a tool runs in the session, in a child process of it, and in each child "
+            "whose profile xchg wrote for this plugin. A child of pi-subagents that runs in the "
+            "process of the session loads no extension of its parent, so no hook of this plugin "
+            "runs there for an agent of another plugin or package, such as the built-in 'worker'",
+        ),
+    ),
     Harness.CLAUDE: (
         Finding(
             "software-engineering",
@@ -429,13 +473,13 @@ AGENT_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
 
 def _unregistered_instructions(registry: str) -> tuple[Finding, ...]:
     """What xchg reports for a host whose plugins do not register an instruction file."""
+    return _instructions(f"{registry} do not register INSTRUCTION components")
+
+
+def _instructions(detail: str) -> tuple[Finding, ...]:
+    """What xchg reports for each instruction file that only the context hook delivers."""
     return tuple(
-        Finding(
-            "software-engineering",
-            "REFERENCE_ONLY",
-            f"instructions/{instruction}.md",
-            f"{registry} do not register INSTRUCTION components",
-        )
+        Finding("software-engineering", "REFERENCE_ONLY", f"instructions/{instruction}.md", detail)
         for instruction in ("agent-conduct", "type-driven-design")
     )
 
@@ -496,19 +540,11 @@ def _policy(file: str) -> tuple[Finding, ...]:
     )
 
 
-# The files that the IR gives to one host: the source, and the path in the plugin.
-HOST_FILES = {
-    "amp": (
-        ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs"),
-        ("source/hooks/pi/context.json", "instructions/context.json"),
-    ),
-    "pi": (
-        ("source/hooks/pi/adapter.ts", "hooks/pi-adapter.ts"),
-        ("source/hooks/pi/controls.ts", "hooks/controls.ts"),
-        ("source/hooks/pi/instruction-context.mjs", "hooks/instruction-context.mjs"),
-        ("source/hooks/pi/context.json", "instructions/context.json"),
-    ),
-}
+# The files that the IR gives to Amp alone: the source, and the path in the plugin.
+AMP_FILES = (
+    ("source/hooks/amp/instruction-context.mjs", "hooks/instruction-context.mjs"),
+    ("source/hooks/amp/context.json", "instructions/context.json"),
+)
 
 
 def _for_amp(host: str) -> tuple[Finding, ...]:
@@ -517,7 +553,15 @@ def _for_amp(host: str) -> tuple[Finding, ...]:
     return (
         *_each("DROPPED", "amp.entrypoint.skillResultGuidance", detail),
         Finding("software-engineering", "DROPPED", "amp.entrypoint.instructionLoader", detail),
-        *_host_files("amp"),
+        *(
+            Finding(
+                "software-engineering",
+                "DROPPED",
+                path,
+                f"The IR gives {source} at this path only to amp",
+            )
+            for source, path in AMP_FILES
+        ),
     )
 
 
@@ -527,20 +571,7 @@ def _for_pi(host: str) -> tuple[Finding, ...]:
     return (
         Finding("", "DROPPED", "pi.package.engines", detail),
         *_each("DROPPED", "pi.package.engines", detail),
-        Finding("software-engineering", "DROPPED", "pi.entrypoint.runtime", detail),
-        *_host_files("pi"),
-    )
-
-
-def _host_files(owner: str) -> tuple[Finding, ...]:
-    return tuple(
-        Finding(
-            "software-engineering",
-            "DROPPED",
-            path,
-            f"The IR gives {source} at this path only to {owner}",
-        )
-        for source, path in HOST_FILES[owner]
+        Finding("software-engineering", "DROPPED", "pi.entrypoint.instructions", detail),
     )
 
 
@@ -590,6 +621,10 @@ OTHER_FINDINGS: dict[Harness, tuple[Finding, ...]] = {
     ),
     Harness.PI: (
         Finding("", "DROPPED", "owner", "Pi catalogs have no such field"),
+        *_instructions(
+            "The extension does not add this text, because extensions.pi.entrypoint.instructions "
+            "says that a SESSION_START hook of the plugin delivers it"
+        ),
         *_unshown("pi", "displayName", "category", *CODEX_LOOK),
         *_looks("pi"),
         *_policy("SKILL.md"),

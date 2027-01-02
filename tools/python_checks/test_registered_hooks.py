@@ -28,9 +28,10 @@ HOOKS = ("agent-conduct-context", "generated-edit-guard", "skill-route")
 HOOK_FILES: dict[Harness, list[str]] = {
     Harness.CODEX: [f"hooks/{name}.hooks.json" for name in HOOKS],
     Harness.GITHUB_COPILOT: ["hooks.json"],
-    # Amp and Pi have no file for hooks. They load the instructions in process, and they have
-    # nothing in place of the guard and of the skill route.
+    # Amp runs no hook. It loads the instructions in process, and it has nothing in place of the
+    # guard and of the skill route.
     Harness.AMP: [],
+    # The extension of xchg runs the hooks that `xchg/plugin.json` states. See the test below.
     Harness.PI: [],
     Harness.CLAUDE: ["hooks/hooks.json"],
 }
@@ -79,6 +80,40 @@ def _project(harness: Harness, out: Path) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_pi_runs_every_hook_and_gets_the_instructions_once(tmp_path: Path) -> None:
+    """The context hook delivers the instructions, so the extension must add none of them."""
+    out = tmp_path / "out"
+    _project(Harness.PI, out)
+    package = out / ".pi/slopsentral"
+    (stated,) = package.glob("*/xchg/plugin.json")
+    plugin = stated.parents[1]
+    data = table(json.loads(stated.read_bytes()))
+    assert (data["plugin"], data["instructions"], data["mcp"]) == ("software-engineering", [], [])
+    hooks = {
+        str(hook["name"]): tables(table(hook["bindings"])["bindings"])
+        for hook in tables(data["hooks"])
+    }
+    authored = {
+        name: tables(
+            table(
+                table(json.loads((ROOT / f"source/hooks/{name}.hook.json").read_bytes()))[
+                    "bindings"
+                ]
+            )["bindings"]
+        )
+        for name in HOOKS
+    }
+    assert hooks == authored
+    instructions = sorted(path.name for path in (plugin / "instructions").iterdir())
+    assert instructions == ["agent-conduct.md", "type-driven-design.md"]
+    manifests = [table(json.loads((at / "package.json").read_bytes())) for at in (package, plugin)]
+    assert [table(manifest["pi"])["extensions"] for manifest in manifests] == [
+        ["./software-engineering/xchg/extension.mjs"],
+        ["./xchg/extension.mjs"],
+    ]
+    assert [manifest["engines"] for manifest in manifests] == [{"node": ">=22.19.0"}] * 2
 
 
 def test_codex_registers_the_context_the_guard_and_the_skill_route(tmp_path: Path) -> None:

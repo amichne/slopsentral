@@ -5,7 +5,7 @@ Read this page before you change the Pi bootstrap, packages, native hooks, or re
 
 [The IR emitter](../tools/xchg_ir.py) and xchg own package shapes.
 [Native setup](../tools/setup-pi.mts) owns migration, removal, and recovery.
-The [adapter](../source/hooks/pi/adapter.ts) owns event translation.
+xchg owns the extension that runs the hooks and translates the events.
 Use a fresh external output:
 
 ```sh
@@ -16,7 +16,7 @@ node --test tools/tests/pi-*.test.mjs
 
 The maintainer dependency pins Pi 1.3.0 for executable evidence.
 [Archive installation](../tools/tests/pi-install.test.mjs), [setup](../tools/tests/pi-setup.test.mjs), and
-[hook tests](../tools/tests/pi-hooks.test.mjs) exercise those mechanisms without model requests.
+[host tests](../tools/tests/pi-host.test.mjs) exercise those mechanisms without a request to a real model.
 They do not establish compatibility with every Pi version.
 
 The [release workflow](releases.md) promotes tested bytes without a rebuild.
@@ -30,7 +30,8 @@ Setup admits the release tag, asset digests, source identity, and successful mai
 It delegates to the tested native installer from the selected stable release.
 `tools/setup-pi.mts` owns settings migration, removal, and private recovery.
 xchg projects native packages for all catalog plugins from the document of `tools/xchg_ir.py`.
-`source/hooks/pi/adapter.ts` maps canonical hooks to native Pi events.
+Each plugin with hooks gets `xchg/extension.mjs` and `xchg/plugin.json` from xchg.
+The first is the extension that Pi loads, and the second holds the authored bindings. Do not edit them here.
 Skills and role prompts use native discovery. A skill that several plugins carry registers once.
 `tools/package_pi.py` accepts only a Pi tree with the lock that xchg wrote.
 The archive holds the files of that tree, including `xchg-lock.json`, and no other file.
@@ -52,7 +53,7 @@ archive validation and source-bound candidate/installer receipts.
 `Release Slopsentral` publishes retained tested bytes only after a successful main
 version increment. It is independent of `Publish Harnesses`; do not restore retired Pi extensions,
 workflow emulation, or the old documentation/projector stack.
-`tools/install-pi.sh` must not add Python, uv, Pkl, or npm prerequisites.
+`tools/install-pi.sh` must not add Pkl or npm prerequisites.
 Run `npm run check:javascript`, `node --test tools/tests/pi-*.test.mjs`, and the focused
 Python Pi checks after installer/release changes. The Pi tests project the
 current source, or use the package that `SLOPSENTRAL_PI_PACKAGE` names.
@@ -61,25 +62,35 @@ Run `node --test tools/tests/pi-bootstrap.test.mjs` after launcher changes.
 
 ## Hook runtime
 
-The bootstrap provisions CPython 3.12.14 under `~/.pi/slopsentral-hook-runtime`.
-Personal and project packages share that private runtime; project files cannot select its executable.
-It verifies a pinned uv 0.12.9 archive, uses that setup tool to install Python, and removes the tool afterward.
-Setup needs network access for these downloads. It keeps TLS verification enabled.
-The runtime targets macOS and Linux with glibc on arm64 and x64.
+The extension of xchg starts each hook with the command of its binding, as Claude Code does.
+The hooks therefore need uv 0.12.9 or later on `PATH`, and Python 3.12 or 3.13 that uv can find.
 
-Managed hooks invoke the private interpreter directly, with isolated imports and bytecode writes disabled.
-Hook execution needs neither network access nor system Python or uv.
-Emitted status and review commands keep the private interpreter and instruction scope, including when status returns the next review command.
-The runtime receipt binds the platform, relative executable path, and interpreter digest.
-Repeat setup verifies the interpreter before reporting it ready.
-Setup writes no host settings when runtime preparation fails.
+Pi refuses a tool call when a hook before that call cannot start, ends with an error, or runs out of time.
+Without uv, Pi thus refuses each edit and each shell command, and the session has no agent conduct.
+It can still read files. When only the context hook fails, Pi shows the reason and the session goes on without the policy.
+[The host tests](../tools/tests/pi-host.test.mjs) show both cases with the real Pi command.
 
-Direct native package installation bypasses the bootstrap and retains the external uv requirement.
-The private runtime supports the current hooks, whose declared dependency lists are empty.
-A future hook with third-party dependencies requires an explicit runtime update and otherwise reports `HOOK_RUNTIME_UNSUPPORTED_DEPENDENCIES`.
-Missing or changed runtime files produce explicit failures.
-A context-hook failure blocks tool calls until a later request succeeds.
-Processes obey time limits, output limits, and cancellation.
+`setup-pi.mts` therefore examines uv and Python before its first request and its first write:
+
+| Code | Cause |
+| --- | --- |
+| `UV_UNAVAILABLE` | No uv is on `PATH`. |
+| `UV_UNSUPPORTED` | uv is older than 0.12.9. |
+| `HOOK_PYTHON_UNAVAILABLE` | uv finds no Python 3.12 or 3.13. |
+
+The bootstrap script has downloaded that file by then, but it has changed no Pi configuration.
+Setup does not let uv download Python, because a download in a hook can use the time limit of that hook.
+An installation with `pi install` skips these checks, and the hooks have the same needs there.
+
+The policy is a message of the session. The hook runs again at each resume, fork and compaction, and the extension adds the policy only when the session does not hold it or when its text has changed.
+When Pi compacts between two requests of one run, the next request can come before the new copy. This is from the source of Pi 1.3.0, and no run covers it.
+
+Releases with the earlier adapter put a private Python in `~/.pi/slopsentral-hook-runtime`.
+Setup neither reads nor removes it, because a return to such a release needs it.
+
+The child profiles that this package registers for `pi-subagents` load the extension too.
+In such a child, only the hooks before a tool run, so it gets no agent conduct.
+A child of an agent from another package, such as the built-in `worker`, can run without these hooks.
 
 ## Checkout dependency failures
 

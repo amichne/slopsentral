@@ -84,9 +84,10 @@ file by its path. It gives every host the authored bindings of each hook unread.
 xchg writes the hook file that the host reads, or reports that the host runs no hook.
 The emitter refuses a hook that two plugins select, because one Pi package installs every plugin.
 
-Some authored files below `source/hooks/pi/` have a use on some hosts only. Pi reads the hook runtime.
-Pi and Amp read the instruction loader and `context.json`. Each entry of the IR names one host, so a
-file for both has two entries, and xchg gives each entry to its host alone.
+The authored files below `source/hooks/amp/` have a use on Amp only: the instruction loader and `context.json`.
+Their entries in the IR name that host, and xchg gives them to no other.
+For Pi, the IR says with `FROM_HOOKS` that the context hook delivers the instructions.
+The extension of xchg then does not add each of them a second time.
 
 Each `plugin.json` states a `homepage` and a `presentation`: the display name, category, brand color,
 default prompts, and the links to the privacy policy and the terms. The emitter copies both unread.
@@ -154,16 +155,19 @@ A change to an agent, an instruction, or the catalog can change a finding. State
 
 `HOOK_FINDINGS` lists every finding that names a hook, for each host.
 Edit it only after you compare the hook files that the host gets before and after the change.
-Amp and Pi have one `DROPPED` finding for each of the three hooks.
-Both load the instructions of the context hook in process, and they have nothing in place of the other two.
+Amp has one `DROPPED` finding for each of the three hooks.
+It loads the instructions of the context hook in process, and it has nothing in place of the other two.
+Pi has one `UNSUPPORTED` finding. A child of an agent from another package can run without the hooks.
 These `REWRITTEN` findings are accepted:
 
 | Host | Finding | Effect |
 | --- | --- | --- |
 | Copilot | `SOURCES_WIDENED` | The context hook has no matcher, so it runs on every session source. |
 | Copilot | `STATUS_NOT_WRITTEN` | Copilot shows no status message for any hook. |
-| Claude Code, Copilot | `TOOLS_NOT_PROVEN` | The guard and the skill route get the host's own matcher for file edits and for shell commands. In Claude Code, the matcher `Bash` leaves out its PowerShell tool. |
+| Pi | `STATUS_NOT_ALWAYS_SHOWN` | Pi shows no status message in its print and JSON modes. |
+| Claude Code, Copilot, Pi | `TOOLS_NOT_PROVEN` | The guard and the skill route get the host's own matcher for file edits and for shell commands. In Claude Code and Pi, the matcher `Bash` leaves out the PowerShell tool. |
 | Copilot | `FAILURE_BLOCKS` | Copilot refuses the tool call when the guard or the skill route exits with status 1, or when `uv` is absent. Codex runs the tool. xchg measured this with the shell tool. No run covers a timeout or a signal. |
+| Pi | `FAILURE_BLOCKS` | Pi refuses the tool call when the guard or the skill route exits with status 1, runs out of time, is stopped, or has no `uv`. |
 | Claude Code | `FAILURE_NOT_MEASURED` | The same two failures let the tool run, as on Codex. No run covers a timeout or a signal. |
 
 `PRELOAD_FINDINGS` lists every finding that names the [preloaded skills](procedures.md#preloaded-skills) of an agent, for each host.
@@ -321,7 +325,7 @@ CI runs adapter tests. The selected Amp executable also exercises native skill
 discovery and the turn-start event. The helper test removes execute permissions
 in a disposable copy and invokes the declared interpreter.
 Neither result measures model routing or instruction adherence.
-Use the [Pi guide](pi.md) for its separate native adapter.
+Use the [Pi guide](pi.md) for its package, hooks, and setup.
 
 ## Repository ownership
 
