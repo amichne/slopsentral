@@ -153,8 +153,8 @@ The table has no `DROPPED` finding. These `REWRITTEN` findings are accepted:
 | Copilot | `SOURCES_WIDENED` | The context hook has no matcher, so it runs on every session source. |
 | Copilot | `STATUS_NOT_WRITTEN` | Copilot shows no status message for any hook. |
 | Claude Code, Copilot | `TOOLS_NOT_PROVEN` | The guard and the skill route get the host's own matcher for file edits and for shell commands. In Claude Code, the matcher `Bash` leaves out its PowerShell tool. |
-| Copilot | `FAILURE_BLOCKS` | Copilot refuses the tool call when the guard or the skill route exits with status 1 or its command is absent. Codex runs the tool. |
-| Claude Code | `FAILURE_NOT_MEASURED` | The same failures let the tool run, as on Codex. No run covers a timeout or a signal. |
+| Copilot | `FAILURE_BLOCKS` | Copilot refuses the tool call when the guard or the skill route exits with status 1, or when `uv` is absent. Codex runs the tool. xchg measured this with the shell tool. No run covers a timeout or a signal. |
+| Claude Code | `FAILURE_NOT_MEASURED` | The same two failures let the tool run, as on Codex. No run covers a timeout or a signal. |
 | Claude Code | `${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT}` | A reference copy names Claude's root. |
 | Claude Code, Copilot | Merged or translated files | The host gets one hook document. |
 
