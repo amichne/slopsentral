@@ -223,11 +223,11 @@ def admit(repository: Path, workspace: Path) -> Frozen:
         raise XchgError(message) from error
 
 
-def render(harness: Harness, frozen: Frozen) -> tuple[JsonObject, dict[str, bytes]]:
-    """Emit the IR of one harness, and the policy files that it names."""
+def render(frozen: Frozen) -> JsonObject:
+    """Emit the IR that every harness is projected from."""
     sources = {name: file.data for name, file in frozen.files.items()}
     with translation():
-        return emit(harness, frozen.model, sources)
+        return emit(frozen.model, sources)
 
 
 @contextmanager
@@ -281,12 +281,7 @@ class Output:
 
 def project(harness: Harness, run: Run, out: Output) -> list[object]:
     """Write the harness tree to `out` and return xchg's findings."""
-    document, generated = render(harness, run.frozen)
-    for name, data in generated.items():
-        path = run.workspace / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        _ = path.write_bytes(data)
-    return project_document(harness, document, run, out)
+    return project_document(harness, render(run.frozen), run, out)
 
 
 def project_document(

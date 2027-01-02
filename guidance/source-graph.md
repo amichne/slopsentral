@@ -38,7 +38,7 @@ Portable concepts follow [their own instructions](../source/concepts/AGENTS.md).
 - `description` is the trigger: what the skill does and when to use it. The
   catalogs derive from it, so run `node tools/catalog.mjs --write` after a
   trigger or composition change. After a change of the plugin list, of a
-  plugin description, or of the marketplace name, owner, or description, also run
+  plugin description or `presentation`, or of the marketplace name, owner, or description, also run
   `python3 tools/toolchain.py run -- uv run --locked tools/generated.py --write claude-marketplace`.
 - `source/skills/<name>/skill.json` declares the skill's facts under
   [their schema](../source/schemas/primitives/skill-facts.schema.json). Every

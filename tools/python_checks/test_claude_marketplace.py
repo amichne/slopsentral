@@ -229,7 +229,7 @@ def test_xchg_writes_each_file_of_the_directory(run: Run, tmp_path: Path) -> Non
     _ = (target / "earlier.json").write_text("{}")
     assert write(run, recover(target)) == Written()
     out = tmp_path / "out"
-    project_catalog(run, Output(ROOT, out))
+    _ = project_catalog(run, Output(ROOT, out))
     assert files(target) == files(out / TREE)
     assert files(target).keys() == {"marketplace.json", "xchg-lock.json"}
     found = table(json.loads((target / "marketplace.json").read_bytes()))
@@ -243,8 +243,8 @@ def test_xchg_writes_each_file_of_the_directory(run: Run, tmp_path: Path) -> Non
 
 def test_each_entry_names_the_bundle_that_the_projection_writes(run: Run, tmp_path: Path) -> None:
     bundles, catalog = Output(ROOT, tmp_path / "bundles"), Output(ROOT, tmp_path / "catalog")
-    _ = xchg_project.project(Harness.CLAUDE, run, bundles)
-    project_catalog(run, catalog)
+    found_in_bundles = xchg_project.project(Harness.CLAUDE, run, bundles)
+    assert project_catalog(run, catalog) == found_in_bundles
     found = table(json.loads((catalog.path / TREE / "marketplace.json").read_bytes()))
     for plugin in tables(found["plugins"]):
         place = bundles.path / str(table(plugin["source"])["path"])
