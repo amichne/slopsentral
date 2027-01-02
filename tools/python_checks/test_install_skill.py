@@ -138,35 +138,82 @@ def _snapshot(home: Path) -> dict[str, str]:
     }
 
 
+def _nothing(_skill: Path) -> None:
+    pass
+
+
+def _cache(skill: Path) -> None:
+    (skill / "__pycache__").mkdir()
+    _ = (skill / "__pycache__/a.pyc").write_text("of Python\n")
+
+
+def _extra(skill: Path) -> None:
+    _ = (skill / "tags").write_text("of the user\n")
+
+
+def _edited(skill: Path) -> None:
+    _ = (skill / "SKILL.md").write_text("of the user\n")
+
+
+def _executable(skill: Path) -> None:
+    (skill / "SKILL.md").chmod(0o755)
+
+
+def _linked(skill: Path) -> None:
+    _ = (skill / "SKILL.md").rename(skill.parent / "elsewhere")
+    (skill / "SKILL.md").symlink_to(skill.parent / "elsewhere")
+
+
 @pytest.mark.parametrize(
-    ("added", "expected"),
+    ("change", "expected"),
     [
-        (None, "status: unchanged"),
-        ("__pycache__/a.pyc", "status: unchanged"),
-        ("tags", "code: SKILL_DIFFERS"),
-        ("SKILL.md", "code: SKILL_DIFFERS"),
+        (_nothing, "status: unchanged"),
+        (_cache, "status: unchanged"),
+        (_extra, "code: SKILL_DIFFERS"),
+        (_edited, "code: SKILL_DIFFERS"),
+        (_executable, "code: SKILL_DIFFERS"),
+        (_linked, "code: SKILL_DIFFERS"),
     ],
 )
-def test_a_check_writes_nothing_into_the_home(
-    tree: Path, home: Path, capsys: pytest.CaptureFixture[str], added: str | None, expected: str
+def test_a_check_compares_and_writes_nothing(
+    tree: Path,
+    home: Path,
+    capsys: pytest.CaptureFixture[str],
+    change: Callable[[Path], None],
+    expected: str,
 ) -> None:
     arguments = ["s", "--codex-home", str(home), "--tree", str(tree)]
     assert main([*arguments, "--check"]) == 1
     assert "code: SKILL_NOT_INSTALLED" in capsys.readouterr().out
     assert not home.exists()
     assert main(arguments) == 0
-    if added is not None:
-        path = home / "skills/s" / added
-        path.parent.mkdir(exist_ok=True)
-        _ = path.write_text("of the user\n")
+    change(home / "skills/s")
     before = _snapshot(home)
-    # A check makes no temporary entry either, so a home that refuses each write is enough.
-    (home / "skills").chmod(0o500)
     _ = capsys.readouterr()
     assert main([*arguments, "--check"]) == (0 if expected.startswith("status") else 1)
-    (home / "skills").chmod(0o700)
     assert expected in capsys.readouterr().out
     assert _snapshot(home) == before
+
+
+def test_a_check_of_an_unreadable_file_reports_no_difference(
+    tree: Path, home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arguments = ["s", "--codex-home", str(home), "--tree", str(tree)]
+    assert main(arguments) == 0
+    read = Path.read_bytes
+
+    def unreadable(path: Path) -> bytes:
+        if path.is_relative_to(home):
+            raise PermissionError(13, "Permission denied", str(path))
+        return read(path)
+
+    # A mode cannot do this, because it does not stop root.
+    monkeypatch.setattr(Path, "read_bytes", unreadable)
+    _ = capsys.readouterr()
+    assert main([*arguments, "--check"]) == 1
+    report = capsys.readouterr().out
+    assert "code: FILE_SYSTEM" in report
+    assert "SKILL_DIFFERS" not in report
 
 
 @pytest.mark.parametrize("arguments", [("--agents", "--check"), ("s", "--check", "--force")])

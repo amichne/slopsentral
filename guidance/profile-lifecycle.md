@@ -69,6 +69,7 @@ Standalone skills use explicit `PRESENT`, `ABSENT`, or `PRESERVE` states.
 `ABSENT` disables its path without deletion.
 `PRESERVE` omits an override.
 A conflicting skill directory is never replaced.
+[The installer](procedures.md#named-codex-roles) compares an installed skill with the Codex tree, so a profile with a `PRESENT` skill also needs `uv` and Git.
 
 ## Retired Repository Activation
 

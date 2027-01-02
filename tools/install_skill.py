@@ -39,7 +39,9 @@ from typing import TYPE_CHECKING, assert_never
 from codex_tree import CodexTree, Role, TreeError, TreeFault, distinct, resolve
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Mapping
+
+    from source_admission import File
 
 ROOT = Path(__file__).resolve().parents[1]
 FORCE = "tools/install_skill.py --force"
@@ -185,8 +187,7 @@ def discard(staging: Path) -> Path | None:
 def same(left: Path, right: Path) -> bool:
     if right.is_symlink() or not right.is_dir():
         return False
-    # Python writes its cache when a script of the skill runs. The default list ignores more names.
-    comparison = filecmp.dircmp(left, right, ignore=["__pycache__"])
+    comparison = filecmp.dircmp(left, right)
     if comparison.left_only or comparison.right_only:
         return False
     # A file on one side can be a directory on the other side.
@@ -215,20 +216,42 @@ def skill_report(tree: CodexTree, name: str, destination: Path, status: Status) 
     )
 
 
+def installed_files(folder: Path) -> Iterator[str]:
+    """Every entry below `folder` that is no directory, except what Python caches there."""
+    for entry in folder.iterdir():
+        if entry.is_symlink() or not entry.is_dir():
+            yield entry.name
+        elif entry.name != "__pycache__":
+            yield from (f"{entry.name}/{name}" for name in installed_files(entry))
+
+
+def equal(path: Path, file: File) -> bool:
+    """The same bytes, and executable or not as in the tree. The umask decides the other modes."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    executable = bool(path.stat().st_mode & stat.S_IXUSR)
+    return executable == bool(file.mode & stat.S_IXUSR) and path.read_bytes() == file.data
+
+
+def holds(folder: Path, files: Mapping[str, File]) -> bool:
+    """The folder has these files and no other one. A file that cannot be read raises."""
+    if folder.is_symlink() or not folder.is_dir():
+        return False
+    return set(installed_files(folder)) == files.keys() and all(
+        equal(folder / name, file) for name, file in files.items()
+    )
+
+
 def check_skill(tree: CodexTree, name: str, codex_home: Path) -> Outcome:
-    """Compare the installed skill with the tree. The copy of the tree is outside the home."""
+    """Compare the installed skill with the tree, and write nothing."""
     files = tree.skill(name)
     if not files:
         return unlisted(name)
     destination = codex_home / "skills" / name
     if not (destination.exists() or destination.is_symlink()):
         return refused(Refusal.SKILL_NOT_INSTALLED, f"no skill is installed at {destination}")
-    with tempfile.TemporaryDirectory(prefix="check-skill.") as scratch:
-        expected = Path(scratch) / name
-        for path, file in files.items():
-            file.write(expected / path)
-        if not same(expected, destination):
-            return refused(Refusal.SKILL_DIFFERS, different(destination))
+    if not holds(destination, files):
+        return refused(Refusal.SKILL_DIFFERS, different(destination))
     return Done(skill_report(tree, name, destination, Status.UNCHANGED))
 
 
